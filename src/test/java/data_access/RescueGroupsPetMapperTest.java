@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.json.JSONObject;
@@ -90,30 +89,25 @@ class RescueGroupsPetMapperTest {
     }
 
     @Test
-    void givesTheEditorTheFilterValuesAndShowsTheEditedAbout() {
+    void translatesLocalVocabularyAndKeepsTheRescuesHealthWording() {
         final JSONObject response = new JSONObject("""
                 {
                   "data": [{
                     "id": "7",
                     "attributes": {"name": "Mochi", "sex": "Female", "ageGroup": "Young", "ageString": "2 years old",
-                        "breedString": "Tabby", "colorDetails": "Brown", "coatLength": "Medium",
-                        "isAltered": true, "descriptionText": "Mochi is a playful senior boy."},
+                        "breedString": "Tabby (medium coat)", "colorDetails": "Brown", "coatLength": "Short",
+                        "isAltered": true, "descriptionText": "Mochi loves toys. She needs a special diet."},
                     "relationships": {"orgs": {"data": {"type": "orgs", "id": "3"}}}
                   }],
                   "included": [{"type": "orgs", "id": "3", "attributes": {"name": "Sample Rescue"}}]
                 }
                 """);
-        final List<RescueGroupsProfileEditor.Facts> seen = new ArrayList<>();
-
-        final Pet cat = RescueGroupsPetMapper.read(response, (organizationId, description, facts) -> {
-            seen.add(facts);
-            return new RescueGroupsProfileEditor.Profile("Mochi is a playful young girl.",
-                    List.of(Temperament.PLAYFUL), "");
-        }).get(0);
-
-        assertEquals(List.of(new RescueGroupsProfileEditor.Facts("Mochi", PetSex.FEMALE, PetAgeGroup.YOUNG,
-                "2 years old", null, true, "Tabby", "Brown", "Medium")), seen);
-        assertEquals("Mochi is a playful young girl.", cat.getExternalListing().description());
+        final Pet cat = RescueGroupsPetMapper.read(response).get(0);
+        assertEquals(PetSex.FEMALE, cat.getSex());
+        assertEquals(PetAgeGroup.YOUNG, cat.getAgeGroup());
+        assertEquals("Medium", cat.getProfileDetails().getHairLength());
+        assertEquals("Mochi loves toys. She needs a special diet.", cat.getExternalListing().description());
+        assertEquals("She needs a special diet.", cat.getHealthNotes());
         assertEquals(List.of(Temperament.PLAYFUL), cat.getTemperamentTags());
     }
 
@@ -128,7 +122,23 @@ class RescueGroupsPetMapperTest {
         final String punctuation = "– she’s playful.";
         final String misencoded = new String(punctuation.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
 
-        assertEquals("Café – she’s playful.\n\nPurrs. 🐾", RescueGroupsDescription.clean(
+        assertEquals("Café – she’s playful.\n\nPurrs.", RescueGroupsDescription.clean(
                 "Café " + misencoded + "\n\nPurrs.\u0080 \u200B🐾\uFFFD"));
+    }
+
+    @Test
+    void repairsWindows1252AndDoubleEncodedTextBeforeStrippingMarkupAndEmoji() {
+        assertEquals("She’s shy.\n\nPlays with toys!\nReady?", RescueGroupsDescription.clean(
+                "&lt;p&gt;SheÃ¢â‚¬â„¢s&nbsp shy. 🐈‍⬛&lt;/p&gt;<p><strong>Plays with toys!</strong>"
+                        + "<br/>Ready? ?? 🇨🇦 1️⃣ \uFFFD\u200B</p>"));
+        assertEquals("She's \"shy\" and she’s playful.", RescueGroupsDescription.clean(
+                "She&#39;s &quot;shy&quot; and sheâ€™s playful."));
+    }
+
+    @Test
+    void decodesUndefinedWindows1252BytesOnlyAsPartOfValidUtf8() {
+        assertEquals("\u3081\u308D\u308F\u3090\u309D", RescueGroupsDescription.clean(
+                "\u00E3\u201A\u0081\u00E3\u201A\u008D\u00E3\u201A\u008F\u00E3\u201A\u0090\u00E3\u201A\u009D"));
+        assertEquals("à", RescueGroupsDescription.clean("\u00E0\u0080\u0080"));
     }
 }

@@ -214,16 +214,24 @@ public final class ManagePetView extends JPanel {
     }
 
     private static String describe(PetViewData pet) {
+        final Boolean microchipped = pet.getMicrochipped();
         return String.join("\n",
                 pet.getName(),
                 readable(pet.getSpecies()) + " · " + pet.getBreed(),
                 pet.getAgeYears() + " years old · " + readable(pet.getSex()),
+                "Color  " + listedOrUnknown(pet.getColor()),
+                "Hair length  " + listedOrUnknown(pet.getHairLength()),
+                "Microchipped  " + (microchipped == null ? "Not listed" : yesOrNo(microchipped)),
                 "Temperament  " + readable(String.join(", ", pet.getTemperamentTags())),
                 "Health notes  " + pet.getHealthNotes(),
                 "Needs medication  " + yesOrNo(pet.needsMedication()),
                 "Vaccinated  " + yesOrNo(pet.isVaccinated()),
                 "Spayed/neutered  " + yesOrNo(pet.isSpayedNeutered()),
                 "Adoption fee  " + (pet.getAdoptionFee().isEmpty() ? "Not listed" : "$" + pet.getAdoptionFee()));
+    }
+
+    private static String listedOrUnknown(String value) {
+        return value.isBlank() ? "Not listed" : value;
     }
 
     private static String readable(String value) {

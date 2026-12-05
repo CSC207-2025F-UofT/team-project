@@ -3,6 +3,7 @@ package use_case.manage_pet;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import entity.Pet;
@@ -39,7 +40,7 @@ public final class ManagePetInteractor implements ManagePetInputBoundary {
         final Pet pet;
         try {
             pet = createPet(UUID.randomUUID().toString(), inputData, PetStatus.AVAILABLE,
-                    PetProfileDetails.UNLISTED, parseFee(inputData.getAdoptionFee()));
+                    parseFee(inputData.getAdoptionFee()));
             dataAccess.add(pet);
         } catch (IllegalArgumentException exception) {
             presenter.prepareFailView(exception.getMessage());
@@ -63,7 +64,7 @@ public final class ManagePetInteractor implements ManagePetInputBoundary {
             final String enteredFee = inputData.getAdoptionFee();
             final BigDecimal fee = existing.getAdoptionFee() == null && enteredFee != null && enteredFee.isBlank()
                     ? null : parseFee(enteredFee);
-            revised = createPet(existing.getId(), inputData, existing.getStatus(), existing.getProfileDetails(), fee);
+            revised = createPet(existing.getId(), inputData, existing.getStatus(), fee);
             if (!dataAccess.update(revised)) {
                 presenter.prepareFailView(PET_MISSING);
                 return;
@@ -104,13 +105,16 @@ public final class ManagePetInteractor implements ManagePetInputBoundary {
     }
 
     private static Pet createPet(String petId, ManagePetInputData inputData, PetStatus status,
-                                 PetProfileDetails profileDetails, BigDecimal adoptionFee) {
+                                 BigDecimal adoptionFee) {
         final Species species = parseChoice(Species.class, inputData.getSpecies(), "Choose a species.");
         final PetSex sex = parseChoice(PetSex.class, inputData.getSex(), "Choose the pet's sex.");
         final List<Temperament> temperamentTags = new ArrayList<>();
         for (String tag : inputData.getTemperamentTags()) {
             temperamentTags.add(parseChoice(Temperament.class, tag, "Choose valid temperament tags."));
         }
+        final PetProfileDetails profileDetails = new PetProfileDetails(
+                Objects.requireNonNullElse(inputData.getColor(), ""),
+                Objects.requireNonNullElse(inputData.getHairLength(), ""), inputData.getMicrochipped());
         return new Pet(petId, inputData.getName(), species, inputData.getBreed(), parseAge(inputData.getAgeYears()),
                 sex, temperamentTags, inputData.getHealthNotes(), inputData.needsMedication(),
                 inputData.isVaccinated(), inputData.isSpayedNeutered(), adoptionFee,

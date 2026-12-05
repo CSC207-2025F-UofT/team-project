@@ -35,6 +35,9 @@ class ManagePetInteractorTest {
         assertEquals(saved.getId(), presenter.output.getPets().get(0).getId());
         assertTrue(presenter.output.getPets().get(0).isAvailable());
         assertEquals(List.of("SHY", "PLAYFUL"), presenter.output.getPets().get(0).getTemperamentTags());
+        assertEquals("Brown", presenter.output.getPets().get(0).getColor());
+        assertEquals("Short", presenter.output.getPets().get(0).getHairLength());
+        assertEquals(Boolean.TRUE, presenter.output.getPets().get(0).getMicrochipped());
         assertNull(presenter.error);
     }
 
@@ -50,6 +53,22 @@ class ManagePetInteractorTest {
         assertEquals(PetStatus.PENDING, saved.getStatus());
         assertFalse(presenter.output.getPets().get(0).isAvailable());
         assertEquals(1, pets.getPets().size());
+    }
+
+    @Test
+    void editsCoatFieldsAndStoresAllThreeMicrochipChoices() {
+        interactor.add(form("Mochi", "2", "75"));
+        final String id = pets.getPets().get(0).getId();
+
+        interactor.edit(id, form("Mochi", "2", "75", " Gray ", "Hairless", false));
+        assertEquals("Gray", pets.findById(id).getProfileDetails().getColor());
+        assertEquals("Hairless", pets.findById(id).getProfileDetails().getHairLength());
+        assertEquals(Boolean.FALSE, pets.findById(id).getProfileDetails().getMicrochipped());
+
+        interactor.edit(id, form("Mochi", "2", "75", "", "", null));
+        assertEquals("", pets.findById(id).getProfileDetails().getColor());
+        assertEquals("", pets.findById(id).getProfileDetails().getHairLength());
+        assertNull(pets.findById(id).getProfileDetails().getMicrochipped());
     }
 
     @Test
@@ -174,12 +193,17 @@ class ManagePetInteractorTest {
     private static ManagePetInputData formWith(String species, String sex, List<String> tags, String age,
                                                String fee) {
         return new ManagePetInputData("Mochi", species, "Domestic shorthair", age, sex, tags, "", false, true,
-                false, fee, "");
+                false, fee, "", "", "", null);
     }
 
     private static ManagePetInputData form(String name, String age, String fee) {
+        return form(name, age, fee, " Brown ", "Short", true);
+    }
+
+    private static ManagePetInputData form(String name, String age, String fee, String color, String hairLength,
+                                          Boolean microchipped) {
         return new ManagePetInputData(name, "CAT", "Domestic shorthair", age, "FEMALE", List.of("SHY", "PLAYFUL"),
-                "Requires eye drops", true, true, false, fee, "");
+                "Requires eye drops", true, true, false, fee, "", color, hairLength, microchipped);
     }
 
     private static Pet pendingPet() {

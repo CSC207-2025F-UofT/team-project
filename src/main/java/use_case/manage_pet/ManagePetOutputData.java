@@ -46,6 +46,9 @@ public final class ManagePetOutputData {
         private final boolean spayedNeutered;
         private final String adoptionFee;
         private final String photoPath;
+        private final String color;
+        private final String hairLength;
+        private final Boolean microchipped;
         private final String status;
         private final boolean available;
 
@@ -67,6 +70,9 @@ public final class ManagePetOutputData {
             this.spayedNeutered = pet.isSpayedNeutered();
             this.adoptionFee = pet.getAdoptionFee() == null ? "" : pet.getAdoptionFee().toPlainString();
             this.photoPath = pet.getPhotoPath();
+            this.color = pet.getProfileDetails().getColor();
+            this.hairLength = pet.getProfileDetails().getHairLength();
+            this.microchipped = pet.getProfileDetails().getMicrochipped();
             this.status = pet.getStatus().name();
             this.available = pet.getStatus() == PetStatus.AVAILABLE;
         }
@@ -134,6 +140,18 @@ public final class ManagePetOutputData {
         /** @return the path to the local photo */
         public String getPhotoPath() {
             return photoPath;
+        }
+
+        public String getColor() {
+            return color;
+        }
+
+        public String getHairLength() {
+            return hairLength;
+        }
+
+        public Boolean getMicrochipped() {
+            return microchipped;
         }
 
         /** @return the status name */

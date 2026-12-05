@@ -48,6 +48,7 @@ import interface_adapter.manage_pet.PetViewData;
  */
 final class PetForm extends JPanel {
     private static final String BREED_REFERENCE_TITLE = "Breed reference";
+    private static final String NOT_LISTED = "Not listed";
 
     private final ManagePetController controller;
     private final ManagePetViewModel viewModel;
@@ -55,6 +56,10 @@ final class PetForm extends JPanel {
     private final JTextField name = new JTextField(24);
     private final JComboBox<String> species;
     private final JTextField breed = new JTextField(24);
+    private final JTextField color = new JTextField(24);
+    private final JComboBox<String> hairLength = new JComboBox<>(new String[]{"", "Short", "Medium", "Long",
+            "Hairless"});
+    private final JComboBox<String> microchipped = new JComboBox<>(new String[]{"Yes", "No", NOT_LISTED});
     private final JTextField age = new JTextField(8);
     private final JComboBox<String> sex;
     private final List<JCheckBox> temperament = new ArrayList<>();
@@ -76,6 +81,7 @@ final class PetForm extends JPanel {
         sex = new JComboBox<>(viewModel.getSexOptions());
         species.setSelectedIndex(-1);
         sex.setSelectedIndex(-1);
+        microchipped.setSelectedItem(NOT_LISTED);
         healthNotes.setLineWrap(true);
         healthNotes.setWrapStyleWord(true);
         photoPath.setEditable(false);
@@ -90,11 +96,14 @@ final class PetForm extends JPanel {
         addRow(2, "Breed", createBreedInput());
         addRow(3, "Age (whole years)", age);
         addRow(4, "Sex", sex);
-        addRow(5, "Temperament tags", createTemperamentOptions());
-        addRow(6, "Health notes", new JScrollPane(healthNotes));
-        addRow(7, "Care and procedures", createHealthOptions());
-        addRow(8, "Adoption fee ($)", fee);
-        addRow(9, "Photo (optional)", createPhotoPicker());
+        addRow(5, "Color", color);
+        addRow(6, "Hair length", hairLength);
+        addRow(7, "Microchipped", microchipped);
+        addRow(8, "Temperament tags", createTemperamentOptions());
+        addRow(9, "Health notes", new JScrollPane(healthNotes));
+        addRow(10, "Care and procedures", createHealthOptions());
+        addRow(11, "Adoption fee ($)", fee);
+        addRow(12, "Photo (optional)", createPhotoPicker());
         if (pet != null) {
             populateForm(pet);
         }
@@ -308,6 +317,10 @@ final class PetForm extends JPanel {
         name.setText(selected.getName());
         species.setSelectedItem(selected.getSpecies());
         breed.setText(selected.getBreed());
+        color.setText(selected.getColor());
+        hairLength.getModel().setSelectedItem(selected.getHairLength());
+        final Boolean hasChip = selected.getMicrochipped();
+        microchipped.setSelectedItem(hasChip == null ? NOT_LISTED : (hasChip ? "Yes" : "No"));
         age.setText(Integer.toString(selected.getAgeYears()));
         sex.setSelectedItem(selected.getSex());
         for (JCheckBox tag : temperament) {
@@ -337,14 +350,22 @@ final class PetForm extends JPanel {
         }
         final String selectedSpecies = (String) species.getSelectedItem();
         final String selectedSex = (String) sex.getSelectedItem();
+        final String selectedHairLength = (String) hairLength.getSelectedItem();
+        final Boolean hasChip = switch ((String) microchipped.getSelectedItem()) {
+            case "Yes" -> true;
+            case "No" -> false;
+            default -> null;
+        };
         if (pet == null) {
             controller.add(name.getText(), selectedSpecies, breed.getText(), age.getText(), selectedSex,
                     tags, healthNotes.getText(), needsMedication.isSelected(), vaccinated.isSelected(),
-                    spayedNeutered.isSelected(), fee.getText(), savedPhotoPath);
+                    spayedNeutered.isSelected(), fee.getText(), savedPhotoPath, color.getText(),
+                    selectedHairLength, hasChip);
         } else {
             controller.edit(pet.getId(), name.getText(), selectedSpecies, breed.getText(), age.getText(), selectedSex,
                     tags, healthNotes.getText(), needsMedication.isSelected(), vaccinated.isSelected(),
-                    spayedNeutered.isSelected(), fee.getText(), savedPhotoPath);
+                    spayedNeutered.isSelected(), fee.getText(), savedPhotoPath, color.getText(),
+                    selectedHairLength, hasChip);
         }
     }
 }

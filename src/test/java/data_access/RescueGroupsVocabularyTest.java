@@ -10,12 +10,13 @@ import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 import entity.Pet;
+import entity.PetVocabulary;
 import entity.Temperament;
 import use_case.browse_pets.TemperamentFilter;
 
-class RescueGroupsProfileEditorTest {
+class RescueGroupsVocabularyTest {
     private static List<Temperament> tags(String description) {
-        return RescueGroupsProfileEditor.locally("3", description).temperament();
+        return PetVocabulary.temperament(description);
     }
 
     @Test
@@ -23,7 +24,7 @@ class RescueGroupsProfileEditorTest {
         assertEquals(List.of(Temperament.GOOD_WITH_KIDS, Temperament.GOOD_WITH_OTHER_PETS),
                 tags("Luna is great with kids. She gets along well with other cats."));
         assertEquals(List.of(Temperament.GOOD_WITH_KIDS), tags("He loves children and naps all day"));
-        assertEquals(List.of(Temperament.GOOD_WITH_KIDS), tags("A kid-friendly lap cat"));
+        assertEquals(List.of(Temperament.AFFECTIONATE, Temperament.GOOD_WITH_KIDS), tags("A kid-friendly lap cat"));
         assertEquals(List.of(Temperament.GOOD_WITH_OTHER_PETS), tags("Good with dogs"));
         assertEquals(List.of(Temperament.GOOD_WITH_OTHER_PETS), tags("Fine around the resident cats"));
     }
@@ -38,6 +39,24 @@ class RescueGroupsProfileEditorTest {
     @Test
     void keepsMatchingSingleWordTags() {
         assertEquals(List.of(Temperament.SHY, Temperament.PLAYFUL), tags("Shy at first. Playful later."));
+    }
+
+    @Test
+    void matchesShelterSynonymsAndRespectsNegationAndWordBoundaries() {
+        assertEquals(List.of(Temperament.AFFECTIONATE, Temperament.SHY, Temperament.PLAYFUL, Temperament.CALM),
+                tags("A cuddly lap cat. Timid at first and sometimes hides. Loves toys. Mellow and laid-back."));
+        assertEquals(List.of(Temperament.PLAYFUL), tags("She's not a lap cat, but loves toys."));
+        assertEquals(List.of(), tags("On display today. Never hides. Isn't laid back."));
+    }
+
+    @Test
+    void usesExplicitCoatNotesBeforeReportedCoatThenInfersFromBreed() {
+        assertEquals("Long", PetVocabulary.hairLength("Short", "Tabby (long coat)"));
+        assertEquals("Short", PetVocabulary.hairLength("Short", "Domestic Longhair"));
+        assertEquals("Medium", PetVocabulary.hairLength("", "Domestic Medium Hair"));
+        assertEquals("Short", PetVocabulary.hairLength("", "Domestic Shorthair"));
+        assertEquals("Hairless", PetVocabulary.hairLength("", "Sphynx"));
+        assertEquals("", PetVocabulary.hairLength("", "Tabby"));
     }
 
     @Test

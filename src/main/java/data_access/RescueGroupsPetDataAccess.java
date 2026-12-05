@@ -29,18 +29,11 @@ public final class RescueGroupsPetDataAccess implements BrowsePetsDataAccessInte
     private static final int MAX_RESPONSE_BYTES = 8_000_000;
 
     private final String apiKey;
-    private final DeepSeekProfileEditor editor;
     private volatile List<Pet> pets = List.of();
 
     /** Opens a feed using a key supplied outside the repository. */
     public RescueGroupsPetDataAccess(String apiKey) {
-        this(apiKey, new DeepSeekProfileEditor(null, null));
-    }
-
-    /** Opens a feed with optional description editing for approved rescues. */
-    public RescueGroupsPetDataAccess(String apiKey, DeepSeekProfileEditor editor) {
         this.apiKey = apiKey == null ? "" : apiKey.strip();
-        this.editor = editor;
     }
 
     @Override
@@ -59,13 +52,12 @@ public final class RescueGroupsPetDataAccess implements BrowsePetsDataAccessInte
      */
     public void refresh() throws IOException {
         final Map<String, Pet> results = new LinkedHashMap<>();
-        final RescueGroupsProfileEditor editorForRefresh = editor.forRefresh();
         int page = 1;
         int totalPages;
         try {
             do {
                 final JSONObject response = request(page);
-                for (Pet pet : RescueGroupsPetMapper.read(response, editorForRefresh)) {
+                for (Pet pet : RescueGroupsPetMapper.read(response)) {
                     results.putIfAbsent(pet.getId(), pet);
                 }
                 totalPages = response.getJSONObject("meta").getInt("pages");
