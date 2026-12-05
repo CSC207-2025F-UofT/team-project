@@ -19,11 +19,16 @@ public class BattleInteractor implements BattleInputBoundary {
     private PrepTurn prepTurn;
     private boolean inAction = false;
     private ActionTurn actionTurn;
+    private boolean inBattle = false;
 
     public BattleInteractor(Board board, BattleOutputBoundary presenter) {
         this.board = board;
         this.presenter = presenter;
     }
+
+    public boolean isInPrep(){return inPrep;}
+    public boolean isInAction(){return inAction;}
+
 
     @Override
     public void start() {
@@ -33,7 +38,8 @@ public class BattleInteractor implements BattleInputBoundary {
     @Override
     public void placeCard(PrepTurn prepTurn,  int row, int col, PrepCard card, boolean canAct) {
         if (inPrep){
-        board.placeCard(prepTurn, row, col, card.getName(), card.getHp(), card.getAtk(), card.getCost(), canAct);
+        board.placeCard(prepTurn, row, col, card.getName(), card.getHp(),
+                card.getAtk(), card.getCost(), canAct, card.getAbilityCost());
         card.revealAbility();
         present();
         }
@@ -47,7 +53,8 @@ public class BattleInteractor implements BattleInputBoundary {
     @Override
     public void placeHandCard(PrepTurn prepTurn, int row, int col, HandCard card, boolean canAct) {
         if (inPrep){
-            board.placeCard(prepTurn, row, col, card.getName(), card.getHp(), card.getAtk(), card.getCost(), canAct);
+            board.placeCard(prepTurn, row, col, card.getName(), card.getHp(),
+                    card.getAtk(), card.getCost(), canAct, card.getAbilityCost());
             present();
         }
     }
@@ -74,11 +81,20 @@ public class BattleInteractor implements BattleInputBoundary {
     }
 
     @Override
-    public void showMana(PrepTurn prepTurn, boolean blueTurn) {
-        this.prepTurn = prepTurn;
-        blueMana = blueTurn ? prepTurn.getMana() : null;
-        redMana = blueTurn ? null : prepTurn.getMana();
-        present();
+    public void showMana(TurnAbstract turn, boolean blueTurn) {
+        if (inPrep) {
+            this.prepTurn = (PrepTurn) turn;
+            blueMana = blueTurn ? prepTurn.getMana() : null;
+            redMana = blueTurn ? null : prepTurn.getMana();
+            present();
+        }
+        if (inAction){
+            this.actionTurn = (ActionTurn) turn;
+            blueMana = blueTurn ? actionTurn.getAPRemaining() : null;
+            redMana = blueTurn ? null : actionTurn.getAPRemaining();
+            present();
+        }
+
     }
 
     private void present() {
@@ -86,10 +102,14 @@ public class BattleInteractor implements BattleInputBoundary {
         for (int r = 0; r < Board.ROWS; r++) {
             for (int c = 0; c < Board.COLS; c++) {
                 Board.CardAtSlot slotCard = board.getCardAtSlot(r, c);
+
                 if (slotCard != null && slotCard.getCard() != null) { // skip empty slots and decks
+                    String phase = slotCard.getPhase();
                     CardAbstract card = slotCard.getCard();
                     cards[r][c] = new BattleOutputData.CardData(card.getName(), card.getHp(), card.getAtk(),
-                            card.getCost(), card.getCharges(), slotCard instanceof Board.HandCard,
+                            card.getCost(), card.getCharges(), card.getAbilityCost(),
+                            phase.equals("Hand"), phase.equals("Prep"),
+                            phase.equals("Action"), phase.equals("Battle"),
                             slotCard.isHighlighted());
                 }
             }
@@ -98,48 +118,81 @@ public class BattleInteractor implements BattleInputBoundary {
     }
     @Override
     public void endTurn() {
+
+
+        if(!blueTurn && turnNumber >= MAX_ACTION_TURNS && inAction){
+            inAction = false;
+            inBattle = true;
+            return;
+        }
+
+        if(!inPrep && inAction){
+            blueTurn = !blueTurn;
+            actionTurn = new ActionTurn(blueTurn);
+            showMana(actionTurn, actionTurn.isBlueTurn());
+            present();
+            }
         if (!blueTurn && turnNumber >= MAX_PREP_TURNS && inPrep) {
             inPrep = false;
             inAction = true;
             board.advanceToAction();
-            blueMana = null;
+            blueMana = 10;
             redMana = null;
-            present();
+            turnNumber = 10;
+            blueTurn = !blueTurn;
+            actionTurn = new ActionTurn(blueTurn);
+            showMana(actionTurn, actionTurn.isBlueTurn());
             return;
         }
-        if (!blueTurn) {
-            turnNumber++;
+        if (inPrep) {
+            if (!blueTurn) {
+                turnNumber++;
+            }
+            board.nextDisappearHandCards(blueTurn);
+            blueTurn = !blueTurn;
+            prepTurn = newPrepTurn();
+            board.setPrepTurn(prepTurn);
+
+            for (int i = 0; i < 5; i++) {
+                if (blueTurn && board.getDisappearHandCardsB().containsKey(i)) {
+                    board.placeCard(prepTurn, 12, i,
+                            board.getDisappearHandCardsB().get(i).getName(),
+                            0, 0, 0, false,
+                            board.getDisappearHandCardsB().get(i).getAbilityCost());
+
+                } else if (!blueTurn && board.getDissapearHandCardsR().containsKey(i)) {
+                    board.placeCard(prepTurn, 0, i,
+                            board.getDissapearHandCardsR().get(i).getName(),
+                            0, 0, 0, false,
+                            board.getDissapearHandCardsR().get(i).getAbilityCost());
+                }
+
+            }
+            if (blueTurn) {
+                board.setDisappearHandCardsB(new HashMap<>());
+            } else {
+                board.setDissapearHandCardsR(new HashMap<>());
+            }
+
+            showMana(prepTurn, blueTurn);
         }
-        board.nextDisappearHandCards(blueTurn);
-        blueTurn = !blueTurn;
-        prepTurn = newPrepTurn();
-        board.setPrepTurn(prepTurn);
 
-        for(int i = 0; i < 5; i++){
-           if (blueTurn && board.getDissapearHandCardsB().containsKey(i)) {
-             board.placeCard(prepTurn, 12, i,
-                     board.getDissapearHandCardsB().get(i).getName(),
-                     0, 0, 0, false);
-
-           }
-           else if(!blueTurn && board.getDissapearHandCardsR().containsKey(i)){
-               board.placeCard(prepTurn, 0, i,
-                       board.getDissapearHandCardsR().get(i).getName(),
-                       0, 0, 0, false);
-           }
-
-        }
-        if (blueTurn) {board.setDissapearHandCardsB(new HashMap<>());}
-        else {board.setDissapearHandCardsR(new HashMap<>());}
-
-
-
-
-        showMana(prepTurn, blueTurn);
     }
 
 
     private PrepTurn newPrepTurn() {
         return new PrepTurn(blueTurn, turnNumber);
     }
+
+    public void buyAbility(int row, int col){
+        if ((blueTurn && row <8) || (!blueTurn && row>4)){return;}
+        if(board.getCardAtSlot(row, col).getCard().getAbilityCost() > actionTurn.getAPRemaining()){
+            return;}
+        else{
+            actionTurn.setAPRemaining(board.getCardAtSlot(row, col).getCard().getAbilityCost());
+            board.getCardAtSlot(row, col).getCard().incCharges();
+            showMana(actionTurn, blueTurn);
+        }
+    }
+
 }

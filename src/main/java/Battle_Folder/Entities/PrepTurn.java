@@ -1,6 +1,6 @@
 package Battle_Folder.Entities;
 
-public class PrepTurn {
+public class PrepTurn extends TurnAbstract{
     private boolean blueTurn;
     private int turnNumber;
     private int mana;

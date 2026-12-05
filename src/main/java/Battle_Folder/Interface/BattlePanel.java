@@ -72,10 +72,13 @@ public class BattlePanel extends JPanel implements BattleObserver {
     }
 
     private void handleClick(Slot clicked) {
-        if (viewModel.getState().cards[clicked.row][clicked.col] != null) {
+        boolean hasCard = viewModel.getState().cards[clicked.row][clicked.col] != null;
+        if (hasCard && controller.inAction()) {
+            controller.buyAbility(clicked.row, clicked.col);
+        } else if (hasCard) {
             selected = clicked;
             render();
-        } else if (selected != null) {
+        } else if (selected != null && controller.inPrep()) {
             controller.moveCard(selected.row, selected.col, clicked.row, clicked.col);
         }
     }

@@ -1,9 +1,6 @@
 package Battle_Folder.UseCase;
 
-import Battle_Folder.Entities.CardAbstract;
-import Battle_Folder.Entities.HandCard;
-import Battle_Folder.Entities.PrepCard;
-import Battle_Folder.Entities.PrepTurn;
+import Battle_Folder.Entities.*;
 
 /** Everything the outside world can ask the battle to do. */
 public interface BattleInputBoundary {
@@ -17,7 +14,7 @@ public interface BattleInputBoundary {
 
     void setCharges(int row, int col, int charges);
 
-    void showMana(PrepTurn prepTurn, boolean blueTurn);
+    void showMana(TurnAbstract turn, boolean blueTurn);
 
     void endTurn();
 
@@ -26,4 +23,10 @@ public interface BattleInputBoundary {
     void placeHandCard(PrepTurn prepTurn, int row, int col, HandCard handCard, boolean canAct);
 
     PrepCard createPrepCard(HandCard card);
+
+    void buyAbility(int row, int col);
+
+    boolean isInPrep();
+
+    boolean isInAction();
 }

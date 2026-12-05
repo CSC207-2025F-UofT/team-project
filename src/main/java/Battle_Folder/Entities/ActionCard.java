@@ -16,3 +16,9 @@ public class ActionCard extends CardAbstract {
         return new BattleCard(this);
     }
 }
+
+class FlintAction extends ActionCard{
+    public FlintAction(PrepCard card){
+        super(card);
+    }
+}

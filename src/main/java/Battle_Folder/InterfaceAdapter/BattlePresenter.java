@@ -1,5 +1,6 @@
 package Battle_Folder.InterfaceAdapter;
 
+import Battle_Folder.Entities.Board;
 import Battle_Folder.UseCase.BattleOutputBoundary;
 import Battle_Folder.UseCase.BattleOutputData;
 
@@ -20,17 +21,30 @@ public class BattlePresenter implements BattleOutputBoundary {
             for (int c = 0; c < data.cards[r].length; c++) {
                 BattleOutputData.CardData card = data.cards[r][c];
                 if (card != null) {
-                    String detail = card.inHand ? "Cost " + card.cost : "Charges " + card.charges;
-                    cards[r][c] = new BattleViewModel.CardState(card.name, detail,
-                            "HP " + card.hp, "ATK " + card.atk, card.ready);
+                    if (card.inHand || card.onFieldPrep) {
+                        String detail = card.inHand ? "Cost " + card.cost : "Ability cost " + card.abilityCost;
+                        cards[r][c] = new BattleViewModel.CardState(card.name, detail,
+                                "HP " + card.hp, "ATK " + card.atk, card.ready);
+                    }
+                    else if (card.onFieldAction){
+                        cards[r][c] = new BattleViewModel.CardState(card.name,
+                                "Ability cost: " + card.abilityCost,
+                                "Ability charges: " + card.charges,
+                                "ATK/HP: "+ card.atk + "/" + card.hp, card.ready);
+                    }
+
+
                 }
             }
         }
+
         viewModel.setState(new BattleViewModel.State(data.layout, cards,
                 manaText(data.blueMana), manaText(data.redMana)));
     }
 
     private String manaText(Integer mana) {
+
+        if (mana == null){return "";}
         return "Mana " + mana;
     }
 }

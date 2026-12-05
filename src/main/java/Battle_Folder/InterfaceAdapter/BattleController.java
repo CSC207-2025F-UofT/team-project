@@ -1,9 +1,6 @@
 package Battle_Folder.InterfaceAdapter;
 
-import Battle_Folder.Entities.CardAbstract;
-import Battle_Folder.Entities.HandCard;
-import Battle_Folder.Entities.PrepCard;
-import Battle_Folder.Entities.PrepTurn;
+import Battle_Folder.Entities.*;
 import Battle_Folder.UseCase.BattleInputBoundary;
 
 /** Passes requests from the UI and game logic to the use case. */
@@ -45,11 +42,18 @@ public class BattleController {
     }
 
     /** Shows mana on the active player's side only. Call when the turn or mana changes. */
-    public void showMana(PrepTurn prepTurn, boolean blueTurn) {
-        interactor.showMana(prepTurn, blueTurn);
+    public void showMana(TurnAbstract turn, boolean blueTurn) {
+        interactor.showMana(turn, blueTurn);
     }
 
     public void endTurn() {
         interactor.endTurn();
     }
+
+    public void buyAbility(int row, int col){
+        interactor.buyAbility(row, col);}
+
+    public boolean inPrep(){return interactor.isInPrep();}
+
+    public boolean inAction(){return interactor.isInAction();}
 }

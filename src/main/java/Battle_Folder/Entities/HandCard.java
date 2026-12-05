@@ -4,8 +4,8 @@ public class HandCard extends CardAbstract {
     private final String battleClass;
     private final String type;
 
-    public HandCard(String name, int hp, int atk, int cost, String battleClass, String type, boolean owner) {
-        super(name, hp, atk, cost, owner);
+    public HandCard(String name, int hp, int atk, int cost, String battleClass, String type, boolean owner, int abilityCost) {
+        super(name, hp, atk, cost, owner, abilityCost);
         this.battleClass = battleClass;
         this.type = type;
     }
@@ -27,6 +27,7 @@ public class HandCard extends CardAbstract {
 class FlintHand extends HandCard {
 
     public FlintHand(boolean owner) {
-        super("Flint", 200, 100, 1, "Archer", "Fire", owner);
+        super("Flint", 200, 100, 1, "Archer",
+                "Fire", owner, 1);
     }
 }
