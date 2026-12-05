@@ -1,7 +1,7 @@
 package view;
 
 import entities.CountryGraph;
-import use_case.open_world_map.CountryStampSummary;
+import interface_adapter.world_map.CountrySummary;
 
 import javax.swing.*;
 import javax.swing.text.AttributeSet;
@@ -101,7 +101,7 @@ public class WorldMapSideBarPanel extends JPanel {
         details.setText("Select a country on the map.");
     }
 
-    void showCountry(CountryGraph country, CountryStampSummary summary) {
+    void showCountry(CountryGraph country, CountrySummary summary) {
         name.setText(country.getName());
         ImageIcon icon = flagFor(country);
         flag.setIcon(icon);
@@ -116,28 +116,27 @@ public class WorldMapSideBarPanel extends JPanel {
             overview.add(new JLabel("Flag unavailable"));
         }
         addSummaryRow("Dish stamps", Integer.toString(summary.getStampCount()));
-        recordDivider.setVisible(!summary.stamps.isEmpty());
-        if (summary.stamps.isEmpty()) {
+        recordDivider.setVisible(!summary.getStamps().isEmpty());
+        if (summary.getStamps().isEmpty()) {
             details.setText("Not tried yet");
         } else {
-            addSummaryRow("Average rating", String.format(Locale.ROOT, "%.2f / 5", summary.averageRating.orElseThrow()));
-            addSummaryRow("First tried", summary.firstTriedDate.orElseThrow().toString());
-            addSummaryRow("Last tried", summary.lastTriedDate.orElseThrow().toString());
+            addSummaryRow("Average rating", summary.getAverageRating());
+            addSummaryRow("First tried", summary.getFirstTried());
+            addSummaryRow("Last tried", summary.getLastTried());
             DefaultStyledDocument records = new DefaultStyledDocument();
-            for (CountryStampSummary.Stamp stamp : summary.stamps) {
+            for (CountrySummary.StampLine stamp : summary.getStamps()) {
                 if (records.getLength() > 0) {
                     append(records, "\n", SimpleAttributeSet.EMPTY);
                 }
-                append(records, stamp.dish.name + "\n", BOLD);
-                field(records, "Date", stamp.date.toString());
-                field(records, "Rating", stamp.rating + "/5");
-                String place = stamp.placeType.name();
-                field(records, "Place", place.charAt(0) + place.substring(1).toLowerCase(Locale.ROOT));
-                if (stamp.restaurantName != null && !stamp.restaurantName.isBlank()) {
-                    field(records, "Restaurant", stamp.restaurantName);
+                append(records, stamp.getDishName() + "\n", BOLD);
+                field(records, "Date", stamp.getDate());
+                field(records, "Rating", stamp.getRating());
+                field(records, "Place", stamp.getPlace());
+                if (!stamp.getRestaurantName().isBlank()) {
+                    field(records, "Restaurant", stamp.getRestaurantName());
                 }
-                if (stamp.notes != null && !stamp.notes.isBlank()) {
-                    field(records, "Notes", stamp.notes);
+                if (!stamp.getNotes().isBlank()) {
+                    field(records, "Notes", stamp.getNotes());
                 }
             }
             details.setStyledDocument(records);

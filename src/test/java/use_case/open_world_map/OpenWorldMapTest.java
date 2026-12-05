@@ -11,6 +11,7 @@ import entities.User;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.login.LoginViewModel;
+import interface_adapter.world_map.CountrySummary;
 import interface_adapter.world_map.OpenWorldMapController;
 import interface_adapter.world_map.OpenWorldMapPresenter;
 import interface_adapter.world_map.WorldMapViewModel;
@@ -44,7 +45,7 @@ class OpenWorldMapTest {
 
     private OpenWorldMapController controllerFor(FilePassportDataAccessObject storage) {
         return new OpenWorldMapController(new OpenWorldMapInteractor(new FileWorldMapPassportReader(users, storage),
-                new OpenWorldMapPresenter(map, navigation)));
+            new OpenWorldMapPresenter(map, navigation)));
     }
 
     private void saveStamp(String id, String country, LocalDate date, int rating) {
@@ -63,20 +64,20 @@ class OpenWorldMapTest {
         controllerFor(new FilePassportDataAccessObject(directory.resolve("passports").toString())).execute();
 
         assertEquals(WorldMapViewModel.VIEW_NAME, navigation.getCurrentViewName());
-        CountryStampSummary japan = map.summaryFor("JPN");
+        CountrySummary japan = map.summaryFor("JPN");
         assertEquals(2, japan.getStampCount());
-        assertEquals(4.5, japan.averageRating.orElseThrow());
-        assertEquals(FIRST, japan.firstTriedDate.orElseThrow());
-        assertEquals("1", japan.stamps.get(0).id);
-        CountryStampSummary.Stamp second = japan.stamps.get(1);
-        assertEquals("3", second.id);
-        assertEquals("Soup", second.dish.name);
-        assertEquals("JPN", second.dish.countryCode);
-        assertEquals(FIRST, second.date);
-        assertEquals(PlaceType.RESTAURANT, second.placeType);
-        assertEquals(5, second.rating);
-        assertEquals("Dinner", second.notes);
-        assertEquals("Cafe", second.restaurantName);
+        assertEquals("4.50 / 5", japan.getAverageRating());
+        assertEquals(FIRST.toString(), japan.getFirstTried());
+        assertEquals(FIRST.plusDays(2).toString(), japan.getLastTried());
+        // Stamps stay in the order they were recorded: stamp 1, then stamp 3.
+        assertEquals(FIRST.plusDays(2).toString(), japan.getStamps().get(0).getDate());
+        CountrySummary.StampLine second = japan.getStamps().get(1);
+        assertEquals("Soup", second.getDishName());
+        assertEquals(FIRST.toString(), second.getDate());
+        assertEquals("Restaurant", second.getPlace());
+        assertEquals("5/5", second.getRating());
+        assertEquals("Dinner", second.getNotes());
+        assertEquals("Cafe", second.getRestaurantName());
         assertEquals(1, map.summaryFor("ITA").getStampCount());
         assertUntried("FRA");
     }
@@ -85,7 +86,7 @@ class OpenWorldMapTest {
     void reopeningRefreshesStampsAndReplacesThePreviousAccountsSummary() {
         saveStamp("1", "JPN", FIRST, 3);
         controller.execute();
-        CountryStampSummary previous = map.summaryFor("JPN");
+        CountrySummary previous = map.summaryFor("JPN");
         saveStamp("2", "JPN", FIRST, 5);
         controller.execute();
         assertEquals(1, previous.getStampCount());
@@ -111,11 +112,11 @@ class OpenWorldMapTest {
     }
 
     private void assertUntried(String code) {
-        CountryStampSummary summary = map.summaryFor(code);
+        CountrySummary summary = map.summaryFor(code);
         assertEquals(0, summary.getStampCount());
-        assertTrue(summary.stamps.isEmpty());
-        assertTrue(summary.averageRating.isEmpty());
-        assertTrue(summary.firstTriedDate.isEmpty());
-        assertTrue(summary.lastTriedDate.isEmpty());
+        assertTrue(summary.getStamps().isEmpty());
+        assertEquals("", summary.getAverageRating());
+        assertEquals("", summary.getFirstTried());
+        assertEquals("", summary.getLastTried());
     }
 }
