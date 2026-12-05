@@ -43,6 +43,7 @@ public class Main {
               .addLoginUseCase()
               .addBuyUseCase()
               .addTradeHistoryUseCase()
+              .addWatchlistUseCase()
               .addLogoutUseCase()
               .build();
       app.setVisible(true);

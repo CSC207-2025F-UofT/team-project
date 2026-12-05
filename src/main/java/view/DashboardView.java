@@ -2,6 +2,9 @@ package view;
 
 import interfaceadapter.ViewNames;
 import interfaceadapter.navigation.NavigationController;
+import interfaceadapter.watchlist.WatchlistController;
+import interfaceadapter.watchlist.WatchlistState;
+import interfaceadapter.watchlist.WatchlistViewModel;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -10,34 +13,208 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.SwingUtilities;
 import javax.swing.border.AbstractBorder;
+import view.ui.Formatters;
 
 /**
- * Content of the home screen after login (wireframe 02), laid out as designed but with no data:
- * total value, buying power and shortcuts on the left, and the Stocks and Watchlist card on the
- * right. US-09 fills it in.
+ * Content of the home screen after login (wireframe 02): total value, buying power and
+ * shortcuts on the left, and the Stocks and Watchlist card on the right.
+ *
+ * <p>The watchlist (US-09) shows each followed stock with its latest price and today's change.
+ * Clicking a row opens Stock detail, and right-clicking it offers to remove the stock. The
+ * list is loaded each time the Dashboard opens and again on every price refresh.
  */
 public class DashboardView extends JPanel {
 
   private static final String NO_DATA = "—";
 
+  /** Shown when the watchlist has no stocks. */
+  static final String EMPTY_TEXT = "Your watchlist is empty.";
+
+  final JLabel watchlistEmptyLabel = Theme.small(EMPTY_TEXT);
+  final JLabel watchlistMessageLabel = Theme.label(" ", 12, false, Theme.MUTED);
+  final JPanel watchlistRows = column();
+
+  /** One button per watchlist row, in order, so tests can click them. */
+  final List<JButton> watchlistRowButtons = new ArrayList<>();
+
+  private final WatchlistViewModel watchlistViewModel;
+  private final Consumer<String> openStock;
+  private final Executor useCaseExecutor;
+
+  /** Where watchlist requests go; set by the app once the use cases are built. */
+  private WatchlistController watchlistController;
+
   /**
-   * Builds the dashboard content.
+   * Builds the dashboard content with an empty watchlist that is never filled, for screens
+   * and tests that don't need it.
    *
    * @param navigation used to switch screens when a shortcut is clicked
    */
   public DashboardView(NavigationController navigation) {
+    this(navigation, new WatchlistViewModel(), ticker -> { }, Runnable::run);
+  }
+
+  /**
+   * Builds the dashboard content and starts listening to the watchlist.
+   *
+   * @param navigation used to switch screens when a shortcut is clicked
+   * @param watchlistViewModel the watchlist's state
+   * @param openStock opens Stock detail for a ticker, for a clicked watchlist row
+   * @param useCaseExecutor runs watchlist requests off the Swing event thread
+   * @throws NullPointerException if any argument is null
+   */
+  public DashboardView(
+      NavigationController navigation,
+      WatchlistViewModel watchlistViewModel,
+      Consumer<String> openStock,
+      Executor useCaseExecutor) {
     super(new BorderLayout());
+    Objects.requireNonNull(navigation, "navigation");
+    this.watchlistViewModel = Objects.requireNonNull(watchlistViewModel, "watchlistViewModel");
+    this.openStock = Objects.requireNonNull(openStock, "openStock");
+    this.useCaseExecutor = Objects.requireNonNull(useCaseExecutor, "useCaseExecutor");
     setBackground(Theme.BACKGROUND);
     add(mainColumn(navigation), BorderLayout.CENTER);
     add(sideCard(navigation), BorderLayout.EAST);
+
+    watchlistViewModel.addPropertyChangeListener(event -> {
+      if (WatchlistViewModel.STATE_PROPERTY.equals(event.getPropertyName())) {
+        WatchlistState state = (WatchlistState) event.getNewValue();
+        if (SwingUtilities.isEventDispatchThread()) {
+          showWatchlist(state);
+        } else {
+          SwingUtilities.invokeLater(() -> showWatchlist(state));
+        }
+      }
+    });
+    showWatchlist(watchlistViewModel.getState());
   }
+
+  /**
+   * Sets where watchlist requests go. The app calls this once, after building the use cases.
+   *
+   * @param watchlistController the controller to call
+   */
+  public void setWatchlistController(WatchlistController watchlistController) {
+    this.watchlistController = watchlistController;
+  }
+
+  /** Loads the watchlist with current prices, in the background. Also used by the refresh. */
+  public void refreshWatchlist() {
+    WatchlistController controller = watchlistController;
+    if (controller != null) {
+      useCaseExecutor.execute(controller::refresh);
+    }
+  }
+
+  /**
+   * Removes a stock from the watchlist, in the background, as the row's right-click menu
+   * does.
+   *
+   * @param ticker the stock to remove
+   */
+  void removeFromWatchlist(String ticker) {
+    WatchlistController controller = watchlistController;
+    if (controller != null) {
+      useCaseExecutor.execute(() -> controller.remove(ticker));
+    }
+  }
+
+  // ---- Watchlist ----
+
+  private void showWatchlist(WatchlistState state) {
+    watchlistRows.removeAll();
+    watchlistRowButtons.clear();
+    for (WatchlistState.Row row : state.rows()) {
+      JButton button = watchlistRow(row);
+      watchlistRowButtons.add(button);
+      watchlistRows.add(button);
+    }
+    watchlistEmptyLabel.setVisible(state.rows().isEmpty());
+    if (state.error() != null) {
+      watchlistMessageLabel.setForeground(Theme.DOWN);
+      watchlistMessageLabel.setText("! " + state.error());
+    } else {
+      watchlistMessageLabel.setForeground(Theme.MUTED);
+      watchlistMessageLabel.setText(state.message() == null ? " " : state.message());
+    }
+    watchlistRows.revalidate();
+    watchlistRows.repaint();
+  }
+
+  /** A clickable row: ticker on the left, price and today's change on the right. */
+  private JButton watchlistRow(WatchlistState.Row row) {
+    JLabel price = Theme.bodyBold(row.priced() ? Formatters.money(row.priceCents()) : NO_DATA);
+    JLabel change = Theme.label(
+        row.priced() ? Formatters.percent(row.changePercent() / 100) : " ", 12, false,
+        row.changeCents() < 0 ? Theme.DOWN : Theme.UP);
+    JPanel right = new JPanel(new BorderLayout());
+    right.setOpaque(false);
+    price.setHorizontalAlignment(JLabel.RIGHT);
+    change.setHorizontalAlignment(JLabel.RIGHT);
+    right.add(price, BorderLayout.NORTH);
+    right.add(change, BorderLayout.SOUTH);
+
+    JPanel content = new JPanel(new BorderLayout());
+    content.setOpaque(false);
+    content.add(Theme.bodyBold(row.ticker()), BorderLayout.WEST);
+    content.add(right, BorderLayout.EAST);
+
+    JButton button = Theme.flatButton("", false);
+    button.setBackground(Theme.SURFACE);
+    button.setLayout(new BorderLayout());
+    button.setMargin(new Insets(8, 0, 8, 0));
+    button.add(content);
+    button.getAccessibleContext().setAccessibleName(row.ticker() + ", watchlist");
+    button.setToolTipText("Open " + row.ticker() + ". Right-click to remove it.");
+    button.addActionListener(e -> openStock.accept(row.ticker()));
+
+    JPopupMenu menu = new JPopupMenu();
+    JMenuItem remove = new JMenuItem("Remove " + row.ticker() + " from watchlist");
+    remove.addActionListener(e -> removeFromWatchlist(row.ticker()));
+    menu.add(remove);
+    button.addMouseListener(new MouseAdapter() {
+      @Override
+      public void mousePressed(MouseEvent e) {
+        showMenu(e);
+      }
+
+      @Override
+      public void mouseReleased(MouseEvent e) {
+        showMenu(e);
+      }
+
+      private void showMenu(MouseEvent e) {
+        if (e.isPopupTrigger()) {
+          menu.show(e.getComponent(), e.getX(), e.getY());
+        }
+      }
+    });
+
+    button.setAlignmentX(LEFT_ALIGNMENT);
+    button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+    return button;
+  }
+
+  // ---- Layout ----
 
   private static JComponent mainColumn(NavigationController navigation) {
     JPanel column = column();
@@ -82,7 +259,7 @@ public class DashboardView extends JPanel {
     return row;
   }
 
-  private static JComponent sideCard(NavigationController navigation) {
+  private JComponent sideCard(NavigationController navigation) {
     JPanel content = column();
     content.add(Theme.h2("Stocks"));
     content.add(Box.createVerticalStrut(16));
@@ -101,8 +278,13 @@ public class DashboardView extends JPanel {
     watchlistHeader.setMaximumSize(
         new Dimension(Integer.MAX_VALUE, watchlistHeader.getPreferredSize().height));
     content.add(watchlistHeader);
-    content.add(Box.createVerticalStrut(16));
-    content.add(Theme.small("Your watchlist is empty."));
+    content.add(Box.createVerticalStrut(8));
+    watchlistMessageLabel.setAlignmentX(LEFT_ALIGNMENT);
+    content.add(watchlistMessageLabel);
+    content.add(Box.createVerticalStrut(8));
+    watchlistEmptyLabel.setAlignmentX(LEFT_ALIGNMENT);
+    content.add(watchlistEmptyLabel);
+    content.add(watchlistRows);
     content.add(Box.createVerticalStrut(24));
 
     JButton addSymbol = Theme.linkButton("+ Add a symbol", 12, false, Theme.MUTED);

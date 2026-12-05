@@ -73,3 +73,13 @@ CREATE TABLE IF NOT EXISTS journal_lines (
   amount_cents   INTEGER NOT NULL CHECK (amount_cents > 0),
   PRIMARY KEY (entry_id, line_number)
 ) STRICT;
+
+-- The stocks each user follows without buying them (US-09). position numbers them from 1 in
+-- the order they were added. The primary key keeps a ticker on a user's list at most once;
+-- the 50-stock limit is checked by the Watchlist entity.
+CREATE TABLE IF NOT EXISTS watchlist (
+  user_id  TEXT    NOT NULL REFERENCES users (id),
+  ticker   TEXT    NOT NULL,
+  position INTEGER NOT NULL CHECK (position >= 1),
+  PRIMARY KEY (user_id, ticker)
+) STRICT;

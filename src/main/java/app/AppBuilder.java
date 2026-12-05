@@ -30,6 +30,9 @@ import interfaceadapter.tradehistory.TradeHistoryViewModel;
 import interfaceadapter.viewstock.ViewStockController;
 import interfaceadapter.viewstock.ViewStockPresenter;
 import interfaceadapter.viewstock.ViewStockViewModel;
+import interfaceadapter.watchlist.WatchlistController;
+import interfaceadapter.watchlist.WatchlistPresenter;
+import interfaceadapter.watchlist.WatchlistViewModel;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
@@ -44,6 +47,7 @@ import java.util.concurrent.Executors;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 import usecase.buy.BuyDataAccessInterface;
 import usecase.buy.BuyInteractor;
 import usecase.buy.PreviewBuyInteractor;
@@ -60,6 +64,10 @@ import usecase.signup.SignupUserDataAccessInterface;
 import usecase.tradehistory.TradeHistoryDataAccessInterface;
 import usecase.tradehistory.TradeHistoryInteractor;
 import usecase.viewstock.ViewStockInteractor;
+import usecase.watchlist.AddToWatchlistInteractor;
+import usecase.watchlist.ListWatchlistInteractor;
+import usecase.watchlist.RemoveFromWatchlistInteractor;
+import usecase.watchlist.WatchlistDataAccessInterface;
 import view.DashboardView;
 import view.LoginView;
 import view.NavLink;
@@ -118,6 +126,7 @@ public class AppBuilder {
   private final LoginUserDataAccessInterface loginDataAccess;
   private final BuyDataAccessInterface buyDataAccess;
   private final TradeHistoryDataAccessInterface tradeHistoryDataAccess;
+  private final WatchlistDataAccessInterface watchlistDataAccess;
 
   /**
    * Where every feature gets stock data: the live services in real mode with both API keys, else
@@ -183,6 +192,23 @@ public class AppBuilder {
 
   private TradeHistoryView tradeHistoryView;
 
+  // ---- Dashboard + watchlist (US-09) ----
+
+  /**
+   * How often the watchlist's prices are loaded again, in milliseconds. It matches how long
+   * the stock data cache keeps a quote, so each refresh gets new prices.
+   */
+  static final int PRICE_REFRESH_INTERVAL_MS =
+      (int) InMemoryStockDataGateway.QUOTE_TIME_TO_LIVE.toMillis();
+
+  /** The watchlist's state, shared by the Dashboard and Stock detail. */
+  private final WatchlistViewModel watchlistViewModel = new WatchlistViewModel();
+
+  private DashboardView dashboardView;
+
+  /** The price refresh; started by {@link #addWatchlistUseCase()}, stopped by {@link #close}. */
+  private final Timer priceRefresh = new Timer(PRICE_REFRESH_INTERVAL_MS, e -> refreshPrices());
+
   /**
    * Starts an empty app.
    *
@@ -211,6 +237,7 @@ public class AppBuilder {
       loginDataAccess = users;
       buyDataAccess = trading;
       tradeHistoryDataAccess = trading;
+      watchlistDataAccess = new SqliteWatchlistDataAccessObject(database);
       stockData = config.hasApiKeys()
           ? RealStockDataGateway.create(config.finnhubKey(), config.twelveDataKey(),
               Clock.system(MARKET_ZONE), databaseFile.toAbsolutePath().getParent())
@@ -225,6 +252,7 @@ public class AppBuilder {
       loginDataAccess = memory;
       buyDataAccess = memory;
       tradeHistoryDataAccess = memory;
+      watchlistDataAccess = memory;
       stockData = new FakeStockDataGateway();
       closeData = () -> { };
       cache = null;
@@ -287,7 +315,7 @@ public class AppBuilder {
     List<ClearedOnLogout> screensToClear =
         List.of(
             loggedInViewModel, loginViewModel, signupViewModel, buyViewModel,
-            tradeHistoryViewModel, searchViewModel, viewStockViewModel);
+            tradeHistoryViewModel, searchViewModel, viewStockViewModel, watchlistViewModel);
     LogoutPresenter presenter = new LogoutPresenter(screensToClear, viewManagerModel);
     logoutController = new LogoutController(new LogoutInteractor(sessionHolder, presenter));
     return this;
@@ -309,9 +337,61 @@ public class AppBuilder {
 
   // ---- 02 Dashboard + watchlist (US-09) ----
 
-  /** Adds the dashboard. */
+  /**
+   * Adds the dashboard. Each time it opens it loads the watchlist again, once
+   * {@link #addWatchlistUseCase()} has connected it.
+   */
   public AppBuilder addDashboardView() {
-    return addScreen(ViewNames.DASHBOARD, SidebarItem.DASHBOARD, new DashboardView(navigation));
+    dashboardView =
+        new DashboardView(navigation, watchlistViewModel, this::openStock, useCaseExecutor);
+    viewManagerModel.addPropertyChangeListener(event -> {
+      if (ViewNames.DASHBOARD.equals(viewManagerModel.getState())) {
+        dashboardView.refreshWatchlist();
+      }
+    });
+    return addScreen(ViewNames.DASHBOARD, SidebarItem.DASHBOARD, dashboardView);
+  }
+
+  /**
+   * Connects the Dashboard's watchlist and Stock detail's "Add to watchlist" button to the
+   * add, remove and list use cases, and starts the price refresh: every
+   * {@link #PRICE_REFRESH_INTERVAL_MS} ms, while the Dashboard is on show, the watchlist is
+   * loaded again with new prices. Call after {@link #addDashboardView()}, and after
+   * {@link #addStockDetailView()} if Stock detail should have the button.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the dashboard hasn't been added
+   */
+  public AppBuilder addWatchlistUseCase() {
+    if (dashboardView == null) {
+      throw new IllegalStateException("Call addDashboardView() before addWatchlistUseCase()");
+    }
+    WatchlistPresenter presenter = new WatchlistPresenter(watchlistViewModel);
+    WatchlistController controller = new WatchlistController(
+        new AddToWatchlistInteractor(watchlistDataAccess, presenter, getStockData(),
+            sessionHolder),
+        new RemoveFromWatchlistInteractor(watchlistDataAccess, presenter, getStockData(),
+            sessionHolder),
+        new ListWatchlistInteractor(watchlistDataAccess, presenter, getStockData(),
+            sessionHolder));
+    dashboardView.setWatchlistController(controller);
+    if (stockDetailView != null) {
+      stockDetailView.setWatchlist(watchlistViewModel, controller);
+    }
+    priceRefresh.start();
+    return this;
+  }
+
+  /**
+   * Loads the watchlist with new prices if someone is logged in and the Dashboard is on show.
+   * Run by the price refresh timer; package-private so tests can run one refresh.
+   */
+  void refreshPrices() {
+    if (dashboardView != null
+        && sessionHolder.currentUser().isPresent()
+        && ViewNames.DASHBOARD.equals(viewManagerModel.getState())) {
+      dashboardView.refreshWatchlist();
+    }
   }
 
   // ---- 03 Search (US-03) ----
@@ -529,6 +609,7 @@ public class AppBuilder {
    * {@link #build()} so tests can run headless.
    */
   void close() {
+    priceRefresh.stop();
     closeData.run();
   }
 
