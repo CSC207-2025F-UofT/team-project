@@ -16,6 +16,12 @@ import trivia.interface_adapter.create_quiz.CreateQuizPresenter;
 import trivia.use_case.create_quiz.CreateQuizInteractor;
 import trivia.data_access.QuizFileStore;
 import javax.swing.JOptionPane;
+import trivia.data_access.OpenTriviaDbClient;
+import trivia.interface_adapter.generate_quiz.GenerateQuizController;
+import trivia.interface_adapter.generate_quiz.GenerateQuizPresenter;
+import trivia.interface_adapter.generate_quiz.GenerateQuizViewModel;
+import trivia.use_case.generate_quiz.GenerateQuizInteractor;
+import trivia.view.GenerateQuizDialog;
 
 /** Wires the Clean Architecture layers together. */
 public final class Main {
@@ -54,6 +60,21 @@ public final class Main {
             menu.add("Edit selected quiz").addActionListener(event ->
                     quizRepository.findById(view.selectedQuizId()).ifPresent(quiz ->
                             trivia.view.QuizEditor.open(view, quiz, creator)));
+            GenerateQuizViewModel generateViewModel = new GenerateQuizViewModel();
+            GenerateQuizPresenter generatePresenter = new GenerateQuizPresenter(generateViewModel,
+                    quizId -> quizRepository.findById(quizId).ifPresent(view::selectSavedQuiz));
+            GenerateQuizInteractor generateInteractor = new GenerateQuizInteractor(
+                    new OpenTriviaDbClient(),
+                    quiz -> {
+                        store.save(quiz);
+                        quizRepository.save(quiz);
+                    },
+                    generatePresenter);
+            GenerateQuizController generateController =
+                    new GenerateQuizController(generateInteractor);
+            menu.add("Generate from Open Trivia DB").addActionListener(event ->
+                    new GenerateQuizDialog(view, generateController, generateViewModel)
+                            .setVisible(true));
             view.setJMenuBar(menuBar);
             view.setVisible(true);
         });

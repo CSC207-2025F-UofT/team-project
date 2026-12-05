@@ -115,7 +115,7 @@ The Trivia Quiz Program is an interactive application in which users can create,
 
 **Extensions:**
 - **2a. The online database cannot be reached:** The system reports that it cannot connect and returns to the main menu; no quiz is created.
-- **4a. Not enough questions are available for the selected options:** The system reports how many are available and lets the creator continue with fewer questions or change the options.
+- **4a. Not enough questions are available for the selected options:** The system reports that not enough questions are available and lets the creator choose fewer questions or change the options.
 - **6a. The creator discards the quiz:** The generated quiz is not saved.
 
 ### Use Case 4: View Quiz Results
@@ -223,13 +223,12 @@ The quiz creator can generate a quiz by choosing a category, a difficulty, and a
 |---|---|
 | Get the list of categories to show the quiz creator | `https://opentdb.com/api_category.php` |
 | Get multiple-choice questions matching the creator's choices | `https://opentdb.com/api.php?amount=10&category=9&difficulty=easy&type=multiple` |
-| Get a session token so repeated generations do not return duplicate questions | `https://opentdb.com/api_token.php?command=request` |
 
 **Handling the response:**
 
 - Each result contains a question, one correct answer, and three incorrect answers. These are converted into the application's own `Question` entities by an adapter class, so no other part of the application depends on the API's data format.
 - The `response_code` field is checked to detect problems, such as too few questions being available for the selected options (Use Case 3, extension 4a).
-- Question text is returned HTML-encoded (for example `&quot;`), so it is decoded before being shown to the user.
+- Questions are requested with `encode=url3986` and decoded before being shown to the user.
 
 **Constraints:**
 
