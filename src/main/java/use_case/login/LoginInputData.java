@@ -6,6 +6,7 @@ public class LoginInputData {
   private final String username;
   private final String password;
 
+  /** Creates the input data for this use case. */
   public LoginInputData(String username, String password) {
     this.username = username;
     this.password = password;

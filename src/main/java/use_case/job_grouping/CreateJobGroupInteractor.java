@@ -3,7 +3,6 @@ package use_case.job_grouping;
 import entity.Job;
 import entity.JobGroup;
 import entity.Student;
-
 import java.util.ArrayList;
 
 /** The Create Job Group Interactor. */

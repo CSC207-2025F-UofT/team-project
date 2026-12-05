@@ -1,66 +1,53 @@
 package data_access;
 
 import entity.Student;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.logout.LogoutUserDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
-import use_case.job_grouping.CreateJobGroupDataAccessInterface;
-import use_case.course_analysis.AnalysisDataAccessInterface;
-import use_case.add_course.MemoryCourseDataAccessInterface;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-
-import java.time.Duration;
-
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import org.xml.sax.SAXException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
-
-import org.w3c.dom.NodeList;
 import org.w3c.dom.Document;
-import java.io.ByteArrayInputStream;
-import java.util.stream.Collectors;
+import org.w3c.dom.NodeList;
+import org.xml.sax.SAXException;
+import use_case.add_course.MemoryCourseDataAccessInterface;
+import use_case.course_analysis.AnalysisDataAccessInterface;
+import use_case.job_grouping.CreateJobGroupDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.logout.LogoutUserDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
 
 /**
  * In-memory implementation of the DAO for storing user data. This implementation does NOT persist
  * data between runs of the program.
  */
 public class InMemoryStudentDataAccessObject
-    implements SignupUserDataAccessInterface,
+        implements SignupUserDataAccessInterface,
         LoginUserDataAccessInterface,
         LogoutUserDataAccessInterface,
         CreateJobGroupDataAccessInterface,
         AnalysisDataAccessInterface,
         MemoryCourseDataAccessInterface {
 
+  private static final String COURSE_API_URL =
+      "https://api.easi.utoronto.ca/ttb/getCoursesByCodeAndSectionCode/";
+
   private static final String GEMINI_URL =
       "https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-lite:generateContent";
 
-  /** CSV of the job skills that course descriptions are matched against. */
-  private static final String SKILLS_CSV = "adzuna_2000_job_skills.csv";
-
   private final Map<String, Student> users = new HashMap<>();
-
-  /** Skills from the CSV keyed by lowercase name; loaded on first use. */
-  private Map<String, String> skillList;
 
   private String currentUsername;
 
@@ -91,26 +78,25 @@ public class InMemoryStudentDataAccessObject
 
   @Override
   public String getCourseDescription(String courseCode) {
-    String BASE_URL = "https://api.easi.utoronto.ca/ttb/getCoursesByCodeAndSectionCode/";
-
     HttpClient client = HttpClient.newHttpClient();
 
     String encoded = URLEncoder.encode(courseCode, StandardCharsets.UTF_8);
 
     HttpRequest request =
-        HttpRequest.newBuilder()
-            .uri(URI.create(BASE_URL + encoded))
-            .timeout(Duration.ofSeconds(10))
-            .GET()
-            .build();
+            HttpRequest.newBuilder()
+                    .uri(URI.create(COURSE_API_URL + encoded))
+                    .timeout(Duration.ofSeconds(10))
+                    .GET()
+                    .build();
 
     try {
       HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
+      byte[] body = response.body().getBytes(StandardCharsets.UTF_8);
       Document doc =
-          DocumentBuilderFactory.newInstance()
-              .newDocumentBuilder()
-              .parse(new ByteArrayInputStream(response.body().getBytes(StandardCharsets.UTF_8)));
+              DocumentBuilderFactory.newInstance()
+                      .newDocumentBuilder()
+                      .parse(new ByteArrayInputStream(body));
 
       NodeList node = doc.getElementsByTagName("description");
 
@@ -122,111 +108,73 @@ public class InMemoryStudentDataAccessObject
   }
 
   @Override
-  public List<String> getSkill(String description) {
-    final Map<String, String> skillsByLowerName = loadSkillList();
+  public ArrayList<String> getSkill(String description) {
 
-    final String prompt =
-        "Below is a university course description followed by a list of job skills. "
-            + "Choose the skills from the list that a student who completed this course would "
-            + "have. Only use skills that appear in the list, spelled exactly as written. "
-            + "Respond with only a JSON array of strings, for example [\"Python\", \"SQL\"]. "
-            + "Respond with [] if none apply.\n\n"
-            + "Course description:\n"
-            + description
-            + "\n\nSkills:\n"
-            + String.join("\n", skillsByLowerName.values());
+    Path csvPath = Path.of("adzuna_2000_job_skills.csv");
 
-    final JSONObject payload =
-        new JSONObject()
-            .put(
-                "contents",
-                new JSONArray()
-                    .put(
-                        new JSONObject()
-                            .put("parts", new JSONArray().put(new JSONObject().put("text", prompt)))));
+    HttpClient client = HttpClient.newHttpClient();
 
-    final String apiKey = readEnv("API_KEY");
+    String apiKey = readEnv("API_KEY");
     if (apiKey == null) {
       throw new IllegalStateException("Set API_KEY in the .env file.");
     }
 
-    final HttpRequest request =
-        HttpRequest.newBuilder()
-            .uri(URI.create(GEMINI_URL))
-            .header("x-goog-api-key", apiKey)
-            .header("Content-Type", "application/json")
-            .timeout(Duration.ofSeconds(30))
-            .POST(HttpRequest.BodyPublishers.ofString(payload.toString()))
-            .build();
-
-    final HttpResponse<String> response;
     try {
-      response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+
+      List<String> allowed =
+              Files.readAllLines(csvPath).stream()
+                      .skip(1)
+                      .map(line -> line.split(",", -1))
+                      .filter(cols -> cols.length > 1)
+                      .map(cols -> cols[1].trim())
+                      .filter(s -> !s.isEmpty())
+                      .distinct()
+                      .collect(Collectors.toList());
+
+      String prompt =
+              "Here is a description of a course:"
+                      + description.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+                      + "Please analyze it and match it to the skills in this list:"
+                      + String.join("\n", allowed)
+                      + "Format your response precisely as a string of skills separated by a ;, "
+                      + "with no spaces between items"
+                      + "Each item must be copied exactly as it appears, with no changes to "
+                      + "spelling, casing, or punctuation."
+                      + "Do not invent items that are not in the CSV, pick at most 3 skills out of "
+                      + "any given description,"
+                      + "and do not include any other words or symbols in your response other "
+                      + "than the specified format.";
+
+      String jsonPayload =
+              "{\"contents\":[{\"parts\":[{\"text\":\"" + escapeJson(prompt) + "\"}]}]}";
+
+
+      HttpRequest request =
+              HttpRequest.newBuilder()
+                      .uri(URI.create(GEMINI_URL))
+                      .header("x-goog-api-key", apiKey)
+                      .header("Content-Type", "application/json")
+                      .timeout(Duration.ofSeconds(10))
+                      .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                      .build();
+
+      HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+      if (response.statusCode() != 200) {
+        throw new RuntimeException(
+                "Skill analysis failed (HTTP " + response.statusCode() + "): " + response.body());
+      }
+
+
+      System.out.println(extractText(response.body()));
+      return extractText(response.body());
+
     } catch (IOException e) {
       throw new RuntimeException("Could not reach the skill analysis service.", e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new RuntimeException("Skill analysis was interrupted.", e);
     }
-    if (response.statusCode() != 200) {
-      throw new RuntimeException(
-          "Skill analysis failed (HTTP " + response.statusCode() + "): " + response.body());
-    }
-
-    final List<String> skills = new ArrayList<>();
-    try {
-      final String answer =
-          new JSONObject(response.body())
-              .getJSONArray("candidates")
-              .getJSONObject(0)
-              .getJSONObject("content")
-              .getJSONArray("parts")
-              .getJSONObject(0)
-              .getString("text");
-      // The model may wrap the array in a code block, so only parse from the first [ to the last ].
-      final int open = answer.indexOf('[');
-      final int close = answer.lastIndexOf(']');
-      if (open < 0 || close < open) {
-        return skills;
-      }
-      final JSONArray chosen = new JSONArray(answer.substring(open, close + 1));
-      for (int i = 0; i < chosen.length(); i++) {
-        // Keep only skills that are really in the CSV, using the CSV's spelling.
-        final String skill = skillsByLowerName.get(chosen.optString(i).trim().toLowerCase(Locale.ROOT));
-        if (skill != null && !skills.contains(skill)) {
-          skills.add(skill);
-        }
-      }
-    } catch (JSONException e) {
-      throw new RuntimeException("Skill analysis returned an unexpected response.", e);
-    }
-    return skills;
-  }
-
-  /**
-   * Returns the skills listed in the skills CSV file, loading them the first time this is called.
-   *
-   * @return the skills keyed by their lowercase name, in file order
-   */
-  private Map<String, String> loadSkillList() {
-    if (skillList == null) {
-      final Map<String, String> loaded = new LinkedHashMap<>();
-      try {
-        final List<String> lines = Files.readAllLines(Path.of(SKILLS_CSV), StandardCharsets.UTF_8);
-        // Skip the header row; the skill name is the second column.
-        for (String line : lines.subList(1, lines.size())) {
-          final String[] columns = line.split(",", 3);
-          if (columns.length >= 2 && !columns[1].isBlank()) {
-            final String skill = columns[1].trim();
-            loaded.putIfAbsent(skill.toLowerCase(Locale.ROOT), skill);
-          }
-        }
-      } catch (IOException e) {
-        throw new RuntimeException("Could not read the skills list from " + SKILLS_CSV + ".", e);
-      }
-      skillList = loaded;
-    }
-    return skillList;
   }
 
   private static String escapeJson(String s) {
@@ -239,8 +187,11 @@ public class InMemoryStudentDataAccessObject
         case '\r' -> sb.append("\\r");
         case '\t' -> sb.append("\\t");
         default -> {
-          if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
-          else sb.append(c);
+          if (c < 0x20) {
+            sb.append(String.format("\\u%04x", (int) c));
+          } else {
+            sb.append(c);
+          }
         }
       }
     }
@@ -277,12 +228,12 @@ public class InMemoryStudentDataAccessObject
     String prefix = name + "=";
     try {
       return Files.readAllLines(Path.of(".env"), StandardCharsets.UTF_8).stream()
-        .map(String::trim)
-        .filter(line -> line.startsWith(prefix))
-        .map(line -> line.substring(prefix.length()).trim().replace("\"", ""))
-        .filter(value -> !value.isEmpty())
-        .findFirst()
-        .orElse(null);
+              .map(String::trim)
+              .filter(line -> line.startsWith(prefix))
+              .map(line -> line.substring(prefix.length()).trim().replace("\"", ""))
+              .filter(value -> !value.isEmpty())
+              .findFirst()
+              .orElse(null);
     } catch (IOException e) {
       return null;
     }
@@ -309,11 +260,10 @@ public class InMemoryStudentDataAccessObject
   }
 
   private boolean courseExists(String fullCode) {
-    String BASE_URL =
-            "https://api.easi.utoronto.ca/ttb/getCoursesByCodeAndSectionCode/";
     try {
       HttpClient client = HttpClient.newHttpClient();
-      HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + fullCode)).build();
+      HttpRequest request =
+          HttpRequest.newBuilder().uri(URI.create(COURSE_API_URL + fullCode)).build();
       HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
       int statusCode = response.statusCode();

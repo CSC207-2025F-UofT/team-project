@@ -3,12 +3,11 @@ package use_case.job_filter;
 import entity.Job;
 import entity.JobGroup;
 import entity.Student;
-
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.time.LocalDate;
-import java.time.DateTimeException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,6 +17,7 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
   private final JobFilterJobDataAccessInterface jobDataAccessObject;
   private final JobFilterOutputBoundary userPresenter;
 
+  /** Creates an interactor with the given data access objects and presenter. */
   public JobFilterInteractor(
       JobFilterDataAccessInterface studentDataAccessObject,
       JobFilterJobDataAccessInterface jobDataAccessObject,
@@ -53,11 +53,11 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
 
     try {
       LocalDate start =
-          dateBound(input.get_start_Date_Y(), input.get_start_Date_M(), input.get_start_Date_D());
+          dateBound(input.getStartYear(), input.getStartMonth(), input.getStartDay());
       LocalDate end =
-          dateBound(input.get_end_Date_Y(), input.get_end_Date_M(), input.get_end_Date_D());
-      double min = salaryBound(input.getmin_Salary(), Double.NEGATIVE_INFINITY);
-      double max = salaryBound(input.getmax_Salary(), Double.POSITIVE_INFINITY);
+          dateBound(input.getEndYear(), input.getEndMonth(), input.getEndDay());
+      double min = salaryBound(input.getMinSalary(), Double.NEGATIVE_INFINITY);
+      double max = salaryBound(input.getMaxSalary(), Double.POSITIVE_INFINITY);
       if (min > max || (start != null && end != null && start.isAfter(end))) {
         userPresenter.prepareFailView("The minimum must not exceed the maximum.");
         return;

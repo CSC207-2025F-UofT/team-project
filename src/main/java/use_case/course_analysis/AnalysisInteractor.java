@@ -2,7 +2,6 @@ package use_case.course_analysis;
 
 import entity.Student;
 import entity.StudentFactory;
-
 import java.util.ArrayList;
 
 /** The Course Analysis Interactor. */
@@ -12,6 +11,7 @@ public class AnalysisInteractor implements AnalysisInputBoundary {
   private final AnalysisOutputBoundary userPresenter;
   private final StudentFactory studentFactory;
 
+  /** Creates an interactor with the given data access objects and presenter. */
   public AnalysisInteractor(
           AnalysisDataAccessInterface userDataAccessInterface,
           SkillDataAccessInterface skillDataAccessInterface,
@@ -66,7 +66,8 @@ public class AnalysisInteractor implements AnalysisInputBoundary {
 
           Student newStudent = skillDataAccessObject.get(analysisInputData.getUsername());
 
-          userPresenter.prepareSuccessView(new AnalysisOutputData(new ArrayList<>(newStudent.getCourses())));
+          userPresenter.prepareSuccessView(
+              new AnalysisOutputData(new ArrayList<>(newStudent.getCourses())));
 
           userPresenter.prepareFailView("Could not analyze skills: " + e.getMessage());
         }

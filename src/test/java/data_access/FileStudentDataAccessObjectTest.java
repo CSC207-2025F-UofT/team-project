@@ -1,19 +1,20 @@
 package data_access;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import entity.Job;
 import entity.JobGroup;
 import entity.Student;
 import entity.StudentFactory;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+/** Tests for FileStudentDataAccessObject. */
 public class FileStudentDataAccessObjectTest {
 
   @TempDir Path tempDir;

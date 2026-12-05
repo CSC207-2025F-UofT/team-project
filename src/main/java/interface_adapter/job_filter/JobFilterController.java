@@ -4,10 +4,12 @@ import java.util.List;
 import use_case.job_filter.JobFilterInputBoundary;
 import use_case.job_filter.JobFilterInputData;
 
+/** Controller for the Job Filter Use Case. */
 public class JobFilterController {
 
   private final JobFilterInputBoundary jobFilterUseCaseInteractor;
 
+  /** Creates a controller that delegates to the given interactor. */
   public JobFilterController(JobFilterInputBoundary jobFilterUseCaseInteractor) {
     this.jobFilterUseCaseInteractor = jobFilterUseCaseInteractor;
   }
@@ -21,6 +23,7 @@ public class JobFilterController {
     execute(List.of(), "", "", "", "", "", "", "", "", "", "", username);
   }
 
+  /** Executes the Job Filter Use Case with the given filter values. */
   public void execute(
       List<String> skillsNeeded,
       String company,

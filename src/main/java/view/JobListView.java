@@ -5,19 +5,6 @@ import interface_adapter.job_list.JobListController;
 import interface_adapter.job_list.JobListState;
 import interface_adapter.job_list.JobListViewModel;
 import interface_adapter.job_list.JobListViewModelListener;
-
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
-import javax.swing.ListSelectionModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -32,6 +19,18 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTextArea;
+import javax.swing.ListSelectionModel;
 
 /** Displays matching jobs in a selectable list with details for the selected job. */
 public class JobListView extends JPanel implements JobListViewModelListener {
@@ -57,6 +56,7 @@ public class JobListView extends JPanel implements JobListViewModelListener {
   private boolean updatingJobs;
   private JobListController jobListController;
 
+  /** Creates the view and binds it to the given view model. */
   public JobListView(JobListViewModel jobListViewModel) {
     this.jobListViewModel = jobListViewModel;
     this.jobListViewModel.addListener(this);

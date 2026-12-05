@@ -20,10 +20,12 @@ public class CreateJobGroupViewModel {
     this.state = state;
   }
 
+  /** Registers a listener to be notified when the state changes. */
   public void addListener(CreateJobGroupViewModelListener listener) {
     listeners.add(listener);
   }
 
+  /** Notifies all registered listeners that the state has changed. */
   public void notifyStateChanged() {
     for (CreateJobGroupViewModelListener listener : listeners) {
       listener.stateChanged();

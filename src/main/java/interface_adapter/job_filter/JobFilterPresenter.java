@@ -4,9 +4,11 @@ import java.util.List;
 import use_case.job_filter.JobFilterOutputBoundary;
 import use_case.job_filter.JobFilterOutputData;
 
+/** Presenter for the Job Filter Use Case. */
 public class JobFilterPresenter implements JobFilterOutputBoundary {
   private final JobFilterViewModel viewModel;
 
+  /** Creates a presenter that updates the given view models. */
   public JobFilterPresenter(JobFilterViewModel viewModel) {
     this.viewModel = viewModel;
   }

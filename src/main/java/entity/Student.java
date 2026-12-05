@@ -82,6 +82,7 @@ public class Student {
     return new ArrayList<>(this.jobGroups);
   }
 
+  /** Adds a job group to this student. */
   public void addJobGroup(JobGroup jobGroup) {
     this.jobGroups.add(jobGroup);
   }

@@ -8,11 +8,24 @@ import interface_adapter.job_grouping.CreateJobGroupViewModelListener;
 import interface_adapter.job_grouping.JobViewModelData;
 import interface_adapter.job_grouping.JobGroupViewModelData;
 import interface_adapter.logged_in.LoggedInViewModel;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.util.ArrayList;
 import java.util.Collections;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 
 /** The View for creating job groups and seeing the student's saved groups. */
 public class CreateJobGroupView extends JPanel implements CreateJobGroupViewModelListener {

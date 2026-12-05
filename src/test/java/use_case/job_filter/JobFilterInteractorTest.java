@@ -1,15 +1,16 @@
 package use_case.job_filter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import entity.Job;
 import entity.JobGroup;
 import entity.Student;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+/** Tests for JobFilterInteractor. */
 public class JobFilterInteractorTest {
 
   private static Job job(String title, String location, String date, String salary) {
@@ -109,7 +110,13 @@ public class JobFilterInteractorTest {
   public void matchingJobsShownWithNoSavedJobsTest() {
     Job fetched = job("Fetched", "Toronto", "2026-11-21", "");
     RecordingPresenter presenter =
-        run(new Student("Paul", "password"), s -> new ArrayList<>(List.of(fetched)), "", "", "", "");
+        run(
+            new Student("Paul", "password"),
+            s -> new ArrayList<>(List.of(fetched)),
+            "",
+            "",
+            "",
+            "");
 
     assertEquals(List.of(fetched), presenter.jobs);
   }
@@ -118,7 +125,15 @@ public class JobFilterInteractorTest {
   public void fetchFailureStillShowsSavedJobsWithWarningTest() {
     Job saved = job("Saved", "Toronto", "2026-11-20", "");
     RecordingPresenter presenter =
-        run(studentWithJobs(saved), s -> { throw new RuntimeException("offline"); }, "", "", "", "");
+        run(
+            studentWithJobs(saved),
+            s -> {
+              throw new RuntimeException("offline");
+            },
+            "",
+            "",
+            "",
+            "");
 
     assertEquals(List.of(saved), presenter.jobs);
     assertEquals("offline", presenter.warning);

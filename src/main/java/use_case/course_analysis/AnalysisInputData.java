@@ -5,6 +5,7 @@ public class AnalysisInputData {
 
   private final String username;
 
+  /** Creates the input data for this use case. */
   public AnalysisInputData(String username) {
     this.username = username;
   }

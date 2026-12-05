@@ -5,6 +5,7 @@ public class LogoutOutputData {
 
   private final String username;
 
+  /** Creates the output data for this use case. */
   public LogoutOutputData(String username) {
     this.username = username;
   }

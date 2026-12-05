@@ -9,6 +9,7 @@ public class JobFilterOutputData {
   private final List<Job> jobs;
   private final String warning;
 
+  /** Creates the output data with no warning. */
   public JobFilterOutputData(List<Job> jobs) {
     this(jobs, null);
   }
