@@ -205,19 +205,14 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   private void accrueInterestActivate(int profileID, String selectedAccount, BigDecimal interestRate, BigDecimal balance, String currency) throws IOException, InterruptedException {
-    if (balance.multiply(interestRate).compareTo(BigDecimal.ZERO) < 0) {
-      controller.addTransaction(profileID, selectedAccount, TransactionType.EXPENSE, balance.multiply(interestRate).abs()
-          .divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP), "Overdraft Interest",LocalDate.now().withDayOfMonth(1).minusDays(1), currency);
-      refresh();
-      showMessage();
-    } else if (balance.multiply(interestRate).compareTo(BigDecimal.ZERO) > 0) {
+    if (balance.multiply(interestRate).compareTo(BigDecimal.ZERO) <= 0) {
+      showError("No transaction created, either interest rate is zero or balance is negative!");
+      return;
+    } else {
       controller.addTransaction(profileID, selectedAccount, TransactionType.INCOME, balance.multiply(interestRate).abs()
           .divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP), "Interest Income",LocalDate.now().withDayOfMonth(1).minusDays(1), currency);
       refresh();
       showMessage();
-    } else {
-      showError("No transaction created, either interest rate or balance is zero!");
-      return;
     }
   }
 
