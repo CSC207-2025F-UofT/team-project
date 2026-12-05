@@ -6,6 +6,8 @@ import interface_adapter.simulation.SceneView;
 import interface_adapter.simulation.SimulationState;
 import interface_adapter.drop_object.DropObjectController;
 import interface_adapter.drop_object.DropObjectViewModel;
+import interface_adapter.remove_object.RemoveObjectController;
+import interface_adapter.remove_object.RemoveObjectViewModel;
 
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -54,10 +56,11 @@ public final class ScenePanel extends JPanel implements SceneView {
     private double displayedGravity = Double.NaN;
 
     public ScenePanel(ScenePresenter presenter, DropObjectController dropController,
-                      DropObjectViewModel dropViewModel) {
+                      DropObjectViewModel dropViewModel, RemoveObjectController removeController,
+                      RemoveObjectViewModel removeViewModel) {
         super(new BorderLayout());
         terrain = new TerrainView3D(presenter);
-        dropObjects = new DropObjectPanel(dropController, dropViewModel);
+        dropObjects = new DropObjectPanel(dropController, dropViewModel, removeController, removeViewModel);
         prompts = new PromptPanel(presenter);
         chooser.setFileFilter(new FileNameExtensionFilter("JSON scene files", "json"));
         JButton loadButton = new JButton("Load Scene");
