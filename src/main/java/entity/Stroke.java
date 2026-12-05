@@ -4,8 +4,10 @@ import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 public class Stroke {
+    private final String strokeId = UUID.randomUUID().toString();
     private final String colour; // hex code
     private final double width;
     private final List<Point2D.Double> points = new ArrayList<>();
@@ -23,6 +25,17 @@ public class Stroke {
 
     public void addPoint(double x, double y) {
         points.add(new Point2D.Double(x, y));
+    }
+
+    public void moveBy(double dx, double dy) {
+        for (Point2D.Double p : points) {
+            p.x += dx;
+            p.y += dy;
+        }
+    }
+
+    public String getStrokeId() {
+        return strokeId;
     }
 
     public String getColour() {

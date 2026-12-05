@@ -7,10 +7,14 @@ import interface_adapter.colour_palette.ColourPaletteState;
 import interface_adapter.colour_palette.ColourPaletteViewModel;
 import interface_adapter.colour_palette.GeneratePaletteController;
 import interface_adapter.colour_palette.SavePaletteController;
+import interface_adapter.draw_shape.DrawShapeController;
+import interface_adapter.draw_shape.DrawShapeViewModel;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.manage_layers.ManageLayersController;
+import interface_adapter.move_shape.MoveShapeController;
+import interface_adapter.move_stroke.MoveStrokeController;
 import interface_adapter.publish_project.PublishProjectController;
 import interface_adapter.search_for_image.SearchForImageController;
 import interface_adapter.search_for_image.SearchForImageViewModel;
@@ -27,18 +31,32 @@ import java.util.List;
 
 public class CanvasView extends JPanel implements ActionListener, CanvasViewModelListener {
 
-    /** The sidebar always has this width, so the canvas doesn't jump when layers or colours change. */
+    // The sidebar always has this width, so the canvas doesn't change in size when layers or colours change
     private static final int SIDEBAR_WIDTH = 240;
 
-    /** How many colours a palette has (The Color API is asked for this many). */
+    // How many colours a palette has (The Color API is asked for this many)
     private static final int PALETTE_SIZE = 6;
 
-    /** The width and height of each palette swatch in the sidebar. */
+    // The width and height of each palette swatch in the sidebar
     private static final int SWATCH_SIZE = 52;
+
+    // The size of every toolbar button
+    private static final Dimension TOOL_BUTTON_SIZE = new Dimension(100, 28);
+
+    // Shape tool options
+    private static final String[] SHAPES = {"Circle", "Square", "Star", "Heart"};
+    private final JPopupMenu shapeMenu = new JPopupMenu();
+
+    // Width tool option
+    private static final int[] WIDTHS = {1, 2, 3, 5, 8, 12, 20};
+    private static final int DEFAULT_WIDTH = 3;
+    private final JButton widthButton = new JButton();
+    private final JPopupMenu widthMenu = new JPopupMenu();
 
     private final CanvasViewModel canvasViewModel;
     private final SearchForImageViewModel searchViewModel;
     private final FreeDrawViewModel freeDrawViewModel;
+    private final DrawShapeViewModel drawShapeViewModel;
     private final ColourPaletteViewModel colourPaletteViewModel;
     private GeneratePaletteController generatePaletteController = null;
     private SavePaletteController savePaletteController = null;
@@ -46,7 +64,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private SearchForImageController searchForImageController = null;
     private PublishProjectController publishProjectController = null;
     private UndoRedoController undoRedoController = null;
-    private SaveProjectController saveProjectController = null;
+//    private SaveProjectController saveProjectController = null;
 
     // The Create Colour Palette window, while it's open
     private ColourPaletteDialogView paletteDialog;
@@ -71,7 +89,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JButton searchButton = new JButton("Search");
     private final JToggleButton selectButton = new JToggleButton("Select");
     private final JToggleButton drawButton = new JToggleButton("Draw");
-    private final JToggleButton shapeButton = new JToggleButton("Shape");
+    private final JToggleButton shapeButton = new JToggleButton("Shape \u25BE");
     private final JToggleButton eraserButton = new JToggleButton("Eraser");
 
     // Sidebar
@@ -89,20 +107,22 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JButton publishButton = new JButton("Publish");
 
 
-    public CanvasView(CanvasViewModel canvasViewModel,
-                  FreeDrawViewModel freeDrawViewModel,
-                  ColourPaletteViewModel colourPaletteViewModel,
-                  SearchForImageViewModel searchViewModel) {
+    public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel,
+                      DrawShapeViewModel drawShapeViewModel, ColourPaletteViewModel colourPaletteViewModel,
+                      SearchForImageViewModel searchViewModel) {
+        this.canvasViewModel = canvasViewModel;
         this.searchViewModel = searchViewModel;
         this.freeDrawViewModel = freeDrawViewModel;
+        this.drawShapeViewModel = drawShapeViewModel;
         this.colourPaletteViewModel = colourPaletteViewModel;
         // Show the saved palette in the sidebar as soon as it's saved
         colourPaletteViewModel.addListener(this::updatePaletteSwatches);
         canvasViewModel.addListener(this);
-        this.searchViewModel = searchViewModel;
-        this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel);
-        // Show new drawing layers in the Layers list as soon as they're created
+        this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel, drawShapeViewModel);
+        // Show new drawing and shape layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
+        drawShapeViewModel.addListener(() -> updateLayerList(drawShapeViewModel.getState().getLayerNames()));
+
 
 
         setLayout(new BorderLayout());
@@ -158,12 +178,44 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         selectButton.setSelected(true);
 
         toolbarPanel.setLayout(new BoxLayout(toolbarPanel, BoxLayout.Y_AXIS));
-        toolbarPanel.add(selectButton);
-        toolbarPanel.add(drawButton);
-        toolbarPanel.add(shapeButton);
-        toolbarPanel.add(eraserButton);
-        toolbarPanel.add(importButton);
-        toolbarPanel.add(searchButton);
+
+        // stays the same width no matter which shape's name is shown on the Shape button (layout)
+        for (AbstractButton button : new AbstractButton[] {
+                selectButton, drawButton, shapeButton, eraserButton, importButton, searchButton}) {
+            button.setPreferredSize(TOOL_BUTTON_SIZE);
+            button.setMinimumSize(TOOL_BUTTON_SIZE);
+            button.setMaximumSize(TOOL_BUTTON_SIZE);
+            button.setAlignmentX(Component.LEFT_ALIGNMENT);
+            toolbarPanel.add(button);
+        }
+
+        // Shape tool options
+        for (String shape : SHAPES) {
+            JMenuItem item = new JMenuItem(shape);
+            item.addActionListener(e -> chooseShape(shape));
+            shapeMenu.add(item);
+        }
+        toolbarPanel.add(Box.createVerticalStrut(10));
+
+        // Width size title
+        JLabel widthLabel = new JLabel("Width size");
+        widthLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        widthLabel.setBorder(BorderFactory.createEmptyBorder(0, 4, 4, 0));
+        toolbarPanel.add(widthLabel);
+
+        // Width dropdown, each option shows a line of that thickness
+        for (int width : WIDTHS) {
+            JMenuItem item = new JMenuItem(width + " px", new LineWidthIcon(width));
+            item.addActionListener(e -> chooseWidth(width));
+            widthMenu.add(item);
+        }
+        widthButton.setToolTipText("Line width for Draw and Shape");
+        widthButton.setPreferredSize(TOOL_BUTTON_SIZE);
+        widthButton.setMinimumSize(TOOL_BUTTON_SIZE);
+        widthButton.setMaximumSize(TOOL_BUTTON_SIZE);
+        widthButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        toolbarPanel.add(widthButton);
+        chooseWidth(DEFAULT_WIDTH);
     }
 
     private void createBottomPanel() {
@@ -179,7 +231,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         sidebarPanel.setBorder(
                 BorderFactory.createEmptyBorder(10, 10, 10, 10)
         );
-        // A fixed width: long layer names or a new palette never resize the sidebar or the canvas
+        // A fixed width (a new palette or long layer names will not resize the sidebar)
         sidebarPanel.setPreferredSize(new Dimension(SIDEBAR_WIDTH, 0));
         sidebarPanel.setMinimumSize(new Dimension(SIDEBAR_WIDTH, 0));
 
@@ -200,11 +252,11 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
         JPanel coloursPanel = new JPanel(new BorderLayout(0, 10));
         JLabel paletteLabel = new JLabel("Colour Palette");
-        // 6 square swatches in 2 rows of 3. They keep their size whether they're empty or filled.
+        // 6 colour swatches (in 2 rows of 3)
         paletteColoursPanel.setLayout(new GridLayout(2, 3, 8, 8));
         for (int i = 0; i < PALETTE_SIZE; i++) {
             ColourSwatchButton colourButton = new ColourSwatchButton(SWATCH_SIZE);
-            colourButton.setEnabled(false);   // nothing to pick until a palette is saved
+            colourButton.setEnabled(false);
             paletteButtons.add(colourButton);
             paletteColoursPanel.add(colourButton);
         }
@@ -229,6 +281,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         selectButton.addActionListener(this);
         drawButton.addActionListener(this);
         shapeButton.addActionListener(this);
+        widthButton.addActionListener(this);
         eraserButton.addActionListener(this);
         exportButton.addActionListener(this);
         saveButton.addActionListener(this);
@@ -249,10 +302,16 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         if (source == homeButton) {
             // Exit canvas, return to Home view
         } else if (source == undoButton) {
-            undoRedoController.undo();
+            // Undo the last edit (only if Undo/Redo is wired up)
+            if (undoRedoController != null) {
+                undoRedoController.undo();
+            }
 
         } else if (source == redoButton) {
-            undoRedoController.redo();
+            // Redo the last undone edit (only if Undo/Redo is wired up)
+            if (undoRedoController != null) {
+                undoRedoController.redo();
+            }
 
         } else if (source == importButton) {
             // Import image
@@ -279,17 +338,21 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
         } else if (source == selectButton) {
             // Switch to select tool
-            canvasPanel.setDrawingEnabled(false);
+            canvasPanel.setTool(DrawingPanel.Tool.SELECT);
         } else if (source == drawButton) {
-            // Switch to brush tool: the next stroke starts a new drawing layer
-            canvasPanel.setDrawingEnabled(true);
+            // Switch to brush tool (the next stroke starts a new drawing layer)
+            canvasPanel.setTool(DrawingPanel.Tool.DRAW);
             canvasPanel.startNewDrawing();
         } else if (source == shapeButton) {
-            // Switch to shape tool
-            canvasPanel.setDrawingEnabled(false);
+            // Draws the current shape
+            canvasPanel.setTool(DrawingPanel.Tool.SHAPE);
+            shapeMenu.show(shapeButton, 0, shapeButton.getHeight());
+        } else if (source == widthButton) {
+            // Show the dropdown of line widths under the button
+            widthMenu.show(widthButton, 0, widthButton.getHeight());
         } else if (source == eraserButton) {
             // Switch to eraser tool
-            canvasPanel.setDrawingEnabled(false);
+            canvasPanel.setTool(DrawingPanel.Tool.OTHER);
         } else if (source == createPaletteButton) {
             // Open the colour palette window (or bring it to the front if it's already open).
             // It doesn't block the canvas, so the eyedropper can pick colours from it.
@@ -342,7 +405,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             );
             dialog.setVisible(true);
 
-            if (dialog.isPublished()) {
+            if (dialog.isPublished() && publishProjectController != null) {
                 publishProjectController.execute(
                         currentState.getProjectId(),
                         dialog.getPublishName(),
@@ -410,26 +473,58 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             return;   // empty swatch
         }
         freeDrawViewModel.getState().setCurrentColour(hex);
+        drawShapeViewModel.getState().setCurrentColour(hex);   // shapes use the same colour
         for (ColourSwatchButton other : paletteButtons) {
             other.setChosen(other == button);
         }
+    }
+
+    /**
+     * Picks a shape from the Shape dropdown and switches to the Shape tool.
+     */
+    private void chooseShape(String shape) {
+        drawShapeViewModel.getState().setSelectedShapeType(shape.toUpperCase());
+        shapeButton.setText(shape + " \u25BE"); // "\u25BE" represents the down-pointing triangle in dropdown
+        shapeButton.setSelected(true);
+        canvasPanel.setTool(DrawingPanel.Tool.SHAPE);
+    }
+
+    /**
+     * Picks a line width from the Width dropdown.
+     */
+    private void chooseWidth(int width) {
+        freeDrawViewModel.getState().setCurrentWidth(width);
+        drawShapeViewModel.getState().setCurrentWidth(String.valueOf(width));
+        widthButton.setText(width + " px \u25BE"); // "\u25BE" represents the down-pointing triangle in dropdown
     }
 
     public void setFreeDrawController(FreeDrawController freeDrawController) {
         canvasPanel.setFreeDrawController(freeDrawController);
     }
 
-public void setUndoRedoController(UndoRedoController undoRedoController) {
-    this.undoRedoController = undoRedoController;
-}
+    public void setDrawShapeController(DrawShapeController drawShapeController) {
+        canvasPanel.setDrawShapeController(drawShapeController);
+    }
 
-public void setManageLayersController(ManageLayersController manageLayersController) {
-    this.manageLayersController = manageLayersController;
-    layerList.setTransferHandler(new LayerTransferHandler(
-            layerList,
-            () -> canvasViewModel.getState().getProjectId(),
-            manageLayersController));
-}
+    public void setMoveShapeController(MoveShapeController moveShapeController) {
+        canvasPanel.setMoveShapeController(moveShapeController);
+    }
+
+    public void setMoveStrokeController(MoveStrokeController moveStrokeController) {
+        canvasPanel.setMoveStrokeController(moveStrokeController);
+    }
+
+    public void setUndoRedoController(UndoRedoController undoRedoController) {
+        this.undoRedoController = undoRedoController;
+    }
+
+    public void setManageLayersController(ManageLayersController manageLayersController) {
+        this.manageLayersController = manageLayersController;
+        layerList.setTransferHandler(new LayerTransferHandler(
+                layerList,
+                () -> canvasViewModel.getState().getProjectId(),
+                manageLayersController));
+    }
 
     @Override
     public void stateChanged() {
