@@ -55,7 +55,7 @@ public final class DropObjectPanel extends JPanel {
         presets.getAccessibleContext().setAccessibleName("Object preset");
 
         JPanel sliders = new JPanel(new GridLayout(0, 1));
-        addSlider(sliders, speed, "Drop speed", "m/s^2");
+        addSlider(sliders, speed, "Drop speed", "m/s²");
         addSlider(sliders, height, "Drop height", "m");
 
         JPanel controls = new JPanel(new BorderLayout(0, 8));
