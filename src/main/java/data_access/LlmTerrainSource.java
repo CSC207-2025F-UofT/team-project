@@ -52,7 +52,6 @@ public final class LlmTerrainSource implements TerrainSource {
     private final String model;
     private final Transport transport;
 
-    // Free OpenRouter
     public LlmTerrainSource(String apiKey) {
         this(apiKey, DEFAULT_MODEL, new HttpTransport());
     }
@@ -119,7 +118,6 @@ public final class LlmTerrainSource implements TerrainSource {
         return response;
     }
 
-    // The assistant's text, or "" when the reply has no usable message (parsing then fails and retries).
     private static String replyText(Response response) {
         try {
             JSONArray choices = new JSONObject(response.body()).getJSONArray("choices");

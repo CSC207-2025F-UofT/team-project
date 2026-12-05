@@ -8,11 +8,6 @@ import use_case.scene.SceneViewData;
 
 import java.util.Set;
 
-/**
- * Turns a prompt into a new scene: asks the terrain source for a description, checks it,
- * builds the terrain, and swaps in a fresh scene with no balls.
- * On any failure the current scene is left alone.
- */
 public final class GenerateTerrainInteractor implements GenerateTerrainInputBoundary {
     static final int MAX_FEATURES = 20;
     static final double MAX_HEIGHT = 50;
@@ -68,7 +63,6 @@ public final class GenerateTerrainInteractor implements GenerateTerrainInputBoun
         presenter.prepareSuccessView(new GenerateTerrainOutputData(SceneViewData.from(scene)));
     }
 
-    // Returns what is wrong with the description, or null when it is fine.
     private static String findProblem(TerrainDescription description) {
         if (description == null) {
             return "the source returned nothing";
