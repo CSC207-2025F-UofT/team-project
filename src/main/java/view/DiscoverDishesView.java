@@ -389,12 +389,12 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         discoverDishesViewModel.setState(initial);
         countryList.clearSelection();
         selectCountry.setText(DiscoverDishesViewModel.COUNTRY_LABEL);
-        dishInputField.setText(DiscoverDishesViewModel.DISH_INPUT_LABEL);
         currPage.setText(String.valueOf(initial.getPage()));
         shownDishCountryCode = null;
         if (countryCode != null) {
             countryList.setSelectedIndex(countryCodes.indexOf(countryCode));
         }
+        dishInputField.setText("");
         revalidate();
         repaint();
     }

@@ -52,7 +52,7 @@ class BucketListViewTest {
 
             view.resetSearch("ITA");
 
-            assertEquals(DiscoverDishesViewModel.DISH_INPUT_LABEL, query.getText());
+            assertEquals("", query.getText());
             assertEquals("1", page.getText());
             assertEquals(1, model.getState().getPage());
             assertEquals("ITA", model.getState().getSearchTarget());
