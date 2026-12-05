@@ -1,11 +1,7 @@
 package app;
 
+import data_access.*;
 import entities.UserFactory;
-import data_access.CachingPlacesGateway;
-import data_access.CountryMapping;
-import data_access.FileCountryListDataAccessObject;
-import data_access.FileUserDataAccessObject;
-import data_access.TheMealDBClient;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_stamp.*;
 import interface_adapter.bucket_list.BucketListController;
@@ -43,9 +39,6 @@ import use_case.search_dish.SearchDishInteractor;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
-import data_access.AreaCountryMappingGateway;
-import data_access.NominatimGeocodingGateway;
-import data_access.OverpassPlacesGateway;
 import interface_adapter.find_restaurants.FindRestaurantsController;
 import interface_adapter.find_restaurants.FindRestaurantsPresenter;
 import interface_adapter.find_restaurants.FindRestaurantsViewModel;
@@ -65,14 +58,11 @@ import interface_adapter.account_settings.ChangeUsernamePresenter;
 import use_case.change_username.ChangeUsernameInputBoundary;
 import use_case.change_username.ChangeUsernameInteractor;
 import use_case.change_username.ChangeUsernameOutputBoundary;
-import data_access.FilePassportDataAccessObject;
 import interface_adapter.account_settings.DeleteAccountController;
 import interface_adapter.account_settings.DeleteAccountPresenter;
 import use_case.delete_account.DeleteAccountInputBoundary;
 import use_case.delete_account.DeleteAccountInteractor;
 import use_case.delete_account.DeleteAccountOutputBoundary;
-import data_access.FileCountryRegionDataAccessObject;
-import data_access.PNGStatsExporter;
 import interface_adapter.profile.ExportStatsController;
 import interface_adapter.profile.ExportStatsPresenter;
 import use_case.export_stats.ExportStatsInputBoundary;
@@ -369,6 +359,7 @@ public class AppBuilder {
         final FindRestaurantsInteractor interactor = new FindRestaurantsInteractor(
                 new AreaCountryMappingGateway(countryMapping),
                 new NominatimGeocodingGateway(),
+                new IpLocationGateway(),
                 new CachingPlacesGateway(new OverpassPlacesGateway()),
                 presenter);
         final FindRestaurantsController controller = new FindRestaurantsController(interactor);

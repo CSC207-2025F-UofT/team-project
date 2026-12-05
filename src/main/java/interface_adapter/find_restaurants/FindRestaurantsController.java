@@ -13,4 +13,8 @@ public class FindRestaurantsController {
     public void execute(String isoCode, String address, double radiusKm) {
         interactor.execute(new FindRestaurantsInputData(isoCode, address, radiusKm));
     }
+
+    public void executeWithCurrentLocation(String isoCode, double radiusKm) {
+        interactor.execute(FindRestaurantsInputData.forCurrentLocation(isoCode, radiusKm));
+    }
 }
