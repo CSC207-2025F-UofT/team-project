@@ -20,12 +20,12 @@ import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
 import interface_adapter.ViewNames;
-import interface_adapter.view_closet.ViewClosetController;
-import interface_adapter.view_closet.ViewClosetState;
-import use_case.view_closet.ViewClosetFilter;
+import interface_adapter.browse_closet.BrowseClosetController;
+import interface_adapter.browse_closet.BrowseClosetState;
+import use_case.browse_closet.BrowseClosetFilter;
 
 import entity.ClothingItem;
-import interface_adapter.view_closet.ViewClosetViewModel;
+import interface_adapter.browse_closet.BrowseClosetViewModel;
 import java.util.List;
 import interface_adapter.welcome.WelcomeController;
 
@@ -33,7 +33,7 @@ import java.awt.Image;
 import javax.swing.ImageIcon;
 
 public class ClosetView extends JPanel {
-    private ViewClosetController viewClosetController;
+    private BrowseClosetController viewClosetController;
     private WelcomeController navigationController;
 
     private final JButton allButton = new JButton("All");
@@ -44,7 +44,7 @@ public class ClosetView extends JPanel {
 
     private final JPanel itemsPanel = new JPanel();
 
-    public ClosetView(ViewClosetViewModel viewModel) {
+    public ClosetView(BrowseClosetViewModel viewModel) {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
@@ -60,11 +60,11 @@ public class ClosetView extends JPanel {
         categoryPanel.add(bottomsButton);
 
         allButton.addActionListener(
-                event -> viewClosetController.execute(ViewClosetFilter.ALL));
+                event -> viewClosetController.execute(BrowseClosetFilter.ALL));
         topsButton.addActionListener(
-                event -> viewClosetController.execute(ViewClosetFilter.TOPS));
+                event -> viewClosetController.execute(BrowseClosetFilter.TOPS));
         bottomsButton.addActionListener(
-                event -> viewClosetController.execute(ViewClosetFilter.BOTTOMS));
+                event -> viewClosetController.execute(BrowseClosetFilter.BOTTOMS));
 
         headerPanel.add(categoryPanel, BorderLayout.CENTER);
         add(headerPanel, BorderLayout.NORTH);
@@ -95,7 +95,7 @@ public class ClosetView extends JPanel {
 
         viewModel.addPropertyChangeListener(event -> {
             if ("state".equals(event.getPropertyName())) {
-                final ViewClosetState state = viewModel.getState();
+                final BrowseClosetState state = viewModel.getState();
                 updateGrid(state.getItems());
 
                 if (state.getTotalCount() == 0) {
@@ -166,7 +166,7 @@ public class ClosetView extends JPanel {
     }
 
 
-    public void setViewClosetController(ViewClosetController controller) {
+    public void setViewClosetController(BrowseClosetController controller) {
         this.viewClosetController = controller;
     }
     public void setNavigationController(WelcomeController navigationController) {

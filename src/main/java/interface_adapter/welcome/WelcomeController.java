@@ -1,27 +1,20 @@
 package interface_adapter.welcome;
 
-import interface_adapter.ViewManagerModel;
+import use_case.welcome.WelcomeInputBoundary;
 
-/** Called by the welcome screen's buttons.*/
+/** Called by the welcome screen (and other screens' Home/Back buttons). Only passes requests on. */
 public class WelcomeController {
-    private final ViewManagerModel viewManagerModel;
+    private final WelcomeInputBoundary welcomeInteractor;
 
-    /**
-     * Connects the controller to the screen switcher.
-     *
-     * @param viewManagerModel switches screens
-     */
-    public WelcomeController(ViewManagerModel viewManagerModel) {
-        this.viewManagerModel = viewManagerModel;
+    public WelcomeController(WelcomeInputBoundary welcomeInteractor) {
+        this.welcomeInteractor = welcomeInteractor;
     }
 
-    /**
-     * Shows another screen.
-     *
-     * @param viewName one of ViewNames, e.g. ViewNames.ADD_CLOTHING
-     */
     public void switchTo(String viewName) {
-        viewManagerModel.setState(viewName);
-        viewManagerModel.firePropertyChanged();
+        welcomeInteractor.switchTo(viewName);
+    }
+
+    public void loadHome() {
+        welcomeInteractor.loadHome();
     }
 }

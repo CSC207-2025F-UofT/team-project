@@ -1,30 +1,29 @@
 package view;
 
-import interface_adapter.view_closet.ViewClosetController;
-import interface_adapter.view_closet.ViewClosetPresenter;
-import interface_adapter.view_closet.ViewClosetViewModel;
-import use_case.view_closet.ViewClosetFilter;
-import use_case.view_closet.ViewClosetInteractor;
+import interface_adapter.browse_closet.BrowseClosetController;
+import interface_adapter.browse_closet.BrowseClosetPresenter;
+import interface_adapter.browse_closet.BrowseClosetViewModel;
+import use_case.browse_closet.BrowseClosetFilter;
+import use_case.browse_closet.BrowseClosetInteractor;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
-import javax.swing.text.View;
 import java.util.List;
 
 public class ClosetPreview {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            ViewClosetViewModel viewModel = new ViewClosetViewModel();
+            BrowseClosetViewModel viewModel = new BrowseClosetViewModel();
             ClosetView closetView = new ClosetView(viewModel);
 
-            ViewClosetPresenter presenter = new ViewClosetPresenter(viewModel);
-            ViewClosetInteractor interactor =
-                    new ViewClosetInteractor(() -> List.of(), presenter);
-            ViewClosetController controller = new ViewClosetController(interactor);
+            BrowseClosetPresenter presenter = new BrowseClosetPresenter(viewModel);
+            BrowseClosetInteractor interactor =
+                    new BrowseClosetInteractor(() -> List.of(), presenter);
+            BrowseClosetController controller = new BrowseClosetController(interactor);
 
             closetView.setViewClosetController(controller);
-            controller.execute(ViewClosetFilter.ALL);
+            controller.execute(BrowseClosetFilter.ALL);
 
             JFrame frame = new JFrame("Closet Preview");
             frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);

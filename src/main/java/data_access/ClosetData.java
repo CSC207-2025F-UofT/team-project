@@ -5,8 +5,8 @@ import entity.ClothingItem;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.add_clothing.AddClothingDataAccessInterface;
+import use_case.browse_closet.BrowseClosetDataAccessInterface;
 import use_case.generate_outfit.GenerateOutfitDataAccessInterface;
-import use_case.view_closet.ViewClosetDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -26,7 +26,7 @@ import java.util.Map;
  * Also remembers who is logged in, so screens know whose closet to use.
  */
 public class ClosetData implements AddClothingDataAccessInterface,
-        ViewClosetDataAccessInterface, GenerateOutfitDataAccessInterface {
+        BrowseClosetDataAccessInterface,  GenerateOutfitDataAccessInterface{
     private static final String DEFAULT_FILE = "data/closet.json";
     private static final String GUEST = "guest";
 
