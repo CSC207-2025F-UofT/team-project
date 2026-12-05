@@ -61,6 +61,16 @@ public class Passport {
         return result;
     }
 
+    /**
+     * Removes the stamp with the given id.
+     *
+     * @param stampId the id of the stamp to remove
+     * @return true if a stamp was removed, false if no stamp has that id
+     */
+    public boolean removeStamp(String stampId) {
+        return stamps.removeIf(stamp -> stamp.getId().equals(stampId));
+    }
+
     public void addToBucketList(BucketListItem item) {
         bucketList.add(item);
     }
