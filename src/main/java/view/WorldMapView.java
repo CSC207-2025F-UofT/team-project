@@ -17,8 +17,15 @@ public class WorldMapView extends JPanel {
 
     public WorldMapView(CountryGraph[] countries, WorldMapViewModel model, Runnable backToHome) {
         super(new BorderLayout(10, 10));
-        add(new WorldMapArea(new WorldMapPanel(countries, model)), BorderLayout.CENTER);
-        add(new WorldMapSideBarPanel(), BorderLayout.EAST);
+        final WorldMapSideBarPanel sidebar = new WorldMapSideBarPanel();
+        final WorldMapPanel map = new WorldMapPanel(countries, model,
+                country -> sidebar.showCountry(country, model.summaryFor(country.getIsoCode())));
+        model.addPassportListener(() -> {
+            sidebar.clearSelection();
+            map.repaint();
+        });
+        add(new WorldMapArea(map), BorderLayout.CENTER);
+        add(sidebar, BorderLayout.EAST);
 
         final JButton back = new JButton("Back to Home");
         back.addActionListener(event -> backToHome.run());

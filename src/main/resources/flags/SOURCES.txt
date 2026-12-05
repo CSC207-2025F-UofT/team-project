@@ -1,0 +1,11 @@
+The two-letter PNG files are public-domain images from Flagpedia's 40 px bitmap set.
+https://flagpedia.net/download/images
+
+The other two filenames use the Natural Earth ADM0_A3 identifiers.
+sol.png is a 40 px rendering of the public-domain Somaliland flag.
+https://commons.wikimedia.org/wiki/File:Flag_of_Somaliland.svg
+
+cyn.png is a 40 px rendering of the Northern Cyprus flag by Mike Rohsopht
+and Wikimedia Commons contributors, distributed under CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Flag_of_the_Turkish_Republic_of_Northern_Cyprus.svg
+https://creativecommons.org/licenses/by-sa/4.0/

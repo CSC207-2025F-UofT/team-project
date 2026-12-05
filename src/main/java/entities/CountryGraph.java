@@ -6,6 +6,8 @@ package entities;
 public class CountryGraph {
     private final String name;
     private final String isoCode;
+    private final String flagCode;
+    private final String region;
     private final double[][][][] coordinates;
     // here, inner double[x, y] means coordinates of a graph.
     // double[x, y][] means a array of coordinates that form a shape.
@@ -17,9 +19,23 @@ public class CountryGraph {
     // shape. Each coordinate is written by double[x, y].
 
     public CountryGraph(String name, String isoCode, double[][][][] coordinates) {
+        this(name, isoCode, "", "", coordinates);
+    }
+
+    public CountryGraph(String name, String isoCode, String flagCode, String region, double[][][][] coordinates) {
         this.name = name;
         this.coordinates = coordinates;
         this.isoCode = isoCode;
+        this.flagCode = flagCode;
+        this.region = region;
+    }
+
+    public String getFlagCode() {
+        return flagCode;
+    }
+
+    public String getRegion() {
+        return region;
     }
 
     public String getName() {

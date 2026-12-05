@@ -11,6 +11,7 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Path2D;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 
 
@@ -26,6 +27,10 @@ public class WorldMapPanel extends JPanel {
     }
 
     public WorldMapPanel(CountryGraph[] countryGraphs, WorldMapViewModel viewModel) {
+        this(countryGraphs, viewModel, country -> { });
+    }
+
+    WorldMapPanel(CountryGraph[] countryGraphs, WorldMapViewModel viewModel, Consumer<CountryGraph> onSelect) {
         setPreferredSize(new Dimension(680, 340));
         this.countryGraphs = countryGraphs;
         this.viewModel = viewModel;
@@ -33,10 +38,13 @@ public class WorldMapPanel extends JPanel {
         this.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                for (CountryGraph countryGraph: countryShapes.keySet()){
-                    Path2D.Double path = countryShapes.get(countryGraph);
-                    if (path.contains(e.getPoint())) {
-                        System.out.println(countryGraph.getName());
+                // The last painted shape is on top if two boundaries overlap.
+                for (int i = countryGraphs.length - 1; i >= 0; i--) {
+                    CountryGraph country = countryGraphs[i];
+                    Path2D path = countryShapes.get(country);
+                    if (path != null && path.contains(e.getPoint())) {
+                        onSelect.accept(country);
+                        return;
                     }
                 }
             }
@@ -95,14 +103,7 @@ public class WorldMapPanel extends JPanel {
             window.setSize(900, 470);
             WorldmapAccessObject worldmapAccessObject = new WorldmapAccessObject();
 
-            WorldMapPanel worldMapPanel = new WorldMapPanel(
-                    worldmapAccessObject.
-                            getCountryGraph("/worldmap.geojson"));
-
-            WorldMapSideBarPanel worldMapSideBarPanel = new WorldMapSideBarPanel();
-
-            window.add(new WorldMapArea(worldMapPanel), BorderLayout.CENTER);
-            window.add(worldMapSideBarPanel, BorderLayout.EAST);
+            window.add(new WorldMapView(worldmapAccessObject.getCountryGraph("/worldmap.geojson"), window::dispose));
             window.setLocationByPlatform(true);
             window.setVisible(true);
         });

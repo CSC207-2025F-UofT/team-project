@@ -16,8 +16,15 @@ public class WorldmapAccessObject {
             CountryGraph[] countryGraphs = new CountryGraph[features.length()];
             for (int i = 0; i < features.length(); i++) {
                 JSONObject object = features.getJSONObject(i);
-                String name = object.getJSONObject("properties").getString("NAME");
-                String isoCode = object.getJSONObject("properties").getString("ISO_A3_EH");
+                JSONObject properties = object.getJSONObject("properties");
+                String name = properties.optString("NAME_LONG", properties.getString("NAME"));
+                String isoCode = properties.getString("ISO_A3_EH");
+                String flagCode = properties.optString("ISO_A2_EH");
+                // Shapes without an ISO code use their unique Natural Earth identifier for the flag.
+                if ("-99".equals(flagCode)) {
+                    flagCode = properties.getString("ADM0_A3");
+                }
+                String region = properties.optString("REGION_UN");
                 JSONObject geometry = object.getJSONObject("geometry");
                 JSONArray jsonCoordinates = geometry.getJSONArray("coordinates");
                 if (geometry.getString("type").equals("MultiPolygon")) { //  the case that a country is multipolygon
@@ -60,7 +67,7 @@ public class WorldmapAccessObject {
                         country2DGraph[j] = shape;
                     }
 
-                    CountryGraph countrygraph = new CountryGraph(name, isoCode, country2DGraph);
+                    CountryGraph countrygraph = new CountryGraph(name, isoCode, flagCode, region, country2DGraph);
                     countryGraphs[i] = countrygraph;
                 } else { // the case that the country is single polygon
 
@@ -93,7 +100,7 @@ public class WorldmapAccessObject {
                         shape[j] = boundaryOrHole;
                     }
                     country2DGraph[0] = shape;
-                    CountryGraph countrygraph = new CountryGraph(name, isoCode, country2DGraph);
+                    CountryGraph countrygraph = new CountryGraph(name, isoCode, flagCode, region, country2DGraph);
                     countryGraphs[i] = countrygraph;
                 }
 
