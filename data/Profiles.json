@@ -280,6 +280,226 @@
           "currency": "CAD",
           "id": 13,
           "type": "CHEQUING"
+        },
+        {
+          "income": [
+            {
+              "date": "2026-12-05",
+              "amount": 500,
+              "description": "TEST",
+              "currency": "NOK",
+              "id": 10
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.3,
+              "description": "Interest Income",
+              "currency": "CAD",
+              "id": 11
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 12
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 13
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 14
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 15
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 16
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 17
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 18
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 19
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 20
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 21
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 22
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 23
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 24
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 25
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 26
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 27
+            }
+          ],
+          "createdAt": "2026-12-05T12:51:41.051718800",
+          "balance": "503.77",
+          "annualInterestRate": "0.05",
+          "name": "MyAccount",
+          "currency": "USD",
+          "id": 14,
+          "type": "SAVINGS"
+        },
+        {
+          "income": [
+            {
+              "date": "2026-12-05",
+              "amount": 500,
+              "description": "Test Income",
+              "currency": "SGD",
+              "id": 28
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 6.87,
+              "description": "Interest Income",
+              "currency": "CAD",
+              "id": 29
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 96.61,
+              "description": "Interest Income",
+              "currency": "MXN",
+              "id": 30
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 97.82,
+              "description": "Interest Income",
+              "currency": "MXN",
+              "id": 31
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 99.04,
+              "description": "Interest Income",
+              "currency": "MXN",
+              "id": 32
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 172.35,
+              "description": "Interest Income",
+              "currency": "THB",
+              "id": 33
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 174.5,
+              "description": "Interest Income",
+              "currency": "THB",
+              "id": 34
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 176.68,
+              "description": "Interest Income",
+              "currency": "THB",
+              "id": 35
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 845.3,
+              "description": "Interest Income",
+              "currency": "JPY",
+              "id": 36
+            }
+          ],
+          "createdAt": "2026-12-05T12:55:58.980080800",
+          "balance": "2169.17",
+          "annualInterestRate": "0.15",
+          "name": "My Savings",
+          "currency": "CHF",
+          "id": 15,
+          "type": "SAVINGS"
+        },
+        {
+          "createdAt": "2026-12-05T13:02:58.324058900",
+          "balance": "0",
+          "annualInterestRate": "0.05",
+          "name": "QWERTY",
+          "currency": "CAD",
+          "id": 16,
+          "type": "SAVINGS"
         }
       ],
       "passwordHash": "pbkdf2-sha256:600000:B0awS3j9lRlerUVd9B6N9A==:ilgIXr8A9qybS4PB8KX6JPNov9SyPU25Rcf12Rg4AdA="
@@ -364,5 +584,5 @@
       "passwordHash": "pbkdf2-sha256:600000:4QPFPnXaglm/K5zpN5Fc6Q==:PaA7Wm+Q9qJzf5F3z6FyPeWsFUa/FjwUGL6lmad+CzU="
     }
   ],
-  "nextAccountId": 14
+  "nextAccountId": 17
 }

@@ -54,7 +54,7 @@ public final class JsonTransactionDataAccess implements TransactionDataAccessInt
     public AccountSummaryData getAccountSummary(int userProfileId, String selection) throws IOException {
         JSONObject account = findSelectedAccount(read(), userProfileId, selection).account;
         return new AccountSummaryData(AccountType.valueOf(account.getString("type")),
-            new BigDecimal(account.getString("balance")), account.getString("currency"));
+            new BigDecimal(account.getString("balance")), account.getString("currency"), new BigDecimal(account.optString("annualInterestRate", "0")));
     }
 
     @Override
@@ -176,7 +176,7 @@ public final class JsonTransactionDataAccess implements TransactionDataAccessInt
         LocalDateTime createdAt = LocalDateTime.parse(row.getString("createdAt"));
         switch (AccountType.valueOf(row.getString("type"))) {
             case SAVINGS: return new SavingsAccount(id, ownerId, name, balance, currency,
-                new BigDecimal(row.optString("annualInterestRate", "0.04")), createdAt);
+                new BigDecimal(row.optString("annualInterestRate", "0.00")), createdAt);
             case CHEQUING: return new ChequingAccount(id, ownerId, name, balance, currency,
                 new BigDecimal(row.optString("overdraftLimit", "1000")), createdAt);
             case CASH: return new CashAccount(id, ownerId, name, balance, currency,

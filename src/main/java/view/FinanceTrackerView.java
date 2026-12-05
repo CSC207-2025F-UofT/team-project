@@ -15,6 +15,7 @@ import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -38,6 +39,7 @@ public final class FinanceTrackerView extends JFrame {
   private final JLabel expenseTotal = new JLabel();
   private final JLabel balance = new JLabel();
   private final JLabel accountTypeLabel = new JLabel("Type: —");
+  private final JLabel interestRateLabel = new JLabel("Interest Rate:");
   private boolean updatingAccounts;
   private final int userProfileId;
   private final String profileName;
@@ -48,6 +50,7 @@ public final class FinanceTrackerView extends JFrame {
   private final Map<Transaction, String> transactionDisplayText = new IdentityHashMap<>();
   private SwingWorker<ArrayList<Object>, Void> currencyDisplayWorker;
   private final JButton accrueInterest = new JButton("Accrue Interest");
+  private BigDecimal convertedBalance = BigDecimal.ZERO;
 
   public FinanceTrackerView(TransactionDashboardController controller,
                             TransactionDashboardViewModel viewModel, int userProfileId,
@@ -118,7 +121,17 @@ public final class FinanceTrackerView extends JFrame {
     actions.add(new JLabel("Account:"));
     actions.add(accounts);
     accountTypeLabel.setForeground(new Color(85, 95, 110));
-    actions.add(accountTypeLabel);
+
+    JPanel accountInfo = new JPanel();
+    accountInfo.setOpaque(false);
+    accountInfo.setLayout(new BoxLayout(accountInfo, BoxLayout.Y_AXIS));
+
+    accountInfo.add(accountTypeLabel);
+    accountInfo.add(interestRateLabel);
+
+    actions.add(accountInfo);
+
+    interestRateLabel.setVisible(false);
     JButton addAccount = new JButton("Add Account");
     addAccount.addActionListener(event -> showCreateAccountDialog());
     actions.add(addAccount);
@@ -133,10 +146,18 @@ public final class FinanceTrackerView extends JFrame {
     actions.add(add);
     accrueInterest.setVisible(false);
     actions.add(accrueInterest);
-    accrueInterest.addActionListener(event ->
-        JOptionPane.showMessageDialog(this,
-            "Accrue Interest is a placeholder for now. The team can implement this feature later.",
-            "Coming Soon", JOptionPane.INFORMATION_MESSAGE));
+    accrueInterest.addActionListener(event -> {
+      try {
+        accrueInterestActivate(userProfileId, selectedAccount(), viewModel.getAccountSummary().getInterestRate(), this.convertedBalance, getDefaultCurrency());
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      } catch (InterruptedException e) {
+        throw new RuntimeException(e);
+      }
+    });
+        // JOptionPane.showMessageDialog(this,
+           // "Accrue Interest is a placeholder for now. The team can implement this feature later.",
+            // "Coming Soon", JOptionPane.INFORMATION_MESSAGE));
     // addPlaceholderButton(actions, "Login");
     // addPlaceholderButton(actions, "Sign Up");
     // addPlaceholderButton(actions, "Change Currency");
@@ -181,6 +202,23 @@ public final class FinanceTrackerView extends JFrame {
     totals.add(balance);
     root.add(totals, BorderLayout.SOUTH);
     setContentPane(root);
+  }
+
+  private void accrueInterestActivate(int profileID, String selectedAccount, BigDecimal interestRate, BigDecimal balance, String currency) throws IOException, InterruptedException {
+    if (balance.multiply(interestRate).compareTo(BigDecimal.ZERO) < 0) {
+      controller.addTransaction(profileID, selectedAccount, TransactionType.EXPENSE, balance.multiply(interestRate).abs()
+          .divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP), "Overdraft Interest",LocalDate.now().withDayOfMonth(1).minusDays(1), currency);
+      refresh();
+      showMessage();
+    } else if (balance.multiply(interestRate).compareTo(BigDecimal.ZERO) > 0) {
+      controller.addTransaction(profileID, selectedAccount, TransactionType.INCOME, balance.multiply(interestRate).abs()
+          .divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP), "Interest Income",LocalDate.now().withDayOfMonth(1).minusDays(1), currency);
+      refresh();
+      showMessage();
+    } else {
+      showError("No transaction created, either interest rate or balance is zero!");
+      return;
+    }
   }
 
   private void logOut() {
@@ -432,7 +470,17 @@ public final class FinanceTrackerView extends JFrame {
             String typeName = summary.getAccountType().name().toLowerCase().replace('_', ' ');
             typeName = Character.toUpperCase(typeName.charAt(0)) + typeName.substring(1);
             accountTypeLabel.setText("Type: " + typeName);
+            interestRateLabel.setText("Interest Rate: " + summary.getInterestRate().multiply(BigDecimal.valueOf(100)).setScale(2, RoundingMode.HALF_UP) + "%");
+            interestRateLabel.setVisible(false);
+
+            if (viewModel.getAccountSummary().getAccountType().equals(AccountType.SAVINGS)) {
+              interestRateLabel.setVisible(true);
+            } else {
+              interestRateLabel.setVisible(false);
+            }
+
             balance.setText("Balance: " + getSymbol(summary.getCurrency()) + allIncome.subtract(allExpenses).toPlainString());
+            FinanceTrackerView.this.convertedBalance = allIncome.subtract(allExpenses);
           } else {
             accountTypeLabel.setText("Type: —");
             balance.setText("Balance: —");
