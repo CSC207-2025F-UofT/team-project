@@ -1,9 +1,9 @@
 package view;
 
-import entity.ClothingItem;
 import interface_adapter.ViewNames;
 import interface_adapter.generate_outfit.GeneratedOutfitViewModel;
 import interface_adapter.welcome.WelcomeController;
+import use_case.algorithm.AlgorithmOutputData;
 
 import java.util.List;
 
@@ -41,9 +41,12 @@ public class GeneratedOutfitView extends JPanel {
         showOutfit(viewModel.getState());
     }
 
-    private void showOutfit(List<ClothingItem> items) {
-        for (ClothingItem item : items) {
-            outfitPanel.add(createItemCard(item.getId(), item.getImagePath()));
+    private void showOutfit(List<AlgorithmOutputData.ItemData> items) {
+        outfitPanel.removeAll();
+        if (items != null) {
+            for (AlgorithmOutputData.ItemData item : items) {
+                outfitPanel.add(createItemCard(item.getId(), item.getImagePath()));
+            }
         }
 
         outfitPanel.revalidate();

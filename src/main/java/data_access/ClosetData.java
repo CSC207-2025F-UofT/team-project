@@ -7,6 +7,8 @@ import org.json.JSONObject;
 import use_case.add_clothing.AddClothingDataAccessInterface;
 import use_case.browse_closet.BrowseClosetDataAccessInterface;
 import use_case.generate_outfit.GenerateOutfitDataAccessInterface;
+import use_case.view_closet.ViewClosetDataAccessInterface;
+import use_case.algorithm.AlgorithmDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +29,8 @@ import java.util.Map;
  */
 public class ClosetData implements AddClothingDataAccessInterface,
         BrowseClosetDataAccessInterface,  GenerateOutfitDataAccessInterface{
+public class ClosetData implements AddClothingDataAccessInterface, ViewClosetDataAccessInterface,
+        AlgorithmDataAccessInterface{
     private static final String DEFAULT_FILE = "data/closet.json";
     private static final String GUEST = "guest";
 

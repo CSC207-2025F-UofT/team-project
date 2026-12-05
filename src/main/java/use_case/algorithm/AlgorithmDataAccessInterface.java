@@ -7,9 +7,6 @@ import java.util.List;
  * Data access interface for retrieving clothing items from the closet.
  */
 
-/**
- * TODO: SOFIAA
- */
 public interface AlgorithmDataAccessInterface {
     /**
      * Every item in one user's closet.
