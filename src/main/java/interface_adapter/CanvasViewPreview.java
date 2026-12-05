@@ -30,11 +30,6 @@ import interface_adapter.move_shape.MoveShapeController;
 import interface_adapter.move_shape.MoveShapePresenter;
 import interface_adapter.move_stroke.MoveStrokeController;
 import interface_adapter.move_stroke.MoveStrokePresenter;
-import interface_adapter.search_for_image.SearchForImageController;
-import interface_adapter.search_for_image.SearchForImagePresenter;
-import interface_adapter.search_for_image.SearchForImageViewModel;
-import interface_adapter.undo_redo.UndoRedoController;
-import interface_adapter.undo_redo.UndoRedoPresenter;
 import use_case.draw_shape.DrawShapeInputBoundary;
 import use_case.draw_shape.DrawShapeInteractor;
 import use_case.draw_shape.DrawShapeOutputBoundary;
@@ -47,13 +42,10 @@ import use_case.generate_palette.GeneratePaletteOutputBoundary;
 import use_case.import_image.ImportImageInputBoundary;
 import use_case.import_image.ImportImageInteractor;
 import use_case.import_image.ImportImageOutputBoundary;
-import use_case.publish_project.LocalDataAccessInterface;
 import use_case.publish_project.PublishProjectInputBoundary;
 import use_case.publish_project.PublishProjectInteractor;
 import use_case.publish_project.PublishProjectOutputBoundary;
-import use_case.search_for_image.SearchForImageInputBoundary;
 import use_case.search_for_image.SearchForImageInteractor;
-import use_case.search_for_image.SearchForImageOutputBoundary;
 import use_case.undo_redo.EditHistory;
 import use_case.undo_redo.UndoRedoInteractor;
 import use_case.manage_layers.ManageLayersInputBoundary;
@@ -68,11 +60,7 @@ import use_case.move_stroke.MoveStrokeOutputBoundary;
 import use_case.save_palette.SavePaletteInputBoundary;
 import use_case.save_palette.SavePaletteInteractor;
 import use_case.save_palette.SavePaletteOutputBoundary;
-import use_case.search_for_image.SearchForImageInteractor;
-import use_case.undo_redo.EditHistory;
-import use_case.undo_redo.UndoRedoInteractor;
 import view.CanvasView;
-import view.PublishProjectDialogView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -80,7 +68,8 @@ import java.nio.file.Paths;
 
 /**
  * Temporary class to see how the canvas view looks.
- * Free Draw, Import Image, Generate Colour Palette and Save Colour Palette are tested here.
+ * Free Draw, Draw Shape, Move Shape, Move Stroke, Import Image, Search for Image,
+ * Generate/Save Colour Palette, Manage Layers, Publish Project and Undo/Redo are tested here.
  * The palette is saved in the in-memory project.
  */
 public class CanvasViewPreview {
@@ -116,13 +105,6 @@ public class CanvasViewPreview {
                     new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter);
             FreeDrawController freeDrawController = new FreeDrawController(freeDrawInteractor);
 
-            // Search for image
-            SearchForImageDataAccessObject searchDAO = new SearchForImageDataAccessObject();
-            SearchForImageViewModel searchViewModel = new SearchForImageViewModel();
-            SearchForImagePresenter presenter = new SearchForImagePresenter(searchViewModel);
-            SearchForImageInteractor interactor = new SearchForImageInteractor(searchDAO, presenter);
-            SearchForImageController searchController = new SearchForImageController(interactor);
-
             // Draw Shape
             DrawShapeViewModel drawShapeViewModel = new DrawShapeViewModel();
             DrawShapeOutputBoundary drawShapePresenter = new DrawShapePresenter(drawShapeViewModel, viewModel);
@@ -142,7 +124,7 @@ public class CanvasViewPreview {
                     new MoveStrokeInteractor(projectDataAccessObject, moveStrokePresenter);
             MoveStrokeController moveStrokeController = new MoveStrokeController(moveStrokeInteractor);
 
-            // Search for Image
+            // Search for Image (only once; Import Image below also uses searchDAO)
             SearchForImageDataAccessObject searchDAO = new SearchForImageDataAccessObject();
             SearchForImageViewModel searchViewModel = new SearchForImageViewModel();
             SearchForImagePresenter searchPresenter = new SearchForImagePresenter(searchViewModel);
@@ -192,17 +174,6 @@ public class CanvasViewPreview {
             ManageLayersController manageLayersController =
                     new ManageLayersController(manageLayersInteractor);
 
-            // Image Search
-            SearchForImageDataAccessObject searchForImageDataAccessObject =
-                    new SearchForImageDataAccessObject();
-            SearchForImageViewModel searchForImageViewModel = new SearchForImageViewModel();
-            SearchForImageOutputBoundary searchForImagePresenter =
-                    new SearchForImagePresenter(searchForImageViewModel);
-            SearchForImageInputBoundary searchForImageInteractor =
-                    new SearchForImageInteractor(searchForImageDataAccessObject, searchForImagePresenter);
-            SearchForImageController searchForImageController =
-                    new SearchForImageController(searchForImageInteractor);
-
             // Create the view
             CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, drawShapeViewModel,
                     colourPaletteViewModel, searchViewModel);
@@ -217,7 +188,6 @@ public class CanvasViewPreview {
             canvasView.setSavePaletteController(savePaletteController);
             canvasView.setManageLayersController(manageLayersController);
             canvasView.setPublishProjectController(publishProjectController);
-            canvasView.setSearchForImageController(searchForImageController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
