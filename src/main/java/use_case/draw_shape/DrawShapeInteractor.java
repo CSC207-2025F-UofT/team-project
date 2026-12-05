@@ -4,6 +4,8 @@ import entity.Layer;
 import entity.Project;
 import entity.Shape;
 import entity.ShapeType;
+import use_case.undo_redo.CreateLayerCommand;
+import use_case.undo_redo.EditHistory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,11 +18,14 @@ public class DrawShapeInteractor implements DrawShapeInputBoundary {
 
     private final DrawShapeDataAccessInterface projectDataAccessObject;
     private final DrawShapeOutputBoundary drawShapePresenter;
+    private final EditHistory editHistory;
 
     public DrawShapeInteractor(DrawShapeDataAccessInterface drawShapeDataAccessInterface,
-                               DrawShapeOutputBoundary drawShapeOutputBoundary) {
+                               DrawShapeOutputBoundary drawShapeOutputBoundary,
+                               EditHistory editHistory) {
         this.projectDataAccessObject = drawShapeDataAccessInterface;
         this.drawShapePresenter = drawShapeOutputBoundary;
+        this.editHistory = editHistory;
     }
 
     @Override
@@ -48,8 +53,8 @@ public class DrawShapeInteractor implements DrawShapeInputBoundary {
                         drawShapeInputData.getSize());
                 shape.centreAt(drawShapeInputData.getCentreX(), drawShapeInputData.getCentreY());
 
-                project.getCanvas().addLayer(shape);
-                projectDataAccessObject.save(project);
+                CreateLayerCommand command = new CreateLayerCommand(project.getCanvas(), shape);
+                editHistory.execute(command);
 
                 final List<String> layerNames = new ArrayList<>();
                 for (Layer layer : project.getCanvas().getLayers()) {

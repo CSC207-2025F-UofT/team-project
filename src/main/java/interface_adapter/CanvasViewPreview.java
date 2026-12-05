@@ -107,20 +107,20 @@ public class CanvasViewPreview {
             FreeDrawViewModel freeDrawViewModel = new FreeDrawViewModel();
             FreeDrawOutputBoundary freeDrawPresenter = new FreeDrawPresenter(freeDrawViewModel, viewModel);
             FreeDrawInputBoundary freeDrawInteractor =
-                    new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter);
+                    new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter, editHistory);
             FreeDrawController freeDrawController = new FreeDrawController(freeDrawInteractor);
 
             // Draw Shape
             DrawShapeViewModel drawShapeViewModel = new DrawShapeViewModel();
             DrawShapeOutputBoundary drawShapePresenter = new DrawShapePresenter(drawShapeViewModel, viewModel);
             DrawShapeInputBoundary drawShapeInteractor =
-                    new DrawShapeInteractor(projectDataAccessObject, drawShapePresenter);
+                    new DrawShapeInteractor(projectDataAccessObject, drawShapePresenter, editHistory);
             DrawShapeController drawShapeController = new DrawShapeController(drawShapeInteractor);
 
             // Move Shape (Select tool)
             MoveShapeOutputBoundary moveShapePresenter = new MoveShapePresenter(drawShapeViewModel, viewModel);
             MoveShapeInputBoundary moveShapeInteractor =
-                    new MoveShapeInteractor(projectDataAccessObject, moveShapePresenter);
+                    new MoveShapeInteractor(projectDataAccessObject, moveShapePresenter, editHistory);
             MoveShapeController moveShapeController = new MoveShapeController(moveShapeInteractor);
 
             // Move Stroke (Select tool)
