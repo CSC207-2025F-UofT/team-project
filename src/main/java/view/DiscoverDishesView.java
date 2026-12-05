@@ -112,7 +112,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
         // ----------------------------------------------------------------------------------
         // Creates the search panel
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
+        final JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
         JLabel dishLabel = new JLabel(DiscoverDishesViewModel.DISH_INPUT_LABEL);
         dishLabel.setLabelFor(dishInputField);
         selectCountry = new JButton(DiscoverDishesViewModel.COUNTRY_LABEL);
@@ -135,7 +135,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                         });
 
         // create the pop menu for countries
-        JPopupMenu popupCountries = new JPopupMenu();
+        final JPopupMenu popupCountries = new JPopupMenu();
         countryCodes = List.copyOf(countryNamesByCode.keySet());
         countryList =
                 new JList<>(

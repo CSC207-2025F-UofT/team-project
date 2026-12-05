@@ -10,10 +10,17 @@ import java.util.stream.Collectors;
 import use_case.open_world_map.CountryStampSummary;
 import use_case.open_world_map.OpenWorldMapOutputBoundary;
 
+/** Presenter for the Open World Map use case: formats each country's stamps for the map. */
 public final class OpenWorldMapPresenter implements OpenWorldMapOutputBoundary {
     private final WorldMapViewModel model;
     private final ViewManagerModel navigation;
 
+    /**
+     * Creates the presenter.
+     *
+     * @param model the World Map view model
+     * @param navigation switches which screen is shown
+     */
     public OpenWorldMapPresenter(WorldMapViewModel model, ViewManagerModel navigation) {
         this.model = model;
         this.navigation = navigation;
