@@ -45,6 +45,7 @@ public class GuiPreviewMain {
         controller.execute("Breed", "Size", "Age", "Gender");
         galleryView.reloadViewModel();
 
+        // this is a temporary bottom bar for testing the display for each user (Visitor, Adopter, Admin)
         JPanel roleBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 8));
         roleBar.setBackground(new Color(240, 240, 240));
         roleBar.add(new JLabel("GUI Preview Testing:"));
