@@ -31,25 +31,37 @@ public class AnalysisInteractor implements AnalysisInputBoundary {
     } else if (student.getCourses().isEmpty()) {
       userPresenter.prepareFailView("Course list cannot be empty");
     } else {
-      ArrayList<String> skills = new ArrayList<>();
-      for (String code : student.getCourses()) {
-        String description = userDataAccessObject.getCourseDescription(code);
-        skills.add(userDataAccessObject.getSkill(description));
-      }
 
-      final Student updatedStudent =
-          studentFactory.create(
-              student.getName(),
-              student.getPassword(),
-              student.getCourses(),
-              skills,
-              student.getJobGroups());
+      ArrayList loading = new ArrayList();
+      loading.add("Loading...");
+      userPresenter.prepareSuccessView(new AnalysisOutputData(loading));
 
-      skillDataAccessObject.changeSkills(updatedStudent);
+      new Thread(() -> {
+        try {
+          ArrayList<String> skills = new ArrayList<>();
+          for (String code : student.getCourses()) {
+            String description = userDataAccessObject.getCourseDescription(code);
+            skills.addAll(userDataAccessObject.getSkill(description));
+          }
 
-      final AnalysisOutputData analysisOutputData =
-          new AnalysisOutputData(updatedStudent.getSkills());
-      userPresenter.prepareSuccessView(analysisOutputData);
+          final Student updatedStudent =
+                  studentFactory.create(
+                          student.getName(),
+                          student.getPassword(),
+                          student.getCourses(),
+                          skills,
+                          student.getJobGroups());
+
+          skillDataAccessObject.changeSkills(updatedStudent);
+
+          userPresenter.prepareSuccessView(new AnalysisOutputData(updatedStudent.getSkills()));
+
+        } catch (RuntimeException e) {
+
+          userPresenter.prepareFailView("Could not analyze skills: " + e.getMessage());
+
+        }
+      }).start();
     }
   }
 

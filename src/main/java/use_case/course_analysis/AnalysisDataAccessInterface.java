@@ -1,5 +1,7 @@
 package use_case.course_analysis;
 
+import java.util.ArrayList;
+
 /** The DAO interface for the Change Password Use Case. */
 public interface AnalysisDataAccessInterface {
 
@@ -15,5 +17,5 @@ public interface AnalysisDataAccessInterface {
    *
    * @param description to have its skills analyzed.
    */
-  String getSkill(String description);
+  ArrayList<String> getSkill(String description);
 }
