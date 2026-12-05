@@ -13,4 +13,5 @@ public interface ImportImageDataAccessInterface {
 
     Path saveImage(BufferedImage image, String projectId) throws IOException;
 
+    BufferedImage scaleImage(BufferedImage original, int maxWidth, int maxHeight);
 }

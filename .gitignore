@@ -1,3 +1,13 @@
+# IntelliJ IDEA
+.idea/shelf/
+.idea/workspace.xml
+.idea/httpRequests/
+.idea/queries/
+.idea/dataSources/
+.idea/dataSources.local.xml
+
+# API credentials
+/unsplash.txt
 
 target/
 .idea/
