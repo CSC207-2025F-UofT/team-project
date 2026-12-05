@@ -12,10 +12,12 @@ import use_case.delete_card.DeleteCardDataAccessException;
 import use_case.delete_card.DeleteCardDataAccessInterface;
 import use_case.export_deck.ExportDeckDataAccessInterface;
 import use_case.grant_editor.GrantEditorDataAccessInterface;
+import use_case.delete_account.DeleteAccountDeckDataAccessInterface;
 
 import use_case.add_deck.AddDeckDataAccessInterface;
 import use_case.edit_deck.EditDeckDataAccessException;
 import use_case.edit_deck.EditDeckDataAccessInterface;
+import use_case.manage_permissions.ManagePermissionsDataAccessInterface;
 import use_case.access_deck.DeckPermissionAccess;
 import use_case.access_deck.AccessDeckDataAccessInterface;
 import use_case.access_deck.DeckPermissionException;
@@ -37,6 +39,8 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
                                            AddDeckDataAccessInterface,
                                            EditDeckDataAccessInterface,
                                            AccessDeckDataAccessInterface,
+                                            DeleteAccountDeckDataAccessInterface,
+                                            ManagePermissionsDataAccessInterface,
                                            DeckPermissionAccess {
     private final File jsonFile;
     private final Map<Integer, Deck> inmemoryDecks = new HashMap<>();
@@ -257,7 +261,6 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         save();
     }
 
-    @Override
     public void grantEditor(int deckId,
                             String editorUsername,
                             String actingUsername) {
@@ -327,6 +330,20 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         snapshot.setFolderId(stored.getFolderId());
 
         return Optional.of(snapshot);
+    }
+
+    @Override
+    public List<Deck> findDecksVisibleTo(String username) {
+        List<Deck> result = new ArrayList<>();
+        if (username == null || username.isBlank()) return result;
+        for (Deck deck : findAllDecks()) {
+            if (username.equals(deck.getOwner())
+                || deck.getEditors().contains(username)
+                || deck.getMembers().contains(username)) {
+                findDeck(deck.getId()).ifPresent(result::add);   // snapshot copy, like findDecksByPermission
+            }
+        }
+        return result;
     }
 
     @Override
@@ -615,6 +632,28 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
             throw new DeleteCardDataAccessException("Card with id " + cardId + " not found in deck");
         }
 
+        save();
+    }
+
+    @Override
+    public void deleteAllDataOf(String username) {
+        if (username == null || username.isBlank()) return;
+
+        inmemoryDecks.values().removeIf(deck -> username.equals(deck.getOwner()));
+        Set<Integer> removedFolderIds = new HashSet<>();
+        for (Folder folder : new ArrayList<>(inmemoryFolders.values())) {
+            if (username.equals(folder.getOwner())) {
+                removedFolderIds.add(folder.getId());
+                inmemoryFolders.remove(folder.getId());
+            }
+        }
+        for (Deck deck : inmemoryDecks.values()) {
+            deck.getEditors().remove(username);
+            deck.getMembers().remove(username);
+            if (deck.getFolderId() != null && removedFolderIds.contains(deck.getFolderId())) {
+                deck.setFolderId(null);
+            }
+        }
         save();
     }
 

@@ -42,12 +42,18 @@ import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
+import interface_adapter.manage_permissions.ManagePermissionsController;
+import interface_adapter.manage_permissions.ManagePermissionsPresenter;
+import interface_adapter.manage_permissions.ManagePermissionsViewModel;
 import interface_adapter.new_deck.NewDeckViewModel;
 import interface_adapter.profile.ProfileViewModel;
 import interface_adapter.settings.SettingsViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import interface_adapter.delete_account.DeleteAccountController;
+import interface_adapter.delete_account.DeleteAccountViewModel;
+import interface_adapter.delete_account.DeleteAccountPresenter;
 import interface_adapter.study.StudyViewModel;
 import interface_adapter.access_deck.AccessDeckController;
 import interface_adapter.access_deck.AccessDeckPresenter;
@@ -71,9 +77,14 @@ import use_case.login.LoginOutputBoundary;
 import use_case.logout.LogoutInputBoundary;
 import use_case.logout.LogoutInteractor;
 import use_case.logout.LogoutOutputBoundary;
+import use_case.manage_permissions.ManagePermissionsInputBoundary;
+import use_case.manage_permissions.ManagePermissionsInteractor;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import use_case.delete_account.DeleteAccountInteractor;
+import use_case.delete_account.DeleteAccountOutputBoundary;
+import use_case.delete_account.DeleteAccountInputBoundary;
 import use_case.add_deck.AddDeckInputBoundary;
 import use_case.add_deck.AddDeckInteractor;
 import use_case.add_deck.AddDeckOutputBoundary;
@@ -88,26 +99,8 @@ import use_case.access_deck.AccessDeckInteractor;
 import use_case.add_card.AddCardInputBoundary;
 import use_case.add_card.AddCardInteractor;
 
-import view.AboutPanel;
-import view.AccountsView;
-import view.ChatbotPanel;
-import view.AddDeckView;
-import view.DeckPanel;
-import view.EditCardView;
+import view.*;
 import view.components.CardSummary;
-import view.EditDeckView;
-import view.FreeAccessDecksPanel;
-import view.LoadingPanel;
-import view.LoggedInView;
-import view.LoginView;
-import view.MainPanel;
-import view.NewDeckPanel;
-import view.ProfilePanel;
-import view.SettingsPanel;
-import view.SignupView;
-import view.SlidingViewManager;
-import view.StudyPanel;
-import view.TemporaryWiring;
 import view.components.DeckDialogs;
 import view.components.TileButton;
 
@@ -310,6 +303,7 @@ public class AppBuilder {
         deckPanel = new DeckPanel(W, viewManagerModel);
         viewManager.register(DeckPanel.VIEW_NAME, deckPanel);
         deckPanel.setOnEditCards(this::editCards);
+        freeAccessPanel.setOnDeckOpened(this::openDeck);
         editCardView.setOnBack(this::backToDeckPanel);
 
         return this;
@@ -357,7 +351,7 @@ public class AppBuilder {
     private void refreshExplorePanel() {
         freeAccessPanel.clearDecks();
         for (Deck deck : deckRepository.findAllDecks()) {
-            if (deck.isPublic()) freeAccessPanel.addDeck(deck.getName());
+            if (deck.isPublic()) freeAccessPanel.addDeck(deck.getId(), deck.getName());
         }
     }
 
@@ -711,6 +705,45 @@ public class AppBuilder {
             throw new IllegalStateException("Call addProfileView() before addLogoutUseCase().");
         }
         profilePanel.setLogoutController(logoutController);
+        return this;
+    }
+
+    public AppBuilder addDeleteAccountUseCase() {
+        final DeleteAccountViewModel deleteAccountViewModel = new DeleteAccountViewModel();
+        final DeleteAccountOutputBoundary presenter = new DeleteAccountPresenter(
+            viewManagerModel, loggedInViewModel, loginViewModel, deleteAccountViewModel);
+        final DeleteAccountInputBoundary interactor =
+            new DeleteAccountInteractor(userDataAccessObject, deckRepository, presenter);
+        final DeleteAccountController controller = new DeleteAccountController(interactor);
+
+        profilePanel.setOnDeleteAccount(controller::execute);
+
+        deleteAccountViewModel.addPropertyChangeListener(event -> {
+            if (DeleteAccountViewModel.ACCOUNT_DELETED.equals(event.getPropertyName())) {
+                JOptionPane.showMessageDialog(loginView, deleteAccountViewModel.getMessage(),
+                    "Delete account", JOptionPane.INFORMATION_MESSAGE);
+            } else if (DeleteAccountViewModel.ERROR.equals(event.getPropertyName())) {
+                JOptionPane.showMessageDialog(profilePanel, deleteAccountViewModel.getError(),
+                    "Could not delete account", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        return this;
+    }
+
+    public AppBuilder addManagePermissionsFeature() {
+        CurrentUserAccess session = userDataAccessObject::getCurrentUsername;
+        ManagePermissionsViewModel vm = new ManagePermissionsViewModel();
+        ManagePermissionsInputBoundary interactor = new ManagePermissionsInteractor(
+            deckRepository, new ManagePermissionsPresenter(vm), session);
+        viewManager.register(ManagePermissionsViewModel.VIEW_NAME,
+            new ManagePermissionsPanel(W, viewManagerModel, vm,
+                new ManagePermissionsController(interactor),
+                (deckId, isPublic, permission) -> {
+                    deckRepository.changeAccess(deckId, isPublic, permission,
+                        userDataAccessObject.getCurrentUsername());
+                    refreshExplorePanel();
+                    reloadDecksForCurrentUser();   // so the home and folder tiles pick up the new permission
+                }));
         return this;
     }
 

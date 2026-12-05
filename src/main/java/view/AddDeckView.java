@@ -1,4 +1,3 @@
-//test
 package view;
 
 import interface_adapter.add_deck.AddDeckController;

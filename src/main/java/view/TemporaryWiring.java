@@ -199,7 +199,7 @@ public class TemporaryWiring {
         if (folder != null) folder.addDeck(info, deckId);
         else mainPanel.addDeck(info, deckId);
 
-        if (info.isPublic) freeAccessPanel.addDeck(info.name);
+        if (info.isPublic) freeAccessPanel.addDeck(deckId, info.name);
 
         viewManagerModel.navigate(origin, false);
     }

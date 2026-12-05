@@ -2,6 +2,7 @@ package view;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.home.HomeViewModel;
+import interface_adapter.manage_permissions.ManagePermissionsViewModel;
 import interface_adapter.profile.ProfileViewModel;
 import view.components.LabelHoverZoom;
 import view.components.OutlinedLabel;
@@ -79,6 +80,8 @@ public class SettingsPanel extends JPanel {
         // PROFILE opens the profile view; DARK MODE toggles the shared theme
         groups[0].setAction(0, () -> viewManagerModel.navigate(ProfileViewModel.VIEW_NAME, true));
         groups[0].setAction(1, () -> Theme.setDark(!Theme.isDark()));
+        groups[1].setAction(0, () ->
+            viewManagerModel.navigate(ManagePermissionsViewModel.VIEW_NAME, true));
 
         // --- Cards image (bottom-right) ---
         ImageIcon cardsRaw = IconLoader.load("cards2.jpeg");

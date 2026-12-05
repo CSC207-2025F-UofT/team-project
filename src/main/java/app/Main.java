@@ -30,6 +30,8 @@ public class Main {
                 .addLoginUseCase()
                 .addChangePasswordUseCase()
                 .addLogoutUseCase()
+                .addDeleteAccountUseCase()
+                .addManagePermissionsFeature()
                 .addEditDeckFeature()
                 .addEditCardFeature()
                 .addCardUseCase()

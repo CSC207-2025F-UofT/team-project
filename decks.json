@@ -20,7 +20,8 @@
         }
       ],
       "isPublic": false,
-      "permission": ""
+      "permission": "",
+      "members": []
     },
     {
       "deckId": 2,
@@ -36,7 +37,19 @@
         }
       ],
       "isPublic": true,
-      "permission": ""
+      "permission": "",
+      "members": []
+    },
+    {
+      "deckId": 3,
+      "deckName": "hello",
+      "owner": "yara",
+      "editors": [],
+      "cards": [],
+      "isPublic": false,
+      "permission": "hi",
+      "members": []
     }
-  ]
+  ],
+  "folders": []
 }

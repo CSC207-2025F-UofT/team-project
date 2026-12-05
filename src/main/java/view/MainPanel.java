@@ -381,14 +381,6 @@ public class MainPanel extends JPanel {
         return tiles.contains(tile);
     }
 
-    public java.util.List<String> getDeckNames() {
-        java.util.List<String> names = new java.util.ArrayList<>();
-        for (TileButton t : tiles) {
-            if ("Deck".equals(t.getKind())) names.add(t.getText());
-        }
-        return names;
-    }
-
     public TileButton addFolder(String name) {
         return addTile(name, false);
     }

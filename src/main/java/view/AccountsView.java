@@ -98,9 +98,9 @@ public class AccountsView extends JPanel {
 
     private void applyTheme() {
         setBackground(Theme.background());
-        title.setForeground(Theme.flashFill());
-        title.setStrokeColor(Theme.flashStroke());
-        title.setShadowColor(new Color(0, 20, 40, 150));
+        title.setForeground(Theme.headingFill());          // was flashFill()
+        title.setStrokeColor(Theme.headingStroke());       // was flashStroke()
+        title.setShadowColor(new Color(0, 20, 40, Theme.isDark() ? 200 : 150));
         repaint();
     }
 
@@ -153,7 +153,7 @@ public class AccountsView extends JPanel {
             final int w = getWidth();
             final int h = getHeight();
 
-            Color fill = Theme.pill();
+            Color fill = Theme.tileFill();
             if (getModel().isPressed()) fill = fill.darker();
             else if (hovering) fill = fill.brighter();
             g2.setColor(fill);
@@ -174,7 +174,7 @@ public class AccountsView extends JPanel {
                 g2.draw(glyphs.getOutline());
                 g2.translate(-x, -y);
             }
-            g2.setColor(Theme.pillText());
+            g2.setColor(Theme.isDark() ? Theme.pill() : Color.WHITE);
             g2.drawGlyphVector(glyphs, x, y);
             g2.dispose();
         }
