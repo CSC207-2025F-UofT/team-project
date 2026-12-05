@@ -20,10 +20,12 @@ public class JobFilterViewModel {
     this.state = state;
   }
 
+  /** Registers a listener to be notified when the state changes. */
   public void addListener(JobFilterViewModelListener listener) {
     listeners.add(listener);
   }
 
+  /** Notifies all registered listeners that the state has changed. */
   public void notifyStateChanged() {
     for (JobFilterViewModelListener listener : listeners) {
       listener.stateChanged();

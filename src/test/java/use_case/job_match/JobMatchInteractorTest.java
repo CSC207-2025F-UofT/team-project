@@ -1,17 +1,19 @@
 package use_case.job_match;
 
-import entity.StudentFactory; // adjust to your concrete factory
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import entity.Job;
 import entity.Student;
-import org.junit.jupiter.api.Test;
-
+import entity.StudentFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class JobMatchInteractorTest {
 
@@ -23,10 +25,10 @@ class JobMatchInteractorTest {
 
   // ---------- Stubs ----------
 
-  static class StubStudentDAO implements JobMatchStudentDataAccessInterface {
+  static class StubStudentDao implements JobMatchStudentDataAccessInterface {
     private final Student stored;
 
-    StubStudentDAO(Student stored) {
+    StubStudentDao(Student stored) {
       this.stored = stored;
     }
 
@@ -36,7 +38,7 @@ class JobMatchInteractorTest {
     }
   }
 
-  static class StubJobDAO implements JobMatchJobDataAccessInterface {
+  static class StubJobDao implements JobMatchJobDataAccessInterface {
     ArrayList<Job> jobsToReturn = new ArrayList<>();
     RuntimeException toThrow = null;
     Student receivedStudent;
@@ -84,21 +86,21 @@ class JobMatchInteractorTest {
   @Test
   void failsWhenUserNotLoggedIn() {
     StubPresenter presenter = new StubPresenter(1);
-    StubJobDAO jobDAO = new StubJobDAO();
+    StubJobDao jobDao = new StubJobDao();
 
-    new JobMatchInteractor(jobDAO, new StubStudentDAO(null), presenter)
+    new JobMatchInteractor(jobDao, new StubStudentDao(null), presenter)
             .execute(new JobMatchInputData("alice"));
 
     assertEquals(List.of("Please log in first."), presenter.failures);
     assertTrue(presenter.successes.isEmpty());
-    assertNull(jobDAO.receivedStudent, "Job DAO should not be called");
+    assertNull(jobDao.receivedStudent, "Job DAO should not be called");
   }
 
   @Test
   void successShowsEmptyListThenMatchedJobs() throws InterruptedException {
     // 1 immediate empty view + 1 final view with jobs
     StubPresenter presenter = new StubPresenter(2);
-    StubJobDAO jobDAO = new StubJobDAO();
+    StubJobDao jobDao = new StubJobDao();
     Job job1 = new Job(
             "Backend Developer",
             new ArrayList<>(List.of("Java")),
@@ -117,10 +119,10 @@ class JobMatchInteractorTest {
             "Toronto, ON",
             "$100,000",
             "https://example.com/" + "Data Analyst".replace(" ", "-").toLowerCase());
-    jobDAO.jobsToReturn = new ArrayList<>(List.of(job1, job2));
+    jobDao.jobsToReturn = new ArrayList<>(List.of(job1, job2));
     Student student = student();
 
-    new JobMatchInteractor(jobDAO, new StubStudentDAO(student), presenter)
+    new JobMatchInteractor(jobDao, new StubStudentDao(student), presenter)
             .execute(new JobMatchInputData("alice"));
 
     assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for job match");
@@ -129,16 +131,16 @@ class JobMatchInteractorTest {
     assertTrue(presenter.failures.isEmpty());
     assertTrue(presenter.successes.get(0).getJobs().isEmpty());
     assertEquals(List.of(job1, job2), presenter.successes.get(1).getJobs());
-    assertSame(student, jobDAO.receivedStudent);
+    assertSame(student, jobDao.receivedStudent);
   }
 
   @Test
   void failsWhenNoJobsFound() throws InterruptedException {
     // 1 immediate empty view + 1 failure
     StubPresenter presenter = new StubPresenter(2);
-    StubJobDAO jobDAO = new StubJobDAO(); // returns empty list by default
+    StubJobDao jobDao = new StubJobDao(); // returns empty list by default
 
-    new JobMatchInteractor(jobDAO, new StubStudentDAO(student()), presenter)
+    new JobMatchInteractor(jobDao, new StubStudentDao(student()), presenter)
             .execute(new JobMatchInputData("alice"));
 
     assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for failure");
@@ -151,10 +153,10 @@ class JobMatchInteractorTest {
   @Test
   void failsWithExceptionMessageWhenJobDaoThrows() throws InterruptedException {
     StubPresenter presenter = new StubPresenter(2);
-    StubJobDAO jobDAO = new StubJobDAO();
-    jobDAO.toThrow = new RuntimeException("Job API unavailable");
+    StubJobDao jobDao = new StubJobDao();
+    jobDao.toThrow = new RuntimeException("Job API unavailable");
 
-    new JobMatchInteractor(jobDAO, new StubStudentDAO(student()), presenter)
+    new JobMatchInteractor(jobDao, new StubStudentDao(student()), presenter)
             .execute(new JobMatchInputData("alice"));
 
     assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for failure");
@@ -167,7 +169,7 @@ class JobMatchInteractorTest {
   void switchToLoggedInViewDelegatesToPresenter() {
     StubPresenter presenter = new StubPresenter(0);
 
-    new JobMatchInteractor(new StubJobDAO(), new StubStudentDAO(null), presenter)
+    new JobMatchInteractor(new StubJobDao(), new StubStudentDao(null), presenter)
             .switchToLoggedInView();
 
     assertTrue(presenter.switched);

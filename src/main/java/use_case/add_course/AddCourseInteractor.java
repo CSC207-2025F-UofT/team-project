@@ -1,20 +1,22 @@
 package use_case.add_course;
 
+import entity.Student;
+import entity.StudentFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import entity.Student;
-import entity.StudentFactory;
-
 /** The Interactor for the Add Course Use Case. */
 public class AddCourseInteractor implements AddCourseInputBoundary {
+
+  private static final Pattern COURSE_CODE = Pattern.compile("^[A-Z]{3}\\d{3}([HY]\\d)?$");
 
   private final FileCourseDataAccessInterface fileDataAccessObject;
   private final MemoryCourseDataAccessInterface memoryDataAccessObject;
   private final AddCourseOutputBoundary addCoursePresenter;
   private final StudentFactory studentFactory;
 
+  /** Creates an interactor with the given data access objects and presenter. */
   public AddCourseInteractor(
           FileCourseDataAccessInterface fileDataAccessObject,
           MemoryCourseDataAccessInterface memoryDataAccessObject,
@@ -40,12 +42,13 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
     final List<String> rejectedCourses = new ArrayList<>();
 
     for (String rawCode : addCourseInputData.getRawCourseCodes()) {
-      if (rawCode == null) {rawCode = "";}
+      if (rawCode == null) {
+        rawCode = "";
+      }
       final String code = rawCode.replaceAll("\\s+", "").toUpperCase();
       if (code.isEmpty()) {
         continue;
       }
-      Pattern COURSE_CODE = Pattern.compile("^[A-Z]{3}\\d{3}([HY]\\d)?$");
       boolean validity = COURSE_CODE.matcher(code).matches();
 
       if (!validity) {

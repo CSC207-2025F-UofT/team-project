@@ -3,13 +3,6 @@ package data_access;
 import entity.Job;
 import entity.JobFactory;
 import entity.Student;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import use_case.job_grouping.CreateJobGroupJobDataAccessInterface;
-import use_case.job_filter.JobFilterJobDataAccessInterface;
-import use_case.job_match.JobMatchJobDataAccessInterface;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -31,6 +24,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import use_case.job_filter.JobFilterJobDataAccessInterface;
+import use_case.job_grouping.CreateJobGroupJobDataAccessInterface;
+import use_case.job_match.JobMatchJobDataAccessInterface;
 
 /**
  * Job DAO backed by the Adzuna job search API (https://developer.adzuna.com/).
@@ -132,12 +131,6 @@ public class JobDataAccessObject
   }
 
   /**
-   * Searches Adzuna for jobs matching any of the given skills.
-   *
-   * @param skills the skills to search for; if empty, returns general jobs in the location
-   * @param resultsWanted how many jobs to ask for
-   */
-  /**
    * Reads a value from the .env file in the working directory (lines of the form NAME=value).
    *
    * @param name the variable name
@@ -158,6 +151,12 @@ public class JobDataAccessObject
     }
   }
 
+  /**
+   * Searches Adzuna for jobs matching any of the given skills.
+   *
+   * @param skills the skills to search for; if empty, returns general jobs in the location
+   * @param resultsWanted how many jobs to ask for
+   */
   private ArrayList<Job> search(List<String> skills, int resultsWanted) {
     final String appId = readEnv(APP_ID_NAME);
     final String appKey = readEnv(APP_KEY_NAME);

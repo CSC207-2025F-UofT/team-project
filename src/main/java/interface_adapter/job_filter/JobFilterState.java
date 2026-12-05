@@ -3,6 +3,7 @@ package interface_adapter.job_filter;
 import entity.Job;
 import java.util.List;
 
+/** The state for the Job Filter View Model. */
 public class JobFilterState {
   private final List<Job> jobs;
   private final String errorMessage;

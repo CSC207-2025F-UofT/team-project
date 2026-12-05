@@ -1,14 +1,17 @@
 package use_case.job_grouping;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 import entity.Job;
 import entity.JobGroup;
 import entity.Student;
+import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-
-import static org.junit.jupiter.api.Assertions.*;
-
+/** Tests for CreateJobGroupInteractor. */
 public class CreateJobGroupInteractorTest {
 
   @Test

@@ -2,7 +2,6 @@ package use_case.job_grouping;
 
 import entity.Job;
 import entity.Student;
-
 import java.util.ArrayList;
 
 /** The DAO interface for fetching the jobs a student can add to a job group. */

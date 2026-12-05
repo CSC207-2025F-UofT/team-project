@@ -10,5 +10,6 @@ public interface LoginInputBoundary {
    */
   void execute(LoginInputData loginInputData);
 
+  /** Switches to the Signup View. */
   void switchToSignUpView();
 }

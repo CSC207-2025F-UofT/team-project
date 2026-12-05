@@ -5,22 +5,29 @@ import entity.JobFactory;
 import entity.JobGroup;
 import entity.Student;
 import entity.StudentFactory;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import use_case.add_course.FileCourseDataAccessInterface;
 import use_case.course_analysis.SkillDataAccessInterface;
 import use_case.job_filter.JobFilterDataAccessInterface;
+import use_case.job_grouping.CreateJobGroupDataAccessInterface;
 import use_case.job_match.JobMatchStudentDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
-import use_case.job_grouping.CreateJobGroupDataAccessInterface;
-import use_case.add_course.FileCourseDataAccessInterface;
-
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.*;
 
 /**
  * DAO for student data implemented using files to persist the data.
@@ -140,34 +147,6 @@ public class FileStudentDataAccessObject
     return result;
   }
 
-  private void save() {
-    final BufferedWriter writer;
-    try {
-      writer = new BufferedWriter(new FileWriter(csvFile));
-      writer.write(String.join(",", headers.keySet()));
-      writer.newLine();
-
-      for (Student student : accounts.values()) {
-        final String line =
-            String.format(
-                "%s,%s,%s,%s,%s",
-                student.getName(),
-                student.getPassword(),
-                String.join(";", student.getCourses()),
-                String.join(";", student.getSkills()),
-                String.join(";", student.getJobGroups().stream().map(JobGroup::getName).toList()));
-        writer.write(line);
-        writer.newLine();
-      }
-
-      writer.close();
-
-    } catch (IOException ex) {
-      throw new RuntimeException(ex);
-    }
-    saveJobGroups();
-  }
-
   /**
    * Reads every student's job groups from the job groups file.
    *
@@ -255,13 +234,41 @@ public class FileStudentDataAccessObject
         json.optString("url"));
   }
 
+  private void save() {
+    final BufferedWriter writer;
+    try {
+      writer = new BufferedWriter(new FileWriter(csvFile));
+      writer.write(String.join(",", headers.keySet()));
+      writer.newLine();
+
+      for (Student student : accounts.values()) {
+        final String line =
+            String.format(
+                "%s,%s,%s,%s,%s",
+                student.getName(),
+                student.getPassword(),
+                String.join(";", student.getCourses()),
+                String.join(";", student.getSkills()),
+                String.join(";", student.getJobGroups().stream().map(JobGroup::getName).toList()));
+        writer.write(line);
+        writer.newLine();
+      }
+
+      writer.close();
+
+    } catch (IOException ex) {
+      throw new RuntimeException(ex);
+    }
+    saveJobGroups();
+  }
+
   @Override
   public void save(Student student) {
     accounts.put(student.getName(), student);
     this.save();
   }
 
-    @Override
+  @Override
   public Student get(String username) {
     return accounts.get(username);
   }

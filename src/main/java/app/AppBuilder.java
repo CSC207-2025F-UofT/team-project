@@ -1,11 +1,5 @@
 package app;
 
-import interface_adapter.job_filter.JobFilterController;
-import interface_adapter.job_filter.JobFilterPresenter;
-import interface_adapter.job_filter.JobFilterViewModel;
-import use_case.job_filter.JobFilterInteractor;
-import view.JobFilterView;
-
 import data_access.FileStudentDataAccessObject;
 import data_access.InMemoryStudentDataAccessObject;
 import data_access.JobDataAccessObject;
@@ -14,6 +8,9 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.add_course.AddCourseController;
 import interface_adapter.add_course.AddCoursePresenter;
 import interface_adapter.add_course.AddCourseViewModel;
+import interface_adapter.job_filter.JobFilterController;
+import interface_adapter.job_filter.JobFilterPresenter;
+import interface_adapter.job_filter.JobFilterViewModel;
 import interface_adapter.job_grouping.CreateJobGroupController;
 import interface_adapter.job_grouping.CreateJobGroupPresenter;
 import interface_adapter.job_grouping.CreateJobGroupViewModel;
@@ -32,12 +29,18 @@ import interface_adapter.signup.SignupViewModel;
 import interface_adapter.skills_list.SkillListController;
 import interface_adapter.skills_list.SkillListPresenter;
 import interface_adapter.skills_list.SkillListViewModel;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
 import use_case.add_course.AddCourseInputBoundary;
 import use_case.add_course.AddCourseInteractor;
 import use_case.add_course.AddCourseOutputBoundary;
 import use_case.course_analysis.AnalysisInputBoundary;
 import use_case.course_analysis.AnalysisInteractor;
 import use_case.course_analysis.AnalysisOutputBoundary;
+import use_case.job_filter.JobFilterInteractor;
 import use_case.job_grouping.CreateJobGroupInputBoundary;
 import use_case.job_grouping.CreateJobGroupInteractor;
 import use_case.job_grouping.CreateJobGroupOutputBoundary;
@@ -55,6 +58,7 @@ import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
 import view.AddCourseView;
 import view.CreateJobGroupView;
+import view.JobFilterView;
 import view.JobListView;
 import view.LoggedInView;
 import view.LoginView;
@@ -62,10 +66,9 @@ import view.SignupView;
 import view.SkillsListView;
 import view.ViewManager;
 
-
-import javax.swing.*;
-import java.awt.*;
-
+/**
+ * Builds the application by wiring together views, view models, and use cases.
+ */
 public class AppBuilder {
   private final JPanel cardPanel = new JPanel();
   final StudentFactory studentFactory = new StudentFactory();
@@ -100,12 +103,20 @@ public class AppBuilder {
   private JobListViewModel jobListViewModel;
   private JobListView jobListView;
 
+  /**
+   * Creates a new AppBuilder with an empty card panel and view manager.
+   */
   public AppBuilder() {
     final CardLayout cardLayout = new CardLayout();
     cardPanel.setLayout(cardLayout);
     new ViewManager(cardPanel, cardLayout, viewManagerModel);
   }
 
+  /**
+   * Adds the Signup View to the application.
+   *
+   * @return this builder
+   */
   public AppBuilder addSignupView() {
     signupViewModel = new SignupViewModel();
     signupView = new SignupView(signupViewModel);
@@ -113,6 +124,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Login View to the application.
+   *
+   * @return this builder
+   */
   public AppBuilder addLoginView() {
     loginViewModel = new LoginViewModel();
     loginView = new LoginView(loginViewModel, () -> showView(SignupViewModel.VIEW_NAME));
@@ -120,6 +136,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Logged In View to the application, along with the job filter page it opens.
+   *
+   * @return this builder
+   */
   public AppBuilder addLoggedInView() {
     loggedInViewModel = new LoggedInViewModel();
     loggedInView = new LoggedInView(loggedInViewModel);
@@ -209,6 +230,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Signup Use Case to the application.
+   *
+   * @return this builder
+   */
   public AppBuilder addSignupUseCase() {
     final SignupOutputBoundary signupOutputBoundary =
         new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
@@ -220,6 +246,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Login Use Case to the application.
+   *
+   * @return this builder
+   */
   public AppBuilder addLoginUseCase() {
     final LoginOutputBoundary loginOutputBoundary =
         new LoginPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
@@ -330,6 +361,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Builds the application window.
+   *
+   * @return the application frame
+   */
   public JFrame build() {
     final JFrame application = new JFrame("User Login Example");
     application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);

@@ -4,8 +4,6 @@ import interface_adapter.add_course.AddCourseController;
 import interface_adapter.add_course.AddCourseState;
 import interface_adapter.add_course.AddCourseViewModel;
 import interface_adapter.add_course.AddCourseViewModelListener;
-
-import javax.swing.*;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -13,6 +11,19 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.Arrays;
 import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 
 /** The View for adding courses to the logged-in student. */
 public class AddCourseView extends JPanel implements AddCourseViewModelListener {
@@ -28,6 +39,7 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
   private final JList<String> coursesList = new JList<>(coursesListModel);
   private AddCourseController addCourseController;
 
+  /** Creates the view and binds it to the given view model. */
   public AddCourseView(AddCourseViewModel addCourseViewModel) {
     this.addCourseViewModel = addCourseViewModel;
     this.addCourseViewModel.addListener(this);

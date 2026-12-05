@@ -8,6 +8,7 @@ public class SignupController {
 
   private final SignupInputBoundary userSignupUseCaseInteractor;
 
+  /** Creates a controller that delegates to the given interactor. */
   public SignupController(SignupInputBoundary userSignupUseCaseInteractor) {
     this.userSignupUseCaseInteractor = userSignupUseCaseInteractor;
   }

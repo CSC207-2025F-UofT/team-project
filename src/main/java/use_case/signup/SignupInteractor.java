@@ -2,7 +2,6 @@ package use_case.signup;
 
 import entity.Student;
 import entity.StudentFactory;
-
 import java.util.ArrayList;
 
 /** The Signup Interactor. */
@@ -11,6 +10,7 @@ public class SignupInteractor implements SignupInputBoundary {
   private final SignupOutputBoundary userPresenter;
   private final StudentFactory studentFactory;
 
+  /** Creates an interactor with the given data access objects and presenter. */
   public SignupInteractor(
       SignupUserDataAccessInterface signupDataAccessInterface,
       SignupOutputBoundary signupOutputBoundary,

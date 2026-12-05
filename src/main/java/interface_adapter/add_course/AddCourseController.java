@@ -1,7 +1,6 @@
 package interface_adapter.add_course;
 
 import java.util.List;
-
 import use_case.add_course.AddCourseInputBoundary;
 import use_case.add_course.AddCourseInputData;
 
@@ -10,6 +9,7 @@ public class AddCourseController {
 
   private final AddCourseInputBoundary addCourseInteractor;
 
+  /** Creates a controller that delegates to the given interactor. */
   public AddCourseController(AddCourseInputBoundary addCourseInteractor) {
     this.addCourseInteractor = addCourseInteractor;
   }
