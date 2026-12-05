@@ -1,6 +1,7 @@
 package use_case.log_workout.use_routine;
 
 import entity.WorkoutDraft;
+import java.util.List;
 
 /**
  * Holds the output data after creating a workout from a routine.
@@ -15,5 +16,19 @@ public class UseRoutineOutputData {
 
     public WorkoutDraft getWorkoutDraft() {
         return workoutDraft;
+    }
+
+    // TODO: TEMPORARY FIX FOR LACK OF WorkoutDraftData WRAPPER FOR WorkoutDraft ENTITY
+    public String getWorkoutID() {
+        return workoutDraft.getID()
+    }
+
+    // TODO: TEMPORARY FIX FOR LACK OF WorkoutDraftData WRAPPER FOR WorkoutDraft ENTITY
+    public List<String> getExercises() {
+        List<String> exerciseNames;
+        for (Exercise exercise: workoutDraft.getExercises()) {
+            exerciseNames.add(exercise.getName());
+        }
+        return exerciseNames;
     }
 }
