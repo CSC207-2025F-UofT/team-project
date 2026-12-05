@@ -8,3 +8,8 @@
 
 # API credentials
 /unsplash.txt
+
+target/
+.idea/
+*.iml
+out/
