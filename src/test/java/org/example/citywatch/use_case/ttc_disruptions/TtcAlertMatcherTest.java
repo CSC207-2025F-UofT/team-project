@@ -109,5 +109,20 @@ public class TtcAlertMatcherTest {
         assertFalse(TtcAlertMatcher.affects(scope("1", "13820"), LESLIE));
     }
 
+    @Test
+    void testMatchSkipsNoEffectAlert() {
+        // From actual alert data: alert id 00005 is a rider survey with effect NO_EFFECT
+        TransitSubscription line5 = new TransitSubscription(
+                TransitSubscription.Type.ROUTE, "5", "Line 5 (Eglinton)", Set.of());
+        Incident survey = Incident.builder(new IncidentKey(IncidentSource.TTC, "00005"),
+                        "Tell us about your experience riding on Line 5.")
+                .category("NO_EFFECT")
+                .transitScopes(List.of(scope("5", null)))
+                .build();
 
+        TtcAlertMatcher.Result result = matcher.match(List.of(survey), Set.of(line5));
+
+        assertTrue(result.matches.isEmpty());
+        assertTrue(result.generalAdvisories.isEmpty());
+    }
 }
