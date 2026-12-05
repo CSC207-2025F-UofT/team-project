@@ -46,8 +46,6 @@ import interface_adapter.interact_with_pet.InteractWithPetViewModel;
 import interface_adapter.get_pet_picture.GetPetPictureController;
 import interface_adapter.get_pet_picture.GetPetPicturePresenter;
 import interface_adapter.adopt_pet.AdoptPetController;
-import interface_adapter.play_with_pet.PlayWithPetController;
-import interface_adapter.play_with_pet.PlayWithPetPresenter;
 import interface_adapter.adopt_pet.AdoptPetPresenter;
 import interface_adapter.pet_shop.PetShopViewModel;
 import interface_adapter.purchase_pet_item.PurchasePetItemController;
@@ -88,7 +86,6 @@ import use_case.interact_with_pet.InteractWithPetInteractor;
 import use_case.get_pet_picture.GetPetPictureInteractor;
 import use_case.get_pet_picture.GetPetPictureOutputBoundary;
 import use_case.adopt_pet.AdoptPetInteractor;
-import use_case.play_with_pet.PlayWithPetInteractor;
 import use_case.purchase_pet_item.PurchasePetItemInteractor;
 import use_case.open_pet_shop.OpenPetShopInteractor;
 import use_case.use_pet_item.UsePetItemInteractor;
@@ -613,27 +610,6 @@ public class AppBuilder {
         adoptPetView.setBackAction(() -> {
             viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
             viewManagerModel.notifyViewChanged();
-        });
-
-        return this;
-    }
-
-    public AppBuilder addPlayWithPetUseCase() {
-        PlayWithPetPresenter presenter =
-                new PlayWithPetPresenter(interactWithPetViewModel);
-
-        PlayWithPetInteractor interactor =
-                new PlayWithPetInteractor(
-                        petDataAccessObject,
-                        presenter
-                );
-
-        PlayWithPetController controller =
-                new PlayWithPetController(interactor);
-
-        interactWithPetView.setPlayAction(() -> {
-            String username = loggedInViewModel.getState().getUsername();
-            controller.execute(username);
         });
 
         return this;

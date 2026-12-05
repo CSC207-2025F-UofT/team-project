@@ -248,6 +248,9 @@ public class FrisbeeGameView extends JPanel implements FrisbeeGameViewModelListe
         if (controller != null) {
             controller.exit();
         }
+        // The same view is reused when the player opens the game again.
+        viewModel.setState(new FrisbeeGameState(100, 100, 200, 200, true, false, 0));
+        viewModel.notifyStateChanged();
     }
 
     private class PlayArea extends JPanel {
@@ -258,7 +261,8 @@ public class FrisbeeGameView extends JPanel implements FrisbeeGameViewModelListe
         private Image petImage;
         private double petX = 100;
         private double petY = 100;
-        private static final int PET_RADIUS = 100;
+        private static final int PET_RADIUS = (int) entity.FrisbeeGame.PET_RADIUS;
+        private static final int FRISBEE_RADIUS = (int) entity.FrisbeeGame.FRISBEE_RADIUS;
 
         PlayArea() {
             setBackground(new Color(210, 235, 200));
@@ -371,7 +375,8 @@ public class FrisbeeGameView extends JPanel implements FrisbeeGameViewModelListe
                 );
 
                 g2.setColor(Color.ORANGE);
-                g2.fillOval(frisbeeX - 18, frisbeeY - 18, 36, 36);
+                g2.fillOval(frisbeeX - FRISBEE_RADIUS, frisbeeY - FRISBEE_RADIUS,
+                        FRISBEE_RADIUS * 2, FRISBEE_RADIUS * 2);
 
                 g2.setColor(Color.WHITE);
                 g2.drawOval(frisbeeX - 12, frisbeeY - 12, 24, 24);

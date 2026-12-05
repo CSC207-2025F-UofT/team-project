@@ -2,10 +2,10 @@ package entity;
 
 public class FrisbeeGame {
 
-    public static final double PET_RADIUS = (int) entity.FrisbeeGame.PET_RADIUS;
+    public static final double PET_RADIUS = 100;
     public static final double FRISBEE_RADIUS = 20;
 
-    private static final double INITIAL_SPEED = 120;
+    private static final double INITIAL_SPEED = 450;
 
     private double petX;
     private double petY;
@@ -150,7 +150,7 @@ public class FrisbeeGame {
     }
 
     public double getSpeed() {
-        return INITIAL_SPEED + 25 * Math.floor(survivalSeconds / 15);
+        return INITIAL_SPEED + 30 * Math.floor(survivalSeconds / 15);
     }
 
     public boolean isPaused() {

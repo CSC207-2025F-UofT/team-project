@@ -28,7 +28,6 @@ public class InteractWithPetView extends JPanel
     private final JLabel hungerLabel = new JLabel();
     private final JLabel happinessLabel = new JLabel();
     private final JLabel healthLabel = new JLabel();
-    private final JButton playButton = new JButton("Play");
     private final JButton feedButton = new JButton("Feed");
     private final JButton medicineButton = new JButton("Give Medicine");
     private final JLabel errorLabel = new JLabel();
@@ -75,11 +74,11 @@ public class InteractWithPetView extends JPanel
         // The card draws its own background, so its contents are see-through.
         imagePanel.setOpaque(false);
 
-        // Under the card: the three actions and any error.
+        // Under the card: pet actions, including the frisbee game, and any error.
         JPanel actions = new JPanel(new GridLayout(1, 3, 10, 0));
-        actions.add(playButton);
         actions.add(feedButton);
         actions.add(medicineButton);
+        actions.add(frisbeeButton);
 
         ThemeManager.setMessageColor(errorLabel, "App.error");
         errorLabel.setHorizontalAlignment(SwingConstants.CENTER);
@@ -116,14 +115,6 @@ public class InteractWithPetView extends JPanel
     /** A rounded frame around the pet, in the current theme's colours. */
     private static final class Card extends JPanel {
 
-        JPanel actionPanel = new JPanel();
-        actionPanel.add(playButton);
-        actionPanel.add(feedButton);
-        actionPanel.add(medicineButton);
-        actionPanel.add(backButton);
-        actionPanel.add(frisbeeButton);
-        add(actionPanel);
-        add(errorLabel);
         private Card() {
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
@@ -164,10 +155,6 @@ public class InteractWithPetView extends JPanel
             g.fillRoundRect(0, top, getWidth() * value / 10, 10, 10, 10);
             g.dispose();
         }
-    }
-
-    public void setPlayAction(Runnable action) {
-        playButton.addActionListener(evt -> action.run());
     }
 
     public void setFeedAction(Runnable action) { feedButton.addActionListener(event -> action.run()); }
