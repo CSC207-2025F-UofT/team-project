@@ -118,7 +118,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         // Show the saved palette in the sidebar as soon as it's saved
         colourPaletteViewModel.addListener(this::updatePaletteSwatches);
         canvasViewModel.addListener(this);
-        this.searchViewModel = searchViewModel;
         this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel, drawShapeViewModel);
         // Show new drawing layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
@@ -500,10 +499,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public void setFreeDrawController(FreeDrawController freeDrawController) {
         canvasPanel.setFreeDrawController(freeDrawController);
     }
-
-public void setUndoRedoController(UndoRedoController undoRedoController) {
-    this.undoRedoController = undoRedoController;
-}
 
     public void setDrawShapeController(DrawShapeController drawShapeController) {
         canvasPanel.setDrawShapeController(drawShapeController);
