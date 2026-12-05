@@ -42,6 +42,11 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
     private ChangePasswordController changePasswordController;
     private DeleteAccountController deleteAccountController;
 
+    /**
+     * Builds the Account Settings screen.
+     *
+     * @param accountSettingsViewModel the Account Settings screen's view model
+     */
     public AccountSettingsView(AccountSettingsViewModel accountSettingsViewModel) {
         this.accountSettingsViewModel = accountSettingsViewModel;
         this.accountSettingsViewModel.addListener(this);

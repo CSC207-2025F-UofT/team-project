@@ -7,6 +7,9 @@ package interface_adapter.profile;
  * removed passwordChanged() (change password is on the Account Settings screen).
  */
 
+/**
+ * Listens for changes to the Profile screen's state.
+ */
 public interface ProfileViewModelListener {
 
     /**

@@ -10,6 +10,11 @@ public class ViewProfileController {
 
     private final ViewProfileInputBoundary viewProfileInteractor;
 
+    /**
+     * Creates the controller for the View Profile use case.
+     *
+     * @param viewProfileInteractor the View Profile use case
+     */
     public ViewProfileController(ViewProfileInputBoundary viewProfileInteractor) {
         this.viewProfileInteractor = viewProfileInteractor;
     }

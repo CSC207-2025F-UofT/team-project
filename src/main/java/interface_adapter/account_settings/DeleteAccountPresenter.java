@@ -21,6 +21,15 @@ public class DeleteAccountPresenter implements DeleteAccountOutputBoundary {
     private final AccountSettingsViewModel accountSettingsViewModel;
     private final LoginViewModel loginViewModel;
 
+    /**
+     * Creates the presenter for the Delete Account use case.
+     *
+     * @param viewManagerModel switches which screen is shown
+     * @param homeViewModel the Home screen's view model
+     * @param profileViewModel the Profile screen's view model
+     * @param accountSettingsViewModel the Account Settings screen's view model
+     * @param loginViewModel the Login screen's view model
+     */
     public DeleteAccountPresenter(ViewManagerModel viewManagerModel,
                                   HomeViewModel homeViewModel,
                                   ProfileViewModel profileViewModel,

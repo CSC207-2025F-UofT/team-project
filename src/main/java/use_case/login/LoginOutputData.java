@@ -12,6 +12,11 @@ public class LoginOutputData {
 
     private final String username;
 
+    /**
+     * Creates the output of a successful login.
+     *
+     * @param username the logged-in user
+     */
     public LoginOutputData(String username) {
         this.username = username;
     }

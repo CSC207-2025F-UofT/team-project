@@ -11,6 +11,11 @@ public class ExportStatsPresenter implements ExportStatsOutputBoundary {
 
     private final ProfileViewModel profileViewModel;
 
+    /**
+     * Creates the presenter for the Export Stats use case.
+     *
+     * @param profileViewModel the Profile screen's view model
+     */
     public ExportStatsPresenter(ProfileViewModel profileViewModel) {
         this.profileViewModel = profileViewModel;
     }

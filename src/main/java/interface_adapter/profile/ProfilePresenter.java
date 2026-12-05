@@ -27,6 +27,12 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
     private final ViewManagerModel viewManagerModel;
     private final ProfileViewModel profileViewModel;
 
+    /**
+     * Creates the presenter for the View Profile use case.
+     *
+     * @param viewManagerModel switches which screen is shown
+     * @param profileViewModel the Profile screen's view model
+     */
     public ProfilePresenter(ViewManagerModel viewManagerModel, ProfileViewModel profileViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.profileViewModel = profileViewModel;

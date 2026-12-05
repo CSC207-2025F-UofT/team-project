@@ -63,6 +63,9 @@ public class PNGStatsExporter implements StatsImageExporter {
 
     private final Clock clock;
 
+    /**
+     * Creates an exporter that dates the card with the computer's clock.
+     */
     public PNGStatsExporter() {
         this(Clock.systemDefaultZone());
     }

@@ -10,6 +10,11 @@ public class ChangeUsernameController {
 
     private final ChangeUsernameInputBoundary changeUsernameInteractor;
 
+    /**
+     * Creates the controller for the Change Username use case.
+     *
+     * @param changeUsernameInteractor the Change Username use case
+     */
     public ChangeUsernameController(ChangeUsernameInputBoundary changeUsernameInteractor) {
         this.changeUsernameInteractor = changeUsernameInteractor;
     }

@@ -24,6 +24,13 @@ public class SignupInteractor implements SignupInputBoundary {
     private final SignupOutputBoundary userPresenter;
     private final UserFactory userFactory;
 
+    /**
+     * Creates the Signup interactor.
+     *
+     * @param signupDataAccessInterface checks and saves accounts
+     * @param signupOutputBoundary shows the result of signing up
+     * @param userFactory creates the new user
+     */
     public SignupInteractor(SignupUserDataAccessInterface signupDataAccessInterface,
                             SignupOutputBoundary signupOutputBoundary,
                             UserFactory userFactory) {

@@ -15,6 +15,12 @@ public class ChangePasswordInteractor implements ChangePasswordInputBoundary {
     private final ChangePasswordUserDataAccessInterface userDataAccessObject;
     private final ChangePasswordOutputBoundary presenter;
 
+    /**
+     * Creates the Change Password interactor.
+     *
+     * @param userDataAccessObject checks and saves the account's password
+     * @param presenter shows the result of the change
+     */
     public ChangePasswordInteractor(ChangePasswordUserDataAccessInterface userDataAccessObject,
                                     ChangePasswordOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;

@@ -29,6 +29,15 @@ public class LoginPresenter implements LoginOutputBoundary {
     private final ViewManagerModel viewManagerModel;
     private final AccountSettingsViewModel accountSettingsViewModel;
 
+    /**
+     * Creates the presenter for the Login use case.
+     *
+     * @param viewManagerModel switches which screen is shown
+     * @param homeViewModel the Home screen's view model
+     * @param profileViewModel the Profile screen's view model
+     * @param accountSettingsViewModel the Account Settings screen's view model
+     * @param loginViewModel the Login screen's view model
+     */
     public LoginPresenter(ViewManagerModel viewManagerModel,
                           HomeViewModel homeViewModel,
                           ProfileViewModel profileViewModel,

@@ -16,6 +16,13 @@ public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
     private final DeleteAccountPassportDataAccessInterface passportDataAccessObject;
     private final DeleteAccountOutputBoundary presenter;
 
+    /**
+     * Creates the Delete Account interactor.
+     *
+     * @param userDataAccessObject checks and deletes the account
+     * @param passportDataAccessObject deletes the account's passport
+     * @param presenter shows the result of the deletion
+     */
     public DeleteAccountInteractor(DeleteAccountUserDataAccessInterface userDataAccessObject,
                                    DeleteAccountPassportDataAccessInterface passportDataAccessObject,
                                    DeleteAccountOutputBoundary presenter) {

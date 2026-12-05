@@ -11,6 +11,11 @@ public class DeleteStampPresenter implements DeleteStampOutputBoundary {
 
     private final ProfileViewModel profileViewModel;
 
+    /**
+     * Creates the presenter for the Delete Stamp use case.
+     *
+     * @param profileViewModel the Profile screen's view model
+     */
     public DeleteStampPresenter(ProfileViewModel profileViewModel) {
         this.profileViewModel = profileViewModel;
     }

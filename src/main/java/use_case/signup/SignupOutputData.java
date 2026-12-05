@@ -12,6 +12,11 @@ public class SignupOutputData {
 
     private final String username;
 
+    /**
+     * Creates the output of a successful signup.
+     *
+     * @param username the new account's username
+     */
     public SignupOutputData(String username) {
         this.username = username;
     }

@@ -35,6 +35,11 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
     private final JButton toSignup;
     private LoginController loginController = null;
 
+    /**
+     * Builds the Login screen.
+     *
+     * @param loginViewModel the Login screen's view model
+     */
     public LoginView(LoginViewModel loginViewModel) {
 
         this.loginViewModel = loginViewModel;

@@ -14,6 +14,14 @@ public class ViewProfileInteractor implements ViewProfileInputBoundary {
     private final ViewProfileCountryDataAccessInterface countryDataAccessObject;
     private final ViewProfileOutputBoundary presenter;
 
+    /**
+     * Creates the View Profile interactor.
+     *
+     * @param userDataAccessObject looks up the user's account
+     * @param passportDataAccessObject loads the user's passport
+     * @param countryDataAccessObject gives each country's name and region
+     * @param presenter shows the profile stats
+     */
     public ViewProfileInteractor(ViewProfileUserDataAccessInterface userDataAccessObject,
                                  ViewProfileDataAccessInterface passportDataAccessObject,
                                  ViewProfileCountryDataAccessInterface countryDataAccessObject,

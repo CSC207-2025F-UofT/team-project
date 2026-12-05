@@ -5,6 +5,9 @@ package interface_adapter.signup;
  * https://github.com/annie-yts/ca-login
  */
 
+/**
+ * Listens for changes to the Signup screen's state.
+ */
 public interface SignupViewModelListener {
 
     /**

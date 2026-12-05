@@ -14,6 +14,13 @@ public class SignupInputData {
     private final String password;
     private final String repeatPassword;
 
+    /**
+     * Creates the input for signing up.
+     *
+     * @param username the chosen username
+     * @param password the chosen password
+     * @param repeatPassword the password typed again
+     */
     public SignupInputData(String username, String password, String repeatPassword) {
         this.username = username;
         this.password = password;

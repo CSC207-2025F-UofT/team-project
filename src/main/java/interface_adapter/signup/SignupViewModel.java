@@ -38,10 +38,18 @@ public class SignupViewModel {
         this.state = state;
     }
 
+    /**
+     * Registers a listener to be told when the state changes.
+     *
+     * @param listener the listener, usually the view
+     */
     public void addListener(SignupViewModelListener listener) {
         listeners.add(listener);
     }
 
+    /**
+     * Tells every listener that the state has changed.
+     */
     public void notifyStateChanged() {
         for (SignupViewModelListener listener : listeners) {
             listener.stateChanged();

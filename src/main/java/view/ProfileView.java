@@ -56,6 +56,11 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     private ViewProfileController viewProfileController;
     private DeleteStampController deleteStampController;
 
+    /**
+     * Builds the Profile screen.
+     *
+     * @param profileViewModel the Profile screen's view model
+     */
     public ProfileView(ProfileViewModel profileViewModel) {
         this.profileViewModel = profileViewModel;
         this.profileViewModel.addListener(this);

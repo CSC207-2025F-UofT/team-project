@@ -10,6 +10,11 @@ public class ExportStatsController {
 
     private final ExportStatsInputBoundary exportStatsInteractor;
 
+    /**
+     * Creates the controller for the Export Stats use case.
+     *
+     * @param exportStatsInteractor the Export Stats use case
+     */
     public ExportStatsController(ExportStatsInputBoundary exportStatsInteractor) {
         this.exportStatsInteractor = exportStatsInteractor;
     }

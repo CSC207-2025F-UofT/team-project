@@ -21,6 +21,12 @@ public class ChangePasswordPresenter implements ChangePasswordOutputBoundary {
     private final ViewManagerModel viewManagerModel;
     private final AccountSettingsViewModel accountSettingsViewModel;
 
+    /**
+     * Creates the presenter for the Change Password use case.
+     *
+     * @param viewManagerModel switches which screen is shown
+     * @param accountSettingsViewModel the Account Settings screen's view model
+     */
     public ChangePasswordPresenter(ViewManagerModel viewManagerModel,
                                    AccountSettingsViewModel accountSettingsViewModel) {
         this.viewManagerModel = viewManagerModel;

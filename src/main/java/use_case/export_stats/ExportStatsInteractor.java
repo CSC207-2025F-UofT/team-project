@@ -21,6 +21,15 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
     private final StatsImageExporter imageExporter;
     private final ExportStatsOutputBoundary presenter;
 
+    /**
+     * Creates the Export Stats interactor.
+     *
+     * @param userDataAccessObject looks up the user's account
+     * @param passportDataAccessObject loads the user's passport
+     * @param countryDataAccessObject gives each country's name and region
+     * @param imageExporter draws and saves the stats card
+     * @param presenter shows the result of the export
+     */
     public ExportStatsInteractor(ViewProfileUserDataAccessInterface userDataAccessObject,
                                  ViewProfileDataAccessInterface passportDataAccessObject,
                                  ViewProfileCountryDataAccessInterface countryDataAccessObject,

@@ -7,6 +7,11 @@ public class ViewProfileInputData {
 
     private final String username;
 
+    /**
+     * Creates the input for viewing a profile.
+     *
+     * @param username the logged-in user
+     */
     public ViewProfileInputData(String username) {
         this.username = username;
     }

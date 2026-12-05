@@ -18,6 +18,14 @@ public class ChangeUsernamePresenter implements ChangeUsernameOutputBoundary {
     private final ProfileViewModel profileViewModel;
     private final AccountSettingsViewModel accountSettingsViewModel;
 
+    /**
+     * Creates the presenter for the Change Username use case.
+     *
+     * @param viewManagerModel switches which screen is shown
+     * @param homeViewModel the Home screen's view model
+     * @param profileViewModel the Profile screen's view model
+     * @param accountSettingsViewModel the Account Settings screen's view model
+     */
     public ChangeUsernamePresenter(ViewManagerModel viewManagerModel,
                                    HomeViewModel homeViewModel,
                                    ProfileViewModel profileViewModel,

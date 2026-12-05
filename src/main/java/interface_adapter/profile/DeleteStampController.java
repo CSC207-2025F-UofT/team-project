@@ -10,6 +10,11 @@ public class DeleteStampController {
 
     private final DeleteStampInputBoundary deleteStampInteractor;
 
+    /**
+     * Creates the controller for the Delete Stamp use case.
+     *
+     * @param deleteStampInteractor the Delete Stamp use case
+     */
     public DeleteStampController(DeleteStampInputBoundary deleteStampInteractor) {
         this.deleteStampInteractor = deleteStampInteractor;
     }

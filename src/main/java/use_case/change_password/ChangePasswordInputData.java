@@ -10,6 +10,14 @@ public class ChangePasswordInputData {
     private final String newPassword;
     private final String repeatNewPassword;
 
+    /**
+     * Creates the input for changing a password.
+     *
+     * @param username the logged-in user
+     * @param currentPassword the password typed as the current one
+     * @param newPassword the new password
+     * @param repeatNewPassword the new password typed again
+     */
     public ChangePasswordInputData(String username, String currentPassword,
                                    String newPassword, String repeatNewPassword) {
         this.username = username;

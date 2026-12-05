@@ -33,7 +33,17 @@ public interface LoginUserDataAccessInterface {
      */
     User get(String username);
 
+    /**
+     * Remembers who is logged in.
+     *
+     * @param name the username of the logged-in user, or null after logging out
+     */
     void setCurrentUsername(String name);
 
+    /**
+     * Returns who is logged in.
+     *
+     * @return the logged-in username, or null if nobody is logged in
+     */
     String getCurrentUsername();
 }

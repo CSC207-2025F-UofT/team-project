@@ -22,6 +22,12 @@ public class LoginInteractor implements LoginInputBoundary {
     private final LoginUserDataAccessInterface userDataAccessObject;
     private final LoginOutputBoundary loginPresenter;
 
+    /**
+     * Creates the Login interactor.
+     *
+     * @param userDataAccessInterface looks up accounts and remembers who is logged in
+     * @param loginOutputBoundary shows the result of logging in
+     */
     public LoginInteractor(LoginUserDataAccessInterface userDataAccessInterface,
                            LoginOutputBoundary loginOutputBoundary) {
         this.userDataAccessObject = userDataAccessInterface;

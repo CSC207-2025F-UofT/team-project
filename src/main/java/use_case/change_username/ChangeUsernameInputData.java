@@ -8,6 +8,12 @@ public class ChangeUsernameInputData {
     private final String currentUsername;
     private final String newUsername;
 
+    /**
+     * Creates the input for changing a username.
+     *
+     * @param currentUsername the logged-in user's current username
+     * @param newUsername the new username
+     */
     public ChangeUsernameInputData(String currentUsername, String newUsername) {
         this.currentUsername = currentUsername;
         this.newUsername = newUsername;

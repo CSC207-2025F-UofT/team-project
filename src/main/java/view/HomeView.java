@@ -27,6 +27,11 @@ public class HomeView extends JPanel implements HomeViewModelListener {
     private LogoutController logoutController;
     private ViewProfileController viewProfileController;
 
+    /**
+     * Builds the Home screen.
+     *
+     * @param homeViewModel the Home screen's view model
+     */
     public HomeView(HomeViewModel homeViewModel) {
         this.homeViewModel = homeViewModel;
         this.homeViewModel.addListener(this);

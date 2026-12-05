@@ -10,6 +10,11 @@ public class DeleteAccountController {
 
     private final DeleteAccountInputBoundary deleteAccountInteractor;
 
+    /**
+     * Creates the controller for the Delete Account use case.
+     *
+     * @param deleteAccountInteractor the Delete Account use case
+     */
     public DeleteAccountController(DeleteAccountInputBoundary deleteAccountInteractor) {
         this.deleteAccountInteractor = deleteAccountInteractor;
     }

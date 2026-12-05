@@ -33,6 +33,11 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
     private final JButton signUp;
     private final JButton toLogin;
 
+    /**
+     * Builds the Signup screen.
+     *
+     * @param signupViewModel the Signup screen's view model
+     */
     public SignupView(SignupViewModel signupViewModel) {
         this.signupViewModel = signupViewModel;
         signupViewModel.addListener(this);

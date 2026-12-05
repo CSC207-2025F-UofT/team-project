@@ -37,6 +37,11 @@ public class ProfileState {
         this.username = username;
     }
 
+    /**
+     * Returns whether the user has any stamps yet.
+     *
+     * @return true if the passport has at least one stamp
+     */
     public boolean hasStamps() {
         return hasStamps;
     }

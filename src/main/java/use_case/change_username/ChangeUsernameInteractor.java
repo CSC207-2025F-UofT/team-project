@@ -14,6 +14,12 @@ public class ChangeUsernameInteractor implements ChangeUsernameInputBoundary {
     private final ChangeUsernameUserDataAccessInterface userDataAccessObject;
     private final ChangeUsernameOutputBoundary presenter;
 
+    /**
+     * Creates the Change Username interactor.
+     *
+     * @param userDataAccessObject checks and saves the account's username
+     * @param presenter shows the result of the change
+     */
     public ChangeUsernameInteractor(ChangeUsernameUserDataAccessInterface userDataAccessObject,
                                     ChangeUsernameOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
