@@ -282,7 +282,7 @@ public class PortfolioView extends JPanel {
     return rounded.signum() < 0 ? Formatters.MINUS + body : body;
   }
 
-  private static Color colourOf(long cents, Color zero) {
+  static Color colourOf(long cents, Color zero) {
     if (cents > 0) {
       return Theme.UP;
     }
