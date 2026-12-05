@@ -6,6 +6,14 @@ public class LoadPlayerCardsInputData {
     private int whiteElo;
     private int blackElo;
 
+    /**
+     * Creates the input data for one game.
+     *
+     * @param whiteName username of the player with the white pieces
+     * @param blackName username of the player with the black pieces
+     * @param whiteElo  rating of the white player
+     * @param blackElo  rating of the black player
+     */
     public LoadPlayerCardsInputData(String whiteName, String blackName, int whiteElo, int blackElo) {
         this.whiteName = whiteName;
         this.blackName = blackName;
