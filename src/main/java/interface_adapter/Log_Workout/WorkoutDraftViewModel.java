@@ -1,6 +1,5 @@
 package interface_adapter.Log_Workout;
 
-import entity.WorkoutDraft;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,17 +8,26 @@ public class WorkoutDraftViewModel {
     public static final String VIEW_NAME = "workout draft";
 
     private String errorMessage;
-    private WorkoutDraft workoutDraft;
+    private String workoutID;
+    private List<String> exercises;
 
     private final List<WorkoutDraftViewModelListener> listeners =
             new ArrayList<>();
 
-    public WorkoutDraft getWorkoutDraft() {
-        return workoutDraft;
+    public String getWorkoutID() {
+        return workoutID
     }
 
-    public void setWorkoutDraft(WorkoutDraft workoutDraft) {
-        this.workoutDraft = workoutDraft;
+    public void setWorkoutID(String workoutID) {
+        this.workoutID = workoutID; 
+    }
+
+    public List<String> getExercises() {
+        return exercises
+    }
+
+    public void setExercises(List<String> exercises) {
+        this.exercises = exercises;
     }
 
     public String getErrorMessage() {
