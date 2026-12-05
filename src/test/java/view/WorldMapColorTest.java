@@ -28,20 +28,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WorldMapColorTest {
     @Test
-    void discoverButtonFitsBesideTheLegendOrWrapsUnderIt() throws Exception {
+    void discoverButtonIsImmediatelyRightOfBackToHome() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            WorldMapArea area = new WorldMapArea(new WorldMapPanel(new CountryGraph[0]));
-            area.addDiscoverDishesButton(() -> { });
-            JPanel legend = (JPanel) area.getComponent(1);
-            java.awt.Component button = legend.getComponent(legend.getComponentCount() - 1);
-            java.awt.Component lastBand = legend.getComponent(legend.getComponentCount() - 2);
-            area.setSize(680, 500);
-            area.doLayout();
-            assertTrue(button.getX() >= lastBand.getX() + lastBand.getWidth());
-            area.setSize(250, 500);
-            area.doLayout();
-            assertTrue(legend.getBounds().height >= button.getY() + button.getHeight());
-            assertTrue(legend.getWidth() >= button.getX() + button.getWidth());
+            WorldMapView view = new WorldMapView(new CountryGraph[0], () -> { });
+            view.addDiscoverDishesButton(() -> { });
+            JPanel footer = (JPanel) ((BorderLayout) view.getLayout()).getLayoutComponent(BorderLayout.SOUTH);
+            footer.setSize(680, footer.getPreferredSize().height);
+            footer.doLayout();
+            javax.swing.JButton back = (javax.swing.JButton) footer.getComponent(0);
+            javax.swing.JButton discover = (javax.swing.JButton) footer.getComponent(1);
+            assertEquals("Back to Home", back.getText());
+            assertEquals("Discover Dishes", discover.getText());
+            assertEquals(back.getY(), discover.getY());
+            assertTrue(discover.getX() >= back.getX() + back.getWidth());
         });
     }
 

@@ -10,7 +10,7 @@ import javax.swing.JPanel;
 /** The world map screen reached from Home. */
 public class WorldMapView extends JPanel {
     public static final String VIEW_NAME = WorldMapViewModel.VIEW_NAME;
-    private final WorldMapArea mapArea;
+    private final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING));
 
     public WorldMapView(CountryGraph[] countries, Runnable backToHome) {
         this(countries, new WorldMapViewModel(), backToHome);
@@ -25,18 +25,18 @@ public class WorldMapView extends JPanel {
             sidebar.clearSelection();
             map.repaint();
         });
-        mapArea = new WorldMapArea(map);
-        add(mapArea, BorderLayout.CENTER);
+        add(new WorldMapArea(map), BorderLayout.CENTER);
         add(sidebar, BorderLayout.EAST);
 
         final JButton back = new JButton("Back to Home");
         back.addActionListener(event -> backToHome.run());
-        final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING));
         navigation.add(back);
         add(navigation, BorderLayout.SOUTH);
     }
 
     public void addDiscoverDishesButton(Runnable openDiscover) {
-        mapArea.addDiscoverDishesButton(openDiscover);
+        JButton discover = new JButton("Discover Dishes");
+        discover.addActionListener(event -> openDiscover.run());
+        navigation.add(discover);
     }
 }

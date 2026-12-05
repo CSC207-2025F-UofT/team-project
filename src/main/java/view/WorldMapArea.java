@@ -3,7 +3,6 @@ package view;
 import java.awt.Dimension;
 import java.awt.Component;
 import java.awt.FlowLayout;
-import javax.swing.JButton;
 import javax.swing.JPanel;
 
 /** Keeps the legend attached to the lower edge of the 2:1 world projection. */
@@ -18,13 +17,6 @@ final class WorldMapArea extends JPanel {
         add(legend);
     }
 
-    void addDiscoverDishesButton(Runnable openDiscover) {
-        JButton discover = new JButton("Discover Dishes");
-        discover.addActionListener(event -> openDiscover.run());
-        legend.add(discover);
-        revalidate();
-    }
-
     @Override
     public Dimension getPreferredSize() {
         Dimension mapSize = map.getPreferredSize();
@@ -34,7 +26,7 @@ final class WorldMapArea extends JPanel {
 
     @Override
     public void doLayout() {
-        // FlowLayout may move the button or a swatch to a second row in a narrow window.
+        // FlowLayout may move swatches to a second row in a narrow window.
         legend.setSize(getWidth(), legend.getPreferredSize().height);
         legend.doLayout();
         int bottom = 0;

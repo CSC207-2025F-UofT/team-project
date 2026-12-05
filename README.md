@@ -104,7 +104,7 @@ This use case covers everything tied to the user's account: authentication, acco
 2. System draws world country borders and shades each country by number of dish stamps (0, 1, 2–4, 5+).
 3. User clicks a country.
 4. System shows a side panel with the flag, name, region, number of dishes tried, average rating, first-tried date, and the list of dish stamps.
-5. Click **Discover Dishes** beside the map legend to start a fresh search on page 1. This button is available with or without a country selected.
+5. Click **Discover Dishes** next to **Back to Home** to open Discover Dishes usecase with the input country setting as what user selects in the WorldMap.
 
 **Alternative flows**
 - Click lands on ocean → nothing happens.
