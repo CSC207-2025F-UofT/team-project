@@ -210,7 +210,7 @@ public final class AppBuilder {
         if (refreshingListings) {
             return;
         }
-        if (!externalPets.isConfigured()) {
+        if (!externalPets.isConfigured() && !externalPets.hasListings()) {
             galleryView.setFeedStatus("RescueGroups listings need a RESCUEGROUPS_API_KEY.");
             return;
         }
@@ -222,11 +222,11 @@ public final class AppBuilder {
             @Override
             protected String doInBackground() {
                 try {
-                    externalPets.refresh();
+                    externalPets.refreshIfDue();
                     return externalPets.getAvailablePets().isEmpty()
                             ? "RescueGroups has no available cats near Toronto right now." : "";
                 } catch (IOException exception) {
-                    return "Could not refresh RescueGroups listings. PawPortal will try again next week.";
+                    return "Could not refresh RescueGroups listings. PawPortal will try again tomorrow.";
                 }
             }
 

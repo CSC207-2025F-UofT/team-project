@@ -21,6 +21,8 @@ public class Main {
 
     /** Used when PAWPORTAL_ADMIN_INVITE_CODE is not set, so the team can create admin accounts. */
     private static final String DEFAULT_INVITE_CODE = "pawportal2026";
+    /** The saved rescue cats live in the repository so every teammate sees the same listings. */
+    private static final Path SAVED_LISTINGS = Path.of("data", "rescuegroups-listings.json");
 
     /**
      * Returns the folder that holds every saved file: users, pets, preferences and applications.
@@ -63,15 +65,17 @@ public class Main {
             final Path projectDirectory = Path.of(".");
             try {
                 final RescueGroupsPetDataAccess listings = new RescueGroupsPetDataAccess(
-                        rescueGroupsApiKey(projectDirectory, System.getenv("RESCUEGROUPS_API_KEY")));
+                        rescueGroupsApiKey(projectDirectory, System.getenv("RESCUEGROUPS_API_KEY")),
+                        projectDirectory.resolve(SAVED_LISTINGS));
                 final AppBuilder builder = AppBuilder.forDataDirectory(dataDirectory, projectDirectory,
                         DEFAULT_INVITE_CODE, listings);
                 final JFrame frame = builder.build();
                 frame.setVisible(true);
                 builder.loadExternalListings(listings);
                 if (listings.isConfigured()) {
-                    final int weekly = Math.toIntExact(Duration.ofDays(7).toMillis());
-                    new Timer(weekly, event -> builder.loadExternalListings(listings)).start();
+                    // Checks once a day; the listings are downloaded again only when the saved copy is a week old.
+                    final int daily = Math.toIntExact(Duration.ofDays(1).toMillis());
+                    new Timer(daily, event -> builder.loadExternalListings(listings)).start();
                 }
             } catch (IOException | IllegalStateException exception) {
                 JOptionPane.showMessageDialog(null, "Could not open the local PawPortal configuration or data.",

@@ -99,7 +99,8 @@ public final class PetVocabulary {
 
     private static Pattern goodWith(String nouns) {
         return words("(?:(?:good|great|gentle|fine|wonderful|ok|okay|friendly|excellent|sweet)"
-                + "\\s+(?:with|around)|gets?\\s+along(?:\\s+well)?\\s+with|(?:loves|adores|likes|enjoys))"
+                + "\\s+(?:with|around)|gets?\\s+along(?:\\s+well)?\\s+with|(?:responds?|does|do)\\s+well\\s+(?:to|with)"
+                + "|(?:loves|adores|likes|enjoys))"
                 + "\\s+(?:(?:other|older|younger|small|young|resident|the|all)\\s+)*(?:" + nouns + ")"
                 + "|(?:" + nouns + ")[\\s-]friendly");
     }

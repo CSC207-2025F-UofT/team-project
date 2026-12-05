@@ -42,7 +42,9 @@ final class RescueGroupsDescription {
         final String withBreaks = HTML_BREAK.matcher(decoded).replaceAll("\n");
         final String plain = HTML_TAG.matcher(withBreaks).replaceAll("");
         final String withoutErrors = plain.replaceAll("\\uFFFD|\\?{2,}", "");
-        return normalizeWhitespace(URL.matcher(EMOJI.matcher(withoutErrors).replaceAll("")).replaceAll(""));
+        final String withoutLinks = URL.matcher(EMOJI.matcher(withoutErrors).replaceAll("")).replaceAll("");
+        // Restore breaks where the feed joins sentences without a space.
+        return normalizeWhitespace(withoutLinks.replaceAll("(?<=[a-z0-9][.!?])(?=[A-Z])", "\n"));
     }
 
     static String cleanName(String name) {
