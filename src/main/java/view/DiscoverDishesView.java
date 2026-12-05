@@ -17,6 +17,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.Font;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.Map;
@@ -27,6 +28,7 @@ import java.util.function.Consumer;
 public class DiscoverDishesView extends JPanel implements DiscoverDishesViewModelListener {
 
     private final DiscoverDishesViewModel discoverDishesViewModel;
+    private final JPanel[] dishPanels = new JPanel[6];
     private final JPanel header = new JPanel(new BorderLayout(0, 4));
     private final JPanel footer = new JPanel(new BorderLayout());
     private final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
@@ -168,8 +170,8 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                         DiscoverDishesState currentState = discoverDishesViewModel.getState();
                         //delete previous panels
                         for (int i = 0; i < 6; i++) {
-                            if (currentState.getCurrentDish()[i] != null) { DiscoverDishesView.this.remove
-                                    (currentState.getCurrentDish()[i]);}
+                            if (dishPanels[i] != null) { DiscoverDishesView.this.remove
+                                    (dishPanels[i]);}
                         }
                         shownDishCountryCode = null;
 
@@ -214,8 +216,8 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                         DiscoverDishesState currentState = discoverDishesViewModel.getState();
                         //delete previous panels
                         for (int i = 0; i < 6; i++) {
-                            if (currentState.getCurrentDish()[i] != null) { DiscoverDishesView.this.remove
-                                    (currentState.getCurrentDish()[i]);}
+                            if (dishPanels[i] != null) { DiscoverDishesView.this.remove
+                                    (dishPanels[i]);}
                         }
                         shownDishCountryCode = null;
 
@@ -243,8 +245,8 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                             discoverDishesViewModel.setState(currentState);
 
                             for (int i = 0; i < 6; i++) {
-                                if (currentState.getCurrentDish()[i] != null) { DiscoverDishesView.this.remove
-                                        (currentState.getCurrentDish()[i]);}
+                                if (dishPanels[i] != null) { DiscoverDishesView.this.remove
+                                        (dishPanels[i]);}
                             }
                             shownDishCountryCode = null;
 
@@ -273,8 +275,8 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                         discoverDishesViewModel.setState(currentState);
 
                         for (int i = 0; i < 6; i++) {
-                            if (currentState.getCurrentDish()[i] != null) { DiscoverDishesView.this.remove
-                                    (currentState.getCurrentDish()[i]);}
+                            if (dishPanels[i] != null) { DiscoverDishesView.this.remove
+                                    (dishPanels[i]);}
                         }
                         shownDishCountryCode = null;
 
@@ -319,8 +321,8 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                             discoverDishesViewModel.setState(currentState);
 
                             for (int i = 0; i < 6; i++) {
-                                if (currentState.getCurrentDish()[i] != null) { DiscoverDishesView.this.remove
-                                        (currentState.getCurrentDish()[i]);}
+                                if (dishPanels[i] != null) { DiscoverDishesView.this.remove
+                                        (dishPanels[i]);}
                             }
                             shownDishCountryCode = null;
 
@@ -402,11 +404,12 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
      * @param countryCode the selected ISO code, or null to leave the picker empty
      */
     public void resetSearch(String countryCode) {
-        for (JPanel result : discoverDishesViewModel.getState().getCurrentDish()) {
+        for (JPanel result : dishPanels) {
             if (result != null) {
                 remove(result);
             }
         }
+        Arrays.fill(dishPanels, null);
         DiscoverDishesState initial = new DiscoverDishesState();
         discoverDishesViewModel.setState(initial);
         countryList.clearSelection();
@@ -490,7 +493,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         int column = dishIndex / 2;
         int row = dishIndex % 2;
         card.setBounds(22 + column * 292, 100 + row * 200, 270, 180);
-        discoverDishesViewModel.getState().setCurrentDish(dishIndex, card);
+        dishPanels[dishIndex] = card;
         add(card);
         revalidate();
         repaint();
@@ -521,17 +524,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         JLabel outOfScopeLabel = new JLabel(info + pages);
         outOfScopeLabel.setBounds(40, 100, 300, 50);
         outOfScopePanel.add(outOfScopeLabel);
-
-
-        DiscoverDishesState currState = discoverDishesViewModel.getState();
-        currState.setCurrentDish(0, outOfScopePanel);
-
-        discoverDishesViewModel.setState(currState);
+        dishPanels[0] = outOfScopePanel;
         this.add(outOfScopePanel);
         this.revalidate();
         this.repaint();
-
-
     }
     /**
      * Displays a dish search error to the user.

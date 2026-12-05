@@ -118,7 +118,8 @@ class BucketListViewTest {
             open.execute();
             assertEquals(DiscoverDishesViewModel.VIEW_NAME, navigation.getCurrentViewName());
             new DiscoverDishesPresenter(model).prepareSuccessView(new DiscoverDishesOutputData(new DishData(dish), 0));
-            DishCardPanel card = (DishCardPanel) model.getState().getCurrentDish()[0];
+            DishCardPanel card = Arrays.stream(view.getComponents()).filter(c -> c instanceof DishCardPanel)
+                .map(c -> (DishCardPanel) c).findFirst().orElseThrow();
             JButton star = Arrays.stream(card.getComponents()).filter(c -> c instanceof JButton)
                     .map(c -> (JButton) c).filter(b -> b.getText().equals("☆")).findFirst().orElseThrow();
             assertEquals(Color.BLACK, star.getForeground());
