@@ -26,7 +26,7 @@ public class UseRoutineOutputData {
     // TODO: TEMPORARY FIX FOR LACK OF WorkoutDraftData WRAPPER FOR WorkoutDraft ENTITY
     public List<String> getExercises() {
         List<String> exerciseNames;
-        for (Exercise exercise: workoutDraft.getExercises()) {
+        for (Exercise exercise: workoutDraft.getWorkout().getExercises()) {
             exerciseNames.add(exercise.getName());
         }
         return exerciseNames;
