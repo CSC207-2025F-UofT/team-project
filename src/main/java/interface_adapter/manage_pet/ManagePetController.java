@@ -58,12 +58,16 @@ public final class ManagePetController {
      * @param spayedNeutered whether the pet is spayed or neutered
      * @param adoptionFee the entered adoption fee
      * @param photoPath the path to an optional local photo
+     * @param color the listed coat color
+     * @param hairLength the listed hair length
+     * @param microchipped the microchip status, or null if unlisted
      */
     public void add(String name, String species, String breed, String ageYears, String sex,
                     List<String> temperamentTags, String healthNotes, boolean needsMedication, boolean vaccinated,
-                    boolean spayedNeutered, String adoptionFee, String photoPath) {
+                    boolean spayedNeutered, String adoptionFee, String photoPath, String color, String hairLength,
+                    Boolean microchipped) {
         interactor.add(new ManagePetInputData(name, species, breed, ageYears, sex, temperamentTags, healthNotes,
-                needsMedication, vaccinated, spayedNeutered, adoptionFee, photoPath));
+                needsMedication, vaccinated, spayedNeutered, adoptionFee, photoPath, color, hairLength, microchipped));
     }
 
     /**
@@ -81,12 +85,16 @@ public final class ManagePetController {
      * @param spayedNeutered whether the pet is spayed or neutered
      * @param adoptionFee the entered adoption fee
      * @param photoPath the path to an optional local photo
+     * @param color the listed coat color
+     * @param hairLength the listed hair length
+     * @param microchipped the microchip status, or null if unlisted
      */
     public void edit(String id, String name, String species, String breed, String ageYears, String sex,
                      List<String> temperamentTags, String healthNotes, boolean needsMedication, boolean vaccinated,
-                     boolean spayedNeutered, String adoptionFee, String photoPath) {
+                     boolean spayedNeutered, String adoptionFee, String photoPath, String color, String hairLength,
+                     Boolean microchipped) {
         interactor.edit(id, new ManagePetInputData(name, species, breed, ageYears, sex, temperamentTags, healthNotes,
-                needsMedication, vaccinated, spayedNeutered, adoptionFee, photoPath));
+                needsMedication, vaccinated, spayedNeutered, adoptionFee, photoPath, color, hairLength, microchipped));
     }
 
     /**

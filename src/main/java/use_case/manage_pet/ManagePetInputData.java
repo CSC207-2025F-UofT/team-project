@@ -16,6 +16,9 @@ public final class ManagePetInputData {
     private final boolean spayedNeutered;
     private final String adoptionFee;
     private final String photoPath;
+    private final String color;
+    private final String hairLength;
+    private final Boolean microchipped;
 
     /**
      * Captures the submitted fields for validation in the use case.
@@ -31,10 +34,14 @@ public final class ManagePetInputData {
      * @param spayedNeutered whether the pet is spayed or neutered
      * @param adoptionFee the entered adoption fee
      * @param photoPath the path to an optional local photo
+     * @param color the listed coat color
+     * @param hairLength the listed hair length
+     * @param microchipped the microchip status, or null if unlisted
      */
     public ManagePetInputData(String name, String species, String breed, String ageYears, String sex,
                               List<String> temperamentTags, String healthNotes, boolean needsMedication,
-                              boolean vaccinated, boolean spayedNeutered, String adoptionFee, String photoPath) {
+                              boolean vaccinated, boolean spayedNeutered, String adoptionFee, String photoPath,
+                              String color, String hairLength, Boolean microchipped) {
         this.name = name;
         this.species = species;
         this.breed = breed;
@@ -47,6 +54,9 @@ public final class ManagePetInputData {
         this.spayedNeutered = spayedNeutered;
         this.adoptionFee = adoptionFee;
         this.photoPath = photoPath;
+        this.color = color;
+        this.hairLength = hairLength;
+        this.microchipped = microchipped;
     }
 
     String getName() {
@@ -95,5 +105,17 @@ public final class ManagePetInputData {
 
     String getPhotoPath() {
         return photoPath;
+    }
+
+    String getColor() {
+        return color;
+    }
+
+    String getHairLength() {
+        return hairLength;
+    }
+
+    Boolean getMicrochipped() {
+        return microchipped;
     }
 }
