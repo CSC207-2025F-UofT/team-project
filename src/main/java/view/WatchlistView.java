@@ -5,7 +5,14 @@ import interface_adapter.watchlist.WatchlistEntryState;
 import interface_adapter.watchlist.WatchlistState;
 import interface_adapter.watchlist.WatchlistViewModel;
 import interface_adapter.watchlist.WatchlistViewModelListener;
-
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -16,208 +23,220 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridLayout;
-import java.util.List;
 
+/**
+ * Swing view displaying the user's watchlist entries with controls to refresh, edit, or remove.
+ */
 public class WatchlistView extends JPanel implements WatchlistViewModelListener {
 
-    private final WatchlistViewModel watchlistViewModel;
-    private WatchlistController watchlistController;
+  private final WatchlistViewModel watchlistViewModel;
+  private WatchlistController watchlistController;
 
-    private final JPanel entriesListPanel = new JPanel();
-    private final JLabel statusMessageLabel = new JLabel(" ");
+  private final JPanel entriesListPanel = new JPanel();
+  private final JLabel statusMessageLabel = new JLabel(" ");
 
-    public WatchlistView(WatchlistViewModel watchlistViewModel) {
-        this.watchlistViewModel = watchlistViewModel;
-        this.watchlistViewModel.addListener(this);
+  /**
+   * Creates the watchlist panel and subscribes to the given view model.
+   *
+   * @param watchlistViewModel the view model providing watchlist state
+   */
+  public WatchlistView(WatchlistViewModel watchlistViewModel) {
+    this.watchlistViewModel = watchlistViewModel;
+    this.watchlistViewModel.addListener(this);
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+    setLayout(new BorderLayout(10, 10));
+    setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        final JPanel headerPanel = new JPanel();
-        headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
+    final JPanel headerPanel = new JPanel();
+    headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
 
-        final JLabel title = new JLabel(WatchlistViewModel.TITLE_LABEL);
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
-        title.setFont(new Font("Arial", Font.BOLD, 22));
+    final JLabel title = new JLabel(WatchlistViewModel.TITLE_LABEL);
+    title.setAlignmentX(Component.CENTER_ALIGNMENT);
+    title.setFont(new Font("Arial", Font.BOLD, 22));
+    headerPanel.add(title);
+    headerPanel.add(Box.createRigidArea(new Dimension(0, 5)));
 
-        statusMessageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        statusMessageLabel.setFont(new Font("Arial", Font.ITALIC, 13));
+    statusMessageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+    statusMessageLabel.setFont(new Font("Arial", Font.ITALIC, 13));
+    headerPanel.add(statusMessageLabel);
+    headerPanel.add(Box.createRigidArea(new Dimension(0, 5)));
 
-        final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        final JButton refreshButton = new JButton("Refresh");
-        refreshButton.addActionListener(e -> {
-            if (watchlistController != null) {
-                watchlistController.loadWatchlist();
-            }
-        });
-        toolbar.add(refreshButton);
+    final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.CENTER));
+    final JButton refreshButton = new JButton("Refresh");
+    refreshButton.addActionListener(e -> {
+      if (watchlistController != null) {
+        watchlistController.loadWatchlist();
+      }
+    });
+    toolbar.add(refreshButton);
+    headerPanel.add(toolbar);
 
-        headerPanel.add(title);
-        headerPanel.add(Box.createRigidArea(new Dimension(0, 5)));
-        headerPanel.add(statusMessageLabel);
-        headerPanel.add(Box.createRigidArea(new Dimension(0, 5)));
-        headerPanel.add(toolbar);
+    add(headerPanel, BorderLayout.NORTH);
 
-        add(headerPanel, BorderLayout.NORTH);
+    entriesListPanel.setLayout(new BoxLayout(entriesListPanel, BoxLayout.Y_AXIS));
+    final JScrollPane scrollPane = new JScrollPane(entriesListPanel);
+    scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+    add(scrollPane, BorderLayout.CENTER);
+  }
 
-        entriesListPanel.setLayout(new BoxLayout(entriesListPanel, BoxLayout.Y_AXIS));
-        final JScrollPane scrollPane = new JScrollPane(entriesListPanel);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-        add(scrollPane, BorderLayout.CENTER);
+  public void setWatchlistController(WatchlistController watchlistController) {
+    this.watchlistController = watchlistController;
+  }
+
+  @Override
+  public void stateChanged() {
+    final WatchlistState state = watchlistViewModel.getState();
+
+    if (state.getErrorMessage() != null && !state.getErrorMessage().isBlank()) {
+      statusMessageLabel.setText(state.getErrorMessage());
+      statusMessageLabel.setForeground(Color.RED);
+    } else if (state.getSuccessMessage() != null && !state.getSuccessMessage().isBlank()) {
+      statusMessageLabel.setText(state.getSuccessMessage());
+      statusMessageLabel.setForeground(new Color(0, 128, 0));
+    } else {
+      statusMessageLabel.setText(" ");
     }
 
-    public void setWatchlistController(WatchlistController watchlistController) {
-        this.watchlistController = watchlistController;
+    renderEntries(state.getEntries());
+  }
+
+  private void renderEntries(List<WatchlistEntryState> entries) {
+    entriesListPanel.removeAll();
+
+    if (entries == null || entries.isEmpty()) {
+      final JLabel emptyLabel = new JLabel("Your watchlist is currently empty.");
+      emptyLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+      emptyLabel.setFont(new Font("Arial", Font.PLAIN, 15));
+      entriesListPanel.add(Box.createRigidArea(new Dimension(0, 40)));
+      entriesListPanel.add(emptyLabel);
+    } else {
+      for (WatchlistEntryState entry : entries) {
+        entriesListPanel.add(createEntryCard(entry));
+        entriesListPanel.add(Box.createRigidArea(new Dimension(0, 12)));
+      }
     }
 
-    @Override
-    public void stateChanged() {
-        final WatchlistState state = watchlistViewModel.getState();
+    entriesListPanel.revalidate();
+    entriesListPanel.repaint();
+  }
 
-        if (state.getErrorMessage() != null && !state.getErrorMessage().isBlank()) {
-            statusMessageLabel.setText(state.getErrorMessage());
-            statusMessageLabel.setForeground(Color.RED);
-        } else if (state.getSuccessMessage() != null && !state.getSuccessMessage().isBlank()) {
-            statusMessageLabel.setText(state.getSuccessMessage());
-            statusMessageLabel.setForeground(new Color(0, 128, 0));
-        } else {
-            statusMessageLabel.setText(" ");
-        }
+  private JPanel createEntryCard(WatchlistEntryState entry) {
+    final JPanel card = new JPanel(new BorderLayout(10, 10));
+    card.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(Color.LIGHT_GRAY, 1),
+        BorderFactory.createEmptyBorder(12, 12, 12, 12)
+    ));
+    card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 160));
 
-        renderEntries(state.getEntries());
+    final JPanel infoPanel = new JPanel();
+    infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
+
+    final String yearStr =
+        entry.getReleaseYear() > 0 ? " (" + entry.getReleaseYear() + ")" : "";
+    final JLabel movieTitle = new JLabel(entry.getTitle() + yearStr);
+    movieTitle.setFont(new Font("Arial", Font.BOLD, 16));
+    infoPanel.add(movieTitle);
+
+    final String directorStr =
+        (entry.getDirector() == null || entry.getDirector().isBlank())
+            ? ""
+            : "Directed by: " + entry.getDirector();
+    if (!directorStr.isBlank()) {
+      final JLabel directorLabel = new JLabel(directorStr);
+      directorLabel.setFont(new Font("Arial", Font.ITALIC, 13));
+      directorLabel.setForeground(Color.DARK_GRAY);
+      infoPanel.add(directorLabel);
     }
 
-    private void renderEntries(List<WatchlistEntryState> entries) {
-        entriesListPanel.removeAll();
+    infoPanel.add(Box.createRigidArea(new Dimension(0, 4)));
 
-        if (entries == null || entries.isEmpty()) {
-            final JLabel emptyLabel = new JLabel("Your watchlist is currently empty.");
-            emptyLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-            emptyLabel.setFont(new Font("Arial", Font.PLAIN, 15));
-            entriesListPanel.add(Box.createRigidArea(new Dimension(0, 40)));
-            entriesListPanel.add(emptyLabel);
-        } else {
-            for (WatchlistEntryState entry : entries) {
-                entriesListPanel.add(createEntryCard(entry));
-                entriesListPanel.add(Box.createRigidArea(new Dimension(0, 12)));
-            }
-        }
+    final JLabel ratingLabel =
+        new JLabel(String.format("Rating: %.1f / 5.0", entry.getRating()));
+    ratingLabel.setFont(new Font("Arial", Font.BOLD, 13));
+    infoPanel.add(ratingLabel);
 
-        entriesListPanel.revalidate();
-        entriesListPanel.repaint();
-    }
+    final String dateStr =
+        (entry.getDateWatched() == null || entry.getDateWatched().isBlank())
+            ? "Not watched yet"
+            : "Watched on: " + entry.getDateWatched();
+    final JLabel dateLabel = new JLabel(dateStr);
+    dateLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+    infoPanel.add(dateLabel);
 
-    private JPanel createEntryCard(WatchlistEntryState entry) {
-        final JPanel card = new JPanel(new BorderLayout(10, 10));
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Color.LIGHT_GRAY, 1),
-                BorderFactory.createEmptyBorder(12, 12, 12, 12)
-        ));
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 160));
+    infoPanel.add(Box.createRigidArea(new Dimension(0, 4)));
 
-        final JPanel infoPanel = new JPanel();
-        infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
+    final String reviewPreview =
+        (entry.getReviewText() == null || entry.getReviewText().isBlank())
+            ? "No review text added."
+            : "\"" + entry.getReviewText() + "\"";
+    final JLabel reviewLabel = new JLabel(reviewPreview);
+    reviewLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+    infoPanel.add(reviewLabel);
 
-        final String yearStr = entry.getReleaseYear() > 0 ? " (" + entry.getReleaseYear() + ")" : "";
-        final JLabel movieTitle = new JLabel(entry.getTitle() + yearStr);
-        movieTitle.setFont(new Font("Arial", Font.BOLD, 16));
+    final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    final JButton editButton = new JButton("Edit");
+    editButton.addActionListener(e -> showEditDialog(entry));
+    buttonPanel.add(editButton);
 
-        final String directorStr = (entry.getDirector() == null || entry.getDirector().isBlank())
-                ? "" : "Directed by: " + entry.getDirector();
-        final JLabel directorLabel = new JLabel(directorStr);
-        directorLabel.setFont(new Font("Arial", Font.ITALIC, 13));
-        directorLabel.setForeground(Color.DARK_GRAY);
+    final JButton deleteButton = new JButton("Remove");
+    deleteButton.addActionListener(e -> {
+      int confirm = JOptionPane.showConfirmDialog(
+          this,
+          "Remove \"" + entry.getTitle() + "\" from your watchlist?",
+          "Confirm Removal",
+          JOptionPane.YES_NO_OPTION
+      );
+      if (confirm == JOptionPane.YES_OPTION && watchlistController != null) {
+        watchlistController.deleteReview(entry.getMovieId());
+      }
+    });
+    buttonPanel.add(deleteButton);
 
-        final String dateStr = (entry.getDateWatched() == null || entry.getDateWatched().isBlank())
-                ? "Not watched yet" : "Watched on: " + entry.getDateWatched();
-        final JLabel dateLabel = new JLabel(dateStr);
-        dateLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+    card.add(infoPanel, BorderLayout.CENTER);
+    card.add(buttonPanel, BorderLayout.EAST);
+    return card;
+  }
 
-        final JLabel ratingLabel = new JLabel(String.format("Rating: %.1f / 5.0", entry.getRating()));
-        ratingLabel.setFont(new Font("Arial", Font.BOLD, 13));
+  private void showEditDialog(WatchlistEntryState entry) {
+    final JPanel fieldsPanel = new JPanel(new GridLayout(2, 2, 5, 5));
+    fieldsPanel.add(new JLabel("Rating (0.0 - 5.0):"));
+    final JTextField ratingField = new JTextField(String.valueOf(entry.getRating()), 5);
+    fieldsPanel.add(ratingField);
+    fieldsPanel.add(new JLabel("Date Watched (YYYY-MM-DD):"));
+    final JTextField dateField = new JTextField(entry.getDateWatched(), 10);
+    fieldsPanel.add(dateField);
 
-        final String reviewPreview = (entry.getReviewText() == null || entry.getReviewText().isBlank())
-                ? "No review text added." : "\"" + entry.getReviewText() + "\"";
-        final JLabel reviewLabel = new JLabel(reviewPreview);
-        reviewLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+    final JTextArea reviewArea = new JTextArea(entry.getReviewText(), 4, 20);
+    reviewArea.setLineWrap(true);
+    reviewArea.setWrapStyleWord(true);
 
-        infoPanel.add(movieTitle);
-        if (!directorStr.isBlank()) {
-            infoPanel.add(directorLabel);
-        }
-        infoPanel.add(Box.createRigidArea(new Dimension(0, 4)));
-        infoPanel.add(ratingLabel);
-        infoPanel.add(dateLabel);
-        infoPanel.add(Box.createRigidArea(new Dimension(0, 4)));
-        infoPanel.add(reviewLabel);
+    final JPanel dialogPanel = new JPanel(new BorderLayout(5, 5));
+    dialogPanel.add(fieldsPanel, BorderLayout.NORTH);
+    dialogPanel.add(new JLabel("Review:"), BorderLayout.CENTER);
+    dialogPanel.add(new JScrollPane(reviewArea), BorderLayout.SOUTH);
 
-        final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        final JButton editButton = new JButton("Edit");
-        final JButton deleteButton = new JButton("Remove");
+    final int result = JOptionPane.showConfirmDialog(
+        this,
+        dialogPanel,
+        "Edit Entry: " + entry.getTitle(),
+        JOptionPane.OK_CANCEL_OPTION,
+        JOptionPane.PLAIN_MESSAGE
+    );
 
-        editButton.addActionListener(e -> showEditDialog(entry));
-        deleteButton.addActionListener(e -> {
-            int confirm = JOptionPane.showConfirmDialog(
-                    this,
-                    "Remove \"" + entry.getTitle() + "\" from your watchlist?",
-                    "Confirm Removal",
-                    JOptionPane.YES_NO_OPTION
-            );
-            if (confirm == JOptionPane.YES_OPTION && watchlistController != null) {
-                watchlistController.deleteReview(entry.getMovieId());
-            }
-        });
-
-        buttonPanel.add(editButton);
-        buttonPanel.add(deleteButton);
-
-        card.add(infoPanel, BorderLayout.CENTER);
-        card.add(buttonPanel, BorderLayout.EAST);
-        return card;
-    }
-
-    private void showEditDialog(WatchlistEntryState entry) {
-        final JTextField ratingField = new JTextField(String.valueOf(entry.getRating()), 5);
-        final JTextField dateField = new JTextField(entry.getDateWatched(), 10);
-        final JTextArea reviewArea = new JTextArea(entry.getReviewText(), 4, 20);
-        reviewArea.setLineWrap(true);
-        reviewArea.setWrapStyleWord(true);
-
-        final JPanel dialogPanel = new JPanel(new BorderLayout(5, 5));
-        final JPanel fieldsPanel = new JPanel(new GridLayout(2, 2, 5, 5));
-        fieldsPanel.add(new JLabel("Rating (0.0 - 5.0):"));
-        fieldsPanel.add(ratingField);
-        fieldsPanel.add(new JLabel("Date Watched (YYYY-MM-DD):"));
-        fieldsPanel.add(dateField);
-
-        dialogPanel.add(fieldsPanel, BorderLayout.NORTH);
-        dialogPanel.add(new JLabel("Review:"), BorderLayout.CENTER);
-        dialogPanel.add(new JScrollPane(reviewArea), BorderLayout.SOUTH);
-
-        final int result = JOptionPane.showConfirmDialog(
-                this,
-                dialogPanel,
-                "Edit Entry: " + entry.getTitle(),
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE
+    if (result == JOptionPane.OK_OPTION && watchlistController != null) {
+      try {
+        double newRating = Double.parseDouble(ratingField.getText().trim());
+        String newDate = dateField.getText().trim();
+        String newReview = reviewArea.getText().trim();
+        watchlistController.updateReview(entry.getMovieId(), newRating, newReview, newDate);
+      } catch (NumberFormatException ex) {
+        JOptionPane.showMessageDialog(
+            this,
+            "Rating must be a valid number.",
+            "Input Error",
+            JOptionPane.ERROR_MESSAGE
         );
-
-        if (result == JOptionPane.OK_OPTION && watchlistController != null) {
-            try {
-                double newRating = Double.parseDouble(ratingField.getText().trim());
-                String newDate = dateField.getText().trim();
-                String newReview = reviewArea.getText().trim();
-                watchlistController.updateReview(entry.getMovieId(), newRating, newReview, newDate);
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Rating must be a valid number.", "Input Error", JOptionPane.ERROR_MESSAGE);
-            }
-        }
+      }
     }
+  }
 }

@@ -1,5 +1,11 @@
 package interface_adapter.watchlist;
 
+/**
+ * Listener notified when the state in {@link WatchlistViewModel} changes.
+ */
 public interface WatchlistViewModelListener {
-    void stateChanged();
+  /**
+   * Invoked when the watchlist state has been updated.
+   */
+  void stateChanged();
 }
