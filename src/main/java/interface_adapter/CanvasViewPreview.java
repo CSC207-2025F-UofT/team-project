@@ -4,6 +4,7 @@ import data_access.ColorApiDataAccessObject;
 import data_access.ImageDataAccessObject;
 import data_access.InMemoryProjectDataAccessObject;
 import data_access.SavedProjectsDataAccess;
+import data_access.SearchForImageDataAccessObject;
 import entity.Project;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
@@ -26,6 +27,11 @@ import interface_adapter.move_shape.MoveShapeController;
 import interface_adapter.move_shape.MoveShapePresenter;
 import interface_adapter.move_stroke.MoveStrokeController;
 import interface_adapter.move_stroke.MoveStrokePresenter;
+import interface_adapter.search_for_image.SearchForImageController;
+import interface_adapter.search_for_image.SearchForImagePresenter;
+import interface_adapter.search_for_image.SearchForImageViewModel;
+import interface_adapter.undo_redo.UndoRedoController;
+import interface_adapter.undo_redo.UndoRedoPresenter;
 import use_case.draw_shape.DrawShapeInputBoundary;
 import use_case.draw_shape.DrawShapeInteractor;
 import use_case.draw_shape.DrawShapeOutputBoundary;
@@ -38,6 +44,9 @@ import use_case.generate_palette.GeneratePaletteOutputBoundary;
 import use_case.import_image.ImportImageInputBoundary;
 import use_case.import_image.ImportImageInteractor;
 import use_case.import_image.ImportImageOutputBoundary;
+import use_case.manage_layers.ManageLayersInputBoundary;
+import use_case.manage_layers.ManageLayersInteractor;
+import use_case.manage_layers.ManageLayersOutputBoundary;
 import use_case.move_shape.MoveShapeInputBoundary;
 import use_case.move_shape.MoveShapeInteractor;
 import use_case.move_shape.MoveShapeOutputBoundary;
@@ -47,10 +56,9 @@ import use_case.move_stroke.MoveStrokeOutputBoundary;
 import use_case.save_palette.SavePaletteInputBoundary;
 import use_case.save_palette.SavePaletteInteractor;
 import use_case.save_palette.SavePaletteOutputBoundary;
-import use_case.manage_layers.ManageLayersInputBoundary;            // <- ADD
-import use_case.manage_layers.ManageLayersInteractor;               // <- ADD
-import use_case.manage_layers.ManageLayersOutputBoundary;           // <- ADD
+import use_case.search_for_image.SearchForImageInteractor;
 import use_case.undo_redo.EditHistory;
+import use_case.undo_redo.UndoRedoInteractor;
 import view.CanvasView;
 
 import javax.swing.*;
@@ -78,6 +86,12 @@ public class CanvasViewPreview {
             canvasState.setCanvasWidth(800);
             canvasState.setCanvasHeight(600);
             canvasState.setCanvasColour(Color.WHITE);
+
+            // One shared Edit History so Undo/Redo sees every recorded edit
+            EditHistory editHistory = new EditHistory();
+            UndoRedoPresenter undoRedoPresenter = new UndoRedoPresenter(viewModel);
+            UndoRedoInteractor undoRedoInteractor = new UndoRedoInteractor(editHistory, undoRedoPresenter);
+            UndoRedoController undoRedoController = new UndoRedoController(undoRedoInteractor);
 
             // Free Draw
             InMemoryProjectDataAccessObject projectDataAccessObject = new InMemoryProjectDataAccessObject();
@@ -108,13 +122,20 @@ public class CanvasViewPreview {
                     new MoveStrokeInteractor(projectDataAccessObject, moveStrokePresenter);
             MoveStrokeController moveStrokeController = new MoveStrokeController(moveStrokeInteractor);
 
+            // Search for Image
+            SearchForImageDataAccessObject searchDAO = new SearchForImageDataAccessObject();
+            SearchForImageViewModel searchViewModel = new SearchForImageViewModel();
+            SearchForImagePresenter searchPresenter = new SearchForImagePresenter(searchViewModel);
+            SearchForImageInteractor searchInteractor = new SearchForImageInteractor(searchDAO, searchPresenter);
+            SearchForImageController searchController = new SearchForImageController(searchInteractor);
+
             // Import Image
             SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
             loadedProjects.saveProject(project);
             ImportImageOutputBoundary importImagePresenter = new ImportImagePresenter(viewModel);
-            ImportImageInputBoundary importImageInteractor = new ImportImageInteractor(
-                    new ImageDataAccessObject(Paths.get("local_data", "projects")), loadedProjects,
-                    importImagePresenter);
+            ImageDataAccessObject imageDAO = new ImageDataAccessObject(Paths.get("local_data", "projects"));
+            ImportImageInputBoundary importImageInteractor = new ImportImageInteractor(imageDAO, loadedProjects,
+                    searchDAO, editHistory, importImagePresenter);
             ImportImageController importImageController = new ImportImageController(importImageInteractor);
 
             // Generate Colour Palette
@@ -126,13 +147,13 @@ public class CanvasViewPreview {
             GeneratePaletteController generatePaletteController =
                     new GeneratePaletteController(generatePaletteInteractor);
 
-            // Stores the palette in the in-memory project (similar to Free draw use case)
+            // Save Colour Palette (stored in the in-memory project, like Free Draw)
             SavePaletteOutputBoundary savePalettePresenter = new SavePalettePresenter(colourPaletteViewModel);
             SavePaletteInputBoundary savePaletteInteractor =
                     new SavePaletteInteractor(projectDataAccessObject, savePalettePresenter);
             SavePaletteController savePaletteController = new SavePaletteController(savePaletteInteractor);
-            // Manage Layers
-            EditHistory editHistory = new EditHistory();
+
+            // Manage Layers (uses the same editHistory as above)
             ManageLayersOutputBoundary manageLayersPresenter = new ManageLayersPresenter(viewModel);
             ManageLayersInputBoundary manageLayersInteractor =
                     new ManageLayersInteractor(loadedProjects, editHistory, manageLayersPresenter);
@@ -141,12 +162,14 @@ public class CanvasViewPreview {
 
             // Create the view
             CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, drawShapeViewModel,
-                    colourPaletteViewModel);
+                    colourPaletteViewModel, searchViewModel);
             canvasView.setFreeDrawController(freeDrawController);
             canvasView.setDrawShapeController(drawShapeController);
             canvasView.setMoveShapeController(moveShapeController);
             canvasView.setMoveStrokeController(moveStrokeController);
             canvasView.setImportImageController(importImageController);
+            canvasView.setSearchForImageController(searchController);
+            canvasView.setUndoRedoController(undoRedoController);
             canvasView.setGeneratePaletteController(generatePaletteController);
             canvasView.setSavePaletteController(savePaletteController);
             canvasView.setManageLayersController(manageLayersController);
@@ -157,7 +180,6 @@ public class CanvasViewPreview {
             frame.setLocationRelativeTo(null);
             frame.add(canvasView);
             frame.setVisible(true);
-
         });
     }
 }
