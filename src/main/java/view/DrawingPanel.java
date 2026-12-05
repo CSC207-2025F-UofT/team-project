@@ -247,12 +247,12 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
                 }
                 if (tool == Tool.SELECT && draggedImage != null && (movingImage || resizingImage)) {
 
-                    if (movingImage) {
+                    if (movingImage && editImageController != null) {
                         editImageController.move(draggedImage.getLayerId(), previewX,
                                 previewY, previewWidth, previewHeight);
                     }
 
-                    if (resizingImage) {
+                    if (resizingImage && editImageController != null) {
                         editImageController.scale(draggedImage.getLayerId(), previewX, previewY,
                                             previewWidth, previewHeight);
                     }
