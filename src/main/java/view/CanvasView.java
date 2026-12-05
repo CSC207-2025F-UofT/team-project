@@ -92,7 +92,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JToggleButton selectButton = new JToggleButton("Select");
     private final JToggleButton drawButton = new JToggleButton("Draw");
     private final JToggleButton shapeButton = new JToggleButton("Shape \u25BE");
-    private final JToggleButton eraserButton = new JToggleButton("Eraser");
 
     // Sidebar
     private final DefaultListModel<String> layerModel = new DefaultListModel<>();
@@ -174,14 +173,13 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         toolGroup.add(selectButton);
         toolGroup.add(drawButton);
         toolGroup.add(shapeButton);
-        toolGroup.add(eraserButton);
         selectButton.setSelected(true);
 
         toolbarPanel.setLayout(new BoxLayout(toolbarPanel, BoxLayout.Y_AXIS));
 
         // stays the same width no matter which shape's name is shown on the Shape button (layout)
         for (AbstractButton button : new AbstractButton[] {
-                selectButton, drawButton, shapeButton, eraserButton, importButton, searchButton}) {
+                selectButton, drawButton, shapeButton, importButton, searchButton}) {
             button.setPreferredSize(TOOL_BUTTON_SIZE);
             button.setMinimumSize(TOOL_BUTTON_SIZE);
             button.setMaximumSize(TOOL_BUTTON_SIZE);
@@ -282,7 +280,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         drawButton.addActionListener(this);
         shapeButton.addActionListener(this);
         widthButton.addActionListener(this);
-        eraserButton.addActionListener(this);
         exportButton.addActionListener(this);
         saveButton.addActionListener(this);
         publishButton.addActionListener(this);
@@ -350,9 +347,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         } else if (source == widthButton) {
             // Show the dropdown of line widths under the button
             widthMenu.show(widthButton, 0, widthButton.getHeight());
-        } else if (source == eraserButton) {
-            // Switch to eraser tool
-            canvasPanel.setTool(DrawingPanel.Tool.OTHER);
         } else if (source == createPaletteButton) {
             // Open the colour palette window (or bring it to the front if it's already open).
             // It doesn't block the canvas, so the eyedropper can pick colours from it.
@@ -545,6 +539,8 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     }
 
     private void updateLayerPanel(CanvasState canvasState) {
+        System.out.println("Layer names: " + canvasState.getLayerNames());
+
         updateLayerList(canvasState.getLayerNames());
         layerList.setSelectedValue(canvasState.getSelectedLayerName(), true);
     }
