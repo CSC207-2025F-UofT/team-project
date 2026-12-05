@@ -1,5 +1,6 @@
 package interface_adapter;
 import data_access.SavedProjectsDataAccess;
+import data_access.SearchForImageDataAccessObject;
 import entity.Project;
 import interface_adapter.canvas.CanvasViewModel;
 import javax.swing.*;
