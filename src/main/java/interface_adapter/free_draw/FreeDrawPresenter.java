@@ -26,6 +26,7 @@ public class FreeDrawPresenter implements FreeDrawOutputBoundary {
         // Keep drawing on this layer until the Draw tool is selected again
         freeDrawState.setActiveLayerId(outputData.getLayerId());
         freeDrawState.setLayerNames(outputData.getLayerNames());
+        canvasState.setLayerNames(outputData.getLayerNames());
         freeDrawState.setHasUnsavedChanges(true);
         freeDrawState.setError(null);
         freeDrawViewModel.notifyStateChanged();

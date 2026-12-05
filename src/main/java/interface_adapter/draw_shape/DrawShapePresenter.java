@@ -25,6 +25,7 @@ public class DrawShapePresenter implements DrawShapeOutputBoundary {
         canvasState.addDrawnShape(outputData.getLayerId(), outputData.getShapeType(), outputData.getColour(),
                 outputData.getWidth(), outputData.getSize(), outputData.getX(), outputData.getY(), outputData.isVisible());
         drawShapeState.setLayerNames(outputData.getLayerNames());
+        canvasState.setLayerNames(outputData.getLayerNames());
         drawShapeState.setError(null);
         drawShapeViewModel.notifyStateChanged();
     }
