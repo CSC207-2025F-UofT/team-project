@@ -29,6 +29,7 @@ public final class StopInteractor implements StopInputBoundary {
             }
             dataAccess.setStartSnapshot(null);
         }
-        presenter.prepareStoppedView(SimulationOutputData.from(scene));
+        dataAccess.clearHistory();
+        presenter.prepareStoppedView(SimulationOutputData.from(scene, -1, 0));
     }
 }

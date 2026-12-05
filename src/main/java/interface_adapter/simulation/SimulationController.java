@@ -1,6 +1,7 @@
 package interface_adapter.simulation;
 
 import use_case.simulation.PlayInputBoundary;
+import use_case.simulation.RewindInputBoundary;
 import use_case.simulation.SetGravityInputBoundary;
 import use_case.simulation.SetSpeedInputBoundary;
 import use_case.simulation.StepInputBoundary;
@@ -12,14 +13,17 @@ public final class SimulationController {
     private final StopInputBoundary stop;
     private final SetSpeedInputBoundary speed;
     private final SetGravityInputBoundary gravity;
+    private final RewindInputBoundary rewind;
 
     public SimulationController(PlayInputBoundary play, StepInputBoundary step, StopInputBoundary stop,
-                                SetSpeedInputBoundary speed, SetGravityInputBoundary gravity) {
+                                SetSpeedInputBoundary speed, SetGravityInputBoundary gravity,
+                                RewindInputBoundary rewind) {
         this.play = play;
         this.step = step;
         this.stop = stop;
         this.speed = speed;
         this.gravity = gravity;
+        this.rewind = rewind;
     }
 
     public void play() {
@@ -40,5 +44,9 @@ public final class SimulationController {
 
     public void setSpeed(double simSpeed) {
         speed.setSpeed(simSpeed);
+    }
+
+    public void rewind(int index) {
+        rewind.rewind(index);
     }
 }

@@ -6,4 +6,6 @@ public interface SimulationOutputBoundary {
     void prepareStepView(SimulationOutputData output);
 
     void prepareStoppedView(SimulationOutputData output);
+
+    void prepareRewindView(SimulationOutputData output);
 }
