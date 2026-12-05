@@ -44,47 +44,89 @@ public class Schedule {
         this.end = end;
         this.timeBlocks = new ArrayList<>();
     }
-
-    // Place holders to avoid changes in other code depending on the two methods
-    public void addEvent(Event timeBlock){addTimeBlock(timeBlock);}
-    public void addFocusBlock(FocusBlock focusBlock){addTimeBlock(focusBlock);}
-
-
     public void addTimeBlock(TimeBlock timeBlock){
         if (timeBlock.getStart().isBefore(start) || timeBlock.getEnd().isAfter(end)) {
             throw new IllegalArgumentException("Time block is outside the schedule's range");
         }
-        if (!(timeBlock instanceof Event) && !(timeBlock instanceof FocusBlock)) {
+        if (timeBlock instanceof Event) {
+            addEvent((Event) timeBlock);
+        }
+        else if (timeBlock instanceof FocusBlock) {
+            addFocusBlock((FocusBlock) timeBlock);
+        }
+        else{
             throw new IllegalArgumentException("Invalid time block type, must be either Event or FocusBlock");
         }
-        for (TimeBlock existing : timeBlocks) {
-            if (timeBlock.overlaps(existing)) {
-                throw new IllegalArgumentException("The argument has time conflict with other timeblocks within the schedule");
+    }
+
+    private void addEvent(Event timeBlock){
+        // Precondition: The caller must add a timeBlock that does not come before this.start and this.end
+        if (timeBlocks.isEmpty()){
+            timeBlocks.add(timeBlock);
+        }
+        else if (checkValidAdd(timeBlock)){
+            // edge case: the inserted timeBlock happens to be before every other timeBlock
+            if (timeBlock.isBeforeUnstrict(timeBlocks.get(0))){
+                timeBlocks.add(0, timeBlock);
+                return;
             }
-            if (needsBreakBetween(timeBlock, existing) && touches(timeBlock, existing)) {
-                throw new IllegalArgumentException("A focus block needs a break before and after it");
+            // handles the case where the inserted timeBlock is in between two other timeBlocks
+            for (int i = 0; i < timeBlocks.size() - 1; i++){
+                if (timeBlock.isAfterUnstrict(timeBlocks.get(i)) &&
+                        timeBlock.isBeforeUnstrict(timeBlocks.get(i+1))){
+                    timeBlocks.add(i+1, timeBlock);
+                    return;
+                }
+            }
+            // edge case: the inserted timeBlock happens to be after every other timeBlock
+            if (timeBlock.isAfterUnstrict(timeBlocks.get(timeBlocks.size() - 1))) {
+                timeBlocks.add(timeBlock);
+                // return;
             }
         }
-        insertInTimeOrder(timeBlock);
-    }
-
-    // Two events may be back to back (e.g. two lectures); anything next to a focus block needs a break.
-    private static boolean needsBreakBetween(TimeBlock a, TimeBlock b) {
-        return a instanceof FocusBlock || b instanceof FocusBlock;
-    }
-
-    // True if one block ends exactly when the other starts
-    private static boolean touches(TimeBlock a, TimeBlock b) {
-        return a.getEnd().equals(b.getStart()) || b.getEnd().equals(a.getStart());
-    }
-
-    // Keeps timeBlocks sorted by start time
-    private void insertInTimeOrder(TimeBlock timeBlock) {
-        int index = 0;
-        while (index < timeBlocks.size() && !timeBlocks.get(index).getStart().isAfter(timeBlock.getStart())) {
-            index++;
+        else{
+            throw new IllegalArgumentException("The argument has time conflict with other timeblocks within the schedule");
         }
-        timeBlocks.add(index, timeBlock);
+    }
+    private void addFocusBlock(FocusBlock timeBlock){
+        // Precondition: The caller must add a timeBlock that does not come before this.start and this.end
+        if (timeBlocks.isEmpty()){
+            timeBlocks.add(timeBlock);
+        }
+        else if (checkValidAdd(timeBlock)){
+            // edge case: the inserted timeBlock happens to be before every other timeBlock
+            if (timeBlock.isBefore(timeBlocks.get(0))){
+                timeBlocks.add(0, timeBlock);
+                return;
+            }
+            // handles the case where the inserted timeBlock is in between two other timeBlocks
+            for (int i = 0; i < timeBlocks.size() - 1; i++){
+                if (timeBlock.isAfter(timeBlocks.get(i)) &&
+                        timeBlock.isBefore(timeBlocks.get(i+1))){
+                    timeBlocks.add(i+1, timeBlock);
+                    return;
+                }
+            }
+            // edge case: the inserted timeBlock happens to be after every other timeBlock
+            if (timeBlock.isAfter(timeBlocks.get(timeBlocks.size() - 1))) {
+                timeBlocks.add(timeBlock);
+                return;
+            }
+            // no slot left a gap on both sides
+            throw new IllegalArgumentException("A focus block needs a break before and after it");
+        }
+        else{
+            throw new IllegalArgumentException("The argument has time conflict with other timeblocks within the schedule");
+        }
+    }
+
+    private boolean checkValidAdd(TimeBlock timeBlock){
+        for (TimeBlock currTimeBlock : timeBlocks){
+            if (timeBlock.overlaps(currTimeBlock)){
+                return false;
+            }
+        }
+        return true;
     }
 
     // return whether successfully removed a TimeBlock based on the provided blockId
