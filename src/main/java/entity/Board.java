@@ -96,7 +96,7 @@ public class Board {
         this.team1 = team1;
     }
 
-    public Team getTeam1(Team team1) {
+    public Team getTeam1() {
         return this.team1;
     }
 
@@ -104,7 +104,7 @@ public class Board {
         this.team2 = team2;
     }
 
-    public Team getTeam2(Team team2) {
+    public Team getTeam2() {
         return this.team2;
     }
 }

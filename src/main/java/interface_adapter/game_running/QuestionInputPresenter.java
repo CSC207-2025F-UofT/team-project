@@ -27,6 +27,13 @@ public class QuestionInputPresenter implements QuestionInputOutputBoundary {
         int pointsAwarded = outputData.getPointsAwarded();
         int playerAnswerIndex = outputData.getPlayerAnswerIndex();
 
+        if (!correct) {
+            state.setWrongGuessMessage("X - Answer is not in the survey");
+        }
+        else {
+            // otherwise it carries over.
+            state.setWrongGuessMessage(null);
+        }
         state.setPointsAwarded(pointsAwarded);
         state.setActiveTeam(teamName);
         state.setCorrect(correct);
@@ -36,7 +43,6 @@ public class QuestionInputPresenter implements QuestionInputOutputBoundary {
             state.setCorrectPlayerAnswer(playerAnswerIndex, guess);
         }
 
-        System.out.println("suck");
         gameRunningViewModel.notifyStateChanged();
     }
 
@@ -46,7 +52,6 @@ public class QuestionInputPresenter implements QuestionInputOutputBoundary {
      */
     public void prepareFailView(String errorMessage) {
         gameRunningViewModel.getState().setQuestionInputError(errorMessage);
-        System.out.println("fail");
         gameRunningViewModel.notifyStateChanged();
     }
 }

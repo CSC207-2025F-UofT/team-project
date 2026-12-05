@@ -1,5 +1,6 @@
 package use_case.log_input;
 
+import entity.Board;
 import entity.RoundRecord;
 
 /**
@@ -9,4 +10,6 @@ public interface LogInputDataAccessInterface {
     RoundRecord getCurrentRoundRecord();
 
     void setCurrentRoundRecord(RoundRecord roundRecord);
+
+    Board getCurrentBoard();
 }

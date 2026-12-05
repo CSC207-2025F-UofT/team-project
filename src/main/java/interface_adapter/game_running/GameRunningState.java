@@ -14,6 +14,7 @@ public class GameRunningState {
     private ArrayList<Integer> answerPoints = new ArrayList<>();
     private String loadQuestionError = null;
     private String questionInputError = null;
+    private String wrongGuessMessage = null;
     private String team1Name = "";
     private String team2Name = "";
     private String activeTeam = "";
@@ -68,6 +69,10 @@ public class GameRunningState {
     public String getQuestionInputError() {return questionInputError;}
 
     public void setQuestionInputError(String questionInputError) {this.questionInputError = questionInputError;}
+
+    public String getWrongGuessMessage() {return wrongGuessMessage;}
+
+    public void setWrongGuessMessage(String wrongGuessMessage) {this.wrongGuessMessage = wrongGuessMessage;}
   
     public String getTeam1Name() { return team1Name; }
 

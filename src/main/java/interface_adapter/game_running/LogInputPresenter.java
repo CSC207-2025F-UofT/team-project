@@ -35,6 +35,8 @@ public class LogInputPresenter implements LogInputOutputBoundary {
 
         state.addRow(row);
         state.setQuestionCount(outputData.getRoundNumber());
+        state.setTeamWon(outputData.getWinningTeam());
+        state.setTeamLost(outputData.getLosingTeam());
         gameSummaryViewModel.notifyStateChanged();
     }
 
