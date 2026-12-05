@@ -22,17 +22,20 @@ public class Resume {
    * @param name the resume name given by user
    * @param date the data of creation/import of resume
    * @param pdf the resume's rendered PDF bytes
-   * @throws IllegalArgumentException if the name is empty
+   * @throws IllegalArgumentException if the id or name is blank
    */
   public Resume(String id, User owner, String name, LocalDate date, byte[] pdf) {
-    if ("".equals(name)) {
-      throw new IllegalArgumentException("Username cannot be empty");
+    if (id == null || id.isBlank()) {
+      throw new IllegalArgumentException("Resume id cannot be empty");
+    }
+    if (name == null || name.isBlank()) {
+      throw new IllegalArgumentException("Resume name cannot be empty");
     }
     this.id = id;
     this.owner = Objects.requireNonNull(owner);
     this.name = name;
-    this.date = date;
-    this.pdf = pdf.clone();
+    this.date = Objects.requireNonNull(date);
+    this.pdf = Objects.requireNonNull(pdf).clone();
   }
 
   public String getId() {

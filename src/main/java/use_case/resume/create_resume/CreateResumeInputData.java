@@ -16,7 +16,7 @@ public class CreateResumeInputData {
    */
   public CreateResumeInputData(String name, byte[] pdf) {
     this.name = name;
-    this.pdf = pdf.clone();
+    this.pdf = pdf == null ? new byte[0] : pdf.clone();
   }
 
   public String getName() {

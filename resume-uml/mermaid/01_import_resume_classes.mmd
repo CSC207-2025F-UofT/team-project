@@ -5,9 +5,20 @@ classDiagram
   direction TB
 
   class ResumeBuilderView {
-    -importResumeController: ImportResumeController
-    -viewModel: ResumeBuilderViewModel
+    -onImport: BiConsumer~byte[], String~
     -importResume() void
+  }
+
+  class ResumeReviewPresenter {
+    -reviewViewModel: CompletedResumeViewModel
+    -viewManagerModel: ViewManagerModel
+    +showImported(pdf: byte[], suggestedName: String) void
+  }
+
+  class CompletedResumeView {
+    -importResumeController: ImportResumeController
+    -viewModel: CompletedResumeViewModel
+    -save() void
     +stateChanged() void
   }
 
@@ -19,8 +30,6 @@ classDiagram
   class ImportResumeInputData {
     -name: String
     -pdf: byte[]
-    +getName() String
-    +getPdf() byte[]
   }
 
   class ImportResumeInputBoundary {
@@ -32,6 +41,7 @@ classDiagram
     -resumeDataAccessObject: ImportResumeDataAccessInterface
     -outputBoundary: ImportResumeOutputBoundary
     -owner: User
+    -pdfValidator: PdfValidator
     +execute(inputData: ImportResumeInputData) void
   }
 
@@ -40,10 +50,29 @@ classDiagram
     +save(resume: Resume) void
   }
 
+  class NewResumeRules {
+    +problemWith(name: String, pdf: byte[])$ Optional~String~
+  }
+
+  class PdfValidator {
+    <<interface>>
+    +isReadable(pdf: byte[]) boolean
+  }
+
+  class PdfBoxPdfValidator {
+    +isReadable(pdf: byte[]) boolean
+  }
+
+  class ResumeDataAccessException {
+    <<use case>>
+  }
+
   class FileResumeDataAccess {
     -path: Path
     +save(resume: Resume) void
   }
+
+  class ResumeStorageException
 
   class Resume {
     -id: String
@@ -66,28 +95,31 @@ classDiagram
   }
 
   class ImportResumePresenter {
-    -resumeBuilderViewModel: ResumeBuilderViewModel
-    -completedResumeViewModel: CompletedResumeViewModel
+    -screens: ResumeSaveScreens
     +prepareSuccessView(outputData: ImportResumeOutputData) void
     +prepareFailView(error: String) void
   }
 
-  class ResumeBuilderViewModel {
-    -state: ResumeBuilderState
-    +getState() ResumeBuilderState
-    +setState(state: ResumeBuilderState) void
-    +notifyListeners() void
+  class ResumeSaveScreens {
+    +showSaved(clearBuilder: boolean) void
+    +showFailure(error: String) void
   }
 
   class CompletedResumeViewModel {
     -state: CompletedResumeState
-    +getState() CompletedResumeState
-    +setState(state: CompletedResumeState) void
     +notifyListeners() void
   }
 
-  ResumeBuilderView --> ImportResumeController : importResumeController
-  ResumeBuilderView --> ResumeBuilderViewModel : viewModel
+  class ViewManagerModel {
+    -state: String
+    +firePropertyChanged() void
+  }
+
+  ResumeBuilderView ..> ResumeReviewPresenter : onImport (no save)
+  ResumeReviewPresenter --> CompletedResumeViewModel : unsaved PDF
+  ResumeReviewPresenter --> ViewManagerModel : show review screen
+  CompletedResumeView --> CompletedResumeViewModel : listens to
+  CompletedResumeView --> ImportResumeController : Save Resume
   ImportResumeController ..> ImportResumeInputData : creates
   ImportResumeController --> ImportResumeInputBoundary : importResumeUseCase
   ImportResumeInputBoundary <|.. ImportResumeInteractor
@@ -95,7 +127,14 @@ classDiagram
   ImportResumeInteractor --> ImportResumeOutputBoundary : outputBoundary
   ImportResumeInteractor ..> Resume : creates
   ImportResumeInteractor ..> ImportResumeOutputData : creates
+  ImportResumeInteractor ..> ResumeDataAccessException : catches
+  ImportResumeInteractor ..> NewResumeRules : name and PDF header
+  ImportResumeInteractor --> PdfValidator : pdfValidator
+  PdfValidator <|.. PdfBoxPdfValidator
   ImportResumeDataAccessInterface <|.. FileResumeDataAccess
+  ResumeDataAccessException <|-- ResumeStorageException
+  FileResumeDataAccess ..> ResumeStorageException : throws
   ImportResumeOutputBoundary <|.. ImportResumePresenter
-  ImportResumePresenter --> ResumeBuilderViewModel : on failure
-  ImportResumePresenter --> CompletedResumeViewModel : on success
+  ImportResumePresenter --> ResumeSaveScreens : screens
+  ResumeSaveScreens --> CompletedResumeViewModel : error, keep PDF / reset
+  ResumeSaveScreens --> ViewManagerModel : on success go to saved list

@@ -11,11 +11,14 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -105,13 +108,21 @@ public final class FileResumeDataAccess
     try {
       JSONArray array = new JSONArray(Files.readString(path));
       List<Resume> resumes = new ArrayList<>();
+      Set<String> ids = new HashSet<>();
       for (int index = 0; index < array.length(); index++) {
-        resumes.add(toResume(array.getJSONObject(index)));
+        Resume resume = toResume(array.getJSONObject(index));
+        // A repeated id would make View and Delete act on the wrong resume. (Blank ids are
+        // already rejected by the Resume entity.)
+        if (!ids.add(resume.getId())) {
+          throw new IllegalArgumentException("Duplicate resume id: " + resume.getId());
+        }
+        resumes.add(resume);
       }
       return resumes;
     } catch (NoSuchFileException absent) {
       return new ArrayList<>();
-    } catch (IOException | JSONException | IllegalArgumentException | SecurityException exception) {
+    } catch (IOException | JSONException | IllegalArgumentException | DateTimeException
+        | SecurityException exception) {
       throw new ResumeStorageException(
           "Could not read the saved resumes. Check the file and retry.", exception);
     }

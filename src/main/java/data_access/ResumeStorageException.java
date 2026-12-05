@@ -1,7 +1,9 @@
 package data_access;
 
+import use_case.resume.ResumeDataAccessException;
+
 /** A resume could not be saved, read or deleted. */
-public final class ResumeStorageException extends RuntimeException {
+public final class ResumeStorageException extends ResumeDataAccessException {
 
   /**
    * Describes a recoverable storage condition to the caller.

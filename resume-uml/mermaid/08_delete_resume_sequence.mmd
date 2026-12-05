@@ -26,17 +26,23 @@ sequenceDiagram
       P->>VM: state.setError(...), notifyListeners()
     else id given
       I->>D: findById(id)
-      alt Not found
-        D-->>I: Optional.empty()
+      alt Not found, or owned by another student
+        D-->>I: Optional.empty() or someone else's resume
         I->>P: prepareFailView("Resume not found.")
         P->>VM: state.setError(...), notifyListeners()
       else Found
         D-->>I: Optional.of(resume)
         I->>D: delete(id)
-        D-->>I: file rewritten without that resume
-        I->>P: prepareSuccessView(DeleteResumeOutputData(id))
-        P->>VM: remove id from state.resumes, clear error, notifyListeners()
-        VM->>V: stateChanged() redraws the cards
+        alt Storage fails (ResumeDataAccessException)
+          D-->>I: throws, file unchanged
+          I->>P: prepareFailView(exception message)
+          P->>VM: state.setError(...), notifyListeners()
+        else Deleted
+          D-->>I: file rewritten without that resume
+          I->>P: prepareSuccessView(DeleteResumeOutputData(id))
+          P->>VM: remove id from state.resumes, clear error, notifyListeners()
+          VM->>V: stateChanged() redraws the cards
+        end
       end
     end
   end

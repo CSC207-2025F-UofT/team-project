@@ -11,6 +11,7 @@ import entity.User;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
+import use_case.resume.ResumeDataAccessException;
 
 class CreateResumeInteractorTest {
   private static final User OWNER = new User("u1", "Ann", "ann@example.com");
@@ -61,6 +62,37 @@ class CreateResumeInteractorTest {
     interactor.execute(new CreateResumeInputData("Name", new byte[] {'%', 'P'}));
 
     assertEquals("Invalid PDF file.", output.error);
+  }
+
+  @Test
+  void reportsStorageFailureWithoutSaving() {
+    RecordingOutput failures = new RecordingOutput();
+    CreateResumeInteractor failing = new CreateResumeInteractor(
+        resume -> {
+          throw new ResumeDataAccessException("Another save is in progress. Try again.");
+        },
+        failures, OWNER);
+
+    failing.execute(new CreateResumeInputData("My Resume", PDF));
+
+    assertEquals("Another save is in progress. Try again.", failures.error);
+    assertNull(failures.data);
+  }
+
+  @Test
+  void trimsTheResumeName() {
+    interactor.execute(new CreateResumeInputData("  My Resume  ", PDF));
+
+    assertEquals("My Resume", output.data.getName());
+    assertEquals("My Resume", dao.findById(output.data.getId()).orElseThrow().getName());
+  }
+
+  @Test
+  void missingPdfIsReportedAsInvalid() {
+    interactor.execute(new CreateResumeInputData("My Resume", null));
+
+    assertEquals("Invalid PDF file.", output.error);
+    assertNull(output.data);
   }
 
   private static final class RecordingOutput implements CreateResumeOutputBoundary {

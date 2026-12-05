@@ -1,6 +1,6 @@
 package view;
 
-import entity.Resume;
+import interface_adapter.resume.SavedResumeRow;
 import interface_adapter.resume.SavedResumeState;
 import interface_adapter.resume.SavedResumeViewModel;
 import interface_adapter.resume.SavedResumeViewModelListener;
@@ -8,7 +8,6 @@ import interface_adapter.resume.delete_resume.DeleteResumeController;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -17,10 +16,9 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
@@ -40,17 +38,16 @@ import javax.swing.SwingConstants;
 public class SavedResumeView extends JPanel
     implements ActionListener, SavedResumeViewModelListener {
 
-  private static final String BUILDER_BUTTON_LABEL = "Resume Builder";
   private static final int CARD_WIDTH = 140;
   private static final int CARD_HEIGHT = 190;
 
-  private final String viewName = "saved resumes";
+  private final String viewName = SavedResumeViewModel.VIEW_NAME;
   private final SavedResumeViewModel viewModel;
 
-  private final DefaultListModel<Resume> resumeListModel =
+  private final DefaultListModel<SavedResumeRow> resumeListModel =
       new DefaultListModel<>();
 
-  private final JList<Resume> resumeList =
+  private final JList<SavedResumeRow> resumeList =
       new JList<>(resumeListModel);
 
   private final JLabel errorLabel = new JLabel();
@@ -61,6 +58,8 @@ public class SavedResumeView extends JPanel
 
   private DeleteResumeController deleteResumeController;
   private Runnable onOpenBuilder;
+  private PdfOpener pdfOpener = new DesktopPdfOpener();
+  private Predicate<String> deleteConfirmation = this::askBeforeDeleting;
 
   /**
    * Constructs the view.
@@ -71,14 +70,14 @@ public class SavedResumeView extends JPanel
     this.viewModel = viewModel;
     this.viewModel.addListener(this);
 
-    this.builderButton = new JButton(BUILDER_BUTTON_LABEL);
+    this.builderButton = new JButton(SavedResumeViewModel.BUILDER_BUTTON_LABEL);
     this.viewButton = new JButton(
         SavedResumeViewModel.VIEW_BUTTON_LABEL);
     this.deleteButton = new JButton(
         SavedResumeViewModel.DELETE_BUTTON_LABEL);
 
     // Header: title on the left, builder button on the right.
-    JLabel title = new JLabel("Resume");
+    JLabel title = new JLabel(SavedResumeViewModel.TITLE_LABEL);
     title.setFont(new Font("Arial", Font.BOLD, 24));
 
     JPanel header = new JPanel(new BorderLayout());
@@ -163,7 +162,7 @@ public class SavedResumeView extends JPanel
   }
 
   private void viewSelectedResume() {
-    Resume selectedResume = resumeList.getSelectedValue();
+    SavedResumeRow selectedResume = resumeList.getSelectedValue();
 
     if (selectedResume == null) {
       errorLabel.setText("Please select a resume first.");
@@ -171,16 +170,8 @@ public class SavedResumeView extends JPanel
     }
 
     try {
-      File pdfFile = File.createTempFile("resume-", ".pdf");
-      pdfFile.deleteOnExit();
-      Files.write(pdfFile.toPath(), selectedResume.getPdf());
-
-      if (Desktop.isDesktopSupported()
-          && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-        Desktop.getDesktop().open(pdfFile);
-      } else {
-        errorLabel.setText(
-            "Opening PDFs is not supported on this computer.");
+      if (!pdfOpener.open(selectedResume.getPdf())) {
+        errorLabel.setText("Opening PDFs is not supported on this computer.");
       }
     } catch (IOException exception) {
       errorLabel.setText("Could not open the selected PDF.");
@@ -188,7 +179,7 @@ public class SavedResumeView extends JPanel
   }
 
   private void deleteSelectedResume() {
-    Resume selectedResume = resumeList.getSelectedValue();
+    SavedResumeRow selectedResume = resumeList.getSelectedValue();
 
     if (selectedResume == null) {
       errorLabel.setText("Please select a resume first.");
@@ -200,16 +191,24 @@ public class SavedResumeView extends JPanel
       return;
     }
 
-    int confirmation = JOptionPane.showConfirmDialog(
-        this,
-        "Are you sure you want to delete this resume?",
-        "Delete Resume",
-        JOptionPane.YES_NO_OPTION
-    );
-
-    if (confirmation == JOptionPane.YES_OPTION) {
+    if (deleteConfirmation.test("Are you sure you want to delete this resume?")) {
       deleteResumeController.deleteResume(selectedResume.getId());
     }
+  }
+
+  private boolean askBeforeDeleting(String question) {
+    return JOptionPane.showConfirmDialog(this, question, "Delete Resume",
+        JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
+  }
+
+  /** Replaces how PDFs are opened; tests use this instead of the desktop viewer. */
+  void setPdfOpener(PdfOpener pdfOpener) {
+    this.pdfOpener = pdfOpener;
+  }
+
+  /** Replaces the delete confirmation dialog; tests use this to answer Yes or No. */
+  void setDeleteConfirmation(Predicate<String> deleteConfirmation) {
+    this.deleteConfirmation = deleteConfirmation;
   }
 
   @Override
@@ -218,9 +217,9 @@ public class SavedResumeView extends JPanel
 
     resumeListModel.clear();
 
-    List<Resume> resumes = state.getResumes();
+    List<SavedResumeRow> resumes = state.getResumes();
 
-    for (Resume resume : resumes) {
+    for (SavedResumeRow resume : resumes) {
       resumeListModel.addElement(resume);
     }
 
@@ -236,7 +235,7 @@ public class SavedResumeView extends JPanel
    * Draws one card: a thumbnail box with the name and date underneath.
    */
   private static final class ResumeCardRenderer extends JPanel
-      implements ListCellRenderer<Resume> {
+      implements ListCellRenderer<SavedResumeRow> {
 
     private final JLabel thumbnail = new JLabel("PDF", SwingConstants.CENTER);
     private final JLabel nameLabel = new JLabel("", SwingConstants.CENTER);
@@ -263,14 +262,14 @@ public class SavedResumeView extends JPanel
 
     @Override
     public Component getListCellRendererComponent(
-        JList<? extends Resume> list,
-        Resume resume,
+        JList<? extends SavedResumeRow> list,
+        SavedResumeRow resume,
         int index,
         boolean isSelected,
         boolean cellHasFocus) {
 
       nameLabel.setText(resume.getName());
-      dateLabel.setText(String.valueOf(resume.getDate()));
+      dateLabel.setText(resume.getDate());
 
       Color background = isSelected
           ? list.getSelectionBackground() : list.getBackground();

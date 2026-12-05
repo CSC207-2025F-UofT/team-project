@@ -88,13 +88,15 @@ Main success scenario:
 2. User clicks on their list of resumes
 3. User clicks on resume builder
 4. User clicks import resume button
-5. User selects a pdf and enters a name for the resume 
-6. Resume is imported and saved in the list
+5. User selects a PDF; the review screen previews it and suggests the file name as the resume name
+6. User edits the name if needed and clicks Save Resume
+7. Resume is imported and saved in the list
 
 Extensions:
-- 4a. The resume name is empty, so the system shows "Resume name cannot be empty"
-- 4b. The file isn't a valid PDF, so the system shows "Invalid PDF file" and nothing is saved
-- 4c. The user cancels the file chooser, so nothing is imported
+- 6a. The resume name is empty, so the system shows "Resume name cannot be empty"
+- 6b. The file isn't a valid PDF, so the system shows "Invalid PDF file" and nothing is saved
+- 6c. Saving fails (for example, another copy of the app is saving), so the system shows the reason and keeps the PDF on the review screen for another try
+- 4a. The user cancels the file chooser, so nothing is imported
 
 ### Use Case 3: Build resume
 
@@ -114,13 +116,15 @@ Main success scenario:
 1. User signs in with their profile
 2. User clicks on the resume tab
 3. User clicks on the resume builder 
-4. Program asks for user’s name, education, experience and skills 
-5. Resume is created and program asks for confirmation 
-6. Resume is saved in the list of resumes
+4. Program asks for the user's contact details (full name, email, phone, city, LinkedIn or website), a summary, any number of experience entries (job title, company, time period, what they did), education entries (school, degree and major, time period), skills and certifications (name, description, time period). A live preview shows the formatted resume
+5. User clicks Generate Resume; the review screen shows the PDF and asks for a resume name (for example "Software Intern - Fall 2026"). Nothing is saved yet
+6. User clicks Save Resume, and the resume is saved in the list of resumes
 
 Extensions:
-- 3a. Required fields are missing, so the system asks the user to fill them in
-- 4a. The user declines the confirmation, so they go back to editing (or the resume is discarded)
+- 4a. The full name is missing, so the system asks the user to fill it in
+- 5a. The user clicks Back on the review screen, so they return to the builder with their draft intact and nothing is saved
+- 6a. The resume name is empty, so the system shows "Resume name cannot be empty"
+- 6b. Saving fails (for example, another copy of the app is saving), so the system shows the reason and keeps the draft on the review screen for another try
 
 ### Use Case 4: Search Internship Opportunities
 Owner: Yuheng Liu

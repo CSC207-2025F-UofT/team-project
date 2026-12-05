@@ -2,7 +2,9 @@ package use_case.resume.view_resume;
 
 import entity.Resume;
 import entity.User;
+import java.util.ArrayList;
 import java.util.List;
+import use_case.resume.ResumeDataAccessException;
 
 /**
  * Interactor for the View Resume use case.
@@ -31,7 +33,18 @@ public class ViewResumeInteractor implements ViewResumeInputBoundary {
 
   @Override
   public void execute() {
-    List<Resume> resumes = resumeDataAccessObject.findAllByOwner(owner.getUserId());
-    outputBoundary.prepareSuccessView(new ViewResumeOutputData(resumes));
+    List<Resume> resumes;
+    try {
+      resumes = resumeDataAccessObject.findAllByOwner(owner.getUserId());
+    } catch (ResumeDataAccessException exception) {
+      outputBoundary.prepareFailView(exception.getMessage());
+      return;
+    }
+    List<ResumeSummary> summaries = new ArrayList<>();
+    for (Resume resume : resumes) {
+      summaries.add(new ResumeSummary(
+          resume.getId(), resume.getName(), resume.getDate(), resume.getPdf()));
+    }
+    outputBoundary.prepareSuccessView(new ViewResumeOutputData(summaries));
   }
 }
