@@ -16,7 +16,7 @@ import interface_adapter.check_stats.CheckStatsController;
 import interface_adapter.check_stats.CheckStatsViewModel;
 import interface_adapter.finish_round.FinishRoundController;
 import interface_adapter.finish_round.FinishRoundViewModel;
-import interface_adapter.welcomeMenu.WelcomeController;
+import interface_adapter.start_round.StartRoundController;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.finish_round.FinishRoundInputData;
 
@@ -36,7 +36,7 @@ class GameFlowMediatorTest {
         welcomeViewModel.getState().setUsername("nikola");
 
         mediator = new GameFlowMediator(viewManagerModel, welcomeViewModel,
-                new WelcomeController(() -> calls.add("start game")),
+                new StartRoundController(() -> calls.add("start round")),
                 new FinishRoundController(inputData -> {
                     calls.add("finish round");
                     finishRoundInput = inputData;
@@ -49,10 +49,10 @@ class GameFlowMediatorTest {
     }
 
     @Test
-    void playRequestedOnlyStartsAGame() {
+    void playRequestedOnlyStartsARound() {
         mediator.playRequested();
 
-        assertEquals(List.of("start game"), calls);
+        assertEquals(List.of("start round"), calls);
     }
 
     @Test
