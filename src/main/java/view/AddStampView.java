@@ -33,6 +33,7 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     private final JCheckBox manualCheckBox = new JCheckBox(AddStampViewModel.MANUAL_LABEL);
     private final JTextField dishNameField = new JTextField(20);
     private final JComboBox<String> countryBox = new JComboBox<>();
+    // ISO codes in the same order as the names in countryBox, so the selected index gives the code.
     private final List<String> countryCodes = new ArrayList<>();
 
     private final JTextField dateField = new JTextField(10);
@@ -66,6 +67,12 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         stateChanged();
     }
 
+    /**
+     * Adds a "Back to Home" button at the top of the screen. If the form has
+     * unsaved input, asks the user to confirm before leaving.
+     *
+     * @param onBack what to run when the user leaves the screen
+     */
     public void addBackToHomeButton(Runnable onBack) {
         JButton back = new JButton("Back to Home");
         back.addActionListener(e -> {
