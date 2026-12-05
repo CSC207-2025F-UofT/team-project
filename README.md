@@ -15,7 +15,7 @@
 ## Project Description
 
 ### Domain
-Food & lifestyle / personal data tracking
+Food & lifestyle / personal data tracking 
 
 ### Specification
 Food Passport is a desktop app for people who want to explore the world through food. Each time a user eats a dish, whether at a restaurant, at a friend's place, or while travelling, they **log it as a dish stamp**: the dish, the country it comes from, where and when they had it, a rating, and notes.
