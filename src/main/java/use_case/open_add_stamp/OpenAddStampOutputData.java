@@ -27,18 +27,38 @@ public class OpenAddStampOutputData {
         this.totalCountries = totalCountries;
     }
 
+    /**
+     * Returns the logged-in user's id.
+     *
+     * @return the logged-in user's id
+     */
     public String getUserId() {
         return userId;
     }
 
+    /**
+     * Returns every country the user can pick.
+     *
+     * @return every country, ISO code to display name
+     */
     public Map<String, String> getCountryNamesByCode() {
         return countryNamesByCode;
     }
 
+    /**
+     * Returns how many stamps the user's passport has.
+     *
+     * @return how many stamps the user's passport has
+     */
     public int getTotalStamps() {
         return totalStamps;
     }
 
+    /**
+     * Returns how many different countries the user's stamps cover.
+     *
+     * @return how many different countries the user's stamps cover
+     */
     public int getTotalCountries() {
         return totalCountries;
     }

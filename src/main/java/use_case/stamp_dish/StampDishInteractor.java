@@ -83,6 +83,7 @@ public class StampDishInteractor implements StampDishInputBoundary {
         Dish dish = new Dish(dishId, input.getDishName(), input.getCountry(), input.getCategory(),
                 input.getThumbnailUrl(), "", manual);
         Passport passport = passportDataAccess.getPassport(input.getUserId());
+        // Check before adding the stamp; afterwards the new stamp would make every country look "already tried".
         boolean isNew = !passport.hasTried(input.getCountry());
         DishStamp dishStamp = new DishStamp(UUID.randomUUID().toString(), dish, date, input.getPlaceType(),
                 input.getRating(), input.getNotes(), input.getRestaurantName());
