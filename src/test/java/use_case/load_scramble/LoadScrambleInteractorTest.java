@@ -47,6 +47,26 @@ public class LoadScrambleInteractorTest {
     }
 
     @Test
+    void switchToDailyScrambleView_tellsPresenter() {
+        LoadScrambleInteractor interactor =
+                new LoadScrambleInteractor(dataAccess, workingProvider, presenter, FIXED_CLOCK);
+
+        interactor.switchToDailyScrambleView();
+
+        assertEquals("switchToDailyScramble", presenter.calledView);
+    }
+
+    @Test
+    void switchToLoggedInView_tellsPresenter() {
+        LoadScrambleInteractor interactor =
+                new LoadScrambleInteractor(dataAccess, workingProvider, presenter, FIXED_CLOCK);
+
+        interactor.switchToLoggedInView();
+
+        assertEquals("switchToLoggedIn", presenter.calledView);
+    }
+
+    @Test
     void alreadySolvedToday_showsAlreadySolvedWithTime() {
         Scramble scramble = new Scramble(PuzzleType.THREE, TODAY, "F2 L2");
         dataAccess.solves.add(new Solve("tanish", scramble, 14230));
@@ -155,6 +175,16 @@ public class LoadScrambleInteractorTest {
         public void prepareFailView(String errorMessage) {
             calledView = "fail";
             this.errorMessage = errorMessage;
+        }
+
+        @Override
+        public void switchToDailyScrambleView() {
+            calledView = "switchToDailyScramble";
+        }
+
+        @Override
+        public void switchToLoggedInView() {
+            calledView = "switchToLoggedIn";
         }
     }
 

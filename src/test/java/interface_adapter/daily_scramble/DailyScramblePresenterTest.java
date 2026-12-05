@@ -5,20 +5,44 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.load_scramble.LoadScrambleOutputData;
 import use_case.submit_solve.SubmitSolveOutputData;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.logged_in.LoggedInViewModel;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class DailyScramblePresenterTest {
     private DailyScrambleViewModel viewModel;
     private DailyScramblePresenter presenter;
+    private ViewManagerModel viewManagerModel;
     private int notifications;
 
     @BeforeEach
     void setUp() {
         viewModel = new DailyScrambleViewModel();
-        presenter = new DailyScramblePresenter(viewModel);
+        viewManagerModel = new ViewManagerModel();
+        presenter = new DailyScramblePresenter(viewModel, viewManagerModel);
         notifications = 0;
         viewModel.addListener(state -> notifications++);
+    }
+
+    @Test
+    void switchToDailyScrambleView_resetsStateAndShowsView() {
+        presenter.prepareScrambleView(new LoadScrambleOutputData(
+                PuzzleType.THREE, "R U R' U'", LoadScrambleOutputData.NO_PREVIOUS_TIME));
+
+        presenter.switchToDailyScrambleView();
+
+        assertEquals(DailyScrambleState.Status.NOTHING_SELECTED, viewModel.getState().getStatus());
+        assertEquals("", viewModel.getState().getScrambleText());
+        assertEquals(DailyScrambleViewModel.VIEW_NAME, viewManagerModel.getActiveView());
+        assertEquals(2, notifications);
+    }
+
+    @Test
+    void switchToLoggedInView_showsLoggedInView() {
+        presenter.switchToLoggedInView();
+
+        assertEquals(LoggedInViewModel.VIEW_NAME, viewManagerModel.getActiveView());
     }
 
     @Test
@@ -26,6 +50,7 @@ class DailyScramblePresenterTest {
         assertEquals("14.23", DailyScramblePresenter.formatTime(14230));
         assertEquals("0.05", DailyScramblePresenter.formatTime(59));   // truncates, does not round
     }
+
 
     @Test
     void formatTime_overOneMinute() {

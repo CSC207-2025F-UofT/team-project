@@ -24,6 +24,19 @@ import view.LoggedInView;
 import view.LoginView;
 import view.SignupView;
 import view.ViewManager;
+import data_access.FixedScrambleProvider;
+import data_access.MongoDailyScrambleProvider;
+import data_access.MongoSolveDataAccessObject;
+import interface_adapter.daily_scramble.DailyScrambleController;
+import interface_adapter.daily_scramble.DailyScramblePresenter;
+import interface_adapter.daily_scramble.DailyScrambleViewModel;
+import use_case.DailyScrambleProvider;
+import use_case.load_scramble.LoadScrambleInputBoundary;
+import use_case.load_scramble.LoadScrambleInteractor;
+import use_case.submit_solve.SubmitSolveInputBoundary;
+import use_case.submit_solve.SubmitSolveInteractor;
+import view.DailyScrambleView;
+import java.time.Clock;
 
 import javax.swing.*;
 import java.awt.*;
@@ -36,12 +49,14 @@ public class AppBuilder {
     private final LoginViewModel loginViewModel = new LoginViewModel();
     private final SignupViewModel signupViewModel = new SignupViewModel();
     private final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
+    private final DailyScrambleViewModel dailyScrambleViewModel = new DailyScrambleViewModel();
 
     private final MongoUserDataAccessObject userDataAccess = new MongoUserDataAccessObject();
 
     private LoginController loginController;
     private SignupController signupController;
     private LogoutController logoutController;
+    private DailyScrambleController dailyScrambleController;
 
     public AppBuilder() {
         // Must exist before any view is shown. It listens to viewManagerModel.
@@ -77,14 +92,38 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addDailyScrambleUseCase() {
+        MongoSolveDataAccessObject solveDataAccess =
+                new MongoSolveDataAccessObject(userDataAccess::getCurrentUsername);
+        DailyScrambleProvider scrambleProvider =
+                new MongoDailyScrambleProvider(new FixedScrambleProvider());
+        Clock clock = Clock.systemDefaultZone();
+
+        DailyScramblePresenter presenter =
+                new DailyScramblePresenter(dailyScrambleViewModel, viewManagerModel);
+        LoadScrambleInputBoundary loadScrambleInteractor =
+                new LoadScrambleInteractor(solveDataAccess, scrambleProvider, presenter, clock);
+        SubmitSolveInputBoundary submitSolveInteractor =
+                new SubmitSolveInteractor(solveDataAccess, scrambleProvider, presenter, clock);
+        dailyScrambleController =
+                new DailyScrambleController(loadScrambleInteractor, submitSolveInteractor);
+        return this;
+    }
+
     public AppBuilder addSignupView() {
         views.add(new SignupView(signupViewModel, signupController), SignupViewModel.VIEW_NAME);
         return this;
     }
 
     public AppBuilder addLoggedInView() {
-        views.add(new LoggedInView(loggedInViewModel, logoutController),
+        views.add(new LoggedInView(loggedInViewModel, logoutController, dailyScrambleController),
                 LoggedInViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addDailyScrambleView() {
+        views.add(new DailyScrambleView(dailyScrambleViewModel, dailyScrambleController),
+                DailyScrambleViewModel.VIEW_NAME);
         return this;
     }
 
@@ -92,7 +131,7 @@ public class AppBuilder {
         JFrame frame = new JFrame("CUBLE");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.add(views);
-        frame.setSize(400, 300);
+        frame.setSize(700, 500);
         frame.setLocationRelativeTo(null);
 
         viewManagerModel.setActiveView(LoginViewModel.VIEW_NAME);
