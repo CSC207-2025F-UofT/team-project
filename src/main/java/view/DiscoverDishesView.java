@@ -27,7 +27,17 @@ import java.util.function.Consumer;
 public class DiscoverDishesView extends JPanel implements DiscoverDishesViewModelListener {
 
     private final DiscoverDishesViewModel discoverDishesViewModel;
-    private final JTextField dishInputField = new JTextField(12);
+    private final JTextField dishInputField = new JTextField(12) {
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (getDocument().getLength() == 0) {
+                g.setColor(getDisabledTextColor());
+                g.drawString(DiscoverDishesViewModel.DISH_HINT, getInsets().left,
+                        getBaseline(getWidth(), getHeight()));
+            }
+        }
+    };
     private DiscoverDishesController discoverDishesController = null;
 
     private final JButton prevPage;
@@ -68,7 +78,8 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         //----------------------------------------------------------------------------------
         // Creates the search panel
         JPanel searchPanel = new JPanel();
-        dishInputField.setText(DiscoverDishesViewModel.DISH_INPUT_LABEL);
+        JLabel dishLabel = new JLabel(DiscoverDishesViewModel.DISH_INPUT_LABEL);
+        dishLabel.setLabelFor(dishInputField);
         selectCountry = new JButton(DiscoverDishesViewModel.COUNTRY_LABEL);
         Dimension dimension = new Dimension(170, 30);
         selectCountry.setPreferredSize(dimension);
@@ -119,7 +130,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                             selectCountry.setText(countryList.getSelectedValue());
                             popupCountries.setVisible(false);
                             //reset dishInputField
-                            dishInputField.setText(DiscoverDishesViewModel.DISH_INPUT_LABEL);
+                            dishInputField.setText("");
                         }
                     }
                 }
@@ -132,12 +143,13 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                      * @param evt button or text-field action event
                      */
                     public void actionPerformed(ActionEvent evt) {
-                        if (!dishInputField.getText().equals(DiscoverDishesViewModel.DISH_INPUT_LABEL)) {
+                        String dishName = dishInputField.getText().strip();
+                        if (!dishName.isEmpty() || countryList.isSelectionEmpty()) {
                             countryList.clearSelection();
                             selectCountry.setText(DiscoverDishesViewModel.COUNTRY_LABEL);
                             DiscoverDishesState currentState = discoverDishesViewModel.getState();
-                            currentState.setSearchTarget(dishInputField.getText());
-                            currentState.setSearchByDish(true);
+                            currentState.setSearchTarget(dishName);
+                            currentState.setSearchByDish(!dishName.isEmpty());
                             discoverDishesViewModel.setState(currentState);
                         }
 
@@ -159,6 +171,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         );
 
         searchPanel.add(selectCountry);
+        searchPanel.add(dishLabel);
         searchPanel.add(dishInputField);
         searchPanel.add(search);
         // Places the search panel in the top right corner of the frame

@@ -15,7 +15,8 @@ public class DiscoverDishesViewModel {
     public static final String NEARBY_RESTAURANT_LABEL = "Find restaurants nearby";
     public static final String COUNTRY_LABEL = "Search by country";
     public static final String SEARCH_BUTTON_LABEL = "Search";
-    public static final String DISH_INPUT_LABEL = "or dish:";
+    public static final String DISH_INPUT_LABEL = "Dish";
+    public static final String DISH_HINT = "e.g. Tacos";
     public static final String APPLY_LABEL = "apply";
 
     public static final String VIEW_NAME = "Discover Dishes";
