@@ -6,23 +6,28 @@ import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 
+import entity.EphemerisData;
+import use_case.saved_queries.SavedQueriesDataAccessInterface;
+
 import java.io.*;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 /**
  * DAO for user data implemented using a File to persist the data.
  */
 public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         LoginUserDataAccessInterface,
-        LogoutUserDataAccessInterface {
+        LogoutUserDataAccessInterface,
+        SavedQueriesDataAccessInterface{
 
     private static final String HEADER = "username,password";
 
     private final File csvFile;
     private final Map<String, Integer> headers = new LinkedHashMap<>();
     private final Map<String, User> accounts = new HashMap<>();
+
+    private final FileSavedQueryDataAccessObject savedQueryDAO;
+    private final Set<String> loadedSavedQueries = new HashSet<>();
 
     private String currentUsername;
 
@@ -35,6 +40,10 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
     public FileUserDataAccessObject(String csvPath, UserFactory userFactory) {
 
         csvFile = new File(csvPath);
+        savedQueryDAO = new FileSavedQueryDataAccessObject(
+                csvFile.toPath().toAbsolutePath()
+                        .resolveSibling(csvFile.getName() + ".saved-ephemeris"));
+
         headers.put("username", 0);
         headers.put("password", 1);
 
@@ -113,4 +122,75 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         return accounts.containsKey(identifier);
     }
 
+    /**
+     * Gets the saved observations belonging to the current user.
+     * @param username The username of the logged-in account.
+     * @return An unmodifiable list of saved observations.
+     */
+    @Override
+    public List<EphemerisData> getSavedQueries(String username) {
+        return Collections.unmodifiableList(
+                new ArrayList<>(loadSavedUser(username).getSavedQueries()));
+    }
+
+    /**
+     * Loads the saved observations of the current account if
+     * they have not already been loaded.
+     * @param username The username of the logged-in account.
+     * @return The user with their saved observations loaded.
+     * @throws IllegalStateException If there is no matching logged-in account.
+     * @throws UncheckedIOException If the observations cannot be read.
+     */
+    private User loadSavedUser(String username) {
+        if (username == null
+                || !username.equals(currentUsername)
+                || !accounts.containsKey(username)) {
+            throw new IllegalStateException("No matching logged-in account.");
+        }
+
+        final User user = accounts.get(username);
+
+        if (!loadedSavedQueries.contains(username)) {
+            try {
+                for (EphemerisData result : savedQueryDAO.read(username)) {
+                    user.saveQuery(result);
+                }
+
+                loadedSavedQueries.add(username);
+            }
+            catch (IOException ex) {
+                throw new UncheckedIOException(
+                        "Unable to load saved queries.", ex);
+            }
+        }
+
+        return user;
+    }
+
+    /**
+     * Saves an observation to the current account and updates its CSV file.
+     * @param result The observation to save.
+     * @throws IllegalStateException If no matching account is logged in.
+     * @throws UncheckedIOException If reading or writing observations fails.
+     */
+    public void saveQueryForCurrentUser(EphemerisData result) {
+        Objects.requireNonNull(result, "result");
+
+        final User user = loadSavedUser(currentUsername);
+
+        final List<EphemerisData> updated =
+                new ArrayList<>(user.getSavedQueries());
+
+        updated.add(result);
+
+        try {
+            savedQueryDAO.write(currentUsername, updated);
+        }
+        catch (IOException ex) {
+            throw new UncheckedIOException(
+                    "Unable to save query.", ex);
+        }
+
+        user.saveQuery(result);
+    }
 }
