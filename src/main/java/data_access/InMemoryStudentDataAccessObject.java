@@ -12,12 +12,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import java.time.Duration;
 
 import java.io.IOException;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.xml.sax.SAXException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -46,7 +51,16 @@ public class InMemoryStudentDataAccessObject
         AnalysisDataAccessInterface,
         MemoryCourseDataAccessInterface {
 
+  private static final String GEMINI_URL =
+      "https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-lite:generateContent";
+
+  /** CSV of the job skills that course descriptions are matched against. */
+  private static final String SKILLS_CSV = "adzuna_2000_job_skills.csv";
+
   private final Map<String, Student> users = new HashMap<>();
+
+  /** Skills from the CSV keyed by lowercase name; loaded on first use. */
+  private Map<String, String> skillList;
 
   private String currentUsername;
 
@@ -108,69 +122,111 @@ public class InMemoryStudentDataAccessObject
   }
 
   @Override
-  public ArrayList<String> getSkill(String description) {
+  public List<String> getSkill(String description) {
+    final Map<String, String> skillsByLowerName = loadSkillList();
 
-    String BASE_URL =
-            "https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-lite:generateContent";
+    final String prompt =
+        "Below is a university course description followed by a list of job skills. "
+            + "Choose the skills from the list that a student who completed this course would "
+            + "have. Only use skills that appear in the list, spelled exactly as written. "
+            + "Respond with only a JSON array of strings, for example [\"Python\", \"SQL\"]. "
+            + "Respond with [] if none apply.\n\n"
+            + "Course description:\n"
+            + description
+            + "\n\nSkills:\n"
+            + String.join("\n", skillsByLowerName.values());
 
-    Path csvPath = Path.of("adzuna_1000_job_skills.csv");
+    final JSONObject payload =
+        new JSONObject()
+            .put(
+                "contents",
+                new JSONArray()
+                    .put(
+                        new JSONObject()
+                            .put("parts", new JSONArray().put(new JSONObject().put("text", prompt)))));
 
-    HttpClient client = HttpClient.newHttpClient();
-
-
-
-    String apiKey = readEnv("API_KEY");
+    final String apiKey = readEnv("API_KEY");
     if (apiKey == null) {
       throw new IllegalStateException("Set API_KEY in the .env file.");
     }
 
+    final HttpRequest request =
+        HttpRequest.newBuilder()
+            .uri(URI.create(GEMINI_URL))
+            .header("x-goog-api-key", apiKey)
+            .header("Content-Type", "application/json")
+            .timeout(Duration.ofSeconds(30))
+            .POST(HttpRequest.BodyPublishers.ofString(payload.toString()))
+            .build();
+
+    final HttpResponse<String> response;
     try {
-
-      List<String> allowed =
-              Files.readAllLines(csvPath).stream()
-                      .skip(1)
-                      .map(line -> line.split(",", -1))
-                      .filter(cols -> cols.length > 1)
-                      .map(cols -> cols[1].trim())
-                      .filter(s -> !s.isEmpty())
-                      .distinct()
-                      .collect(Collectors.toList());
-
-      String prompt =
-              "Here is a description of a course:" +
-              description.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") +
-              "Please analyze it and match it to the skills in this list:" +
-              String.join("\n", allowed) +
-              "Format your response precisely as a string of skills separated by a ;, with no spaces between items" +
-              "Each item must be copied exactly as it appears, with no changes to spelling, casing, or punctuation." +
-              "Do not invent items that are not in the CSV, pick at most 3 skills out of any given description," +
-              "and do not include any other words or symbols in your response other than the specified format.";
-
-      String jsonPayload =
-              "{\"contents\":[{\"parts\":[{\"text\":\"" + escapeJson(prompt) + "\"}]}]}";
-
-
-      HttpRequest request =
-              HttpRequest.newBuilder()
-                      .uri(URI.create(BASE_URL))
-                      .header("x-goog-api-key", apiKey)
-                      .header("Content-Type", "application/json")
-                      .timeout(Duration.ofSeconds(10))
-                      .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
-                      .build();
-
-      HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-      if (response.statusCode() != 200) {
-        throw new RuntimeException("API error " + response.statusCode() + ": " + response.body());
-      }
-
-      System.out.println(extractText(response.body()));
-      return extractText(response.body());
-
-    } catch (IOException | InterruptedException e) {
-      throw new RuntimeException(e);
+      response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    } catch (IOException e) {
+      throw new RuntimeException("Could not reach the skill analysis service.", e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new RuntimeException("Skill analysis was interrupted.", e);
     }
+    if (response.statusCode() != 200) {
+      throw new RuntimeException(
+          "Skill analysis failed (HTTP " + response.statusCode() + "): " + response.body());
+    }
+
+    final List<String> skills = new ArrayList<>();
+    try {
+      final String answer =
+          new JSONObject(response.body())
+              .getJSONArray("candidates")
+              .getJSONObject(0)
+              .getJSONObject("content")
+              .getJSONArray("parts")
+              .getJSONObject(0)
+              .getString("text");
+      // The model may wrap the array in a code block, so only parse from the first [ to the last ].
+      final int open = answer.indexOf('[');
+      final int close = answer.lastIndexOf(']');
+      if (open < 0 || close < open) {
+        return skills;
+      }
+      final JSONArray chosen = new JSONArray(answer.substring(open, close + 1));
+      for (int i = 0; i < chosen.length(); i++) {
+        // Keep only skills that are really in the CSV, using the CSV's spelling.
+        final String skill = skillsByLowerName.get(chosen.optString(i).trim().toLowerCase(Locale.ROOT));
+        if (skill != null && !skills.contains(skill)) {
+          skills.add(skill);
+        }
+      }
+    } catch (JSONException e) {
+      throw new RuntimeException("Skill analysis returned an unexpected response.", e);
+    }
+    return skills;
+  }
+
+  /**
+   * Returns the skills listed in the skills CSV file, loading them the first time this is called.
+   *
+   * @return the skills keyed by their lowercase name, in file order
+   */
+  private Map<String, String> loadSkillList() {
+    if (skillList == null) {
+      final Map<String, String> loaded = new LinkedHashMap<>();
+      try {
+        final List<String> lines = Files.readAllLines(Path.of(SKILLS_CSV), StandardCharsets.UTF_8);
+        // Skip the header row; the skill name is the second column.
+        for (String line : lines.subList(1, lines.size())) {
+          final String[] columns = line.split(",", 3);
+          if (columns.length >= 2 && !columns[1].isBlank()) {
+            final String skill = columns[1].trim();
+            loaded.putIfAbsent(skill.toLowerCase(Locale.ROOT), skill);
+          }
+        }
+      } catch (IOException e) {
+        throw new RuntimeException("Could not read the skills list from " + SKILLS_CSV + ".", e);
+      }
+      skillList = loaded;
+    }
+    return skillList;
   }
 
   private static String escapeJson(String s) {

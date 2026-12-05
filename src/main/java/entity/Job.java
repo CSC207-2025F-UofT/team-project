@@ -1,6 +1,7 @@
 package entity;
 
 import java.util.ArrayList;
+import java.util.Objects;
 
 /** A simple entity representing a job. Jobs have a username and password.. */
 public class Job {
@@ -83,5 +84,29 @@ public class Job {
 
   public String getUrl() {
     return url;
+  }
+
+  /**
+   * Two jobs are the same posting if they have the same title, company and link. The id is not
+   * compared because it is assigned when the object is created, so a job loaded from a file would
+   * otherwise never equal the one fetched from the API.
+   */
+  @Override
+  public boolean equals(Object other) {
+    if (this == other) {
+      return true;
+    }
+    if (!(other instanceof Job)) {
+      return false;
+    }
+    final Job job = (Job) other;
+    return Objects.equals(title, job.title)
+        && Objects.equals(company, job.company)
+        && Objects.equals(url, job.url);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(title, company, url);
   }
 }

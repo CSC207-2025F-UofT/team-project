@@ -1,7 +1,5 @@
 package use_case.job_filter;
 
-import entity.Student;
-
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,7 +19,7 @@ public class JobFilterInputData {
   private final String location;
   private final String maxSalary;
   private final String minSalary;
-  private final Student student;
+  private final String username;
 
   public JobFilterInputData(
       List<String> skillsNeeded,
@@ -35,7 +33,7 @@ public class JobFilterInputData {
       String location,
       String maxSalary,
       String minSalary,
-      Student student) {
+      String username) {
     this.skillsNeeded =
         skillsNeeded == null
             ? Collections.emptyList()
@@ -50,7 +48,7 @@ public class JobFilterInputData {
     this.location = location;
     this.maxSalary = maxSalary;
     this.minSalary = minSalary;
-    this.student = Objects.requireNonNull(student, "student");
+    this.username = Objects.requireNonNull(username, "username");
   }
 
   List<String> getSkillneeded() {
@@ -97,7 +95,7 @@ public class JobFilterInputData {
     return this.minSalary;
   }
 
-  Student getStudent() {
-    return this.student;
+  String getUsername() {
+    return this.username;
   }
 }

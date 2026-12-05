@@ -1,6 +1,5 @@
 package app;
 
-import entity.Student;
 import interface_adapter.job_filter.JobFilterController;
 import interface_adapter.job_filter.JobFilterPresenter;
 import interface_adapter.job_filter.JobFilterViewModel;
@@ -63,7 +62,6 @@ import view.SignupView;
 import view.SkillsListView;
 import view.ViewManager;
 
-import java.util.ArrayList;
 
 import javax.swing.*;
 import java.awt.*;
@@ -84,7 +82,7 @@ public class AppBuilder {
   final InMemoryStudentDataAccessObject courseApiDataAccessObject =
       new InMemoryStudentDataAccessObject();
 
-  // DAO that fetches jobs from the Careerjet API and caches them in memory
+  // DAO that fetches jobs from the Adzuna API and caches them in memory
   final JobDataAccessObject jobDataAccessObject = new JobDataAccessObject();
 
   private SignupView signupView;
@@ -129,14 +127,28 @@ public class AppBuilder {
     JPanel filterPanel = new JPanel(new BorderLayout());
     cardPanel.add(filterPanel, JobFilterViewModel.VIEW_NAME);
     loggedInView.addFilterJobsListener(event -> {
-      Student student = userDataAccessObject.get(loggedInViewModel.getState().getUsername());
+      String username = loggedInViewModel.getState().getUsername();
       JobFilterViewModel model = new JobFilterViewModel();
       JobFilterController controller =
-          new JobFilterController(new JobFilterInteractor(new JobFilterPresenter(model)));
-      filterPanel.add(new JobFilterView(controller, model, student, () -> {
+          new JobFilterController(
+              new JobFilterInteractor(
+                  userDataAccessObject, jobDataAccessObject, new JobFilterPresenter(model)));
+      // The filter page has its own job group view model, so adding jobs to a group from here
+      // reports back to this page only.
+      CreateJobGroupViewModel groupModel = new CreateJobGroupViewModel();
+      CreateJobGroupController groupController =
+          new CreateJobGroupController(
+              new CreateJobGroupInteractor(
+                  userDataAccessObject,
+                  jobDataAccessObject,
+                  new CreateJobGroupPresenter(groupModel)));
+      Runnable goBack = () -> {
         showView(LoggedInViewModel.VIEW_NAME);
         filterPanel.removeAll();
-      }), BorderLayout.CENTER);
+      };
+      filterPanel.add(
+          new JobFilterView(controller, model, groupController, groupModel, username, goBack),
+          BorderLayout.CENTER);
       showView(JobFilterViewModel.VIEW_NAME);
     });
     return this;
@@ -150,7 +162,7 @@ public class AppBuilder {
   public AppBuilder addCreateJobGroupView() {
     createJobGroupViewModel = new CreateJobGroupViewModel();
 
-    createJobGroupView = new CreateJobGroupView(createJobGroupViewModel, new ArrayList<>());
+    createJobGroupView = new CreateJobGroupView(createJobGroupViewModel);
 
     cardPanel.add(createJobGroupView, CreateJobGroupViewModel.VIEW_NAME);
 
@@ -246,7 +258,7 @@ public class AppBuilder {
         new CreateJobGroupPresenter(createJobGroupViewModel);
 
     final CreateJobGroupInputBoundary interactor =
-        new CreateJobGroupInteractor(userDataAccessObject, outputBoundary);
+        new CreateJobGroupInteractor(userDataAccessObject, jobDataAccessObject, outputBoundary);
 
     final CreateJobGroupController controller = new CreateJobGroupController(interactor);
 

@@ -75,7 +75,7 @@ public class CreateJobGroupInteractorTest {
         };
 
     CreateJobGroupInputBoundary interactor =
-        new CreateJobGroupInteractor(userRepository, successPresenter);
+        new CreateJobGroupInteractor(userRepository, s -> new ArrayList<>(), successPresenter);
 
     interactor.execute(inputData);
   }
@@ -113,8 +113,116 @@ public class CreateJobGroupInteractorTest {
         };
 
     CreateJobGroupInputBoundary interactor =
-        new CreateJobGroupInteractor(userRepository, failurePresenter);
+        new CreateJobGroupInteractor(userRepository, s -> new ArrayList<>(), failurePresenter);
 
     interactor.execute(inputData);
+  }
+
+  private static Job job(String title) {
+    return new Job(
+        title, new ArrayList<>(), "Google", "2026-11-20", "Internship", "Toronto", "$30/hour",
+        "https://example.com/" + title);
+  }
+
+  /** Student DAO holding one student, counting how often it is saved. */
+  private static class StudentRepo implements CreateJobGroupDataAccessInterface {
+    final Student student;
+    int saves;
+
+    StudentRepo(Student student) {
+      this.student = student;
+    }
+
+    @Override
+    public Student get(String username) {
+      return student.getName().equals(username) ? student : null;
+    }
+
+    @Override
+    public void save(Student updatedStudent) {
+      saves++;
+    }
+  }
+
+  /** Presenter that records what it was asked to show. */
+  private static class RecordingPresenter implements CreateJobGroupOutputBoundary {
+    CreateJobGroupOutputData output;
+    String error;
+
+    @Override
+    public void prepareSuccessView(CreateJobGroupOutputData outputData) {
+      output = outputData;
+    }
+
+    @Override
+    public void prepareFailView(String errorMessage) {
+      error = errorMessage;
+    }
+  }
+
+  @Test
+  public void existingGroupNameAddsToThatGroupTest() {
+    StudentRepo repo = new StudentRepo(new Student("Paul", "password"));
+    RecordingPresenter presenter = new RecordingPresenter();
+    CreateJobGroupInteractor interactor =
+        new CreateJobGroupInteractor(repo, s -> new ArrayList<>(), presenter);
+
+    ArrayList<Job> first = new ArrayList<>();
+    first.add(job("A"));
+    interactor.execute(new CreateJobGroupInputData("Paul", "Summer", first));
+
+    ArrayList<Job> second = new ArrayList<>();
+    second.add(job("A"));
+    second.add(job("B"));
+    interactor.execute(new CreateJobGroupInputData("Paul", " summer ", second));
+
+    assertNull(presenter.error);
+    assertEquals(2, repo.saves);
+    assertEquals(1, repo.student.getJobGroups().size());
+    JobGroup group = repo.student.getJobGroups().get(0);
+    assertEquals("Summer", group.getName());
+    assertEquals(2, group.getJobs().size(), "Job A should not be added twice.");
+    assertNull(presenter.output.getAvailableJobs(), "Saving should not reload the jobs.");
+  }
+
+  @Test
+  public void viewJobGroupsIncludesAvailableJobsTest() {
+    Student student = new Student("Paul", "password");
+    ArrayList<Job> jobs = new ArrayList<>();
+    jobs.add(job("A"));
+    jobs.add(job("B"));
+    RecordingPresenter presenter = new RecordingPresenter();
+    CreateJobGroupInteractor interactor =
+        new CreateJobGroupInteractor(new StudentRepo(student), s -> jobs, presenter);
+
+    interactor.viewJobGroups("Paul");
+
+    assertNull(presenter.error);
+    assertNull(presenter.output.getGroupName());
+    assertEquals(jobs, presenter.output.getAvailableJobs());
+    assertNull(presenter.output.getJobsError());
+  }
+
+  @Test
+  public void viewJobGroupsStillShowsGroupsWhenJobsFailTest() {
+    Student student = new Student("Paul", "password");
+    ArrayList<Job> saved = new ArrayList<>();
+    saved.add(job("A"));
+    student.addJobGroup(new JobGroup("Saved", saved));
+    RecordingPresenter presenter = new RecordingPresenter();
+    CreateJobGroupInteractor interactor =
+        new CreateJobGroupInteractor(
+            new StudentRepo(student),
+            s -> {
+              throw new RuntimeException("Could not reach the job search service.");
+            },
+            presenter);
+
+    interactor.viewJobGroups("Paul");
+
+    assertNull(presenter.error);
+    assertEquals(1, presenter.output.getJobGroups().size());
+    assertTrue(presenter.output.getAvailableJobs().isEmpty());
+    assertEquals("Could not reach the job search service.", presenter.output.getJobsError());
   }
 }

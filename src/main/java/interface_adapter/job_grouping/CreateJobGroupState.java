@@ -1,5 +1,6 @@
 package interface_adapter.job_grouping;
 
+import entity.Job;
 import entity.JobGroup;
 
 import java.util.ArrayList;
@@ -12,6 +13,8 @@ public class CreateJobGroupState {
   private boolean success;
   private String username = "";
   private ArrayList<JobGroup> jobGroups = new ArrayList<>();
+  private ArrayList<Job> availableJobs = new ArrayList<>();
+  private String jobsError;
 
   public String getGroupName() {
     return groupName;
@@ -51,5 +54,21 @@ public class CreateJobGroupState {
 
   public void setJobGroups(ArrayList<JobGroup> jobGroups) {
     this.jobGroups = new ArrayList<>(jobGroups);
+  }
+
+  public ArrayList<Job> getAvailableJobs() {
+    return new ArrayList<>(availableJobs);
+  }
+
+  public void setAvailableJobs(ArrayList<Job> availableJobs) {
+    this.availableJobs = new ArrayList<>(availableJobs);
+  }
+
+  public String getJobsError() {
+    return jobsError;
+  }
+
+  public void setJobsError(String jobsError) {
+    this.jobsError = jobsError;
   }
 }

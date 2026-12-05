@@ -31,46 +31,29 @@ public class AnalysisInteractor implements AnalysisInputBoundary {
     } else if (student.getCourses().isEmpty()) {
       userPresenter.prepareFailView("Course list cannot be empty");
     } else {
-
-      ArrayList loading = new ArrayList(student.getSkills());
-      loading.add("Loading Skills...");
-      userPresenter.prepareSuccessView(new AnalysisOutputData(loading));
-
-      new Thread(() -> {
-        try {
-          ArrayList<String> skills = new ArrayList<>(student.getSkills());
-          for (String code : student.getCourses()) {
-
-            String description = userDataAccessObject.getCourseDescription(code);
-
-            for (String skill : userDataAccessObject.getSkill(description)) {
-              if (!skills.contains(skill)) {
-                skills.add(skill);
-              }
-            }
-
-            final Student updatedStudent =
-                    studentFactory.create(
-                            student.getName(),
-                            student.getPassword(),
-                            student.getCourses(),
-                            skills,
-                            student.getJobGroups());
-
-            skillDataAccessObject.changeSkills(updatedStudent);
-
-            userPresenter.prepareSuccessView(new AnalysisOutputData(updatedStudent.getSkills()));
+      ArrayList<String> skills = new ArrayList<>();
+      for (String code : student.getCourses()) {
+        String description = userDataAccessObject.getCourseDescription(code);
+        for (String skill : userDataAccessObject.getSkill(description)) {
+          if (!skills.contains(skill)) {
+            skills.add(skill);
           }
-
-        } catch (RuntimeException e) {
-
-          Student newStudent = skillDataAccessObject.get(analysisInputData.getUsername());
-
-          userPresenter.prepareSuccessView(new AnalysisOutputData(new ArrayList<>(newStudent.getCourses())));
-
-          userPresenter.prepareFailView("Could not analyze skills: " + e.getMessage());
         }
-      }).start();
+      }
+
+      final Student updatedStudent =
+          studentFactory.create(
+              student.getName(),
+              student.getPassword(),
+              student.getCourses(),
+              skills,
+              student.getJobGroups());
+
+      skillDataAccessObject.changeSkills(updatedStudent);
+
+      final AnalysisOutputData analysisOutputData =
+          new AnalysisOutputData(updatedStudent.getSkills());
+      userPresenter.prepareSuccessView(analysisOutputData);
     }
   }
 
