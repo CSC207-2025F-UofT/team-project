@@ -2,6 +2,7 @@ package app;
 
 import data_access.FixedScrambleProvider;
 import data_access.InMemorySolveDataAccessObject;
+import data_access.MongoSolveDataAccessObject;
 import interface_adapter.daily_scramble.DailyScrambleController;
 import interface_adapter.daily_scramble.DailyScramblePresenter;
 import interface_adapter.daily_scramble.DailyScrambleViewModel;
@@ -28,8 +29,7 @@ public class DailyScrambleDemo {
 
     private static void createAndShowWindow() {
         // data access (temp): using FixedScrambleProvided and hardcoded user -----
-        InMemorySolveDataAccessObject solveDataAccess = new InMemorySolveDataAccessObject();
-        solveDataAccess.setCurrentUsername("tanish");
+        MongoSolveDataAccessObject solveDataAccess = new MongoSolveDataAccessObject(() -> "tanish");
         DailyScrambleProvider scrambleProvider = new FixedScrambleProvider();
         Clock clock = Clock.systemDefaultZone();
 
