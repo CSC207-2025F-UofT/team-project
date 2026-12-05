@@ -20,8 +20,9 @@ public class QuestionnaireInteractor implements QuestionnaireInputBoundary {
 
     @Override
     public void reloadOptions() {
+        final String username = closetData.getCurrentUsername();
         List<ClothingItem> allClothes =
-                closetData.getAllItems();
+                closetData.getAllItems(username);
 
         List<String> availableTops = new ArrayList<>();
         List<String> availableBottoms = new ArrayList<>();
