@@ -1,6 +1,8 @@
 package view;
 
+import interface_adapter.profile.DeleteStampController;
 import interface_adapter.profile.ExportStatsController;
+import interface_adapter.profile.ViewProfileController;
 import interface_adapter.profile.ProfileState;
 import interface_adapter.profile.ProfileViewModel;
 import interface_adapter.profile.ProfileViewModelListener;
@@ -51,6 +53,8 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     private final JButton back = new JButton("Back");
 
     private ExportStatsController exportStatsController;
+    private ViewProfileController viewProfileController;
+    private DeleteStampController deleteStampController;
 
     public ProfileView(ProfileViewModel profileViewModel) {
         this.profileViewModel = profileViewModel;
@@ -80,13 +84,13 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         dishTree.setRootVisible(false);
         dishTree.setShowsRootHandles(true);
         final JScrollPane treeScroll = new JScrollPane(dishTree);
-        treeScroll.setPreferredSize(new Dimension(320, 140));
+        treeScroll.setPreferredSize(new Dimension(320, 190));
         // The selected stamp's details sit next to the tree
         stampDetails.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Color.LIGHT_GRAY),
                 BorderFactory.createEmptyBorder(8, 10, 8, 10)));
         stampDetails.setBackground(Color.WHITE);
-        stampDetails.setPreferredSize(new Dimension(320, 140));
+        stampDetails.setPreferredSize(new Dimension(320, 190));
         dishTree.addTreeSelectionListener(evt -> showSelectedStamp());
         showSelectedStamp();
         final JPanel treePanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
@@ -126,6 +130,14 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         back.addActionListener(evt -> action.run());
     }
 
+    public void setViewProfileController(ViewProfileController viewProfileController) {
+        this.viewProfileController = viewProfileController;
+    }
+
+    public void setDeleteStampController(DeleteStampController deleteStampController) {
+        this.deleteStampController = deleteStampController;
+    }
+
     public void setExportStatsController(ExportStatsController exportStatsController) {
         this.exportStatsController = exportStatsController;
     }
@@ -144,11 +156,13 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         if (state.getError() != null) {
             JOptionPane.showMessageDialog(this, state.getError());
             state.setError(null);
+            reloadIfNeeded(state);
             return;
         }
         if (state.getMessage() != null) {
             JOptionPane.showMessageDialog(this, state.getMessage());
             state.setMessage(null);
+            reloadIfNeeded(state);
             return;
         }
 
@@ -160,6 +174,25 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         fillTree(state.getStampLabelsByCountry());
         showSelectedStamp();
         showStats(state.hasStamps());
+    }
+
+    /** Reloads the Profile through View Profile when the presenter says it's out of date. */
+    private void reloadIfNeeded(ProfileState state) {
+        if (state.isRefreshNeeded() && viewProfileController != null) {
+            state.setRefreshNeeded(false);
+            viewProfileController.execute(state.getUsername());
+        }
+    }
+
+    /** Asks the user to confirm, then deletes the selected stamp. */
+    private void confirmAndDelete(String stampId, List<String> lines) {
+        final String what = lines.get(0) + (lines.size() > 1 ? " (" + lines.get(1) + ")" : "");
+        final int answer = JOptionPane.showConfirmDialog(this,
+                "Delete your " + what + " stamp?\nThis can't be undone.",
+                "Delete stamp", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (answer == JOptionPane.YES_OPTION && deleteStampController != null) {
+            deleteStampController.execute(profileViewModel.getState().getUsername(), stampId);
+        }
     }
 
     private void showStats(boolean hasStamps) {
@@ -236,6 +269,11 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
             for (String line : lines.subList(Math.min(2, lines.size()), lines.size())) {
                 stampDetails.add(new JLabel(line));
             }
+            stampDetails.add(Box.createVerticalStrut(8));
+            final JButton delete = new JButton("Delete stamp");
+            delete.setForeground(new Color(180, 35, 24));
+            delete.addActionListener(evt -> confirmAndDelete(stampId, lines));
+            stampDetails.add(delete);
         }
         stampDetails.revalidate();
         stampDetails.repaint();

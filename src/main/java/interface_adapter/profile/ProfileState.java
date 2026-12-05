@@ -25,6 +25,7 @@ public class ProfileState {
     private Map<String, List<String>> dishesByCountry = new LinkedHashMap<>();
     private Map<String, Map<String, String>> stampLabelsByCountry = new LinkedHashMap<>();
     private Map<String, List<String>> stampDetails = new LinkedHashMap<>();
+    private boolean refreshNeeded;
     private String error;
     private String message;
 
@@ -115,6 +116,18 @@ public class ProfileState {
 
     public void setError(String error) {
         this.error = error;
+    }
+
+    /**
+     * Whether the Profile should reload its stats from storage (e.g. after a stamp was deleted).
+     * @return true if the Profile is out of date
+     */
+    public boolean isRefreshNeeded() {
+        return refreshNeeded;
+    }
+
+    public void setRefreshNeeded(boolean refreshNeeded) {
+        this.refreshNeeded = refreshNeeded;
     }
 
     public String getMessage() {
