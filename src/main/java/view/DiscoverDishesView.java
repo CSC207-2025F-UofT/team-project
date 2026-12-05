@@ -391,6 +391,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         header.setBounds(0, 0, getWidth(), header.getPreferredSize().height);
         int footerHeight = footer.getPreferredSize().height;
         footer.setBounds(0, getHeight() - footerHeight, getWidth(), footerHeight);
+    }
     /** Starts a fresh search with the country picker empty. */
     public void resetSearch() {
         resetSearch(null);

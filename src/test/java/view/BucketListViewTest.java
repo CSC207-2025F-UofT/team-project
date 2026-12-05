@@ -52,7 +52,9 @@ class BucketListViewTest {
                 assertEquals("Tacos", request.getSearchTarget());
                 assertTrue(request.getSearchByDish());
                 assertEquals(1, request.getPage());
-            }
+            }}); }
+
+    @Test
     void freshSearchClearsThePreviousQueryPageAndDisplayedResults() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             DiscoverDishesViewModel model = new DiscoverDishesViewModel();
@@ -61,9 +63,10 @@ class BucketListViewTest {
                     new InMemoryPassportDataAccessObject(), new BucketListPresenter(bucket)));
             DiscoverDishesView view = new DiscoverDishesView(model, Map.of("ITA", "Italy"), controller, bucket);
             view.openForUser("andy");
-            JTextField query = descendants(view, JTextField.class).stream()
-                    .filter(field -> DiscoverDishesViewModel.DISH_INPUT_LABEL.equals(field.getText()))
+            JLabel dishLabel = descendants(view, JLabel.class).stream()
+                    .filter(item -> DiscoverDishesViewModel.DISH_INPUT_LABEL.equals(item.getText()))
                     .findFirst().orElseThrow();
+            JTextField query = (JTextField) dishLabel.getLabelFor();
             JTextField page = descendants(view, JTextField.class).stream()
                     .filter(field -> "1".equals(field.getText())).findFirst().orElseThrow();
             query.setText("Soup");
