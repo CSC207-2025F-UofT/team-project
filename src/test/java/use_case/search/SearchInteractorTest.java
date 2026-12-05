@@ -1,5 +1,6 @@
 package use_case.search;
 
+import data_access.InMemoryBookDataAccessObject;
 import entity.Book;
 import org.junit.jupiter.api.Test;
 
@@ -40,10 +41,49 @@ public class SearchInteractorTest {
             }
         };
 
-        SearchInteractor interactor = new SearchInteractor(fakeDao, fakePresenter);
+        InMemoryBookDataAccessObject fakeInMemoryDao = new InMemoryBookDataAccessObject();
+
+        SearchInteractor interactor = new SearchInteractor(fakeDao, fakePresenter, fakeInMemoryDao);
         interactor.execute(new SearchInputData("Harry Potter"));
 
         assertEquals(List.of("Harry Potter"), receivedQueries);
-        assertEquals(List.of(expectedResult), presentedResults);
+        assertEquals(expectedResult, presentedResults);
+        assertEquals(expectedResult, fakeInMemoryDao.getBook("/works/OL82563W"));
+    }
+
+    @Test
+    void showsFailureAndSkipsSavingWhenSearchReturnsNull() {
+        SearchDataAccessInterface fakeDao = query -> null;
+        List<String> errors = new ArrayList<>();
+
+        SearchOutputBoundary fakePresenter = new SearchOutputBoundary() {
+            @Override
+            public void prepareSuccessView(SearchOutputData outputData) {
+                throw new AssertionError("Expected search to fail");
+            }
+
+            @Override
+            public void prepareFailView(String error) {
+                errors.add(error);
+            }
+        };
+
+        InMemoryBookDataAccessObject fakeInMemoryDao =
+                new InMemoryBookDataAccessObject() {
+                    @Override
+                    public void saveSearchResults(List<Book> results) {
+                        throw new AssertionError("Saving should be skipped after a failed search");
+                    }
+                };
+
+        SearchInteractor interactor =
+                new SearchInteractor(fakeDao, fakePresenter, fakeInMemoryDao);
+
+        interactor.execute(new SearchInputData("Harry Potter"));
+
+        assertEquals(
+                List.of("Couldn't load search results. Please try again."),
+                errors
+        );
     }
 }

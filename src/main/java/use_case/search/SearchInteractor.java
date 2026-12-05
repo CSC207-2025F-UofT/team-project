@@ -1,6 +1,7 @@
 package use_case.search;
 
 import entity.Book;
+import use_case.add_book.BookSearchDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,11 +14,15 @@ import java.util.Map;
 public class SearchInteractor implements SearchInputBoundary {
     private final SearchDataAccessInterface searchDataAccessObject;
     private final SearchOutputBoundary presenter;
+    private final BookSearchDataAccessInterface searchResultsDataAccessObject;
 
     public SearchInteractor(SearchDataAccessInterface searchDataAccessInterface,
-                            SearchOutputBoundary presenter) {
+                            SearchOutputBoundary presenter,
+                            BookSearchDataAccessInterface searchResultsDataAccessObject) {
         this.searchDataAccessObject = searchDataAccessInterface;
         this.presenter = presenter;
+        this.searchResultsDataAccessObject = searchResultsDataAccessObject;
+
     }
 
     @Override
@@ -27,6 +32,7 @@ public class SearchInteractor implements SearchInputBoundary {
             presenter.prepareFailView("Couldn't load search results. Please try again.");
             return;
         }
+        searchResultsDataAccessObject.saveSearchResults(results);
         List<Map<String, Object>> resultInfo = new ArrayList<>();
         for (Book book : results) {
             Map<String, Object> info = new HashMap<>();
@@ -36,7 +42,6 @@ public class SearchInteractor implements SearchInputBoundary {
             info.put("isbn", book.getIsbn());
             info.put("publicationYear", book.getPublicationYear());
             info.put("coverID", book.getCoverID());
-
             resultInfo.add(info);
         }
         SearchOutputData outputData = new SearchOutputData(resultInfo);
