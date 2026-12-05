@@ -220,7 +220,10 @@ public class AttentionTestInteractor implements AttentionTestInputBoundary{
 
         AttentionTestOutputData outputData = createOutputData();
 
-        this.cognitiveTestDataAccessInterface.saveUserAttemptTest(username, true, "ATTENTION", score);
+        double percentage = (double) score / TOTAL_ROUNDS * 100;
+
+        this.cognitiveTestDataAccessInterface.saveUserAttemptTest(username, true, "ATTENTION",
+                percentage);
         this.attentionTestPresenter.prepareSuccessView(outputData);
     }
 
