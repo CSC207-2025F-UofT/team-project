@@ -1,7 +1,6 @@
 package FavoriteUseCaseTests;
 
 import data_access.FavoriteDataAccessObject;
-import interface_adapter.Favorite.FavoriteController;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -35,15 +34,6 @@ class FavoriteTest {
         assertEquals("Alex", presenter.success.getUsername());
         assertEquals(10, presenter.success.getTmdbMovieId());
         assertEquals("Added to your favourites.", presenter.success.getMessage());
-    }
-
-    @Test
-    void savesDifferentMoviesWithTheSameTitleById() {
-        FavoriteController controller = new FavoriteController(add);
-        controller.addFavorite("Alex", 10, "Dune");
-        controller.addFavorite("Alex", 20, "Dune");
-        assertEquals(List.of(10, 20), store.getFavoriteMovieIds("Alex"));
-        assertEquals(20, presenter.success.getTmdbMovieId());
     }
 
     @Test

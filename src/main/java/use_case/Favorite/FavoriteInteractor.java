@@ -1,7 +1,5 @@
 package use_case.Favorite;
 
-import entities.Movie;
-
 /** Implements the application rules for adding a movie to favourites. */
 public class FavoriteInteractor implements FavoriteInputBoundary {
     private final FavoriteMovieDataAccessInterface favoriteDataAccessObject;
@@ -41,13 +39,8 @@ public class FavoriteInteractor implements FavoriteInputBoundary {
             return;
         }
 
-        String title = inputData.getTitle();
-        if (title == null || title.isBlank()) {
-            title = "Movie #" + tmdbMovieId;
-        }
-        Movie movie = new Movie(title, "", "", tmdbMovieId, "");
         try {
-            boolean added = favoriteDataAccessObject.addFavorite(username, movie.getMovieID());
+            boolean added = favoriteDataAccessObject.addFavorite(username, tmdbMovieId);
             if (!added) {
                 presenter.prepareFailView("This movie is already in your favourites.");
                 return;
@@ -58,6 +51,6 @@ public class FavoriteInteractor implements FavoriteInputBoundary {
         }
 
         presenter.prepareSuccessView(
-                new FavoriteOutputData(username, movie.getMovieID(), "Added to your favourites."));
+                new FavoriteOutputData(username, tmdbMovieId, "Added to your favourites."));
     }
 }
