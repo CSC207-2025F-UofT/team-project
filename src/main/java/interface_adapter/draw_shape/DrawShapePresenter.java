@@ -28,6 +28,7 @@ public class DrawShapePresenter implements DrawShapeOutputBoundary {
         canvasState.setLayerNames(outputData.getLayerNames());
         drawShapeState.setError(null);
         drawShapeViewModel.notifyStateChanged();
+        canvasViewModel.notifyStateChanged();
     }
 
     @Override
@@ -35,5 +36,6 @@ public class DrawShapePresenter implements DrawShapeOutputBoundary {
         final DrawShapeState drawShapeState = drawShapeViewModel.getState();
         drawShapeState.setError(error);
         drawShapeViewModel.notifyStateChanged();
+        canvasViewModel.notifyStateChanged();
     }
 }
