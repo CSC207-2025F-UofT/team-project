@@ -17,11 +17,13 @@ public final class CountryStampSummary {
     public final List<Stamp> stamps;
     public final OptionalDouble averageRating;
     public final Optional<LocalDate> firstTriedDate;
+    public final Optional<LocalDate> lastTriedDate;
 
     CountryStampSummary(List<DishStamp> records) {
         stamps = records.stream().map(Stamp::new).collect(Collectors.toUnmodifiableList());
         averageRating = records.stream().mapToInt(DishStamp::getRating).average();
         firstTriedDate = records.stream().map(DishStamp::getDate).min(LocalDate::compareTo);
+        lastTriedDate = records.stream().map(DishStamp::getDate).max(LocalDate::compareTo);
     }
 
     public int getStampCount() {

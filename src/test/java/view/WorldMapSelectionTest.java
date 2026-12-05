@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import use_case.open_world_map.OpenWorldMapInteractor;
 
 import javax.swing.*;
+import javax.swing.text.JTextComponent;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -25,6 +26,48 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WorldMapSelectionTest {
+    @Test
+    void longNotesWrapInsideTheViewport() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            String notes = "Fresh herbs and lemon. ".repeat(20) + "x".repeat(400);
+            Passport passport = new Passport("alice");
+            Dish dish = new Dish("1", "Soup", "FRA", null, null, null, false);
+            passport.addStamp(new DishStamp("1", dish, LocalDate.of(2021, 1, 1), PlaceType.HOME, 5, notes, null));
+            WorldMapViewModel model = new WorldMapViewModel();
+            new OpenWorldMapInteractor(() -> Optional.of(passport),
+                    new OpenWorldMapPresenter(model, new ViewManagerModel())).execute();
+
+            WorldMapSideBarPanel sidebar = new WorldMapSideBarPanel();
+            sidebar.showCountry(new CountryGraph("France", "FRA", new double[0][][][]), model.summaryFor("FRA"));
+            JScrollPane scroll = (JScrollPane) ((BorderLayout) sidebar.getLayout()).getLayoutComponent(BorderLayout.CENTER);
+            JTextPane pane = (JTextPane) scroll.getViewport().getView();
+            for (int width : new int[]{220, 160}) {
+                sidebar.setSize(width, 340);
+                sidebar.doLayout();
+                scroll.doLayout();
+                scroll.getViewport().doLayout();
+                // Wrapping at the new width updates the height requested by the text pane.
+                scroll.doLayout();
+                scroll.getViewport().doLayout();
+                int available = scroll.getViewport().getExtentSize().width;
+                assertEquals(available, pane.getWidth());
+                assertFalse(scroll.getHorizontalScrollBar().isVisible());
+                assertTrue(scroll.getVerticalScrollBar().isVisible());
+                int start = pane.getText().indexOf(notes);
+                assertTrue(start >= 0);
+                try {
+                    for (int offset = start; offset < start + notes.length(); offset++) {
+                        assertTrue(pane.modelToView2D(offset).getX() < available, "clipped character " + offset);
+                    }
+                    assertTrue(pane.modelToView2D(start + notes.length() - 1).getY()
+                            > pane.modelToView2D(start + notes.indexOf('x')).getY());
+                } catch (javax.swing.text.BadLocationException ex) {
+                    throw new AssertionError(ex);
+                }
+            }
+        });
+    }
+
     @Test
     void everyBundledShapeHasARegionAndReadableOfflineFlag() throws Exception {
         for (CountryGraph shape : new WorldmapAccessObject().getCountryGraph("/worldmap.geojson")) {
@@ -42,6 +85,7 @@ class WorldMapSelectionTest {
         SwingUtilities.invokeAndWait(() -> {
             WorldMapViewModel model = new WorldMapViewModel();
             WorldMapView view = new WorldMapView(shapes, model, () -> { });
+            view.setSize(960, 520);
             List<String> discoverSelections = new ArrayList<>();
             view.addDiscoverDishesButton(code -> discoverSelections.add(code));
             BorderLayout layout = (BorderLayout) view.getLayout();
@@ -71,8 +115,11 @@ class WorldMapSelectionTest {
             click(map, 2.35, 48.86); // Paris
             discover.doClick(0);
             String france = text(sidebar);
-            for (String detail : new String[]{"France", "France flag", "Europe", "Dish stamps: 2", "4.00 / 5",
-                    "First tried: 2020-02-01", "Soupe", "Dinner", "Cafe"}) {
+            view.doLayout();
+            assertSummaryVisible(sidebar);
+            for (String detail : new String[]{"France", "France flag",
+                    "Soupe\nDate: 2021-01-01\nRating: 3/5\nPlace: Home\nNotes: Dinner",
+                    "Place: Restaurant\nRestaurant: Cafe"}) {
                 assertTrue(france.contains(detail), detail);
             }
             click(map, -30, 0); // Atlantic Ocean
@@ -95,14 +142,35 @@ class WorldMapSelectionTest {
         });
     }
 
+    private static void assertSummaryVisible(JPanel sidebar) {
+        sidebar.doLayout();
+        JPanel header = (JPanel) ((BorderLayout) sidebar.getLayout()).getLayoutComponent(BorderLayout.NORTH);
+        header.doLayout();
+        JPanel overview = (JPanel) ((BorderLayout) header.getLayout()).getLayoutComponent(BorderLayout.CENTER);
+        overview.doLayout();
+        String[][] expected = {{"Region:", "Europe"}, {"Dish stamps:", "2"},
+                {"Average rating:", "4.00 / 5"}, {"First tried:", "2020-02-01"}, {"Last tried:", "2021-01-01"}};
+        assertEquals(expected.length, overview.getComponentCount());
+        for (int i = 0; i < expected.length; i++) {
+            JPanel row = (JPanel) overview.getComponent(i);
+            row.doLayout();
+            for (int j = 0; j < expected[i].length; j++) {
+                JLabel label = (JLabel) row.getComponent(j);
+                assertEquals(expected[i][j], label.getText().trim());
+                assertEquals(j == 0, label.getFont().isBold());
+                assertEquals(label.getPreferredSize(), label.getVisibleRect().getSize(), label.getText());
+            }
+        }
+    }
+
     private static void click(JComponent map, double longitude, double latitude) {
         map.dispatchEvent(new MouseEvent(map, MouseEvent.MOUSE_CLICKED, 0, 0,
                 (int) Math.round((longitude + 180) * 2), (int) Math.round((90 - latitude) * 2), 1, false));
     }
 
     private static String text(Component component) {
-        if (component instanceof JTextArea) {
-            return ((JTextArea) component).getText();
+        if (component instanceof JTextComponent) {
+            return ((JTextComponent) component).getText();
         }
         if (component instanceof JLabel) {
             JLabel label = (JLabel) component;

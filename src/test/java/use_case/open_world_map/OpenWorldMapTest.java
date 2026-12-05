@@ -116,5 +116,6 @@ class OpenWorldMapTest {
         assertTrue(summary.stamps.isEmpty());
         assertTrue(summary.averageRating.isEmpty());
         assertTrue(summary.firstTriedDate.isEmpty());
+        assertTrue(summary.lastTriedDate.isEmpty());
     }
 }
