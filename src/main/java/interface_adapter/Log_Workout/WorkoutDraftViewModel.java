@@ -1,5 +1,6 @@
 package interface_adapter.Log_Workout;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,22 +9,22 @@ public class WorkoutDraftViewModel {
     public static final String VIEW_NAME = "workout draft";
 
     private String errorMessage;
-    private String workoutLogTime;
+    private LocalDateTime workoutLogTime;
     private List<String> exercises;
 
     private final List<WorkoutDraftViewModelListener> listeners =
             new ArrayList<>();
 
-    public String getWorkoutLogTime() {
-        return workoutID
+    public LocalDateTime getWorkoutLogTime() {
+        return workoutLogTime;
     }
 
-    public void setWorkoutLogTime(String workoutLogTime) {
+    public void setWorkoutLogTime(LocalDateTime workoutLogTime) {
         this.workoutLogTime = workoutLogTime; 
     }
 
     public List<String> getExercises() {
-        return exercises
+        return exercises;
     }
 
     public void setExercises(List<String> exercises) {

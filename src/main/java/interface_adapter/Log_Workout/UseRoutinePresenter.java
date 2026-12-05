@@ -20,7 +20,7 @@ public class UseRoutinePresenter implements UseRoutineOutputBoundary {
     public void prepareSuccessView(UseRoutineOutputData outputData) {
         // TODO: workoutDraftViewModel should not save mutable properties, all mutables should be in state object that can be accessed by viewmodel
         workoutDraftViewModel.setWorkoutLogTime(outputData.getWorkoutLogTime());
-        workoutDraftViewModel.setWorkoutExercises(outputData.getExercises());
+        workoutDraftViewModel.setExercises(outputData.getExercises());
         workoutDraftViewModel.setErrorMessage(null);
         workoutDraftViewModel.notifyStateChanged();
 

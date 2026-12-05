@@ -1,6 +1,10 @@
 package use_case.log_workout.use_routine;
 
+import entity.Exercise;
 import entity.WorkoutDraft;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -19,13 +23,13 @@ public class UseRoutineOutputData {
     }
 
     // TODO: TEMPORARY FIX FOR LACK OF WorkoutDraftData WRAPPER FOR WorkoutDraft ENTITY
-    public String getWorkoutLogTime() {
+    public LocalDateTime getWorkoutLogTime() {
         return workoutDraft.getOriginalDateTime();
     }
 
     // TODO: TEMPORARY FIX FOR LACK OF WorkoutDraftData WRAPPER FOR WorkoutDraft ENTITY
     public List<String> getExercises() {
-        List<String> exerciseNames;
+        List<String> exerciseNames = new ArrayList<>();
         for (Exercise exercise: workoutDraft.getWorkout().getExercises()) {
             exerciseNames.add(exercise.getName());
         }
