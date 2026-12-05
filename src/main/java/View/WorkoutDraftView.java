@@ -11,6 +11,7 @@ import interface_adapter.Log_Workout.UseRoutineController;
 import javax.swing.*;
 import java.awt.*;
 
+// TODO: REFACTOR VIEW
 public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelListener {
 
     private static final Color ACCENT = new Color(252, 82, 0);
