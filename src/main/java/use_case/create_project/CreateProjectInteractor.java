@@ -1,17 +1,28 @@
 package use_case.create_project;
 
 import entity.Project;
+import use_case.authentication.UserSession;
 
 public class CreateProjectInteractor implements CreateProjectInputBoundary {
     private final CreateProjectDataAccessInterface dataAccess;
     private final CreateProjectOutputBoundary presenter;
+    private final UserSession userSession;
 
-    public CreateProjectInteractor(CreateProjectDataAccessInterface dataAccess, CreateProjectOutputBoundary presenter){
+    public CreateProjectInteractor(CreateProjectDataAccessInterface dataAccess,
+                                   CreateProjectOutputBoundary presenter,
+                                   UserSession userSession){
         this.dataAccess = dataAccess;
         this.presenter = presenter;
+        this.userSession = userSession;
     }
 
     public void execute(CreateProjectInputData inputData) {
+        if (userSession.getCurrentUser() == null) {
+            presenter.prepareFailView(
+                    "Please log in before creating a project."
+            );
+            return;
+        }
         int width = inputData.getWidth();
         int height = inputData.getHeight();
         if (width <= 0 || height <= 0) {
