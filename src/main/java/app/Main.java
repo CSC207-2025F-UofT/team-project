@@ -19,6 +19,7 @@ public class Main {
                 .addLoginView()
                 .addSignupView()
                 .addHomeView()
+                .addWorldMapView()
                 .addStampView()
                 .addProfileView()
                 .addAccountSettingsView()

@@ -38,26 +38,56 @@ public class SearchDishOutputData {
             this.thumbnailUrl = thumbnailUrl;
         }
 
+        /**
+         * Returns the dish's TheMealDB id.
+         *
+         * @return the dish's TheMealDB id
+         */
         public String getDishId() {
             return dishId;
         }
 
+        /**
+         * Returns the dish's name.
+         *
+         * @return the dish's name
+         */
         public String getDishName() {
             return dishName;
         }
 
+        /**
+         * Returns the dish's country code.
+         *
+         * @return the ISO alpha-3 country code (e.g. "THA"), or null if unknown
+         */
         public String getCountryCode() {
             return countryCode;
         }
 
+        /**
+         * Returns the dish's country name.
+         *
+         * @return the country's display name (e.g. "Thailand"), or null if unknown
+         */
         public String getCountryName() {
             return countryName;
         }
 
+        /**
+         * Returns the dish's TheMealDB category.
+         *
+         * @return the dish's category, e.g. "Seafood"
+         */
         public String getCategory() {
             return category;
         }
 
+        /**
+         * Returns the link to the dish's photo.
+         *
+         * @return the link to the dish's photo
+         */
         public String getThumbnailUrl() {
             return thumbnailUrl;
         }
@@ -74,6 +104,11 @@ public class SearchDishOutputData {
         this.suggestions = List.copyOf(suggestions);
     }
 
+    /**
+     * Returns the dishes found.
+     *
+     * @return the dishes found, as a list that cannot be changed
+     */
     public List<Suggestion> getSuggestions() {
         return suggestions;
     }
