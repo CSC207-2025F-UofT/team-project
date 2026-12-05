@@ -21,6 +21,14 @@ public class CurrencyConversionPresenter
                 outputData.getTargetCurrency()
         );
 
+        viewModel.setExchangeRate(
+                String.format(
+                        java.util.Locale.US,
+                        "1 CAD = %.4f %s",
+                        outputData.getExchangeRate(),
+                        outputData.getTargetCurrency()
+                )
+        );
         viewModel.setResult(result);
         viewModel.setError("");
         viewModel.firePropertyChanged();
@@ -29,6 +37,7 @@ public class CurrencyConversionPresenter
     @Override
     public void prepareFailView(String errorMessage){
         viewModel.setResult("");
+        viewModel.setExchangeRate("");
         viewModel.setError(errorMessage);
         viewModel.firePropertyChanged();
     }

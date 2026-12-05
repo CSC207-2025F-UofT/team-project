@@ -6,6 +6,7 @@ import java.beans.PropertyChangeSupport;
 public class CurrencyConversionViewModel {
     private String result = "";
     private String error = "";
+    private String exchangeRate = "";
 
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
@@ -16,6 +17,14 @@ public class CurrencyConversionViewModel {
 
     public String getResult(){
         return result;
+    }
+
+    public String getExchangeRate() {
+        return exchangeRate;
+    }
+
+    public void setExchangeRate(String exchangeRate) {
+        this.exchangeRate = exchangeRate;
     }
 
     public void setError(String error) {
