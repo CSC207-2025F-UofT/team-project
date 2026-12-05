@@ -51,6 +51,8 @@ public class AppBuilder {
     private DoctorCalendarView doctorCalendarView;
     private CalendarViewModel calendarViewModel;
 
+    private PatientCalendarView patientCalendarView;
+
     public AppBuilder() {
         mainPanel.setLayout(cardLayout);
     }
@@ -79,6 +81,13 @@ public class AppBuilder {
         calendarViewModel = new CalendarViewModel();
         doctorCalendarView = new DoctorCalendarView(calendarViewModel);
         mainPanel.add(doctorCalendarView, CalendarViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addPatientCalendarView() {
+        patientCalendarView = new PatientCalendarView();
+        patientCalendarView = new PatientCalendarView();
+        mainPanel.add(patientCalendarView, PatientCalendarView.VIEW_NAME);
         return this;
     }
 
