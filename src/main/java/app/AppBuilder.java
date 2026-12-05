@@ -12,7 +12,7 @@ import view.FavoritesPageView;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.IntFunction;
+import java.util.function.BiFunction;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.Login.LoginViewModel;
@@ -67,7 +67,7 @@ public class AppBuilder {
     private final Map<Integer, FavoritesPageView.MovieInfo> favoriteMovies = new ConcurrentHashMap<>();
     private MovieDetailDataAccessObject movieDetails;
     private FavoritesPageView favoritesPage;
-    private IntFunction<String> addFavorite;
+    private BiFunction<Integer, String, String> addFavorite;
     private SearchedResultsPageView resultView;
     private DetailController movieDetailController;
     private ManageWatchlistController manageWatchlistController;
@@ -166,7 +166,7 @@ public class AppBuilder {
                     for (String[] movie : searchedViewModel.getState().getOutputMovieData()) {
                         favoriteMovies.put(Integer.parseInt(movie[3]), new FavoritesPageView.MovieInfo(movie[0], movie[2]));
                     }
-                    resultView = new SearchedResultsPageView(searchedViewModel, addFavorite);
+                    resultView = SearchedResultsPageView.withFavoriteAction(searchedViewModel, addFavorite);
                     resultView.onLogout(()->logoutController.execute());
                     resultView.onOpenFavorites(() -> openFavorites(SearchedViewModel.VIEW_NAME));
                     resultView.setSearchController(controller);
@@ -229,8 +229,8 @@ public class AppBuilder {
         FavoriteViewModel model = new FavoriteViewModel();
         FavoriteController controller = new FavoriteController(
                 new FavoriteInteractor(favorites, new FavoritePresenter(model)));
-        addFavorite = movieId -> {
-            controller.addFavorite(loggedInViewModel.getState().getUsername(), movieId);
+        addFavorite = (movieId, title) -> {
+            controller.addFavorite(loggedInViewModel.getState().getUsername(), movieId, title);
             return model.getState().getMessage();
         };
         FavoritePosterDataAccessObject favoritePosters = new FavoritePosterDataAccessObject(
