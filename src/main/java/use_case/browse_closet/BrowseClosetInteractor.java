@@ -1,4 +1,4 @@
-package use_case.view_closet;
+package use_case.browse_closet;
 
 import java.util.ArrayList;
 import java.util.List;

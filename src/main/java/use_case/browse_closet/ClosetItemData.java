@@ -1,12 +1,12 @@
-package interface_adapter.view_closet;
+package use_case.browse_closet;
 
-public class ClosetItemViewData {
+public class ClosetItemData {
     private final String name;
     private final String category;
     private final String color;
     private final String imagePath;
 
-    public ClosetItemViewData(String name, String category, String color, String imagePath) {
+    public ClosetItemData(String name, String category, String color, String imagePath) {
         this.name = name;
         this.category = category;
         this.color = color;

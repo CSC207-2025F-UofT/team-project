@@ -10,9 +10,9 @@ import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
-import interface_adapter.view_closet.ViewClosetController;
-import interface_adapter.view_closet.ViewClosetPresenter;
-import interface_adapter.view_closet.ViewClosetViewModel;
+import interface_adapter.browse_closet.BrowseClosetController;
+import interface_adapter.browse_closet.BrowseClosetPresenter;
+import interface_adapter.browse_closet.BrowseClosetViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeViewModel;
 import interface_adapter.generate_outfit.GenerateOutfitController;
@@ -28,7 +28,7 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
-import use_case.view_closet.BrowseClosetInteractor;
+import use_case.browse_closet.BrowseClosetInteractor;
 import use_case.sign_up.SignUpInputBoundary;
 import use_case.sign_up.SignUpOutputBoundary;
 import use_case.sign_up.SignUpInteractor;
@@ -208,13 +208,13 @@ public class AppBuilder {
     public AppBuilder addSetStyleView() {return this;}
     public AppBuilder addSaveOutfitView() {return this;}
     public AppBuilder addViewClosetView() {
-        final ViewClosetViewModel viewModel = new ViewClosetViewModel();
+        final BrowseClosetViewModel viewModel = new BrowseClosetViewModel();
         final ClosetView view = new ClosetView(viewModel);
-        final ViewClosetPresenter presenter = new ViewClosetPresenter(viewModel);
+        final BrowseClosetPresenter presenter = new BrowseClosetPresenter(viewModel);
         final BrowseClosetInteractor interactor = new BrowseClosetInteractor(
                 () -> closetData.getAllItems(closetData.getCurrentUsername()),
                 presenter);
-        final ViewClosetController controller = new ViewClosetController(interactor);
+        final BrowseClosetController controller = new BrowseClosetController(interactor);
 
         view.setViewClosetController(controller);
         view.setNavigationController(new WelcomeController(viewManagerModel));
@@ -222,7 +222,7 @@ public class AppBuilder {
         view.addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                     && view.isShowing()) {
-                controller.execute(ViewClosetController.ALL);
+                controller.execute(BrowseClosetController.ALL);
             }
         });
 

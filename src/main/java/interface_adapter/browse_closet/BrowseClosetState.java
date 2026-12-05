@@ -1,12 +1,12 @@
-package interface_adapter.view_closet;
+package interface_adapter.browse_closet;
 
 import java.util.List;
 
 // state stores items that the closet should display
 // starting with an empty list
-public class ViewClosetState {
-    private List<ClosetItemViewData> items = List.of();
-    public List<ClosetItemViewData> getItems() {
+public class BrowseClosetState {
+    private List<ClosetItemDisplayData> items = List.of();
+    public List<ClosetItemDisplayData> getItems() {
         return items;
     }
 
@@ -14,7 +14,7 @@ public class ViewClosetState {
     private int topCount;
     private int bottomCount;
 
-    public void setItems(List<ClosetItemViewData> items) {
+    public void setItems(List<ClosetItemDisplayData> items) {
         this.items = items;
     }
 

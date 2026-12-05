@@ -5,7 +5,7 @@ import entity.ClothingItem;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.add_clothing.AddClothingDataAccessInterface;
-import use_case.view_closet.BrowseClosetDataAccessInterface;
+import use_case.browse_closet.BrowseClosetDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

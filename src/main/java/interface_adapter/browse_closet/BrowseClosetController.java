@@ -1,16 +1,16 @@
-package interface_adapter.view_closet;
+package interface_adapter.browse_closet;
 
-import use_case.view_closet.BrowseClosetInputBoundary;
-import use_case.view_closet.BrowseClosetInputData;
-import use_case.view_closet.BrowseClosetFilter;
+import use_case.browse_closet.BrowseClosetInputBoundary;
+import use_case.browse_closet.BrowseClosetInputData;
+import use_case.browse_closet.BrowseClosetFilter;
 
-public class ViewClosetController {
+public class BrowseClosetController {
     private final BrowseClosetInputBoundary interactor;
     public static final String ALL = "ALL";
     public static final String TOPS = "TOPS";
     public static final String BOTTOMS = "BOTTOMS";
 
-    public ViewClosetController(BrowseClosetInputBoundary interactor) {
+    public BrowseClosetController(BrowseClosetInputBoundary interactor) {
         this.interactor = interactor;
     }
 

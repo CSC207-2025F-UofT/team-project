@@ -1,13 +1,13 @@
-package interface_adapter.view_closet;
+package interface_adapter.browse_closet;
 // view model holds that state and provides methods to notify the screen when it changes
 
 import interface_adapter.ViewModel;
 import interface_adapter.ViewNames;
 
-public class ViewClosetViewModel extends ViewModel<ViewClosetState> {
+public class BrowseClosetViewModel extends ViewModel<BrowseClosetState> {
 
-    public ViewClosetViewModel() {
+    public BrowseClosetViewModel() {
         super(ViewNames.CLOSET);
-        setState(new ViewClosetState());
+        setState(new BrowseClosetState());
     }
 }
