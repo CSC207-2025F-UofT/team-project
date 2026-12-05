@@ -73,8 +73,8 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
         return new Array[] {
             connection.createArrayOf("text", matchingData.getSeenOthers().toArray(new String[0])),
             connection.createArrayOf("text", matchingData.getCollisions().toArray(new String[0])),
-            connection.createArrayOf("text", matchingData.getOutgoing().toArray(new String[0])),
-            connection.createArrayOf("text", matchingData.getIncoming().toArray(new String[0]))
+            connection.createArrayOf("text", matchingData.getOutgoings().toArray(new String[0])),
+            connection.createArrayOf("text", matchingData.getIncomings().toArray(new String[0]))
         };
     }
 
@@ -112,8 +112,8 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
         validateUsername(matchingData.getUsername());
         if (matchingData.getSeenOthers() == null
                 || matchingData.getCollisions() == null
-                || matchingData.getOutgoing() == null
-                || matchingData.getIncoming() == null) {
+                || matchingData.getOutgoings() == null
+                || matchingData.getIncomings() == null) {
             throw new IllegalArgumentException("Matching data sets are required.");
         }
     }
