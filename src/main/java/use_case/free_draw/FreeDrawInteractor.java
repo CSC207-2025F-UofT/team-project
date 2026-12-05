@@ -1,6 +1,5 @@
 package use_case.free_draw;
 
-import use_case.undo_redo.*;
 import entity.Drawing;
 import entity.Layer;
 import entity.Project;
@@ -15,16 +14,10 @@ import java.util.List;
  */
 public class FreeDrawInteractor implements FreeDrawInputBoundary {
     private final FreeDrawDataAccessInterface projectDataAccessObject;
-    private final EditHistory editHistory;
     private final FreeDrawOutputBoundary freeDrawPresenter;
 
-    public FreeDrawInteractor(FreeDrawDataAccessInterface dao, FreeDrawOutputBoundary presenter) {
-        this(dao, presenter, new EditHistory());
-    }
-
     public FreeDrawInteractor(FreeDrawDataAccessInterface freeDrawDataAccessInterface,
-                              FreeDrawOutputBoundary freeDrawOutputBoundary, EditHistory editHistory) {
-        this.editHistory = java.util.Objects.requireNonNull(editHistory);
+                              FreeDrawOutputBoundary freeDrawOutputBoundary) {
         this.projectDataAccessObject = freeDrawDataAccessInterface;
         this.freeDrawPresenter = freeDrawOutputBoundary;
     }
@@ -53,11 +46,11 @@ public class FreeDrawInteractor implements FreeDrawInputBoundary {
                     final String name = "Layer " + (project.getCanvas().getLayers().size() + 1);
                     drawing = new Drawing(name);
                     drawing.addStroke(stroke);
-                    editHistory.execute(new CreateLayerCommand(project.getCanvas(), drawing));
+                    project.getCanvas().addLayer(drawing);
                 }
                 else {
                     // Keep drawing on the same layer
-                    editHistory.execute(new AddStrokeCommand(drawing, stroke));
+                    drawing.addStroke(stroke);
                 }
                 projectDataAccessObject.save(project);
 

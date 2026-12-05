@@ -4,13 +4,6 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 public class EditHistory {
-    private final java.util.List<Runnable> listeners = new java.util.ArrayList<>();
-
-    public void addListener(Runnable listener) { listeners.add(java.util.Objects.requireNonNull(listener)); }
-    private void notifyChanged() {
-        for (Runnable listener : new java.util.ArrayList<>(listeners)) listener.run();
-    }
-
     private final Deque<EditCommand> undoStack = new ArrayDeque<>();
     private final Deque<EditCommand> redoStack = new ArrayDeque<>();
 
@@ -22,7 +15,6 @@ public class EditHistory {
         command.execute();
         undoStack.push(command);
         redoStack.clear();
-        notifyChanged();
     }
 
     public boolean undo() {
@@ -34,7 +26,6 @@ public class EditHistory {
         command.undo();
         undoStack.pop();
         redoStack.push(command);
-        notifyChanged();
         return true;
     }
 
@@ -47,7 +38,6 @@ public class EditHistory {
         command.execute();
         redoStack.pop();
         undoStack.push(command);
-        notifyChanged();
         return true;
     }
 
@@ -65,6 +55,5 @@ public class EditHistory {
     public void clear() {
         undoStack.clear();
         redoStack.clear();
-        notifyChanged();
     }
 }

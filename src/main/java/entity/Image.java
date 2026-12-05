@@ -26,10 +26,10 @@ public class Image extends Layer {
         this.editedImage = copyImage(originalImage);
     }
 
-    public Image(String id, String name, int x, int y, String originalImagePath,
+    public Image(String name, int x, int y, String originalImagePath,
                  BufferedImage originalImage) {
 
-        super(id, name, x, y);
+        super(name, x, y);
 
         this.originalImagePath = originalImagePath;
         this.editedImagePath = originalImagePath;

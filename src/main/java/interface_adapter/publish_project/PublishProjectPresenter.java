@@ -18,6 +18,7 @@ public class PublishProjectPresenter implements PublishProjectOutputBoundary {
     @Override
     public void prepareSuccessView(PublishProjectOutputData outputData) {
         CanvasState state = viewModel.getState();
+        state.setPublishName(outputData.getName());
         state.setPublishMessage(outputData.getName() + " has been published!");
         viewModel.notifyStateChanged();
     }

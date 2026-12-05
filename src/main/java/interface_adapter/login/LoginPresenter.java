@@ -2,7 +2,7 @@ package interface_adapter.login;
 
 import java.util.Objects;
 
-import interface_adapter.home.HomeViewModel;
+import interface_adapter.HomeViewModel;
 import interface_adapter.ViewManagerModel;
 import use_case.authentication.UserSession;
 import use_case.login.LoginOutputBoundary;

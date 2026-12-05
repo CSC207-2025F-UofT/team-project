@@ -39,7 +39,7 @@ public class ColourPaletteDialogView extends JDialog implements ActionListener, 
     private final ColourPaletteViewModel colourPaletteViewModel;
     private final GeneratePaletteController generatePaletteController;
     private final SavePaletteController savePaletteController;
-    private final FreeDrawingPanel canvasPanel;
+    private final DrawingPanel canvasPanel;
 
     // Top section
     private final ColourSwatchButton baseColourButton = new ColourSwatchButton(30);
@@ -58,7 +58,7 @@ public class ColourPaletteDialogView extends JDialog implements ActionListener, 
     public ColourPaletteDialogView(Window owner, ColourPaletteViewModel colourPaletteViewModel,
                                    GeneratePaletteController generatePaletteController,
                                    SavePaletteController savePaletteController,
-                                   FreeDrawingPanel canvasPanel) {
+                                   DrawingPanel canvasPanel) {
         super(owner, "Create Colour Palette", ModalityType.MODELESS);
         this.canvasPanel = canvasPanel;
         this.colourPaletteViewModel = colourPaletteViewModel;

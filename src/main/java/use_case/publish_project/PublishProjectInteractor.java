@@ -1,47 +1,40 @@
 package use_case.publish_project;
 
 import entity.Project;
-import entity.User;
-import use_case.authentication.UserSession;
 
 /**
  * The Publishing Project Interactor.
  */
 public class PublishProjectInteractor implements PublishProjectInputBoundary {
     private final LocalDataAccessInterface localDataAccessObject;
-    private final PublishProjectDataAccessInterface communityDataAccessObject;
+    private final CommunityDataAccessInterface communityDataAccessObject;
     private final PublishProjectOutputBoundary publishProjectPresenter;
-    private final UserSession userSession;
 
     public PublishProjectInteractor(LocalDataAccessInterface localDataAccessInterface,
-                                    PublishProjectDataAccessInterface publishProjectDataAccessInterface,
-                                    PublishProjectOutputBoundary publishProjectOutputBoundary, UserSession userSession) {
+                                    CommunityDataAccessInterface communityDataAccessInterface,
+                                    PublishProjectOutputBoundary publishProjectOutputBoundary) {
         this.localDataAccessObject = localDataAccessInterface;
-        this.communityDataAccessObject = publishProjectDataAccessInterface;
+        this.communityDataAccessObject = communityDataAccessInterface;
         this.publishProjectPresenter = publishProjectOutputBoundary;
-        this.userSession = userSession;
     }
 
     @Override
     public void execute(PublishProjectInputData inputData) {
-        User user = userSession.getCurrentUser();
-        if (user == null) {
-            publishProjectPresenter.prepareFailView("Not logged in.");
-        } else if (inputData.getName() == null || inputData.getName().isBlank()) {
+        if (inputData.getName() == null || inputData.getName().isBlank()) {
             publishProjectPresenter.prepareFailView("Name cannot be empty.");
         } else if (inputData.getDescription() == null || inputData.getDescription().isBlank()) {
             publishProjectPresenter.prepareFailView("Description cannot be empty.");
         } else {
-            Project project = getProject(inputData.getProjectId());
+            Project project = getProject(inputData.getId());
 
             if (project == null) {
                 publishProjectPresenter.prepareFailView("No projects has been found.");
             } else {
                 if (project.getIsPublished()) {
-                    republishProject(project, inputData.getProjectId(), inputData.getName(), inputData.getDescription(), user.getUserId(), user.getDisplayName());
+                    republishProject(project, inputData.getId(), inputData.getName(), inputData.getDescription());
                 }
                 else {
-                    publishProject(project, inputData.getProjectId(), inputData.getName(), inputData.getDescription(), user.getUserId(), user.getDisplayName());
+                    publishProject(project, inputData.getId(), inputData.getName(), inputData.getDescription());
                 }
 
                 final PublishProjectOutputData outputData = new PublishProjectOutputData(project.getName());
@@ -54,12 +47,12 @@ public class PublishProjectInteractor implements PublishProjectInputBoundary {
         return localDataAccessObject.findProject(projectId);
     }
 
-    private void publishProject(Project project, String projectId, String name, String description, String userId, String displayName) {
+    private void publishProject(Project project, String id, String name, String description) {
         project.updateIsPublished();
-        communityDataAccessObject.addToCommunity(project, projectId, name, description, userId, displayName);
+        communityDataAccessObject.addToCommunity(project, id, name, description);
     }
 
-    private void republishProject(Project project, String projectId, String name, String description, String userId, String displayName) {
-        communityDataAccessObject.modifyInCommunity(project, projectId, name, description, userId, displayName);
+    private void republishProject(Project project, String id, String name, String description) {
+        communityDataAccessObject.modifyInCommunity(project, id, name, description);
     }
 }

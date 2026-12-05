@@ -47,7 +47,7 @@ public class Canvas {
     }
 
     public boolean isEmpty(){
-        return layers.isEmpty();
+        return layers.size() == 0;
     }
 
     public void resize(int width, int height){
