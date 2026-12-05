@@ -33,7 +33,7 @@ public class ViewClosetInteractor implements ViewClosetInputBoundary {
             }
         }
 
-        List<ClothingItem> visibleItems = new ArrayList<>();
+        List<ClosetItemData> visibleItems = new ArrayList<>();
 
         for (ClothingItem item : allItems) {
             boolean matches;
@@ -51,7 +51,11 @@ public class ViewClosetInteractor implements ViewClosetInputBoundary {
                     throw new IllegalArgumentException("Unknown closet filter");
             }
             if (matches) {
-                visibleItems.add(item);
+                visibleItems.add(new ClosetItemData(
+                        item.getName(),
+                        item.getCategory().toString(),
+                        item.getColor(),
+                        item.getImagePath()));
             }
         } // end of loop
 

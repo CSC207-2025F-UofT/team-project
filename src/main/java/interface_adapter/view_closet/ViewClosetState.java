@@ -1,13 +1,12 @@
 package interface_adapter.view_closet;
 
-import entity.ClothingItem;
 import java.util.List;
 
 // state stores items that the closet should display
 // starting with an empty list
 public class ViewClosetState {
-    private List<ClothingItem> items = List.of();
-    public List<ClothingItem> getItems() {
+    private List<ClosetItemViewData> items = List.of();
+    public List<ClosetItemViewData> getItems() {
         return items;
     }
 
@@ -15,7 +14,7 @@ public class ViewClosetState {
     private int topCount;
     private int bottomCount;
 
-    public void setItems(List<ClothingItem> items) {
+    public void setItems(List<ClosetItemViewData> items) {
         this.items = items;
     }
 

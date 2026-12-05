@@ -30,7 +30,6 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
-import use_case.view_closet.ViewClosetFilter;
 import use_case.view_closet.ViewClosetInteractor;
 import use_case.sign_up.SignUpInputBoundary;
 import use_case.sign_up.SignUpOutputBoundary;
@@ -226,7 +225,7 @@ public class AppBuilder {
         view.addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                     && view.isShowing()) {
-                controller.execute(ViewClosetFilter.ALL);
+                controller.execute(ViewClosetController.ALL);
             }
         });
 
