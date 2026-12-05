@@ -246,11 +246,10 @@ public class AppBuilder {
     // questionnaire
     public AppBuilder addQuestionnaireView() {
         final QuestionnaireViewModel viewModel = new QuestionnaireViewModel();
-        final QuestionnaireOutputBoundary presenter = new QuestionnairePresenter(viewModel);
+        final QuestionnaireOutputBoundary presenter = new QuestionnairePresenter(viewModel, viewManagerModel);
         final QuestionnaireInputBoundary interactor = new QuestionnaireInteractor(closetData, presenter);
 
-        final QuestionnaireController controller =
-            new QuestionnaireController(viewManagerModel, interactor);
+        final QuestionnaireController controller = new QuestionnaireController(interactor);
 //        final AlgorithmInputBoundary algorithmInteractor = new AlgorithmInteractor();
 //        final AlgorithmController algorithmController = new AlgorithmController(algorithmInteractor);
 

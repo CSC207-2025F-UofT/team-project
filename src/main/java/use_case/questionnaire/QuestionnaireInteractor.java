@@ -48,4 +48,10 @@ public class QuestionnaireInteractor implements QuestionnaireInputBoundary {
 
         presenter.presentOptions(outputData);
     }
+
+    @Override
+    public void switchTo(String viewName) {
+        presenter.switchTo(viewName);
+    }
+
 }

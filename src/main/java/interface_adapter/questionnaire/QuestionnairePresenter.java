@@ -1,14 +1,18 @@
 package interface_adapter.questionnaire;
 
+import interface_adapter.ViewManagerModel;
 import use_case.questionnaire.QuestionnaireOutputBoundary;
 import use_case.questionnaire.QuestionnaireOutputData;
 
 public class QuestionnairePresenter implements QuestionnaireOutputBoundary {
 
-
     private final QuestionnaireViewModel questionnaireViewModel;
-    public QuestionnairePresenter(QuestionnaireViewModel viewModel) {
+    private final ViewManagerModel viewManagerModel;
+
+    public QuestionnairePresenter(QuestionnaireViewModel viewModel,
+                                  ViewManagerModel viewManagerModel) {
         this.questionnaireViewModel = viewModel;
+        this.viewManagerModel = viewManagerModel;
     }
 
     public void presentOptions(QuestionnaireOutputData outputData) {
@@ -21,4 +25,11 @@ public class QuestionnairePresenter implements QuestionnaireOutputBoundary {
         questionnaireViewModel.setState(state);
         questionnaireViewModel.firePropertyChanged();
     }
+
+    @Override
+    public void switchTo(String viewName) {
+        viewManagerModel.setState(viewName);
+        viewManagerModel.firePropertyChanged();
+    }
+
 }
