@@ -158,30 +158,43 @@ class ImportPhotosInteractorTest {
         }
     }
 
-    private final LocationInfo info1 = new LocationInfo("Toronto", null, "Ontario", "Canada", "North America");
-    private final LocationInfo info2 = new LocationInfo("Toronto", null, "Ontario", "Canada", "North America");
-    private final LocationInfo info3 = new LocationInfo("Mississauga", null, "Ontario", "Canada", "North America");
-    private final LocationInfo info4 = new LocationInfo("Lyon", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
-    private final LocationInfo info5 = new LocationInfo("Lyon", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
-    private final LocationInfo info6 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France",
-        "Europe");
-    private final LocationInfo info7 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France",
-        "Europe");
-    private final LocationInfo info8 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France",
-        "Europe");
-    private final LocationInfo info9 = new LocationInfo("Shibuya", null, "Tokyo", "Japan", "Asia");
-    private final LocationInfo info10 = new LocationInfo("Minato", null, "Tokyo", "Japan", "Asia");
+    private static final LocationInfo INFO_1 = new LocationInfo(
+        "Toronto", null, "Ontario", "Canada", "North America"
+    );
+    private static final LocationInfo INFO_2 = new LocationInfo(
+        "Toronto", null, "Ontario", "Canada", "North America"
+    );
+    private static final LocationInfo INFO_3 = new LocationInfo(
+        "Mississauga", null, "Ontario", "Canada", "North America"
+    );
+    private static final LocationInfo INFO_4 = new LocationInfo(
+        "Lyon", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe"
+    );
+    private static final LocationInfo INFO_5 = new LocationInfo(
+        "Lyon", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe"
+    );
+    private static final LocationInfo INFO_6 = new LocationInfo(
+        "Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe"
+    );
+    private static final LocationInfo INFO_7 = new LocationInfo(
+        "Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe"
+    );
+    private static final LocationInfo INFO_8 = new LocationInfo(
+        "Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe"
+    );
+    private static final LocationInfo INFO_9 = new LocationInfo("Shibuya", null, "Tokyo", "Japan", "Asia");
+    private static final LocationInfo INFO_10 = new LocationInfo("Minato", null, "Tokyo", "Japan", "Asia");
 
-    private final LocalDateTime time1 = LocalDateTime.of(2026, 11, 25, 9, 0, 0);
-    private final LocalDateTime time2 = LocalDateTime.of(2026, 11, 25, 11, 30, 0);
-    private final LocalDateTime time3 = LocalDateTime.of(2026, 11, 25, 14, 0, 0);
-    private final LocalDateTime time4 = LocalDateTime.of(2026, 11, 25, 16, 0, 0);
-    private final LocalDateTime time5 = LocalDateTime.of(2026, 11, 25, 18, 0, 0);
-    private final LocalDateTime time6 = LocalDateTime.of(2026, 11, 25, 20, 0, 0);
-    private final LocalDateTime time7 = LocalDateTime.of(2026, 12, 1, 20, 0, 0);
-    private final LocalDateTime time8 = LocalDateTime.of(2026, 12, 2, 21, 30, 0);
-    private final LocalDateTime time9 = LocalDateTime.of(2026, 6, 15, 9, 30);
-    private final LocalDateTime time10 = LocalDateTime.of(2026, 6, 15, 14, 15);
+    private static final LocalDateTime TIME_1 = LocalDateTime.of(2026, 11, 25, 9, 0, 0);
+    private static final LocalDateTime TIME_2 = LocalDateTime.of(2026, 11, 25, 11, 30, 0);
+    private static final LocalDateTime TIME_3 = LocalDateTime.of(2026, 11, 25, 14, 0, 0);
+    private static final LocalDateTime TIME_4 = LocalDateTime.of(2026, 11, 25, 16, 0, 0);
+    private static final LocalDateTime TIME_5 = LocalDateTime.of(2026, 11, 25, 18, 0, 0);
+    private static final LocalDateTime TIME_6 = LocalDateTime.of(2026, 11, 25, 20, 0, 0);
+    private static final LocalDateTime TIME_7 = LocalDateTime.of(2026, 12, 1, 20, 0, 0);
+    private static final LocalDateTime TIME_8 = LocalDateTime.of(2026, 12, 2, 21, 30, 0);
+    private static final LocalDateTime TIME_9 = LocalDateTime.of(2026, 6, 15, 9, 30);
+    private static final LocalDateTime TIME_10 = LocalDateTime.of(2026, 6, 15, 14, 15);
 
     private MockImageImporter imageImporter;
     private InMemoryDataAccessObject dataAccessObject;
@@ -213,8 +226,9 @@ class ImportPhotosInteractorTest {
         geocoder = new MockGeocoder();
         presenter = new RecordingPresenter();
         idGenerator = new TestIdGenerator();
-        interactor = new ImportPhotosInteractor(imageImporter, geocoder, geocoder, dataAccessObject, dataAccessObject,
-            idGenerator, presenter);
+        interactor = new ImportPhotosInteractor(
+            imageImporter, geocoder, geocoder, dataAccessObject, dataAccessObject, idGenerator, presenter
+        );
     }
 
     @Test
@@ -266,7 +280,7 @@ class ImportPhotosInteractorTest {
     void reverseGeocodeSkip() {
         imageImporter.metadata = new ArrayDeque<>(
             Stream.concat(getBlankPhotos("id1").stream(), getPhotos("id2", "id3").stream()).toList());
-        geocoder.locationInfos = new ArrayDeque<>(List.of(info2, info3));
+        geocoder.locationInfos = new ArrayDeque<>(List.of(INFO_2, INFO_3));
         interactor.execute(new ImportPhotosInputData(null, 0, List.of("p1", "p2", "p3")));
 
         assertEquals(4, presenter.geocodeData.size());
@@ -299,11 +313,11 @@ class ImportPhotosInteractorTest {
     @Test
     void photoWriteSuccess() {
         imageImporter.metadata = new ArrayDeque<>(getPhotos("id1", "id2"));
-        geocoder.locationInfos = new ArrayDeque<>(List.of(info1, info2));
+        geocoder.locationInfos = new ArrayDeque<>(List.of(INFO_1, INFO_2));
         interactor.execute(new ImportPhotosInputData(null, 0, List.of("p1", "p2")));
 
-        assertEquals(info1, dataAccessObject.getPhotoById("id1").getLocation().getInfo());
-        assertEquals(info2, dataAccessObject.getPhotoById("id2").getLocation().getInfo());
+        assertEquals(INFO_1, dataAccessObject.getPhotoById("id1").getLocation().getInfo());
+        assertEquals(INFO_2, dataAccessObject.getPhotoById("id2").getLocation().getInfo());
         assertEquals(1, presenter.photoSavingCount);
     }
 
@@ -336,27 +350,33 @@ class ImportPhotosInteractorTest {
 
     @Test
     void tripGenerationSkippedPhotos() {
-        imageImporter.metadata = new LinkedList<>(
-            Arrays.asList(getBlankPhoto("id1"), getPhoto("id2"), getBlankPhoto("id3"), getPhoto("id4")));
+        imageImporter.metadata = new LinkedList<>(Arrays.asList(
+            getBlankPhoto("id1"), getPhoto("id2"), getBlankPhoto("id3"), getPhoto("id4")
+        ));
         interactor.execute(new ImportPhotosInputData(null, 0, List.of("p1", "p2", "p3", "p4")));
 
         assertEquals(2, presenter.tripData.getLast().getSortedPhotoCount());
-        assertEquals(List.of("id2", "id4"),
-            dataAccessObject.getTripById("id1").getPhotoIds().stream().sorted().toList());
+        assertEquals(
+            List.of("id2", "id4"),
+            dataAccessObject.getTripById("id1").getPhotoIds().stream().sorted().toList()
+        );
     }
 
     @Test
     void tripGenerationManyPhotos() {
-        imageImporter.metadata = new ArrayDeque<>(
-            List.of(new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
-                new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), time3),
-                new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), time5),
-                new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7),
-                new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
-                new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
-                new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
-                new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8)));
-        geocoder.locationInfos = new ArrayDeque<>(List.of(info1, info3, info5, info7, info2, info4, info6, info8));
+        imageImporter.metadata = new ArrayDeque<>(List.of(
+            new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), TIME_1),
+            new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), TIME_3),
+            new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), TIME_5),
+            new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), TIME_7),
+            new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), TIME_2),
+            new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), TIME_4),
+            new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), TIME_6),
+            new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), TIME_8)
+        ));
+        geocoder.locationInfos = new ArrayDeque<>(List.of(
+            INFO_1, INFO_3, INFO_5, INFO_7, INFO_2, INFO_4, INFO_6, INFO_8
+        ));
         interactor.execute(new ImportPhotosInputData(null, 0, List.of("p1", "p3", "p5", "p7", "p2", "p4", "p6", "p8")));
 
         Trip trip1 = dataAccessObject.getTripById("id1");
@@ -374,19 +394,23 @@ class ImportPhotosInteractorTest {
 
     @Test
     void tripGenerationExclusion() {
-        imageImporter.metadata = new ArrayDeque<>(
-            List.of(new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
-                new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), time3),
-                new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), time5),
-                new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7),
-                new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
-                new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
-                new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
-                new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8)));
+        imageImporter.metadata = new ArrayDeque<>(List.of(
+            new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), TIME_1),
+            new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), TIME_3),
+            new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), TIME_5),
+            new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), TIME_7),
+            new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), TIME_2),
+            new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), TIME_4),
+            new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), TIME_6),
+            new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), TIME_8)
+        ));
         geocoder.locations = new ArrayDeque<>(List.of(new Location(43.6453, -79.3960)));
-        geocoder.locationInfos = new ArrayDeque<>(List.of(info1, info3, info5, info7, info2, info4, info6, info8));
-        interactor.execute(
-            new ImportPhotosInputData("Toronto, Ontario", 1, List.of("p1", "p3", "p5", "p7", "p2", "p4", "p6", "p8")));
+        geocoder.locationInfos = new ArrayDeque<>(List.of(
+            INFO_1, INFO_3, INFO_5, INFO_7, INFO_2, INFO_4, INFO_6, INFO_8
+        ));
+        interactor.execute(new ImportPhotosInputData(
+            "Toronto, Ontario", 1, List.of("p1", "p3", "p5", "p7", "p2", "p4", "p6", "p8")
+        ));
 
         Trip trip1 = dataAccessObject.getTripById("id1");
         Trip trip2 = dataAccessObject.getTripById("id2");
@@ -403,21 +427,26 @@ class ImportPhotosInteractorTest {
 
     @Test
     void tripGenerationWithExistingTrips() {
-        dataAccessObject.writePhotos(List.of(new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
-            new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), time3),
-            new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), time5),
-            new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7)));
-        dataAccessObject.writeTrips(List.of(new Trip("a", "Trip 1", time1, time3, List.of("id1", "id3")),
-            new Trip("b", "Trip 2", time5, time5, List.of("id5")),
-            new Trip("c", "Trip 3", time7, time7, List.of("id7"))));
-        imageImporter.metadata = new ArrayDeque<>(
-            List.of(new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
-                new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
-                new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
-                new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8),
-                new Photo("id9", ImageType.JPEG, new Location(35.6762, 139.6503), time9),
-                new Photo("id10", ImageType.PNG, new Location(35.6586, 139.7454), time10)));
-        geocoder.locationInfos = new ArrayDeque<>(List.of(info2, info4, info6, info8, info9, info10));
+        dataAccessObject.writePhotos(List.of(
+            new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), TIME_1),
+            new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), TIME_3),
+            new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), TIME_5),
+            new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), TIME_7)
+        ));
+        dataAccessObject.writeTrips(List.of(
+            new Trip("a", "Trip 1", TIME_1, TIME_3, List.of("id1", "id3")),
+            new Trip("b", "Trip 2", TIME_5, TIME_5, List.of("id5")),
+            new Trip("c", "Trip 3", TIME_7, TIME_7, List.of("id7"))
+        ));
+        imageImporter.metadata = new ArrayDeque<>(List.of(
+            new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), TIME_2),
+            new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), TIME_4),
+            new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), TIME_6),
+            new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), TIME_8),
+            new Photo("id9", ImageType.JPEG, new Location(35.6762, 139.6503), TIME_9),
+            new Photo("id10", ImageType.PNG, new Location(35.6586, 139.7454), TIME_10)
+        ));
+        geocoder.locationInfos = new ArrayDeque<>(List.of(INFO_2, INFO_4, INFO_6, INFO_8, INFO_9, INFO_10));
         interactor.execute(new ImportPhotosInputData(null, 0, List.of("p2", "p4", "p6", "p8", "p9", "p10")));
 
         Trip trip1 = dataAccessObject.getTripById("a");
