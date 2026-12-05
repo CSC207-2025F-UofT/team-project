@@ -41,6 +41,8 @@ public class ProductQueryBuilder {
     // A float[] (text embeddings) or double[] (Oklab histograms); always a private copy.
     private Object embedding;
     private String embeddingField = "embedding";
+    // Empty means every field (SELECT *).
+    private List<String> selectedFields = new ArrayList<>();
 
     private final List<String> conditions = new ArrayList<>();
     private final List<SqlParameter> parameters = new ArrayList<>();
@@ -91,6 +93,26 @@ public class ProductQueryBuilder {
         this.mode = Mode.NEAREST;
         this.nearestCount = count;
         this.embedding = embeddingCopy;
+        return this;
+    }
+
+    /**
+     * Returns only these top-level fields instead of whole documents. Leaving out large
+     * fields such as vectors keeps responses small: a {@code SELECT TOP 200 *} vector search
+     * returns every document's embedding and can be too large to arrive before the request
+     * times out.
+     * @param fields the field paths to return; must be non-empty
+     * @return this builder
+     */
+    public ProductQueryBuilder select(List<String> fields) {
+        if (fields == null || fields.isEmpty()) {
+            throw new IllegalArgumentException("Fields must be non-empty");
+        }
+        List<String> validated = new ArrayList<>();
+        for (String field : fields) {
+            validated.add(validateField(field));
+        }
+        this.selectedFields = validated;
         return this;
     }
 
@@ -291,7 +313,16 @@ public class ProductQueryBuilder {
         if (mode == Mode.NEAREST) {
             query.append("TOP ").append(nearestCount).append(' ');
         }
-        query.append("* FROM ").append(ALIAS);
+        if (selectedFields.isEmpty()) {
+            query.append('*');
+        } else {
+            List<String> paths = new ArrayList<>();
+            for (String field : selectedFields) {
+                paths.add(path(field));
+            }
+            query.append(String.join(", ", paths));
+        }
+        query.append(" FROM ").append(ALIAS);
         if (!conditions.isEmpty()) {
             query.append(" WHERE ").append(String.join(" AND ", conditions));
         }

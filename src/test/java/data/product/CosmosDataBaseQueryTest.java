@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class CosmosDataBaseQueryTest {
     private static final List<ProductFilter> ALL_FILTERS = List.of(
@@ -23,6 +24,9 @@ class CosmosDataBaseQueryTest {
     private static final List<ProductRanking> ALL_RANKINGS = List.of(
             VectorSimilarityRanking.bySearchText(text -> new float[] {0.5f, 0.5f}, 100),
             VectorSimilarityRanking.byColors(hexCodes -> new double[] {1.0, 0.0}, 100));
+    private static final String FIELDS = "c.id, c.title, c.description, c.brands, c.images,"
+            + " c.category, c.gender, c.age, c.materials, c.key_features, c.colors, c.offers,"
+            + " c.variants, c.structured_attributes, c.ratings";
 
     private static BrowseFilters filters(String searchText, List<String> colors) {
         return new BrowseFilters(searchText, colors, "", null, null);
@@ -30,7 +34,7 @@ class CosmosDataBaseQueryTest {
 
     @Test
     void noFiltersSelectsEverything() {
-        assertEquals("SELECT * FROM c", CosmosDataBase.buildQuery(
+        assertEquals("SELECT " + FIELDS + " FROM c", CosmosDataBase.buildQuery(
                 BrowseFilters.none(), ALL_FILTERS, ALL_RANKINGS).getQueryText());
     }
 
@@ -40,7 +44,7 @@ class CosmosDataBaseQueryTest {
                 new BrowseFilters("", Collections.emptyList(), "female", 10.0, 50.0),
                 ALL_FILTERS, ALL_RANKINGS);
 
-        assertEquals("SELECT * FROM c WHERE c.gender = @p0 AND EXISTS (SELECT VALUE o FROM o IN"
+        assertEquals("SELECT " + FIELDS + " FROM c WHERE c.gender = @p0 AND EXISTS (SELECT VALUE o FROM o IN"
                 + " c.offers WHERE o.price.price >= @p1 AND o.price.price <= @p2)",
                 query.getQueryText());
         assertEquals("female", query.getParameters().get(0).getValue(String.class));
@@ -52,7 +56,7 @@ class CosmosDataBaseQueryTest {
         SqlQuerySpec query = CosmosDataBase.buildQuery(
                 filters("red dress", Collections.emptyList()), ALL_FILTERS, ALL_RANKINGS);
 
-        assertEquals("SELECT TOP 100 * FROM c ORDER BY VectorDistance(c.embedding, @embedding)",
+        assertEquals("SELECT TOP 100 " + FIELDS + " FROM c ORDER BY VectorDistance(c.embedding, @embedding)",
                 query.getQueryText());
     }
 
@@ -61,7 +65,7 @@ class CosmosDataBaseQueryTest {
         SqlQuerySpec query = CosmosDataBase.buildQuery(
                 filters("", List.of("#ff0000")), ALL_FILTERS, ALL_RANKINGS);
 
-        assertEquals("SELECT TOP 100 * FROM c WHERE VectorDistance(c.oklab, @p0) >= @p1"
+        assertEquals("SELECT TOP 100 " + FIELDS + " FROM c WHERE VectorDistance(c.oklab, @p0) >= @p1"
                 + " ORDER BY VectorDistance(c.oklab, @embedding)", query.getQueryText());
     }
 
@@ -70,7 +74,7 @@ class CosmosDataBaseQueryTest {
         SqlQuerySpec query = CosmosDataBase.buildQuery(
                 filters("red dress", List.of("#ff0000")), ALL_FILTERS, ALL_RANKINGS);
 
-        assertEquals("SELECT TOP 100 * FROM c WHERE VectorDistance(c.oklab, @p0) >= @p1"
+        assertEquals("SELECT TOP 100 " + FIELDS + " FROM c WHERE VectorDistance(c.oklab, @p0) >= @p1"
                 + " ORDER BY VectorDistance(c.embedding, @embedding)", query.getQueryText());
         assertEquals(0.3, query.getParameters().get(1).getValue(Double.class));
     }
@@ -100,10 +104,21 @@ class CosmosDataBaseQueryTest {
     }
 
     @Test
+    void vectorSearchNeverReturnsTheVectors() {
+        String query = CosmosDataBase.buildQuery(filters("nike", List.of("#ff0000")),
+                ALL_FILTERS, ALL_RANKINGS).getQueryText();
+        String selected = query.substring("SELECT ".length(), query.indexOf(" FROM c"));
+
+        assertFalse(selected.contains("*"));
+        assertFalse(selected.contains("embedding"));
+        assertFalse(selected.contains("oklab"));
+    }
+
+    @Test
     void newFilterNeedsNoChangeToCosmosDataBase() {
         ProductFilter inStockOnly = (filters, query) -> query.whereEquals("inStock", true);
 
-        assertEquals("SELECT * FROM c WHERE c.inStock = @p0",
+        assertEquals("SELECT " + FIELDS + " FROM c WHERE c.inStock = @p0",
                 CosmosDataBase.buildQuery(BrowseFilters.none(), List.of(inStockOnly), List.of())
                         .getQueryText());
     }

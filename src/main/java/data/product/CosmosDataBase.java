@@ -27,6 +27,15 @@ import java.util.List;
  */
 public class CosmosDataBase implements BrowseDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
+    /**
+     * The document fields {@link ProductFactory} maps for browsing. The {@code embedding} and
+     * {@code oklab} vectors are left out on purpose: they are only compared inside Cosmos, and
+     * returning them with 200 vector-search results makes the response too large to arrive
+     * before the request times out.
+     */
+    static final List<String> PRODUCT_FIELDS = List.of("id", "title", "description", "brands",
+            "images", "category", "gender", "age", "materials", "key_features", "colors",
+            "offers", "variants", "structured_attributes", "ratings");
 
     private final CosmosContainer container;
     private final ProductFactory productFactory;
@@ -114,7 +123,7 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
 
     static SqlQuerySpec buildQuery(BrowseFilters filters, List<ProductFilter> productFilters,
                                    List<ProductRanking> rankings) {
-        ProductQueryBuilder builder = new ProductQueryBuilder().first();
+        ProductQueryBuilder builder = new ProductQueryBuilder().first().select(PRODUCT_FIELDS);
         for (ProductRanking ranking : rankings) {
             if (ranking.appliesTo(filters)) {
                 ranking.apply(filters, builder);
