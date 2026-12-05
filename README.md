@@ -17,14 +17,14 @@ The planned terrain APIs and shared architecture are described in [plan.md](plan
 
 The user describes an imagined landscape, such as "rolling hills with a valley" or "a simple city". The LLM returns a JSON list of hills, valleys, ramps, and blocks. Java validates the description and `TerrainBuilder` converts it into a heightmap; the LLM does not generate the height grid directly.
 
-The LLM is the only planned external terrain source. Real-world elevation import and weather integration are outside scope. The provider and model are still to be selected. The planned integration reads its key from `LLM_API_KEY`; never commit a key. The current offline preview needs no API key.
+The LLM is the only planned external terrain source. Real-world elevation import and weather integration are outside scope. `LlmTerrainSource` calls OpenRouter's free model router (`openrouter/free`) and reads an OpenRouter key from `LLM_API_KEY`; never commit a key. Set `LLM_MODEL` to use a specific OpenRouter model instead. The prompt panel's Generate button routes through `GenerateTerrainInteractor` to whichever source `AppBuilder` wires up: `LlmTerrainSource` when `LLM_API_KEY` is set, otherwise `OfflineTerrainSource`, so the app still works with no API key.
 
 Generation will run in the background. Invalid responses, timeouts, or network failures will show an error and keep the existing scene. Saved scenes include the heightmap and reopen without an LLM call.
 
 ## Current status
 
 - The app supports 3D terrain rendering, camera orbit and zoom, object drops from the mini-map, sphere physics, play/pause/stop, a simulation-speed slider, and JSON scene save/load.
-- Planned features include LLM terrain integration, the prompt panel, and rewind.
+- The prompt panel's Generate button describes a landscape through an LLM (OpenRouter, via `LlmTerrainSource`) when `LLM_API_KEY` is set, or the offline keyword-based source otherwise. Rewind is still planned.
 - `SampleTerrains.hills()`, `SampleTerrains.city()` and `SampleTerrains.town()` provide offline terrain for development and tests.
 - Terrains can hold buildings and trees (`Obstacle`). Balls bounce off walls, trunks and canopies and can roll on roofs. Buildings are drawn with lit and dark windows, trees with a trunk and round canopy, and both appear on the mini-map.
 - The app opens on the Town scene. Use the scene picker at the top to switch to Rolling hills, Simple city or Flat (debug). Saving a scene does not keep its buildings and trees yet.
@@ -35,7 +35,7 @@ Generation will run in the background. Invalid responses, timeouts, or network f
 2. Run the `main` method in `app.Main`.
 3. Hold the **middle mouse button** and drag in the 3D view to orbit the terrain. Drag sideways to turn (yaw) and vertically to tilt (pitch). On a trackpad, hold **Option** on macOS or **Alt** on other systems and left-drag. With the pointer over the 3D view, scroll physically **down to zoom in** and **up to zoom out** around the terrain centre. The view reverses the wheel input on macOS for Natural scrolling.
 4. Pick a preset under **Drop object**, set its downward speed and **Drop height** (0–20 m above the terrain, default 2 m), and click a spot on the mini-map.
-5. Click **Play** to roll the ball down the hills, **Pause** to hold its current position, and **Stop** to restore the state captured on the first Play. Play after Pause resumes the same run. Drag the **Speed** slider to run the simulation from 0.25× to 4×; the speed is saved with the scene.
+5. Click **Play** to roll the ball down the hills, **Pause** to hold its current position, and **Stop** to restore the state captured on the first Play. Play after Pause resumes the same run. Drag the **Speed** slider to run the simulation from 0.25× to 4×; the speed is saved with the scene. Drag **Gravity** to change the downward acceleration for every ball on the next physics tick (0–25 m/s², default 9.81). At zero gravity, airborne balls retain their current velocity. Gravity is also saved with the scene.
 6. Use **Save Scene** to export the current scene to JSON and **Load Scene** to reopen it. A successful load pauses the simulation.
 
 ## Model View Presenter

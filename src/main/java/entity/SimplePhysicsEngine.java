@@ -10,6 +10,10 @@ package entity;
 // - Buildings and trees are solid. A ball that overlaps one is pushed back out and bounces off it
 //   by the same rule as the ground. Roofs count as ground, so friction applies there too.
 // - Balls stop at the edge of the terrain.
+// - Balls bounce off each other. The push is shared by mass, so a marble barely moves a bowling ball,
+//   and the pair bounces by the geometric mean of the two presets' bounciness. There is no spin or ball-to-ball friction.
+
+import java.util.List;
 
 public final class SimplePhysicsEngine implements PhysicsEngine {
 
@@ -21,6 +25,11 @@ public final class SimplePhysicsEngine implements PhysicsEngine {
 
     /** Ground rising more steeply than this (metres per metre) counts as a wall. */
     static final double MAX_CLIMB_SLOPE = 3.0;
+
+    /** How many times per step overlapping balls are pushed apart, so a pile or stack settles. */
+    static final int BALL_PASSES = 3;
+
+    private static final Vector3D UP = new Vector3D(0, 0, 1);
 
     @Override
     public void step(Scene scene, double dt) {
@@ -34,12 +43,12 @@ public final class SimplePhysicsEngine implements PhysicsEngine {
             for (Ball ball : scene.getBalls()) {
                 stepBall(ball, terrain, scene.getGravity(), stepTime);
             }
+            collideBalls(scene.getBalls(), terrain);
         }
     }
 
     private static void stepBall(Ball ball, Terrain terrain, double gravity, double dt) {
         ObjectPreset preset = ball.getPreset();
-        double radius = preset.getRadius();
         Vector3D position = ball.getPosition();
 
         Vector3D velocity = ball.getVelocity().add(new Vector3D(0, 0, -gravity * dt));
@@ -47,7 +56,21 @@ public final class SimplePhysicsEngine implements PhysicsEngine {
             velocity = velocity.scale(Math.exp(-preset.getFriction() * dt));
         }
 
-        Vector3D next = position.add(velocity.scale(dt));
+        resolveSurfaces(ball, terrain, position, position.add(velocity.scale(dt)), velocity);
+    }
+
+    /**
+     * Moves a ball to where it wanted to go, then keeps it inside the terrain, on top of the ground and
+     * out of buildings and trees. from is where it was, so a jump into steep ground counts as a wall.
+     * Passing the same point as from and next only pushes the ball back out of whatever it overlaps.
+     */
+    private static void resolveSurfaces(Ball ball, Terrain terrain, Vector3D from, Vector3D target,
+                                        Vector3D targetVelocity) {
+        ObjectPreset preset = ball.getPreset();
+        double radius = preset.getRadius();
+        Vector3D position = from;
+        Vector3D next = target;
+        Vector3D velocity = targetVelocity;
 
         // Stop at the edge: clamp inside and drop the speed pointing outward.
         double x = clamp(next.getX(), 0, terrain.width());
@@ -79,6 +102,61 @@ public final class SimplePhysicsEngine implements PhysicsEngine {
 
         ball.setPosition(next);
         ball.setVelocity(velocity);
+    }
+
+    private static void collideBalls(List<Ball> balls, Terrain terrain) {
+        if (balls.size() < 2) {
+            return;
+        }
+        for (int pass = 0; pass < BALL_PASSES; pass++) {
+            for (int i = 0; i < balls.size(); i++) {
+                for (int j = i + 1; j < balls.size(); j++) {
+                    collide(balls.get(i), balls.get(j), terrain);
+                }
+            }
+        }
+    }
+
+    /**
+     * Pushes two overlapping balls apart and swaps momentum along the line between their centres.
+     * The lighter ball moves further, and the pair bounces by the geometric mean of the two presets' bounciness.
+     */
+    private static void collide(Ball a, Ball b, Terrain terrain) {
+        Vector3D offset = b.getPosition().subtract(a.getPosition());
+        double reach = a.getPreset().getRadius() + b.getPreset().getRadius();
+        if (offset.dot(offset) >= reach * reach) {
+            return;
+        }
+        double distance = offset.length();
+        // Balls exactly on top of each other have no direction between them, so call it up.
+        Vector3D normal = distance > 0 ? offset.scale(1 / distance) : UP;
+        double massA = massOf(a.getPreset());
+        double massB = massOf(b.getPreset());
+        double total = massA + massB;
+
+        double overlap = reach - distance;
+        a.setPosition(a.getPosition().subtract(normal.scale(overlap * massB / total)));
+        b.setPosition(b.getPosition().add(normal.scale(overlap * massA / total)));
+
+        double closing = a.getVelocity().subtract(b.getVelocity()).dot(normal);
+        if (closing > 0) {
+            double bounciness = Math.sqrt(a.getPreset().getBounciness() * b.getPreset().getBounciness());
+            if (closing * bounciness < MIN_BOUNCE_SPEED) {
+                bounciness = 0;
+            }
+            double impulse = (1 + bounciness) * closing / (1 / massA + 1 / massB);
+            a.setVelocity(a.getVelocity().subtract(normal.scale(impulse / massA)));
+            b.setVelocity(b.getVelocity().add(normal.scale(impulse / massB)));
+        }
+
+        // Being pushed apart can leave a ball under the ground or inside a wall, so put it back.
+        resolveSurfaces(a, terrain, a.getPosition(), a.getPosition(), a.getVelocity());
+        resolveSurfaces(b, terrain, b.getPosition(), b.getPosition(), b.getVelocity());
+    }
+
+    private static double massOf(ObjectPreset preset) {
+        double mass = preset.getMass();
+        return Double.isFinite(mass) && mass > 0 ? mass : 1.0;
     }
 
     /**

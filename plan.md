@@ -50,7 +50,7 @@ The user can play, pause, stop (reset), rewind, and change speed, and save the s
 - The API key lives in an environment variable `LLM_API_KEY`. **Never commit a key.**
 - The same prompt can give different terrain each time. That is fine. Save the scene to keep one.
 
-The LLM is the only planned external terrain source. Real-world place search, elevation import, and weather APIs are outside scope. The provider and model still need to be selected; keep provider-specific HTTP and response parsing inside `LlmTerrainSource`.
+The LLM is the only planned external terrain source. Real-world place search, elevation import, and weather APIs are outside scope. The provider is OpenRouter, using the free router model `openrouter/free` (override with `LLM_MODEL`). Free models do not reliably support a JSON response mode, so `LlmTerrainSource` gives the format in the system prompt, extracts the JSON from the reply, retries one unusable reply, and turns every failure into `TerrainUnavailableException`. Keep provider-specific HTTP and response parsing inside `LlmTerrainSource`.
 
 ## 4. Requirements Check
 
@@ -362,7 +362,8 @@ Whoever needs it first creates it. Others add their methods in their own PR.
 
 ## 9. Physics (we keep it simple)
 
-- Every object is a sphere. No boxes, no spinning, no ball-to-ball crashes in the MVP.
+- Every object is a sphere. No boxes and no spinning.
+- Balls bounce off each other. The push is shared by mass (a bowling ball barely notices a marble), and the bounciness of the two materials is blended (geometric mean), so two marbles bounce like marbles, two bowling balls like bowling balls, and a marble off a bowling ball in between. A dead ball (bounciness 0) never bounces anything.
 - In the air: gravity pulls it down.
 - On the ground: it speeds up along the slope under it. Steeper slope means faster.
 - Friction (from the preset) slows it down so it stops in valleys.
@@ -465,7 +466,7 @@ The LLM returns only this. Our code checks it and builds the Terrain.
   on the ground (`Obstacle`), not part of the height grid.
 - BLOCK may give `width` and `depth` (grid cells) for a non-square footprint; both default to `size`.
 - TREE: `size` is the canopy diameter, `height` the whole tree. The canopy radius must be less than the height.
-- Limits: at most 20 features, heights from 0 to 50.
+- Limits: at most 40 features, heights from 0 to 50.
 
 System prompt rules (draft):
 - Only output JSON in the format above. No other text.
@@ -481,7 +482,6 @@ from a small Java main and print the JSON. If it follows the format every time, 
 ## 14. Future extensions
 
 - Objects that aren't spheres (boxes, cars) with rotation.
-- Ball-to-ball collisions.
 - Real wall collision for cities.
 - Bigger grids and smoother shading.
 - Share scenes with other users through an online store.

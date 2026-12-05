@@ -1,11 +1,14 @@
 package interface_adapter.simulation;
 
+import interface_adapter.generate_terrain.GenerateTerrainController;
 import interface_adapter.load_scene.LoadSceneController;
 import interface_adapter.save_scene.SaveSceneController;
+import use_case.generate_terrain.GenerateTerrainOutputData;
 import use_case.load_scene.LoadSceneOutputBoundary;
 import use_case.load_scene.LoadSceneOutputData;
 import use_case.save_scene.SaveSceneOutputBoundary;
 import use_case.save_scene.SaveSceneOutputData;
+import use_case.simulation.SetGravityOutputBoundary;
 import use_case.simulation.SetSpeedOutputBoundary;
 import use_case.simulation.SimulationOutputBoundary;
 import use_case.simulation.SimulationOutputData;
@@ -15,7 +18,7 @@ import java.util.Locale;
 
 /** Handles user input and receives the use cases' callbacks through their output boundaries. */
 public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneOutputBoundary,
-        SimulationOutputBoundary, SetSpeedOutputBoundary, SimulationViewModel.Listener {
+        SimulationOutputBoundary, SetSpeedOutputBoundary, SetGravityOutputBoundary, SimulationViewModel.Listener {
     private static final double ORBIT_RADIANS_PER_PIXEL = 0.01;
 
     private final SimulationViewModel viewModel;
@@ -23,7 +26,9 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
     private SaveSceneController save;
     private LoadSceneController load;
     private SimulationController simulation;
+    private GenerateTerrainController generate;
     private boolean playing;
+    private boolean generating;
 
     public ScenePresenter(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
@@ -39,8 +44,13 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
         viewModel.setListener(this);
     }
 
+    /** Connects the Generate terrain use case. Separate from start so the other wiring is unchanged. */
+    public void setGenerateTerrain(GenerateTerrainController generate) {
+        this.generate = generate;
+    }
+
     public void playRequested() {
-        if (!playing) {
+        if (!playing && !generating) {
             simulation.play();
         }
     }
@@ -57,6 +67,12 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
         playing = false;
         view.stopClock();
         simulation.stop();
+    }
+
+    public void gravityRequested(double gravity) {
+        if (!generating) {
+            simulation.setGravity(gravity);
+        }
     }
 
     public void speedRequested(double speed) {
@@ -79,6 +95,32 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
         }
     }
 
+    /** Pauses the simulation and generates terrain in the background. Ignored while one is already running. */
+    public void generateRequested(String prompt) {
+        if (generate == null || generating) {
+            return;
+        }
+        generating = true;
+        playing = false;
+        view.stopClock();
+        viewModel.setFileStatus("Generating terrain...");
+        view.runInBackground(() -> generate.execute(prompt),
+                message -> generationFailed("Could not generate terrain: " + message));
+    }
+
+    /** Called on the screen's thread once new terrain is ready. */
+    public void terrainGenerated(GenerateTerrainOutputData output) {
+        generating = false;
+        viewModel.setState(SimulationState.from(output.getScene(),
+                "Generated " + output.getScene().getTerrain().getName()));
+    }
+
+    /** Called on the screen's thread when generating failed. The old scene is kept. */
+    public void generationFailed(String error) {
+        generating = false;
+        viewModel.setFileStatus(error);
+    }
+
     public void saveRequested() {
         Path path = view.chooseSaveFile();
         if (path != null && path.getFileName() != null) {
@@ -91,6 +133,9 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
     }
 
     public void loadRequested() {
+        if (generating) {
+            return;
+        }
         Path path = view.chooseLoadFile();
         if (path != null) {
             load.execute(path);
@@ -156,6 +201,11 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
     public void prepareRewindView(SimulationOutputData output) {
         viewModel.setState(viewModel.getState().withHistory(output.getBalls(), "Paused",
                 output.getHistoryIndex(), output.getHistoryLength()));
+    }
+
+    @Override
+    public void prepareGravityView(double gravity) {
+        viewModel.setState(viewModel.getState().withGravity(gravity));
     }
 
     @Override

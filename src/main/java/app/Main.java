@@ -68,6 +68,7 @@ public final class Main {
                 .addSimulationView()
                 .addSaveSceneUseCase()
                 .addSimulationControlUseCases()
+                .addGenerateTerrainUseCase()
                 .build();
     }
 

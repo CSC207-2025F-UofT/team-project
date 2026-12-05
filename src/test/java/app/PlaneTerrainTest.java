@@ -3,6 +3,7 @@ package app;
 import data_access.FileSceneDataAccess;
 import data_access.InMemorySceneDataAccess;
 import data_access.SceneTerrainMapper;
+import entity.Ball;
 import entity.Scene;
 import entity.SimplePhysicsEngine;
 import entity.Vector3D;
@@ -22,17 +23,20 @@ import use_case.save_scene.SaveSceneInteractor;
 import use_case.scene.SceneViewData;
 import use_case.simulation.PlayInteractor;
 import use_case.simulation.RewindInteractor;
+import use_case.simulation.SetGravityInteractor;
 import use_case.simulation.SetSpeedInteractor;
 import use_case.simulation.StepInteractor;
 import use_case.simulation.StopInteractor;
 
 import javax.swing.JPanel;
+import javax.swing.JSlider;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -60,6 +64,7 @@ class PlaneTerrainTest {
         SimulationController simulation = new SimulationController(new PlayInteractor(scenes, presenter),
                 new StepInteractor(scenes, presenter, new SimplePhysicsEngine()),
                 new StopInteractor(scenes, presenter), new SetSpeedInteractor(scenes, presenter),
+                new SetGravityInteractor(scenes, presenter),
                 new RewindInteractor(scenes, presenter));
         presenter.start(view, new SaveSceneController(new SaveSceneInteractor(files, presenter)),
                 new LoadSceneController(new LoadSceneInteractor(files, presenter)), simulation);
@@ -125,6 +130,62 @@ class PlaneTerrainTest {
         view.loadPath = view.savePath;
         presenter.loadRequested();
         assertEquals(2.0, view.state.getSimSpeed(), "the loaded scene brings back its speed");
+    }
+
+    @Test
+    void changingGravityDuringPlayAcceleratesEveryAirborneBallFromItsCurrentVelocity() {
+        Ball first = initialScene.getBalls().getFirst();
+        first.setPosition(new Vector3D(3, 3, 20));
+        Ball second = new Ball(new Vector3D(8, 8, 15), new Vector3D(0, 0, -2), first.getPreset());
+        initialScene.addBall(second);
+
+        presenter.playRequested();
+        presenter.gravityRequested(10);
+        presenter.clockTicked(0.1);
+        assertEquals(-1, first.getVelocity().getZ(), 1e-9);
+        assertEquals(-3, second.getVelocity().getZ(), 1e-9);
+
+        presenter.gravityRequested(0);
+        presenter.clockTicked(0.1);
+        assertEquals(-1, first.getVelocity().getZ(), 1e-9);
+        assertEquals(-3, second.getVelocity().getZ(), 1e-9);
+        assertTrue(view.clockRunning);
+    }
+
+    @Test
+    void loadedSceneRestoresItsGravityAndInvalidRequestsPreserveIt() {
+        presenter.gravityRequested(1.62);
+        view.savePath = directory.resolve("moon.json");
+        presenter.saveRequested();
+        presenter.gravityRequested(25);
+        view.loadPath = view.savePath;
+        presenter.loadRequested();
+        assertEquals(1.62, view.state.getGravity());
+        for (double invalid : new double[] {-1, 26, Double.NaN}) {
+            presenter.gravityRequested(invalid);
+            assertEquals(1.62, files.getCurrentScene().getGravity());
+            assertEquals(1.62, view.state.getGravity());
+        }
+    }
+
+    @Test
+    void draggingGravityChangesTheActiveSceneBeforeRelease() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Scene scene = Main.flatPreviewScene();
+            JPanel preview = Main.createPreview(scene);
+            JPanel controls = (JPanel) ((BorderLayout) preview.getLayout()).getLayoutComponent(BorderLayout.SOUTH);
+            JSlider gravity = Arrays.stream(controls.getComponents())
+                    .filter(JSlider.class::isInstance).map(JSlider.class::cast)
+                    .filter(slider -> "Gravity".equals(slider.getAccessibleContext().getAccessibleName()))
+                    .findFirst().orElseThrow(() -> new AssertionError("Missing global gravity slider"));
+            assertEquals(9.81, scene.getGravity());
+            gravity.setValueIsAdjusting(true);
+            gravity.setValue(gravity.getMaximum());
+            assertEquals(25.0, scene.getGravity());
+            gravity.setValue(gravity.getMinimum());
+            assertEquals(0.0, scene.getGravity());
+            gravity.setValueIsAdjusting(false);
+        });
     }
 
     @Test

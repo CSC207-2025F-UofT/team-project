@@ -5,13 +5,15 @@ import entity.SceneSnapshot;
 import use_case.generate_terrain.GenerateTerrainDataAccessInterface;
 import use_case.simulation.SimulationDataAccessInterface;
 import use_case.drop_object.DropObjectDataAccessInterface;
+import use_case.remove_object.RemoveObjectDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /** The single scene that all use cases in the running app share. */
-public final class InMemorySceneDataAccess implements SimulationDataAccessInterface, DropObjectDataAccessInterface, GenerateTerrainDataAccessInterface {
+public final class InMemorySceneDataAccess implements SimulationDataAccessInterface, DropObjectDataAccessInterface, RemoveObjectDataAccessInterface,
+        GenerateTerrainDataAccessInterface {
     private Scene currentScene;
     private SceneSnapshot startSnapshot;
     private final List<SceneSnapshot> history = new ArrayList<>();

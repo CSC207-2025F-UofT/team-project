@@ -6,6 +6,8 @@ import interface_adapter.simulation.SceneView;
 import interface_adapter.simulation.SimulationState;
 import interface_adapter.drop_object.DropObjectController;
 import interface_adapter.drop_object.DropObjectViewModel;
+import interface_adapter.remove_object.RemoveObjectController;
+import interface_adapter.remove_object.RemoveObjectViewModel;
 
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -13,18 +15,28 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
+import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 /** Swing implementation of the passive scene view. */
 public final class ScenePanel extends JPanel implements SceneView {
     private static final int TICK_MILLIS = 16;
     /** The speed slider moves in quarter steps, from 0.25x to 4x. */
     private static final double SPEED_STEP = 0.25;
+    // JSlider uses integers. One unit represents 0.01 m/s².
+    private static final int GRAVITY_SCALE = 100;
+    /**
+     * Largest real elapsed time a single tick advances the simulation by in seconds.
+     * Caps the catchup after a slow frame or a paused tab instead of lurching the balls forward
+     */
+    private static final double MAX_TICK_SECONDS = 0.1;
 
     private final JPanel fileControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
     private final JPanel simulationControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 7));
@@ -33,18 +45,25 @@ public final class ScenePanel extends JPanel implements SceneView {
     private final JFileChooser chooser = new JFileChooser();
     private final TerrainView3D terrain;
     private final DropObjectPanel dropObjects;
+    private final PromptPanel prompts;
     private final Timer clock;
+    private long lastTickNanos;
     private final JSlider speed = new JSlider(1, 16, 4);
     private final JLabel speedLabel = new JLabel();
     private final JSlider time = new JSlider(0, 0, 0);
     private final JLabel timeLabel = new JLabel();
     private boolean showingState;
+    private final JSlider gravity = new JSlider(0, 25 * GRAVITY_SCALE);
+    private final JLabel gravityLabel = new JLabel();
+    private double displayedGravity = Double.NaN;
 
     public ScenePanel(ScenePresenter presenter, DropObjectController dropController,
-                      DropObjectViewModel dropViewModel) {
+                      DropObjectViewModel dropViewModel, RemoveObjectController removeController,
+                      RemoveObjectViewModel removeViewModel) {
         super(new BorderLayout());
         terrain = new TerrainView3D(presenter);
-        dropObjects = new DropObjectPanel(dropController, dropViewModel);
+        dropObjects = new DropObjectPanel(dropController, dropViewModel, removeController, removeViewModel);
+        prompts = new PromptPanel(presenter);
         chooser.setFileFilter(new FileNameExtensionFilter("JSON scene files", "json"));
         JButton loadButton = new JButton("Load Scene");
         saveButton.addActionListener(event -> presenter.saveRequested());
@@ -53,7 +72,12 @@ public final class ScenePanel extends JPanel implements SceneView {
         fileControls.add(loadButton);
         fileControls.add(status);
 
-        clock = new Timer(TICK_MILLIS, event -> presenter.clockTicked(TICK_MILLIS / 1000.0));
+        clock = new Timer(TICK_MILLIS, event -> {
+            long now = System.nanoTime();
+            double elapsed = (now - lastTickNanos) / 1_000_000_000.0;
+            lastTickNanos = now;
+            presenter.clockTicked(Math.min(elapsed, MAX_TICK_SECONDS));
+        });
         JButton playButton = new JButton("Play");
         JButton pauseButton = new JButton("Pause");
         JButton stopButton = new JButton("Stop");
@@ -74,6 +98,17 @@ public final class ScenePanel extends JPanel implements SceneView {
         });
         simulationControls.add(speedLabel);
         simulationControls.add(speed);
+
+        gravityLabel.setLabelFor(gravity);
+        gravity.getAccessibleContext().setAccessibleName("Gravity");
+        gravity.addChangeListener(event -> {
+            int position = gravity.getValue();
+            if (position != gravityPosition(displayedGravity)) {
+                presenter.gravityRequested((double) position / GRAVITY_SCALE);
+            }
+        });
+        simulationControls.add(gravityLabel);
+        simulationControls.add(gravity);
 
         timeLabel.setLabelFor(time);
         time.setEnabled(false);
@@ -100,8 +135,41 @@ public final class ScenePanel extends JPanel implements SceneView {
         add(simulationControls, BorderLayout.SOUTH);
     }
 
+    public void addPromptPanel() {
+        JPanel west = new JPanel(new BorderLayout());
+        west.add(prompts, BorderLayout.NORTH);
+        add(west, BorderLayout.WEST);
+    }
+
+    @Override
+    public void runInBackground(Runnable task, Consumer<String> onFailure) {
+        prompts.setBusy(true);
+        gravity.setEnabled(false);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                task.run();
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                prompts.setBusy(false);
+                gravity.setEnabled(true);
+                try {
+                    get();
+                } catch (ExecutionException e) {
+                    onFailure.accept(String.valueOf(e.getCause().getMessage()));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }.execute();
+    }
+
     @Override
     public void startClock() {
+        lastTickNanos = System.nanoTime();
         clock.start();
     }
 
@@ -134,6 +202,7 @@ public final class ScenePanel extends JPanel implements SceneView {
         dropObjects.setSimulationState(state);
         showSpeed(state.getSimSpeed());
         showTime(state.getHistoryIndex(), state.getHistoryLength());
+        showGravity(state.getGravity());
     }
 
     /** Moves the slider to match the scene without sending the value back as a new request. */
@@ -142,6 +211,18 @@ public final class ScenePanel extends JPanel implements SceneView {
         speed.setValue((int) Math.round(simSpeed / SPEED_STEP));
         speedLabel.setText(speedText(simSpeed));
         showingState = false;
+    }
+
+    private int gravityPosition(double acceleration) {
+        return Math.clamp(Math.round(acceleration * GRAVITY_SCALE), gravity.getMinimum(), gravity.getMaximum());
+    }
+
+    private void showGravity(double acceleration) {
+        if (acceleration != displayedGravity) {
+            displayedGravity = acceleration;
+            gravity.setValue(gravityPosition(acceleration));
+            gravityLabel.setText(String.format(Locale.ROOT, "Gravity: %.2f m/s²", acceleration));
+        }
     }
 
     private static String speedText(double simSpeed) {
