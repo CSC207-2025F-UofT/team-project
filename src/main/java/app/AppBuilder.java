@@ -126,6 +126,7 @@ public class AppBuilder {
     private HomeViewModel homeViewModel;
     private HomeView homeView;
     private final WorldMapViewModel worldMapViewModel = new WorldMapViewModel();
+    private WorldMapView worldMapView;
     private ProfileViewModel profileViewModel;
     private ProfileView profileView;
     private AccountSettingsViewModel accountSettingsViewModel;
@@ -168,11 +169,11 @@ public class AppBuilder {
     }
 
     public AppBuilder addWorldMapView() {
-        final WorldMapView worldMap = new WorldMapView(
+        worldMapView = new WorldMapView(
                 new WorldmapAccessObject().getCountryGraph("/worldmap.geojson"),
                 worldMapViewModel,
                 () -> switchTo(HomeViewModel.VIEW_NAME));
-        cardPanel.add(worldMap, WorldMapView.VIEW_NAME);
+        cardPanel.add(worldMapView, WorldMapView.VIEW_NAME);
         final OpenWorldMapPresenter presenter = new OpenWorldMapPresenter(worldMapViewModel, viewManagerModel);
         final FileWorldMapPassportReader passports =
                 new FileWorldMapPassportReader(userDataAccessObject, passportDataAccessObject);
@@ -374,6 +375,12 @@ public class AppBuilder {
         final OpenDiscoverDishesInputBoundary openDiscover = new OpenDiscoverDishesInteractor(
                 userDataAccessObject, new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));
         homeView.setOnDiscover(openDiscover::execute);
+        if (worldMapView != null) {
+            worldMapView.addDiscoverDishesButton(() -> {
+                discoverDishesView.resetSearch();
+                openDiscover.execute();
+            });
+        }
         final DiscoverDishesOutputBoundary presenter =
                 new DiscoverDishesPresenter(discoverDishesViewModel);
         final DiscoverDishesInputBoundary interactor =

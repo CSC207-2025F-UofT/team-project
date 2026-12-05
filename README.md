@@ -104,14 +104,15 @@ This use case covers everything tied to the user's account: authentication, acco
 2. System draws world country borders and shades each country by number of dish stamps (0, 1, 2–4, 5+).
 3. User clicks a country.
 4. System shows a side panel with the flag, name, region, number of dishes tried, average rating, first-tried date, and the list of dish stamps.
+5. Click **Discover Dishes** beside the map legend to start a fresh search on page 1. This button is available with or without a country selected.
 
 **Alternative flows**
 - Click lands on ocean → nothing happens.
-- Country with no stamps → the panel shows "Not tried yet" and a button that opens **Discover** for that country.
+- Country with no stamps → the panel shows "Not tried yet".
 
 ### Use Case 4: Discover Dishes and Manage Bucket List
 **Main flow**
-1. From Home, open **Discover**. Select a country or enter a dish name, then click **Search**. You can also open Discover for a country with no stamps from its panel on the world map.
+1. From Home, open **Discover**, or choose **Discover Dishes** on the world map. Select a country or enter a dish name, then click **Search**.
 2. Discover shows up to six matching dishes per page. Each card displays the dish name, country and photo when available.
 3. Choose **Recipe** to read the instructions, or click the star to save the dish.
 4. Open **View my bucket list** to see saved dishes and the date each was added. Each saved card offers the recipe and a star to remove it.

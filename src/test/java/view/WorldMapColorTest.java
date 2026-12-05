@@ -28,6 +28,24 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WorldMapColorTest {
     @Test
+    void discoverButtonFitsBesideTheLegendOrWrapsUnderIt() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            WorldMapArea area = new WorldMapArea(new WorldMapPanel(new CountryGraph[0]));
+            area.addDiscoverDishesButton(() -> { });
+            JPanel legend = (JPanel) area.getComponent(1);
+            java.awt.Component button = legend.getComponent(legend.getComponentCount() - 1);
+            java.awt.Component lastBand = legend.getComponent(legend.getComponentCount() - 2);
+            area.setSize(680, 500);
+            area.doLayout();
+            assertTrue(button.getX() >= lastBand.getX() + lastBand.getWidth());
+            area.setSize(250, 500);
+            area.doLayout();
+            assertTrue(legend.getBounds().height >= button.getY() + button.getHeight());
+            assertTrue(legend.getWidth() >= button.getX() + button.getWidth());
+        });
+    }
+
+    @Test
     void resizingKeepsTheMapAtTheUpperLeftAndTheLegendImmediatelyBelow() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             WorldMapPanel map = new WorldMapPanel(new CountryGraph[0]);

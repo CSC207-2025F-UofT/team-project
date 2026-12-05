@@ -24,6 +24,8 @@ public class WorldMapSideBarPanel extends JPanel {
         add(heading, BorderLayout.NORTH);
         JScrollPane scroll = new JScrollPane(details);
         scroll.setBorder(null);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
         add(scroll, BorderLayout.CENTER);
         clearSelection();
     }

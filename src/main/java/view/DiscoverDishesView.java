@@ -38,6 +38,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     private final JButton viewRestaurants;
     private final JButton selectCountry;
     private final JButton search;
+    private final JList<String> countryList;
 
     private final Map<String, String> countryNamesByCode;
     private String shownDishCountryCode = null;
@@ -80,7 +81,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         //create the pop menu for countries
         JPopupMenu popupCountries = new JPopupMenu();
         List<String> countryCodes = List.copyOf(countryNamesByCode.keySet());
-        JList<String> countryList = new JList<>(countryCodes.stream().map(countryNamesByCode::get).toArray(String[]::new));
+        countryList = new JList<>(countryCodes.stream().map(countryNamesByCode::get).toArray(String[]::new));
 
         countryList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         JScrollPane scrollPane = new JScrollPane(countryList);
@@ -367,6 +368,24 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
     }
 
+
+    /** Starts a fresh search when entering Discover from the map. */
+    public void resetSearch() {
+        for (JPanel result : discoverDishesViewModel.getState().getCurrentDish()) {
+            if (result != null) {
+                remove(result);
+            }
+        }
+        DiscoverDishesState initial = new DiscoverDishesState();
+        discoverDishesViewModel.setState(initial);
+        countryList.clearSelection();
+        selectCountry.setText(DiscoverDishesViewModel.COUNTRY_LABEL);
+        dishInputField.setText(DiscoverDishesViewModel.DISH_INPUT_LABEL);
+        currPage.setText(String.valueOf(initial.getPage()));
+        shownDishCountryCode = null;
+        revalidate();
+        repaint();
+    }
 
     /**
      * The same Discover screen is reused after another user logs in.
