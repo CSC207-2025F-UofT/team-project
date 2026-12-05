@@ -597,6 +597,11 @@ public class AppBuilder {
         AdoptPetController controller = new AdoptPetController(interactor);
         adoptPetView.setAdoptPetController(controller);
 
+        adoptPetView.setBackAction(() -> {
+            viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+
         return this;
     }
 
