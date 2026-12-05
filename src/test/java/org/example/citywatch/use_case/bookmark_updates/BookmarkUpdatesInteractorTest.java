@@ -92,7 +92,7 @@ public class BookmarkUpdatesInteractorTest {
         assertEquals(2, output.data.unreadCount);
 
         UpdateRow newest = output.data.updates.get(0);
-        assertEquals(IncidentUpdate.Kind.CHANGED, newest.kind);
+        assertEquals(IncidentUpdate.Kind.CHANGED.name(), newest.kind);
         assertEquals(THIRD, newest.observedAt);
         ChangeRow change = newest.changes.get(0);
         assertEquals("description", change.field);
@@ -208,7 +208,7 @@ public class BookmarkUpdatesInteractorTest {
         assertFalse(output.data.listed);
         assertEquals("Sample road restriction", output.data.details.orElseThrow().title);
         assertEquals(List.of("gone"), ids());
-        assertEquals(IncidentUpdate.Kind.NO_LONGER_LISTED, output.data.updates.get(0).kind);
+        assertEquals(IncidentUpdate.Kind.NO_LONGER_LISTED.name(), output.data.updates.get(0).kind);
     }
 
     /**
@@ -219,7 +219,7 @@ public class BookmarkUpdatesInteractorTest {
         profiles.save(UserProfile.empty("local").withBookmarks(
                 Map.of(TTC_KEY, new Bookmark(TTC_KEY, FIRST, Optional.empty()))));
 
-        interactor.open(new BookmarkUpdatesInputData(TTC, "123"));
+        interactor.open(new BookmarkUpdatesInputData(TTC.name(), "123"));
 
         assertNull(output.error);
         assertTrue(output.data.details.isEmpty());
@@ -259,14 +259,25 @@ public class BookmarkUpdatesInteractorTest {
         assertEquals(Optional.empty(), savedMarker(profiles));
     }
 
+    /**
+     * Tests that an unknown source shows an error instead of crashing.
+     */
+    @Test
+    void unknownSourceShowsError() {
+        interactor.open(new BookmarkUpdatesInputData("BUS", "123"));
+
+        assertEquals("Unknown report source: BUS", output.error);
+        assertNull(output.data);
+    }
+
     //HELPERS
 
     private static BookmarkUpdatesInputData openInput() {
-        return new BookmarkUpdatesInputData(TORONTO_ROAD, "123");
+        return new BookmarkUpdatesInputData(TORONTO_ROAD.name(), "123");
     }
 
     private static BookmarkUpdatesInputData reviewInput(String updateId) {
-        return new BookmarkUpdatesInputData(TORONTO_ROAD, "123", updateId);
+        return new BookmarkUpdatesInputData(TORONTO_ROAD.name(), "123", updateId);
     }
 
     /**

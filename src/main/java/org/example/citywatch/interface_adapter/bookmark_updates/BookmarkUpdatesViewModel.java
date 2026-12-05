@@ -1,7 +1,5 @@
 package org.example.citywatch.interface_adapter.bookmark_updates;
 
-import org.example.citywatch.entity.IncidentSource;
-
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
@@ -60,7 +58,7 @@ public class BookmarkUpdatesViewModel {
      * One opened bookmark, formatted for display.
      */
     public static final class Report {
-        public final IncidentSource source;
+        public final String source;
         public final String sourceRecordId;
         public final String title;
         //"No longer listed by source", "Details unavailable", or ""
@@ -75,7 +73,7 @@ public class BookmarkUpdatesViewModel {
         public final Optional<String> newestUpdateId;
         public final boolean hasUnread;
 
-        public Report(IncidentSource source, String sourceRecordId, String title,
+        public Report(String source, String sourceRecordId, String title,
                       String listingText, List<String> detailLines, String summaryText,
                       String message, List<UpdateItem> updates, boolean hasUnread) {
             this.source = Objects.requireNonNull(source);

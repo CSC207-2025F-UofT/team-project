@@ -13,6 +13,7 @@ import org.example.citywatch.entity.Incident;
 import org.example.citywatch.entity.IncidentKey;
 import org.example.citywatch.entity.IncidentUpdate;
 import org.example.citywatch.entity.UserProfile;
+import org.example.citywatch.entity.IncidentSource;
 import org.example.citywatch.use_case.bookmark_updates.BookmarkUpdatesOutputData.ChangeRow;
 import org.example.citywatch.use_case.bookmark_updates.BookmarkUpdatesOutputData.Details;
 import org.example.citywatch.use_case.bookmark_updates.BookmarkUpdatesOutputData.Outcome;
@@ -103,7 +104,13 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
         if (input == null || input.source == null) {
             throw new IllegalArgumentException("Select a bookmark to open.");
         }
-        return new IncidentKey(input.source, input.sourceRecordId);
+        IncidentSource source;
+        try {
+            source = IncidentSource.valueOf(input.source);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unknown report source: " + input.source);
+        }
+        return new IncidentKey(source, input.sourceRecordId);
     }
 
     /**
@@ -147,13 +154,13 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
         List<UpdateRow> rows = new ArrayList<>();
         for (int i = history.size() - 1; i >= 0; i--) {
             IncidentUpdate update = history.get(i);
-            rows.add(new UpdateRow(update.getId(), update.getKind(),
+            rows.add(new UpdateRow(update.getId(), update.getKind().name(),
                     update.getObservedAt(), i > lastReviewed, changeRows(update)));
         }
 
         Optional<Details> details = cached.map(c -> toDetails(c.getIncident()));
         boolean listed = cached.map(CachedIncident::getListed).orElse(false);
-        return new BookmarkUpdatesOutputData(outcome, key.getSource(),
+        return new BookmarkUpdatesOutputData(outcome, key.getSource().name(),
                 key.getSourceRecordId(), details, listed, rows);
     }
 

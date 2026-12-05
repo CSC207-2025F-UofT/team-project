@@ -264,14 +264,6 @@ public final class AppBuilder {
         new RoadRestrictionDetailsView(controller, viewModel).showDialog(window, match);
     }
 
-    //PLACEHOLDER
-
-    private JPanel placeholder(String message) {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.add(new JLabel(message, SwingConstants.CENTER), BorderLayout.CENTER);
-        return panel;
-    }
-
     /**
      * Builds the shared refresh slice: fetches run on one thread per source,
      * and the refresh itself runs on a background thread so the window never freezes.

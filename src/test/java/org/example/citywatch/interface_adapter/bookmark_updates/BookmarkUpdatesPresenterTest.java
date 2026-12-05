@@ -7,8 +7,6 @@ import java.util.Optional;
 
 import javax.swing.SwingUtilities;
 
-import org.example.citywatch.entity.IncidentSource;
-import org.example.citywatch.entity.IncidentUpdate;
 import org.example.citywatch.interface_adapter.bookmark_updates.BookmarkUpdatesViewModel.Report;
 import org.example.citywatch.interface_adapter.bookmark_updates.BookmarkUpdatesViewModel.UpdateItem;
 import org.example.citywatch.use_case.bookmark_updates.BookmarkUpdatesOutputData;
@@ -40,10 +38,10 @@ public class BookmarkUpdatesPresenterTest {
      */
     @Test
     void unreadUpdatesAreLabelledWithTheirChanges() throws Exception {
-        UpdateRow changed = new UpdateRow("u2", IncidentUpdate.Kind.CHANGED, TIME, true,
+        UpdateRow changed = new UpdateRow("u2", "CHANGED", TIME, true,
                 List.of(new ChangeRow("description", Optional.of("Two lanes closed"),
                         Optional.of("Road closed"))));
-        UpdateRow relisted = new UpdateRow("u1", IncidentUpdate.Kind.RELISTED, TIME, true, List.of());
+        UpdateRow relisted = new UpdateRow("u1", "RELISTED", TIME, true, List.of());
 
         present(Outcome.OPENED, Optional.of(details()), true, List.of(changed, relisted));
 
@@ -84,7 +82,7 @@ public class BookmarkUpdatesPresenterTest {
      */
     @Test
     void unlistedReportIsLabelled() throws Exception {
-        UpdateRow added = new UpdateRow("u1", IncidentUpdate.Kind.CHANGED, TIME, false,
+        UpdateRow added = new UpdateRow("u1", "CHANGED", TIME, false,
                 List.of(new ChangeRow("status", Optional.empty(), Optional.of("Closed"))));
 
         present(Outcome.OPENED, Optional.of(details()), false, List.of(added));
@@ -110,7 +108,7 @@ public class BookmarkUpdatesPresenterTest {
 
     @Test
     void markedReviewedShowsConfirmation() throws Exception {
-        UpdateRow read = new UpdateRow("u1", IncidentUpdate.Kind.CHANGED, TIME, false,
+        UpdateRow read = new UpdateRow("u1", "CHANGED", TIME, false,
                 List.of(new ChangeRow("description", Optional.of("a"), Optional.of("b"))));
 
         present(Outcome.MARKED_REVIEWED, Optional.of(details()), true, List.of(read));
@@ -134,7 +132,7 @@ public class BookmarkUpdatesPresenterTest {
      */
     private void present(Outcome outcome, Optional<Details> details, boolean listed,
                          List<UpdateRow> updates) throws Exception {
-        presenter.presentUpdates(new BookmarkUpdatesOutputData(outcome, IncidentSource.TORONTO_ROAD,
+        presenter.presentUpdates(new BookmarkUpdatesOutputData(outcome, "TORONTO_ROAD",
                 "123", details, listed, updates));
         SwingUtilities.invokeAndWait(() -> { });
     }
