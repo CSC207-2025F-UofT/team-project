@@ -23,10 +23,20 @@ public class AddStampViewModel {
     private final List<AddStampViewModelListener> listeners = new ArrayList<>();
     private AddStampState state = new AddStampState();
 
+    /**
+     * Returns the screen's current state.
+     *
+     * @return the screen's current state
+     */
     public AddStampState getState() {
         return state;
     }
 
+    /**
+     * Replaces the screen's state. Call notifyStateChanged afterwards to redraw the view.
+     *
+     * @param state the new state
+     */
     public void setState(AddStampState state) {
         this.state = state;
     }
