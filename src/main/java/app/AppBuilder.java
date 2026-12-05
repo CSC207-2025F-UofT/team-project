@@ -1,48 +1,57 @@
 package app;
 
+import api.HorizonsCall;
 import data_access.FilePostDataAccessObject;
 import data_access.FileUserDataAccessObject;
+import data_access.HorizonsEphemerisDataAccessObject;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewSwitchController;
+import interface_adapter.get_ephemeris.GetEphemerisController;
+import interface_adapter.get_ephemeris.GetEphemerisPresenter;
+import interface_adapter.get_ephemeris.GetEphemerisViewModel;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
+import interface_adapter.saved_queries.SavedQueriesController;
+import interface_adapter.saved_queries.SavedQueriesPresenter;
+import interface_adapter.saved_queries.SavedQueriesViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
 import interface_adapter.upload.UploadController;
 import interface_adapter.upload.UploadPresenter;
 import interface_adapter.upload.UploadViewModel;
+import use_case.get_ephemeris.CelestialPositionDataAccessInterface;
+import use_case.get_ephemeris.GetEphemerisInputBoundary;
+import use_case.get_ephemeris.GetEphemerisInteractor;
+import use_case.get_ephemeris.GetEphemerisOutputBoundary;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
 import use_case.logout.LogoutInputBoundary;
 import use_case.logout.LogoutInteractor;
 import use_case.logout.LogoutOutputBoundary;
+import use_case.saved_queries.SavedQueriesInputBoundary;
+import use_case.saved_queries.SavedQueriesInteractor;
+import use_case.saved_queries.SavedQueriesOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
 import use_case.upload.UploadInputBoundary;
 import use_case.upload.UploadInteractor;
 import use_case.upload.UploadOutputBoundary;
+import view.GetEphemerisView;
 import view.LoginView;
 import view.MainView;
+import view.SavedQueriesView;
 import view.SignupView;
 import view.UploadView;
 import view.UserView;
 import view.ViewManager;
-
-import interface_adapter.saved_queries.SavedQueriesController;
-import interface_adapter.saved_queries.SavedQueriesPresenter;
-import interface_adapter.saved_queries.SavedQueriesViewModel;
-import use_case.saved_queries.SavedQueriesInputBoundary;
-import use_case.saved_queries.SavedQueriesOutputBoundary;
-import use_case.saved_queries.SavedQueriesInteractor;
-import view.SavedQueriesView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -73,6 +82,8 @@ public class AppBuilder {
     private UploadView uploadView;
     private SavedQueriesViewModel savedQueriesViewModel;
     private SavedQueriesView savedQueriesView;
+    private GetEphemerisViewModel getEphemerisViewModel;
+    private GetEphemerisView getEphemerisView;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -135,6 +146,17 @@ public class AppBuilder {
     }
 
     /**
+     * Adds the Get Ephemeris view. Must be called after addMainView().
+     * @return this builder
+     */
+    public AppBuilder addGetEphemerisView() {
+        getEphemerisViewModel = new GetEphemerisViewModel();
+        getEphemerisView = new GetEphemerisView(getEphemerisViewModel, loggedInViewModel);
+        cardPanel.add(centered(getEphemerisView), GetEphemerisViewModel.GET_EPHEMERIS_VIEW_NAME);
+        return this;
+    }
+
+    /**
      * Connects the navigation buttons (e.g. Sign up, User, Back) to the view manager.
      * @return this builder
      */
@@ -145,6 +167,7 @@ public class AppBuilder {
         userView.setViewSwitchController(viewSwitchController);
         uploadView.setViewSwitchController(viewSwitchController);
         savedQueriesView.setViewSwitchController(viewSwitchController);
+        getEphemerisView.setViewSwitchController(viewSwitchController);
         return this;
     }
 
@@ -192,7 +215,7 @@ public class AppBuilder {
 
         final UploadController uploadController = new UploadController(uploadInteractor);
         uploadView.setUploadController(uploadController);
-        return this
+        return this;
     }
   
     /**
@@ -215,6 +238,22 @@ public class AppBuilder {
 
         savedQueriesView.setSavedQueriesController(savedQueriesController);
         userView.setSavedQueriesController(savedQueriesController);
+
+        return this;
+    }
+
+    /**
+     * Adds the Get Ephemeris use case. Must be called after addGetEphemerisView().
+     * @return this builder
+     */
+    public AppBuilder addGetEphemerisUseCase() {
+        final HorizonsCall horizonsCall = new HorizonsCall();
+        final CelestialPositionDataAccessInterface dataAccess = new HorizonsEphemerisDataAccessObject(horizonsCall);
+        final GetEphemerisOutputBoundary outputBoundary = new GetEphemerisPresenter(getEphemerisViewModel);
+        final GetEphemerisInputBoundary interactor = new GetEphemerisInteractor(dataAccess, outputBoundary);
+        final GetEphemerisController controller = new GetEphemerisController(interactor);
+
+        getEphemerisView.setGetEphemerisController(controller);
 
         return this;
     }
