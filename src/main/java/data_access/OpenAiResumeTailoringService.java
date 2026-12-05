@@ -206,24 +206,35 @@ public final class OpenAiResumeTailoringService implements ResumeTailoringServic
     List<TailorResumeSuggestion> suggestions = new ArrayList<>();
     JSONArray entries = result.getJSONArray("suggestions");
 
+    // Normalize the extracted PDF text once.
+    String normalizedResume = normalizeWhitespace(resumeText);
+
     for (Object entry : entries) {
       if (suggestions.size() >= 4) {
         break;
       }
 
       JSONObject suggestion = (JSONObject) entry;
-
       String original = suggestion.getString("originalText");
 
-      if (!original.isBlank() && resumeText.contains(original)) {
-        suggestions.add(new TailorResumeSuggestion(
-            original,
-            suggestion.getString("suggestedText"),
-            suggestion.getString("explanation")));
+      // Allow line wrapping and whitespace differences without
+      // accepting suggestions unsupported by the resume.
+      if (!original.isBlank()
+          && normalizedResume.contains(normalizeWhitespace(original))) {
+        suggestions.add(
+            new TailorResumeSuggestion(
+                original,
+                suggestion.getString("suggestedText"),
+                suggestion.getString("explanation")));
       }
     }
 
     return new TailorResumeAnalysis(matched, missing, suggestions);
+  }
+
+  /** Normalizes whitespace so PDF line wrapping does not invalidate suggestions. */
+  private static String normalizeWhitespace(String text) {
+    return text.replaceAll("\\s+", " ").strip();
   }
 
   private static List<String> readStrings(JSONArray array) {
