@@ -6,7 +6,6 @@ import entity.user.UserSession;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.add_clothing.AddClothingDataAccessInterface;
-import use_case.browse_closet.BrowseClosetDataAccessInterface;
 import use_case.questionnaire.QuestionnaireDataAccessInterface;
 import use_case.algorithm.AlgorithmDataAccessInterface;
 
@@ -27,10 +26,11 @@ import java.util.Map;
  * Loads the whole file when created and rewrites it after every change.
  * Also remembers who is logged in, so screens know whose closet to use.
  */
-public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetDataAccessInterface,
-        QuestionnaireDataAccessInterface, AlgorithmDataAccessInterface {
-    private static final String DEFAULT_FILE = "data/closet.json";
-    private static final String GUEST = "guest";
+public class ClosetData implements AddClothingDataAccessInterface,
+    QuestionnaireDataAccessInterface, AlgorithmDataAccessInterface {
+  private static final String DEFAULT_FILE = "data/closet.json";
+  private final UserSession userSession;
+
 
   private final Path jsonFile;
   private final Map<String, List<ClothingItem>> closets = new HashMap<>();
@@ -48,10 +48,8 @@ public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetD
 
   @Override
   public String getCurrentUsername() {
-      return userSession.getCurrentUsername();
+    return userSession.getCurrentUsername();
   }
-
-
 
 
   @Override
@@ -178,8 +176,5 @@ public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetD
     return range;
   }
 
-  @Override
-  public List<ClothingItem> getAllItems() {
-    return List.of();
-  }
+
 }

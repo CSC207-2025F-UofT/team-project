@@ -8,6 +8,6 @@ import java.util.List;
  * TODO: ZAHRAA
  */
 public interface QuestionnaireDataAccessInterface {
-    List<ClothingItem> getAllItems();
+    List<ClothingItem> getAllItems(String username);
     String getCurrentUsername();
 }
