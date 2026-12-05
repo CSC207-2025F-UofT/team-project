@@ -99,6 +99,12 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
                         int pointsAwarded = state.getPointsAwarded();
                         this.logInputController.execute(teamName, question, guess, correct, pointsAwarded);
                     }
+                    // otherwise they stay around, next statechange they pop up again
+                    // the load question error is done below, doesnt need to be done here, cause it doesnt possibly change
+                    // and can just be reset as ssoon as its shown. Realistically doesnt need to be reset at all i dont think
+                    // but it might be a bug idk bruh.
+                    state.setQuestionInputError(null);
+                    state.setWrongGuessMessage(null);
                 }
         );
         inputPanel.add(submitAnswerButton);
@@ -118,7 +124,7 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         loadQuestionButtonPanel.setBackground(Color.decode("#111B7C"));
 
 
-        final JPanel summaryTriggerPanel = new JPanel();
+        final JPanel summaryTriggerPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton summaryTriggerButton = new JButton("Summary");
         summaryTriggerButton.setBackground(Color.decode("#3048B6"));
         summaryTriggerButton.setForeground(Color.decode("#F9EFE7"));
@@ -126,24 +132,27 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         summaryTriggerButton.setBorderPainted(false);
         summaryTriggerButton.addActionListener(
                 evt -> {
-                    // TODO (summary per log): This button only has to switch screens now, but:
-                    //  - AppBuilder never calls gameRunningView.setMainMenuSwitchController(...), so this is null (crash)
-                    //  - MainMenuSwitchPresenter ignores nextScreen and always goes to Create Team (teammate's file)
-                    //  - use GameSummaryViewModel.VIEW_NAME instead of typing "game summary"
                     this.mainMenuSwitchController.execute("game summary");
                 }
         );
         summaryTriggerPanel.add(summaryTriggerButton);
         summaryTriggerPanel.setBackground(Color.decode("#111B7C"));
+        // Ok so this line i got claude cause there were some crazy clippings going on and i truely didnt know what to do.
+        summaryTriggerPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, summaryTriggerPanel.getPreferredSize().height));
 
         this.add(title);
-        this.add(Box.createRigidArea(new Dimension(0, 40)));
+        // adding boxes between, makes it so they dont get squished when new question added.
+        this.add(Box.createRigidArea(new Dimension(0, 20)));
         this.add(questionPanel);
-        this.add(Box.createRigidArea(new Dimension(0, 40)));
+        this.add(Box.createRigidArea(new Dimension(0, 20)));
         this.add(answers);
         this.add(inputPanel);
         this.add(loadQuestionButtonPanel);
+        // the glue kind of soaks up the space above it.
+        this.add(Box.createVerticalGlue());
         this.add(summaryTriggerPanel);
+        //  this is a small bit under the summary button to stop it clipping. Holy cook.
+        this.add(Box.createRigidArea(new Dimension(0, 10)));
         this.setBackground(Color.decode("#111B7C"));
     }
 
@@ -161,10 +170,16 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
                 answerLabels[i].setText("[ " + (i + 1) + " ]");
             }
         }
-        // TODO: When player gets answer correct, show correct answer (use case 3?)
 
         if (gameRunningViewModel.getState().getLoadQuestionError() != null) {
             JOptionPane.showMessageDialog(this, gameRunningViewModel.getState().getLoadQuestionError());
+            state.setLoadQuestionError(null);
+        }
+        if (gameRunningViewModel.getState().getQuestionInputError() != null) {
+            JOptionPane.showMessageDialog(this, gameRunningViewModel.getState().getQuestionInputError());
+        }
+        if  (gameRunningViewModel.getState().getWrongGuessMessage() != null) {
+            JOptionPane.showMessageDialog(this, gameRunningViewModel.getState().getWrongGuessMessage());
         }
     }
 

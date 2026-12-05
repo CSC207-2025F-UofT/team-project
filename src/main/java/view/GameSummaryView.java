@@ -106,6 +106,7 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
 
                 final JLabel roundLabel = new JLabel("Round " + row[ROUND] + ": " + row[QUESTION]);
                 roundLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 20));
+                roundLabel.setForeground(Color.decode("#F9EFE7"));
                 roundsPanel.add(Box.createRigidArea(new Dimension(0, 10)));
                 roundsPanel.add(roundLabel);
             }
@@ -113,6 +114,7 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
             final JLabel guessLabel = new JLabel(
                     row[TEAM] + " guessed \"" + row[GUESS] + "\": " + row[CORRECT] + " (" + row[POINTS] + " pts)");
             guessLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 16));
+            guessLabel.setForeground(Color.decode("#F9EFE7"));
             roundsPanel.add(guessLabel);
         }
 

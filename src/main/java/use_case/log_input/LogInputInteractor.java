@@ -1,7 +1,9 @@
 package use_case.log_input;
 
+import entity.Board;
 import entity.GuessRecord;
 import entity.RoundRecord;
+import entity.Team;
 
 import java.util.ArrayList;
 
@@ -59,7 +61,26 @@ public class LogInputInteractor implements LogInputInputBoundary {
         GuessRecord guessRecord = new GuessRecord(teamName, question, guess, correct, points);
         roundRecord.addGuess(guessRecord);
 
-        LogInputOutputData logInputOutputData = new LogInputOutputData(roundRecord.getRoundNumber(), teamName, question, guess, points, correct);
+        Board board = logInputDataAccess.getCurrentBoard();
+        Team team1 = board.getTeam1();
+        Team team2 = board.getTeam2();
+        String currentWinner = "";
+        String currentLoser = "";
+
+        if (team1.getScore() > team2.getScore()) {
+            currentWinner = team1.getName();
+            currentLoser = team2.getName();
+        }
+        else if (team1.getScore() < team2.getScore()) {
+            currentWinner = team2.getName();
+            currentLoser = team1.getName();
+        }
+        else {
+            currentWinner = "";
+            currentLoser = "";
+        }
+
+        LogInputOutputData logInputOutputData = new LogInputOutputData(roundRecord.getRoundNumber(), teamName, question, guess, points, correct, currentWinner, currentLoser);
         logInputPresenter.prepareSuccessView(logInputOutputData);
     }
 }

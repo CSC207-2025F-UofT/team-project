@@ -35,11 +35,6 @@ public class QuestionInputInteractor implements QuestionInputInputBoundary {
         boolean correct = false;
         int points_gained = 0;
 
-        if (currentBoard.getWrongCount() == 3) {
-            questionInputPresenter.prepareFailView("You have reached 3 wrong guesses");
-            return;
-        }
-
         // Idk which will actually happen but just to be safe im also putting this cause im pretty sure it could be null
         if (guess == null) {
             questionInputPresenter.prepareFailView("Guess is null");
@@ -56,6 +51,17 @@ public class QuestionInputInteractor implements QuestionInputInputBoundary {
             return;
         }
 
+        // First guess on a new question. Otherwise log input still on previous question
+        // wronng count shouldnt carry over
+        if (currentRound == null || !currentRound.getQuestionText().equals(currentQuestion.getQuestionText())) {
+            currentBoard.setWrongCount(0);
+        }
+
+        if (currentBoard.getWrongCount() >= 3) {
+            questionInputPresenter.prepareFailView("3 wrong guesses reached, load a new question you fool!");
+            return;
+        }
+
         points_gained = currentQuestion.verifyAnswer(guess);
 
         if (points_gained > 0) {
@@ -65,6 +71,12 @@ public class QuestionInputInteractor implements QuestionInputInputBoundary {
 
         if (points_gained == 0) {
             currentBoard.setWrongCount(currentBoard.getWrongCount() + 1);
+
+            // 3 strikes.  other team takes over.
+            // I think
+            if (currentBoard.getWrongCount() >= 3) {
+                currentBoard.changeActiveTeam();
+            }
         }
 
         QuestionInputOutputData questionInputOutputData = new QuestionInputOutputData(correct, points_gained,
