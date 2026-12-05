@@ -170,6 +170,9 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                 }
         );
 
+        JLabel countryLabel = new JLabel(DiscoverDishesViewModel.COUNTRY_FIELD_LABEL);
+        countryLabel.setLabelFor(selectCountry);
+        searchPanel.add(countryLabel);
         searchPanel.add(selectCountry);
         searchPanel.add(dishLabel);
         searchPanel.add(dishInputField);
