@@ -39,18 +39,16 @@ public class TrackApplicationInteractor
                     dao.getApplicationsByAdopter(username);
 
             // convert applications into summaries
-            List<ApplicationSummary> summaries =
-                    new ArrayList<>();
+            List<ApplicationSummary> summaries = new ArrayList<>();
 
             for (AdoptionApplication application : applications) {
 
-                final ApplicationSummary summary(
-                        new ApplicationSummary(
-                                application.getApplicationID(),
-                                application.getPetID(),
-                                application.getDate(),
-                                application.getStatus()
-                        );
+                final ApplicationSummary summary = new ApplicationSummary(
+                        application.getApplicationID(),
+                        application.getPetID(),
+                        application.getDate(),
+                        application.getStatus()
+                );
                   
                 summaries.add(summary);
             }
