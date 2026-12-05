@@ -4,6 +4,7 @@ import data_access.FileUserDataAccessObject;
 import data_access.InMemoryUserDataAccessObject;
 import data_access.CsvDeckFileWriter;
 import data_access.FileDeckRepository;
+import data_access.GeminiAssistantGateway;
 
 import entity.Card;
 import entity.Deck;
@@ -17,6 +18,9 @@ import interface_adapter.accounts.AccountsViewModel;
 import interface_adapter.add_deck.AddDeckViewModel;
 import interface_adapter.add_deck.AddDeckPresenter;
 import interface_adapter.add_deck.AddDeckController;
+import interface_adapter.ask_assistant.AskAssistantController;
+import interface_adapter.ask_assistant.AskAssistantPresenter;
+import interface_adapter.ask_assistant.AskAssistantViewModel;
 import interface_adapter.chatbot.ChatbotViewModel;
 import interface_adapter.delete_card.DeleteCardController;
 import interface_adapter.delete_card.DeleteCardPresenter;
@@ -62,6 +66,8 @@ import interface_adapter.add_card.AddCardController;
 import interface_adapter.add_card.AddCardPresenter;
 import interface_adapter.add_card.AddCardViewModel;
 
+import use_case.ask_assistant.AskAssistantInputBoundary;
+import use_case.ask_assistant.AskAssistantInteractor;
 import use_case.change_password.ChangePasswordInputBoundary;
 import use_case.change_password.ChangePasswordInteractor;
 import use_case.change_password.ChangePasswordOutputBoundary;
@@ -244,6 +250,22 @@ public class AppBuilder {
     public AppBuilder addChatbotView() {
         chatbotPanel = new ChatbotPanel(W, viewManagerModel);
         viewManager.register(ChatbotViewModel.VIEW_NAME, chatbotPanel);
+        return this;
+    }
+
+    /** Connects the chat screen to Gemini: the Ask Assistant use case. Call addChatbotView() first. */
+    public AppBuilder addAskAssistantUseCase() {
+        if (chatbotPanel == null) {
+            throw new IllegalStateException("Call addChatbotView() before addAskAssistantUseCase().");
+        }
+
+        final AskAssistantViewModel viewModel = new AskAssistantViewModel();
+        final AskAssistantPresenter presenter = new AskAssistantPresenter(viewModel);
+        final AskAssistantInputBoundary interactor =
+                new AskAssistantInteractor(new GeminiAssistantGateway(), presenter);
+        final AskAssistantController controller = new AskAssistantController(interactor);
+
+        chatbotPanel.setAssistant(controller, viewModel);
         return this;
     }
 

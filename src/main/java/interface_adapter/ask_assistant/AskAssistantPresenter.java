@@ -1,4 +1,35 @@
 package interface_adapter.ask_assistant;
 
-public class AskAssistantPresenter {
+import use_case.ask_assistant.AskAssistantOutputBoundary;
+import use_case.ask_assistant.AskAssistantOutputData;
+
+public class AskAssistantPresenter implements AskAssistantOutputBoundary {
+    private final AskAssistantViewModel viewModel;
+
+    public AskAssistantPresenter(AskAssistantViewModel viewModel) {
+        this.viewModel = viewModel;
+    }
+
+    @Override
+    public void prepareThinkingView(String prompt) {
+        viewModel.addMessage(new ChatMessage(ChatMessage.Role.USER, prompt));
+        viewModel.setWaiting(true);
+    }
+
+    @Override
+    public void prepareSuccessView(AskAssistantOutputData outputData) {
+        viewModel.addMessage(new ChatMessage(ChatMessage.Role.ASSISTANT, outputData.getAnswer()));
+        viewModel.setWaiting(false);
+    }
+
+    @Override
+    public void prepareFailView(String error) {
+        viewModel.addMessage(new ChatMessage(ChatMessage.Role.ERROR, error));
+        viewModel.setWaiting(false);
+    }
+
+    @Override
+    public void prepareNewChatView() {
+        viewModel.clear();
+    }
 }
