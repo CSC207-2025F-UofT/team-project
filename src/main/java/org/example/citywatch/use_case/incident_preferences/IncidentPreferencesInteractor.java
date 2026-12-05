@@ -33,9 +33,7 @@ public final class IncidentPreferencesInteractor
             return;
         }
 
-        output.presentPreferences(
-                new IncidentPreferencesOutputData(
-                        profile.getPreferences(), false));
+        presentPreferences(profile.getPreferences(), false);
     }
 
     @Override
@@ -56,9 +54,25 @@ public final class IncidentPreferencesInteractor
         }
 
         // Report success only after persistence succeeds.
-        output.presentPreferences(
-                new IncidentPreferencesOutputData(
-                        updated.getPreferences(), true));
+        presentPreferences(updated.getPreferences(), true);
+    }
+
+    @Override
+    public void previewDefaults() {
+        presentPreferences(UserPreferences.defaults(), false);
+    }
+
+    private void presentPreferences(UserPreferences preferences, boolean saved) {
+        RankingWeights weights = preferences.getRankingWeights();
+        output.presentPreferences(new IncidentPreferencesOutputData(
+                preferences.getCategories(),
+                preferences.getMaximumAge(),
+                preferences.getIncludeUnknownTimes(),
+                weights.getProximity(),
+                weights.getRecency(),
+                weights.getCategory(),
+                weights.getSeverity(),
+                saved));
     }
 
     private UserProfile loadProfile() throws DataAccessException {
