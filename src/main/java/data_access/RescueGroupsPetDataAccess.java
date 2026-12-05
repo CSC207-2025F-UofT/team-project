@@ -41,7 +41,6 @@ public final class RescueGroupsPetDataAccess implements BrowsePetsDataAccessInte
     private static final int MAX_RESPONSE_BYTES = 8_000_000;
 
     private final String apiKey;
-    private final DeepSeekProfileEditor editor;
     private final Path savedListings;
     private final Clock clock;
     private final Feed feed;
@@ -56,23 +55,16 @@ public final class RescueGroupsPetDataAccess implements BrowsePetsDataAccessInte
 
     /** Opens a feed using a key supplied outside the repository. */
     public RescueGroupsPetDataAccess(String apiKey) {
-        this(apiKey, new DeepSeekProfileEditor(null));
-    }
-
-    /** Opens a feed whose About text DeepSeek may rewrite. */
-    public RescueGroupsPetDataAccess(String apiKey, DeepSeekProfileEditor editor) {
-        this(apiKey, editor, null);
+        this(apiKey, null);
     }
 
     /**
      * Opens a feed that keeps its listings in a file between runs.
      * @param apiKey the RescueGroups key, or null when none is set
-     * @param editor rewrites the About text when a DeepSeek key is set
      * @param savedListings the file for the saved listings, or null to keep them in memory only
      */
-    public RescueGroupsPetDataAccess(String apiKey, DeepSeekProfileEditor editor, Path savedListings) {
+    public RescueGroupsPetDataAccess(String apiKey, Path savedListings) {
         this.apiKey = apiKey == null ? "" : apiKey.strip();
-        this.editor = editor;
         this.savedListings = savedListings;
         this.clock = Clock.systemUTC();
         this.feed = this::downloadAll;
@@ -80,7 +72,6 @@ public final class RescueGroupsPetDataAccess implements BrowsePetsDataAccessInte
 
     RescueGroupsPetDataAccess(String apiKey, Path savedListings, Clock clock, Feed feed) {
         this.apiKey = apiKey == null ? "" : apiKey.strip();
-        this.editor = null;
         this.savedListings = savedListings;
         this.clock = clock;
         this.feed = feed;
@@ -150,13 +141,12 @@ public final class RescueGroupsPetDataAccess implements BrowsePetsDataAccessInte
 
     private List<Pet> downloadAll() throws IOException {
         final Map<String, Pet> results = new LinkedHashMap<>();
-        final RescueGroupsProfileEditor editorForRefresh = editor.forRefresh();
         int page = 1;
         int totalPages;
         try {
             do {
                 final JSONObject response = request(page);
-                for (Pet pet : RescueGroupsPetMapper.read(response, editorForRefresh)) {
+                for (Pet pet : RescueGroupsPetMapper.read(response)) {
                     results.putIfAbsent(pet.getId(), pet);
                 }
                 totalPages = response.getJSONObject("meta").getInt("pages");

@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Function;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -18,6 +20,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
 
+import data_access.ApplicationPetDirectory;
 import data_access.CatApiBreedDataAccess;
 import data_access.FileApplicationDataAccessObject;
 import data_access.FileAdopterPreferencesDataAccessObject;
@@ -137,6 +140,8 @@ public final class AppBuilder {
     private PetDetailView petDetailView;
     private PetDetailViewModel petDetailViewModel;
     private boolean returnToPetAfterSave;
+    // Set when the app has a rescue feed, so applications can be made for rescue cats too.
+    private Function<String, Optional<Pet>> anyCat = petId -> Optional.empty();
     private GalleryView galleryView;
     private boolean refreshingListings;
     private ViewPetDetailsController detailsController;
@@ -181,6 +186,7 @@ public final class AppBuilder {
         builder.addPetManagementView(pets);
         final PetCatalog catalog = new PetCatalog(pets, externalPets);
         builder.addGalleryView(catalog, catalog, builder.buildAccountBar(users));
+        builder.anyCat = catalog::findById;
         builder.addMarkedViews(catalog::findById,
                 new FileMarkedPetsDataAccessObject(dataDirectory.resolve("marked_pets.json")));
         builder.addCompatibilityViews(catalog,
@@ -490,15 +496,17 @@ public final class AppBuilder {
         final FileApplicationDataAccessObject applicationData =
                 new FileApplicationDataAccessObject(applicationFile.toString());
 
+        final ApplicationPetDirectory applicationPets = new ApplicationPetDirectory(petData, anyCat);
+
         final SubmitApplicationView submitView = new SubmitApplicationView(submitViewModel);
         submitView.setSubmitApplicationController(new SubmitApplicationController(
-                new SubmitApplicationInteractor(applicationData, petData,
+                new SubmitApplicationInteractor(applicationData, applicationPets,
                         new SubmitApplicationPresenter(submitViewModel))));
         views.add(submitView, SubmitApplicationViewModel.VIEW_NAME);
 
         final MyApplicationsView myApplicationsView = new MyApplicationsView(trackViewModel);
         myApplicationsView.setTrackApplicationsController(new TrackApplicationsController(
-                new TrackApplicationsInteractor(applicationData, petData,
+                new TrackApplicationsInteractor(applicationData, applicationPets,
                         new TrackApplicationsPresenter(trackViewModel))));
         myApplicationsView.setWithdrawApplicationController(new WithdrawApplicationController(
                 new WithdrawApplicationInteractor(applicationData, new WithdrawApplicationPresenter(trackViewModel))));
@@ -526,7 +534,8 @@ public final class AppBuilder {
                 new ReviewApplicationsPresenter(reviewViewModel, updateViewModel, viewManagerModel);
         final ReviewApplicationsView reviewView = new ReviewApplicationsView(reviewViewModel);
         reviewView.setReviewApplicationsController(new ReviewApplicationsController(
-                new ReviewApplicationsInteractor(applicationData, petData, users, reviewPresenter)));
+                new ReviewApplicationsInteractor(applicationData,
+                        new ApplicationPetDirectory(petData, anyCat), users, reviewPresenter)));
         views.add(withNavigation(reviewView, navigationButton("Manage pets", ManagePetViewModel.VIEW_NAME)),
                 ReviewApplicationsViewModel.VIEW_NAME);
 

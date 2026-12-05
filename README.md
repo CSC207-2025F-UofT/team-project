@@ -261,12 +261,7 @@ teammate sees the same cats even without a key. PawPortal downloads them again o
 it checks when it opens and once a day while it stays open, and needs `RESCUEGROUPS_API_KEY` to download.
 After a download, commit the updated file.
 
-Optional [DeepSeek](https://api-docs.deepseek.com/guides/json_mode/) rewrites every listing's About text at each
-download so it agrees with the cat's filter values (life stage, sex, vaccination, spay/neuter, breed, color and coat
-length), and extracts temperament and quoted health details. Set `DEEPSEEK_API_KEY` to turn it on, and disclose
-DeepSeek processing in the RescueGroups API key details (see the
-[RescueGroups API terms](https://rescuegroups.org/api-terms-of-service/)). Without that key, listings use local text
-cleanup and temperament matching.
+PawPortal cleans About text and extracts temperament and explicit health notes locally.
 
 In IntelliJ, open **Run → Edit Configurations**, select `Main`, and set keys under **Environment variables**.
 Keep API keys out of Git. The tests use fictional listings and sample API responses.

@@ -77,6 +77,21 @@ public final class PetViewData {
         return details.getPhotoPath();
     }
 
+    /** @return the reported coat color, or an empty string */
+    public String getColor() {
+        return details.getColor();
+    }
+
+    /** @return the reported hair length, or an empty string */
+    public String getHairLength() {
+        return details.getHairLength();
+    }
+
+    /** @return the reported microchip status, or null */
+    public Boolean getMicrochipped() {
+        return details.getMicrochipped();
+    }
+
     /** @return the status name */
     public String getStatus() {
         return details.getStatus();
