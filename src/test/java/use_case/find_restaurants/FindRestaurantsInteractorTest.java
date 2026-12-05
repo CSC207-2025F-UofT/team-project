@@ -51,7 +51,7 @@ public class FindRestaurantsInteractorTest {
         interactor.execute(new FindRestaurantsInputData("JP", "x", 0));
         assertEquals("Radius must be greater than 0.", presenter.error);
         interactor.execute(new FindRestaurantsInputData("JP", "x", 51));
-        assertEquals("Radius cannot be more than 50km.", presenter.error);
+        assertEquals("Radius cannot be more than 50 km.", presenter.error);
     }
 
     @Test
@@ -105,5 +105,22 @@ public class FindRestaurantsInteractorTest {
         assertEquals("Far", results.get(1).name());
         assertTrue(results.get(0).distanceKm() < results.get(1).distanceKm());
         assertEquals(List.of("japanese"), results.get(0).matchingTags());
+    }
+
+    @Test
+    void noResultsUnderMaxRadiusSuggestsLargerRadius() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new FindRestaurantsInteractor(JAPAN, FOUND, (c, r, t) -> List.of(), presenter)
+                .execute(new FindRestaurantsInputData("JP", "x", 10));
+        assertEquals("No matching restaurants found. Try increasing the radius.", presenter.error);
+    }
+
+    @Test
+    void noResultsAtMaxRadiusSuggestsDifferentAddressOrCountry() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new FindRestaurantsInteractor(JAPAN, FOUND, (c, r, t) -> List.of(), presenter)
+                .execute(new FindRestaurantsInputData("JP", "x", 50));
+        assertEquals("No matching restaurants found within 50 km. " +
+                "Try a different address or country.", presenter.error);
     }
 }
