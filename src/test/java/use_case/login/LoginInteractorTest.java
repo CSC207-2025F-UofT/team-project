@@ -46,13 +46,13 @@ class LoginInteractorTest {
     @Test
     void failureIncorrectPasswordTest() {
         LoginInputData inputData = new LoginInputData("Paul", "wrong");
-        runFailureTest(inputData, "Incorrect password for \"Paul\".");
+        runFailureTest(inputData, LoginInteractor.LOGIN_FAILED_MESSAGE);
     }
 
     @Test
     void failureUserDoesNotExistTest() {
         LoginInputData inputData = new LoginInputData("Alice", "password");
-        runFailureTest(inputData, "Alice: Account does not exist.");
+        runFailureTest(inputData, LoginInteractor.LOGIN_FAILED_MESSAGE);
     }
 
     /**
