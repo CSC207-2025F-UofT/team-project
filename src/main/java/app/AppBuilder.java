@@ -10,12 +10,15 @@ import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
+import interface_adapter.algorithm.AlgorithmController;
+import interface_adapter.generate_outfit.GenerateOutfitViewModel;
 import interface_adapter.browse_closet.BrowseClosetController;
 import interface_adapter.browse_closet.BrowseClosetPresenter;
 import interface_adapter.browse_closet.BrowseClosetViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeViewModel;
 import interface_adapter.generate_outfit.GenerateOutfitController;
+import interface_adapter.generate_outfit.GenerateOutfitPresenter;
 import interface_adapter.SignUp.SignUpController;
 import interface_adapter.SignUp.SignUpPresenter;
 import interface_adapter.SignUp.SignUpViewModel;
@@ -28,6 +31,7 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
+import use_case.generate_outfit.GenerateOutfitOutputData;
 import use_case.browse_closet.BrowseClosetFilter;
 import use_case.browse_closet.BrowseClosetInteractor;
 import use_case.sign_up.SignUpInputBoundary;
@@ -40,6 +44,11 @@ import use_case.login.LoginInteractor;
 import use_case.profile.ProfileInputBoundary;
 import use_case.profile.ProfileOutputBoundary;
 import use_case.profile.ProfileInteractor;
+import use_case.generate_outfit.GenerateOutfitInputBoundary;
+import use_case.generate_outfit.GenerateOutfitInteractor;
+import use_case.generate_outfit.GenerateOutfitOutputBoundary;
+import use_case.algorithm.AlgorithmInputBoundary;
+import use_case.algorithm.AlgorithmInteractor;
 import interface_adapter.generate_outfit.GeneratedOutfitPresenter;
 import interface_adapter.generate_outfit.GeneratedOutfitViewModel;
 
@@ -92,8 +101,13 @@ public class AppBuilder {
         signUpViewModel = new SignUpViewModel();
         signUpView = new SignUpView(signUpViewModel);
 
-        cardPanel.add(signUpView, signUpView.getViewName());
+        signUpView.setLoginAction(() -> {
+            viewManagerModel.setState(ViewNames.LOGIN);
+            viewManagerModel.firePropertyChanged();
+        });
 
+        cardPanel.add(signUpView, signUpView.getViewName());
+        windowSizes.put(ViewNames.SIGN_UP, new Dimension(465, 610));
         return this;
     }
 
@@ -121,7 +135,7 @@ public class AppBuilder {
             viewManagerModel.setState(ViewNames.SIGN_UP);
             viewManagerModel.firePropertyChanged();
         });
-
+        windowSizes.put(ViewNames.LOGIN, new Dimension(465, 610));
         return this;
     }
 
@@ -151,7 +165,7 @@ public class AppBuilder {
             viewManagerModel.setState(ViewNames.WELCOME);
             viewManagerModel.firePropertyChanged();
         });
-
+        windowSizes.put(ViewNames.PROFILE, new Dimension(465, 610));
         return this;
     }
 
@@ -196,6 +210,7 @@ public class AppBuilder {
         });
 
         cardPanel.add(welcomeView, welcomeView.getViewName());
+        windowSizes.put(ViewNames.WELCOME, new Dimension(465, 610));
         return this;
 
     }
@@ -218,12 +233,20 @@ public class AppBuilder {
         addClothingView.setAddClothingController(new AddClothingController(interactor));
         return this;
     }
-    public AppBuilder addGenerateOutfitView() {
-        GenerateOutfitController controller =
-                new GenerateOutfitController(viewManagerModel, closetData);
-//        AlgorithmController algorithmController = new AlgorithmController();
 
-        GenerateOutfitView generateOutfitView = new GenerateOutfitView();
+    // questionnaire
+    public AppBuilder addGenerateOutfitView() {
+
+        final GenerateOutfitViewModel viewModel = new GenerateOutfitViewModel();
+        final GenerateOutfitOutputBoundary presenter = new GenerateOutfitPresenter(viewModel);
+        final GenerateOutfitInputBoundary interactor = new GenerateOutfitInteractor(closetData, presenter);
+
+        final GenerateOutfitController controller =
+                new GenerateOutfitController(viewManagerModel, interactor);
+//        final AlgorithmInputBoundary algorithmInteractor = new AlgorithmInteractor();
+//        final AlgorithmController algorithmController = new AlgorithmController(algorithmInteractor);
+
+        GenerateOutfitView generateOutfitView = new GenerateOutfitView(viewModel);
         generateOutfitView.setController(controller);
 //        generateOutfitView.setAlgorithmController(algorithmController);
         cardPanel.add(generateOutfitView.GeneratePage(), ViewNames.QUESTIONNAIRE);

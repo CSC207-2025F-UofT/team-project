@@ -1,7 +1,51 @@
 package use_case.generate_outfit;
 
-/**
- *  TODO: ZAHRAA
- */
+import entity.Category;
+import entity.ClothingItem;
+
+import java.util.ArrayList;
+import java.util.List;
+
 public class GenerateOutfitInteractor implements GenerateOutfitInputBoundary {
+
+    private final GenerateOutfitDataAccessInterface closetData;
+    private final GenerateOutfitOutputBoundary presenter;
+
+    public GenerateOutfitInteractor(
+            GenerateOutfitDataAccessInterface closetData,
+            GenerateOutfitOutputBoundary presenter) {
+        this.closetData = closetData;
+        this.presenter = presenter;
+    }
+
+    @Override
+    public void reloadOptions() {
+        List<ClothingItem> allClothes =
+                closetData.getAllItems();
+
+        List<String> availableTops = new ArrayList<>();
+        List<String> availableBottoms = new ArrayList<>();
+        List<String> availableStyles = new ArrayList<>();
+
+        for (ClothingItem item : allClothes) {
+            if (item.getCategory() == Category.TOP) {
+                if (!availableTops.contains(item.getColor())) {
+                    availableTops.add(item.getColor());
+                }
+            } else if (item.getCategory() == Category.BOTTOM) {
+                if (!availableBottoms.contains(item.getColor())) {
+                    availableBottoms.add(item.getColor());
+                }
+            }
+
+            if (!availableStyles.contains(item.getStyle())) {
+                availableStyles.add(item.getStyle());
+            }
+        }
+
+        GenerateOutfitOutputData outputData = new GenerateOutfitOutputData(
+                availableTops, availableBottoms, availableStyles);
+
+        presenter.presentOptions(outputData);
+    }
 }

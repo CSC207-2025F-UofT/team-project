@@ -4,15 +4,7 @@ import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingState;
 import interface_adapter.add_clothing.AddClothingViewModel;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Image;
-import java.awt.Insets;
+import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
@@ -43,6 +35,9 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
     private static final Color ERROR_RED = new Color(0xB4, 0x23, 0x18);
     private static final Color SUCCESS_GREEN = new Color(0x0F, 0x5A, 0x2C);
     private static final Color MUTED = new Color(0x4A, 0x4F, 0x5C);
+    private static final Color lightest = Color.decode("#fffcfd");
+    private static final Color darkest = Color.decode("#d45776");
+    private static final Color medium = Color.decode("#fcf2f6");
     private static final int THUMBNAIL = 96;
 
     private final AddClothingViewModel viewModel;
@@ -78,13 +73,27 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
 
         setLayout(new BorderLayout(0, 12));
         setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
-
+//        setBorder(BorderFactory.createEmptyBorder(16, 0, 16, 0));
         add(buildHeader(), BorderLayout.NORTH);
-        add(buildForm(), BorderLayout.CENTER);
+//        add(buildForm(), BorderLayout.CENTER);
+        JPanel formWrapper = new JPanel(new GridBagLayout());
+        formWrapper.setOpaque(false);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.weightx = 1.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        formWrapper.add(buildForm(), gbc);
+        add(formWrapper, BorderLayout.CENTER);
         add(buildFooter(), BorderLayout.SOUTH);
 
         fillDropdowns();
         hookUpButtons();
+
+        homeButton.setForeground(darkest);
+        cancelButton.setForeground(darkest);
+        draftButton.setForeground(darkest);
+        saveButton.setForeground(darkest);
     }
 
     public void setAddClothingController(AddClothingController controller) {
@@ -122,14 +131,21 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
     private JPanel buildHeader() {
         final JPanel header = new JPanel(new BorderLayout());
         final JLabel title = new JLabel("Add Clothing");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
+        title.setFont(new Font("Apple Chancery", Font.BOLD, 30));
+        title.setForeground(darkest);
         header.add(title, BorderLayout.WEST);
-        header.add(homeButton, BorderLayout.EAST);
+//        header.add(homeButton, BorderLayout.EAST);
+        JPanel homePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        homePanel.setOpaque(false);
+        homePanel.add(homeButton);
+
+        header.add(homePanel, BorderLayout.EAST);
 
         final JLabel requiredNote = new JLabel("Fields marked * are required.");
-        requiredNote.setForeground(MUTED);
+        requiredNote.setForeground(Color.decode("#cc788d"));
         requiredNote.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
         header.add(requiredNote, BorderLayout.SOUTH);
+        header.setOpaque(false);
         return header;
     }
 
@@ -153,6 +169,13 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
         messagePanel.add(errorLabel, BorderLayout.NORTH);
         messagePanel.add(messageLabel, BorderLayout.SOUTH);
         form.add(messagePanel, messages);
+        messagePanel.setOpaque(false);
+        form.setBackground(lightest);
+//        form.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
+        form.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(darkest, 3, true),
+                BorderFactory.createEmptyBorder(20, 40, 20, 40)
+        ));
         return form;
     }
 
@@ -163,6 +186,10 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
         final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         panel.add(layerYes);
         panel.add(layerNo);
+        panel.setBackground(medium);
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.decode("#d45776"), 1, true),
+                BorderFactory.createEmptyBorder(14, 20, 14, 20)));
         return panel;
     }
 
@@ -175,6 +202,10 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
         final JPanel panel = new JPanel(new BorderLayout(0, 4));
         panel.add(weatherSlider, BorderLayout.CENTER);
         panel.add(weatherRangeLabel, BorderLayout.SOUTH);
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.decode("#d45776"), 1, true),
+                BorderFactory.createEmptyBorder(14, 20, 14, 20)));
+        panel.setBackground(medium);
         return panel;
     }
 
@@ -186,10 +217,15 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
         final JPanel right = new JPanel(new BorderLayout(0, 6));
         right.add(choosePictureButton, BorderLayout.NORTH);
         right.add(fileNameLabel, BorderLayout.CENTER);
+        right.setBackground(medium);
 
         final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         panel.add(thumbnail);
         panel.add(right);
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.decode("#d45776"), 1, true),
+                BorderFactory.createEmptyBorder(14, 20, 14, 20)));
+        panel.setBackground(medium);
         return panel;
     }
 
@@ -200,6 +236,7 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
         footer.add(cancelButton);
         footer.add(draftButton);
         footer.add(saveButton);
+        footer.setOpaque(false);
         return footer;
     }
 
@@ -293,5 +330,15 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
 
     private static void setChoices(JComboBox<String> box, List<String> choices) {
         box.setModel(new DefaultComboBoxModel<>(choices.toArray(new String[0])));
+    }
+
+    private final Image background = new ImageIcon(
+            Objects.requireNonNull(getClass().getResource("/background.JPEG"))
+    ).getImage();
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
     }
 }

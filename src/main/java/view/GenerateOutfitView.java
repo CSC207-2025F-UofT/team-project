@@ -6,39 +6,43 @@ import java.awt.*;
 import java.util.Objects;
 import interface_adapter.ViewNames;
 import interface_adapter.generate_outfit.GenerateOutfitController;
-//import interface_adapter.algorithm.AlgorithmController;
+import interface_adapter.algorithm.AlgorithmController;
+import interface_adapter.generate_outfit.GenerateOutfitViewModel;
 
 /**
  * The Swing screen for checking the weather and picking a valid outfit (random or personalized).
  * The main dashboard: city box, weather display, Personalized / Random buttons,
  * and the outfit pictures. Also holds the Save and Regenerate buttons (Issue #4).
  * Only shows things and passes clicks to the Controller; no logic here.
- *TODO: for zahraa
  */
 public class GenerateOutfitView {
+
+    private final GenerateOutfitViewModel viewModel;
+    public GenerateOutfitView(GenerateOutfitViewModel viewModel) {
+        this.viewModel = viewModel;
+    }
 
     private GenerateOutfitController controller;
     public void setController(GenerateOutfitController controller) {
         this.controller = controller;
     }
+    private final Color darkest = Color.decode("#d45776");
+    private final Color lightest = Color.decode("#fffcfd");
 
-//    private AlgortihmController algorithmController;
-//    public void setAlgorithmController(AlgortihmController controller) {this.algorithmController = controller;}
+    private AlgorithmController algorithmController;
+    public void setAlgorithmController(AlgorithmController controller) {this.algorithmController = controller;}
 
     public JPanel GeneratePage() {
-        Color darkest = Color.decode("#9B81BE");
-        Color bg = Color.decode("#c7f5b8");
-        Color lightest = Color.decode("#FAF3FF");
-        Color darkTeal = Color.decode("#4e7363");
+
 
         JPanel titlePanel = new JPanel();
         titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
         JLabel titleLabel = new JLabel("~ Outfit Questionnaire ~");
-        titleLabel.setFont(titleLabel.getFont().deriveFont(24f));
+        titleLabel.setFont(new Font("Apple Chancery", Font.BOLD, 30));
         titleLabel.setForeground(darkest);
         titleLabel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         titlePanel.add(titleLabel);
-        titlePanel.setBackground(bg);
+        titlePanel.setOpaque(false);
 
         JPanel colorPanel = new JPanel();
         colorPanel.setLayout(new BoxLayout(colorPanel, BoxLayout.Y_AXIS));
@@ -88,7 +92,7 @@ public class GenerateOutfitView {
             java.awt.Color defaultColor = button.getForeground();
             button.addItemListener(event -> {
                 if (button.isSelected()) {
-                    button.setForeground(bg);
+                    button.setForeground(darkest);
                 } else {
                     button.setForeground(darkest);
                 }
@@ -111,7 +115,7 @@ public class GenerateOutfitView {
         submitButton.setMaximumSize(submitSize);
         submitPanel.add(Box.createVerticalStrut(30));
         submitPanel.add(submitButton);
-        submitPanel.setBackground(bg);
+        submitPanel.setOpaque(false);
 
         JPanel directoryPanel = new JPanel();
         directoryPanel.setLayout(new BoxLayout(directoryPanel ,BoxLayout.X_AXIS));
@@ -133,7 +137,7 @@ public class GenerateOutfitView {
 
         homeButton.setForeground(darkest);
         closetButton.setForeground(darkest);
-        submitButton.setForeground(darkTeal);
+        submitButton.setForeground(darkest);
         topDropdown.setForeground(darkest);
         bottomDropdown.setForeground(darkest);
         yes.setForeground(darkest);
@@ -143,7 +147,7 @@ public class GenerateOutfitView {
         colorLabel.setForeground(darkest);
         styleLabel.setForeground(darkest);
         layeredLabel.setForeground(darkest);
-        directoryPanel.setBackground(bg);
+        directoryPanel.setOpaque(false);
 
         JLabel errorLabel = new JLabel("You missed a button! Please select all options!");
         errorLabel.setForeground(Color.red);
@@ -167,7 +171,7 @@ public class GenerateOutfitView {
                 } else {
                     layered = "either";
                 }
-//                algorithmController.execute(top, bottom, style, layered);
+                algorithmController.execute(top, bottom, style, layered);
             }
         });
 
@@ -186,7 +190,7 @@ public class GenerateOutfitView {
         questionnairePanel.add(errorLabel);
         questionnairePanel.add(Box.createVerticalStrut(10));
         questionnairePanel.setBackground(lightest);
-        questionnairePanel.setBorder(BorderFactory.createLineBorder(darkest, 4, true));
+        questionnairePanel.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
 
         colorPanel.setMaximumSize(new java.awt.Dimension(
                 Integer.MAX_VALUE, colorPanel.getPreferredSize().height));
@@ -201,15 +205,25 @@ public class GenerateOutfitView {
         titlePanel.setMaximumSize(new java.awt.Dimension(
                 Integer.MAX_VALUE, titlePanel.getPreferredSize().height));
 
-        JPanel mainPanel = new JPanel();
+        Image background = new ImageIcon(
+                Objects.requireNonNull(getClass().getResource("/background.JPEG"))
+        ).getImage();
+
+        JPanel mainPanel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
+            }
+        };
         mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
-        mainPanel.add(Box.createVerticalStrut(55));
+        mainPanel.add(Box.createVerticalStrut(40));
         mainPanel.add(titlePanel);
         mainPanel.add(Box.createVerticalStrut(25));
         mainPanel.add(questionnairePanel);
         mainPanel.add(submitPanel);
         mainPanel.add(directoryPanel);
-        mainPanel.setBackground(bg);
+        mainPanel.setOpaque(false);
 
         mainPanel.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
@@ -218,21 +232,52 @@ public class GenerateOutfitView {
 
                 topDropdown.removeAllItems();
                 topDropdown.addItem("Choose Top!");
-                for (String top : controller.getAvailableTops()) {
+                for (String top : viewModel.getState().getAvailableTops()) {
                     topDropdown.addItem(top);
                 }
 
                 bottomDropdown.removeAllItems();
                 bottomDropdown.addItem("Choose Bottom!");
-                for (String bottom : controller.getAvailableBottoms()) {
+                for (String bottom : viewModel.getState().getAvailableBottoms()) {
                     bottomDropdown.addItem(bottom);
                 }
 
                 styleDropdown.removeAllItems();
                 styleDropdown.addItem("Choose!");
-                for (String style : controller.getAvailableStyles()) {
+                for (String style : viewModel.getState().getAvailableStyles()) {
                     styleDropdown.addItem(style);
                 }
+            }
+        });
+
+        mainPanel.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) {
+                controller.reloadOptions();
+            }
+        });
+
+        viewModel.addPropertyChangeListener(evt -> {
+
+            topDropdown.removeAllItems();
+            topDropdown.addItem("Choose Top!");
+
+            for (String color : viewModel.getState().getAvailableTops()) {
+                topDropdown.addItem(color);
+            }
+
+            bottomDropdown.removeAllItems();
+            bottomDropdown.addItem("Choose Bottom!");
+
+            for (String color : viewModel.getState().getAvailableBottoms()) {
+                bottomDropdown.addItem(color);
+            }
+
+            styleDropdown.removeAllItems();
+            styleDropdown.addItem("Choose!");
+
+            for (String style : viewModel.getState().getAvailableStyles()) {
+                styleDropdown.addItem(style);
             }
         });
 
