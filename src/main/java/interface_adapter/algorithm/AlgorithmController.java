@@ -1,6 +1,5 @@
 package interface_adapter.algorithm;
 
-import entity.user.UserSession;
 import use_case.algorithm.AlgorithmInputBoundary;
 import use_case.algorithm.AlgorithmInputData;
 
@@ -10,25 +9,9 @@ import use_case.algorithm.AlgorithmInputData;
  */
 public class AlgorithmController {
     private final AlgorithmInputBoundary algorithmInteractor;
-    private final UserSession userSession;
 
     public AlgorithmController(AlgorithmInputBoundary algorithmInteractor) {
-        this(algorithmInteractor, null);
-    }
-
-    public AlgorithmController(AlgorithmInputBoundary algorithmInteractor,
-                               UserSession userSession) {
         this.algorithmInteractor = algorithmInteractor;
-        this.userSession = userSession;
-    }
-
-    private String resolveUsername() {
-        if (userSession != null && userSession.isLoggedIn()
-                && userSession.getCurrentUsername() != null
-                && !userSession.getCurrentUsername().isBlank()) {
-            return userSession.getCurrentUsername().trim();
-        }
-        return null;
     }
 
     /**
@@ -37,7 +20,7 @@ public class AlgorithmController {
     public void generateRandom() {
         AlgorithmInputData inputData = new AlgorithmInputData(
                 true,
-                resolveUsername(),
+                null,
                 null,
                 null,
                 null,
@@ -62,7 +45,7 @@ public class AlgorithmController {
                         String layeringPreference) {
         AlgorithmInputData inputData = new AlgorithmInputData(
                 false,
-                resolveUsername(),
+                null,
                 null,
                 null,
                 null,
@@ -85,12 +68,9 @@ public class AlgorithmController {
                         String layeringPreference,
                         String zipCode,
                         String countryCode) {
-        String effectiveUsername = (username != null && !username.isBlank())
-                ? username.trim()
-                : resolveUsername();
         AlgorithmInputData inputData = new AlgorithmInputData(
                 isRandomMode,
-                effectiveUsername,
+                username,
                 style,
                 topColor,
                 bottomColor,

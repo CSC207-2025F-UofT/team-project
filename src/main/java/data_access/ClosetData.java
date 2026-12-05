@@ -6,6 +6,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.add_clothing.AddClothingDataAccessInterface;
 import use_case.browse_closet.BrowseClosetDataAccessInterface;
+import use_case.generate_outfit.GenerateOutfitDataAccessInterface;
+import use_case.algorithm.AlgorithmDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +26,8 @@ import java.util.Map;
  * Loads the whole file when created and rewrites it after every change.
  * Also remembers who is logged in, so screens know whose closet to use.
  */
-public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetDataAccessInterface {
+public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetDataAccessInterface,
+    GenerateOutfitDataAccessInterface, AlgorithmDataAccessInterface {
     private static final String DEFAULT_FILE = "data/closet.json";
     private static final String GUEST = "guest";
 
@@ -169,15 +172,15 @@ public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetD
 
     private static ClothingItem fromJson(JSONObject json) {
         return new ClothingItem(
-                json.getString("id"),
-                json.getString("name"),
-                Category.valueOf(json.getString("category")),
-                json.getString("subCategory"),
-                json.getString("color"),
-                json.getString("style"),
-                json.getBoolean("layer"),
-                readWarmthLevels(json.getJSONArray("warmthLevels")),
-                json.getString("imagePath"));
+            json.getString("id"),
+            json.getString("name"),
+            Category.valueOf(json.getString("category")),
+            json.getString("subCategory"),
+            json.getString("color"),
+            json.getString("style"),
+            json.getBoolean("layer"),
+            readWarmthLevels(json.getJSONArray("warmthLevels")),
+            json.getString("imagePath"));
     }
 
     private static List<Integer> readWarmthLevels(JSONArray array) {
