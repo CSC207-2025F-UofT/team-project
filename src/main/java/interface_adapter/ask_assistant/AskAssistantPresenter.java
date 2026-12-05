@@ -2,6 +2,9 @@ package interface_adapter.ask_assistant;
 
 import use_case.ask_assistant.AskAssistantOutputBoundary;
 import use_case.ask_assistant.AskAssistantOutputData;
+import use_case.ask_assistant.AssistantDeck;
+
+import java.util.List;
 
 public class AskAssistantPresenter implements AskAssistantOutputBoundary {
     private final AskAssistantViewModel viewModel;
@@ -31,5 +34,10 @@ public class AskAssistantPresenter implements AskAssistantOutputBoundary {
     @Override
     public void prepareNewChatView() {
         viewModel.clear();
+    }
+
+    @Override
+    public void prepareDecksView(List<AssistantDeck> decks) {
+        viewModel.setDecks(decks);
     }
 }

@@ -3,6 +3,8 @@ package interface_adapter.ask_assistant;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.ArrayList;
+import use_case.ask_assistant.AssistantDeck;
+
 import java.util.List;
 
 /**
@@ -15,6 +17,7 @@ public class AskAssistantViewModel {
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);
 
     private final List<ChatMessage> messages = new ArrayList<>();
+    private final List<AssistantDeck> decks = new ArrayList<>();
     private boolean waiting;
     private int chatGeneration;      // bumped when the conversation is cleared
     private int version;
@@ -31,6 +34,19 @@ public class AskAssistantViewModel {
             this.waiting = waiting;
         }
         fireChanged();
+    }
+
+    public void setDecks(List<AssistantDeck> newDecks) {
+        synchronized (this) {
+            decks.clear();
+            decks.addAll(newDecks);
+        }
+        fireChanged();
+    }
+
+    /** The decks the user can choose to ask about. */
+    public synchronized List<AssistantDeck> getDecks() {
+        return new ArrayList<>(decks);
     }
 
     public void clear() {

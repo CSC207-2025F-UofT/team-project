@@ -11,6 +11,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.font.FontRenderContext;
 import java.awt.font.LineBreakMeasurer;
+import java.awt.font.TextAttribute;
 import java.awt.font.TextLayout;
 import java.awt.geom.Path2D;
 import java.text.AttributedCharacterIterator;
@@ -34,12 +35,14 @@ public class ChatTranscript extends JComponent implements Scrollable {
         final float ascent;
         final float below;          // descent + leading
         final float height;
+        final boolean center;       // a display formula, centred on its own line
 
-        Line(TextLayout layout, float ascent, float below, float height) {
+        Line(TextLayout layout, float ascent, float below, float height, boolean center) {
             this.layout = layout;
             this.ascent = ascent;
             this.below = below;
             this.height = height;
+            this.center = center;
         }
     }
 
@@ -47,6 +50,7 @@ public class ChatTranscript extends JComponent implements Scrollable {
         final List<Line> lines = new ArrayList<>();
         float height;
         float maxWidth;
+        float wrapWidth;
     }
 
     private static final class Entry {
@@ -152,6 +156,11 @@ public class ChatTranscript extends JComponent implements Scrollable {
 
     private int sc(double v) {
         return (int) Math.round(v * scale);
+    }
+
+    /** Prepares the maths font in the background (call once when the chat screen is created). */
+    public static void warmUp() {
+        MathRenderer.warmUp();
     }
 
     // ----- what the panel can do -----
@@ -321,7 +330,9 @@ public class ChatTranscript extends JComponent implements Scrollable {
         final String text = parsed.text;
         final int end = Math.min(visible, text.length());
         final float blankHeight = copyFont.getSize2D() * 1.1f;
+        final float formulaPad = copyFont.getSize2D() * 0.35f;     // breathing room above and below a display formula
         final float width = Math.max(20f, wrapWidth);
+        result.wrapWidth = width;
 
         int start = 0;
         while (true) {
@@ -331,16 +342,20 @@ public class ChatTranscript extends JComponent implements Scrollable {
 
             if (stop > start) {
                 final AttributedCharacterIterator iterator = parsed.attributed.getIterator(null, start, stop);
+                final boolean displayFormula = stop - start == 1 && text.charAt(start) == MarkdownLite.FORMULA
+                        && isDisplayFormula(iterator);
                 final LineBreakMeasurer measurer = new LineBreakMeasurer(iterator, frc);
                 while (measurer.getPosition() < stop) {
                     final TextLayout layout = measurer.nextLayout(width);
-                    final float below = layout.getDescent() + layout.getLeading();
-                    result.lines.add(new Line(layout, layout.getAscent(), below, layout.getAscent() + below));
-                    result.height += layout.getAscent() + below;
+                    final float pad = displayFormula ? formulaPad : 0f;
+                    final float ascent = layout.getAscent() + pad;
+                    final float below = layout.getDescent() + layout.getLeading() + pad;
+                    result.lines.add(new Line(layout, ascent, below, ascent + below, displayFormula));
+                    result.height += ascent + below;
                     result.maxWidth = Math.max(result.maxWidth, layout.getVisibleAdvance());
                 }
             } else {
-                result.lines.add(new Line(null, 0, 0, blankHeight));
+                result.lines.add(new Line(null, 0, 0, blankHeight, false));
                 result.height += blankHeight;
             }
             if (last) {
@@ -349,6 +364,11 @@ public class ChatTranscript extends JComponent implements Scrollable {
             start = newline + 1;
         }
         return result;
+    }
+
+    private static boolean isDisplayFormula(AttributedCharacterIterator iterator) {
+        final Object attribute = iterator.getAttribute(TextAttribute.CHAR_REPLACEMENT);
+        return attribute instanceof MathGraphic && ((MathGraphic) attribute).isDisplay();
     }
 
     private void ensureWrapped(Entry entry, int textWidth) {
@@ -480,9 +500,28 @@ public class ChatTranscript extends JComponent implements Scrollable {
         float y = top;
         for (Line line : wrapped.lines) {
             if (line.layout != null) {
-                line.layout.draw(g2, x, y + line.ascent);
+                if (line.center) {
+                    drawCentered(g2, line, wrapped.wrapWidth, x, y + line.ascent);
+                } else {
+                    line.layout.draw(g2, x, y + line.ascent);
+                }
             }
             y += line.height;
+        }
+    }
+
+    /** A display formula: centred in the column, and shrunk to fit if it is wider than the column. */
+    private void drawCentered(Graphics2D g2, Line line, float columnWidth, float x, float baseline) {
+        final float advance = line.layout.getAdvance();
+        if (advance > columnWidth && advance > 0) {
+            final float k = columnWidth / advance;
+            final Graphics2D shrunk = (Graphics2D) g2.create();
+            shrunk.translate(x, baseline);
+            shrunk.scale(k, k);
+            line.layout.draw(shrunk, 0, 0);
+            shrunk.dispose();
+        } else {
+            line.layout.draw(g2, x + (columnWidth - advance) / 2, baseline);
         }
     }
 

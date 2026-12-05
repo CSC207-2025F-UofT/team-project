@@ -66,6 +66,7 @@ import interface_adapter.add_card.AddCardController;
 import interface_adapter.add_card.AddCardPresenter;
 import interface_adapter.add_card.AddCardViewModel;
 
+import use_case.ask_assistant.AskAssistantDeckAccess;
 import use_case.ask_assistant.AskAssistantInputBoundary;
 import use_case.ask_assistant.AskAssistantInteractor;
 import use_case.change_password.ChangePasswordInputBoundary;
@@ -261,8 +262,20 @@ public class AppBuilder {
 
         final AskAssistantViewModel viewModel = new AskAssistantViewModel();
         final AskAssistantPresenter presenter = new AskAssistantPresenter(viewModel);
+        final CurrentUserAccess session = userDataAccessObject::getCurrentUsername;
+        final AskAssistantDeckAccess decks = new AskAssistantDeckAccess() {
+            @Override
+            public List<Deck> findDecksVisibleTo(String username) {
+                return deckRepository.findDecksVisibleTo(username);
+            }
+
+            @Override
+            public Optional<Deck> findDeck(int deckId) {
+                return deckRepository.findDeck(deckId);
+            }
+        };
         final AskAssistantInputBoundary interactor =
-                new AskAssistantInteractor(new GeminiAssistantGateway(), presenter);
+                new AskAssistantInteractor(new GeminiAssistantGateway(), decks, session, presenter);
         final AskAssistantController controller = new AskAssistantController(interactor);
 
         chatbotPanel.setAssistant(controller, viewModel);

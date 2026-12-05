@@ -21,9 +21,18 @@ public class AskAssistantController {
         this.interactor = interactor;
     }
 
-    /** Returns immediately; the answer arrives later through the view model. */
-    public void execute(String prompt) {
-        worker.submit(() -> interactor.execute(new AskAssistantInputData(prompt)));
+    /**
+     * Returns immediately; the answer arrives later through the view model.
+     *
+     * @param deckId the deck the question is about, or null for a general question
+     */
+    public void execute(String prompt, Integer deckId) {
+        worker.submit(() -> interactor.execute(new AskAssistantInputData(prompt, deckId)));
+    }
+
+    /** Refreshes the list of decks in the deck chooser. */
+    public void loadDecks() {
+        interactor.loadDecks();
     }
 
     public void startNewChat() {
