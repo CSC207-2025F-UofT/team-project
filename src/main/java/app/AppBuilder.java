@@ -80,6 +80,11 @@ import use_case.export_stats.ExportStatsInteractor;
 import use_case.export_stats.ExportStatsOutputBoundary;
 import interface_adapter.profile.ProfilePresenter;
 import interface_adapter.profile.ViewProfileController;
+import interface_adapter.profile.DeleteStampController;
+import interface_adapter.profile.DeleteStampPresenter;
+import use_case.delete_stamp.DeleteStampInputBoundary;
+import use_case.delete_stamp.DeleteStampInteractor;
+import use_case.delete_stamp.DeleteStampOutputBoundary;
 import use_case.view_profile.ViewProfileInputBoundary;
 import use_case.view_profile.ViewProfileInteractor;
 import use_case.view_profile.ViewProfileOutputBoundary;
@@ -307,6 +312,19 @@ public class AppBuilder {
 
         final ViewProfileController viewProfileController = new ViewProfileController(viewProfileInteractor);
         homeView.setViewProfileController(viewProfileController);
+        profileView.setViewProfileController(viewProfileController);
+        return this;
+    }
+
+    /**
+     * Adds the Delete Stamp Use Case to the application (the Delete stamp button on the Profile).
+     * @return this builder
+     */
+    public AppBuilder addDeleteStampUseCase() {
+        final DeleteStampOutputBoundary deleteStampOutputBoundary = new DeleteStampPresenter(profileViewModel);
+        final DeleteStampInputBoundary deleteStampInteractor = new DeleteStampInteractor(
+                userDataAccessObject, passportDataAccessObject, deleteStampOutputBoundary);
+        profileView.setDeleteStampController(new DeleteStampController(deleteStampInteractor));
         return this;
     }
 
