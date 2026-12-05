@@ -8,7 +8,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -53,7 +57,7 @@ class SqliteRepositoryTest {
         repository.saveClothing(item("c", ClothingType.SHOES));
 
         assertEquals(List.of("b", "a", "c"),
-                repository.getClothing().stream().map(ClothingItem::getId).toList());
+                repository.getClothing().stream().map(ClothingItem::getId).collect(Collectors.toList()));
     }
 
     @Test
@@ -135,6 +139,53 @@ class SqliteRepositoryTest {
         Outfit unchanged = repository.getOutfits().get(0);
         assertEquals("Fit", unchanged.getName());
         assertEquals(List.of("a"), unchanged.getClothingIds());
+    }
+
+    @Test
+    void deletingMissingClothingChangesNothing() {
+        repository.saveClothing(item("a", ClothingType.TOP));
+        repository.saveOutfit(new Outfit("o1", "Fit", List.of("a"), List.of()));
+
+        assertThrows(IllegalArgumentException.class, () -> repository.deleteClothing("missing"));
+
+        assertEquals(1, repository.getClothing().size());
+        assertEquals(1, repository.getOutfits().size());
+    }
+
+    @Test
+    void legacyDatabaseWithoutEmbeddingsIsImported() throws Exception {
+        Path legacy = folder.resolve("legacy.db");
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + legacy.toAbsolutePath());
+             Statement statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE clothing_item ("
+                    + "id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, image_path TEXT NOT NULL)");
+            statement.execute("CREATE TABLE clothing_feature ("
+                    + "clothing_id TEXT NOT NULL, position INTEGER NOT NULL, feature TEXT NOT NULL, "
+                    + "PRIMARY KEY (clothing_id, position))");
+            statement.execute("CREATE TABLE tag (id TEXT PRIMARY KEY, name TEXT NOT NULL)");
+            statement.execute("CREATE TABLE outfit (id TEXT PRIMARY KEY, name TEXT NOT NULL)");
+            statement.execute("CREATE TABLE outfit_clothing ("
+                    + "outfit_id TEXT, clothing_id TEXT, position INTEGER)");
+            statement.execute("CREATE TABLE outfit_tag (outfit_id TEXT, tag_id TEXT, position INTEGER)");
+            statement.execute("INSERT INTO clothing_item VALUES ('c1', 'Shirt', 'TOP', 'missing.png')");
+            statement.execute("INSERT INTO clothing_feature VALUES ('c1', 0, 'cotton')");
+            statement.execute("INSERT INTO tag VALUES ('t1', 'Summer')");
+            statement.execute("INSERT INTO outfit VALUES ('o1', 'Day')");
+            statement.execute("INSERT INTO outfit_clothing VALUES ('o1', 'c1', 0)");
+            statement.execute("INSERT INTO outfit_tag VALUES ('o1', 't1', 0)");
+        }
+
+        LegacyWardrobeMigration.apply(legacy, new FakeClothingEmbedder(), MODEL);
+
+        SqliteRepository loaded = new SqliteRepository(new SqliteDatabase(legacy, MODEL));
+        ClothingItem shirt = loaded.getClothing().get(0);
+        assertEquals("Shirt", shirt.getName());
+        assertEquals(List.of("cotton"), shirt.getExtractedFeatures());
+        assertNotNull(shirt.getEmbedding());
+        Outfit outfit = loaded.getOutfits().get(0);
+        assertEquals("Day", outfit.getName());
+        assertEquals(List.of("c1"), outfit.getClothingIds());
+        assertEquals(List.of("t1"), outfit.getTagIds());
     }
 
     @Test

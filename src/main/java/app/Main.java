@@ -1,7 +1,10 @@
 package app;
 
+import data_access.FakeClothingEmbedder;
+import data_access.LegacyWardrobeMigration;
 import data_access.LocalImageStore;
-import data_access.SqliteOutfitRepository;
+import data_access.SqliteDatabase;
+import data_access.SqliteRepository;
 import interface_adapter.outfit.*;
 import interface_adapter.wardrobe.*;
 import use_case.outfit.*;
@@ -14,14 +17,18 @@ import java.nio.file.Path;
 public final class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            SqliteOutfitRepository repository = new SqliteOutfitRepository(Path.of("data", "wardrobe.db"));
+            Path databaseFile = Path.of("data", "wardrobe.db");
+            FakeClothingEmbedder embedder = new FakeClothingEmbedder();
+            LegacyWardrobeMigration.apply(databaseFile, embedder, FakeClothingEmbedder.MODEL_ID);
+            SqliteRepository repository = new SqliteRepository(
+                    new SqliteDatabase(databaseFile, FakeClothingEmbedder.MODEL_ID));
 
             // Wardrobe / Add Clothing use case (UC1)
             WardrobeViewModel wardrobeModel = new WardrobeViewModel();
             WardrobePresenter wardrobePresenter = new WardrobePresenter(wardrobeModel);
             AddClothingInputBoundary addClothing = new AddClothingInteractor(
                     repository, new LocalImageStore(Path.of("wardrobe_images")),
-                    new FakeClothingEmbedder(), wardrobePresenter);
+                    embedder, wardrobePresenter);
             WardrobeController wardrobeController = new WardrobeController(addClothing, wardrobeModel);
 
             // Outfit use case (UC3)

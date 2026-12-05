@@ -18,47 +18,31 @@ import java.sql.Statement;
 public final class SqliteDatabase {
     private static final int SCHEMA_VERSION = 1;
 
-    private static final String SCHEMA = """
-            CREATE TABLE IF NOT EXISTS metadata (
-                key   TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS clothing (
-                id         TEXT PRIMARY KEY,
-                name       TEXT NOT NULL,
-                type       TEXT NOT NULL CHECK (type IN ('HAT', 'TOP', 'BOTTOM', 'SHOES')),
-                image_path TEXT NOT NULL,
-                embedding  BLOB NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS clothing_feature (
-                clothing_id TEXT    NOT NULL REFERENCES clothing(id) ON DELETE CASCADE,
-                position    INTEGER NOT NULL,
-                feature     TEXT    NOT NULL,
-                PRIMARY KEY (clothing_id, position)
-            );
-            CREATE TABLE IF NOT EXISTS outfit (
-                id   TEXT PRIMARY KEY,
-                name TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS tag (
-                id   TEXT PRIMARY KEY,
-                name TEXT NOT NULL UNIQUE COLLATE NOCASE
-            );
-            CREATE TABLE IF NOT EXISTS outfit_clothing (
-                outfit_id   TEXT    NOT NULL REFERENCES outfit(id)   ON DELETE CASCADE,
-                clothing_id TEXT    NOT NULL REFERENCES clothing(id) ON DELETE CASCADE,
-                position    INTEGER NOT NULL,
-                PRIMARY KEY (outfit_id, clothing_id)
-            );
-            CREATE INDEX IF NOT EXISTS outfit_clothing_by_clothing
-                ON outfit_clothing(clothing_id);
-            CREATE TABLE IF NOT EXISTS outfit_tag (
-                outfit_id TEXT    NOT NULL REFERENCES outfit(id) ON DELETE CASCADE,
-                tag_id    TEXT    NOT NULL REFERENCES tag(id)    ON DELETE CASCADE,
-                position  INTEGER NOT NULL,
-                PRIMARY KEY (outfit_id, tag_id)
-            );
-            """;
+    private static final String[] SCHEMA = {
+            "CREATE TABLE IF NOT EXISTS metadata ("
+                    + "key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS clothing ("
+                    + "id TEXT PRIMARY KEY, name TEXT NOT NULL, "
+                    + "type TEXT NOT NULL CHECK (type IN ('HAT', 'TOP', 'BOTTOM', 'SHOES')), "
+                    + "image_path TEXT NOT NULL, embedding BLOB NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS clothing_feature ("
+                    + "clothing_id TEXT NOT NULL REFERENCES clothing(id) ON DELETE CASCADE, "
+                    + "position INTEGER NOT NULL, feature TEXT NOT NULL, "
+                    + "PRIMARY KEY (clothing_id, position))",
+            "CREATE TABLE IF NOT EXISTS outfit ("
+                    + "id TEXT PRIMARY KEY, name TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS tag ("
+                    + "id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE)",
+            "CREATE TABLE IF NOT EXISTS outfit_clothing ("
+                    + "outfit_id TEXT NOT NULL REFERENCES outfit(id) ON DELETE CASCADE, "
+                    + "clothing_id TEXT NOT NULL REFERENCES clothing(id) ON DELETE CASCADE, "
+                    + "position INTEGER NOT NULL, PRIMARY KEY (outfit_id, clothing_id))",
+            "CREATE INDEX IF NOT EXISTS outfit_clothing_by_clothing ON outfit_clothing(clothing_id)",
+            "CREATE TABLE IF NOT EXISTS outfit_tag ("
+                    + "outfit_id TEXT NOT NULL REFERENCES outfit(id) ON DELETE CASCADE, "
+                    + "tag_id TEXT NOT NULL REFERENCES tag(id) ON DELETE CASCADE, "
+                    + "position INTEGER NOT NULL, PRIMARY KEY (outfit_id, tag_id))"
+    };
 
     /** A unit of database work that may throw SQLException. */
     @FunctionalInterface
@@ -122,9 +106,7 @@ public final class SqliteDatabase {
     private void initialize(String embeddingModelId) {
         write(connection -> {
             try (Statement statement = connection.createStatement()) {
-                for (String sql : SCHEMA.split(";")) {
-                    if (!sql.isBlank()) statement.execute(sql);
-                }
+                for (String sql : SCHEMA) statement.execute(sql);
                 statement.execute("PRAGMA user_version = " + SCHEMA_VERSION);
             }
             String storedModel = readMetadata(connection, "embedding_model");

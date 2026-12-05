@@ -92,6 +92,15 @@ public final class SqliteRepository implements WardrobeRepository, OutfitReposit
 
     @Override public void deleteClothing(String clothingId) {
         database.write(connection -> {
+            try (PreparedStatement exists = connection.prepareStatement(
+                    "SELECT 1 FROM clothing WHERE id = ?")) {
+                exists.setString(1, clothingId);
+                try (ResultSet rows = exists.executeQuery()) {
+                    if (!rows.next()) {
+                        throw new IllegalArgumentException("This clothing item no longer exists.");
+                    }
+                }
+            }
             // ON DELETE CASCADE also removes its features and its rows in outfit_clothing.
             execute(connection, "DELETE FROM clothing WHERE id = ?", clothingId);
             // An Outfit needs at least one item, so drop outfits that are now empty.

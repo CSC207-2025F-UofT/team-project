@@ -153,6 +153,8 @@ public final class OutfitView extends JPanel {
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 230));
             rows.add(row);
         }
+        status.setText(state.message.isBlank()
+                ? state.outfits.size() + " outfit(s)" : state.message);
         updateButtons(); rows.revalidate(); rows.repaint();
     }
 }
