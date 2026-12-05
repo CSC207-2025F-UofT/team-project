@@ -20,6 +20,7 @@ public class ViewManager implements ViewManagerModelListener {
 
     @Override
     public void viewChanged() {
+        System.out.println("Switching to: '" + viewManagerModel.getCurrentViewName() + "'");
         cardLayout.show(view, viewManagerModel.getCurrentViewName());
     }
 
