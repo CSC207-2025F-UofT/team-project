@@ -93,6 +93,7 @@ import use_case.view_profile.ViewProfileOutputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.function.Consumer;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -375,12 +376,13 @@ public class AppBuilder {
     public AppBuilder addDiscoverDishesUseCase() {
         final OpenDiscoverDishesInputBoundary openDiscover = new OpenDiscoverDishesInteractor(
                 userDataAccessObject, new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));
-        homeView.setOnDiscover(openDiscover::execute);
+        final Consumer<String> openForCountry = countryCode -> {
+            discoverDishesView.resetSearch(countryCode);
+            openDiscover.execute();
+        };
+        homeView.setOnDiscover(() -> openForCountry.accept(null));
         if (worldMapView != null) {
-            worldMapView.addDiscoverDishesButton(() -> {
-                discoverDishesView.resetSearch();
-                openDiscover.execute();
-            });
+            worldMapView.addDiscoverDishesButton(openForCountry);
         }
         final DiscoverDishesOutputBoundary presenter =
                 new DiscoverDishesPresenter(discoverDishesViewModel);

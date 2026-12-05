@@ -18,6 +18,9 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,7 +42,13 @@ class WorldMapSelectionTest {
         SwingUtilities.invokeAndWait(() -> {
             WorldMapViewModel model = new WorldMapViewModel();
             WorldMapView view = new WorldMapView(shapes, model, () -> { });
+            List<String> discoverSelections = new ArrayList<>();
+            view.addDiscoverDishesButton(code -> discoverSelections.add(code));
             BorderLayout layout = (BorderLayout) view.getLayout();
+            JPanel navigation = (JPanel) layout.getLayoutComponent(BorderLayout.SOUTH);
+            JButton discover = Arrays.stream(navigation.getComponents())
+                    .filter(JButton.class::isInstance).map(JButton.class::cast)
+                    .filter(button -> "Discover Dishes".equals(button.getText())).findFirst().orElseThrow();
             JPanel sidebar = (JPanel) layout.getLayoutComponent(BorderLayout.EAST);
             JPanel area = (JPanel) layout.getLayoutComponent(BorderLayout.CENTER);
             WorldMapPanel map = (WorldMapPanel) area.getComponent(0);
@@ -57,8 +66,10 @@ class WorldMapSelectionTest {
             alice.addStamp(new DishStamp("s2", dish, LocalDate.of(2020, 2, 1), PlaceType.RESTAURANT, 5, "", "Cafe"));
             OpenWorldMapPresenter presenter = new OpenWorldMapPresenter(model, new ViewManagerModel());
             new OpenWorldMapInteractor(() -> Optional.of(alice), presenter).execute();
+            discover.doClick(0);
 
             click(map, 2.35, 48.86); // Paris
+            discover.doClick(0);
             String france = text(sidebar);
             for (String detail : new String[]{"France", "France flag", "Europe", "Dish stamps: 2", "4.00 / 5",
                     "First tried: 2020-02-01", "Soupe", "Dinner", "Cafe"}) {
@@ -68,12 +79,15 @@ class WorldMapSelectionTest {
             assertEquals(france, text(sidebar));
 
             click(map, 12.5, 41.9); // Rome
+            discover.doClick(0);
             assertTrue(text(sidebar).contains("Italy"));
             assertTrue(text(sidebar).contains("Not tried yet"));
             assertFalse(text(sidebar).contains("Soupe"));
 
             click(map, 2.35, 48.86);
             new OpenWorldMapInteractor(() -> Optional.of(new Passport("bob")), presenter).execute();
+            discover.doClick(0);
+            assertEquals(Arrays.asList(null, "FRA", "ITA", null), discoverSelections);
             assertFalse(text(sidebar).contains("France"));
             click(map, 2.35, 48.86);
             assertTrue(text(sidebar).contains("Not tried yet"));

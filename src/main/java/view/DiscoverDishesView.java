@@ -39,6 +39,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     private final JButton selectCountry;
     private final JButton search;
     private final JList<String> countryList;
+    private final List<String> countryCodes;
 
     private final Map<String, String> countryNamesByCode;
     private String shownDishCountryCode = null;
@@ -80,7 +81,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
         //create the pop menu for countries
         JPopupMenu popupCountries = new JPopupMenu();
-        List<String> countryCodes = List.copyOf(countryNamesByCode.keySet());
+        countryCodes = List.copyOf(countryNamesByCode.keySet());
         countryList = new JList<>(countryCodes.stream().map(countryNamesByCode::get).toArray(String[]::new));
 
         countryList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -369,8 +370,16 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     }
 
 
-    /** Starts a fresh search when entering Discover from the map. */
+    /** Starts a fresh search with the country picker empty. */
     public void resetSearch() {
+        resetSearch(null);
+    }
+
+    /**
+     * Clears the previous search and selects the map country when it is available in the picker.
+     * @param countryCode the selected ISO code, or null to leave the picker empty
+     */
+    public void resetSearch(String countryCode) {
         for (JPanel result : discoverDishesViewModel.getState().getCurrentDish()) {
             if (result != null) {
                 remove(result);
@@ -383,6 +392,9 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         dishInputField.setText(DiscoverDishesViewModel.DISH_INPUT_LABEL);
         currPage.setText(String.valueOf(initial.getPage()));
         shownDishCountryCode = null;
+        if (countryCode != null) {
+            countryList.setSelectedIndex(countryCodes.indexOf(countryCode));
+        }
         revalidate();
         repaint();
     }

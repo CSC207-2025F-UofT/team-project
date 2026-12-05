@@ -50,14 +50,25 @@ class BucketListViewTest {
             model.getState().setSearchByDish(true);
             view.stateChanged(new DishCardData("1", "Soup", "ITA", null, null, "", false), 0);
 
-            view.resetSearch();
+            view.resetSearch("ITA");
 
             assertEquals(DiscoverDishesViewModel.DISH_INPUT_LABEL, query.getText());
             assertEquals("1", page.getText());
             assertEquals(1, model.getState().getPage());
-            assertEquals("", model.getState().getSearchTarget());
+            assertEquals("ITA", model.getState().getSearchTarget());
+            JButton picker = descendants(view, JButton.class).stream()
+                    .filter(button -> "Italy".equals(button.getText())).findFirst().orElseThrow();
             assertFalse(model.getState().getSearchByDish());
             assertTrue(descendants(view, DishCardPanel.class).isEmpty());
+
+            view.resetSearch("UNKNOWN");
+            assertEquals(DiscoverDishesViewModel.COUNTRY_LABEL, picker.getText());
+            assertEquals("", model.getState().getSearchTarget());
+
+            view.resetSearch("ITA");
+            view.resetSearch();
+            assertEquals(DiscoverDishesViewModel.COUNTRY_LABEL, picker.getText());
+            assertEquals("", model.getState().getSearchTarget());
         });
     }
 
