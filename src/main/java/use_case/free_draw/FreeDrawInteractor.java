@@ -60,7 +60,7 @@ public class FreeDrawInteractor implements FreeDrawInputBoundary {
                 }
 
                 final FreeDrawOutputData freeDrawOutputData = new FreeDrawOutputData(
-                        drawing.getLayerId(), stroke.getColour(), stroke.getWidth(), stroke.getPoints(),
+                        drawing.getLayerId(), stroke.getStrokeId(), stroke.getColour(), stroke.getWidth(), stroke.getPoints(),
                         layerNames);
                 freeDrawPresenter.prepareSuccessView(freeDrawOutputData);
             }
