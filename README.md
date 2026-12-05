@@ -228,15 +228,22 @@ These apply to every use case below, so they are stated once here.
 
 **Sketches:** [main flow](docs/ui-sketches/uc5-vote.png), [alternative flows](docs/ui-sketches/uc5-vote-alt.png)
 
+**The screen:** the Activities screen (reached from the top bar) shows, from top to bottom:
+
+* The **Trip** and **Day** dropdowns. The Trip dropdown lists every trip the user belongs to, and the Day dropdown lists the dates of the chosen trip.
+* Two cards: **Planned spending** (the cost of the voted ideas against the trip's daily budget, with a bar that turns red when over budget) and **Votes remaining** (how many of the user's three votes for the day are left).
+* **Activity ideas**, ranked by votes. Each row shows the rank, the title, the cost ("Free" when zero), a "Group favourite" tag where it applies, the number of votes, and a **Vote** button that becomes **Voted** (and tints the row green) once the user has voted. Clicking **Voted** takes the vote back.
+* A **Suggest a new activity** card with the activity name, the cost in the trip's home currency and an **Add idea** button.
+
 **Primary actor:** A member of the trip
 
 **Preconditions:**
 
-* The user is a member of the trip and is viewing a day of the trip on the activities screen.
+* The user is a member of the trip and is viewing a day of the trip on the activities screen. If the user belongs to several trips, they choose the trip in the Trip dropdown and the Day dropdown then lists that trip's own dates.
 
-**Trigger:** The user asks to suggest an activity idea for the day, or asks to vote for an idea.
+**Trigger:** The user asks to suggest an activity idea for the day, or asks to vote for an idea. (Choosing another trip or day only changes what is shown.)
 
-**Success outcome:** A suggested idea appears in the day's ideas with no votes. A vote is counted once for that idea, the day's ideas are ranked by number of votes (ties go to the idea suggested first), and the user knows how many of their three votes for that day are left.
+**Success outcome:** A suggested idea appears in the day's ideas with no votes. A vote is counted once for that idea, the day's ideas are ranked by number of votes (ties go to the idea suggested first), and the user knows how many of their three votes for that day are left. The screen also shows what the voted ideas are expected to cost for the day against the trip's daily budget (in red when over), and tags the top-ranked idea as the group's favourite.
 
 **Main success scenario: voting**
 
@@ -244,7 +251,8 @@ These apply to every use case below, so they are stated once here.
 2. The system counts how many of their three votes for that day the user has already used.
 3. The system records the vote.
 4. The system ranks the day's ideas by number of votes.
-5. The system shows the ranked ideas and how many votes the user has left for that day.
+5. The system adds up the estimated cost of the ideas that have votes and compares it with the trip's daily budget.
+6. The system shows the ranked ideas, the group's favourite, the planned cost against the daily budget, and how many votes the user has left for that day.
 
 **Extensions:**
 
@@ -253,8 +261,21 @@ These apply to every use case below, so they are stated once here.
   2. The use case continues at step 4.
 * **2b.** The user has already used all three of their votes for that day, and has not voted for this idea.
   1. The system says there are no votes left, suggests taking a vote back from another idea, and changes nothing.
+* **3a.** The vote cannot be saved.
+  1. The system puts the vote back as it was, says the vote could not be saved, and changes nothing on screen.
 * **4a.** Two or more ideas have the same number of votes.
-  1. The system ranks the idea that was suggested first higher.
+  1. The system ranks the idea that was suggested first higher, and tags every idea tied at the top as a group favourite.
+* **5a.** No idea has a vote yet.
+  1. The system shows no favourite and a planned cost of zero.
+* **5b.** The planned cost is higher than the daily budget.
+  1. The system shows the planned cost in red with "over budget". Nothing is blocked; the group decides what to do.
+
+**Alternative flow: choosing a trip or day**
+
+* **B1.** The user opens the Activities screen. The system shows the trip they had open (otherwise the first trip they belong to), on its first day that has ideas.
+* **B2.** The user chooses another trip in the Trip dropdown. The system shows that trip from its first day with ideas, and the Day dropdown now lists that trip's own dates.
+* **B3.** The user chooses another day in the Day dropdown. The system shows that day's ranked ideas, the user's votes left for that day, and the planned cost against the daily budget.
+* **B1a.** The user does not belong to any trip. The system says they are not a member of any trip yet and shows no ideas.
 
 **Main success scenario: suggesting an idea** (so that there is something to vote on)
 
@@ -472,7 +493,7 @@ sequenceDiagram
     participant D as Data access for activity ideas
     participant P as VotePresenter
     participant M as ActivitiesViewModel
-    V->>C: 1 click Vote or Unvote on an idea
+    V->>C: 1 click Vote or Voted on an idea
     C->>I: 2 execute with VoteInputData
     I->>D: 3 get all ideas for that day
     D-->>I: 4 ideas with their votes
@@ -481,13 +502,38 @@ sequenceDiagram
         I->>P: 5 prepareFailView with the message
     else vote added or removed
         I->>D: saveVote with the changed idea (if saving fails the vote is put back and prepareFailView is called)
-        I->>P: 5 prepareSuccessView with the ranked ideas and votes left
+        Note over I: DayPlan.from adds up the voted ideas' cost, compares it with the trip's daily budget and picks the favourite
+        I->>P: 5 prepareSuccessView with the ranked ideas, the DayPlan and votes left
     end
     P->>M: 6 update state
     M-->>V: 7 notify the View, Observer
 ```
 
-Opening the screen: the Logged In view calls `VoteController.open`, the interactor picks the trip (the open one, else the first the user belongs to), loads its first day with ideas and the presenter switches to the activities view.
+Opening the screen and choosing a trip or day (same controller and interactor):
+
+```mermaid
+sequenceDiagram
+    participant V as ActivitiesView
+    participant C as VoteController
+    participant I as VoteInteractor
+    participant D as Data access for trips, activity ideas
+    participant P as VotePresenter
+    participant M as ActivitiesViewModel
+    V->>C: 1 open the screen, or pick a trip or day in a dropdown
+    C->>I: 2 open or loadDay with the user, trip and day
+    I->>D: 3 get the user's trips, the chosen trip and its ideas
+    D-->>I: 4 trips, trip, ideas
+    Note over I: Decide: trip is the open one (else the first), day is the chosen one (else the first day with ideas). Rank, build the DayPlan, count votes left
+    alt no trips, unknown trip or not a member
+        I->>P: 5 prepareFailView with the message
+    else found
+        I->>P: 5 prepareSuccessView with the trips, days, ranked ideas, DayPlan and votes left
+    end
+    P->>M: 6 update state
+    M-->>V: 7 notify the View, Observer
+```
+
+On opening, the presenter then switches to the activities view.
 
 Suggesting an idea (same screen, its own interactor, controller and presenter):
 

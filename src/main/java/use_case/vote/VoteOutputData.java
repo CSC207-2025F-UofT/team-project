@@ -29,6 +29,7 @@ public class VoteOutputData {
   private final List<RankedIdea> rankedIdeas;
   private final int votesLeft;
   private final int votesPerDay;
+  private final DayPlan dayPlan;
   private final Outcome outcome;
 
   /**
@@ -44,6 +45,7 @@ public class VoteOutputData {
    * @param rankedIdeas the day's ideas, best ranked first
    * @param votesLeft how many of the user's votes for this day are still unused
    * @param votesPerDay how many votes each member gets per day
+   * @param dayPlan what the day's votes add up to, compared with the daily budget
    * @param outcome what the request did
    */
   public VoteOutputData(
@@ -57,6 +59,7 @@ public class VoteOutputData {
       List<RankedIdea> rankedIdeas,
       int votesLeft,
       int votesPerDay,
+      DayPlan dayPlan,
       Outcome outcome) {
     this.tripId = tripId;
     this.trips = new ArrayList<>(trips);
@@ -68,6 +71,7 @@ public class VoteOutputData {
     this.rankedIdeas = new ArrayList<>(rankedIdeas);
     this.votesLeft = votesLeft;
     this.votesPerDay = votesPerDay;
+    this.dayPlan = dayPlan;
     this.outcome = outcome;
   }
 
@@ -109,6 +113,10 @@ public class VoteOutputData {
 
   public int getVotesPerDay() {
     return votesPerDay;
+  }
+
+  public DayPlan getDayPlan() {
+    return dayPlan;
   }
 
   public Outcome getOutcome() {

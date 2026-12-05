@@ -17,6 +17,9 @@ public class ActivitiesState {
   private List<IdeaRow> rankedIdeas = new ArrayList<>();
   private int votesLeft;
   private int votesPerDay;
+  private double plannedCost;
+  private double dailyBudget;
+  private List<String> favouriteIdeaIds = new ArrayList<>();
   private String message = "";
   private String error = "";
 
@@ -180,6 +183,60 @@ public class ActivitiesState {
    */
   public void setVotesPerDay(int votesPerDay) {
     this.votesPerDay = votesPerDay;
+  }
+
+  /**
+   * Returns what the voted ideas of the day are expected to cost.
+   *
+   * @return the planned cost in the trip's home currency
+   */
+  public double getPlannedCost() {
+    return plannedCost;
+  }
+
+  /**
+   * Sets what the voted ideas of the day are expected to cost.
+   *
+   * @param plannedCost the planned cost in the trip's home currency
+   */
+  public void setPlannedCost(double plannedCost) {
+    this.plannedCost = plannedCost;
+  }
+
+  /**
+   * Returns the trip's daily budget.
+   *
+   * @return the daily budget in the trip's home currency
+   */
+  public double getDailyBudget() {
+    return dailyBudget;
+  }
+
+  /**
+   * Sets the trip's daily budget.
+   *
+   * @param dailyBudget the daily budget in the trip's home currency
+   */
+  public void setDailyBudget(double dailyBudget) {
+    this.dailyBudget = dailyBudget;
+  }
+
+  /**
+   * Returns the ids of the group's favourite ideas for the day: the ones with the most votes.
+   *
+   * @return the ids, empty if no idea has a vote; more than one means they are tied
+   */
+  public List<String> getFavouriteIdeaIds() {
+    return favouriteIdeaIds;
+  }
+
+  /**
+   * Sets the ids of the group's favourite ideas for the day.
+   *
+   * @param favouriteIdeaIds the ids, empty for none
+   */
+  public void setFavouriteIdeaIds(List<String> favouriteIdeaIds) {
+    this.favouriteIdeaIds = new ArrayList<>(favouriteIdeaIds);
   }
 
   /**

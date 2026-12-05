@@ -308,6 +308,57 @@ class VoteInteractorTest {
     assertEquals("t2", dao.getCurrentTripId());
   }
 
+  @Test
+  void dayWithoutVotesHasNoFavouriteAndNothingPlanned() {
+    idea("a", DAY, 0);
+    interactor.loadDay(new LoadDayInputData(TRIP, DAY, "amelia"));
+    assertTrue(success.getDayPlan().getFavouriteIdeaIds().isEmpty());
+    assertEquals(0, success.getDayPlan().getPlannedCost(), 0.001);
+    assertEquals(100, success.getDayPlan().getDailyBudget(), 0.001);
+    assertFalse(success.getDayPlan().isOverBudget());
+  }
+
+  @Test
+  void dayWithNoIdeasHasNoFavourite() {
+    interactor.loadDay(new LoadDayInputData(TRIP, DAY, "amelia"));
+    assertTrue(success.getDayPlan().getFavouriteIdeaIds().isEmpty());
+    assertEquals(0, success.getDayPlan().getPlannedCost(), 0.001);
+  }
+
+  @Test
+  void favouriteIsTheTopIdeaAndPlannedCostCountsOnlyVotedIdeas() {
+    idea("top", DAY, 0, "emily", "amelia");
+    idea("one", DAY, 1, "emily");
+    idea("none", DAY, 2);
+    interactor.loadDay(new LoadDayInputData(TRIP, DAY, "amelia"));
+    assertEquals(List.of("top"), success.getDayPlan().getFavouriteIdeaIds());
+    assertEquals(20, success.getDayPlan().getPlannedCost(), 0.001);
+    assertFalse(success.getDayPlan().isOverBudget());
+  }
+
+  @Test
+  void tiedIdeasAreAllFavourites() {
+    idea("second", DAY, 5, "emily");
+    idea("first", DAY, 1, "amelia");
+    interactor.loadDay(new LoadDayInputData(TRIP, DAY, "amelia"));
+    assertEquals(List.of("first", "second"), success.getDayPlan().getFavouriteIdeaIds());
+  }
+
+  @Test
+  void votingUpdatesThePlannedCostAndFlagsOverBudget() {
+    dao.getTrip(TRIP).setDailyBudget(15);
+    idea("a", DAY, 0);
+    idea("b", DAY, 1);
+    vote("a", "amelia");
+    assertEquals(10, success.getDayPlan().getPlannedCost(), 0.001);
+    assertFalse(success.getDayPlan().isOverBudget());
+    vote("b", "amelia");
+    assertEquals(20, success.getDayPlan().getPlannedCost(), 0.001);
+    assertTrue(success.getDayPlan().isOverBudget());
+    vote("b", "amelia");
+    assertEquals(10, success.getDayPlan().getPlannedCost(), 0.001);
+  }
+
   /** A data access object whose votes can never be saved. */
   private static final class FailingDao extends InMemoryTripDataAccessObject {
     @Override

@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import use_case.idea_ranking.IdeaRanking;
+import use_case.idea_ranking.RankedIdea;
 
 /**
  * The Vote Interactor. Each member has {@value #VOTES_PER_DAY} votes per day to spend on that day's
@@ -182,6 +183,7 @@ public class VoteInteractor implements VoteInputBoundary {
       VoteOutputData.Outcome outcome) {
     final int votesLeft =
         Math.max(0, VOTES_PER_DAY - IdeaRanking.countVotesUsed(dayIdeas, username));
+    final List<RankedIdea> ranked = IdeaRanking.rank(dayIdeas, username);
     presenter.prepareSuccessView(
         new VoteOutputData(
             trip.getId(),
@@ -191,9 +193,10 @@ public class VoteInteractor implements VoteInputBoundary {
             trip.getHomeCurrency(),
             day,
             trip.getDates(),
-            IdeaRanking.rank(dayIdeas, username),
+            ranked,
             votesLeft,
             VOTES_PER_DAY,
+            DayPlan.from(ranked, trip.getDailyBudget()),
             outcome));
   }
 }

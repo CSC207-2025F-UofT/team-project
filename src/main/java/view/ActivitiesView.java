@@ -11,7 +11,10 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.time.LocalDate;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -27,22 +30,27 @@ import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
 
 /**
- * The View for voting on a day's activity ideas: pick a day, see its ideas ranked by votes, and
- * click Vote or Unvote on an idea. Each member has a few votes per day.
+ * The View for voting on a day's activity ideas. It shows what the voted ideas cost against the
+ * daily budget, how many votes the user has left, and the day's ideas ranked by votes. Clicking
+ * Vote spends a vote on an idea and clicking Voted takes it back.
  */
 public class ActivitiesView extends JPanel implements ActivitiesViewModelListener {
 
   private static final float TITLE_SIZE = 22f;
   private static final float HEADING_SIZE = 16f;
+  private static final float STAT_SIZE = 26f;
   private static final int BADGE_SIZE = 28;
-  private static final int CARD_ARC = 18;
+  private static final int CARD_ARC = 22;
+  private static final int ROW_ARC = 18;
   private static final int DAY_PICKER_WIDTH = 140;
   private static final int TRIP_PICKER_WIDTH = 240;
   private static final int GAP = 8;
-  private static final int ROW_HEIGHT = 56;
+  private static final int CARD_PADDING = 16;
+  private static final int ROW_HEIGHT = 64;
   private static final int LIST_WIDTH = 760;
   private static final int MIN_ROW_WIDTH = 400;
   private static final int VISIBLE_ROWS = 4;
+  private static final Color VOTED_FILL = new Color(0xE9F6EE);
 
   private final ActivitiesViewModel activitiesViewModel;
   private VoteController voteController;
@@ -52,16 +60,21 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
   private final JLabel title = new JLabel("Activities");
   private final JComboBox<ActivitiesState.TripChoice> tripPicker = new JComboBox<>();
   private final JComboBox<LocalDate> dayPicker = new JComboBox<>();
-  private final JLabel votesLeft = new JLabel();
+  private final JLabel plannedValue = new JLabel(" ");
+  private final MeterBar plannedBar = new MeterBar();
+  private final JLabel plannedNote = new JLabel(" ");
+  private final JLabel votesValue = new JLabel(" ");
+  private final MeterBar votesBar = new MeterBar();
+  private final JLabel votesNote = new JLabel(" ");
   private final JLabel status = new JLabel(" ");
   private final JPanel ideaList = new JPanel();
-  private final JButton back = new JButton("Back");
+  private final JButton back = new JButton("← Back");
   private final JTextField newTitle = new JTextField(14);
   private final JTextField newCost = new JTextField(6);
   private final JLabel costLabel = new JLabel("Cost");
-  private final JButton addIdea = new JButton("Add idea");
+  private final JButton addIdea = new JButton("+ Add idea");
 
-  /** True while the view fills the day picker, so that doing so does not count as a user pick. */
+  /** True while the view fills the pickers, so that doing so does not count as a user pick. */
   private boolean updating;
 
   /**
@@ -77,35 +90,47 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
     setBorder(BorderFactory.createEmptyBorder(GAP * 2, GAP * 2, GAP * 2, GAP * 2));
 
     Theme.heading(title, TITLE_SIZE);
-    final JLabel heading = new JLabel("Vote on activities");
-    Theme.heading(heading, HEADING_SIZE);
-    votesLeft.setForeground(Theme.INK);
-    votesLeft.setFont(votesLeft.getFont().deriveFont(Font.BOLD));
 
-    final JPanel dayRow = new JPanel(new BorderLayout());
-    final JPanel dayChooser = new JPanel(new FlowLayout(FlowLayout.LEFT, GAP, 0));
+    final JPanel pickers = new JPanel(new FlowLayout(FlowLayout.LEFT, GAP, 0));
+    pickers.setOpaque(false);
     final int pickerHeight = dayPicker.getPreferredSize().height;
     dayPicker.setPreferredSize(new Dimension(DAY_PICKER_WIDTH, pickerHeight));
     tripPicker.setPreferredSize(new Dimension(TRIP_PICKER_WIDTH, pickerHeight));
-    dayChooser.add(new JLabel("Trip"));
-    dayChooser.add(tripPicker);
-    dayChooser.add(new JLabel("Day"));
-    dayChooser.add(dayPicker);
-    dayRow.add(dayChooser, BorderLayout.WEST);
-    dayRow.add(votesLeft, BorderLayout.EAST);
+    pickers.add(new JLabel("Trip"));
+    pickers.add(tripPicker);
+    pickers.add(new JLabel("Day"));
+    pickers.add(dayPicker);
+
+    final JPanel stats = new JPanel(new GridLayout(1, 2, GAP * 2, 0));
+    stats.setOpaque(false);
+    stats.add(buildStatCard("Planned spending", plannedValue, plannedBar, plannedNote));
+    stats.add(buildStatCard("Votes remaining", votesValue, votesBar, votesNote));
+
+    final JLabel ideasHeading = new JLabel("Activity ideas");
+    Theme.heading(ideasHeading, HEADING_SIZE);
+    final JLabel rankedLabel = new JLabel("Ranked by votes");
+    rankedLabel.setForeground(Theme.SKY_DARK);
+    rankedLabel.setFont(rankedLabel.getFont().deriveFont(Font.BOLD));
+    final JPanel ideasHeader = new JPanel(new BorderLayout());
+    ideasHeader.setOpaque(false);
+    ideasHeader.add(ideasHeading, BorderLayout.WEST);
+    ideasHeader.add(rankedLabel, BorderLayout.EAST);
 
     final JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-    for (JComponent part : new JComponent[] {title, heading, dayRow, status}) {
+    header.setOpaque(false);
+    for (JComponent part : new JComponent[] {title, pickers, stats, status, ideasHeader}) {
       part.setAlignmentX(Component.LEFT_ALIGNMENT);
       header.add(part);
+      header.add(Box.createVerticalStrut(GAP));
     }
 
     ideaList.setLayout(new BoxLayout(ideaList, BoxLayout.Y_AXIS));
+    ideaList.setOpaque(false);
 
     // The list takes all the room the window gives it and scrolls when there are more ideas than
     // fit. Its preferred size shows a few rows, so the window is big enough even before any idea
-    // is loaded, and the Suggest row and the Back button below are always visible.
+    // is loaded, and the Suggest card and the Back button below are always visible.
     final JScrollPane ideaScroll = new JScrollPane(ideaList);
     ideaScroll.setBorder(BorderFactory.createEmptyBorder());
     ideaScroll.setOpaque(false);
@@ -115,14 +140,6 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
     ideaScroll.setPreferredSize(
         new Dimension(LIST_WIDTH, VISIBLE_ROWS * (ROW_HEIGHT + GAP / 2)));
 
-    final JLabel rankedLabel = new JLabel("Ranked by votes");
-    rankedLabel.setForeground(Theme.SKY_DARK);
-    rankedLabel.setFont(rankedLabel.getFont().deriveFont(Font.BOLD));
-    final JPanel listSection = new JPanel(new BorderLayout(0, GAP / 2));
-    listSection.setOpaque(false);
-    listSection.add(rankedLabel, BorderLayout.NORTH);
-    listSection.add(ideaScroll, BorderLayout.CENTER);
-
     Theme.secondary(back);
     Theme.accent(addIdea);
     back.addActionListener(evt -> backAction.run());
@@ -131,7 +148,7 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
     backRow.add(back);
     final JPanel footer = new JPanel(new BorderLayout(0, GAP));
     footer.setOpaque(false);
-    footer.add(buildSuggestPanel(), BorderLayout.NORTH);
+    footer.add(buildSuggestCard(), BorderLayout.NORTH);
     footer.add(backRow, BorderLayout.SOUTH);
 
     tripPicker.addActionListener(
@@ -154,21 +171,62 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
         });
 
     add(header, BorderLayout.NORTH);
-    add(listSection, BorderLayout.CENTER);
+    add(ideaScroll, BorderLayout.CENTER);
     add(footer, BorderLayout.SOUTH);
   }
 
-  private JPanel buildSuggestPanel() {
-    final JPanel panel = new JPanel(new BorderLayout(GAP, 0));
-    panel.setOpaque(false);
-    final JPanel costPart = new JPanel(new FlowLayout(FlowLayout.RIGHT, GAP, 0));
-    costPart.setOpaque(false);
-    costPart.add(costLabel);
-    costPart.add(newCost);
-    costPart.add(addIdea);
-    panel.add(new JLabel("Suggest an idea:"), BorderLayout.WEST);
-    panel.add(newTitle, BorderLayout.CENTER);
-    panel.add(costPart, BorderLayout.EAST);
+  /** A white card with a small caption, a big value, a progress bar and a note underneath. */
+  private JPanel buildStatCard(String caption, JLabel value, MeterBar bar, JLabel note) {
+    final JPanel card = new RoundedPanel(new BorderLayout(), CARD_ARC, Theme.CARD, Theme.MIST, 2);
+    card.setBorder(
+        BorderFactory.createEmptyBorder(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING));
+    final JPanel content = new JPanel();
+    content.setOpaque(false);
+    content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+    final JLabel captionLabel = new JLabel(caption);
+    captionLabel.setForeground(Theme.SKY_DARK);
+    value.setFont(value.getFont().deriveFont(Font.BOLD, STAT_SIZE));
+    for (JComponent part : new JComponent[] {captionLabel, value, bar, note}) {
+      part.setAlignmentX(Component.LEFT_ALIGNMENT);
+      content.add(part);
+      content.add(Box.createVerticalStrut(GAP / 2));
+    }
+    card.add(content, BorderLayout.CENTER);
+    return card;
+  }
+
+  /** The "Suggest a new activity" card: a name, a cost and an Add idea button. */
+  private JPanel buildSuggestCard() {
+    final JPanel card = new RoundedPanel(new BorderLayout(), CARD_ARC, Theme.CARD, Theme.MIST, 2);
+    card.setBorder(
+        BorderFactory.createEmptyBorder(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING));
+    final JLabel heading = new JLabel("Suggest a new activity");
+    Theme.heading(heading, HEADING_SIZE);
+
+    final JPanel form = new JPanel(new GridBagLayout());
+    form.setOpaque(false);
+    final GridBagConstraints c = new GridBagConstraints();
+    c.anchor = GridBagConstraints.WEST;
+    c.insets = new Insets(GAP / 2, 0, 0, GAP);
+    c.gridy = 0;
+    c.gridx = 0;
+    form.add(new JLabel("Activity name"), c);
+    c.gridx = 1;
+    form.add(costLabel, c);
+    c.gridy = 1;
+    c.gridx = 0;
+    c.fill = GridBagConstraints.HORIZONTAL;
+    c.weightx = 1;
+    form.add(newTitle, c);
+    c.gridx = 1;
+    c.weightx = 0;
+    form.add(newCost, c);
+    c.gridx = 2;
+    c.insets = new Insets(GAP / 2, 0, 0, 0);
+    form.add(addIdea, c);
+
+    card.add(heading, BorderLayout.NORTH);
+    card.add(form, BorderLayout.CENTER);
     addIdea.addActionListener(
         evt -> {
           final ActivitiesState state = activitiesViewModel.getState();
@@ -184,7 +242,7 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
             newCost.setText("");
           }
         });
-    return panel;
+    return card;
   }
 
   public void setVoteController(VoteController voteController) {
@@ -209,8 +267,8 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
     final ActivitiesState state = activitiesViewModel.getState();
     title.setText("Activities - " + state.getTripName());
     costLabel.setText("Cost (" + state.getHomeCurrency() + ")");
-    votesLeft.setText(
-        "My votes left today: " + state.getVotesLeft() + " of " + state.getVotesPerDay());
+    showPlannedSpending(state);
+    showVotesRemaining(state);
 
     updating = true;
     showTrips(state);
@@ -242,6 +300,40 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
     ideaList.repaint();
   }
 
+  /** Shows what the voted ideas cost against the daily budget, in red when it is over. */
+  private void showPlannedSpending(ActivitiesState state) {
+    final String currency = state.getHomeCurrency();
+    final double planned = state.getPlannedCost();
+    final double budget = state.getDailyBudget();
+    final boolean over = planned > budget;
+    final Color color = over ? Theme.ERROR : Theme.MINT_DARK;
+    plannedValue.setText(String.format("%.2f / %.2f %s", planned, budget, currency));
+    plannedValue.setForeground(over ? Theme.ERROR : Theme.INK);
+    double ratio = 0;
+    if (budget > 0) {
+      ratio = planned / budget;
+    } else if (planned > 0) {
+      ratio = 1;
+    }
+    plannedBar.setMeter(ratio, color);
+    plannedNote.setForeground(over ? Theme.ERROR : Theme.SUCCESS);
+    plannedNote.setText(
+        over
+            ? String.format("%.2f %s over budget", planned - budget, currency)
+            : String.format("%.2f %s left in the daily budget", budget - planned, currency));
+  }
+
+  /** Shows how many of the user's votes for the day are left. */
+  private void showVotesRemaining(ActivitiesState state) {
+    final int perDay = state.getVotesPerDay();
+    final int left = state.getVotesLeft();
+    votesValue.setText(left + " of " + perDay);
+    votesValue.setForeground(Theme.INK);
+    votesBar.setMeter(perDay == 0 ? 0 : (double) (perDay - left) / perDay, Theme.MINT_DARK);
+    votesNote.setForeground(Theme.SUCCESS);
+    votesNote.setText(left == 0 ? "All votes used" : left + " left to spend");
+  }
+
   /** Fills the trip picker when the user's trips changed, and selects the trip being shown. */
   private void showTrips(ActivitiesState state) {
     boolean changed = tripPicker.getItemCount() != state.getTrips().size();
@@ -262,12 +354,13 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
   }
 
   private JPanel buildRow(int rank, ActivitiesState.IdeaRow idea, ActivitiesState state) {
+    final boolean voted = idea.isVotedByUser();
     final JPanel row =
         new RoundedPanel(
             new BorderLayout(GAP, 0),
-            CARD_ARC,
-            Theme.CARD,
-            idea.isVotedByUser() ? Theme.MINT_DARK : Theme.MIST,
+            ROW_ARC,
+            voted ? VOTED_FILL : Theme.CARD,
+            voted ? Theme.MINT : Theme.MIST,
             2);
     row.setBorder(BorderFactory.createEmptyBorder(GAP / 2, GAP, GAP / 2, GAP));
     row.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -288,30 +381,33 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
     text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
     final JLabel ideaTitle = new JLabel(idea.getTitle());
     ideaTitle.setFont(ideaTitle.getFont().deriveFont(Font.BOLD));
+    ideaTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
     text.add(ideaTitle);
-    text.add(
-        new JLabel(String.format("%.2f %s", idea.getEstimatedCost(), state.getHomeCurrency())));
+    text.add(buildDetailLine(idea, state));
 
     final int count = idea.getVoteCount();
     final JLabel votes = new JLabel(count + (count == 1 ? " vote" : " votes"));
     votes.setForeground(Theme.SKY_DARK);
     votes.setFont(votes.getFont().deriveFont(Font.BOLD));
 
-    final JButton button = new JButton(idea.isVotedByUser() ? "Unvote" : "Vote");
-    if (idea.isVotedByUser()) {
-      Theme.secondary(button);
-    } else {
+    final JButton button = new JButton(voted ? "✓ Voted" : "Vote");
+    if (voted) {
       Theme.accent(button);
+      button.setToolTipText("Click to take your vote back");
+    } else {
+      Theme.secondary(button);
     }
     button.addActionListener(
         evt ->
             voteController.vote(
                 state.getTripId(), state.getDay(), idea.getId(), state.getUsername()));
 
-    final JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, GAP, 0));
+    final JPanel right = new JPanel(new GridBagLayout());
     right.setOpaque(false);
-    right.add(votes);
-    right.add(button);
+    final GridBagConstraints gap = new GridBagConstraints();
+    gap.insets = new Insets(0, 0, 0, GAP);
+    right.add(votes, gap);
+    right.add(button, new GridBagConstraints());
 
     final JPanel badgeHolder = new JPanel(new GridBagLayout());
     badgeHolder.setOpaque(false);
@@ -320,10 +416,39 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
     final JPanel left = new JPanel(new BorderLayout(GAP, 0));
     left.setOpaque(false);
     left.add(badgeHolder, BorderLayout.WEST);
-    left.add(text, BorderLayout.CENTER);
+    final JPanel textHolder = new JPanel(new GridBagLayout());
+    textHolder.setOpaque(false);
+    final GridBagConstraints west = new GridBagConstraints();
+    west.anchor = GridBagConstraints.WEST;
+    west.weightx = 1;
+    textHolder.add(text, west);
+    left.add(textHolder, BorderLayout.CENTER);
 
     row.add(left, BorderLayout.CENTER);
     row.add(right, BorderLayout.EAST);
     return row;
+  }
+
+  /** The line under an idea's title: its cost, then a tag if it is a group favourite. */
+  private JPanel buildDetailLine(ActivitiesState.IdeaRow idea, ActivitiesState state) {
+    final JPanel line = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    line.setOpaque(false);
+    line.setAlignmentX(Component.LEFT_ALIGNMENT);
+    line.add(
+        new JLabel(
+            idea.getEstimatedCost() == 0
+                ? "Free"
+                : String.format("%.2f %s", idea.getEstimatedCost(), state.getHomeCurrency())));
+    if (state.getFavouriteIdeaIds().contains(idea.getId())) {
+      final JLabel tag =
+          new JLabel(
+              state.getFavouriteIdeaIds().size() > 1
+                  ? "  ·  Tied for group favourite"
+                  : "  ·  Group favourite");
+      tag.setForeground(Theme.MINT_DARK);
+      tag.setFont(tag.getFont().deriveFont(Font.BOLD));
+      line.add(tag);
+    }
+    return line;
   }
 }

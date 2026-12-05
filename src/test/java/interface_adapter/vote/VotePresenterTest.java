@@ -7,6 +7,7 @@ import java.util.List;
 import interface_adapter.ViewManagerModel;
 import org.junit.jupiter.api.Test;
 import use_case.idea_ranking.RankedIdea;
+import use_case.vote.DayPlan;
 import use_case.vote.VoteOutputData;
 import use_case.vote.VoteTripOption;
 
@@ -26,6 +27,7 @@ class VotePresenterTest {
         List.of(new RankedIdea("a", "teamLab", 160, 2, true)),
         1,
         3,
+        new DayPlan(160, 100, List.of("a", "b")),
         outcome);
   }
 
@@ -47,6 +49,9 @@ class VotePresenterTest {
     assertEquals("t2", model.getState().getTrips().get(1).getId());
     assertEquals("Paris", model.getState().getTrips().get(1).toString());
     assertEquals("amelia", model.getState().getUsername());
+    assertEquals(160, model.getState().getPlannedCost(), 0.001);
+    assertEquals(100, model.getState().getDailyBudget(), 0.001);
+    assertEquals(List.of("a", "b"), model.getState().getFavouriteIdeaIds());
 
     presenter.prepareSuccessView(output(VoteOutputData.Outcome.REMOVED));
     assertEquals("Vote removed", model.getState().getMessage());

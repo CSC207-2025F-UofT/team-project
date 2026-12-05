@@ -41,6 +41,9 @@ public class VotePresenter implements VoteOutputBoundary {
     state.setRankedIdeas(ActivitiesRows.fromRanked(outputData.getRankedIdeas()));
     state.setVotesLeft(outputData.getVotesLeft());
     state.setVotesPerDay(outputData.getVotesPerDay());
+    state.setPlannedCost(outputData.getDayPlan().getPlannedCost());
+    state.setDailyBudget(outputData.getDayPlan().getDailyBudget());
+    state.setFavouriteIdeaIds(outputData.getDayPlan().getFavouriteIdeaIds());
     state.setError("");
     if (outputData.getOutcome() == VoteOutputData.Outcome.ADDED) {
       state.setMessage("Vote counted");
