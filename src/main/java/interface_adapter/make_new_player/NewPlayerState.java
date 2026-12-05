@@ -25,7 +25,7 @@ public class NewPlayerState {
 
     @Override
     public String toString() {
-        return "SignupState{"
+        return "NewPlayerState{"
                 + "username='" + username + '\''
                 + '}';
     }

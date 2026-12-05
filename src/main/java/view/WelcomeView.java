@@ -5,6 +5,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import interface_adapter.game_flow.GameMediator;
+import interface_adapter.make_new_player.NewPlayerViewModel;
 import interface_adapter.welcomeMenu.WelcomeState;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 import interface_adapter.welcomeMenu.WelcomeViewModelListener;
@@ -30,7 +31,7 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
         this.welcomeViewModel.addListener(this);
 
         final JPanel titlePanel = new JPanel();
-        titlePanel.add(new JLabel("Welcome to Birdle"));
+        titlePanel.add(new JLabel(NewPlayerViewModel.TITLE_LABEL));
 
         final JPanel greetingPanel = new JPanel();
         greetingPanel.add(greetingLabel);
@@ -63,7 +64,7 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
 
     private void updateView() {
         final WelcomeState state = welcomeViewModel.getState();
-        greetingLabel.setText("Hello, " + state.getUsername() + "!");
+        greetingLabel.setText(WelcomeViewModel.GREETING_LABEL + state.getUsername() + WelcomeViewModel.PUNCTUATION_LABEL);
     }
 
     public String getViewName() {

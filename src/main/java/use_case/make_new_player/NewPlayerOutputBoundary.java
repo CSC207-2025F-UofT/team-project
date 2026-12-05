@@ -15,9 +15,4 @@ public interface NewPlayerOutputBoundary {
      * @param errorMessage the explanation of the failure
      */
     void prepareFailView(String errorMessage);
-
-    /**
-     * Switches to the Welcome View.
-     */
-    void switchToWelcomeView();
 }
