@@ -1,4 +1,4 @@
-package interface_adapter.generate_outfit;
+package interface_adapter.algorithm;
 
 import interface_adapter.ViewModel;
 import interface_adapter.ViewNames;

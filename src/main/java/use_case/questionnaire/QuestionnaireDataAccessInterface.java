@@ -1,4 +1,4 @@
-package use_case.generate_outfit;
+package use_case.questionnaire;
 
 import entity.ClothingItem;
 
@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * TODO: ZAHRAA
  */
-public interface GenerateOutfitDataAccessInterface {
+public interface QuestionnaireDataAccessInterface {
     List<ClothingItem> getAllItems();
     String getCurrentUsername();
 }

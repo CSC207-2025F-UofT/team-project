@@ -1,13 +1,12 @@
 package view;
 
 import interface_adapter.ViewNames;
-import interface_adapter.generate_outfit.GeneratedOutfitViewModel;
+import interface_adapter.algorithm.GeneratedOutfitViewModel;
 import interface_adapter.welcome.WelcomeController;
 import use_case.algorithm.AlgorithmOutputData;
 
 import java.util.List;
 
-import javax.annotation.processing.Generated;
 import javax.swing.*;
 import java.awt.*;
 

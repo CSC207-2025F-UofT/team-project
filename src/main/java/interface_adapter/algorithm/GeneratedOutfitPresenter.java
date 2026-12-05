@@ -1,12 +1,9 @@
-package interface_adapter.generate_outfit;
+package interface_adapter.algorithm;
 
-import interface_adapter.ViewModel;
 import use_case.algorithm.AlgorithmOutputBoundary;
 import use_case.algorithm.AlgorithmOutputData;
-import view.GeneratedOutfitView;
 import interface_adapter.ViewManagerModel;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
