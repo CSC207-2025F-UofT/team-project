@@ -17,8 +17,13 @@ public class ViewProfileOutputData {
     private final Map<YearMonth, Integer> stampsByMonth;
     private final Map<String, Double> topRatedCountries;
     private final Map<String, List<String>> dishesByCountry;
+    private final int totalStamps;
+    private final String latestNewCountry;
+    private final String latestNewCountryDish;
 
     /**
+     * Makes the stats without the stats card extras: the stamp total is worked out from
+     * stampsByMonth, and there is no latest new country.
      * @param username the user's username
      * @param countriesTried how many different countries the user has stamped
      * @param totalCountries how many countries there are
@@ -33,6 +38,30 @@ public class ViewProfileOutputData {
                                  Map<YearMonth, Integer> stampsByMonth,
                                  Map<String, Double> topRatedCountries,
                                  Map<String, List<String>> dishesByCountry) {
+        this(username, countriesTried, totalCountries, triedByRegion, totalByRegion, stampsByMonth,
+                topRatedCountries, dishesByCountry,
+                stampsByMonth.values().stream().mapToInt(Integer::intValue).sum(), null, null);
+    }
+
+    /**
+     * @param username the user's username
+     * @param countriesTried how many different countries the user has stamped
+     * @param totalCountries how many countries there are
+     * @param triedByRegion countries tried per region, e.g. "Asia" to 3
+     * @param totalByRegion countries per region, e.g. "Asia" to 49
+     * @param stampsByMonth stamps per month, oldest month first
+     * @param topRatedCountries up to 3 country names with their average rating, best first
+     * @param dishesByCountry each tried country's name with the dishes stamped there, A to Z
+     * @param totalStamps how many dish stamps the user has
+     * @param latestNewCountry the most recently tried new country, or null if none
+     * @param latestNewCountryDish the first dish stamped from that country, or null if none
+     */
+    public ViewProfileOutputData(String username, int countriesTried, int totalCountries,
+                                 Map<String, Integer> triedByRegion, Map<String, Integer> totalByRegion,
+                                 Map<YearMonth, Integer> stampsByMonth,
+                                 Map<String, Double> topRatedCountries,
+                                 Map<String, List<String>> dishesByCountry,
+                                 int totalStamps, String latestNewCountry, String latestNewCountryDish) {
         this.username = username;
         this.countriesTried = countriesTried;
         this.totalCountries = totalCountries;
@@ -41,6 +70,9 @@ public class ViewProfileOutputData {
         this.stampsByMonth = stampsByMonth;
         this.topRatedCountries = topRatedCountries;
         this.dishesByCountry = dishesByCountry;
+        this.totalStamps = totalStamps;
+        this.latestNewCountry = latestNewCountry;
+        this.latestNewCountryDish = latestNewCountryDish;
     }
 
     public String getUsername() {
@@ -73,6 +105,18 @@ public class ViewProfileOutputData {
 
     public Map<String, List<String>> getDishesByCountry() {
         return dishesByCountry;
+    }
+
+    public int getTotalStamps() {
+        return totalStamps;
+    }
+
+    public String getLatestNewCountry() {
+        return latestNewCountry;
+    }
+
+    public String getLatestNewCountryDish() {
+        return latestNewCountryDish;
     }
 
     /**
