@@ -388,7 +388,8 @@ The user selects **View Entry** for a quest in the Journal.
 
 **Implementation and integration**
 
-- `JournalEntryInteractor` loads and saves entries through the journal input and data-access interfaces. `JournalEntryStorage` persists entries locally.
+- `JournalEntryInteractor` loads and saves entries through the journal input and data-access interfaces.
+- `JournalEntryStorage` saves entries locally by quest ID. Accounts using the same local app data share the journal entry for a given quest.
 - `JournalEntryController` connects the editor to the use case. `JournalView` provides the **View Entry** action, `JournalEntryView` handles editing and the save prompt, and `JournalPanel` handles screen changes and error messages.
 - The Journal uses Isaac's quest catalogue for quest IDs and names and Daniel's quest-progress data to group quests by status.
 
