@@ -28,7 +28,6 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
-import use_case.browse_closet.BrowseClosetFilter;
 import use_case.browse_closet.BrowseClosetInteractor;
 import use_case.sign_up.SignUpInputBoundary;
 import use_case.sign_up.SignUpOutputBoundary;
@@ -235,7 +234,7 @@ public class AppBuilder {
     public AppBuilder addGeneratedOutfitResultsView() {
         generatedOutfitViewModel = new GeneratedOutfitViewModel();
         final GeneratedOutfitView resultsView = new GeneratedOutfitView(generatedOutfitViewModel);
-        resultsView.setNavigationController(new WelcomeController(viewManagerModel));
+        resultsView.setNavigationController(welcomeController);
         cardPanel.add(resultsView, generatedOutfitViewModel.getViewName());
         return this;
     }
@@ -257,7 +256,8 @@ public class AppBuilder {
         view.addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                     && view.isShowing()) {
-                controller.execute(BrowseClosetController.ALL);            }
+                controller.execute(BrowseClosetController.ALL);
+            }
         });
 
         cardPanel.add(view, viewModel.getViewName());
