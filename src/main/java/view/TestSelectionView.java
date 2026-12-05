@@ -107,7 +107,7 @@ public class TestSelectionView extends JPanel implements ActionListener, TestSel
         testErrorField.setText(testSelectionViewModel.getState().getTestError());
     }
 
-    public void setTestSelectionController(TestSelectionController loginController) {
-        this.testSelectionController = loginController;
+    public void setTestSelectionController(TestSelectionController testSelectionController) {
+        this.testSelectionController = testSelectionController;
     }
 }

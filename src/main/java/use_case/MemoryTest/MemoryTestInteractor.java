@@ -161,8 +161,10 @@ public class MemoryTestInteractor implements MemoryTestInputBoundary {
             }
         }
 
+        double percentage = (double) score / totalWords * 100;
+
         // Save score in database
-        cognitiveTestDataAccessInterface.saveUserAttemptTest(username, true, "Memory", score);
+        cognitiveTestDataAccessInterface.saveUserAttemptTest(username, true, "Memory", percentage);
 
         // Send output data i.e. results for users to see
 

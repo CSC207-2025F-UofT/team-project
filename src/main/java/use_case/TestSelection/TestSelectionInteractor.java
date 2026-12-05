@@ -16,27 +16,29 @@ public class TestSelectionInteractor implements TestSelectionInputBoundary {
     }
 
     @Override
-    public void execute(TestSelectionInputData CognitiveDataInput) {
+    public void execute(TestSelectionInputData cognitiveDataInput) {
 
-        final String username = CognitiveDataInput.getUsername();
+        final String username = cognitiveDataInput.getUsername();
         final boolean doneTest = userDataAccessObject.hasUserDoneTest(username);
 
         if (doneTest)
         {
-            this.testSelectionPresenter.prepareFailView("You have already done a test today");
+            this.testSelectionPresenter.prepareFailView("You have already done a test today. " +
+                    "Come back tomorrow.");
         }
         else
         {
             final TestSelectionOutputData OutputData = new TestSelectionOutputData(username,
-                    CognitiveDataInput.getTestType());
+                    cognitiveDataInput.getTestType());
 
             this.testSelectionPresenter.prepareSuccessView(OutputData);
         }
     }
 
-    public void executeReturnHome(TestSelectionInputData CognitiveDataInput)
+    @Override
+    public void executeReturnHome(TestSelectionInputData cognitiveDataInput)
     {
-        final String username = CognitiveDataInput.getUsername();
+        final String username = cognitiveDataInput.getUsername();
         final TestSelectionOutputData OutputData = new TestSelectionOutputData(username);
         this.testSelectionPresenter.prepareChangeToHomeView(OutputData);
     }
