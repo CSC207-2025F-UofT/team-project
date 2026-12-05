@@ -6,6 +6,7 @@ import data_access.CountryMapping;
 import data_access.FileCountryListDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.TheMealDBClient;
+import data_access.WorldmapAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_stamp.*;
 import interface_adapter.bucket_list.BucketListController;
@@ -156,9 +157,16 @@ public class AppBuilder {
         homeViewModel = new HomeViewModel();
         homeView = new HomeView(homeViewModel);
 
-        homeView.setOnWorldMap(() -> JOptionPane.showMessageDialog(homeView, "World Map is coming soon."));
-
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addWorldMapView() {
+        final WorldMapView worldMap = new WorldMapView(
+                new WorldmapAccessObject().getCountryGraph("/worldmap.geojson"),
+                () -> switchTo(HomeViewModel.VIEW_NAME));
+        cardPanel.add(worldMap, WorldMapView.VIEW_NAME);
+        homeView.setOnWorldMap(() -> switchTo(WorldMapView.VIEW_NAME));
         return this;
     }
 

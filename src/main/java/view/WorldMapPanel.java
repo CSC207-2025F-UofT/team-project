@@ -20,8 +20,7 @@ public class WorldMapPanel extends JPanel {
             new HashMap<>();
 
     public WorldMapPanel(CountryGraph[] countryGraphs){
-        this.setLayout(null);
-        this.setBounds(0, 0, 900, 450);
+        setPreferredSize(new Dimension(680, 340));
         this.countryGraphs = countryGraphs;
 
         this.addMouseListener(new MouseAdapter() {
@@ -95,7 +94,7 @@ public class WorldMapPanel extends JPanel {
             WorldMapSideBarPanel worldMapSideBarPanel = new WorldMapSideBarPanel();
 
             window.add(worldMapPanel, BorderLayout.CENTER);
-            window.add(worldMapSideBarPanel, BorderLayout.CENTER);
+            window.add(worldMapSideBarPanel, BorderLayout.EAST);
             window.setLocationByPlatform(true);
             window.setVisible(true);
         });
