@@ -29,12 +29,16 @@ import javax.swing.KeyStroke;
 import interface_adapter.play_quiz.PlayQuizController;
 import interface_adapter.play_quiz.PlayQuizState;
 import interface_adapter.play_quiz.PlayQuizViewModel;
+import interface_adapter.view_results.ViewResultsController;
 
 /**
  * The screen where a player answers a quiz one question at a time.
- * It only displays the PlayQuizState and forwards clicks and key presses to the controller.
+ * It only displays the PlayQuizState and forwards clicks and key presses to the
+ * controller.
  *
- * <p>Keyboard: 1-9 pick an answer, Enter goes to the next question, Esc goes back.</p>
+ * <p>
+ * Keyboard: 1-9 pick an answer, Enter goes to the next question, Esc goes back.
+ * </p>
  */
 public class PlayQuizView extends JPanel implements PropertyChangeListener {
   private static final int NOTHING_SELECTED = -1;
@@ -48,7 +52,10 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
   private PlayQuizController playQuizController;
   private PlayQuizState shownState;
 
-  /** Asks the player to confirm quitting a quiz in progress. Replaceable for testing. */
+  /**
+   * Asks the player to confirm quitting a quiz in progress. Replaceable for
+   * testing.
+   */
   private BooleanSupplier confirmQuit = this::askToQuit;
 
   private final CardLayout cardLayout = new CardLayout();
@@ -72,6 +79,9 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
   private final JLabel resultLabel = new JLabel();
   private final JButton playAgainButton = new JButton("Play again");
   private final JButton doneButton = new JButton("Done");
+
+  private ViewResultsController viewResultsController;
+  private final JButton resultsButton = new JButton("View results");
 
   public PlayQuizView(PlayQuizViewModel playQuizViewModel) {
     playQuizViewModel.addPropertyChangeListener(this);
@@ -100,6 +110,10 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
 
   public void setPlayQuizController(PlayQuizController playQuizController) {
     this.playQuizController = playQuizController;
+  }
+
+  public void setViewResultsController(ViewResultsController viewResultsController) {
+    this.viewResultsController = viewResultsController;
   }
 
   @Override
@@ -155,6 +169,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     resultLabel.setFont(resultLabel.getFont().deriveFont(Font.BOLD, 20f));
     resultLabel.setHorizontalAlignment(JLabel.CENTER);
     final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER));
+    buttons.add(resultsButton);
     buttons.add(playAgainButton);
     buttons.add(doneButton);
     result.add(resultLabel, BorderLayout.CENTER);
@@ -168,6 +183,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     backButton.addActionListener(evt -> goBack());
     doneButton.addActionListener(evt -> playQuizController.quitQuiz());
     playAgainButton.addActionListener(evt -> playQuizController.startQuiz(shownState.getQuizId()));
+    resultsButton.addActionListener(evt -> viewResultsController.execute(shownState.getAttemptId()));
   }
 
   private void addKeyShortcuts() {
@@ -211,11 +227,11 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
 
   private void showState(PlayQuizState state) {
     shownState = state;
+    resultsButton.setEnabled(!state.getAttemptId().isEmpty());
     final String card;
     if (state.isFinished()) {
       card = RESULT_CARD;
-    }
-    else if (!state.getQuestionText().isEmpty()) {
+    } else if (!state.getQuestionText().isEmpty()) {
       card = QUESTION_CARD;
     }
     else {
@@ -228,7 +244,8 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     messageLabel.setText(wrap("<center>" + escape(state.getErrorMessage()) + "</center>", QUESTION_WIDTH));
     errorLabel.setText(messageCard || state.getErrorMessage().isEmpty() ? " " : state.getErrorMessage());
 
-    // An error means the same question is still on screen, so keep the player's selection.
+    // An error means the same question is still on screen, so keep the player's
+    // selection.
     if (state.getErrorMessage().isEmpty()) {
       showQuestion(state);
       resultLabel.setText(state.getResultText());
@@ -276,8 +293,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     }
     else if (QUESTION_CARD.equals(card) && !choiceButtons.isEmpty()) {
       choiceButtons.get(0).requestFocusInWindow();
-    }
-    else if (RESULT_CARD.equals(card)) {
+    } else if (RESULT_CARD.equals(card)) {
       playAgainButton.requestFocusInWindow();
     }
   }

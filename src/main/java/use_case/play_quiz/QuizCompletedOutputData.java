@@ -28,7 +28,7 @@ public class QuizCompletedOutputData {
   }
 
   /**
-   * Returns the id of the saved attempt, so the View Results use case can load it.
+   * Returns the id of the saved attempt, or an empty string if it couldn't be saved.
    * @return the attempt id
    */
   public String getAttemptId() {

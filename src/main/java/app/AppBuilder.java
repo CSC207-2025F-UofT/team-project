@@ -16,6 +16,9 @@ import interface_adapter.play_quiz.PlayQuizPresenter;
 import interface_adapter.play_quiz.PlayQuizViewModel;
 import interface_adapter.create_quiz.CreateQuizController;
 import interface_adapter.create_quiz.CreateQuizPresenter;
+import interface_adapter.view_results.ViewResultsController;
+import interface_adapter.view_results.ViewResultsPresenter;
+import interface_adapter.view_results.ViewResultsViewModel;
 import use_case.browse.BrowseDataAccessInterface;
 import use_case.browse.BrowseInputBoundary;
 import use_case.browse.BrowseInteractor;
@@ -29,10 +32,16 @@ import use_case.create_quiz.CreateQuizOutputBoundary;
 import use_case.create_quiz.CreateQuizInteractor;
 import use_case.create_quiz.FetchQuestionsDataAccessInterface;
 import use_case.create_quiz.SaveQuizDataAccessInterface;
+import use_case.view_results.ViewResultsDataAccessInterface;
+import use_case.view_results.ViewResultsInputBoundary;
+import use_case.view_results.ViewResultsInteractor;
+import use_case.view_results.ViewResultsOutputBoundary;
 import view.BrowseView;
 import view.PlayQuizView;
 import view.CreateQuizView;
 import view.ViewManager;
+import view.ViewResultsView;
+
 
 /**
  * Builds the app: creates every object and connects them. This is the only
@@ -53,6 +62,10 @@ public class AppBuilder {
     private PlayQuizViewModel playQuizViewModel;
     private PlayQuizView playQuizView;
 
+    private ViewResultsDataAccessInterface viewResultsDataAccessObject;
+    private ViewResultsViewModel viewResultsViewModel;
+    private ViewResultsView viewResultsView;
+
     // Create Quiz components from implementation (PR #8).
     private CreateQuizView createQuizView;
     private final FetchQuestionsDataAccessInterface fetchQuestionsDataAccessObject;
@@ -72,11 +85,13 @@ public class AppBuilder {
     public AppBuilder(PlayQuizDataAccessInterface playQuizDataAccessObject,
                       BrowseDataAccessInterface browseDataAccessObject,
                       FetchQuestionsDataAccessInterface fetchQuestionsDataAccessObject,
-                      SaveQuizDataAccessInterface saveQuizDataAccessObject) {
+                      SaveQuizDataAccessInterface saveQuizDataAccessObject, 
+                      ViewResultsDataAccessInterface viewResultsDataAccessObject) {
         this.playQuizDataAccessObject = playQuizDataAccessObject;
         this.browseDataAccessObject = browseDataAccessObject;
         this.fetchQuestionsDataAccessObject = fetchQuestionsDataAccessObject;
         this.saveQuizDataAccessObject = saveQuizDataAccessObject;
+                this.viewResultsDataAccessObject = viewResultsDataAccessObject;
         cardPanel.setLayout(cardLayout);
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
     }
@@ -182,6 +197,37 @@ public class AppBuilder {
         // The controller only takes the interactor.
         createQuizView.setController(new CreateQuizController(interactor));
 
+        return this;
+    }
+
+        /**
+     * Adds the View Results view.
+     * @return this builder
+     */
+    public AppBuilder addViewResultsView() {
+        viewResultsViewModel = new ViewResultsViewModel();
+        viewResultsView = new ViewResultsView(viewResultsViewModel);
+        cardPanel.add(viewResultsView, viewResultsView.getViewName());
+        return this;
+    }
+
+    /**
+     * Adds the View Results use case and connects it to Play Quiz and Browse.
+     * Call the Browse, Play Quiz and View Results addView methods first.
+     * @return this builder
+     */
+    public AppBuilder addViewResultsUseCase() {
+        final ViewResultsOutputBoundary presenter =
+                new ViewResultsPresenter(viewResultsViewModel, viewManagerModel);
+        final ViewResultsInputBoundary interactor =
+                new ViewResultsInteractor(viewResultsDataAccessObject, presenter);
+        final ViewResultsController controller = new ViewResultsController(interactor);
+        playQuizView.setViewResultsController(controller);
+        browseView.setResultsAction(controller::execute);
+        viewResultsView.setDoneAction(() -> {
+            viewManagerModel.setState(browseView.getViewName());
+            viewManagerModel.firePropertyChanged();
+        });
         return this;
     }
 

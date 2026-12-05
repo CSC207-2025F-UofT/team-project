@@ -26,11 +26,14 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             // Use the same JSON DAO for Play Quiz, Browse and saving quizzes.
             final JFrame application = new AppBuilder(
-                    quizDataAccessObject, quizDataAccessObject, apiGateway, quizDataAccessObject)
+                    quizDataAccessObject, quizDataAccessObject, apiGateway,
+                    quizDataAccessObject, quizDataAccessObject)
                     .addBrowseView()
                     .addPlayQuizView()
+                    .addViewResultsView()
                     .addBrowseUseCase()
                     .addPlayQuizUseCase()
+                    .addViewResultsUseCase()
                     .addCreateQuizView()
                     .addCreateQuizUseCase()
                     .build();
