@@ -179,7 +179,10 @@ A user's completed solve of a daily scramble (username, scramble, solve time in 
 ## API Usage
 **API Name:** TNoodle Library - the official WCA scramble program
 **Documentation:** https://github.com/thewca/tnoodle-lib 
-**How it is used in the program:** TODO
+**How it is used in the program:** `TNoodleScrambleProvider` uses TNoodle's `lib-scrambles` to generate an official WCA scramble for the selected puzzle.
+The first time anyone requests a puzzle's scramble on a given day, `MongoDailyScrambleProvider` generates it with
+TNoodle and stores it in the `dailyScrambles` collection; every later request that day reads the stored scramble,
+so all users solve the same scramble.
 
 
 ## Database
