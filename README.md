@@ -41,7 +41,7 @@ As a food lover, I want to see a world map coloured by how many dishes I've trie
 As a curious eater, I want to browse dishes from a country I haven't tried and add them to a bucket list so that I know what to order next.
 
 ### User Story 5: Find it nearby
-As a student, I want to find restaurants near me that serve a country's food so that I can actually go and try a dish on my bucket list.
+As a student, I want to find restaurants near me (by address or from my current location) that serve a country's food so that I can actually go and try a dish on my bucket list.
 
 ### Stretch User Stories (if time allows)
 - **Badges:** As a user, I want to unlock badges (e.g. "Tried 5 countries in Southeast Asia") so that exploring feels rewarding.
@@ -128,25 +128,28 @@ From the Discover screen, choose **Find restaurants nearby** to open Use Case 5.
 
 ### Use Case 5: Find Restaurants Nearby
 **Main flow**
-1. Open **Find restaurants nearby** from Discover. A country search carries over the selected country. A dish-name search carries over the country of the first dish shown, if available. Confirm or change the country, then enter an address or neighbourhood and a radius in km.
-2. System geocodes the address (Nominatim).
+1. Open **Find restaurants nearby** from Discover. A country search carries over the selected country. A dish-name search carries over the country of the first dish shown, if available. Confirm or change the country, then either:
+   - enter an address/neighbourhood/building name and a radius in km and click **Search**, or
+   - enter a radius and click **Use my location** to search near the user's approximate current location.
+2. System finds the search centre. For a typed address, it geocodes the address (Nominatim).
 3. System uses the mapping table to get the OSM cuisine tags for that country (e.g. Japan → `japanese`, `sushi`, `ramen`), then queries OpenStreetMap (Overpass) for restaurants with any of those tags.
 4. System lists results sorted by distance, with name, address, matching tags, and distance in km.
 
 **Note** 
-Searches wait up to 60 seconds for Overpass. Results are cached in memory for the session, so repeating the same search (same location, radius, and country) is faster.
+Searches wait up to 60 seconds for Overpass. Results are cached in memory for the session, so repeating the same search (same location, radius, and country) is faster. **Use my location** is based on the user's IP address, so it is only approximate (city-level) and can be wrong on a VPN or a campus network. The country dropdown still sets the cuisine, so choosing Japan near Toronto finds Japanese restaurants in Toronto.
 
 **Alternative flows**
-- Address left empty → "Address cannot be empty."
+- Address left empty (typed search) → "Address cannot be empty." This does not apply to **Use my location**.
 - Radius is not a positive number → "Radius must be greater than 0."
 - Radius over 50 km → "Radius cannot be more than 50 km."
-- Address not found → "Address not found."
+- Address not found:
+  - Current location can't be determined (**Use my location**) → "Couldn't determine your location. Try typing an address instead."
 - No matching results in range (radius under 50 km) → "No matching restaurants found. Try increasing the radius."
 - No matching restaurants at the 50 km maximum → "No matching restaurants found within 50 km. Try a different address or country."
 - Country has no mapped OSM tags → system says nearby search isn't available for that country.
-- Overpass takes too long (over about 60 seconds) → "The search took too long. Please try again."
-- Overpass is busy (HTTP 429, 503, or 504) → "The restaurant server is busy right now. Please try again in a minute."
-- Nominatim or Overpass can't be reached for any other reason → "Couldn't reach the map service. Please try again later."
+- Overpass or the location service takes too long (over about 60 seconds, about 8 seconds for the location lookup) → "The search took too long. Please try again."
+- Overpass or the location service is busy (HTTP 429, 503, or 504) → "The restaurant server is busy right now. Please try again in a minute."
+- Nominatim, Overpass, or the location service can't be reached for any other reason → "Couldn't reach the map service. Please try again later."
 
 *This use case is for discovery only. It never creates stamps.*
 
@@ -238,12 +241,13 @@ The OSM column below shows the intended tag mappings for nearby restaurant searc
 
 ## API Usage
 
-| API | Docs | Used for | Key? | Called successfully? |
-|---|---|---|---|---|
-| TheMealDB | https://www.themealdb.com/api.php | Dish-name search (UC2 and UC4), country filter and recipe lookup (UC4) | Free test key `1` (education use) | ✓ |
-| REST Countries v3.1 | https://restcountries.com | Country names, region/subregion, flags (UC3) | None | ☐ |
-| Nominatim (OSM) | https://nominatim.org/release-docs/latest/api/Search/ | Address → coordinates (UC5) | None (read its usage policy) | ☐ |
-| Overpass API (OSM) | https://wiki.openstreetmap.org/wiki/Overpass_API | Nearby restaurants with matching `cuisine=*` tags (UC5) | None | ☐ |
+| API                 | Docs                                                  | Used for                                                               | Key? | Called successfully? |
+|---------------------|-------------------------------------------------------|------------------------------------------------------------------------|---|---|
+| TheMealDB           | https://www.themealdb.com/api.php                     | Dish-name search (UC2 and UC4), country filter and recipe lookup (UC4) | Free test key `1` (education use) | ✓ |
+| REST Countries v3.1 | https://restcountries.com                             | Country names, region/subregion, flags (UC3)                           | None | ☐ |
+| Nominatim (OSM)     | https://nominatim.org/release-docs/latest/api/Search/ | Address → coordinates (UC5)                                            | None (read its usage policy) | ☐ |
+| Overpass API (OSM)  | https://wiki.openstreetmap.org/wiki/Overpass_API      | Nearby restaurants with matching `cuisine=*` tags (UC5)                | None | ☐ |
+| ip-api.com          | https://ip-api.com/docs/api:json                      | Approximate current location from IP address (UC5)                     | None | ☐ |
 
 **Notes**
 - TheMealDB's multi-ingredient filter and some listings are premium-only; we only use free endpoints.
@@ -254,12 +258,12 @@ The OSM column below shows the intended tag mappings for nearby restaurant searc
 ## Design Notes (for the final presentation)
 
 **Clean Architecture**
-- Each external API sits behind an interface in the use-case layer (`DishGateway`, `CountryGateway`, `GeocodingGateway`, `PlacesGateway`, `CountryMappingGateway`). Interactors never see HTTP or JSON.
+- Each external API sits behind an interface in the use-case layer (`DishGateway`, `CountryGateway`, `GeocodingGateway`, `PlacesGateway`, `LocationGateway`, `CountryMappingGateway`). Interactors never see HTTP or JSON.
 - Persistence goes through `PassportDataAccessInterface`, implemented by `FilePassportDAO` using local JSON files. User accounts and passport data are stored locally, with each user's passport associated with a unique user ID. This follows the Dependency Inversion Principle, allowing the storage implementation to be replaced in the future without modifying the core use cases.
 
 **Design patterns with a real job to do**
 - **Adapter:** each gateway translates an external API's format (TheMealDB areas, OSM `cuisine` tags) into our own `Dish`, `Country` and `Restaurant` Entities, using the mapping table.
-- In Use Case 5, NominatimGeocodingGateway and OverpassPlacesGateway implement GeocodingGateway and PlacesGateway. FindRestaurantsInteractor depends only on those interfaces, so it is tested with fake gateways and no network.
+- In Use Case 5, NominatimGeocodingGateway, IpLocationGateway, and OverpassPlacesGateway implement GeocodingGateway, LocationGateway, and PlacesGateway. FindRestaurantsInteractor depends only on those interfaces, so it is tested with fake gateways and no network.
 - **Decorator:** `CachingPlacesGateway` wraps `OverpassPlacesGateway` and remembers results in memory for the current session, so repeating the same search doesn't call Overpass again. This cuts API calls and respects OSM usage limits. The cache is cleared when the app closes.
 - **Observer:** stamping a dish publishes an event; the map and profile views listen and refresh. (If we reach the badges stretch story, the badge checker listens to the same event.)
 - **Strategy (stretch):** each badge rule is its own class, so adding a badge doesn't touch existing code.

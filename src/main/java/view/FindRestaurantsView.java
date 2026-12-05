@@ -40,6 +40,7 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
     private final JButton searchButton = new JButton(FindRestaurantsViewModel.SEARCH_BUTTON_LABEL);
     private final JButton backButton = new JButton(FindRestaurantsViewModel.BACK_BUTTON_LABEL);
     private final JButton backToDiscoverButton = new JButton(FindRestaurantsViewModel.BACK_TO_DISCOVER_BUTTON_LABEL);
+    private final JButton locationButton = new JButton("Use my location");
     private final DefaultListModel<String> listModel = new DefaultListModel<>();
     private final JLabel errorLabel = new JLabel(" ");
     private final JLabel matchedLabel = new JLabel(" ");
@@ -71,6 +72,7 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
         top.add(new JLabel(FindRestaurantsViewModel.RADIUS_LABEL + ":"));
         top.add(radiusField);
         top.add(searchButton);
+        top.add(locationButton);
 
         final JPanel north = new JPanel(new BorderLayout());
         north.add(top, BorderLayout.NORTH);
@@ -114,7 +116,8 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
             }
         });
 
-        searchButton.addActionListener(event -> search());
+        searchButton.addActionListener(event -> search(false));
+        locationButton.addActionListener(event -> search(true));
 
         // sync the state with the country the dropdown starts on
         final String first = (String) countryBox.getSelectedItem();
@@ -124,7 +127,7 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
     }
 
     /** Runs the search on a background thread so the window stays responsive. */
-    private void search() {
+    private void search(boolean useCurrentLocation) {
         if (controller == null) {
             return;
         }
@@ -146,7 +149,11 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
-                controller.execute(isoCode, address, radius);
+                if (useCurrentLocation) {
+                    controller.executeWithCurrentLocation(isoCode, radius);
+                } else {
+                    controller.execute(isoCode, address, radius);
+                }
                 return null;
             }
 
@@ -169,6 +176,7 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
     }
 
     private void setSearching(boolean searching) {
+        locationButton.setEnabled(!searching);
         searchButton.setEnabled(!searching);
         countryBox.setEnabled(!searching);
         addressField.setEnabled(!searching);

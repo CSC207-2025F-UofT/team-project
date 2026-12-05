@@ -123,4 +123,45 @@ public class FindRestaurantsInteractorTest {
         assertEquals("No matching restaurants found within 50 km. " +
                 "Try a different address or country.", presenter.error);
     }
+
+    private static final LocationGateway HERE = () -> Optional.of(new Coordinates(43.65, -79.38, "Toronto (approximate)"));
+
+    @Test
+    void currentLocationSkipsAddressAndSucceeds() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        final PlacesGateway places = (c, r, t) -> List.of(restaurant("Near", 43.651, -79.38));
+        new FindRestaurantsInteractor(JAPAN, address -> Optional.empty(), HERE, places, presenter)
+                .execute(FindRestaurantsInputData.forCurrentLocation("JP", 5));
+
+        assertNull(presenter.error);
+        assertEquals("Toronto (approximate)", presenter.success.matchedLocation());
+        assertEquals(1, presenter.success.results().size());
+    }
+
+    @Test
+    void currentLocationWithoutLocatorFails() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new FindRestaurantsInteractor(JAPAN, FOUND, (c, r, t) -> List.of(), presenter)
+                .execute(FindRestaurantsInputData.forCurrentLocation("JP", 5));
+        assertEquals("Using your current location isn't available.", presenter.error);
+    }
+
+    @Test
+    void currentLocationNotFoundFails() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new FindRestaurantsInteractor(JAPAN, FOUND, Optional::empty, (c, r, t) -> List.of(), presenter)
+                .execute(FindRestaurantsInputData.forCurrentLocation("JP", 5));
+        assertEquals("Couldn't determine your location. Try typing an address instead.", presenter.error);
+    }
+
+    @Test
+    void currentLocationGatewayExceptionFails() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        final LocationGateway broken = () -> {
+            throw new GatewayException(GatewayException.Reason.TIMEOUT, "slow", null);
+        };
+        new FindRestaurantsInteractor(JAPAN, FOUND, broken, (c, r, t) -> List.of(), presenter)
+                .execute(FindRestaurantsInputData.forCurrentLocation("JP", 5));
+        assertEquals("The search took too long. Please try again.", presenter.error);
+    }
 }
