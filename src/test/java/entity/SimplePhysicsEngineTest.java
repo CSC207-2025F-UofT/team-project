@@ -311,11 +311,41 @@ class SimplePhysicsEngineTest {
     }
 
     @Test
-    void theLessBouncyBallDecidesHowMuchThePairBounces() {
+    void pairBouncesByTheBlendOfBothMaterials() {
         Ball lively = ballAt(10, 10, 20, 4, body(1, 1.0));
         Ball dead = ballAt(12, 10, 20, -4, body(1, 0.25));
         run(weightless(lively, dead), 0.5);
-        assertEquals(0.25 * 8, dead.getVelocity().getX() - lively.getVelocity().getX(), 1e-9);
+        assertEquals(Math.sqrt(1.0 * 0.25) * 8, dead.getVelocity().getX() - lively.getVelocity().getX(), 1e-9);
+    }
+
+    @Test
+    void eachMaterialBouncesLikeItselfAgainstItself() {
+        for (double e : new double[]{0.28, 0.55, 0.85}) {
+            Ball a = ballAt(10, 10, 20, 4, body(1, e));
+            Ball b = ballAt(12, 10, 20, -4, body(1, e));
+            run(weightless(a, b), 0.5);
+            assertEquals(e * 8, b.getVelocity().getX() - a.getVelocity().getX(), 1e-9);
+        }
+    }
+
+    @Test
+    void marbleOffABowlingBallBouncesBetweenTheTwoMaterials() {
+        ObjectPreset marble = new ObjectPreset("Marble", 0.25, 0.125, 0.85, 0, 0);
+        ObjectPreset bowling = new ObjectPreset("Bowling ball", 1.4, 6, 0.28, 0, 0);
+        Ball small = ballAt(10, 10, 20, 10, marble);
+        Ball big = ballAt(14, 10, 20, 0, bowling);
+        run(weightless(small, big), 1);
+        double separation = big.getVelocity().getX() - small.getVelocity().getX();
+        assertEquals(Math.sqrt(0.85 * 0.28) * 10, separation, 1e-9);
+        assertTrue(separation > 0.28 * 10 && separation < 0.85 * 10);
+    }
+
+    @Test
+    void aDeadBallKillsTheBounceEvenAgainstAVeryBouncyOne() {
+        Ball dead = ballAt(10, 10, 20, 4, body(1, 0));
+        Ball lively = ballAt(12, 10, 20, -4, body(1, 1));
+        run(weightless(dead, lively), 0.5);
+        assertEquals(0, lively.getVelocity().getX() - dead.getVelocity().getX(), 1e-9);
     }
 
     @Test

@@ -11,7 +11,7 @@ package entity;
 //   by the same rule as the ground. Roofs count as ground, so friction applies there too.
 // - Balls stop at the edge of the terrain.
 // - Balls bounce off each other. The push is shared by mass, so a marble barely moves a bowling ball,
-//   and the pair bounces by the less bouncy of the two presets. There is no spin or ball-to-ball friction.
+//   and the pair bounces by the geometric mean of the two presets' bounciness. There is no spin or ball-to-ball friction.
 
 import java.util.List;
 
@@ -119,7 +119,7 @@ public final class SimplePhysicsEngine implements PhysicsEngine {
 
     /**
      * Pushes two overlapping balls apart and swaps momentum along the line between their centres.
-     * The lighter ball moves further, and the pair bounces by the less bouncy preset.
+     * The lighter ball moves further, and the pair bounces by the geometric mean of the two presets' bounciness.
      */
     private static void collide(Ball a, Ball b, Terrain terrain) {
         Vector3D offset = b.getPosition().subtract(a.getPosition());
@@ -140,7 +140,7 @@ public final class SimplePhysicsEngine implements PhysicsEngine {
 
         double closing = a.getVelocity().subtract(b.getVelocity()).dot(normal);
         if (closing > 0) {
-            double bounciness = Math.min(a.getPreset().getBounciness(), b.getPreset().getBounciness());
+            double bounciness = Math.sqrt(a.getPreset().getBounciness() * b.getPreset().getBounciness());
             if (closing * bounciness < MIN_BOUNCE_SPEED) {
                 bounciness = 0;
             }
