@@ -172,7 +172,6 @@ public class AppBuilder {
    * Runs the Stock detail screen's use case calls off the Swing event thread. One daemon thread,
    * so requests run in order and it never keeps the app open.
    */
-  // TODO: Decide whether or not to use this if api is too slow
   private final ExecutorService useCaseExecutor =
       Executors.newSingleThreadExecutor(
           task -> {
@@ -468,9 +467,15 @@ public class AppBuilder {
    */
   private Clock chartClock() {
     // TODO(SCRUM-31): use Clock.systemDefaultZone() in REAL mode once the live gateways exist.
-    return Clock.fixed(
-        FakeStockDataGateway.LAST_RECORDED_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
-        ZoneOffset.UTC);
+    if (config.dataMode() == AppConfig.DataMode.FAKE){
+      return Clock.fixed(
+              FakeStockDataGateway.LAST_RECORDED_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+              ZoneOffset.UTC);
+    }
+    else{
+      return Clock.systemDefaultZone();
+    }
+
   }
 
   // ---- 05 Trade ticket (US-05, US-06) ----
