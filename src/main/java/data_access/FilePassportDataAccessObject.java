@@ -131,6 +131,11 @@ public class FilePassportDataAccessObject implements BucketListDataAccessInterfa
                 json.optString("restaurantName", null));
     }
 
+    /**
+     * Restores a saved dish, including its original save date and completion flag.
+     * @param json stored JSON representation
+     * @return the restored bucket-list item
+     */
     private static BucketListItem bucketItemFromJson(JSONObject json) {
         final BucketListItem item = new BucketListItem(
                 json.getString("id"),

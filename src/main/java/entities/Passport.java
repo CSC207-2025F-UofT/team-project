@@ -31,6 +31,10 @@ public class Passport {
         return stamps;
     }
 
+    /**
+     * Provides access to dishes saved in the passport.
+     * @return the passport's bucket-list entries
+     */
     public List<BucketListItem> getBucketList() {
         return bucketList;
     }
@@ -61,10 +65,18 @@ public class Passport {
         return result;
     }
 
+    /**
+     * Appends a saved dish to the passport.
+     * @param item entry to add to the passport
+     */
     public void addToBucketList(BucketListItem item) {
         bucketList.add(item);
     }
 
+    /**
+     * Removes entries matching the saved item's ID.
+     * @param itemId identifier of the bucket-list entry to remove
+     */
     public void removeFromBucketList(String itemId) {
         bucketList.removeIf(item -> item.getId().equals(itemId));
     }

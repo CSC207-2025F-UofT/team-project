@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Retrieves recipes from TheMealDB and resolves their countries using the bundled mapping. */
 public class TheMealDBClient implements ApiAccessBoundary {
     private static final URI API_BASE = URI.create("https://www.themealdb.com/api/json/v1/1/");
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
@@ -28,15 +29,31 @@ public class TheMealDBClient implements ApiAccessBoundary {
     private final CountryMapping countries;
     private final URI baseUri;
 
+    /**
+     * Creates a recipe client using the supplied country mapping.
+     * @param countries country mapping used to interpret recipe data
+     */
     public TheMealDBClient(CountryMapping countries) {
         this(countries, API_BASE);
     }
 
+    /**
+     * Creates a recipe client targeting the specified service URI.
+     * @param countries country mapping used to interpret recipe data
+     * @param baseUri base URI against which recipe requests are resolved
+     */
     TheMealDBClient(CountryMapping countries, URI baseUri) {
         this.countries = countries;
         this.baseUri = baseUri;
     }
 
+    /**
+     * Searches for recipes by dish name or country code.
+     * @param target dish name or country code, according to search mode
+     * @param isSearchByDish true for a dish-name query, false for a country-code query
+     * @return matching recipes, or an empty array for no matches
+     * @throws ApiException if the recipe service fails or returns invalid data
+     */
     @Override
     public Dish[] getDish(String target, Boolean isSearchByDish) {
         List<Dish> dishes = new ArrayList<>();
@@ -61,6 +78,12 @@ public class TheMealDBClient implements ApiAccessBoundary {
         return dishes.toArray(new Dish[0]);
     }
 
+    /**
+     * Appends recipes whose country can be resolved and matches any requested country filter.
+     * @param dishes destination for matching recipes
+     * @param meals recipe records returned by TheMealDB
+     * @param requestedCountryCode country to retain, or null to accept any mapped country
+     */
     private void addDishes(List<Dish> dishes, JSONArray meals, String requestedCountryCode) {
         for (int i = 0; i < meals.length(); i++) {
             JSONObject meal = meals.getJSONObject(i);
@@ -73,6 +96,13 @@ public class TheMealDBClient implements ApiAccessBoundary {
         }
     }
 
+    /**
+     * Fetches the meal array for one TheMealDB request.
+     * @param endpoint relative service endpoint including the query parameter prefix
+     * @param value search text or recipe ID to encode for the request
+     * @return the returned meals, or an empty array for a null meal list
+     * @throws ApiException if the request fails or is interrupted
+     */
     private JSONArray requestMeals(String endpoint, String value) {
         URI uri = baseUri.resolve(endpoint + URLEncoder.encode(value, StandardCharsets.UTF_8));
         HttpRequest request = HttpRequest.newBuilder(uri).timeout(REQUEST_TIMEOUT).GET().build();

@@ -6,11 +6,19 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.function.Consumer;
 
+/** Displays a recipe preview with actions to read the recipe and change its saved status. */
 public class DishCardPanel extends JPanel {
     private final DishCardData dish;
     private final JButton star = new JButton();
     private boolean saved;
 
+    /**
+     * Builds a recipe preview with a details button and a save toggle.
+     * @param dish recipe associated with this operation
+     * @param countryName country label shown on the card
+     * @param saved whether the dish should be saved
+     * @param saveChange callback receiving the requested star state
+     */
     public DishCardPanel(DishCardData dish, String countryName, boolean saved, Consumer<Boolean> saveChange) {
         this.dish = dish;
         setLayout(null);
@@ -55,10 +63,18 @@ public class DishCardPanel extends JPanel {
         add(star);
     }
 
+    /**
+     * Supplies the recipe associated with this card.
+     * @return the associated recipe
+     */
     public DishCardData getDish() {
         return dish;
     }
 
+    /**
+     * Updates the star, tooltip and accessible name to reflect saved membership.
+     * @param saved whether the dish should be saved
+     */
     public void setSaved(boolean saved) {
         this.saved = saved;
         star.setText(saved ? "★" : "☆");
