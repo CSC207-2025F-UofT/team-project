@@ -93,7 +93,7 @@ public final class HorizonsSearchResultParser {
                         .min()
                         .orElse(line.length());
                 int start = Math.min(column.start(), line.length());
-                int safeEnd = Math.clamp(start, end, line.length());
+                int safeEnd = Math.min(Math.max(start, end), line.length());
                 row.add(line.substring(start, safeEnd).trim());
             }
             rows.add(row);
