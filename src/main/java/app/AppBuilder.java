@@ -56,6 +56,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.awt.event.HierarchyEvent;
 
+import data_access.OpenWeatherData;
+import interface_adapter.welcome.WelcomePresenter;
+import use_case.welcome.WelcomeInteractor;
+
+
 /**
  * Builds the whole app: creates each screen and connects its
  * Controller -> Interactor -> Presenter -> ViewModel -> View.
@@ -170,9 +175,24 @@ public class AppBuilder {
     public AppBuilder addWelcomeView() {
         welcomeViewModel = new WelcomeViewModel();
         welcomeView = new WelcomeView(welcomeViewModel);
-        welcomeView.setWelcomeController(new WelcomeController(viewManagerModel));
+
+        final WelcomePresenter presenter = new WelcomePresenter(welcomeViewModel);
+        final WelcomeInteractor interactor =
+            new WelcomeInteractor(userDatabase, new OpenWeatherData(), presenter, userSession);
+        final WelcomeController controller = new WelcomeController(viewManagerModel, interactor);
+        welcomeView.setWelcomeController(controller);
+
+        // every time the welcome screen appears, load the user's name + weather
+        welcomeView.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                && welcomeView.isShowing()) {
+                controller.loadHome();
+            }
+        });
+
         cardPanel.add(welcomeView, welcomeView.getViewName());
         return this;
+
     }
     // ginni: add clothing
     private AddClothingViewModel addClothingViewModel;
