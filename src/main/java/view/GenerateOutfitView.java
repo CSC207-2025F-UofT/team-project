@@ -6,16 +6,21 @@ import java.awt.*;
 import java.util.Objects;
 import interface_adapter.ViewNames;
 import interface_adapter.generate_outfit.GenerateOutfitController;
-//import interface_adapter.algorithm.AlgorithmController;
+import interface_adapter.algorithm.AlgorithmController;
+import interface_adapter.generate_outfit.GenerateOutfitViewModel;
 
 /**
  * The Swing screen for checking the weather and picking a valid outfit (random or personalized).
  * The main dashboard: city box, weather display, Personalized / Random buttons,
  * and the outfit pictures. Also holds the Save and Regenerate buttons (Issue #4).
  * Only shows things and passes clicks to the Controller; no logic here.
- *TODO: for zahraa
  */
 public class GenerateOutfitView {
+
+    private final GenerateOutfitViewModel viewModel;
+    public GenerateOutfitView(GenerateOutfitViewModel viewModel) {
+        this.viewModel = viewModel;
+    }
 
     private GenerateOutfitController controller;
     public void setController(GenerateOutfitController controller) {
@@ -24,8 +29,8 @@ public class GenerateOutfitView {
     private final Color darkest = Color.decode("#d45776");
     private final Color lightest = Color.decode("#fffcfd");
 
-//    private AlgortihmController algorithmController;
-//    public void setAlgorithmController(AlgortihmController controller) {this.algorithmController = controller;}
+    private AlgorithmController algorithmController;
+    public void setAlgorithmController(AlgorithmController controller) {this.algorithmController = controller;}
 
     public JPanel GeneratePage() {
 
@@ -166,7 +171,7 @@ public class GenerateOutfitView {
                 } else {
                     layered = "either";
                 }
-//                algorithmController.execute(top, bottom, style, layered);
+                algorithmController.execute(top, bottom, style, layered);
             }
         });
 
@@ -227,21 +232,52 @@ public class GenerateOutfitView {
 
                 topDropdown.removeAllItems();
                 topDropdown.addItem("Choose Top!");
-                for (String top : controller.getAvailableTops()) {
+                for (String top : viewModel.getState().getAvailableTops()) {
                     topDropdown.addItem(top);
                 }
 
                 bottomDropdown.removeAllItems();
                 bottomDropdown.addItem("Choose Bottom!");
-                for (String bottom : controller.getAvailableBottoms()) {
+                for (String bottom : viewModel.getState().getAvailableBottoms()) {
                     bottomDropdown.addItem(bottom);
                 }
 
                 styleDropdown.removeAllItems();
                 styleDropdown.addItem("Choose!");
-                for (String style : controller.getAvailableStyles()) {
+                for (String style : viewModel.getState().getAvailableStyles()) {
                     styleDropdown.addItem(style);
                 }
+            }
+        });
+
+        mainPanel.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) {
+                controller.reloadOptions();
+            }
+        });
+
+        viewModel.addPropertyChangeListener(evt -> {
+
+            topDropdown.removeAllItems();
+            topDropdown.addItem("Choose Top!");
+
+            for (String color : viewModel.getState().getAvailableTops()) {
+                topDropdown.addItem(color);
+            }
+
+            bottomDropdown.removeAllItems();
+            bottomDropdown.addItem("Choose Bottom!");
+
+            for (String color : viewModel.getState().getAvailableBottoms()) {
+                bottomDropdown.addItem(color);
+            }
+
+            styleDropdown.removeAllItems();
+            styleDropdown.addItem("Choose!");
+
+            for (String style : viewModel.getState().getAvailableStyles()) {
+                styleDropdown.addItem(style);
             }
         });
 

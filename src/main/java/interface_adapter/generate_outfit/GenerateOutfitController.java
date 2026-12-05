@@ -4,43 +4,43 @@ import data_access.ClosetData;
 import entity.Category;
 import entity.ClothingItem;
 import interface_adapter.ViewManagerModel;
-import use_case.algorithm.AlgorithmInputData;
+import use_case.generate_outfit.GenerateOutfitInputBoundary;
 import java.util.ArrayList;
 import java.util.List;
 
 public class GenerateOutfitController {
 
-    private final List<String> availableTops = new ArrayList<>();
-    private final List<String> availableBottoms = new ArrayList<>();
-    private final List<String> availableStyles = new ArrayList<>();
+//    private final List<String> availableTops = new ArrayList<>();
+//    private final List<String> availableBottoms = new ArrayList<>();
+//    private final List<String> availableStyles = new ArrayList<>();
     private final ViewManagerModel viewManagerModel;
-    private final ClosetData closetData;
+    private final GenerateOutfitInputBoundary interactor;
 
-    public GenerateOutfitController(ViewManagerModel model, ClosetData data) {
+    public GenerateOutfitController(ViewManagerModel model, GenerateOutfitInputBoundary interactor) {
         this.viewManagerModel = model;
-        this.closetData = data;
+        this.interactor = interactor;
     }
-
-    public List<String> getAvailableTops() {return this.availableTops;}
-    public List<String> getAvailableBottoms() {return this.availableBottoms;}
-    public List<String> getAvailableStyles() {return this.availableStyles;}
-
-
-    public void addTopColor(String top) {
-        if (!availableTops.contains(top)) {
-            availableTops.add(top);
-        }
-    }
-    public void addBottomColor( String bottom) {
-        if (!availableBottoms.contains(bottom)) {
-            availableBottoms.add(bottom);
-        }
-    }
-    public void addStyle(String style) {
-        if (!availableStyles.contains(style)) {
-            availableStyles.add(style);
-        }
-    }
+//
+//    public List<String> getAvailableTops() {return this.availableTops;}
+//    public List<String> getAvailableBottoms() {return this.availableBottoms;}
+//    public List<String> getAvailableStyles() {return this.availableStyles;}
+//
+//
+//    public void addTopColor(String top) {
+//        if (!availableTops.contains(top)) {
+//            availableTops.add(top);
+//        }
+//    }
+//    public void addBottomColor( String bottom) {
+//        if (!availableBottoms.contains(bottom)) {
+//            availableBottoms.add(bottom);
+//        }
+//    }
+//    public void addStyle(String style) {
+//        if (!availableStyles.contains(style)) {
+//            availableStyles.add(style);
+//        }
+//    }
 
     public void switchTo(String viewName) {
         viewManagerModel.setState(viewName);
@@ -48,22 +48,7 @@ public class GenerateOutfitController {
     }
 
     public void reloadOptions() {
-        List<ClothingItem> allClothes =
-                closetData.getAllItems(closetData.getCurrentUsername());
-
-        availableTops.clear();
-        availableBottoms.clear();
-        availableStyles.clear();
-
-        for (ClothingItem item : allClothes) {
-            if (item.getCategory() == Category.TOP) {
-                addTopColor(item.getColor());
-            } else if (item.getCategory() == Category.BOTTOM) {
-                addBottomColor(item.getColor());
-            }
-
-            addStyle(item.getStyle());
-        }
+        interactor.reloadOptions();
     }
 
 }
