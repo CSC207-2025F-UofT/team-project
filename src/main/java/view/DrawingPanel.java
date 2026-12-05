@@ -177,23 +177,13 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
                 if (selectedImage != null && (movingImage || resizingImage)) {
 
                     if (movingImage) {
-                        editImageController.move(
-                                selectedImage.getImageId(),
-                                previewX,
-                                previewY,
-                                previewWidth,
-                                previewHeight
-                        );
+                        editImageController.move(selectedImage.getImageId(), previewX,
+                                previewY, previewWidth, previewHeight);
                     }
 
                     if (resizingImage) {
-                        editImageController.scale(
-                                selectedImage.getImageId(),
-                                previewX,
-                                previewY,
-                                previewWidth,
-                                previewHeight
-                        );
+                        editImageController.scale(selectedImage.getImageId(), previewX, previewY,
+                                            previewWidth, previewHeight);
                     }
 
                     movingImage = false;
@@ -430,7 +420,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
         repaint();
     }
 
-    // Image editing
+    // Image editing helpers
     private ImportImageState.DrawnImage getImageAt(int x, int y) {
         List<ImportImageState.DrawnImage> images = imageViewModel.getState().getImages();
 
@@ -461,23 +451,12 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
     }
 
     private void paintImageSelection(Graphics2D g2) {
-        // Dotted bounding box
+        // Bounding box
         g2.setColor(Color.BLUE);
-        g2.setStroke(new BasicStroke(
-                1.5f,
-                BasicStroke.CAP_BUTT,
-                BasicStroke.JOIN_MITER,
-                10f,
-                new float[]{4f, 4f},
-                0f
-        ));
+        g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
+                    10f, new float[]{4f, 4f}, 0f));
 
-        g2.drawRect(
-                previewX,
-                previewY,
-                previewWidth,
-                previewHeight
-        );
+        g2.drawRect(previewX, previewY, previewWidth, previewHeight);
 
         // Bottom-right resize handle
         int handleX = previewX + previewWidth - HANDLE_SIZE / 2;
