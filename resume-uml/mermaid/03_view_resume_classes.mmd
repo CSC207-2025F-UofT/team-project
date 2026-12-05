@@ -1,0 +1,85 @@
+---
+title: View Saved Resumes dependencies
+---
+classDiagram
+  direction TB
+
+  class ResumeFeatureFactory {
+    -viewResumeController: ViewResumeController
+    -refreshSavedResumesAndGoTo(viewManagerModel) void
+  }
+
+  class ViewResumeController {
+    -viewResumeUseCase: ViewResumeInputBoundary
+    +execute() void
+  }
+
+  class ViewResumeInputBoundary {
+    <<interface>>
+    +execute() void
+  }
+
+  class ViewResumeInteractor {
+    -resumeDataAccessObject: ViewResumeDataAccessInterface
+    -outputBoundary: ViewResumeOutputBoundary
+    -owner: User
+    +execute() void
+  }
+
+  class ViewResumeDataAccessInterface {
+    <<interface>>
+    +findAllByOwner(ownerId: String) List~Resume~
+  }
+
+  class FileResumeDataAccess {
+    -path: Path
+    +findAllByOwner(ownerId: String) List~Resume~
+  }
+
+  class Resume {
+    -id: String
+    -owner: User
+    -name: String
+    -date: LocalDate
+    -pdf: byte[]
+  }
+
+  class ViewResumeOutputBoundary {
+    <<interface>>
+    +prepareSuccessView(outputData: ViewResumeOutputData) void
+  }
+
+  class ViewResumeOutputData {
+    -resumes: List~Resume~
+    +getResumes() List~Resume~
+  }
+
+  class ViewResumePresenter {
+    -savedResumeViewModel: SavedResumeViewModel
+    +prepareSuccessView(outputData: ViewResumeOutputData) void
+  }
+
+  class SavedResumeViewModel {
+    -state: SavedResumeState
+    +getState() SavedResumeState
+    +setState(state: SavedResumeState) void
+    +notifyListeners() void
+  }
+
+  class SavedResumeView {
+    -viewModel: SavedResumeViewModel
+    +stateChanged() void
+    -viewSelectedResume() void
+  }
+
+  ResumeFeatureFactory --> ViewResumeController : on Back / Save
+  ViewResumeController --> ViewResumeInputBoundary : viewResumeUseCase
+  ViewResumeInputBoundary <|.. ViewResumeInteractor
+  ViewResumeInteractor --> ViewResumeDataAccessInterface : resumeDataAccessObject
+  ViewResumeInteractor --> ViewResumeOutputBoundary : outputBoundary
+  ViewResumeInteractor ..> ViewResumeOutputData : creates
+  ViewResumeDataAccessInterface <|.. FileResumeDataAccess
+  FileResumeDataAccess ..> Resume : reads
+  ViewResumeOutputBoundary <|.. ViewResumePresenter
+  ViewResumePresenter --> SavedResumeViewModel : savedResumeViewModel
+  SavedResumeView --> SavedResumeViewModel : listens to

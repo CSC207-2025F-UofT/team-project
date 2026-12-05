@@ -1,0 +1,106 @@
+---
+title: UC3 | Create Resume dependencies
+---
+classDiagram
+  direction TB
+
+  class ResumeBuilderView {
+    -createResumeController: CreateResumeController
+    -viewModel: ResumeBuilderViewModel
+    -generateResume() void
+    +stateChanged() void
+  }
+
+  class SimpleResumePdfRenderer {
+    +render(name, experience, education, skills)$ byte[]
+  }
+
+  class CreateResumeController {
+    -createResumeUseCase: CreateResumeInputBoundary
+    +createResume(name: String, pdf: byte[]) void
+  }
+
+  class CreateResumeInputData {
+    -name: String
+    -pdf: byte[]
+    +getName() String
+    +getPdf() byte[]
+  }
+
+  class CreateResumeInputBoundary {
+    <<interface>>
+    +execute(inputData: CreateResumeInputData) void
+  }
+
+  class CreateResumeInteractor {
+    -resumeDataAccessObject: CreateResumeDataAccessInterface
+    -outputBoundary: CreateResumeOutputBoundary
+    -owner: User
+    +execute(inputData: CreateResumeInputData) void
+  }
+
+  class CreateResumeDataAccessInterface {
+    <<interface>>
+    +save(resume: Resume) void
+  }
+
+  class FileResumeDataAccess {
+    -path: Path
+    +save(resume: Resume) void
+  }
+
+  class Resume {
+    -id: String
+    -owner: User
+    -name: String
+    -date: LocalDate
+    -pdf: byte[]
+  }
+
+  class CreateResumeOutputBoundary {
+    <<interface>>
+    +prepareSuccessView(outputData: CreateResumeOutputData) void
+    +prepareFailView(error: String) void
+  }
+
+  class CreateResumeOutputData {
+    -id: String
+    -name: String
+    -date: LocalDate
+  }
+
+  class CreateResumePresenter {
+    -resumeBuilderViewModel: ResumeBuilderViewModel
+    -completedResumeViewModel: CompletedResumeViewModel
+    +prepareSuccessView(outputData: CreateResumeOutputData) void
+    +prepareFailView(error: String) void
+  }
+
+  class ResumeBuilderViewModel {
+    -state: ResumeBuilderState
+    +getState() ResumeBuilderState
+    +setState(state: ResumeBuilderState) void
+    +notifyListeners() void
+  }
+
+  class CompletedResumeViewModel {
+    -state: CompletedResumeState
+    +getState() CompletedResumeState
+    +setState(state: CompletedResumeState) void
+    +notifyListeners() void
+  }
+
+  ResumeBuilderView ..> SimpleResumePdfRenderer : renders PDF
+  ResumeBuilderView --> CreateResumeController : createResumeController
+  ResumeBuilderView --> ResumeBuilderViewModel : viewModel
+  CreateResumeController ..> CreateResumeInputData : creates
+  CreateResumeController --> CreateResumeInputBoundary : createResumeUseCase
+  CreateResumeInputBoundary <|.. CreateResumeInteractor
+  CreateResumeInteractor --> CreateResumeDataAccessInterface : resumeDataAccessObject
+  CreateResumeInteractor --> CreateResumeOutputBoundary : outputBoundary
+  CreateResumeInteractor ..> Resume : creates
+  CreateResumeInteractor ..> CreateResumeOutputData : creates
+  CreateResumeDataAccessInterface <|.. FileResumeDataAccess
+  CreateResumeOutputBoundary <|.. CreateResumePresenter
+  CreateResumePresenter --> ResumeBuilderViewModel : on failure
+  CreateResumePresenter --> CompletedResumeViewModel : on success

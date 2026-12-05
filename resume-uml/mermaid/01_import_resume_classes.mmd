@@ -1,0 +1,101 @@
+---
+title: UC2 | Import Resume dependencies
+---
+classDiagram
+  direction TB
+
+  class ResumeBuilderView {
+    -importResumeController: ImportResumeController
+    -viewModel: ResumeBuilderViewModel
+    -importResume() void
+    +stateChanged() void
+  }
+
+  class ImportResumeController {
+    -importResumeUseCase: ImportResumeInputBoundary
+    +importResume(name: String, pdf: byte[]) void
+  }
+
+  class ImportResumeInputData {
+    -name: String
+    -pdf: byte[]
+    +getName() String
+    +getPdf() byte[]
+  }
+
+  class ImportResumeInputBoundary {
+    <<interface>>
+    +execute(inputData: ImportResumeInputData) void
+  }
+
+  class ImportResumeInteractor {
+    -resumeDataAccessObject: ImportResumeDataAccessInterface
+    -outputBoundary: ImportResumeOutputBoundary
+    -owner: User
+    +execute(inputData: ImportResumeInputData) void
+  }
+
+  class ImportResumeDataAccessInterface {
+    <<interface>>
+    +save(resume: Resume) void
+  }
+
+  class FileResumeDataAccess {
+    -path: Path
+    +save(resume: Resume) void
+  }
+
+  class Resume {
+    -id: String
+    -owner: User
+    -name: String
+    -date: LocalDate
+    -pdf: byte[]
+  }
+
+  class ImportResumeOutputBoundary {
+    <<interface>>
+    +prepareSuccessView(outputData: ImportResumeOutputData) void
+    +prepareFailView(error: String) void
+  }
+
+  class ImportResumeOutputData {
+    -id: String
+    -name: String
+    -date: LocalDate
+  }
+
+  class ImportResumePresenter {
+    -resumeBuilderViewModel: ResumeBuilderViewModel
+    -completedResumeViewModel: CompletedResumeViewModel
+    +prepareSuccessView(outputData: ImportResumeOutputData) void
+    +prepareFailView(error: String) void
+  }
+
+  class ResumeBuilderViewModel {
+    -state: ResumeBuilderState
+    +getState() ResumeBuilderState
+    +setState(state: ResumeBuilderState) void
+    +notifyListeners() void
+  }
+
+  class CompletedResumeViewModel {
+    -state: CompletedResumeState
+    +getState() CompletedResumeState
+    +setState(state: CompletedResumeState) void
+    +notifyListeners() void
+  }
+
+  ResumeBuilderView --> ImportResumeController : importResumeController
+  ResumeBuilderView --> ResumeBuilderViewModel : viewModel
+  ImportResumeController ..> ImportResumeInputData : creates
+  ImportResumeController --> ImportResumeInputBoundary : importResumeUseCase
+  ImportResumeInputBoundary <|.. ImportResumeInteractor
+  ImportResumeInteractor --> ImportResumeDataAccessInterface : resumeDataAccessObject
+  ImportResumeInteractor --> ImportResumeOutputBoundary : outputBoundary
+  ImportResumeInteractor ..> Resume : creates
+  ImportResumeInteractor ..> ImportResumeOutputData : creates
+  ImportResumeDataAccessInterface <|.. FileResumeDataAccess
+  ImportResumeOutputBoundary <|.. ImportResumePresenter
+  ImportResumePresenter --> ResumeBuilderViewModel : on failure
+  ImportResumePresenter --> CompletedResumeViewModel : on success

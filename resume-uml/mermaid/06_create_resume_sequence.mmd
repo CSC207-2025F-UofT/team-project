@@ -1,0 +1,43 @@
+---
+title: UC3 sequence | Build a resume in the app
+---
+sequenceDiagram
+  actor U as User
+  participant V as view : ResumeBuilderView
+  participant R as SimpleResumePdfRenderer
+  participant C as controller :<br/>CreateResumeController
+  participant I as interactor :<br/>CreateResumeInteractor
+  participant D as dao :<br/>CreateResumeDataAccessInterface<br/>(FileResumeDataAccess)
+  participant P as output :<br/>CreateResumeOutputBoundary<br/>(CreateResumePresenter)
+  participant VM as ResumeBuilderViewModel /<br/>CompletedResumeViewModel
+
+  U->>V: fill in name, experience, education, skills
+  Note over V: live preview updates as the user types
+  U->>V: click Generate
+
+  alt Name field is empty (checked in view)
+    V->>V: errorLabel = "Please enter a resume name."
+  else Name entered
+    V->>R: render(name, experience, education, skills)
+    R-->>V: pdf bytes
+    V->>V: state.setPdf(pdf)
+    V->>C: createResume(name, pdf)
+    C->>I: execute(new CreateResumeInputData(name, pdf))
+
+    alt Name is null or blank
+      I->>P: prepareFailView("Resume name cannot be empty.")
+      P->>VM: builder state.setError(...), notifyListeners()
+    else Bytes do not start with "%PDF-"
+      I->>P: prepareFailView("Invalid PDF file.")
+      P->>VM: builder state.setError(...), notifyListeners()
+    else Valid PDF
+      Note over I: id = UUID.randomUUID()<br/>date = LocalDate.now()
+      I->>I: new Resume(id, owner, name, date, pdf)
+      I->>D: save(resume)
+      D-->>I: written to resumes JSON file
+      I->>P: prepareSuccessView(CreateResumeOutputData(id, name, date))
+      P->>VM: CompletedResumeState(id, name, date, pdf), notifyListeners()
+      P->>VM: clear builder error, notifyListeners()
+      VM-->>V: listener switches to Completed Resume screen
+    end
+  end

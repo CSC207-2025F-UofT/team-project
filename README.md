@@ -45,7 +45,30 @@ opportunities I am still interested in.
 
 ---
 ## Use Cases
-### Use Case 1
+### Use Case 1: View Resume
+
+Owner: Emily Kim
+
+MVP: Yes
+
+Primary actor: A user finding internships
+
+Preconditions: User has a profile
+
+Trigger: The user enters the resume tab
+
+Success outcome: User can look through the resumes they have saved
+
+Main success scenario:
+1. User signs in with their profile
+2. User clicks on their list of resumes
+3. User can scroll through the list of resumes
+4. User selects a resume and clicks View PDF, and the system opens it
+
+Extensions:
+- 3a. The user has no saved resumes, so the system shows an empty list.
+- 4b. The computer can't open PDFs, so the system shows an error message.
+
 ### Use Case 2: Import Resume
 
 Owner: Emily Kim
@@ -54,22 +77,26 @@ MVP: Yes
 
 Primary actor: A user finding internships
 
-Preconditions: User should be logged in with a profile
+Preconditions: User has a profile
 
 Trigger: The user clicks the import resume button
 
-Success outcome: Imported resume is saved on the system
+Success outcome: The imported resume is saved and appears in the user's resume list
 
 Main success scenario:  
 1. User signs in with their profile
 2. User clicks on their list of resumes
-3. User clicks on a new resume
-4. User selects how they want to import a new resume
-5. Resume is imported and saved in the list
+3. User clicks on resume builder
+4. User clicks import resume button
+5. User selects a pdf and enters a name for the resume 
+6. Resume is imported and saved in the list
 
-Extensions:Ask user if they want to add a new resume when they make a new application
+Extensions:
+- 4a. The resume name is empty, so the system shows "Resume name cannot be empty"
+- 4b. The file isn't a valid PDF, so the system shows "Invalid PDF file" and nothing is saved
+- 4c. The user cancels the file chooser, so nothing is imported
 
-### Use Case 3: Create a resume in the system
+### Use Case 3: Build resume
 
 Owner: Emily Kim
 
@@ -77,7 +104,7 @@ MVP: No
 
 Primary actor: A user finding internships
 
-Preconditions: User should be logged in with a profile
+Preconditions: User has a profile
 
 Trigger: User clicks the resume builder
 
@@ -85,13 +112,15 @@ Success outcome: A resume is saved on the system
 
 Main success scenario:  
 1. User signs in with their profile
-2. User clicks on the resume builder
-3. Program asks if they want to save an externally made resume or build on the program
-4. Program asks for user’s specifications
-5. Resume is created and program asks for confirmation
+2. User clicks on the resume tab
+3. User clicks on the resume builder 
+4. Program asks for user’s name, education, experience and skills 
+5. Resume is created and program asks for confirmation 
 6. Resume is saved in the list of resumes
 
-Extensions: Ask user if they would like to build a resume before sending them through the link
+Extensions:
+- 3a. Required fields are missing, so the system asks the user to fill them in
+- 4a. The user declines the confirmation, so they go back to editing (or the resume is discarded)
 
 ### Use Case 4: Search Internship Opportunities
 Owner: Yuheng Liu
@@ -260,6 +289,29 @@ Extensions:
 - The system informs the user that the internship posting could not be saved.
 - The user's existing shortlist remains unchanged.
 
+### Use Case 9: Delete Resume
+Owner: Emily Kim
+
+MVP: Yes
+
+Primary actor: A user finding internships
+
+Preconditions: User has a profile and have a resume saved.
+
+Trigger: The user clicks on the delete resume button
+
+Success outcome: The saved resume is deleted completely from the system and disappears from the resume list
+
+Main success scenario:
+1. User signs in with their profile
+2. User clicks on their list of resumes
+3. User clicks on a resume
+4. User clicks delete resume and confirms
+5. Resume is deleted from the system
+
+Extensions:
+- 4a. The user clicks Cancel or No in the confirmation dialog, so the resume is not deleted
+
 ### Use Case 11: View Shortlist
 
 Owner: Rui Zhou
@@ -354,7 +406,7 @@ Extensions:
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
-|Emily Kim| Use Case 2: Import Resume |
+|Emily Kim| Use Case 1: View Resume; Use Case 2: Import Resume; Use case 9: Delete Resume|
 |Jerry Zhou| Use Case 8: Add an Internship Posting to the Shortlist, Use Case 11: View Shortlist|
 |Austin Wu|          |
 |Lingnan Meng| UC7 View personalized internship recommendations, supported by UC5 Create profile and UC6 Update profile |
@@ -438,10 +490,30 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 
 [UC7 personalized recommendations](docs/design/profile.md#sequence-diagram-for-recommendations)
 
+### Resume — Class Diagrams
+
+![UC2 Import Resume class diagram](resume-uml/svg/01_import_resume_classes.svg)
+
+![UC3 Create Resume class diagram](resume-uml/svg/02_create_resume_classes.svg)
+
+![View Saved Resumes class diagram](resume-uml/svg/03_view_resume_classes.svg)
+
+![Delete Resume class diagram](resume-uml/svg/04_delete_resume_classes.svg)
+
+### Resume — Sequence Diagrams
+
+![UC2 Import Resume sequence](resume-uml/svg/05_import_resume_sequence.svg)
+
+![UC3 Create Resume sequence](resume-uml/svg/06_create_resume_sequence.svg)
+
+![View Saved Resumes sequence](resume-uml/svg/07_view_resume_sequence.svg)
+
+![Delete Resume sequence](resume-uml/svg/08_delete_resume_sequence.svg)
+
 ---
 
 ## How to Run
-Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`. It opens with three tabs: **Finder**, **Profile**, and **Recommendations**. In live mode, open **Finder** to choose **Company boards** or **Jooble Canada**.
+Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`. It opens with five tabs: **Finder**, **Profile**, **Recommendations**, **Resume**, and **Short List**. In live mode, open **Finder** to choose **Company boards** or **Jooble Canada**.
 
 ```bash
 mvn verify
@@ -485,5 +557,3 @@ are installed. `mvn validate` runs Checkstyle; `mvn verify` also tests and packa
 `mvn spotless:apply` applies the course Google formatter (run it with JDK 11).
 See the [Finder design](docs/design/finder.md) for CA boundaries and acceptance coverage.
 ---
-## Notes
-[Any additional project information.]
