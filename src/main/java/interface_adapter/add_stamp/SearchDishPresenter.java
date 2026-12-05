@@ -30,7 +30,6 @@ public class SearchDishPresenter implements SearchDishOutputBoundary {
                     s.getCategory(), s.getThumbnailUrl()));
         }
         state.setSuggestions(suggestions);
-        state.setManualMode(false);
         state.setErrorMessage("");
         state.setSuccessMessage("");
         viewModel.notifyStateChanged();
