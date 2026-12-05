@@ -1,8 +1,3 @@
-# GOAL FOR THIS WEEK:
-
-- Finish working on Use cases
-- Try to get a working prototype
-
 # Project Name
 
 UofT Job Path Planner
@@ -28,7 +23,6 @@ Analyzing what kinds of jobs students can do based on the courses they are takin
 ### Domain
 
 Data Analysis
-
 
 ---
 
@@ -415,7 +409,10 @@ To validate course title, and check description of courses.
 
 ## How to Run
 
-[Instructions for running the program.]
+1. Clone the Repository
+2. Get API keys from: https://developer.adzuna.com/overview and https://aistudio.google.com/api-keys
+3. Create a .env file and put your keys <img width="491" height="120" alt="image" src="https://github.com/user-attachments/assets/b8894752-5580-4ceb-acaf-f0eed318c491" />
+4. Run main!
 
 ---
 
