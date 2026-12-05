@@ -42,6 +42,9 @@ import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
+import interface_adapter.manage_permissions.ManagePermissionsController;
+import interface_adapter.manage_permissions.ManagePermissionsPresenter;
+import interface_adapter.manage_permissions.ManagePermissionsViewModel;
 import interface_adapter.new_deck.NewDeckViewModel;
 import interface_adapter.profile.ProfileViewModel;
 import interface_adapter.settings.SettingsViewModel;
@@ -74,6 +77,8 @@ import use_case.login.LoginOutputBoundary;
 import use_case.logout.LogoutInputBoundary;
 import use_case.logout.LogoutInteractor;
 import use_case.logout.LogoutOutputBoundary;
+import use_case.manage_permissions.ManagePermissionsInputBoundary;
+import use_case.manage_permissions.ManagePermissionsInteractor;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
@@ -94,26 +99,8 @@ import use_case.access_deck.AccessDeckInteractor;
 import use_case.add_card.AddCardInputBoundary;
 import use_case.add_card.AddCardInteractor;
 
-import view.AboutPanel;
-import view.AccountsView;
-import view.ChatbotPanel;
-import view.AddDeckView;
-import view.DeckPanel;
-import view.EditCardView;
+import view.*;
 import view.components.CardSummary;
-import view.EditDeckView;
-import view.FreeAccessDecksPanel;
-import view.LoadingPanel;
-import view.LoggedInView;
-import view.LoginView;
-import view.MainPanel;
-import view.NewDeckPanel;
-import view.ProfilePanel;
-import view.SettingsPanel;
-import view.SignupView;
-import view.SlidingViewManager;
-import view.StudyPanel;
-import view.TemporaryWiring;
 import view.components.DeckDialogs;
 import view.components.TileButton;
 
@@ -740,6 +727,23 @@ public class AppBuilder {
                     "Could not delete account", JOptionPane.WARNING_MESSAGE);
             }
         });
+        return this;
+    }
+
+    public AppBuilder addManagePermissionsFeature() {
+        CurrentUserAccess session = userDataAccessObject::getCurrentUsername;
+        ManagePermissionsViewModel vm = new ManagePermissionsViewModel();
+        ManagePermissionsInputBoundary interactor = new ManagePermissionsInteractor(
+            deckRepository, new ManagePermissionsPresenter(vm), session);
+        viewManager.register(ManagePermissionsViewModel.VIEW_NAME,
+            new ManagePermissionsPanel(W, viewManagerModel, vm,
+                new ManagePermissionsController(interactor),
+                (deckId, isPublic, permission) -> {
+                    deckRepository.changeAccess(deckId, isPublic, permission,
+                        userDataAccessObject.getCurrentUsername());
+                    refreshExplorePanel();
+                    reloadDecksForCurrentUser();   // so the home and folder tiles pick up the new permission
+                }));
         return this;
     }
 
