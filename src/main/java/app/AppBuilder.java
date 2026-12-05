@@ -168,7 +168,7 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addWorldMapView() {
+    public AppBuilder addWorldMapView() { // this method should come first when building in main
         worldMapView = new WorldMapView(
                 new WorldmapAccessObject().getCountryGraph("/worldmap.geojson"),
                 worldMapViewModel,

@@ -8,10 +8,10 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 public final class OpenWorldMapInteractor implements OpenWorldMapInputBoundary {
-    private final WorldMapPassportOutputBoundary passports;
+    private final WorldMapPassportDataAccessInterface passports;
     private final OpenWorldMapOutputBoundary presenter;
 
-    public OpenWorldMapInteractor(WorldMapPassportOutputBoundary passports, OpenWorldMapOutputBoundary presenter) {
+    public OpenWorldMapInteractor(WorldMapPassportDataAccessInterface passports, OpenWorldMapOutputBoundary presenter) {
         this.passports = passports;
         this.presenter = presenter;
     }
