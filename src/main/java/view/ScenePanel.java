@@ -36,6 +36,8 @@ public final class ScenePanel extends JPanel implements SceneView {
     private final Timer clock;
     private final JSlider speed = new JSlider(1, 16, 4);
     private final JLabel speedLabel = new JLabel();
+    private final JSlider time = new JSlider(0, 0, 0);
+    private final JLabel timeLabel = new JLabel();
     private boolean showingState;
 
     public ScenePanel(ScenePresenter presenter, DropObjectController dropController,
@@ -72,6 +74,17 @@ public final class ScenePanel extends JPanel implements SceneView {
         });
         simulationControls.add(speedLabel);
         simulationControls.add(speed);
+
+        timeLabel.setLabelFor(time);
+        time.setEnabled(false);
+        showTime(-1, 0);
+        time.addChangeListener(event -> {
+            if (!showingState) {
+                presenter.rewindRequested(time.getValue());
+            }
+        });
+        simulationControls.add(timeLabel);
+        simulationControls.add(time);
     }
 
     public void addSimulationView() {
@@ -120,6 +133,7 @@ public final class ScenePanel extends JPanel implements SceneView {
         terrain.display(state, camera);
         dropObjects.setSimulationState(state);
         showSpeed(state.getSimSpeed());
+        showTime(state.getHistoryIndex(), state.getHistoryLength());
     }
 
     /** Moves the slider to match the scene without sending the value back as a new request. */
@@ -132,5 +146,22 @@ public final class ScenePanel extends JPanel implements SceneView {
 
     private static String speedText(double simSpeed) {
         return String.format(Locale.ROOT, "Speed: %.2fx", simSpeed);
+    }
+
+    /** Moves the time slider to match the recorded history without re-triggering a rewind. */
+    private void showTime(int historyIndex, int historyLength) {
+        showingState = true;
+        time.setEnabled(historyLength > 1);
+        time.setMaximum(Math.max(historyLength - 1, 0));
+        time.setValue(Math.max(historyIndex, 0));
+        timeLabel.setText(timeText(historyIndex, historyLength));
+        showingState = false;
+    }
+
+    private static String timeText(int historyIndex, int historyLength) {
+        if (historyLength <= 0) {
+            return "Time: --";
+        }
+        return String.format(Locale.ROOT, "Time: %d / %d", historyIndex + 1, historyLength);
     }
 }

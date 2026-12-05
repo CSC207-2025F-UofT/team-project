@@ -13,14 +13,18 @@ public final class SimulationState {
     private final String statusText;
     private final double simSpeed;
     private final List<Obstacle> obstacles;
+    private final int historyIndex;
+    private final int historyLength;
 
     private SimulationState(HeightGrid terrain, List<Ball> balls, String statusText, double simSpeed,
-                            List<Obstacle> obstacles) {
+                            List<Obstacle> obstacles, int historyIndex, int historyLength) {
         this.terrain = terrain;
         this.balls = balls;
         this.statusText = statusText;
         this.simSpeed = simSpeed;
         this.obstacles = obstacles;
+        this.historyIndex = historyIndex;
+        this.historyLength = historyLength;
     }
 
     public static SimulationState from(SceneViewData scene, String status) {
@@ -31,21 +35,29 @@ public final class SimulationState {
             obstacles.add(new Obstacle(obstacle));
         }
         return new SimulationState(terrain, toBalls(scene.getBalls()), text, scene.getSimSpeed(),
-                List.copyOf(obstacles));
+                List.copyOf(obstacles), -1, 0);
     }
 
     SimulationState withFileStatus(String status) {
-        return new SimulationState(terrain, balls, status, simSpeed, obstacles);
+        return new SimulationState(terrain, balls, status, simSpeed, obstacles, historyIndex, historyLength);
     }
 
-    /** Same terrain with the balls moved, so the camera is not re-centred. */
+    /** Same terrain with the balls moved, so the camera is not re-centred. History is unchanged. */
     public SimulationState withBalls(List<SceneViewData.BallData> newBalls, String status) {
-        return new SimulationState(terrain, toBalls(newBalls), status, simSpeed, obstacles);
+        return new SimulationState(terrain, toBalls(newBalls), status, simSpeed, obstacles, historyIndex,
+                historyLength);
+    }
+
+    /** Same terrain with the balls moved, and a new position in the rewind history. */
+    public SimulationState withHistory(List<SceneViewData.BallData> newBalls, String status, int historyIndex,
+                                       int historyLength) {
+        return new SimulationState(terrain, toBalls(newBalls), status, simSpeed, obstacles, historyIndex,
+                historyLength);
     }
 
     /** Same terrain and balls at a new sim speed. */
     SimulationState withSimSpeed(double speed) {
-        return new SimulationState(terrain, balls, statusText, speed, obstacles);
+        return new SimulationState(terrain, balls, statusText, speed, obstacles, historyIndex, historyLength);
     }
 
     private static List<Ball> toBalls(List<SceneViewData.BallData> data) {
@@ -96,6 +108,16 @@ public final class SimulationState {
     /** Buildings and trees to draw. They do not move while the simulation runs. */
     public List<Obstacle> getObstacles() {
         return obstacles;
+    }
+
+    /** Position of the current frame in the rewind history, or -1 when nothing is recorded. */
+    public int getHistoryIndex() {
+        return historyIndex;
+    }
+
+    /** Number of frames recorded since Play, or 0 when nothing is recorded. */
+    public int getHistoryLength() {
+        return historyLength;
     }
 
     /** A building or tree's position and size in metres. A tree's canopy diameter is its width. */

@@ -15,7 +15,10 @@ public final class PlayInteractor implements PlayInputBoundary {
     @Override
     public void play() {
         if (dataAccess.getStartSnapshot() == null) {
-            dataAccess.setStartSnapshot(SceneSnapshot.capture(dataAccess.getCurrentScene()));
+            SceneSnapshot start = SceneSnapshot.capture(dataAccess.getCurrentScene());
+            dataAccess.setStartSnapshot(start);
+            dataAccess.clearHistory();
+            dataAccess.recordSnapshot(start);
         }
         presenter.preparePlayingView();
     }

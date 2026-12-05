@@ -21,6 +21,7 @@ import use_case.load_scene.LoadSceneInteractor;
 import use_case.save_scene.SaveSceneInteractor;
 import use_case.scene.SceneViewData;
 import use_case.simulation.PlayInteractor;
+import use_case.simulation.RewindInteractor;
 import use_case.simulation.SetSpeedInteractor;
 import use_case.simulation.StepInteractor;
 import use_case.simulation.StopInteractor;
@@ -58,7 +59,8 @@ class PlaneTerrainTest {
         presenter = new ScenePresenter(new SimulationViewModel(SimulationState.from(data, "")));
         SimulationController simulation = new SimulationController(new PlayInteractor(scenes, presenter),
                 new StepInteractor(scenes, presenter, new SimplePhysicsEngine()),
-                new StopInteractor(scenes, presenter), new SetSpeedInteractor(scenes, presenter));
+                new StopInteractor(scenes, presenter), new SetSpeedInteractor(scenes, presenter),
+                new RewindInteractor(scenes, presenter));
         presenter.start(view, new SaveSceneController(new SaveSceneInteractor(files, presenter)),
                 new LoadSceneController(new LoadSceneInteractor(files, presenter)), simulation);
     }

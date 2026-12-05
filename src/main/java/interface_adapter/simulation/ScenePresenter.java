@@ -63,6 +63,16 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
         simulation.setSpeed(speed);
     }
 
+    /** Scrubbing the time slider pauses playback so the clock does not fight the rewind. */
+    public void rewindRequested(int index) {
+        if (playing) {
+            playing = false;
+            view.stopClock();
+            viewModel.setFileStatus("Paused");
+        }
+        simulation.rewind(index);
+    }
+
     public void clockTicked(double seconds) {
         if (playing) {
             simulation.step(seconds);
@@ -132,12 +142,20 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
 
     @Override
     public void prepareStepView(SimulationOutputData output) {
-        viewModel.setState(viewModel.getState().withBalls(output.getBalls(), "Playing"));
+        viewModel.setState(viewModel.getState().withHistory(output.getBalls(), "Playing",
+                output.getHistoryIndex(), output.getHistoryLength()));
     }
 
     @Override
     public void prepareStoppedView(SimulationOutputData output) {
-        viewModel.setState(viewModel.getState().withBalls(output.getBalls(), "Stopped"));
+        viewModel.setState(viewModel.getState().withHistory(output.getBalls(), "Stopped",
+                output.getHistoryIndex(), output.getHistoryLength()));
+    }
+
+    @Override
+    public void prepareRewindView(SimulationOutputData output) {
+        viewModel.setState(viewModel.getState().withHistory(output.getBalls(), "Paused",
+                output.getHistoryIndex(), output.getHistoryLength()));
     }
 
     @Override

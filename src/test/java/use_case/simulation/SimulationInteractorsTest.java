@@ -10,6 +10,9 @@ import entity.Vector3D;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -38,10 +41,12 @@ class SimulationInteractorsTest {
         SceneSnapshot first = data.snapshot;
         assertNotNull(first);
         assertEquals(1, presenter.playingViews);
+        assertEquals(1, data.getHistory().size(), "the start is recorded as the first frame");
 
         play.play();
         assertSame(first, data.snapshot, "resuming after pause keeps the original start");
         assertEquals(2, presenter.playingViews);
+        assertEquals(1, data.getHistory().size(), "resuming does not record a second start frame");
     }
 
     @Test
@@ -52,6 +57,70 @@ class SimulationInteractorsTest {
         assertEquals(0.5, engine.dt, 1e-12);
         assertEquals(1, presenter.lastStep.getBalls().size());
         assertEquals(6, presenter.lastStep.getBalls().get(0).getX(), 1e-12);
+        assertEquals(0, presenter.lastStep.getHistoryIndex());
+        assertEquals(1, presenter.lastStep.getHistoryLength());
+    }
+
+    @Test
+    void eachStepAppendsAFrameAfterTheStart() {
+        new PlayInteractor(data, presenter).play();
+        new StepInteractor(data, presenter, engine).step(0.1);
+        new StepInteractor(data, presenter, engine).step(0.1);
+
+        assertEquals(3, data.getHistory().size(), "start, plus one frame per step");
+        assertEquals(2, presenter.lastStep.getHistoryIndex());
+        assertEquals(3, presenter.lastStep.getHistoryLength());
+        assertEquals(7, ball.getPosition().getX(), 1e-12);
+    }
+
+    @Test
+    void rewindRestoresAnOlderFrameAndMovesThePointer() {
+        new PlayInteractor(data, presenter).play();
+        new StepInteractor(data, presenter, engine).step(0.1);
+        new StepInteractor(data, presenter, engine).step(0.1);
+
+        new RewindInteractor(data, presenter).rewind(0);
+
+        assertEquals(5, ball.getPosition().getX(), 1e-12, "the ball goes back to where it started");
+        assertEquals(0, presenter.lastRewind.getHistoryIndex());
+        assertEquals(3, presenter.lastRewind.getHistoryLength(), "rewinding alone keeps the later frames");
+    }
+
+    @Test
+    void rewindClampsOutOfRangeIndices() {
+        new PlayInteractor(data, presenter).play();
+        new StepInteractor(data, presenter, engine).step(0.1);
+        RewindInteractor rewind = new RewindInteractor(data, presenter);
+
+        rewind.rewind(100);
+        assertEquals(6, ball.getPosition().getX(), 1e-12, "clamped to the newest frame");
+        assertEquals(1, presenter.lastRewind.getHistoryIndex());
+
+        rewind.rewind(-5);
+        assertEquals(5, ball.getPosition().getX(), 1e-12, "clamped to the oldest frame");
+        assertEquals(0, presenter.lastRewind.getHistoryIndex());
+    }
+
+    @Test
+    void rewindIsANoOpWhenNothingHasBeenRecorded() {
+        new RewindInteractor(data, presenter).rewind(0);
+        assertEquals(5, ball.getPosition().getX(), 1e-12);
+        assertNull(presenter.lastRewind);
+    }
+
+    @Test
+    void steppingAfterARewindDropsTheDiscardedFutureFrames() {
+        new PlayInteractor(data, presenter).play();
+        new StepInteractor(data, presenter, engine).step(0.1);
+        new StepInteractor(data, presenter, engine).step(0.1);
+        new RewindInteractor(data, presenter).rewind(0);
+
+        new StepInteractor(data, presenter, engine).step(0.1);
+
+        assertEquals(6, ball.getPosition().getX(), 1e-12, "stepping continues from the rewound frame");
+        assertEquals(2, data.getHistory().size(), "the old future frames are replaced, not kept alongside the new one");
+        assertEquals(1, presenter.lastStep.getHistoryIndex());
+        assertEquals(2, presenter.lastStep.getHistoryLength());
     }
 
     @Test
@@ -66,6 +135,9 @@ class SimulationInteractorsTest {
         assertEquals(5, ball.getPosition().getX(), 1e-12);
         assertNull(data.snapshot);
         assertEquals(5, presenter.lastStop.getBalls().get(0).getX(), 1e-12);
+        assertTrue(data.getHistory().isEmpty(), "stop forgets the rewind history too");
+        assertEquals(-1, presenter.lastStop.getHistoryIndex());
+        assertEquals(0, presenter.lastStop.getHistoryLength());
     }
 
     @Test
@@ -128,6 +200,8 @@ class SimulationInteractorsTest {
     private static final class FakeDataAccess implements SimulationDataAccessInterface {
         private Scene scene;
         private SceneSnapshot snapshot;
+        private final List<SceneSnapshot> history = new ArrayList<>();
+        private int historyIndex = -1;
 
         @Override
         public Scene getCurrentScene() {
@@ -143,12 +217,38 @@ class SimulationInteractorsTest {
         public void setStartSnapshot(SceneSnapshot snapshot) {
             this.snapshot = snapshot;
         }
+
+        @Override
+        public List<SceneSnapshot> getHistory() {
+            return List.copyOf(history);
+        }
+
+        @Override
+        public void recordSnapshot(SceneSnapshot snapshot) {
+            while (history.size() > historyIndex + 1) {
+                history.remove(history.size() - 1);
+            }
+            history.add(snapshot);
+            historyIndex = history.size() - 1;
+        }
+
+        @Override
+        public void setHistoryIndex(int index) {
+            historyIndex = index;
+        }
+
+        @Override
+        public void clearHistory() {
+            history.clear();
+            historyIndex = -1;
+        }
     }
 
     private static final class RecordingPresenter implements SimulationOutputBoundary {
         private int playingViews;
         private SimulationOutputData lastStep;
         private SimulationOutputData lastStop;
+        private SimulationOutputData lastRewind;
 
         @Override
         public void preparePlayingView() {
@@ -163,6 +263,11 @@ class SimulationInteractorsTest {
         @Override
         public void prepareStoppedView(SimulationOutputData output) {
             lastStop = output;
+        }
+
+        @Override
+        public void prepareRewindView(SimulationOutputData output) {
+            lastRewind = output;
         }
     }
 
