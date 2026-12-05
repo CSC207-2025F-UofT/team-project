@@ -1,5 +1,7 @@
 package use_case.move_shape;
 
+import use_case.undo_redo.*;
+
 import entity.Layer;
 import entity.Project;
 import entity.Shape;
@@ -9,10 +11,16 @@ import entity.Shape;
  */
 public class MoveShapeInteractor implements MoveShapeInputBoundary {
     private final MoveShapeDataAccessInterface projectDataAccessObject;
+    private final EditHistory editHistory;
     private final MoveShapeOutputBoundary moveShapePresenter;
 
+    public MoveShapeInteractor(MoveShapeDataAccessInterface dao, MoveShapeOutputBoundary presenter) {
+        this(dao, presenter, new EditHistory());
+    }
+
     public MoveShapeInteractor(MoveShapeDataAccessInterface moveShapeDataAccessInterface,
-                               MoveShapeOutputBoundary moveShapeOutputBoundary) {
+                               MoveShapeOutputBoundary moveShapeOutputBoundary, EditHistory editHistory) {
+        this.editHistory = java.util.Objects.requireNonNull(editHistory);
         this.projectDataAccessObject = moveShapeDataAccessInterface;
         this.moveShapePresenter = moveShapeOutputBoundary;
     }
@@ -26,8 +34,9 @@ public class MoveShapeInteractor implements MoveShapeInputBoundary {
             moveShapePresenter.prepareFailView("That shape no longer exists.");
         }
         else {
-            shape.setPosition((int) Math.round(moveShapeInputData.getNewX()),
-                    (int) Math.round(moveShapeInputData.getNewY()));
+            editHistory.execute(new MoveLayerCommand(shape,
+                    (int) Math.round(moveShapeInputData.getNewX()),
+                    (int) Math.round(moveShapeInputData.getNewY())));
             projectDataAccessObject.save(project);
 
             final MoveShapeOutputData moveShapeOutputData =

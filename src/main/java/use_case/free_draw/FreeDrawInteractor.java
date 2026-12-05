@@ -1,6 +1,6 @@
 package use_case.free_draw;
 
-import data_access.SavedProjectsDataAccess;
+import use_case.undo_redo.*;
 import entity.Drawing;
 import entity.Layer;
 import entity.Project;
@@ -14,11 +14,17 @@ import java.util.List;
  * The Free Draw Interactor.
  */
 public class FreeDrawInteractor implements FreeDrawInputBoundary {
-    private final SavedProjectsDataAccess projectDataAccessObject;
+    private final FreeDrawDataAccessInterface projectDataAccessObject;
+    private final EditHistory editHistory;
     private final FreeDrawOutputBoundary freeDrawPresenter;
 
-    public FreeDrawInteractor(SavedProjectsDataAccess freeDrawDataAccessInterface,
-                              FreeDrawOutputBoundary freeDrawOutputBoundary) {
+    public FreeDrawInteractor(FreeDrawDataAccessInterface dao, FreeDrawOutputBoundary presenter) {
+        this(dao, presenter, new EditHistory());
+    }
+
+    public FreeDrawInteractor(FreeDrawDataAccessInterface freeDrawDataAccessInterface,
+                              FreeDrawOutputBoundary freeDrawOutputBoundary, EditHistory editHistory) {
+        this.editHistory = java.util.Objects.requireNonNull(editHistory);
         this.projectDataAccessObject = freeDrawDataAccessInterface;
         this.freeDrawPresenter = freeDrawOutputBoundary;
     }
@@ -47,13 +53,13 @@ public class FreeDrawInteractor implements FreeDrawInputBoundary {
                     final String name = "Layer " + (project.getCanvas().getLayers().size() + 1);
                     drawing = new Drawing(name);
                     drawing.addStroke(stroke);
-                    project.getCanvas().addLayer(drawing);
+                    editHistory.execute(new CreateLayerCommand(project.getCanvas(), drawing));
                 }
                 else {
                     // Keep drawing on the same layer
-                    drawing.addStroke(stroke);
+                    editHistory.execute(new AddStrokeCommand(drawing, stroke));
                 }
-                projectDataAccessObject.saveProject(project);
+                projectDataAccessObject.save(project);
 
                 final List<String> layerNames = new ArrayList<>();
                 for (Layer layer : project.getCanvas().getLayers()) {

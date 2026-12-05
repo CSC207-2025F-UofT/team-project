@@ -21,7 +21,15 @@ import java.util.*;
  */
 public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         LoadedProjectDataAccessInterface,
-        ManageLayersDataAccessInterface {
+        ManageLayersDataAccessInterface,
+        use_case.free_draw.FreeDrawDataAccessInterface,
+        use_case.save_palette.SavePaletteDataAccessInterface,
+        use_case.draw_shape.DrawShapeDataAccessInterface,
+        use_case.move_shape.MoveShapeDataAccessInterface,
+        use_case.move_stroke.MoveStrokeDataAccessInterface {
+    @Override
+    public void save(Project project) { saveProject(project); }
+
     private static final Path LOCAL_PROJECTS_CSV = Paths.get("local_data/projects.csv");
     private final Map<String, Project> loadedProjects = new HashMap<>();
     private Project currentProject;

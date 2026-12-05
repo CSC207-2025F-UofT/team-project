@@ -89,15 +89,8 @@ public class AppBuilder {
     public AppBuilder addCanvasView() {
         canvasViewModel = new CanvasViewModel();
         CanvasState canvasState = canvasViewModel.getState();
-        canvasState.setProjectId(demoProject.getId());
-        canvasState.setTitle(demoProject.getName());
-        canvasState.setCanvasWidth(800);
-        canvasState.setCanvasHeight(600);
-        canvasState.setCanvasColour(Color.WHITE);
-        canvasState.setCanvas(demoProject.getCanvas());
-
-        freeDrawViewModel = new FreeDrawViewModel();
-        canvasView = new CanvasView(canvasViewModel, freeDrawViewModel);
+        canvasView = interface_adapter.CanvasEditorFactory.create(
+                demoProject, savedProjectsDataAccess, canvasViewModel);
         canvasView.setViewManagerModel(viewManagerModel);
         cardPanel.add(canvasView, CanvasViewModel.VIEW_NAME);
         return this;
@@ -113,20 +106,12 @@ public class AppBuilder {
     }
 
     public AppBuilder addFreeDrawUseCase() {
-        FreeDrawOutputBoundary presenter = new FreeDrawPresenter(freeDrawViewModel);
-        FreeDrawInputBoundary interactor = new FreeDrawInteractor(savedProjectsDataAccess, presenter);
-        FreeDrawController controller = new FreeDrawController(interactor);
-        canvasView.setFreeDrawController(controller);
+        // Wired once by CanvasEditorFactory with the shared project history.
         return this;
     }
 
     public AppBuilder addImportImageUseCase() {
-        ImportImageOutputBoundary presenter = new ImportImagePresenter(canvasViewModel);
-        ImportImageInputBoundary interactor = new ImportImageInteractor(
-                imageDataAccess, savedProjectsDataAccess, presenter
-        );
-        ImportImageController controller = new ImportImageController(interactor);
-        canvasView.setImportImageController(controller);
+        // Wired once by CanvasEditorFactory, including online import.
         return this;
     }
 

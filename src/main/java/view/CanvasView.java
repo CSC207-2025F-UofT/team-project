@@ -119,6 +119,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JButton publishButton = new JButton("Publish");
 
 
+    public CanvasView(CanvasViewModel canvas, FreeDrawViewModel free) {
+        this(canvas, free, new DrawShapeViewModel(), new ColourPaletteViewModel(), new SearchForImageViewModel());
+    }
+
     public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel,
                       DrawShapeViewModel drawShapeViewModel, ColourPaletteViewModel colourPaletteViewModel, SearchForImageViewModel searchViewModel) {
         this.canvasViewModel = canvasViewModel;
@@ -316,10 +320,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                 viewManagerModel.notifyViewChanged();
             }
         } else if (source == undoButton) {
-            undoRedoController.undo();
+            if (undoRedoController != null) undoRedoController.undo();
 
         } else if (source == redoButton) {
-            undoRedoController.redo();
+            if (undoRedoController != null) undoRedoController.redo();
 
         } else if (source == importButton) {
             // Import image
@@ -346,21 +350,21 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
         } else if (source == selectButton) {
             // Switch to select tool
-            canvasPanel.setTool(DrawingPanel.Tool.SELECT);
+            canvasPanel.setTool(FreeDrawingPanel.Tool.SELECT);
         } else if (source == drawButton) {
             // Switch to brush tool (the next stroke starts a new drawing layer)
-            canvasPanel.setTool(DrawingPanel.Tool.DRAW);
+            canvasPanel.setTool(FreeDrawingPanel.Tool.DRAW);
             canvasPanel.startNewDrawing();
         } else if (source == shapeButton) {
             // Draws the current shape
-            canvasPanel.setTool(DrawingPanel.Tool.SHAPE);
+            canvasPanel.setTool(FreeDrawingPanel.Tool.SHAPE);
             shapeMenu.show(shapeButton, 0, shapeButton.getHeight());
         } else if (source == widthButton) {
             // Show the dropdown of line widths under the button
             widthMenu.show(widthButton, 0, widthButton.getHeight());
         } else if (source == eraserButton) {
             // Switch to eraser tool
-            canvasPanel.setTool(DrawingPanel.Tool.OTHER);
+            canvasPanel.setTool(FreeDrawingPanel.Tool.OTHER);
         } else if (source == createPaletteButton) {
             // Open the colour palette window (or bring it to the front if it's already open).
             // It doesn't block the canvas, so the eyedropper can pick colours from it.
@@ -508,7 +512,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         drawShapeViewModel.getState().setSelectedShapeType(shape.toUpperCase());
         shapeButton.setText(shape + " \u25BE"); // "\u25BE" represents the down-pointing triangle in dropdown
         shapeButton.setSelected(true);
-        canvasPanel.setTool(DrawingPanel.Tool.SHAPE);
+        canvasPanel.setTool(FreeDrawingPanel.Tool.SHAPE);
     }
 
     /**
@@ -551,6 +555,8 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     @Override
     public void stateChanged() {
         CanvasState canvasState = canvasViewModel.getState();
+        undoButton.setEnabled(undoRedoController != null && canvasState.getCanUndo());
+        redoButton.setEnabled(undoRedoController != null && canvasState.getCanRedo());
         updateErrorMessage(canvasState);
 
         String message = canvasState.getSaveMessage();
