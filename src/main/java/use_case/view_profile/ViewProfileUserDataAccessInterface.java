@@ -9,6 +9,7 @@ public interface ViewProfileUserDataAccessInterface {
 
     /**
      * Returns the user with the given username.
+     *
      * @param username the username to look up
      * @return the user, or null if there is none
      */

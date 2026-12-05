@@ -7,6 +7,11 @@ public class ExportStatsOutputData {
 
     private final String filePath;
 
+    /**
+     * Creates the output of a successful export.
+     *
+     * @param filePath where the PNG was saved
+     */
     public ExportStatsOutputData(String filePath) {
         this.filePath = filePath;
     }

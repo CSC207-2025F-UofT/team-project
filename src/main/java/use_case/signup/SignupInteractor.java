@@ -24,6 +24,13 @@ public class SignupInteractor implements SignupInputBoundary {
     private final SignupOutputBoundary userPresenter;
     private final UserFactory userFactory;
 
+    /**
+     * Creates the Signup interactor.
+     *
+     * @param signupDataAccessInterface checks and saves accounts
+     * @param signupOutputBoundary shows the result of signing up
+     * @param userFactory creates the new user
+     */
     public SignupInteractor(SignupUserDataAccessInterface signupDataAccessInterface,
                             SignupOutputBoundary signupOutputBoundary,
                             UserFactory userFactory) {
@@ -51,14 +58,11 @@ public class SignupInteractor implements SignupInputBoundary {
 
         if (!emptyFields.isEmpty()) {
             userPresenter.prepareFailView(EmptyFieldsMessage.of(emptyFields));
-        }
-        else if (!password.equals(repeatPassword)) {
+        } else if (!password.equals(repeatPassword)) {
             userPresenter.prepareFailView("Passwords don't match.");
-        }
-        else if (userDataAccessObject.existsByName(username)) {
+        } else if (userDataAccessObject.existsByName(username)) {
             userPresenter.prepareFailView("Username is already taken.");
-        }
-        else {
+        } else {
             final User user = userFactory.create(username, password);
             userDataAccessObject.save(user);
 

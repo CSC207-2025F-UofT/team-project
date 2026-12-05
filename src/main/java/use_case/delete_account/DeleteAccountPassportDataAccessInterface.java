@@ -7,6 +7,7 @@ public interface DeleteAccountPassportDataAccessInterface {
 
     /**
      * Deletes the passport belonging to the given user.
+     *
      * @param userId the ID of the user whose passport to delete
      */
     void deletePassport(String userId);

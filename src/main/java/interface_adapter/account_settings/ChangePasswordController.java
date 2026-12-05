@@ -16,12 +16,18 @@ public class ChangePasswordController {
 
     private final ChangePasswordInputBoundary changePasswordInteractor;
 
+    /**
+     * Creates the controller for the Change Password use case.
+     *
+     * @param changePasswordInteractor the Change Password use case
+     */
     public ChangePasswordController(ChangePasswordInputBoundary changePasswordInteractor) {
         this.changePasswordInteractor = changePasswordInteractor;
     }
 
     /**
      * Executes the Change Password Use Case.
+     *
      * @param username the logged-in user's username
      * @param currentPassword the password the user has now
      * @param newPassword the new password

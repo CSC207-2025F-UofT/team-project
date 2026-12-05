@@ -22,10 +22,18 @@ public class HomeViewModel {
         this.state = state;
     }
 
+    /**
+     * Registers a listener to be told when the state changes.
+     *
+     * @param listener the listener, usually the view
+     */
     public void addListener(HomeViewModelListener listener) {
         listeners.add(listener);
     }
 
+    /**
+     * Tells every listener that the state has changed.
+     */
     public void notifyStateChanged() {
         for (HomeViewModelListener listener : listeners) {
             listener.stateChanged();

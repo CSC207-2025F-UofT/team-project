@@ -19,6 +19,13 @@ public class ViewManager implements ViewManagerModelListener {
     private final JPanel views;
     private final ViewManagerModel viewManagerModel;
 
+    /**
+     * Creates the view manager and starts listening for screen changes.
+     *
+     * @param views the panel holding every screen
+     * @param cardLayout the layout that shows one screen at a time
+     * @param viewManagerModel tells this manager which screen to show
+     */
     public ViewManager(JPanel views, CardLayout cardLayout, ViewManagerModel viewManagerModel) {
         this.views = views;
         this.cardLayout = cardLayout;

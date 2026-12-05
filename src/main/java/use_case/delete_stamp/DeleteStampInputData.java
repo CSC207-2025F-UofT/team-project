@@ -9,6 +9,8 @@ public class DeleteStampInputData {
     private final String stampId;
 
     /**
+     * Creates the input for deleting a stamp.
+     *
      * @param username the logged-in user's username
      * @param stampId the ID of the stamp to delete
      */

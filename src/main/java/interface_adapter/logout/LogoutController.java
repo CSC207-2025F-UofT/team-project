@@ -15,6 +15,11 @@ public class LogoutController {
 
     private LogoutInputBoundary logoutUseCaseInteractor;
 
+    /**
+     * Creates the controller for the Logout use case.
+     *
+     * @param logoutUseCaseInteractor the Logout use case
+     */
     public LogoutController(LogoutInputBoundary logoutUseCaseInteractor) {
         this.logoutUseCaseInteractor = logoutUseCaseInteractor;
     }

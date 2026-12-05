@@ -32,6 +32,16 @@ public class LogoutPresenter implements LogoutOutputBoundary {
     private final FindRestaurantsViewModel findRestaurantsViewModel;
     private final AccountSettingsViewModel accountSettingsViewModel;
 
+    /**
+     * Creates the presenter for the Logout use case.
+     *
+     * @param viewManagerModel switches which screen is shown
+     * @param homeViewModel the Home screen's view model
+     * @param profileViewModel the Profile screen's view model
+     * @param accountSettingsViewModel the Account Settings screen's view model
+     * @param loginViewModel the Login screen's view model
+     * @param findRestaurantsViewModel the Find Restaurants screen's view model, cleared on logout
+     */
     public LogoutPresenter(ViewManagerModel viewManagerModel,
                            HomeViewModel homeViewModel,
                            ProfileViewModel profileViewModel,

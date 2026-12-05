@@ -8,6 +8,8 @@ import entities.User;
 public interface DeleteStampUserDataAccessInterface {
 
     /**
+     * Looks up an account by username.
+     *
      * @param username the username to look up
      * @return the user, or null if there's no such user
      */

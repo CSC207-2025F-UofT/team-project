@@ -12,6 +12,12 @@ public class LogoutOutputData {
 
     private final String username;
 
+    /**
+     * Creates the output of a logout.
+     *
+     * @param username the user who logged out
+     * @param b not used; kept from the ca-login example
+     */
     public LogoutOutputData(String username, boolean b) {
         this.username = username;
     }

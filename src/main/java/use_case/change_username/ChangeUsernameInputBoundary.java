@@ -7,6 +7,7 @@ public interface ChangeUsernameInputBoundary {
 
     /**
      * Executes the change username use case.
+     *
      * @param changeUsernameInputData the input data
      */
     void execute(ChangeUsernameInputData changeUsernameInputData);

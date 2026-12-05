@@ -10,12 +10,18 @@ public class DeleteAccountController {
 
     private final DeleteAccountInputBoundary deleteAccountInteractor;
 
+    /**
+     * Creates the controller for the Delete Account use case.
+     *
+     * @param deleteAccountInteractor the Delete Account use case
+     */
     public DeleteAccountController(DeleteAccountInputBoundary deleteAccountInteractor) {
         this.deleteAccountInteractor = deleteAccountInteractor;
     }
 
     /**
      * Executes the Delete Account Use Case.
+     *
      * @param currentUsername the logged-in user's username
      * @param enteredUsername the username the user typed to confirm
      * @param password the password the user typed to confirm
@@ -27,6 +33,7 @@ public class DeleteAccountController {
 
     /**
      * Deletes the account after the user said yes to the final confirmation.
+     *
      * @param currentUsername the logged-in user's username
      * @param enteredUsername the username the user typed to confirm
      * @param password the password the user typed to confirm

@@ -27,6 +27,11 @@ public class HomeView extends JPanel implements HomeViewModelListener {
     private LogoutController logoutController;
     private ViewProfileController viewProfileController;
 
+    /**
+     * Builds the Home screen.
+     *
+     * @param homeViewModel the Home screen's view model
+     */
     public HomeView(HomeViewModel homeViewModel) {
         this.homeViewModel = homeViewModel;
         this.homeViewModel.addListener(this);
@@ -47,7 +52,8 @@ public class HomeView extends JPanel implements HomeViewModelListener {
 
         logOut.setAlignmentX(Component.CENTER_ALIGNMENT);
         logOut.addActionListener(evt -> logoutController.execute());
-        profile.addActionListener(evt -> viewProfileController.execute(homeViewModel.getState().getUsername()));
+        profile.addActionListener(
+                evt -> viewProfileController.execute(homeViewModel.getState().getUsername()));
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
@@ -79,6 +85,7 @@ public class HomeView extends JPanel implements HomeViewModelListener {
 
     /**
      * What happens when Discover is clicked (connected in AppBuilder).
+     *
      * @param action action to invoke when the button is clicked
      */
     public void setOnDiscover(Runnable action) {

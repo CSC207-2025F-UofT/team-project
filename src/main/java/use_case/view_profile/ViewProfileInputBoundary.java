@@ -7,6 +7,7 @@ public interface ViewProfileInputBoundary {
 
     /**
      * Works out the stats for the user's profile.
+     *
      * @param viewProfileInputData the input data
      */
     void execute(ViewProfileInputData viewProfileInputData);

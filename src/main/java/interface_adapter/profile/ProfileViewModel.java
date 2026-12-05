@@ -29,10 +29,18 @@ public class ProfileViewModel {
         this.state = state;
     }
 
+    /**
+     * Registers a listener to be told when the state changes.
+     *
+     * @param listener the listener, usually the view
+     */
     public void addListener(ProfileViewModelListener listener) {
         listeners.add(listener);
     }
 
+    /**
+     * Tells every listener that the state has changed.
+     */
     public void notifyStateChanged() {
         for (ProfileViewModelListener listener : listeners) {
             listener.stateChanged();

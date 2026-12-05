@@ -43,7 +43,7 @@ import java.util.Map;
  * new country.
  */
 public class PNGStatsExporter implements StatsImageExporter {
-    /** The card is laid out on a 500 x 600 grid and drawn at twice that size, so text stays sharp. */
+    /** The card is laid out on a 500 x 600 grid and drawn at twice that size, so text is sharp. */
     private static final int WIDTH = 500;
     private static final int HEIGHT = 600;
     private static final int SCALE = 2;
@@ -59,15 +59,21 @@ public class PNGStatsExporter implements StatsImageExporter {
     private static final Color ACCENT = new Color(217, 72, 15);
     private static final Color TRACK = new Color(245, 230, 222);
 
-    private static final DateTimeFormatter EXPORT_DATE = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter EXPORT_DATE =
+            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
 
     private final Clock clock;
 
+    /**
+     * Creates an exporter that dates the card with the computer's clock.
+     */
     public PNGStatsExporter() {
         this(Clock.systemDefaultZone());
     }
 
     /**
+     * Creates an exporter that dates the card with the given clock.
+     *
      * @param clock where today's date comes from (a fixed clock makes the card testable)
      */
     public PNGStatsExporter(Clock clock) {
@@ -82,12 +88,15 @@ public class PNGStatsExporter implements StatsImageExporter {
             throw new IOException("Folder does not exist: " + folder);
         }
 
-        final BufferedImage image = new BufferedImage(WIDTH * SCALE, HEIGHT * SCALE, BufferedImage.TYPE_INT_RGB);
+        final BufferedImage image =
+                new BufferedImage(WIDTH * SCALE, HEIGHT * SCALE, BufferedImage.TYPE_INT_RGB);
         final Graphics2D g = image.createGraphics();
         g.scale(SCALE, SCALE);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS,
+                RenderingHints.VALUE_FRACTIONALMETRICS_ON);
 
         final LocalDate today = LocalDate.now(clock);
         drawCard(g);
@@ -111,7 +120,8 @@ public class PNGStatsExporter implements StatsImageExporter {
         final ImageWriteParam param = writer.getDefaultWriteParam();
         final IIOMetadata metadata = writer.getDefaultImageMetadata(
                 ImageTypeSpecifier.createFromRenderedImage(image), param);
-        final String created = ZonedDateTime.now(clock).format(DateTimeFormatter.RFC_1123_DATE_TIME);
+        final String created =
+                ZonedDateTime.now(clock).format(DateTimeFormatter.RFC_1123_DATE_TIME);
         final IIOMetadataNode text = new IIOMetadataNode("tEXt");
         text.appendChild(textEntry("Title", "Food Passport stats card"));
         text.appendChild(textEntry("Creation Time", created));
@@ -124,20 +134,20 @@ public class PNGStatsExporter implements StatsImageExporter {
         // with the same name is only replaced once the new image is fully written, and the result
         // is a brand-new file, so the system records it as created now.
         final Path target = file.toPath();
-        final Path temp = Files.createTempFile(target.toAbsolutePath().getParent(), ".food-passport-", ".png");
+        final Path temp = Files.createTempFile(
+                target.toAbsolutePath().getParent(), ".food-passport-", ".png");
         try {
             try (ImageOutputStream output = ImageIO.createImageOutputStream(temp.toFile())) {
                 writer.setOutput(output);
                 writer.write(null, new IIOImage(image, null, metadata), param);
             }
             try {
-                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            }
-            catch (AtomicMoveNotSupportedException ex) {
+                Files.move(temp, target,
+                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
                 Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
             }
-        }
-        finally {
+        } finally {
             writer.dispose();
             Files.deleteIfExists(temp);
         }
@@ -214,11 +224,13 @@ public class PNGStatsExporter implements StatsImageExporter {
             g.drawString(region, LEFT, y);
 
             g.setColor(TRACK);
-            g.fill(new RoundRectangle2D.Double(barX, y - 9, barWidth, barHeight, barHeight, barHeight));
+            g.fill(new RoundRectangle2D.Double(
+                    barX, y - 9, barWidth, barHeight, barHeight, barHeight));
             if (count > 0) {
                 final double fill = Math.max(barHeight, (double) barWidth * count / outOf);
                 g.setColor(ACCENT);
-                g.fill(new RoundRectangle2D.Double(barX, y - 9, fill, barHeight, barHeight, barHeight));
+                g.fill(new RoundRectangle2D.Double(
+                        barX, y - 9, fill, barHeight, barHeight, barHeight));
             }
 
             g.setColor(MUTED);
@@ -249,7 +261,8 @@ public class PNGStatsExporter implements StatsImageExporter {
         }
     }
 
-    private static void drawStampsPerMonth(Graphics2D g, ViewProfileOutputData stats, YearMonth thisMonth) {
+    private static void drawStampsPerMonth(Graphics2D g, ViewProfileOutputData stats,
+                                           YearMonth thisMonth) {
         sectionTitle(g, "Stamps per month", 268, 385);
 
         final int[] counts = new int[MONTHS_SHOWN];
@@ -265,10 +278,12 @@ public class PNGStatsExporter implements StatsImageExporter {
         final int barWidth = 24;
         for (int i = 0; i < MONTHS_SHOWN; i++) {
             final int centre = 288 + i * 40;
-            final int height = max == 0 ? 0 : Math.max(counts[i] > 0 ? 6 : 0, maxBarHeight * counts[i] / max);
+            final int height = max == 0
+                    ? 0 : Math.max(counts[i] > 0 ? 6 : 0, maxBarHeight * counts[i] / max);
             if (height > 0) {
                 g.setColor(ACCENT);
-                g.fill(new RoundRectangle2D.Double(centre - barWidth / 2.0, bottom - height, barWidth, height, 6, 6));
+                g.fill(new RoundRectangle2D.Double(
+                        centre - barWidth / 2.0, bottom - height, barWidth, height, 6, 6));
             }
             g.setColor(TEXT);
             g.setFont(font(Font.PLAIN, 11));
@@ -316,8 +331,7 @@ public class PNGStatsExporter implements StatsImageExporter {
             final double py = centreY + radius * Math.sin(angle);
             if (i == 0) {
                 star.moveTo(px, py);
-            }
-            else {
+            } else {
                 star.lineTo(px, py);
             }
         }
@@ -333,7 +347,8 @@ public class PNGStatsExporter implements StatsImageExporter {
         }
         final String ellipsis = "\u2026";
         int end = text.length();
-        while (end > 0 && metrics.stringWidth(text.substring(0, end).trim() + ellipsis) > maxWidth) {
+        while (end > 0
+                && metrics.stringWidth(text.substring(0, end).trim() + ellipsis) > maxWidth) {
             end--;
         }
         return text.substring(0, end).trim() + ellipsis;

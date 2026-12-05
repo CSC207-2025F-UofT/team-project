@@ -16,9 +16,17 @@ public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
     private final DeleteAccountPassportDataAccessInterface passportDataAccessObject;
     private final DeleteAccountOutputBoundary presenter;
 
-    public DeleteAccountInteractor(DeleteAccountUserDataAccessInterface userDataAccessObject,
-                                   DeleteAccountPassportDataAccessInterface passportDataAccessObject,
-                                   DeleteAccountOutputBoundary presenter) {
+    /**
+     * Creates the Delete Account interactor.
+     *
+     * @param userDataAccessObject checks and deletes the account
+     * @param passportDataAccessObject deletes the account's passport
+     * @param presenter shows the result of the deletion
+     */
+    public DeleteAccountInteractor(
+            DeleteAccountUserDataAccessInterface userDataAccessObject,
+            DeleteAccountPassportDataAccessInterface passportDataAccessObject,
+            DeleteAccountOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
         this.passportDataAccessObject = passportDataAccessObject;
         this.presenter = presenter;
@@ -42,15 +50,12 @@ public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
 
         if (!emptyFields.isEmpty()) {
             presenter.prepareFailView(EmptyFieldsMessage.of(emptyFields));
-        }
-        else if (user == null || !enteredUsername.equals(currentUsername)
+        } else if (user == null || !enteredUsername.equals(currentUsername)
                 || !password.equals(user.getPassword())) {
             presenter.prepareFailView("Incorrect username or password.");
-        }
-        else if (!inputData.isConfirmed()) {
+        } else if (!inputData.isConfirmed()) {
             presenter.prepareConfirmView();
-        }
-        else {
+        } else {
             passportDataAccessObject.deletePassport(user.getUserId());
             userDataAccessObject.delete(currentUsername);
             userDataAccessObject.setCurrentUsername(null);

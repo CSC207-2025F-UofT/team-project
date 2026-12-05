@@ -25,6 +25,7 @@ public class ViewProfileOutputData {
     /**
      * Makes the stats without the stats card extras: the stamp total is worked out from
      * stampsByMonth, there is no latest new country, and there are no stamp details.
+     *
      * @param username the user's username
      * @param countriesTried how many different countries the user has stamped
      * @param totalCountries how many countries there are
@@ -35,16 +36,20 @@ public class ViewProfileOutputData {
      * @param dishesByCountry each tried country's name with the dishes stamped there, A to Z
      */
     public ViewProfileOutputData(String username, int countriesTried, int totalCountries,
-                                 Map<String, Integer> triedByRegion, Map<String, Integer> totalByRegion,
+                                 Map<String, Integer> triedByRegion,
+                                 Map<String, Integer> totalByRegion,
                                  Map<YearMonth, Integer> stampsByMonth,
                                  Map<String, Double> topRatedCountries,
                                  Map<String, List<String>> dishesByCountry) {
         this(username, countriesTried, totalCountries, triedByRegion, totalByRegion, stampsByMonth,
                 topRatedCountries, dishesByCountry,
-                stampsByMonth.values().stream().mapToInt(Integer::intValue).sum(), null, null, Map.of());
+                stampsByMonth.values().stream().mapToInt(Integer::intValue).sum(),
+                null, null, Map.of());
     }
 
     /**
+     * Creates the profile stats with every field given.
+     *
      * @param username the user's username
      * @param countriesTried how many different countries the user has stamped
      * @param totalCountries how many countries there are
@@ -59,11 +64,13 @@ public class ViewProfileOutputData {
      * @param stampsByCountry each tried country's name with its stamps, A to Z, oldest stamp first
      */
     public ViewProfileOutputData(String username, int countriesTried, int totalCountries,
-                                 Map<String, Integer> triedByRegion, Map<String, Integer> totalByRegion,
+                                 Map<String, Integer> triedByRegion,
+                                 Map<String, Integer> totalByRegion,
                                  Map<YearMonth, Integer> stampsByMonth,
                                  Map<String, Double> topRatedCountries,
                                  Map<String, List<String>> dishesByCountry,
-                                 int totalStamps, String latestNewCountry, String latestNewCountryDish,
+                                 int totalStamps, String latestNewCountry,
+                                 String latestNewCountryDish,
                                  Map<String, List<StampSummary>> stampsByCountry) {
         this.username = username;
         this.countriesTried = countriesTried;
@@ -129,6 +136,7 @@ public class ViewProfileOutputData {
 
     /**
      * Whether the user has stamped anything yet.
+     *
      * @return true if the user has at least one stamp
      */
     public boolean hasStamps() {

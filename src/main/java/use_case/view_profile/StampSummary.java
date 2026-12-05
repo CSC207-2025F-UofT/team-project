@@ -3,7 +3,8 @@ package use_case.view_profile;
 import java.time.LocalDate;
 
 /**
- * One dish stamp as the Profile needs it: plain data, so the outer layers never see the DishStamp entity.
+ * One dish stamp as the Profile needs it: plain data, so the outer layers never see the DishStamp
+ * entity.
  */
 public class StampSummary {
 
@@ -16,6 +17,8 @@ public class StampSummary {
     private final String notes;
 
     /**
+     * Creates the summary of one stamp, ready to show in the stamp log.
+     *
      * @param stampId the stamp's ID (used to delete it)
      * @param dishName the dish's name
      * @param date the day the dish was eaten

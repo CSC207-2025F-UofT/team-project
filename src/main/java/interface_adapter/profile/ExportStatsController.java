@@ -10,12 +10,18 @@ public class ExportStatsController {
 
     private final ExportStatsInputBoundary exportStatsInteractor;
 
+    /**
+     * Creates the controller for the Export Stats use case.
+     *
+     * @param exportStatsInteractor the Export Stats use case
+     */
     public ExportStatsController(ExportStatsInputBoundary exportStatsInteractor) {
         this.exportStatsInteractor = exportStatsInteractor;
     }
 
     /**
      * Saves the user's stats card as a PNG image.
+     *
      * @param username the logged-in user's username
      * @param filePath where the user chose to save the image
      */

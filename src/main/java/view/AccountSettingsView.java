@@ -42,6 +42,11 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
     private ChangePasswordController changePasswordController;
     private DeleteAccountController deleteAccountController;
 
+    /**
+     * Builds the Account Settings screen.
+     *
+     * @param accountSettingsViewModel the Account Settings screen's view model
+     */
     public AccountSettingsView(AccountSettingsViewModel accountSettingsViewModel) {
         this.accountSettingsViewModel = accountSettingsViewModel;
         this.accountSettingsViewModel.addListener(this);
@@ -66,7 +71,8 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
 
         // Delete Account section
         final JLabel deleteNote = new JLabel("<html><div style='text-align:center'>"
-                + "Deleting your account permanently removes all your data, including your passport.<br>"
+                + "Deleting your account permanently removes all your data, "
+                + "including your passport.<br>"
                 + "This CANNOT be undone. Type your username and password to confirm."
                 + "</div></html>");
         final JPanel deleteNotePanel = new JPanel();
@@ -151,13 +157,11 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         if (state.getError() != null) {
             JOptionPane.showMessageDialog(this, state.getError());
             state.setError(null);
-        }
-        else if (state.getSuccessMessage() != null) {
+        } else if (state.getSuccessMessage() != null) {
             JOptionPane.showMessageDialog(this, state.getSuccessMessage());
             state.setSuccessMessage(null);
             clearFields();
-        }
-        else if (state.isConfirmDelete()) {
+        } else if (state.isConfirmDelete()) {
             state.setConfirmDelete(false);
             final int choice = JOptionPane.showConfirmDialog(this,
                     "Are you sure you want to delete your account? This can't be undone.",

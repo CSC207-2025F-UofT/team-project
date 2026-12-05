@@ -13,6 +13,12 @@ public class LoginInputData {
     private final String username;
     private final String password;
 
+    /**
+     * Creates the input for logging in.
+     *
+     * @param username the typed username
+     * @param password the typed password
+     */
     public LoginInputData(String username, String password) {
         this.username = username;
         this.password = password;

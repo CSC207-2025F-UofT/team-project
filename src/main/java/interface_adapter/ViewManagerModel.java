@@ -26,10 +26,18 @@ public class ViewManagerModel {
         this.currentViewName = currentViewName;
     }
 
+    /**
+     * Registers a listener to be told when the shown screen changes.
+     *
+     * @param listener the listener, usually the view manager
+     */
     public void addListener(ViewManagerModelListener listener) {
         listeners.add(listener);
     }
 
+    /**
+     * Tells every listener that the shown screen has changed.
+     */
     public void notifyViewChanged() {
         for (ViewManagerModelListener listener : listeners) {
             listener.viewChanged();

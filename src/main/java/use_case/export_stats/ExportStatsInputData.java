@@ -8,6 +8,12 @@ public class ExportStatsInputData {
     private final String username;
     private final String filePath;
 
+    /**
+     * Creates the input for exporting the stats card.
+     *
+     * @param username the logged-in user
+     * @param filePath where to save the PNG
+     */
     public ExportStatsInputData(String username, String filePath) {
         this.username = username;
         this.filePath = filePath;

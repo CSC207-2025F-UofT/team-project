@@ -15,7 +15,8 @@ import java.awt.event.ActionListener;
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
- * Changes: replaced the unused cancel button with a "Go to Sign Up" button; capitalised button labels;
+ * Changes: replaced the unused cancel button with a "Go to Sign Up" button; capitalised button
+ * labels;
  * Enter key logs in; password box now stays in sync with the state; errors shown as popups;
  * Fields laid out with FormPanel so they line up
  */
@@ -35,6 +36,11 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
     private final JButton toSignup;
     private LoginController loginController = null;
 
+    /**
+     * Builds the Login screen.
+     *
+     * @param loginViewModel the Login screen's view model
+     */
     public LoginView(LoginViewModel loginViewModel) {
 
         this.loginViewModel = loginViewModel;
@@ -130,6 +136,7 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
 
     /**
      * React to a button click that results in evt.
+     *
      * @param evt the ActionEvent to react to
      */
     public void actionPerformed(ActionEvent evt) {

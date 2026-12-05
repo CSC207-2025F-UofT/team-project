@@ -9,6 +9,8 @@ public class DeleteStampOutputData {
     private final String dishName;
 
     /**
+     * Creates the output of a deleted stamp.
+     *
      * @param username the user whose stamp was deleted
      * @param dishName the deleted stamp's dish, for the confirmation message
      */

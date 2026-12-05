@@ -9,6 +9,7 @@ public interface ChangeUsernameUserDataAccessInterface {
 
     /**
      * Checks if the given username exists.
+     *
      * @param username the username to look for
      * @return true if a user with the given username exists; false otherwise
      */
@@ -16,6 +17,7 @@ public interface ChangeUsernameUserDataAccessInterface {
 
     /**
      * Returns the user with the given username.
+     *
      * @param username the username to look up
      * @return the user, or null if there is none
      */
@@ -23,6 +25,7 @@ public interface ChangeUsernameUserDataAccessInterface {
 
     /**
      * Saves a user whose username has changed, removing them under the old username.
+     *
      * @param oldUsername the username the user had before
      * @param user the user, already holding the new username
      */
@@ -30,6 +33,7 @@ public interface ChangeUsernameUserDataAccessInterface {
 
     /**
      * Sets the username of the logged-in user.
+     *
      * @param username the new username of the logged-in user
      */
     void setCurrentUsername(String username);

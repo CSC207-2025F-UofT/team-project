@@ -15,6 +15,12 @@ public class ChangePasswordInteractor implements ChangePasswordInputBoundary {
     private final ChangePasswordUserDataAccessInterface userDataAccessObject;
     private final ChangePasswordOutputBoundary presenter;
 
+    /**
+     * Creates the Change Password interactor.
+     *
+     * @param userDataAccessObject checks and saves the account's password
+     * @param presenter shows the result of the change
+     */
     public ChangePasswordInteractor(ChangePasswordUserDataAccessInterface userDataAccessObject,
                                     ChangePasswordOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
@@ -42,14 +48,11 @@ public class ChangePasswordInteractor implements ChangePasswordInputBoundary {
 
         if (!emptyFields.isEmpty()) {
             presenter.prepareFailView(EmptyFieldsMessage.of(emptyFields));
-        }
-        else if (user == null || !currentPassword.equals(user.getPassword())) {
+        } else if (user == null || !currentPassword.equals(user.getPassword())) {
             presenter.prepareFailView("Incorrect current password.");
-        }
-        else if (!newPassword.equals(repeatNewPassword)) {
+        } else if (!newPassword.equals(repeatNewPassword)) {
             presenter.prepareFailView("Passwords don't match.");
-        }
-        else {
+        } else {
             user.setPassword(newPassword);
             userDataAccessObject.save(user);
             presenter.prepareSuccessView(new ChangePasswordOutputData(user.getUserName()));
