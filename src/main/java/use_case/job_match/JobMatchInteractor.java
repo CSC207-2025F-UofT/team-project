@@ -7,12 +7,12 @@ import java.util.ArrayList;
 
 /** The Job Match Interactor. */
 public class JobMatchInteractor implements JobMatchInputBoundary {
-  private final JobMatchUserDataAccessInterface jobDataAccessObject;
+  private final JobMatchJobDataAccessInterface jobDataAccessObject;
   private final JobMatchStudentDataAccessInterface studentDataAccessObject;
   private final JobMatchOutputBoundary userPresenter;
 
   public JobMatchInteractor(
-      JobMatchUserDataAccessInterface jobMatchDataAccessInterface,
+      JobMatchJobDataAccessInterface jobMatchDataAccessInterface,
       JobMatchStudentDataAccessInterface studentDataAccessInterface,
       JobMatchOutputBoundary jobMatchOutputBoundary) {
     this.jobDataAccessObject = jobMatchDataAccessInterface;
@@ -30,7 +30,7 @@ public class JobMatchInteractor implements JobMatchInputBoundary {
     final ArrayList<Job> jobs;
     try {
       jobs = jobDataAccessObject.getJobs(student);
-    } catch (JobFetchException exception) {
+    } catch (RuntimeException exception) {
       userPresenter.prepareFailView(exception.getMessage());
       return;
     }

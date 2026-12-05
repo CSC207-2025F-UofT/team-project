@@ -6,8 +6,7 @@ import entity.Student;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import use_case.job_match.JobFetchException;
-import use_case.job_match.JobMatchUserDataAccessInterface;
+import use_case.job_match.JobMatchJobDataAccessInterface;
 
 import java.io.IOException;
 import java.net.URI;
@@ -41,7 +40,7 @@ import java.util.regex.Pattern;
  * <p>The Adzuna credentials are read from {@code ADZUNA_APP_ID} and {@code ADZUNA_APP_KEY} in the
  * {@code .env} file.
  */
-public class JobDataAccessObject implements JobMatchUserDataAccessInterface {
+public class JobDataAccessObject implements JobMatchJobDataAccessInterface {
 
   private static final String BASE_URL = "https://api.adzuna.com/v1/api/jobs/";
   private static final String APP_ID_NAME = "ADZUNA_APP_ID";
@@ -167,7 +166,7 @@ public class JobDataAccessObject implements JobMatchUserDataAccessInterface {
     final String appId = readEnv(APP_ID_NAME);
     final String appKey = readEnv(APP_KEY_NAME);
     if (appId == null || appKey == null) {
-      throw new JobFetchException(
+      throw new RuntimeException(
           "Job search is unavailable: set "
               + APP_ID_NAME
               + " and "
@@ -206,14 +205,14 @@ public class JobDataAccessObject implements JobMatchUserDataAccessInterface {
     try {
       response = client.send(request, HttpResponse.BodyHandlers.ofString());
     } catch (IOException exception) {
-      throw new JobFetchException("Could not reach the job search service.", exception);
+      throw new RuntimeException("Could not reach the job search service.", exception);
     } catch (InterruptedException exception) {
       Thread.currentThread().interrupt();
-      throw new JobFetchException("Job search was interrupted.", exception);
+      throw new RuntimeException("Job search was interrupted.", exception);
     }
 
     if (response.statusCode() != 200) {
-      throw new JobFetchException(
+      throw new RuntimeException(
           "Job search failed (HTTP " + response.statusCode() + "): " + response.body());
     }
     return parseJobs(response.body(), skills);
@@ -230,7 +229,7 @@ public class JobDataAccessObject implements JobMatchUserDataAccessInterface {
         jobs.add(toJob(results.getJSONObject(i), studentSkills));
       }
     } catch (JSONException exception) {
-      throw new JobFetchException("Job search returned an unexpected response.", exception);
+      throw new RuntimeException("Job search returned an unexpected response.", exception);
     }
     return jobs;
   }
