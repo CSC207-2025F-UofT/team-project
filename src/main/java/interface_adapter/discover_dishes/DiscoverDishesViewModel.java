@@ -9,6 +9,7 @@ import java.util.List;
 /** Holds the current search state and distributes discovery events to registered listeners. */
 public class DiscoverDishesViewModel {
     public static final String TITLE_LABEL = "Discover Dishes";
+    public static final String BACK_LABEL = "Back";
     public static final String PREV_PAGE_LABEL = "Prev";
     public static final String NEXT_PAGE_LABEL = "Next";
     public static final String BUCKET_LIST_LABEL = "View my bucket list";

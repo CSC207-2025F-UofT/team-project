@@ -28,6 +28,8 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
     private final DiscoverDishesViewModel discoverDishesViewModel;
     private final JPanel header = new JPanel(new BorderLayout(0, 4));
+    private final JPanel footer = new JPanel(new BorderLayout());
+    private final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
     private final JTextField dishInputField = new JTextField(12) {
         @Override
         protected void paintComponent(Graphics g) {
@@ -189,10 +191,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         paginationPanel.add(nextPage);
         apply = new JButton(DiscoverDishesViewModel.APPLY_LABEL);
         paginationPanel.add(apply);
-        // set pagination panel to the bottom left corner
-        paginationPanel.setBounds(20, 500, 300, 40);
-        // Just for adjustments, visible the frame of panel
-        //paginationPanel.setBorder(BorderFactory.createLineBorder(Color.RED, 2));
+        footer.add(paginationPanel, BorderLayout.NORTH);
 
         apply.addActionListener(
                 new ActionListener() {
@@ -359,32 +358,29 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                 });
 
 
-        final JPanel tryPanel = new JPanel();
         viewMyBucketList = new JButton(DiscoverDishesViewModel.BUCKET_LIST_LABEL);
         viewMyBucketList.addActionListener(event -> openBucketList());
-        tryPanel.add(viewMyBucketList);
+        navigation.add(viewMyBucketList);
         viewRestaurants = new JButton(DiscoverDishesViewModel.NEARBY_RESTAURANT_LABEL);
-        tryPanel.add(viewRestaurants);
-        // set try panel to the bottom right corner
-        tryPanel.setBounds(500, 500, 380, 40);
-        // Just for adjustments, visible the frame of panel
-//        tryPanel.setBorder(BorderFactory.createLineBorder(Color.RED, 2));
+        navigation.add(viewRestaurants);
+        footer.add(navigation, BorderLayout.SOUTH);
 
         // CreateLayout
         this.setLayout(null);
         this.setPreferredSize(new Dimension(900, 600));
         this.add(header);
-        this.add(paginationPanel);
-        this.add(tryPanel);
+        this.add(footer);
 
     }
 
 
-    /** Keeps the search controls centered as the window changes width. */
+    /** Keeps the header and footer aligned with the window around the results. */
     @Override
     public void doLayout() {
         super.doLayout();
         header.setBounds(0, 0, getWidth(), header.getPreferredSize().height);
+        int footerHeight = footer.getPreferredSize().height;
+        footer.setBounds(0, getHeight() - footerHeight, getWidth(), footerHeight);
     }
 
     /**
@@ -523,14 +519,13 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     }
 
     /**
-     * Adds the Back to Home button and connects its navigation action.
+     * Adds the Back button at the end of the navigation row.
      * @param onClick navigation action invoked by the button
      */
     public void addBackToProfileButton(Runnable onClick) {
-        JButton backButton = new JButton("Back to Home");
-        backButton.setBounds(260, 20, 150, 30);
+        JButton backButton = new JButton(DiscoverDishesViewModel.BACK_LABEL);
         backButton.addActionListener(evt -> onClick.run());
-        this.add(backButton);
+        navigation.add(backButton);
     }
 
     /**
