@@ -15,6 +15,7 @@ import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.net.URL;
 import java.util.function.IntFunction;
+import java.util.function.BiFunction;
 
 /**
  * The View for displaying the searched movie results.
@@ -38,7 +39,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
     private String username = "";
 
     public SearchedResultsPageView(SearchedViewModel searchedViewModel) {
-        this(searchedViewModel, null);
+        this(searchedViewModel, (IntFunction<String>) null);
     }
 
     /**
@@ -48,6 +49,22 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
      * @param addFavorite action that saves a movie ID and returns feedback, or null to disable adding
      */
     public SearchedResultsPageView(SearchedViewModel searchedViewModel, IntFunction<String> addFavorite) {
+        this(searchedViewModel, addFavorite == null ? null : (id, title) -> addFavorite.apply(id));
+    }
+
+    /**
+     * Creates a results page that submits the ID and title from the selected row.
+     * @param model current search results
+     * @param addFavorite action returning feedback for the selected movie
+     * @return the configured results page
+     */
+    public static SearchedResultsPageView withFavoriteAction(SearchedViewModel model,
+            BiFunction<Integer, String, String> addFavorite) {
+        return new SearchedResultsPageView(model, addFavorite);
+    }
+
+    private SearchedResultsPageView(SearchedViewModel searchedViewModel,
+            BiFunction<Integer, String, String> addFavorite) {
 
         this.searchedViewModel = searchedViewModel;
         this.searchedViewModel.addListener(this);
@@ -157,7 +174,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
             favoriteButton.setEnabled(addFavorite != null && movieId > 0);
 
             favoriteButton.addActionListener(event -> {
-                String message = addFavorite.apply(movieId);
+                String message = addFavorite.apply(movieId, movieTitleValue);
                 JOptionPane.showMessageDialog(
                         SearchedResultsPageView.this,
                         message,
