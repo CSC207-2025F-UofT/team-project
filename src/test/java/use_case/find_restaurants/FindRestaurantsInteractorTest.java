@@ -120,7 +120,7 @@ public class FindRestaurantsInteractorTest {
         final RecordingPresenter presenter = new RecordingPresenter();
         new FindRestaurantsInteractor(JAPAN, FOUND, (c, r, t) -> List.of(), presenter)
                 .execute(new FindRestaurantsInputData("JP", "x", 50));
-        assertEquals("No matching restaurants found within 50km. " +
+        assertEquals("No matching restaurants found within 50 km. " +
                 "Try a different address or country.", presenter.error);
     }
 }
