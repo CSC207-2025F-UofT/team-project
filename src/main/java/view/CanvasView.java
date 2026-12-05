@@ -64,6 +64,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private SearchForImageController searchForImageController = null;
     private PublishProjectController publishProjectController = null;
     private UndoRedoController undoRedoController = null;
+//    private SaveProjectController saveProjectController = null;
 
     // The Create Colour Palette window, while it's open
     private ColourPaletteDialogView paletteDialog;
@@ -110,6 +111,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                       DrawShapeViewModel drawShapeViewModel, ColourPaletteViewModel colourPaletteViewModel,
                       SearchForImageViewModel searchViewModel) {
         this.canvasViewModel = canvasViewModel;
+        this.searchViewModel = searchViewModel;
         this.freeDrawViewModel = freeDrawViewModel;
         this.drawShapeViewModel = drawShapeViewModel;
         this.colourPaletteViewModel = colourPaletteViewModel;
@@ -121,7 +123,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         // Show new drawing layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
         drawShapeViewModel.addListener(() -> updateLayerList(drawShapeViewModel.getState().getLayerNames()));
-
 
         setLayout(new BorderLayout());
 
@@ -300,10 +301,16 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         if (source == homeButton) {
             // Exit canvas, return to Home view
         } else if (source == undoButton) {
-            undoRedoController.undo();
+            // Undo the last edit (only if Undo/Redo is wired up)
+            if (undoRedoController != null) {
+                undoRedoController.undo();
+            }
 
         } else if (source == redoButton) {
-            undoRedoController.redo();
+            // Redo the last undone edit (only if Undo/Redo is wired up)
+            if (undoRedoController != null) {
+                undoRedoController.redo();
+            }
 
         } else if (source == importButton) {
             // Import image
@@ -397,7 +404,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             );
             dialog.setVisible(true);
 
-            if (dialog.isPublished()) {
+            if (dialog.isPublished() && publishProjectController != null) {
                 publishProjectController.execute(
                         currentState.getProjectId(),
                         dialog.getPublishName(),
@@ -508,6 +515,10 @@ public void setUndoRedoController(UndoRedoController undoRedoController) {
 
     public void setMoveStrokeController(MoveStrokeController moveStrokeController) {
         canvasPanel.setMoveStrokeController(moveStrokeController);
+    }
+
+    public void setUndoRedoController(UndoRedoController undoRedoController) {
+        this.undoRedoController = undoRedoController;
     }
 
     public void setManageLayersController(ManageLayersController manageLayersController) {

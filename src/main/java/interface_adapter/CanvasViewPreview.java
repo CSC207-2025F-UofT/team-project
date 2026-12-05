@@ -30,6 +30,11 @@ import interface_adapter.move_shape.MoveShapeController;
 import interface_adapter.move_shape.MoveShapePresenter;
 import interface_adapter.move_stroke.MoveStrokeController;
 import interface_adapter.move_stroke.MoveStrokePresenter;
+import interface_adapter.search_for_image.SearchForImageController;
+import interface_adapter.search_for_image.SearchForImagePresenter;
+import interface_adapter.search_for_image.SearchForImageViewModel;
+import interface_adapter.undo_redo.UndoRedoController;
+import interface_adapter.undo_redo.UndoRedoPresenter;
 import use_case.draw_shape.DrawShapeInputBoundary;
 import use_case.draw_shape.DrawShapeInteractor;
 import use_case.draw_shape.DrawShapeOutputBoundary;
@@ -51,6 +56,9 @@ import use_case.search_for_image.SearchForImageInteractor;
 import use_case.search_for_image.SearchForImageOutputBoundary;
 import use_case.undo_redo.EditHistory;
 import use_case.undo_redo.UndoRedoInteractor;
+import use_case.manage_layers.ManageLayersInputBoundary;
+import use_case.manage_layers.ManageLayersInteractor;
+import use_case.manage_layers.ManageLayersOutputBoundary;
 import use_case.move_shape.MoveShapeInputBoundary;
 import use_case.move_shape.MoveShapeInteractor;
 import use_case.move_shape.MoveShapeOutputBoundary;
@@ -60,10 +68,9 @@ import use_case.move_stroke.MoveStrokeOutputBoundary;
 import use_case.save_palette.SavePaletteInputBoundary;
 import use_case.save_palette.SavePaletteInteractor;
 import use_case.save_palette.SavePaletteOutputBoundary;
-import use_case.manage_layers.ManageLayersInputBoundary;            // <- ADD
-import use_case.manage_layers.ManageLayersInteractor;               // <- ADD
-import use_case.manage_layers.ManageLayersOutputBoundary;           // <- ADD
+import use_case.search_for_image.SearchForImageInteractor;
 import use_case.undo_redo.EditHistory;
+import use_case.undo_redo.UndoRedoInteractor;
 import view.CanvasView;
 import view.PublishProjectDialogView;
 
@@ -93,7 +100,7 @@ public class CanvasViewPreview {
             canvasState.setCanvasHeight(600);
             canvasState.setCanvasColour(Color.WHITE);
 
-            // Initialize Edit History and undo redo
+            // One shared Edit History so Undo/Redo sees every recorded edit
             EditHistory editHistory = new EditHistory();
             UndoRedoPresenter undoRedoPresenter = new UndoRedoPresenter(viewModel);
             UndoRedoInteractor undoRedoInteractor = new UndoRedoInteractor(editHistory, undoRedoPresenter);
@@ -134,6 +141,13 @@ public class CanvasViewPreview {
             MoveStrokeInputBoundary moveStrokeInteractor =
                     new MoveStrokeInteractor(projectDataAccessObject, moveStrokePresenter);
             MoveStrokeController moveStrokeController = new MoveStrokeController(moveStrokeInteractor);
+
+            // Search for Image
+            SearchForImageDataAccessObject searchDAO = new SearchForImageDataAccessObject();
+            SearchForImageViewModel searchViewModel = new SearchForImageViewModel();
+            SearchForImagePresenter searchPresenter = new SearchForImagePresenter(searchViewModel);
+            SearchForImageInteractor searchInteractor = new SearchForImageInteractor(searchDAO, searchPresenter);
+            SearchForImageController searchController = new SearchForImageController(searchInteractor);
 
             // Import Image
             SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
@@ -197,6 +211,8 @@ public class CanvasViewPreview {
             canvasView.setMoveShapeController(moveShapeController);
             canvasView.setMoveStrokeController(moveStrokeController);
             canvasView.setImportImageController(importImageController);
+            canvasView.setSearchForImageController(searchController);
+            canvasView.setUndoRedoController(undoRedoController);
             canvasView.setGeneratePaletteController(generatePaletteController);
             canvasView.setSavePaletteController(savePaletteController);
             canvasView.setManageLayersController(manageLayersController);
@@ -209,7 +225,6 @@ public class CanvasViewPreview {
             frame.setLocationRelativeTo(null);
             frame.add(canvasView);
             frame.setVisible(true);
-
         });
     }
 }
