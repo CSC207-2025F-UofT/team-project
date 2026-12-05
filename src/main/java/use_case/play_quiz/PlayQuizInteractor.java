@@ -108,7 +108,7 @@ public class PlayQuizInteractor implements PlayQuizInputBoundary {
     }
 
     playQuizPresenter.prepareQuizCompletedView(new QuizCompletedOutputData(
-        attempt.getId(), quiz.getId(), quiz.getName(), attempt.getScore(), quiz.getQuestions().size()));
+        saved ? attempt.getId() : "", quiz.getId(), quiz.getName(), attempt.getScore(), quiz.getQuestions().size()));
     if (!saved) {
       // Still show the score, but tell the player it was not stored.
       playQuizPresenter.prepareFailView("Your score couldn't be saved, so it won't appear in your history.");

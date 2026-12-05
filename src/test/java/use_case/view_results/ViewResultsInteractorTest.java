@@ -83,6 +83,18 @@ class ViewResultsInteractorTest {
         assertNull(presenter.results);
     }
 
+    @Test
+    void failsWhenStorageCannotBeRead() {
+    final ViewResultsDataAccessInterface brokenStorage = id -> {
+      throw new IllegalStateException("attempts.json is corrupt");
+    };
+
+    new ViewResultsInteractor(brokenStorage, presenter).execute(new ViewResultsInputData("a1"));
+
+    assertEquals("Unable to load attempt results.", presenter.error);
+    assertNull(presenter.results);
+  }
+
     /** A presenter that remembers what it was asked to show. */
     private static class RecordingPresenter implements ViewResultsOutputBoundary {
         private ViewResultsOutputData results;

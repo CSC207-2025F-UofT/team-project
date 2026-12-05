@@ -260,6 +260,7 @@ class PlayQuizInteractorTest {
 
     assertNotNull(presenter.completed);
     assertEquals(2, presenter.completed.getScore());
+    assertEquals("", presenter.completed.getAttemptId());
     assertEquals("Your score couldn't be saved, so it won't appear in your history.", presenter.error);
 
     brokenInteractor.answerQuestion(new AnswerQuestionInputData(0));

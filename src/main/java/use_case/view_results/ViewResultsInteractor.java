@@ -26,7 +26,14 @@ public class ViewResultsInteractor implements ViewResultsInputBoundary {
     @Override
     public void execute(ViewResultsInputData inputData) {
         final String attemptId = inputData.getAttemptId();
-        final Optional<Attempt> found = resultsDataAccessObject.findById(attemptId);
+        final Optional<Attempt> found;
+        try {
+            found = resultsDataAccessObject.findById(attemptId);
+        }
+        catch (RuntimeException e) {
+            viewResultsPresenter.prepareFailView("Unable to load attempt results.");
+            return;
+        }
         if (found.isEmpty()) {
             viewResultsPresenter.prepareFailView("Attempt not found: " + attemptId);
             return;

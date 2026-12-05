@@ -227,6 +227,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
 
   private void showState(PlayQuizState state) {
     shownState = state;
+    resultsButton.setEnabled(!state.getAttemptId().isEmpty());
     final String card;
     if (state.isFinished()) {
       card = RESULT_CARD;
