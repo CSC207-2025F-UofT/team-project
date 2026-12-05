@@ -39,16 +39,6 @@
       "isPublic": true,
       "permission": "",
       "members": []
-    },
-    {
-      "deckId": 3,
-      "deckName": "hello",
-      "owner": "yara",
-      "editors": [],
-      "cards": [],
-      "isPublic": false,
-      "permission": "hi",
-      "members": []
     }
   ],
   "folders": []

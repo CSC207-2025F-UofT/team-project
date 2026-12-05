@@ -37,8 +37,15 @@ import java.util.Locale;
 public class GeminiAssistantGateway implements AskAssistantDataAccessInterface {
     static final String DEFAULT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
 
-    /** The everyday Gemini 4 model; at the time of writing it is the one with a free API tier. */
-    private static final String MODEL = "gemini-4-hydrogen";
+    /**
+     * Models to try, best first. The first is the everyday Gemini 4 model. When it is overloaded (HTTP 503) or
+     * out of free quota (429), the next one is tried: Flash-Lite is Google's cheapest, lightest model and is
+     * also listed as free of charge. Add or reorder names here if Google changes what is available.
+     */
+    private static final String[] MODELS = {"gemini-4-hydrogen", "gemini-3.1-flash-lite"};
+
+    /** How many times one model is tried before moving on to the next, when it says it is busy. */
+    private static final int ATTEMPTS_PER_MODEL = 2;
 
     /** Pins the response format; the same header Google's own REST examples send. */
     private static final String API_REVISION = "2026-05-20";
@@ -50,75 +57,119 @@ public class GeminiAssistantGateway implements AskAssistantDataAccessInterface {
     private static final String KEY_FILE = "gemini_api_key.txt";
 
     private static final String SYSTEM_INSTRUCTION =
-            "You are the study assistant inside FlashShare, a flashcard app. Help students learn: explain ideas "
+        "You are the study assistant inside FlashShare, a flashcard app. Help students learn: explain ideas "
             + "clearly, quiz them, and suggest good flashcard questions and answers. Keep answers short unless "
             + "the student asks for detail. You may use simple Markdown (bold, italics, bullet lists, inline code) "
             + "but do not use tables or headings.";
 
     private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(15))
-            .build();
+        .connectTimeout(Duration.ofSeconds(15))
+        .build();
     private final Gson gson = new Gson();
     private final String endpoint;
     private final String fixedApiKey;       // null: look the key up each time (environment, then file)
+    private final long retryDelayMillis;    // pause before asking a busy model a second time
 
     public GeminiAssistantGateway() {
-        this(DEFAULT_ENDPOINT, null);
+        this(DEFAULT_ENDPOINT, null, 1500);
     }
 
     /** For tests or a different endpoint; pass a null key to use the environment variable / key file. */
     public GeminiAssistantGateway(String endpoint, String apiKey) {
+        this(endpoint, apiKey, 1500);
+    }
+
+    public GeminiAssistantGateway(String endpoint, String apiKey, long retryDelayMillis) {
         this.endpoint = endpoint;
         this.fixedApiKey = apiKey;
+        this.retryDelayMillis = retryDelayMillis;
     }
 
     @Override
     public AssistantReply ask(String prompt, String previousConversationId) {
         final String apiKey = findApiKey();
 
+        HttpResponse<String> firstFailure = null;
+        for (String model : MODELS) {
+            for (int attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt++) {
+                final HttpResponse<String> response = askModel(apiKey, model, prompt, previousConversationId);
+                final int status = response.statusCode();
+
+                if (status >= 200 && status < 300) {
+                    return parseReply(response.body());
+                }
+                if (!isOverloaded(status)) {
+                    // A bad key or a bad request will not get better with another model, so say so at once.
+                    // But if this is already a backup model, its own trouble (say, not available on the free
+                    // tier) should not hide the real problem: skip it and report the original one below.
+                    if (firstFailure == null) {
+                        throw new AskAssistantException(describeHttpError(status, response.body()));
+                    }
+                    break;
+                }
+                if (firstFailure == null) {
+                    firstFailure = response;
+                }
+                if (attempt < ATTEMPTS_PER_MODEL) {
+                    pause();                              // 503 is usually over in a moment: ask the same model again
+                }
+            }
+        }
+        throw new AskAssistantException(describeHttpError(firstFailure.statusCode(), firstFailure.body()));
+    }
+
+    /** "Too busy right now" (503, 502, 504) or "out of quota for now" (429): worth trying another model. */
+    private static boolean isOverloaded(int status) {
+        return status == 429 || status == 502 || status == 503 || status == 504;
+    }
+
+    private void pause() {
+        try {
+            Thread.sleep(retryDelayMillis);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new AskAssistantException("The request was interrupted.", exception);
+        }
+    }
+
+    /** One request to one model (with the "thinking" setting dropped if that model does not accept it). */
+    private HttpResponse<String> askModel(String apiKey, String model, String prompt, String previousId) {
         final JsonObject body = new JsonObject();
-        body.addProperty("model", MODEL);
+        body.addProperty("model", model);
         body.addProperty("input", prompt);
         body.addProperty("system_instruction", SYSTEM_INSTRUCTION);
-        if (previousConversationId != null && !previousConversationId.isBlank()) {
-            body.addProperty("previous_interaction_id", previousConversationId);
+        if (previousId != null && !previousId.isBlank()) {
+            body.addProperty("previous_interaction_id", previousId);
         }
         final JsonObject generationConfig = new JsonObject();
         generationConfig.addProperty("thinking_level", THINKING_LEVEL);
         body.add("generation_config", generationConfig);
 
         HttpResponse<String> response = send(apiKey, body);
-
-        // If this model rejects the thinking setting, just ask again without it.
         if (response.statusCode() == 400 && mentionsThinking(response.body())) {
             body.remove("generation_config");
             response = send(apiKey, body);
         }
-
-        final int status = response.statusCode();
-        if (status < 200 || status >= 300) {
-            throw new AskAssistantException(describeHttpError(status, response.body()));
-        }
-        return parseReply(response.body());
+        return response;
     }
 
     // ----- HTTP -----
 
     private HttpResponse<String> send(String apiKey, JsonObject body) {
         final HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint))
-                .timeout(Duration.ofSeconds(90))
-                .header("Content-Type", "application/json")
-                .header("x-goog-api-key", apiKey)
-                .header("Api-Revision", API_REVISION)
-                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body), StandardCharsets.UTF_8))
-                .build();
+            .timeout(Duration.ofSeconds(90))
+            .header("Content-Type", "application/json")
+            .header("x-goog-api-key", apiKey)
+            .header("Api-Revision", API_REVISION)
+            .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body), StandardCharsets.UTF_8))
+            .build();
         try {
             return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (HttpTimeoutException exception) {
             throw new AskAssistantException("Gemini took too long to answer. Please try again.", exception);
         } catch (IOException exception) {
             throw new AskAssistantException(
-                    "Couldn't reach Gemini. Check your internet connection and try again.", exception);
+                "Couldn't reach Gemini. Check your internet connection and try again.", exception);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new AskAssistantException("The request was interrupted.", exception);
@@ -222,7 +273,7 @@ public class GeminiAssistantGateway implements AskAssistantDataAccessInterface {
         final String answer = text.toString().trim();
         if (answer.isEmpty()) {
             throw new AskAssistantException(
-                    "Gemini sent back an empty answer (it may have been blocked by a safety filter). Try rephrasing.");
+                "Gemini sent back an empty answer (it may have been blocked by a safety filter). Try rephrasing.");
         }
         return new AssistantReply(answer, stringOf(root, "id"));
     }
@@ -268,7 +319,7 @@ public class GeminiAssistantGateway implements AskAssistantDataAccessInterface {
             }
         }
         throw new AskAssistantException(
-                "No Gemini API key found. Create a free key at aistudio.google.com/apikey, then either set the "
+            "No Gemini API key found. Create a free key at aistudio.google.com/apikey, then either set the "
                 + KEY_ENV_VARIABLE + " environment variable or save the key in a file named " + KEY_FILE
                 + " next to the app, and restart.");
     }
