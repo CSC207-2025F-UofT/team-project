@@ -4,6 +4,7 @@ import interface_adapter.graphs.GraphData;
 import interface_adapter.researcher_data_fetch.ResearcherDataFetchState;
 import interface_adapter.researcher_data_fetch.ResearcherDataFetchViewModel;
 import interface_adapter.researcher_graph_stats.ResearcherGraphController;
+import interface_adapter.researcher_graph_stats.ResearcherGraphState;
 import interface_adapter.researcher_graph_stats.ResearcherGraphViewModel;
 import interface_adapter.researcher_graph_stats.ResearcherGraphViewModelListener;
 import javafx.embed.swing.JFXPanel;
@@ -11,6 +12,7 @@ import view.GraphGenerator;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.List;
 
 public class ResearcherGraphMoodView extends JPanel implements ResearcherGraphViewModelListener {
     private final ResearcherGraphViewModel model;
@@ -33,12 +35,13 @@ public class ResearcherGraphMoodView extends JPanel implements ResearcherGraphVi
         this.controller = controller;
         this.fetchModel = fetchModel;
         this.generator = generator;
+        setLayout(new BorderLayout());
         model.addListener(this);
 
         btn.add(mood, BorderLayout.WEST);
         btn.add(back,BorderLayout.EAST);
 
-        mood.addActionListener(e->requestGraph("Mood"));
+        mood.addActionListener(e->requestGraph("All"));
 
         main.add(btn, BorderLayout.NORTH);
         add(main);
@@ -59,7 +62,14 @@ public class ResearcherGraphMoodView extends JPanel implements ResearcherGraphVi
         if(!isShowing()){
             return;
         }
-        GraphData data = model.getState().getData();
+        ResearcherGraphState state = model.getState();
+        GraphData data = new GraphData.GraphDataBuilder(GraphData.GraphType.BAR)
+                .title(state.getTitle())
+                .xAxisTitle(state.getxTitle())
+                .yAxisTitle(state.getyTitle())
+                .xValuesBar((List<String>) (Object)state.getxVal())
+                .yValuesLine(state.getyVal())
+                .build();
 
         if(data == null){return;}
         try {

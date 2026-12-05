@@ -1,17 +1,17 @@
 package use_case.researcher_graph_stats;
 
-import java.util.Date;
+import java.time.chrono.ChronoLocalDate;
 
 public class ResearcherGraphInputData {
-    private final Date start;
-    private final Date finish;
+    private final ChronoLocalDate start;
+    private final ChronoLocalDate finish;
     private final String testType;
 
-    public Date getStart() {
+    public ChronoLocalDate getStart() {
         return start;
     }
 
-    public Date getFinish() {
+    public ChronoLocalDate getFinish() {
         return finish;
     }
 
@@ -28,7 +28,7 @@ public class ResearcherGraphInputData {
     }
     private final GraphType graphType;
 
-    public ResearcherGraphInputData(Date start, Date finish, String testType, GraphType graphType){
+    public ResearcherGraphInputData(ChronoLocalDate start, ChronoLocalDate finish, String testType, GraphType graphType){
         this.start = start;
         this.finish = finish;
         this.testType = testType;

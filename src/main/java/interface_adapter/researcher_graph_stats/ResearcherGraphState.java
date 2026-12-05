@@ -1,65 +1,74 @@
 package interface_adapter.researcher_graph_stats;
 
 import interface_adapter.graphs.GraphData;
-import interface_adapter.researcher_data_fetch.CognitiveDataTable;
+
 
 import java.util.Date;
 import java.util.List;
 
 public class ResearcherGraphState {
-    private List<CognitiveDataTable> table;
-    private Date start;
-    private Date finish;
-    private String error;
-    private String testType;
-    private GraphData data;
+    private String type;
+    private String title;
+    private String xTitle;
+    private String yTitle;
+    private List<Object> xVal;
+    private List<Double> yVal;
+    private String err;
 
 
-    public List<CognitiveDataTable> getTable() {
-        return table;
+    public String getType() {
+        return type;
     }
 
-    public void setTable(List<CognitiveDataTable> table) {
-        this.table = table;
+    public void setType(String type) {
+        this.type = type;
     }
 
-    public Date getStart() {
-        return start;
+    public String getTitle() {
+        return title;
     }
 
-    public void setStart(Date start) {
-        this.start = start;
+    public void setTitle(String title) {
+        this.title = title;
     }
 
-    public Date getFinish() {
-        return finish;
+    public String getxTitle() {
+        return xTitle;
     }
 
-    public void setFinish(Date finish) {
-        this.finish = finish;
+    public void setxTitle(String xTitle) {
+        this.xTitle = xTitle;
+    }
+
+    public String getyTitle() {
+        return yTitle;
+    }
+
+    public void setyTitle(String yTitle) {
+        this.yTitle = yTitle;
+    }
+
+    public List<Object> getxVal() {
+        return xVal;
+    }
+
+    public void setxVal(List<Object> xVal) {
+        this.xVal = xVal;
+    }
+
+    public List<Double> getyVal() {
+        return yVal;
+    }
+
+    public void setyVal(List<Double> yVal) {
+        this.yVal = yVal;
     }
 
     public String getError() {
-        return error;
+        return err;
     }
 
-    public void setError(String error) {
-        this.error = error;
-    }
-
-    public String getTestType() {
-        return testType;
-    }
-
-    public void setTestType(String testType) {
-        this.testType = testType;
-    }
-
-    public GraphData getData() {
-        return data;
-    }
-
-    public void setData(GraphData data) {
-        this.data = data;
+    public void setError(String err) {
+        this.err = err;
     }
 }
