@@ -267,6 +267,8 @@ class AppBuilderTest {
     assertEquals(3L, table.getValueAt(0, 1));
     assertEquals("Total", table.getValueAt(1, 0));
     waitForLabel(card(ViewNames.PORTFOLIO), "1 holding");
+    // Bought today at today's price, so nothing was made or lost today
+    waitForLabel(card(ViewNames.PORTFOLIO), "$0.00 (0.00%) Today");
 
     // Clicking the holding opens its Stock detail
     Rectangle cell = table.getCellRect(0, 0, true);
