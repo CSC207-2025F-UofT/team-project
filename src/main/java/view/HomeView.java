@@ -52,7 +52,8 @@ public class HomeView extends JPanel implements HomeViewModelListener {
 
         logOut.setAlignmentX(Component.CENTER_ALIGNMENT);
         logOut.addActionListener(evt -> logoutController.execute());
-        profile.addActionListener(evt -> viewProfileController.execute(homeViewModel.getState().getUsername()));
+        profile.addActionListener(
+                evt -> viewProfileController.execute(homeViewModel.getState().getUsername()));
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);

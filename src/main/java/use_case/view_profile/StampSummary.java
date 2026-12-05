@@ -3,7 +3,8 @@ package use_case.view_profile;
 import java.time.LocalDate;
 
 /**
- * One dish stamp as the Profile needs it: plain data, so the outer layers never see the DishStamp entity.
+ * One dish stamp as the Profile needs it: plain data, so the outer layers never see the DishStamp
+ * entity.
  */
 public class StampSummary {
 

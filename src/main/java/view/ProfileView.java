@@ -23,8 +23,8 @@ import java.util.Map;
  * https://github.com/annie-yts/ca-login
  * Changes: renamed to ProfileView; removed the change-password controls
  * (they move to the Account Settings screen); Log Out moved to the Home screen;
- * added a Back button to Home and an Account Settings button; shows the passport stats and a country to dish tree,
- * or an empty state when there are no stamps; Export button.
+ * added a Back button to Home and an Account Settings button; shows the passport stats and a
+ * country to dish tree, or an empty state when there are no stamps; Export button.
  */
 
 /**
@@ -104,7 +104,8 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         statsPanel.add(Sections.noStretch(treePanel));
 
         // Empty state: shown when the user has no stamps yet
-        emptyPanel.add(new JLabel("No stamps yet. Stamp your first dish with Add Stamp on the Home screen!"));
+        emptyPanel.add(new JLabel(
+                "No stamps yet. Stamp your first dish with Add Stamp on the Home screen!"));
 
         export.addActionListener(evt -> chooseFileAndExport());
 
@@ -214,9 +215,10 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         chooser.setDialogTitle("Save your stats card");
         // A new name each time (with the date and time), so a new export never replaces an old one
         // and shows up as the newest file in the folder
-        final String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss"));
-        chooser.setSelectedFile(new File("food-passport-" + profileViewModel.getState().getUsername()
-                + "-" + stamp + ".png"));
+        final String stamp =
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss"));
+        chooser.setSelectedFile(new File("food-passport-"
+                + profileViewModel.getState().getUsername() + "-" + stamp + ".png"));
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
             exportStatsController.execute(profileViewModel.getState().getUsername(),
                     chooser.getSelectedFile().getAbsolutePath());
@@ -231,7 +233,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         }
     }
 
-    /** Rebuilds the stamp tree (country, then "dish · date" per stamp), with every country collapsed. */
+    /** Rebuilds the stamp tree (country, then "dish · date" per stamp), every country collapsed. */
     private void fillTree(Map<String, Map<String, String>> stampLabelsByCountry) {
         treeRoot.removeAllChildren();
         stampIdsByNode.clear();

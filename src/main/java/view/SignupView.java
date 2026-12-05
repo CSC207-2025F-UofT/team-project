@@ -15,8 +15,8 @@ import java.awt.event.ActionListener;
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
- * Changes: Enter key signs up; screen clears after sign up; removed the unimplemented Cancel button;
- * Sign Up button before Go to Log In; fields laid out with FormPanel so they line up.
+ * Changes: Enter key signs up; screen clears after sign up; removed the unimplemented Cancel
+ * button; Sign Up button before Go to Log In; fields laid out with FormPanel so they line up.
  */
 
 /**

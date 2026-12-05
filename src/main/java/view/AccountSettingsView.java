@@ -71,7 +71,8 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
 
         // Delete Account section
         final JLabel deleteNote = new JLabel("<html><div style='text-align:center'>"
-                + "Deleting your account permanently removes all your data, including your passport.<br>"
+                + "Deleting your account permanently removes all your data, "
+                + "including your passport.<br>"
                 + "This CANNOT be undone. Type your username and password to confirm."
                 + "</div></html>");
         final JPanel deleteNotePanel = new JPanel();

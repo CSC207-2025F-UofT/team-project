@@ -19,8 +19,10 @@ import java.util.Map;
  */
 public class ProfilePresenter implements ViewProfileOutputBoundary {
 
-    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
-    private static final DateTimeFormatter FULL_DATE = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter SHORT_DATE =
+            DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
+    private static final DateTimeFormatter FULL_DATE =
+            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter MONTH_FORMAT =
             DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
 
@@ -95,7 +97,8 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
     }
 
     /** Turns each country's stamps into tree labels and detail lines for the stamp log. */
-    private static void showStamps(ProfileState state, Map<String, List<StampSummary>> stampsByCountry) {
+    private static void showStamps(ProfileState state,
+                                   Map<String, List<StampSummary>> stampsByCountry) {
         final Map<String, Map<String, String>> labels = new LinkedHashMap<>();
         final Map<String, List<String>> details = new LinkedHashMap<>();
         for (Map.Entry<String, List<StampSummary>> entry : stampsByCountry.entrySet()) {
@@ -111,14 +114,15 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
         state.setStampDetails(details);
     }
 
-    /** The lines shown when a stamp is selected: dish, country, then each field that has a value. */
+    /** The lines shown for a selected stamp: dish, country, then each field that has a value. */
     private static List<String> detailLines(String country, StampSummary stamp) {
         final List<String> lines = new ArrayList<>();
         lines.add(stamp.getDishName());
         lines.add(country);
         lines.add("Date: " + stamp.getDate().format(FULL_DATE));
         if (stamp.getPlace() != null) {
-            lines.add("Place: " + stamp.getPlace().charAt(0) + stamp.getPlace().substring(1).toLowerCase(Locale.ENGLISH));
+            lines.add("Place: " + stamp.getPlace().charAt(0)
+                    + stamp.getPlace().substring(1).toLowerCase(Locale.ENGLISH));
         }
         if (stamp.getRestaurantName() != null && !stamp.getRestaurantName().isBlank()) {
             lines.add("Restaurant: " + stamp.getRestaurantName());

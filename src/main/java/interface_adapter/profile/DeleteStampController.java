@@ -4,7 +4,8 @@ import use_case.delete_stamp.DeleteStampInputBoundary;
 import use_case.delete_stamp.DeleteStampInputData;
 
 /**
- * Controller for the Delete Stamp use case: called when the user confirms deleting a stamp on the Profile.
+ * Controller for the Delete Stamp use case: called when the user confirms deleting a stamp on the
+ * Profile.
  */
 public class DeleteStampController {
 

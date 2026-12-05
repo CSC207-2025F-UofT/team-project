@@ -14,7 +14,8 @@ import interface_adapter.account_settings.AccountSettingsViewModel;
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
- * Changes: switches to the Home view instead of LoggedIn (sets the username on Home, Profile and Account Settings);
+ * Changes: switches to the Home view instead of LoggedIn (sets the username on Home, Profile and
+ * Account Settings);
  * adds switchToSignupView().
  */
 

@@ -31,7 +31,8 @@ public final class ProfileStats {
      * @return the stats
      */
     public static ViewProfileOutputData compute(String username, Passport passport,
-                                                Map<String, String> names, Map<String, String> regions) {
+                                                Map<String, String> names,
+                                                Map<String, String> regions) {
         final DishStamp latest = latestFirstStamp(passport);
         return new ViewProfileOutputData(
                 username,
@@ -58,7 +59,8 @@ public final class ProfileStats {
     }
 
     /** Counts the countries tried in each region, regions A to Z (0 if none tried). */
-    private static Map<String, Integer> triedByRegion(Passport passport, Map<String, String> regions) {
+    private static Map<String, Integer> triedByRegion(Passport passport,
+                                                      Map<String, String> regions) {
         final Map<String, Integer> tried = new TreeMap<>();
         for (String region : regions.values()) {
             tried.put(region, 0);
@@ -82,7 +84,8 @@ public final class ProfileStats {
     }
 
     /** Ranks every country the user has stamped by average rating, best first. */
-    private static Map<String, Double> topRatedCountries(Passport passport, Map<String, String> names) {
+    private static Map<String, Double> topRatedCountries(Passport passport,
+                                                         Map<String, String> names) {
         final Map<String, Integer> ratingTotals = new HashMap<>();
         final Map<String, Integer> stampCounts = new HashMap<>();
         for (DishStamp stamp : passport.getStamps()) {
@@ -106,13 +109,15 @@ public final class ProfileStats {
 
         final Map<String, Double> topRated = new LinkedHashMap<>();
         for (String code : codes) {
-            topRated.put(nameOf(code, names), (double) ratingTotals.get(code) / stampCounts.get(code));
+            topRated.put(nameOf(code, names),
+                    (double) ratingTotals.get(code) / stampCounts.get(code));
         }
         return topRated;
     }
 
     /** Lists each country's stamps (countries A to Z, stamps oldest first) as plain summaries. */
-    private static Map<String, List<StampSummary>> stampsByCountry(Passport passport, Map<String, String> names) {
+    private static Map<String, List<StampSummary>> stampsByCountry(Passport passport,
+                                                                   Map<String, String> names) {
         final List<DishStamp> stamps = new ArrayList<>(passport.getStamps());
         stamps.sort(Comparator.comparing(DishStamp::getDate));
         final Map<String, List<StampSummary>> tree = new TreeMap<>();
@@ -126,7 +131,8 @@ public final class ProfileStats {
     }
 
     /** Lists the dishes stamped in each country, countries A to Z, dishes in the order stamped. */
-    private static Map<String, List<String>> dishesByCountry(Passport passport, Map<String, String> names) {
+    private static Map<String, List<String>> dishesByCountry(Passport passport,
+                                                             Map<String, String> names) {
         final Map<String, List<String>> tree = new TreeMap<>();
         for (DishStamp stamp : passport.getStamps()) {
             tree.computeIfAbsent(nameOf(stamp.getCountryCode(), names), key -> new ArrayList<>())
