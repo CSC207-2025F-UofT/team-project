@@ -10,7 +10,7 @@ public abstract class Layer {
     private int x = 0;
     private int y = 0;
     private double transparency;
-    private String layerId;
+    private final String layerId;
 
     public Layer(String name) {
         this.name = name;
@@ -19,13 +19,13 @@ public abstract class Layer {
         this.layerId = UUID.randomUUID().toString();
     }
 
-    public Layer(String name, int x, int y) {
+    public Layer(String layerId, String name, int x, int y) {
+        this.layerId = layerId;
         this.name = name;
         this.visible = true;
         this.transparency = 1.0;
         this.x = x;
         this.y = y;
-        this.layerId = UUID.randomUUID().toString();
     }
 
     public String getName() {

@@ -2,6 +2,7 @@ package interface_adapter;
 
 import data_access.*;
 import entity.Project;
+import entity.User;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.colour_palette.ColourPaletteViewModel;
@@ -30,6 +31,7 @@ import interface_adapter.move_shape.MoveShapeController;
 import interface_adapter.move_shape.MoveShapePresenter;
 import interface_adapter.move_stroke.MoveStrokeController;
 import interface_adapter.move_stroke.MoveStrokePresenter;
+import use_case.authentication.UserSession;
 import use_case.draw_shape.DrawShapeInputBoundary;
 import use_case.draw_shape.DrawShapeInteractor;
 import use_case.draw_shape.DrawShapeOutputBoundary;
@@ -81,6 +83,7 @@ public class CanvasViewPreview {
             Project project = new Project("My Drawing");
 
             // Create a dummy ViewModel
+            ViewManagerModel viewManagerModel = new ViewManagerModel();
             CanvasViewModel viewModel = new CanvasViewModel();
             CanvasState canvasState = viewModel.getState();
             canvasState.setProjectId(project.getId());
@@ -88,6 +91,10 @@ public class CanvasViewPreview {
             canvasState.setCanvasWidth(800);
             canvasState.setCanvasHeight(600);
             canvasState.setCanvasColour(Color.WHITE);
+
+            UserSession userSession = new InMemoryUserSession();
+            User user = new User("1351", "Alex", "email", "1234");
+            userSession.setCurrentUser(user);
 
             // One shared Edit History so Undo/Redo sees every recorded edit
             EditHistory editHistory = new EditHistory();
@@ -162,7 +169,8 @@ public class CanvasViewPreview {
             PublishProjectOutputBoundary publishProjectPresenter =
                     new PublishProjectPresenter(viewModel);
             PublishProjectInputBoundary publishProjectInteractor =
-                    new PublishProjectInteractor(loadedProjects, communitySaveDataAccessObject, publishProjectPresenter);
+                    new PublishProjectInteractor(loadedProjects, communitySaveDataAccessObject,
+                            publishProjectPresenter, userSession);
             PublishProjectController publishProjectController =
                     new PublishProjectController(publishProjectInteractor);
 
@@ -176,7 +184,7 @@ public class CanvasViewPreview {
 
             // Create the view
             CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, drawShapeViewModel,
-                    colourPaletteViewModel, searchViewModel);
+                    colourPaletteViewModel, searchViewModel, viewManagerModel);
             canvasView.setFreeDrawController(freeDrawController);
             canvasView.setDrawShapeController(drawShapeController);
             canvasView.setMoveShapeController(moveShapeController);

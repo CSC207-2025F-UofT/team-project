@@ -11,8 +11,8 @@ public class Drawing extends Layer {
         super(name);
     }
 
-    public Drawing(String name, int x, int y) {
-        super(name, x, y);
+    public Drawing(String id, String name, int x, int y) {
+        super(id, name, x, y);
     }
 
     public String getDrawingId() {
