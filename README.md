@@ -138,7 +138,8 @@ Searches wait up to 60 seconds for Overpass. Results are cached in memory for th
 - Radius is not a positive number → "Radius must be greater than 0."
 - Radius over 50 km → "Radius cannot be more than 50km."
 - Address not found → "Address not found."
-- No matching restaurants in range → system suggests increasing the radius.
+- No matching results in range (radius under 50 km) → "No matching restaurants found. Try increasing the radius."
+- No matching restaurants at the 50 km maximum → "No matching restaurants found within 50 km. Try a different address or country."
 - Country has no mapped OSM tags → system says nearby search isn't available for that country.
 - Overpass takes too long (over about 60 seconds) → "The search took too long. Please try again."
 - Overpass is busy (HTTP 429, 503, or 504) → "The restaurant server is busy right now. Please try again in a minute."
