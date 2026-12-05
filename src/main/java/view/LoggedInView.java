@@ -25,6 +25,7 @@ import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.ArrayList;
 
 /** The View for when the user is logged into the program. */
 public class LoggedInView extends JPanel implements ActionListener, LoggedInViewModelListener {
@@ -65,6 +66,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     addCourses.addActionListener(evt -> {
       if (addCourseController != null) {
         addCourseController.switchToAddCourseView();
+        addCourseController.execute(new ArrayList<>());
       }
     });
     viewSkills.addActionListener(evt -> {

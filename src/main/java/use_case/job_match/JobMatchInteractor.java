@@ -27,18 +27,25 @@ public class JobMatchInteractor implements JobMatchInputBoundary {
       userPresenter.prepareFailView("Please log in first.");
       return;
     }
-    final ArrayList<Job> jobs;
-    try {
-      jobs = jobDataAccessObject.getJobs(student);
-    } catch (RuntimeException exception) {
-      userPresenter.prepareFailView(exception.getMessage());
-      return;
-    }
-    if (jobs.isEmpty()) {
-      userPresenter.prepareFailView("No matching jobs found.");
-      return;
-    }
-    userPresenter.prepareSuccessView(new JobMatchOutputData(jobs));
+
+    userPresenter.prepareSuccessView(new JobMatchOutputData(new ArrayList<>()));
+
+    new Thread(() -> {
+
+      final ArrayList<Job> jobs;
+      try {
+        jobs = jobDataAccessObject.getJobs(student);
+      } catch (RuntimeException exception) {
+        userPresenter.prepareFailView(exception.getMessage());
+        return;
+      }
+      if (jobs.isEmpty()) {
+        userPresenter.prepareFailView("No matching jobs found.");
+        return;
+      }
+      userPresenter.prepareSuccessView(new JobMatchOutputData(jobs));
+
+    }).start();
   }
 
   @Override

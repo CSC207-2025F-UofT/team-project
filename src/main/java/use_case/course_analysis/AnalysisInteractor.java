@@ -25,7 +25,7 @@ public class AnalysisInteractor implements AnalysisInputBoundary {
 
   @Override
   public void execute(AnalysisInputData analysisInputData) {
-    final Student student = skillDataAccessObject.get(analysisInputData.getUsername());
+    Student student = skillDataAccessObject.get(analysisInputData.getUsername());
     if (student == null) {
       userPresenter.prepareFailView("Please log in first.");
     } else if (student.getCourses().isEmpty()) {

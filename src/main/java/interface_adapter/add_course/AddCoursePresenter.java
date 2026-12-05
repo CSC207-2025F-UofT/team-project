@@ -23,11 +23,15 @@ public class AddCoursePresenter implements AddCourseOutputBoundary {
   public void prepareSuccessView(AddCourseOutputData outputData) {
     final AddCourseState state = addCourseViewModel.getState();
     state.setCourses(new ArrayList<>(outputData.getAllCourses()));
-    String message = "Added: " + String.join(", ", outputData.getAddedCourses());
-    if (!outputData.getRejectedCourses().isEmpty()) {
-      message += " | Not added: " + String.join(", ", outputData.getRejectedCourses());
+    if (outputData.getAddedCourses().isEmpty() && outputData.getRejectedCourses().isEmpty()) {
+      state.setMessage(null);
+    } else {
+      String message = "Added: " + String.join(", ", outputData.getAddedCourses());
+      if (!outputData.getRejectedCourses().isEmpty()) {
+        message += " | Not added: " + String.join(", ", outputData.getRejectedCourses());
+      }
+      state.setMessage(message);
     }
-    state.setMessage(message);
     state.setError(null);
     addCourseViewModel.notifyStateChanged();
   }

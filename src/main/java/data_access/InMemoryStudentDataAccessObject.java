@@ -37,6 +37,7 @@ import javax.xml.parsers.ParserConfigurationException;
 import org.w3c.dom.NodeList;
 import org.w3c.dom.Document;
 import java.io.ByteArrayInputStream;
+import java.util.stream.Collectors;
 
 /**
  * In-memory implementation of the DAO for storing user data. This implementation does NOT persist
@@ -228,6 +229,44 @@ public class InMemoryStudentDataAccessObject
     return skillList;
   }
 
+  private static String escapeJson(String s) {
+    StringBuilder sb = new StringBuilder();
+    for (char c : s.toCharArray()) {
+      switch (c) {
+        case '\\' -> sb.append("\\\\");
+        case '"' -> sb.append("\\\"");
+        case '\n' -> sb.append("\\n");
+        case '\r' -> sb.append("\\r");
+        case '\t' -> sb.append("\\t");
+        default -> {
+          if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
+          else sb.append(c);
+        }
+      }
+    }
+    return sb.toString();
+  }
+
+  private static ArrayList<String> extractText(String body) {
+    String marker = "\"text\": \"";
+    int start = body.indexOf(marker);
+    if (start < 0) {
+      throw new RuntimeException("No text in response: " + body);
+    }
+    start += marker.length();
+    int end = body.indexOf('"', start);
+
+    String raw = body.substring(start, end).trim();
+    ArrayList<String> skills = new ArrayList<>();
+    for (String item : raw.split(";")) {
+      String trimmed = item.trim();
+      if (!trimmed.isEmpty()) {
+        skills.add(trimmed);
+      }
+    }
+    return skills;
+  }
+
   /**
    * Reads a value from the .env file in the working directory (lines of the form NAME=value).
    *
@@ -238,12 +277,12 @@ public class InMemoryStudentDataAccessObject
     String prefix = name + "=";
     try {
       return Files.readAllLines(Path.of(".env"), StandardCharsets.UTF_8).stream()
-          .map(String::trim)
-          .filter(line -> line.startsWith(prefix))
-          .map(line -> line.substring(prefix.length()).trim().replace("\"", ""))
-          .filter(value -> !value.isEmpty())
-          .findFirst()
-          .orElse(null);
+        .map(String::trim)
+        .filter(line -> line.startsWith(prefix))
+        .map(line -> line.substring(prefix.length()).trim().replace("\"", ""))
+        .filter(value -> !value.isEmpty())
+        .findFirst()
+        .orElse(null);
     } catch (IOException e) {
       return null;
     }
