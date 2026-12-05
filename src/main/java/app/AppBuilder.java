@@ -429,7 +429,6 @@ public class AppBuilder {
    * with the ticker filled in.
    */
   public AppBuilder addStockDetailView() {
-    // TODO: Consider using thread obj on line 154 if api calls take too long
     stockDetailView = new StockDetailView(viewStockViewModel, Runnable::run);
     stockDetailView.setTradeTicketOpener(
         (ticker, action) -> {
@@ -480,7 +479,6 @@ public class AppBuilder {
    * fake for now, so both use this clock.
    */
   private Clock chartClock() {
-    // TODO(SCRUM-31): use Clock.systemDefaultZone() in REAL mode once the live gateways exist.
     if (config.dataMode() == AppConfig.DataMode.FAKE){
       return Clock.fixed(
               FakeStockDataGateway.LAST_RECORDED_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
@@ -490,6 +488,16 @@ public class AppBuilder {
       return Clock.systemDefaultZone();
     }
 
+  }
+
+  /**
+   * Puts the trade ticket on its Buy or Sell side before it opens, so each button opens the
+   * side it names. Does nothing if the ticket hasn't been added.
+   */
+  private void chooseTicketSide(boolean selling) {
+    if (tradeTicketView != null) {
+      tradeTicketView.setSelling(selling);
+    }
   }
 
   // ---- 05 Trade ticket (US-05, US-06) ----
