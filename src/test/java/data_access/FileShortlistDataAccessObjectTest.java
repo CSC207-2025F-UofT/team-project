@@ -12,6 +12,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -400,5 +402,39 @@ class FileShortlistDataAccessObjectTest {
           saved.stream().anyMatch(
               posting -> posting.getStableId().equals(newPosting.getStableId())));
     }
+  }
+
+  @Test
+  void testDuplicateStoredPostingsAreRejectedWithoutOverwriting() throws IOException {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+    JobPosting posting = createPosting("101", "Software Intern");
+    JSONObject saved = SavedJobPostingJsonMapper.toJson(posting);
+    String original = new JSONObject().put("user1", new JSONArray().put(saved).put(saved))
+        .toString();
+    Files.writeString(file, original);
+    FileShortlistDataAccessObject dao = new FileShortlistDataAccessObject(file);
+
+    IllegalStateException exception = Assertions.assertThrows(IllegalStateException.class,
+        () -> dao.getSavedPostings("user1"));
+    Assertions.assertEquals("Duplicate saved posting.", exception.getMessage());
+    Assertions.assertThrows(IllegalStateException.class,
+        () -> dao.saveIfAbsent("user1", createPosting("102", "Data Intern")));
+    Assertions.assertEquals(original, Files.readString(file));
+  }
+
+  @Test
+  void testInvalidSavedPostingDataIsRejectedWithoutOverwriting() throws IOException {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+    String original = new JSONObject().put("user1", new JSONArray().put(new JSONObject()))
+        .toString();
+    Files.writeString(file, original);
+    FileShortlistDataAccessObject dao = new FileShortlistDataAccessObject(file);
+
+    IllegalStateException exception = Assertions.assertThrows(IllegalStateException.class,
+        () -> dao.getSavedPostings("user1"));
+    Assertions.assertEquals("Invalid shortlist data.", exception.getMessage());
+    Assertions.assertThrows(IllegalStateException.class,
+        () -> dao.removeIfPresent("user1", "unknown"));
+    Assertions.assertEquals(original, Files.readString(file));
   }
 }
