@@ -1,0 +1,88 @@
+package view;
+
+import entities.CountryGraph;
+import entities.Dish;
+import entities.DishStamp;
+import entities.Passport;
+import entities.PlaceType;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.world_map.OpenWorldMapPresenter;
+import interface_adapter.world_map.WorldMapViewModel;
+import org.junit.jupiter.api.Test;
+import use_case.open_world_map.OpenWorldMapInteractor;
+
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class WorldMapColorTest {
+    @Test
+    void renderedCountryMatchesLegendAsStampsAndAccountsChange() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            double[][] ring = {{-20, -20}, {20, -20}, {20, 20}, {-20, 20}};
+            CountryGraph country = new CountryGraph("Italy", "ITA", new double[][][][]{{ring}});
+            WorldMapViewModel model = new WorldMapViewModel();
+            WorldMapView view = new WorldMapView(new CountryGraph[]{country}, model, () -> { });
+            JPanel area = (JPanel) ((BorderLayout) view.getLayout()).getLayoutComponent(BorderLayout.CENTER);
+            BorderLayout layout = (BorderLayout) area.getLayout();
+            WorldMapPanel map = (WorldMapPanel) layout.getLayoutComponent(BorderLayout.CENTER);
+            WorldMapLegend legend = (WorldMapLegend) layout.getLayoutComponent(BorderLayout.SOUTH);
+            Map<String, Color> colors = legendColors(legend);
+            assertEquals(4, new HashSet<>(colors.values()).size());
+
+            map.setSize(360, 180);
+            Passport alice = new Passport("alice");
+            OpenWorldMapPresenter presenter = new OpenWorldMapPresenter(model, new ViewManagerModel());
+            OpenWorldMapInteractor open = new OpenWorldMapInteractor(() -> Optional.of(alice), presenter);
+            Dish dish = new Dish("1", "Soup", "ITA", null, null, null, false);
+            String[] expected = {"0", "1", "2–4", "2–4", "2–4", "5+", "5+"};
+            for (int count = 0; count < expected.length; count++) {
+                if (count > 0) {
+                    alice.addStamp(new DishStamp("stamp-" + count, dish, LocalDate.of(2020, 1, 1),
+                            PlaceType.HOME, 3, "", null));
+                }
+                open.execute();
+                BufferedImage rendered = paint(map);
+                assertEquals(colors.get(expected[count]).getRGB(), rendered.getRGB(180, 90), "count " + count);
+                assertEquals(map.getBackground().getRGB(), rendered.getRGB(10, 10));
+            }
+
+            new OpenWorldMapInteractor(() -> Optional.of(new Passport("bob")), presenter).execute();
+            assertEquals(colors.get("0").getRGB(), paint(map).getRGB(180, 90));
+        });
+    }
+
+    private static Map<String, Color> legendColors(WorldMapLegend legend) {
+        Map<String, Color> result = new HashMap<>();
+        for (java.awt.Component component : legend.getComponents()) {
+            if (component instanceof JPanel) {
+                JPanel item = (JPanel) component;
+                JLabel label = (JLabel) item.getComponent(1);
+                result.put(label.getText(), item.getComponent(0).getBackground());
+            }
+        }
+        return result;
+    }
+
+    private static BufferedImage paint(WorldMapPanel map) {
+        BufferedImage image = new BufferedImage(map.getWidth(), map.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        try {
+            map.paint(graphics);
+        } finally {
+            graphics.dispose();
+        }
+        return image;
+    }
+}
