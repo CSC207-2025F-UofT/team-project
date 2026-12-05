@@ -143,7 +143,7 @@ public class InMemoryStudentDataAccessObject
               String.join("\n", allowed) +
               "Format your response precisely as a string of skills separated by a ;, with no spaces between items" +
               "Each item must be copied exactly as it appears, with no changes to spelling, casing, or punctuation." +
-              "Do not invent items that are not in the CSV," +
+              "Do not invent items that are not in the CSV, pick at most 3 skills out of any given description," +
               "and do not include any other words or symbols in your response other than the specified format.";
 
       String jsonPayload =
