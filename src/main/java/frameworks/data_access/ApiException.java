@@ -10,9 +10,17 @@ import java.io.IOException;
 public class ApiException extends IOException {
     private final int statusCode;
 
+    //to preserve the original response body to display messages like Adopter not found. instead of a generic API error.
+    private final String responseBody;
+
     public ApiException(int statusCode, String body) {
         super("API error: " + statusCode + " " + body);
         this.statusCode = statusCode;
+        this.responseBody = body;
+    }
+
+    public String getResponseBody() {
+        return responseBody;
     }
 
     public int getStatusCode() {

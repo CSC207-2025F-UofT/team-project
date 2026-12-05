@@ -1,5 +1,8 @@
 package entity;
 
 public enum ApplicationStatus {
-    PENDING, APPROVED, REJECTED
+    PENDING,
+    APPROVED,
+    REJECTED,
+    CANCELLED
 }

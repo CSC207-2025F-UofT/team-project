@@ -1,62 +1,80 @@
-
 package use_case.cancel_application;
 
 import entity.AdoptionApplication;
 import entity.ApplicationStatus;
 
-public class CancelApplicationInteractor
-        implements CancelApplicationInputBoundary {
+public class CancelApplicationInteractor {
 
-    private final CancelApplicationDataAccessInterface dataAccess;
+    private final CancelApplicationDataAccessInterface dao;
     private final CancelApplicationOutputBoundary presenter;
 
     public CancelApplicationInteractor(
-            CancelApplicationDataAccessInterface dataAccess,
-            CancelApplicationOutputBoundary presenter) {
-
-        this.dataAccess = dataAccess;
+            CancelApplicationDataAccessInterface dao,
+            CancelApplicationOutputBoundary presenter
+    ) {
+        this.dao = dao;
         this.presenter = presenter;
     }
 
-    @Override
     public void execute(CancelApplicationInputData inputData) {
 
-        // Retrieve the application
-        final AdoptionApplication application =
-                dataAccess.getApplication(inputData.getApplicationID());
+        String applicationID = inputData.getApplicationID();
+        String username = inputData.getAdopterUsername();
 
-        // Check whether the application exists
-        if (application == null) {
-            presenter.prepareFailView("Application not found.");
-            return;
-        }
-
-        // Verify ownership
-        if (!application.getAdopter().getUsername()
-                .equals(inputData.getAdopterUsername())) {
+        if (applicationID == null || applicationID.isBlank()
+                || username == null || username.isBlank()) {
 
             presenter.prepareFailView(
-                    "You can only cancel your own applications.");
+                    "Invalid application information.");
             return;
         }
 
-        // Check application status
-        if (application.getStatus() != ApplicationStatus.PENDING) {
-            presenter.prepareFailView(
-                    "Only pending applications can be cancelled.");
-            return;
-        }
+        try {
+            // retrieve the application
+            AdoptionApplication application =
+                    dao.getApplication(applicationID);
+                    
+            // check whether the application exists
+            if (application == null) {
+                presenter.prepareFailView(
+                        "Application not found.");
+                return;
+            }
+            
+            // verify ownership
+            if (!application.getAdopter().getUsername()
+                    .equals(username)) {
 
-        // Delete the application
-        dataAccess.delete(application.getApplicationID());
+                presenter.prepareFailView(
+                        "You cannot remove another adopter's application.");
+                return;
+            }
+            
+            // check application status
+            if (application.getStatus()
+                    != ApplicationStatus.PENDING) {
 
-        // Prepare output data
-        final CancelApplicationOutputData outputData =
+                presenter.prepareFailView(
+                        "Only pending applications can be cancelled.");
+                return;
+            }
+            
+            // delete application
+            dao.delete(applicationID);
+
+            presenter.prepareSuccessView(
+                    new CancelApplicationOutputData(applicationID));
+                    
+            // prepare output data
+            final CancelApplicationOutputData outputData =
                 new CancelApplicationOutputData(
                         application.getApplicationID()
                 );
 
-        presenter.prepareSuccessView(outputData);
+        }
+        catch (RuntimeException e) {
+            presenter.prepareFailView(
+                    "Unable to cancel application.");
+        }
     }
 }
-
