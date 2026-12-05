@@ -1,13 +1,13 @@
 package view;
 
 import entity.Job;
-import entity.JobGroup;
 import interface_adapter.job_filter.JobFilterController;
 import interface_adapter.job_filter.JobFilterState;
 import interface_adapter.job_filter.JobFilterViewModel;
 import interface_adapter.job_grouping.CreateJobGroupController;
-import interface_adapter.job_grouping.CreateJobGroupState;
+import interface_adapter.job_grouping.CreateJobGroupViewModelState;
 import interface_adapter.job_grouping.CreateJobGroupViewModel;
+import interface_adapter.job_grouping.JobGroupViewModelData;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -22,12 +22,12 @@ import javax.swing.table.DefaultTableModel;
  */
 public class JobFilterView extends JPanel {
   private final DefaultTableModel results =
-      new DefaultTableModel(new String[] {"Job", "Company", "Location", "Date", "Salary"}, 0) {
-        @Override
-        public boolean isCellEditable(int row, int column) {
-          return false;
-        }
-      };
+          new DefaultTableModel(new String[] {"Job", "Company", "Location", "Date", "Salary"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+              return false;
+            }
+          };
   private final JTable table = new JTable(results);
   private final JLabel status = new JLabel(" ");
   private final JComboBox<String> groupName = new JComboBox<>();
@@ -47,12 +47,12 @@ public class JobFilterView extends JPanel {
    * @param onGoBack what to do when the student goes back
    */
   public JobFilterView(
-      JobFilterController controller,
-      JobFilterViewModel model,
-      CreateJobGroupController groupController,
-      CreateJobGroupViewModel groupModel,
-      String username,
-      Runnable onGoBack) {
+          JobFilterController controller,
+          JobFilterViewModel model,
+          CreateJobGroupController groupController,
+          CreateJobGroupViewModel groupModel,
+          String username,
+          Runnable onGoBack) {
     super(new BorderLayout(16, 12));
     setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
     JPanel criteria = new JPanel();
@@ -102,30 +102,38 @@ public class JobFilterView extends JPanel {
     model.addListener(() -> showResults(model.getState()));
     groupModel.addListener(() -> showGroupResult(groupModel.getState()));
     filter.addActionListener(event ->
-        controller.execute(
-            List.of(),
-            company.getText(),
-            start.year.getText(),
-            start.month.getText(),
-            start.day.getText(),
-            end.year.getText(),
-            end.month.getText(),
-            end.day.getText(),
-            location.getText(),
-            maximum.getText(),
-            minimum.getText(),
-            username));
+            controller.execute(
+                    List.of(),
+                    company.getText(),
+                    start.year.getText(),
+                    start.month.getText(),
+                    start.day.getText(),
+                    end.year.getText(),
+                    end.month.getText(),
+                    end.day.getText(),
+                    location.getText(),
+                    maximum.getText(),
+                    minimum.getText(),
+                    username));
+
     addToGroup.addActionListener(event -> {
-      ArrayList<Job> selected = new ArrayList<>();
+      ArrayList<Integer> selected = new ArrayList<>();
+
       for (int row : table.getSelectedRows()) {
-        selected.add(shownJobs.get(table.convertRowIndexToModel(row)));
+        selected.add(shownJobs.get(table.convertRowIndexToModel(row)).getId());
       }
+
       Object name = groupName.getEditor().getItem();
-      groupController.execute(username, name == null ? "" : name.toString(), selected);
+
+      groupController.execute(
+              username,
+              name == null ? "" : name.toString(),
+              selected);
     });
 
     groupModel.getState().setUsername(username);
     groupController.viewJobGroups(username);
+
     // Show every job straight away, before any filters are applied.
     controller.showAllJobs(username);
   }
@@ -133,13 +141,16 @@ public class JobFilterView extends JPanel {
   private void showResults(JobFilterState state) {
     shownJobs = state.getJobs();
     results.setRowCount(0);
+
     for (Job job : shownJobs) {
       results.addRow(
-          new Object[] {
-            job.getTitle(), job.getCompany(), job.getLocations(), job.getDate(), job.getSalary()
-          });
+              new Object[] {
+                      job.getTitle(), job.getCompany(), job.getLocations(), job.getDate(), job.getSalary()
+              });
     }
+
     String count = "Jobs: " + results.getRowCount();
+
     if (state.getErrorMessage() == null) {
       status.setText(count);
     } else if (shownJobs.isEmpty()) {
@@ -149,13 +160,15 @@ public class JobFilterView extends JPanel {
     }
   }
 
-  private void showGroupResult(CreateJobGroupState state) {
+  private void showGroupResult(CreateJobGroupViewModelState state) {
     // Keep whatever the student has typed while refreshing the list of existing groups.
     Object typed = groupName.getEditor().getItem();
     groupName.removeAllItems();
-    for (JobGroup group : state.getJobGroups()) {
+
+    for (JobGroupViewModelData group : state.getJobGroups()) {
       groupName.addItem(group.getName());
     }
+
     groupName.getEditor().setItem(typed);
 
     if (!state.isSuccess()) {

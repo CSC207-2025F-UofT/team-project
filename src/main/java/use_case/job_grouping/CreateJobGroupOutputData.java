@@ -1,16 +1,13 @@
 package use_case.job_grouping;
 
-import entity.Job;
-import entity.JobGroup;
-
 import java.util.ArrayList;
 
 /** The output data for the Create Job Group use case. */
 public class CreateJobGroupOutputData {
 
   private final String groupName;
-  private final ArrayList<JobGroup> jobGroups;
-  private final ArrayList<Job> availableJobs;
+  private final ArrayList<JobGroupOutputData> jobGroups;
+  private final ArrayList<JobOutputData> availableJobs;
   private final String jobsError;
 
   /**
@@ -19,7 +16,8 @@ public class CreateJobGroupOutputData {
    * @param groupName the name of the group that was saved
    * @param jobGroups all job groups of the student
    */
-  public CreateJobGroupOutputData(String groupName, ArrayList<JobGroup> jobGroups) {
+  public CreateJobGroupOutputData(
+          String groupName, ArrayList<JobGroupOutputData> jobGroups) {
     this(groupName, jobGroups, null, null);
   }
 
@@ -32,10 +30,10 @@ public class CreateJobGroupOutputData {
    * @param jobsError why the available jobs could not be loaded, or null if they were
    */
   public CreateJobGroupOutputData(
-      String groupName,
-      ArrayList<JobGroup> jobGroups,
-      ArrayList<Job> availableJobs,
-      String jobsError) {
+          String groupName,
+          ArrayList<JobGroupOutputData> jobGroups,
+          ArrayList<JobOutputData> availableJobs,
+          String jobsError) {
     this.groupName = groupName;
     this.jobGroups = new ArrayList<>(jobGroups);
     this.availableJobs = availableJobs == null ? null : new ArrayList<>(availableJobs);
@@ -46,7 +44,7 @@ public class CreateJobGroupOutputData {
     return groupName;
   }
 
-  public ArrayList<JobGroup> getJobGroups() {
+  public ArrayList<JobGroupOutputData> getJobGroups() {
     return new ArrayList<>(jobGroups);
   }
 
@@ -55,7 +53,7 @@ public class CreateJobGroupOutputData {
    *
    * @return the jobs, or null if they did not change
    */
-  public ArrayList<Job> getAvailableJobs() {
+  public ArrayList<JobOutputData> getAvailableJobs() {
     return availableJobs == null ? null : new ArrayList<>(availableJobs);
   }
 

@@ -10,13 +10,13 @@ public class CreateJobGroupViewModel {
 
   public static final String VIEW_NAME = "create job group";
 
-  private CreateJobGroupState state = new CreateJobGroupState();
+  private CreateJobGroupViewModelState state = new CreateJobGroupViewModelState();
 
-  public CreateJobGroupState getState() {
+  public CreateJobGroupViewModelState getState() {
     return this.state;
   }
 
-  public void setState(CreateJobGroupState state) {
+  public void setState(CreateJobGroupViewModelState state) {
     this.state = state;
   }
 

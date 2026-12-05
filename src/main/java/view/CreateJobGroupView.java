@@ -1,12 +1,12 @@
 package view;
 
-import entity.Job;
-import entity.JobGroup;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.job_grouping.CreateJobGroupController;
-import interface_adapter.job_grouping.CreateJobGroupState;
+import interface_adapter.job_grouping.CreateJobGroupViewModelState;
 import interface_adapter.job_grouping.CreateJobGroupViewModel;
 import interface_adapter.job_grouping.CreateJobGroupViewModelListener;
+import interface_adapter.job_grouping.JobViewModelData;
+import interface_adapter.job_grouping.JobGroupViewModelData;
 import interface_adapter.logged_in.LoggedInViewModel;
 
 import javax.swing.*;
@@ -23,8 +23,8 @@ public class CreateJobGroupView extends JPanel implements CreateJobGroupViewMode
   private final JLabel messageField = new JLabel(" ");
   private final JLabel jobsMessage = new JLabel(" ");
 
-  private final DefaultListModel<Job> jobListModel = new DefaultListModel<>();
-  private final JList<Job> jobList = new JList<>(jobListModel);
+  private final DefaultListModel<JobViewModelData> jobListModel = new DefaultListModel<>();
+  private final JList<JobViewModelData> jobList = new JList<>(jobListModel);
 
   private CreateJobGroupController controller;
 
@@ -44,18 +44,20 @@ public class CreateJobGroupView extends JPanel implements CreateJobGroupViewMode
     title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
 
     final LabelTextPanel groupNameInfo =
-        new LabelTextPanel(new JLabel("Group Name"), groupNameInputField);
+            new LabelTextPanel(new JLabel("Group Name"), groupNameInputField);
 
     jobList.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
     jobList.setCellRenderer(
-        new DefaultListCellRenderer() {
-          @Override
-          public Component getListCellRendererComponent(
-              JList<?> list, Object value, int index, boolean isSelected, boolean hasFocus) {
-            return super.getListCellRendererComponent(
-                list, describe((Job) value), index, isSelected, hasFocus);
-          }
-        });
+            new DefaultListCellRenderer() {
+              @Override
+              public Component getListCellRendererComponent(
+                      JList<?> list, Object value, int index,
+                      boolean isSelected, boolean hasFocus) {
+                return super.getListCellRendererComponent(
+                        list, describe((JobViewModelData) value), index, isSelected, hasFocus);
+              }
+            });
+
     final JScrollPane jobScrollPane = new JScrollPane(jobList);
     jobScrollPane.setPreferredSize(new Dimension(520, 200));
 
@@ -63,21 +65,28 @@ public class CreateJobGroupView extends JPanel implements CreateJobGroupViewMode
     final JButton back = new JButton("Back");
 
     createGroup.addActionListener(
-        evt -> {
-          if (controller != null) {
-            final ArrayList<Job> selectedJobs = new ArrayList<>(jobList.getSelectedValuesList());
-            controller.execute(
-                viewModel.getState().getUsername(), groupNameInputField.getText(), selectedJobs);
-          }
-        });
+            evt -> {
+              if (controller != null) {
+                final ArrayList<Integer> selectedJobIds = new ArrayList<>();
+
+                for (JobViewModelData job : jobList.getSelectedValuesList()) {
+                  selectedJobIds.add(job.getId());
+                }
+
+                controller.execute(
+                        viewModel.getState().getUsername(),
+                        groupNameInputField.getText(),
+                        selectedJobIds);
+              }
+            });
 
     back.addActionListener(
-        evt -> {
-          if (viewManagerModel != null) {
-            viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
-          }
-        });
+            evt -> {
+              if (viewManagerModel != null) {
+                viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+              }
+            });
 
     existingGroups.setEditable(false);
     final JScrollPane groupsScrollPane = new JScrollPane(existingGroups);
@@ -87,21 +96,23 @@ public class CreateJobGroupView extends JPanel implements CreateJobGroupViewMode
     buttons.add(back);
 
     final JLabel selectHint =
-        new JLabel("Select jobs (Ctrl/Shift-click for several), then enter a group name.");
+            new JLabel("Select jobs (Ctrl/Shift-click for several), then enter a group name.");
 
     this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
     this.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
     final JComponent[] components = {
-      title,
-      selectHint,
-      jobScrollPane,
-      jobsMessage,
-      groupNameInfo,
-      messageField,
-      buttons,
-      new JLabel("Your Job Groups"),
-      groupsScrollPane
+            title,
+            selectHint,
+            jobScrollPane,
+            jobsMessage,
+            groupNameInfo,
+            messageField,
+            buttons,
+            new JLabel("Your Job Groups"),
+            groupsScrollPane
     };
+
     for (JComponent component : components) {
       component.setAlignmentX(Component.CENTER_ALIGNMENT);
       this.add(component);
@@ -110,7 +121,7 @@ public class CreateJobGroupView extends JPanel implements CreateJobGroupViewMode
 
   @Override
   public void stateChanged() {
-    final CreateJobGroupState state = viewModel.getState();
+    final CreateJobGroupViewModelState state = viewModel.getState();
 
     showAvailableJobs(state.getAvailableJobs(), state.getJobsError());
     showJobGroups(state.getJobGroups());
@@ -126,14 +137,16 @@ public class CreateJobGroupView extends JPanel implements CreateJobGroupViewMode
     }
   }
 
-  private void showAvailableJobs(ArrayList<Job> jobs, String error) {
+  private void showAvailableJobs(ArrayList<JobViewModelData> jobs, String error) {
     // Only rebuild the list when the jobs change, so the user's selection is kept otherwise.
     if (!jobs.equals(Collections.list(jobListModel.elements()))) {
       jobListModel.clear();
-      for (Job job : jobs) {
+
+      for (JobViewModelData job : jobs) {
         jobListModel.addElement(job);
       }
     }
+
     if (error == null) {
       jobsMessage.setText(" ");
     } else {
@@ -141,34 +154,46 @@ public class CreateJobGroupView extends JPanel implements CreateJobGroupViewMode
     }
   }
 
-  private void showJobGroups(ArrayList<JobGroup> jobGroups) {
+  private void showJobGroups(ArrayList<JobGroupViewModelData> jobGroups) {
     if (jobGroups.isEmpty()) {
       existingGroups.setText("No job groups yet.");
       return;
     }
 
     final StringBuilder text = new StringBuilder();
-    for (JobGroup group : jobGroups) {
+
+    for (JobGroupViewModelData group : jobGroups) {
       final int size = group.getJobs().size();
-      text.append(group.getName()).append(" (").append(size).append(size == 1 ? " job)" : " jobs)");
+
+      text.append(group.getName())
+              .append(" (")
+              .append(size)
+              .append(size == 1 ? " job)" : " jobs)");
+
       text.append('\n');
-      for (Job job : group.getJobs()) {
+
+      for (JobViewModelData job : group.getJobs()) {
         text.append("    - ").append(describe(job)).append('\n');
       }
+
       text.append('\n');
     }
+
     existingGroups.setText(text.toString());
     existingGroups.setCaretPosition(0);
   }
 
-  private static String describe(Job job) {
+  private static String describe(JobViewModelData job) {
     final StringBuilder text = new StringBuilder(job.getTitle());
+
     if (job.getCompany() != null && !job.getCompany().isBlank()) {
       text.append(" - ").append(job.getCompany());
     }
+
     if (job.getLocations() != null && !job.getLocations().isBlank()) {
       text.append(" (").append(job.getLocations()).append(')');
     }
+
     return text.toString();
   }
 
