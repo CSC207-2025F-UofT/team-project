@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 
 /**
  * The Add Stamp screen: search for a dish (or enter one manually), fill in the
@@ -49,6 +50,10 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
 
     // Waits until the user stops typing for 300 ms before searching, so we don't call the API on every key.
     private final Timer searchTimer = new Timer(300, e -> runLiveSearch());
+    // True while a search is running in the background.
+    private boolean searching;
+    // The newest query typed while a search was running; it runs once that search finishes.
+    private String pendingQuery;
 
     /**
      * Builds the screen and connects it to its view model and controllers.
@@ -130,13 +135,50 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     private void runLiveSearch() {
         String text = searchField.getText().trim();
         if (text.length() >= 2) {
-            searchController.search(text);
+            startSearch(text);
         }
     }
 
+    /**
+     * Runs a search in the background so the screen doesn't freeze while TheMealDB answers.
+     * Only one search runs at a time: if the user keeps typing, the newest query waits and runs next,
+     * so old results can never replace newer ones.
+     */
+    private void startSearch(String query) {
+        // Enter or Search already searched, so the live-search timer shouldn't search again.
+        searchTimer.stop();
+        if (searching) {
+            pendingQuery = query;
+            return;
+        }
+        searching = true;
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                searchController.search(query);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                searching = false;
+                try {
+                    get();
+                } catch (InterruptedException | ExecutionException ex) {
+                    showError("Something went wrong with the search. Please try again.");
+                }
+                if (pendingQuery != null) {
+                    String next = pendingQuery;
+                    pendingQuery = null;
+                    startSearch(next);
+                }
+            }
+        }.execute();
+    }
+
     private void addListeners() {
-        searchButton.addActionListener(e -> searchController.search(searchField.getText()));
-        searchField.addActionListener(e -> searchController.search(searchField.getText()));
+        searchButton.addActionListener(e -> startSearch(searchField.getText()));
+        searchField.addActionListener(e -> startSearch(searchField.getText()));
 
 
         searchTimer.setRepeats(false);
@@ -212,6 +254,12 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
 
     @Override
     public void stateChanged() {
+        // The search presenter calls this from the background thread; Swing must only be touched on its own thread.
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::stateChanged);
+            return;
+        }
+
         AddStampState state = viewModel.getState();
 
         suggestionListModel.clear();
