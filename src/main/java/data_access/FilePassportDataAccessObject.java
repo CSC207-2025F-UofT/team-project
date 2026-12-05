@@ -12,6 +12,7 @@ import use_case.open_add_stamp.OpenAddStampPassportDataAccessInterface;
 import use_case.open_world_map.WorldMapUserPassportDataAccessInterface;
 import use_case.stamp_dish.StampDishDataAccessInterface;
 import use_case.delete_account.DeleteAccountPassportDataAccessInterface;
+import use_case.delete_stamp.DeleteStampDataAccessInterface;
 import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.File;
@@ -34,6 +35,7 @@ public class FilePassportDataAccessObject implements BucketListDataAccessInterfa
         DeleteAccountPassportDataAccessInterface,
         ViewProfileDataAccessInterface,
         OpenAddStampPassportDataAccessInterface,
+        DeleteStampDataAccessInterface,
         WorldMapUserPassportDataAccessInterface {
 
     private final File folder;

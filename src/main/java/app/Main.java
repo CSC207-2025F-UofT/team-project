@@ -33,6 +33,7 @@ public class Main {
                 .addDeleteAccountUseCase()
                 .addViewProfileUseCase()
                 .addExportStatsUseCase()
+                .addDeleteStampUseCase()
                 .addDiscoverDishesUseCase()
                 .addFindRestaurantsUseCase()
                 .build();
