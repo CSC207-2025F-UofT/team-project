@@ -78,7 +78,10 @@ public class GetEphemerisView extends JPanel implements GetEphemerisViewModelLis
         topPanel.add(title, BorderLayout.NORTH);
         topPanel.add(inputPanel, BorderLayout.CENTER);
         topPanel.add(searchButton, BorderLayout.SOUTH);
-        topPanel.add(backButton, BorderLayout.EAST);
+
+        final JPanel backButtonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        backButtonPanel.add(backButton);
+        topPanel.add(backButtonPanel, BorderLayout.EAST);
 
         resultsArea.setEditable(false);
         resultsArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
