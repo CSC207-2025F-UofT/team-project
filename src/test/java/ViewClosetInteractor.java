@@ -1,20 +1,21 @@
-/**
- * Unit tests for ViewClosetInteractor.
- * TODO: for rie
- */
-
 import entity.Category;
 import entity.ClothingItem;
 import org.junit.jupiter.api.Test;
+import use_case.view_closet.ClosetItemData;
 import use_case.view_closet.ViewClosetFilter;
 import use_case.view_closet.ViewClosetInputData;
 import use_case.view_closet.ViewClosetInteractor;
+import use_case.view_closet.ViewClosetOutputData;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Unit tests for ViewClosetInteractor.
+ */
 class ViewClosetInteractorTest {
     private final ClothingItem hoodie = new ClothingItem(
             "1", "Hoodie", Category.TOP, "Hoodie",
@@ -27,28 +28,54 @@ class ViewClosetInteractorTest {
 
     @Test
     void allFilterReturnsBothItems() {
-        assertEquals(List.of(hoodie, jeans), itemsFor(ViewClosetFilter.ALL));
+        final ViewClosetOutputData output = run(ViewClosetFilter.ALL);
+        assertEquals(List.of("Hoodie", "Jeans"), namesOf(output));
     }
 
     @Test
     void topsFilterReturnsOnlyTops() {
-        assertEquals(List.of(hoodie), itemsFor(ViewClosetFilter.TOPS));
+        final ViewClosetOutputData output = run(ViewClosetFilter.TOPS);
+        assertEquals(List.of("Hoodie"), namesOf(output));
     }
 
     @Test
     void bottomsFilterReturnsOnlyBottoms() {
-        assertEquals(List.of(jeans), itemsFor(ViewClosetFilter.BOTTOMS));
+        final ViewClosetOutputData output = run(ViewClosetFilter.BOTTOMS);
+        assertEquals(List.of("Jeans"), namesOf(output));
     }
 
-    private List<ClothingItem> itemsFor(ViewClosetFilter filter) {
-        AtomicReference<List<ClothingItem>> presentedItems = new AtomicReference<>();
+    @Test
+    void countsIgnoreTheFilter() {
+        final ViewClosetOutputData output = run(ViewClosetFilter.TOPS);
+        assertEquals(2, output.getTotalCount());
+        assertEquals(1, output.getTopCount());
+        assertEquals(1, output.getBottomCount());
+    }
 
-        ViewClosetInteractor interactor = new ViewClosetInteractor(
+    @Test
+    void itemFieldsAreCopiedIntoPlainData() {
+        final ClosetItemData data = run(ViewClosetFilter.TOPS).getItems().get(0);
+        assertEquals("Hoodie", data.getName());
+        assertEquals(Category.TOP.toString(), data.getCategory());
+        assertEquals("Grey", data.getColor());
+        assertEquals("", data.getImagePath());
+    }
+
+    private ViewClosetOutputData run(ViewClosetFilter filter) {
+        final AtomicReference<ViewClosetOutputData> presented = new AtomicReference<>();
+
+        final ViewClosetInteractor interactor = new ViewClosetInteractor(
                 () -> List.of(hoodie, jeans),
-                outputData -> presentedItems.set(outputData.getItems())
+                presented::set
         );
 
         interactor.execute(new ViewClosetInputData(filter));
-        return presentedItems.get();
+        return presented.get();
+    }
+
+    private static List<String> namesOf(ViewClosetOutputData output) {
+        return output.getItems().stream()
+                .map(ClosetItemData::getName)
+                .collect(Collectors.toList());
     }
 }
