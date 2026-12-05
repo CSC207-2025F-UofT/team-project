@@ -1,0 +1,43 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam dpi 144
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
+hide footbox
+skinparam participantBackgroundColor #EEF3F7
+skinparam participantBorderColor #47637C
+skinparam sequenceLifeLineBorderColor #A0B1BC
+skinparam sequenceGroupBorderColor #8FA4B2
+skinparam sequenceGroupBackgroundColor #E7F2EE
+skinparam sequenceGroupBodyBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+title UC5 · Save a first profile
+
+participant "CreateProfileInteractor" as I
+participant "ProfileData" as D
+participant "ProfileRepository" as R
+participant "CreateProfilePresenter" as P
+
+[-> I : execute(input)
+I -> D : toProfile(new User())
+break Invalid form
+  D --> I : IllegalArgumentException
+  I -> P : presentError(message)
+end
+D --> I : profile
+I -> R : create(profile)
+break Profile already exists or storage fails
+  R --> I : ProfileStorageException
+  I -> P : presentError(message)
+end
+R --> I : saved profile and revision
+I -> P : presentSaved(saved)
+@enduml

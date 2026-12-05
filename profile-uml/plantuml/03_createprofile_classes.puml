@@ -1,0 +1,52 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam dpi 144
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
+skinparam classBackgroundColor #EEF3F7
+skinparam classBorderColor #47637C
+skinparam classFontStyle bold
+skinparam interfaceBackgroundColor #E0F2EC
+skinparam interfaceBorderColor #347461
+skinparam classAttributeIconSize 0
+skinparam classFontSize 15
+skinparam nodesep 28
+skinparam ranksep 28
+hide empty members
+title UC5 · Create a qualification profile
+
+class CreateProfileController
+interface CreateProfileInputBoundary #DEF2EA {
+  +execute(input: ProfileData): void
+}
+class CreateProfileInteractor
+interface ProfileRepository #DEF2EA {
+  +create(profile: QualificationProfile): SavedProfile
+}
+interface ProfileSaveOutputBoundary #DEF2EA {
+  +presentSaved(saved: SavedProfile): void
+  +presentError(message: String): void
+}
+class CreateProfilePresenter
+class ProfileViewModel
+class ProfileData {
+  +toProfile(owner: User): QualificationProfile
+}
+
+CreateProfileController -right-> CreateProfileInputBoundary : create
+CreateProfileInteractor ..up|> CreateProfileInputBoundary
+CreateProfileInteractor --> ProfileRepository : profiles
+CreateProfileInteractor --> ProfileSaveOutputBoundary : output
+CreateProfileInteractor ..> ProfileData : converts form
+CreateProfilePresenter ..up|> ProfileSaveOutputBoundary
+CreateProfilePresenter --> ProfileViewModel : model
+CreateProfileController --> ProfileViewModel : model
+@enduml

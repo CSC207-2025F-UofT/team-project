@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam dpi 144
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
+hide footbox
+skinparam participantBackgroundColor #EEF3F7
+skinparam participantBorderColor #47637C
+skinparam sequenceLifeLineBorderColor #A0B1BC
+skinparam sequenceGroupBorderColor #8FA4B2
+skinparam sequenceGroupBackgroundColor #E7F2EE
+skinparam sequenceGroupBodyBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+title UC6 · Open a saved profile
+
+participant "UpdateProfileInteractor" as I
+participant "ProfileRepository" as R
+participant "UpdateProfilePresenter" as P
+participant "ProfileViewModel" as M
+
+[-> I : loadProfile()
+I -> R : loadSnapshot()
+alt Profile found
+  R --> I : Optional.of(saved)
+  I -> P : presentLoaded(saved)
+  P ->> M : saved(saved, message)
+else No profile on disk
+  R --> I : Optional.empty()
+  I -> P : presentMissing()
+  P ->> M : missing()
+else File unreadable
+  R --> I : ProfileStorageException
+  I -> P : presentLoadError(message)
+  P ->> M : loadFailed(message)
+end
+@enduml

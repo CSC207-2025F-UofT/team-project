@@ -1,0 +1,49 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam dpi 144
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
+hide footbox
+skinparam participantBackgroundColor #EEF3F7
+skinparam participantBorderColor #47637C
+skinparam sequenceLifeLineBorderColor #A0B1BC
+skinparam sequenceGroupBorderColor #8FA4B2
+skinparam sequenceGroupBackgroundColor #E7F2EE
+skinparam sequenceGroupBodyBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+title UC7 · Rank internships for the saved profile
+
+participant "RecommendationInteractor" as I
+participant "ProfileRepository" as R
+participant "JobSource" as J
+participant "InternshipMatcher" as M
+participant "RecommendationPresenter" as P
+
+[-> I : execute()
+I -> R : load()
+break Profile missing or unreadable
+  R --> I : Optional.empty() or ProfileStorageException
+  I -> P : presentError(message)
+end
+R --> I : Optional.of(profile)
+I -> J : fetch()
+break Job retrieval fails
+  J --> I : JobSourceException
+  I -> P : presentError(message)
+end
+J --> I : fetched postings and failed boards
+I -> M : rank(profile, fetched.getJobs())
+M --> I : ordered matches (may be empty)
+I -> P : presentResults(outputData)
+note over I,P #EEF6F3
+  RecommendationOutputData carries the matches and any failed boards.
+end note
+@enduml

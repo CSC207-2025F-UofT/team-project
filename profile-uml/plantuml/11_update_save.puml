@@ -1,0 +1,52 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam dpi 144
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
+hide footbox
+skinparam participantBackgroundColor #EEF3F7
+skinparam participantBorderColor #47637C
+skinparam sequenceLifeLineBorderColor #A0B1BC
+skinparam sequenceGroupBorderColor #8FA4B2
+skinparam sequenceGroupBackgroundColor #E7F2EE
+skinparam sequenceGroupBodyBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+title UC6 · Save edited qualifications
+
+participant "UpdateProfileInteractor" as I
+participant "ProfileRepository" as R
+participant "ProfileData" as D
+participant "UpdateProfilePresenter" as P
+
+[-> I : execute(input, baseline)
+I -> D : toProfile(baseline.getProfile().getOwner())
+break Invalid edits
+  D --> I : IllegalArgumentException
+  I -> P : presentError(message)
+end
+D --> I : edited profile with the same owner
+I -> R : update(edited, baseline)
+note over R
+  Check the owner and revision under the file lock.
+  If the revision changed, apply edited fields
+  to the latest profile, then save a fresh revision.
+end note
+break Profile missing or owned by another student
+  R --> I : ProfileStorageException
+  I -> P : presentError(reload message)
+end
+break Storage error
+  R --> I : ProfileStorageException
+  I -> P : presentError(message)
+end
+R --> I : saved profile and new revision
+I -> P : presentSaved(saved)
+@enduml

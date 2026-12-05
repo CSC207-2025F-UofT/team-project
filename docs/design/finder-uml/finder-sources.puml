@@ -1,0 +1,66 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+hide empty members
+hide circle
+skinparam classBorderColor #466273
+skinparam classBackgroundColor #F0F5F8
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam nodesep 30
+skinparam ranksep 36
+title Finder · Retrieval contracts and job postings
+
+class SearchJobsInteractor
+class BoardKeywordSearch {
+  + search(input : SearchJobsInputData)
+}
+class PagedInternshipSearch {
+  - nextPage : int
+  - displayed : int
+  - seenIds : Set<String>
+  ~ nextBatch() : SearchJobsOutputData
+}
+class InternshipClassifier {
+  {static} + isInternship(title : String) : boolean
+}
+interface JobSearchSource #DDF0E8
+interface PagedJobSearchSource #DDF0E8 {
+  + fetchPage(input, pageNumber) : Page
+}
+interface JobSource #DDF0E8 {
+  + fetch() : JobFetchResult
+}
+interface CompanyBoardSource #DDF0E8 {
+  + fetchCompany(board) : JobFetchResult
+}
+class GreenhouseJobSource #FBF1DC
+class GreenhouseJobMapper #FBF1DC
+class JoobleJobSearch #FBF1DC
+class JobPosting <<entity>> #E5EDF9
+
+SearchJobsInteractor *-- "0..1" PagedInternshipSearch : activeSearch
+SearchJobsInteractor ..> BoardKeywordSearch : creates for boards
+SearchJobsInteractor ..> InternshipClassifier
+PagedInternshipSearch ..> InternshipClassifier
+BoardKeywordSearch ..|> JobSearchSource
+PagedInternshipSearch --> PagedJobSearchSource
+PagedJobSearchSource --|> JobSearchSource
+JoobleJobSearch ..|> PagedJobSearchSource
+BoardKeywordSearch --> JobSource : boards
+BoardKeywordSearch ..> CompanyBoardSource : selected board
+CompanyBoardSource --|> JobSource
+GreenhouseJobSource ..|> CompanyBoardSource
+GreenhouseJobSource --> GreenhouseJobMapper
+GreenhouseJobMapper ..> JobPosting : builds
+JoobleJobSearch ..> JobPosting : builds
+
+@enduml

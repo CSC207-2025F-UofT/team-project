@@ -1,0 +1,72 @@
+package interface_adapter.recommendation;
+
+import entity.JobPosting;
+import entity.WorkArrangement;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import use_case.recommendation.InternshipMatch;
+import use_case.recommendation.RecommendationOutputData;
+
+/** Tests recommendation presentation and posting identity. */
+class RecommendationPresenterTest {
+
+  @Test
+  void labelsOnlyConfirmedPreferenceMatches() {
+    RecommendationViewModel model = new RecommendationViewModel();
+    RecommendationPresenter presenter = new RecommendationPresenter(model, Runnable::run);
+    JobPosting posting =
+        new JobPosting.Builder("greenhouse", "example", "1")
+            .title("Intern")
+            .company("Example")
+            .workArrangement(WorkArrangement.HYBRID)
+            .applicationUrl("https://example.com/jobs/1")
+            .build();
+    List<InternshipMatch> matches = List.of(new InternshipMatch(posting, List.of("Java")));
+
+    presenter.presentResults(
+        new RecommendationOutputData(matches, List.of(), Optional.of(WorkArrangement.HYBRID)));
+    Assertions.assertEquals(
+        "Hybrid (matches your preference)", model.getState().getRows().get(0).getArrangement());
+
+    presenter.presentResults(new RecommendationOutputData(matches, List.of()));
+    Assertions.assertEquals("Hybrid", model.getState().getRows().get(0).getArrangement());
+  }
+
+  @Test
+  void testPresenterPreservesStableId() {
+    RecommendationViewModel viewModel = new RecommendationViewModel();
+    RecommendationPresenter presenter =
+        new RecommendationPresenter(viewModel, Runnable::run);
+
+    JobPosting posting =
+        new JobPosting.Builder("greenhouse", "figma", "101")
+            .title("Software Engineering Intern")
+            .company("Figma")
+            .location("Toronto")
+            .applicationUrl("https://example.com/jobs/101")
+            .build();
+
+    RecommendationOutputData output =
+        new RecommendationOutputData(
+            List.of(new InternshipMatch(posting, List.of("Python"), List.of("Java", "SQL"))),
+            List.of(),
+            Optional.of(WorkArrangement.REMOTE));
+
+    presenter.presentResults(output);
+
+    Assertions.assertEquals(1, viewModel.getState().getRows().size());
+
+    RecommendationRow row = viewModel.getState().getRows().get(0);
+
+    Assertions.assertEquals(posting.getStableId(), row.getStableId());
+    Assertions.assertEquals(posting.getTitle(), row.getTitle());
+    Assertions.assertEquals(posting.getCompany(), row.getCompany());
+    Assertions.assertEquals(posting.getApplicationUrl(), row.getUrl());
+    Assertions.assertEquals("Python", row.getSkills());
+    Assertions.assertEquals("Not specified. Check the job posting.", row.getArrangement());
+    Assertions.assertEquals("1 of 3 (33%)", row.getCoverage());
+    Assertions.assertEquals("Java, SQL", row.getGaps());
+  }
+}
