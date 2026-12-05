@@ -5,14 +5,14 @@ public class LoginOutputData {
     private final String username;
     private final String name;
     private final String zipCode;
-    private final String countrCode;
+    private final String countryCode;
 
-    public LoginOutputData(String userId, String username,String name, String zipCode, String countrCode){
+    public LoginOutputData(String userId, String username,String name, String zipCode, String countryCode){
         this.userId = userId;
         this.username = username;
         this.name = name;
         this.zipCode = zipCode;
-        this.countrCode = countrCode;
+        this.countryCode = countryCode;
     }
 
     public String getUserId(){
@@ -31,8 +31,8 @@ public class LoginOutputData {
         return zipCode;
     }
 
-    public String getCountrCode(){
-        return countrCode;
+    public String getCountryCode(){
+        return countryCode;
     }
 
 }
