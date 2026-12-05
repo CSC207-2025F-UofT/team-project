@@ -1,27 +1,47 @@
 package view;
 
-import interface_adapter.discover_dishes.*;
 import interface_adapter.bucket_list.BucketListController;
 import interface_adapter.bucket_list.BucketListViewModel;
 import interface_adapter.bucket_list.SavedDish;
-
-import javax.swing.*;
+import interface_adapter.discover_dishes.DiscoverDishesController;
+import interface_adapter.discover_dishes.DiscoverDishesState;
+import interface_adapter.discover_dishes.DiscoverDishesViewModel;
+import interface_adapter.discover_dishes.DiscoverDishesViewModelListener;
+import interface_adapter.discover_dishes.DishCardData;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.KeyStroke;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.Font;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.Map;
-import java.util.function.Consumer;
 
 /* The View when user discover dishes*/
 /** Provides the country and dish-name search controls, paged results and access to saved dishes. */
@@ -32,17 +52,20 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     private final JPanel header = new JPanel(new BorderLayout(0, 4));
     private final JPanel footer = new JPanel(new BorderLayout());
     private final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
-    private final JTextField dishInputField = new JTextField(12) {
-        @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            if (getDocument().getLength() == 0) {
-                g.setColor(getDisabledTextColor());
-                g.drawString(DiscoverDishesViewModel.DISH_HINT, getInsets().left,
-                        getBaseline(getWidth(), getHeight()));
-            }
-        }
-    };
+    private final JTextField dishInputField =
+            new JTextField(12) {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    super.paintComponent(g);
+                    if (getDocument().getLength() == 0) {
+                        g.setColor(getDisabledTextColor());
+                        g.drawString(
+                                DiscoverDishesViewModel.DISH_HINT,
+                                getInsets().left,
+                                getBaseline(getWidth(), getHeight()));
+                    }
+                }
+            };
     private DiscoverDishesController discoverDishesController = null;
 
     private final JButton prevPage;
@@ -63,14 +86,19 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     private String userId;
 
     /**
-     * Builds the search form, page controls and bucket-list actions and subscribes to discovery events.
+     * Builds the search form, page controls and bucket-list actions and subscribes to discovery
+     * events.
+     *
      * @param discoverDishesViewModel model that delivers Discover screen updates
      * @param countryNamesByCode display names indexed by ISO alpha-3 code
      * @param bucketList entry point for saved-dish operations
      * @param bucketModel model holding saved cards and star states
      */
-    public DiscoverDishesView(DiscoverDishesViewModel discoverDishesViewModel, Map<String, String> countryNamesByCode,
-                              BucketListController bucketList, BucketListViewModel bucketModel) {
+    public DiscoverDishesView(
+            DiscoverDishesViewModel discoverDishesViewModel,
+            Map<String, String> countryNamesByCode,
+            BucketListController bucketList,
+            BucketListViewModel bucketModel) {
         this.bucketModel = bucketModel;
         this.bucketList = bucketList;
         this.countryNamesByCode = countryNamesByCode;
@@ -82,7 +110,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         header.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
         header.add(title, BorderLayout.NORTH);
 
-        //----------------------------------------------------------------------------------
+        // ----------------------------------------------------------------------------------
         // Creates the search panel
         JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
         JLabel dishLabel = new JLabel(DiscoverDishesViewModel.DISH_INPUT_LABEL);
@@ -94,42 +122,50 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         selectCountry.setMinimumSize(dimension);
         search = new JButton(DiscoverDishesViewModel.SEARCH_BUTTON_LABEL);
         dishInputField.addActionListener(event -> search.doClick(0));
-        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ENTER"), "search");
-        getActionMap().put("search", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                search.doClick(0);
-            }
-        });
+        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(KeyStroke.getKeyStroke("ENTER"), "search");
+        getActionMap()
+                .put(
+                        "search",
+                        new AbstractAction() {
+                            @Override
+                            public void actionPerformed(ActionEvent event) {
+                                search.doClick(0);
+                            }
+                        });
 
-        //create the pop menu for countries
+        // create the pop menu for countries
         JPopupMenu popupCountries = new JPopupMenu();
         countryCodes = List.copyOf(countryNamesByCode.keySet());
-        countryList = new JList<>(countryCodes.stream().map(countryNamesByCode::get).toArray(String[]::new));
+        countryList =
+                new JList<>(
+                        countryCodes.stream().map(countryNamesByCode::get).toArray(String[]::new));
 
         countryList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         JScrollPane scrollPane = new JScrollPane(countryList);
         scrollPane.setPreferredSize(new Dimension(250, 300));
         popupCountries.add(scrollPane);
 
-        //add the pop menu into selectCountry
+        // add the pop menu into selectCountry
         selectCountry.addActionListener(
                 new ActionListener() {
                     /**
                      * Opens the country picker beneath its button.
+                     *
                      * @param evt button or text-field action event
                      */
                     public void actionPerformed(ActionEvent evt) {
                         popupCountries.show(selectCountry, 0, selectCountry.getHeight());
                     }
-                }
-        );
+                });
 
         // let the countryList being selectable
         countryList.addListSelectionListener(
                 new ListSelectionListener() {
                     /**
-                     * Uses the selected country's code as the search target and clears the dish-name input.
+                     * Uses the selected country's code as the search target and clears the
+                     * dish-name input.
+                     *
                      * @param e country list selection event
                      */
                     @Override
@@ -143,17 +179,17 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                             discoverDishesViewModel.setState(currentState);
                             selectCountry.setText(countryList.getSelectedValue());
                             popupCountries.setVisible(false);
-                            //reset dishInputField
+                            // reset dishInputField
                             dishInputField.setText("");
                         }
                     }
-                }
-                );
+                });
 
         search.addActionListener(
                 new ActionListener() {
                     /**
                      * Applies the current search inputs and requests matching recipes.
+                     *
                      * @param evt button or text-field action event
                      */
                     public void actionPerformed(ActionEvent evt) {
@@ -168,10 +204,11 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                         }
 
                         DiscoverDishesState currentState = discoverDishesViewModel.getState();
-                        //delete previous panels
+                        // delete previous panels
                         for (int i = 0; i < 6; i++) {
-                            if (dishPanels[i] != null) { DiscoverDishesView.this.remove
-                                    (dishPanels[i]);}
+                            if (dishPanels[i] != null) {
+                                DiscoverDishesView.this.remove(dishPanels[i]);
+                            }
                         }
                         shownDishCountryCode = null;
 
@@ -179,10 +216,8 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                                 currentState.getSearchTarget(),
                                 currentState.getSearchByDish(),
                                 currentState.getPage());
-                        
                     }
-                }
-        );
+                });
 
         JLabel countryLabel = new JLabel(DiscoverDishesViewModel.COUNTRY_FIELD_LABEL);
         countryLabel.setLabelFor(selectCountry);
@@ -193,7 +228,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         searchPanel.add(search);
         header.add(searchPanel, BorderLayout.CENTER);
 
-        //----------------------------------------------------------------------------------
+        // ----------------------------------------------------------------------------------
         // Create pagination panel
         final JPanel paginationPanel = new JPanel();
         prevPage = new JButton(DiscoverDishesViewModel.PREV_PAGE_LABEL);
@@ -209,15 +244,17 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                 new ActionListener() {
                     /**
                      * Requests the currently selected results page.
+                     *
                      * @param evt button or text-field action event
                      */
                     public void actionPerformed(ActionEvent evt) {
 
                         DiscoverDishesState currentState = discoverDishesViewModel.getState();
-                        //delete previous panels
+                        // delete previous panels
                         for (int i = 0; i < 6; i++) {
-                            if (dishPanels[i] != null) { DiscoverDishesView.this.remove
-                                    (dishPanels[i]);}
+                            if (dishPanels[i] != null) {
+                                DiscoverDishesView.this.remove(dishPanels[i]);
+                            }
                         }
                         shownDishCountryCode = null;
 
@@ -225,15 +262,14 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                                 currentState.getSearchTarget(),
                                 currentState.getSearchByDish(),
                                 currentState.getPage());
-
                     }
-                }
-        );
+                });
 
         prevPage.addActionListener(
                 new ActionListener() {
                     /**
                      * Moves the page selector back when a previous page exists.
+                     *
                      * @param evt button or text-field action event
                      */
                     public void actionPerformed(ActionEvent evt) {
@@ -245,26 +281,27 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                             discoverDishesViewModel.setState(currentState);
 
                             for (int i = 0; i < 6; i++) {
-                                if (dishPanels[i] != null) { DiscoverDishesView.this.remove
-                                        (dishPanels[i]);}
+                                if (dishPanels[i] != null) {
+                                    DiscoverDishesView.this.remove(dishPanels[i]);
+                                }
                             }
                             shownDishCountryCode = null;
 
-//                            // everytime press prevPage, the system will automatically search for dish
-//                            discoverDishesController.execute(
-//                                    currentState.getSearchTarget(),
-//                                    currentState.getSearchByDish(),
-//                                    currentState.getPage());
+                            //                            // everytime press prevPage, the system
+                            // will automatically search for dish
+                            //                            discoverDishesController.execute(
+                            //                                    currentState.getSearchTarget(),
+                            //                                    currentState.getSearchByDish(),
+                            //                                    currentState.getPage());
 
                         }
-
                     }
-                }
-        );
+                });
         nextPage.addActionListener(
                 new ActionListener() {
                     /**
                      * Advances the page selector to the next page.
+                     *
                      * @param evt button or text-field action event
                      */
                     public void actionPerformed(ActionEvent evt) {
@@ -275,100 +312,119 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                         discoverDishesViewModel.setState(currentState);
 
                         for (int i = 0; i < 6; i++) {
-                            if (dishPanels[i] != null) { DiscoverDishesView.this.remove
-                                    (dishPanels[i]);}
+                            if (dishPanels[i] != null) {
+                                DiscoverDishesView.this.remove(dishPanels[i]);
+                            }
                         }
                         shownDishCountryCode = null;
 
-//                        // everytime press nextpage, the system will automatically search for dish
-//                        discoverDishesController.execute(
-//                                currentState.getSearchTarget(),
-//                                currentState.getSearchByDish(),
-//                                currentState.getPage());
-                    }
-                }
-        );
-
-        ((AbstractDocument) currPage.getDocument())
-                .setDocumentFilter(new DocumentFilter() {
-
-                    /**
-                     * Validates the proposed page text and updates the selected page for accepted edits.
-                     * @param fb document filter bypass used to apply accepted edits
-                     * @param offset zero-based character offset of the edit
-                     * @param length number of characters affected by the edit
-                     * @param text text to insert
-                     * @param attrs attributes for inserted text
-                     * @throws BadLocationException if the edit refers to an invalid document position
-                     */
-                    @Override
-                    public void replace(FilterBypass fb, int offset,
-                                        int length, String text, AttributeSet attrs)
-                            throws BadLocationException {
-
-                        String current = fb.getDocument().getText(
-                                0, fb.getDocument().getLength());
-
-                        String next = current.substring(0, offset)
-                                + (text == null ? "" : text)
-                                + current.substring(offset + length);
-
-                        DiscoverDishesState currentState = discoverDishesViewModel.getState();
-                        if (next.matches("[1-9][0-9]*")) {
-                            super.replace(fb, offset, length, text, attrs);
-
-                            currentState.setPage(Integer.parseInt(next));
-                            discoverDishesViewModel.setState(currentState);
-
-                            for (int i = 0; i < 6; i++) {
-                                if (dishPanels[i] != null) { DiscoverDishesView.this.remove
-                                        (dishPanels[i]);}
-                            }
-                            shownDishCountryCode = null;
-
-//                            // everytime set page, the system will automatically search for dish
-//                            discoverDishesController.execute(
-//                                    currentState.getSearchTarget(),
-//                                    currentState.getSearchByDish(),
-//                                    currentState.getPage());
-
-                        } else {
-                            fb.replace(0,
-                                    fb.getDocument().getLength(),
-                                    String.valueOf(currentState.getPage()),
-                                    attrs);
-                        }
-                    }
-
-                    /**
-                     * Applies page-number validation to inserted text.
-                     * @param fb document filter bypass used to apply accepted edits
-                     * @param offset zero-based character offset of the edit
-                     * @param text text to insert
-                     * @param attrs attributes for inserted text
-                     * @throws BadLocationException if the edit refers to an invalid document position
-                     */
-                    @Override
-                    public void insertString(FilterBypass fb, int offset,
-                                             String text, AttributeSet attrs)
-                            throws BadLocationException {
-                        replace(fb, offset, 0, text, attrs);
-                    }
-
-                    /**
-                     * Applies page-number validation to a deletion.
-                     * @param fb document filter bypass used to apply accepted edits
-                     * @param offset zero-based character offset of the edit
-                     * @param length number of characters affected by the edit
-                     * @throws BadLocationException if the edit refers to an invalid document position
-                     */
-                    @Override
-                    public void remove(FilterBypass fb, int offset, int length)
-                            throws BadLocationException {
-                        replace(fb, offset, length, "", null);
+                        //                        // everytime press nextpage, the system will
+                        // automatically search for dish
+                        //                        discoverDishesController.execute(
+                        //                                currentState.getSearchTarget(),
+                        //                                currentState.getSearchByDish(),
+                        //                                currentState.getPage());
                     }
                 });
 
+        ((AbstractDocument) currPage.getDocument())
+                .setDocumentFilter(
+                        new DocumentFilter() {
+
+                            /**
+                             * Validates the proposed page text and updates the selected page for
+                             * accepted edits.
+                             *
+                             * @param fb document filter bypass used to apply accepted edits
+                             * @param offset zero-based character offset of the edit
+                             * @param length number of characters affected by the edit
+                             * @param text text to insert
+                             * @param attrs attributes for inserted text
+                             * @throws BadLocationException if the edit refers to an invalid
+                             *     document position
+                             */
+                            @Override
+                            public void replace(
+                                    FilterBypass fb,
+                                    int offset,
+                                    int length,
+                                    String text,
+                                    AttributeSet attrs)
+                                    throws BadLocationException {
+
+                                String current =
+                                        fb.getDocument().getText(0, fb.getDocument().getLength());
+
+                                String next =
+                                        current.substring(0, offset)
+                                                + (text == null ? "" : text)
+                                                + current.substring(offset + length);
+
+                                DiscoverDishesState currentState =
+                                        discoverDishesViewModel.getState();
+                                if (next.matches("[1-9][0-9]*")) {
+                                    super.replace(fb, offset, length, text, attrs);
+
+                                    currentState.setPage(Integer.parseInt(next));
+                                    discoverDishesViewModel.setState(currentState);
+
+                                    for (int i = 0; i < 6; i++) {
+                                        if (dishPanels[i] != null) {
+                                            DiscoverDishesView.this.remove(dishPanels[i]);
+                                        }
+                                    }
+                                    shownDishCountryCode = null;
+
+                                    //                            // everytime set page, the system
+                                    // will automatically search for dish
+                                    //                            discoverDishesController.execute(
+                                    //
+                                    // currentState.getSearchTarget(),
+                                    //
+                                    // currentState.getSearchByDish(),
+                                    //                                    currentState.getPage());
+
+                                } else {
+                                    fb.replace(
+                                            0,
+                                            fb.getDocument().getLength(),
+                                            String.valueOf(currentState.getPage()),
+                                            attrs);
+                                }
+                            }
+
+                            /**
+                             * Applies page-number validation to inserted text.
+                             *
+                             * @param fb document filter bypass used to apply accepted edits
+                             * @param offset zero-based character offset of the edit
+                             * @param text text to insert
+                             * @param attrs attributes for inserted text
+                             * @throws BadLocationException if the edit refers to an invalid
+                             *     document position
+                             */
+                            @Override
+                            public void insertString(
+                                    FilterBypass fb, int offset, String text, AttributeSet attrs)
+                                    throws BadLocationException {
+                                replace(fb, offset, 0, text, attrs);
+                            }
+
+                            /**
+                             * Applies page-number validation to a deletion.
+                             *
+                             * @param fb document filter bypass used to apply accepted edits
+                             * @param offset zero-based character offset of the edit
+                             * @param length number of characters affected by the edit
+                             * @throws BadLocationException if the edit refers to an invalid
+                             *     document position
+                             */
+                            @Override
+                            public void remove(FilterBypass fb, int offset, int length)
+                                    throws BadLocationException {
+                                replace(fb, offset, length, "", null);
+                            }
+                        });
 
         viewMyBucketList = new JButton(DiscoverDishesViewModel.BUCKET_LIST_LABEL);
         viewMyBucketList.addActionListener(event -> openBucketList());
@@ -382,9 +438,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         this.setPreferredSize(new Dimension(900, 600));
         this.add(header);
         this.add(footer);
-
     }
-
 
     /** Keeps the header and footer aligned with the window around the results. */
     @Override
@@ -394,6 +448,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         int footerHeight = footer.getPreferredSize().height;
         footer.setBounds(0, getHeight() - footerHeight, getWidth(), footerHeight);
     }
+
     /** Starts a fresh search with the country picker empty. */
     public void resetSearch() {
         resetSearch(null);
@@ -401,6 +456,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
     /**
      * Clears the previous search and selects the map country when it is available in the picker.
+     *
      * @param countryCode the selected ISO code, or null to leave the picker empty
      */
     public void resetSearch(String countryCode) {
@@ -426,6 +482,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
     /**
      * The same Discover screen is reused after another user logs in.
+     *
      * @param userId stable ID of the passport owner
      */
     @Override
@@ -447,13 +504,15 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
     /**
      * Synchronizes recipe-card stars with the active user's bucket list.
+     *
      * @param cards visible recipe cards whose stars need updating
      */
     private void refreshStars(List<DishCardPanel> cards) {
         if (cards.isEmpty()) {
             return;
         }
-        bucketList.loadSavedStatuses(userId, cards.stream().map(DishCardPanel::getDish).collect(Collectors.toList()));
+        bucketList.loadSavedStatuses(
+                userId, cards.stream().map(DishCardPanel::getDish).collect(Collectors.toList()));
         List<Boolean> saved = bucketModel.getSavedStatuses();
         for (int i = 0; i < cards.size(); i++) {
             cards.get(i).setSaved(saved.get(i));
@@ -465,17 +524,27 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         try {
             bucketList.loadItems(userId);
             List<SavedDish> items = bucketModel.getItems();
-            BucketListDialog dialog = new BucketListDialog(SwingUtilities.getWindowAncestor(this),
-                    userId, bucketList, countryNamesByCode, items, this::refreshStars);
+            BucketListDialog dialog =
+                    new BucketListDialog(
+                            SwingUtilities.getWindowAncestor(this),
+                            userId,
+                            bucketList,
+                            countryNamesByCode,
+                            items,
+                            this::refreshStars);
             dialog.setVisible(true);
         } catch (RuntimeException ex) {
-            JOptionPane.showMessageDialog(this, "Could not open your bucket list.",
-                    "Bucket List", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Could not open your bucket list.",
+                    "Bucket List",
+                    JOptionPane.ERROR_MESSAGE);
         }
     }
 
     /**
      * Delivers a matching recipe for the indicated result slot.
+     *
      * @param dish recipe associated with this operation
      * @param dishIndex zero-based card position within the results page
      */
@@ -485,10 +554,15 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
             shownDishCountryCode = dish.countryCode;
         }
         String country = countryNamesByCode.getOrDefault(dish.countryCode, dish.countryCode);
-        DishCardPanel card = new DishCardPanel(dish, country, false, saved -> {
-            bucketList.setSaved(userId, dish, saved);
-            refreshStars();
-        });
+        DishCardPanel card =
+                new DishCardPanel(
+                        dish,
+                        country,
+                        false,
+                        saved -> {
+                            bucketList.setSaved(userId, dish, saved);
+                            refreshStars();
+                        });
         refreshStars(List.of(card));
         int column = dishIndex / 2;
         int row = dishIndex % 2;
@@ -501,26 +575,25 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
     /**
      * Reports that the search returned no matching dishes.
+     *
      * @param info feedback text from the search use case
      */
     @Override
     public void stateChanged(String info) {
         JOptionPane.showMessageDialog(
-                this,
-                info,
-                "Dish Not Found",
-                JOptionPane.INFORMATION_MESSAGE
-        );
+                this, info, "Dish Not Found", JOptionPane.INFORMATION_MESSAGE);
     }
+
     /**
      * Reports the available page count after an out-of-range request.
+     *
      * @param info feedback text from the search use case
      * @param pages total number of available results pages
      */
     @Override
     public void stateChanged(String info, int pages) {
         JPanel outOfScopePanel = new JPanel();
-        outOfScopePanel.setBounds(20, 100, 300, 50); //location that the message shown
+        outOfScopePanel.setBounds(20, 100, 300, 50); // location that the message shown
         JLabel outOfScopeLabel = new JLabel(info + pages);
         outOfScopeLabel.setBounds(40, 100, 300, 50);
         outOfScopePanel.add(outOfScopeLabel);
@@ -529,23 +602,20 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         this.revalidate();
         this.repaint();
     }
+
     /**
      * Displays a dish search error to the user.
+     *
      * @param message message describing the failure
      */
     @Override
     public void showError(String message) {
-        JOptionPane.showMessageDialog(
-                this,
-                message,
-                "Error",
-                JOptionPane.ERROR_MESSAGE
-        );
+        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
-
 
     /**
      * Connects the search controls to the dish search use case.
+     *
      * @param discoverDishesController controller that handles recipe searches
      */
     public void setDiscoverDishesController(DiscoverDishesController discoverDishesController) {
@@ -554,6 +624,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
     /**
      * Adds the Back button at the end of the navigation row.
+     *
      * @param onClick navigation action invoked by the button
      */
     public void addBackToProfileButton(Runnable onClick) {
@@ -563,18 +634,22 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     }
 
     /**
-     * Sets what happens when Find Restaurants Nearby is clicked.
-     * The action receives the country code to preselect: the selected country, or, after a dish-name search,
-     * the country of the first dish shown. It is null if no country is known.
+     * Sets what happens when Find Restaurants Nearby is clicked. The action receives the country
+     * code to preselect: the selected country, or, after a dish-name search, the country of the
+     * first dish shown. It is null if no country is known.
      *
      * @param onClick the action to run
      */
     public void setOnFindRestaurants(Consumer<String> onClick) {
-        viewRestaurants.addActionListener(evt -> {
-            final DiscoverDishesState state = discoverDishesViewModel.getState();
-            final String code = state.getSearchByDish() ? shownDishCountryCode : state.getSearchTarget();
-            // only pass codes that Find Restaurants has in its dropdown
-            onClick.accept(countryNamesByCode.containsKey(code) ? code : null);
-        });
+        viewRestaurants.addActionListener(
+                evt -> {
+                    final DiscoverDishesState state = discoverDishesViewModel.getState();
+                    final String code =
+                            state.getSearchByDish()
+                                    ? shownDishCountryCode
+                                    : state.getSearchTarget();
+                    // only pass codes that Find Restaurants has in its dropdown
+                    onClick.accept(countryNamesByCode.containsKey(code) ? code : null);
+                });
     }
 }

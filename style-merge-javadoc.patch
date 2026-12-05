@@ -1,0 +1,88 @@
+diff --git a/src/main/java/interface_adapter/world_map/OpenWorldMapPresenter.java b/src/main/java/interface_adapter/world_map/OpenWorldMapPresenter.java
+index 1680aa2..ccdff05 100644
+--- a/src/main/java/interface_adapter/world_map/OpenWorldMapPresenter.java
++++ b/src/main/java/interface_adapter/world_map/OpenWorldMapPresenter.java
+@@ -10,10 +10,17 @@ import java.util.stream.Collectors;
+ import use_case.open_world_map.CountryStampSummary;
+ import use_case.open_world_map.OpenWorldMapOutputBoundary;
+ 
++/** Presenter for the Open World Map use case: formats each country's stamps for the map. */
+ public final class OpenWorldMapPresenter implements OpenWorldMapOutputBoundary {
+     private final WorldMapViewModel model;
+     private final ViewManagerModel navigation;
+ 
++    /**
++     * Creates the presenter.
++     *
++     * @param model the World Map view model
++     * @param navigation switches which screen is shown
++     */
+     public OpenWorldMapPresenter(WorldMapViewModel model, ViewManagerModel navigation) {
+         this.model = model;
+         this.navigation = navigation;
+diff --git a/src/main/java/interface_adapter/world_map/WorldMapViewModel.java b/src/main/java/interface_adapter/world_map/WorldMapViewModel.java
+index fb5339c..26f4db5 100644
+--- a/src/main/java/interface_adapter/world_map/WorldMapViewModel.java
++++ b/src/main/java/interface_adapter/world_map/WorldMapViewModel.java
+@@ -4,15 +4,27 @@ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+ 
++/** The view model for the World Map screen: each tried country's formatted summary. */
+ public final class WorldMapViewModel {
+     public static final String VIEW_NAME = "world map";
+     private Map<String, CountrySummary> countries = Map.of();
+     private final List<Runnable> passportListeners = new ArrayList<>();
+ 
++    /**
++     * Registers code to run when the passport data changes.
++     *
++     * @param listener what to run
++     */
+     public void addPassportListener(Runnable listener) {
+         passportListeners.add(listener);
+     }
+ 
++    /**
++     * Returns the summary for a country.
++     *
++     * @param countryCode the country's ISO code
++     * @return its summary, or UNTRIED if it has no stamps
++     */
+     public CountrySummary summaryFor(String countryCode) {
+         return countries.getOrDefault(countryCode, CountrySummary.UNTRIED);
+     }
+diff --git a/src/main/java/view/DiscoverDishesView.java b/src/main/java/view/DiscoverDishesView.java
+index dc5d63d..a228e82 100644
+--- a/src/main/java/view/DiscoverDishesView.java
++++ b/src/main/java/view/DiscoverDishesView.java
+@@ -112,7 +112,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
+ 
+         // ----------------------------------------------------------------------------------
+         // Creates the search panel
+-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
++        final JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
+         JLabel dishLabel = new JLabel(DiscoverDishesViewModel.DISH_INPUT_LABEL);
+         dishLabel.setLabelFor(dishInputField);
+         selectCountry = new JButton(DiscoverDishesViewModel.COUNTRY_LABEL);
+@@ -135,7 +135,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
+                         });
+ 
+         // create the pop menu for countries
+-        JPopupMenu popupCountries = new JPopupMenu();
++        final JPopupMenu popupCountries = new JPopupMenu();
+         countryCodes = List.copyOf(countryNamesByCode.keySet());
+         countryList =
+                 new JList<>(
+diff --git a/src/main/java/view/WorldMapSideBarPanel.java b/src/main/java/view/WorldMapSideBarPanel.java
+index 06a3a39..01ca024 100644
+--- a/src/main/java/view/WorldMapSideBarPanel.java
++++ b/src/main/java/view/WorldMapSideBarPanel.java
+@@ -42,6 +42,7 @@ public class WorldMapSideBarPanel extends JPanel {
+     private final JTextPane details = detailPane();
+     private final JSeparator recordDivider = new JSeparator();
+ 
++    /** Builds the side panel, empty until a country is selected. */
+     public WorldMapSideBarPanel() {
+         super(new BorderLayout(0, 8));
+         setPreferredSize(new Dimension(220, 450));

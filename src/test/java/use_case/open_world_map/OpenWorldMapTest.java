@@ -1,5 +1,7 @@
 package use_case.open_world_map;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import data_access.FilePassportDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.FileWorldMapPassportReader;
@@ -15,14 +17,11 @@ import interface_adapter.world_map.CountrySummary;
 import interface_adapter.world_map.OpenWorldMapController;
 import interface_adapter.world_map.OpenWorldMapPresenter;
 import interface_adapter.world_map.WorldMapViewModel;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-import java.nio.file.Path;
-import java.time.LocalDate;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class OpenWorldMapTest {
     @TempDir Path directory;
@@ -35,7 +34,9 @@ class OpenWorldMapTest {
 
     @BeforeEach
     void setUp() {
-        users = new FileUserDataAccessObject(directory.resolve("users.json").toString(), new UserFactory());
+        users =
+                new FileUserDataAccessObject(
+                        directory.resolve("users.json").toString(), new UserFactory());
         users.save(new User("u1", "alice", "pw"));
         users.save(new User("u2", "bob", "pw"));
         users.setCurrentUsername("alice");
@@ -44,14 +45,17 @@ class OpenWorldMapTest {
     }
 
     private OpenWorldMapController controllerFor(FilePassportDataAccessObject storage) {
-        return new OpenWorldMapController(new OpenWorldMapInteractor(new FileWorldMapPassportReader(users, storage),
-            new OpenWorldMapPresenter(map, navigation)));
+        return new OpenWorldMapController(
+                new OpenWorldMapInteractor(
+                        new FileWorldMapPassportReader(users, storage),
+                        new OpenWorldMapPresenter(map, navigation)));
     }
 
     private void saveStamp(String id, String country, LocalDate date, int rating) {
         Passport passport = passports.getPassport("u1");
         Dish dish = new Dish("dish-" + country, "Soup", country, null, null, "", false);
-        passport.addStamp(new DishStamp(id, dish, date, PlaceType.RESTAURANT, rating, "Dinner", "Cafe"));
+        passport.addStamp(
+                new DishStamp(id, dish, date, PlaceType.RESTAURANT, rating, "Dinner", "Cafe"));
         passports.savePassport(passport);
     }
 
@@ -61,7 +65,8 @@ class OpenWorldMapTest {
         saveStamp("2", "ITA", FIRST.minusDays(1), 1);
         saveStamp("3", "JPN", FIRST, 5);
         // Open with a fresh DAO so the test reads the saved JSON.
-        controllerFor(new FilePassportDataAccessObject(directory.resolve("passports").toString())).execute();
+        controllerFor(new FilePassportDataAccessObject(directory.resolve("passports").toString()))
+                .execute();
 
         assertEquals(WorldMapViewModel.VIEW_NAME, navigation.getCurrentViewName());
         CountrySummary japan = map.summaryFor("JPN");
@@ -100,7 +105,7 @@ class OpenWorldMapTest {
     @Test
     void missingSessionOrUnknownUserClearsTheMapAndReturnsToLogin() {
         saveStamp("1", "JPN", FIRST, 3);
-        for (String invalidSession : new String[]{null, "missing-user"}) {
+        for (String invalidSession : new String[] {null, "missing-user"}) {
             users.setCurrentUsername("alice");
             controller.execute();
             assertEquals(1, map.summaryFor("JPN").getStampCount());

@@ -1,8 +1,8 @@
 package interface_adapter.world_map;
 
-import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class WorldMapViewModel {
     public static final String VIEW_NAME = "world map";
