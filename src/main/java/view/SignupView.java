@@ -87,6 +87,8 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
         this.add(passwordInfo);
         this.add(repeatPasswordInfo);
         this.add(buttons);
+
+        KeyShortcuts.bindEscape(this, cancel);
     }
 
     private void addUsernameListener() {
