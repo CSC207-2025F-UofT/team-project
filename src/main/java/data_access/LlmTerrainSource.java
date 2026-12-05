@@ -36,9 +36,26 @@ public final class LlmTerrainSource implements TerrainSource {
             - BLOCK is a solid building. It may add "width" and "depth" in grid cells for a non-square footprint.
             - TREE: size is the canopy diameter in grid cells and must be less than the height in metres.
             Rules:
-            - At most 20 features. Keep every feature inside the 48 x 48 grid.
-            - For a city or town, use flat ground and BLOCKs in a simple grid of streets.
+            - At most 40 features. Keep every feature inside the 48 x 48 grid.
+            - For a city or town, use flat ground and BLOCKs in a simple grid of streets. A normal building is
+              size 4 to 6 with 2 to 4 cells of street between buildings. Only a famous tower may be size 1 or 2.
+            - A city has tall buildings (20 to 50 high) packed close together. A town has fewer, short
+              buildings (4 to 12 high) spread further apart, and may add TREEs.
+            - When the prompt asks for several places (for example "a city with a town next to it"), first split
+              the grid into separate regions, one per place, with open ground between them, then fill each region.
+              Share the 40 features between the places.
             - For nature (hills, mountains, valleys), use HILL, VALLEY and RAMP. Parks and forests may add TREEs.
+            - North is y = 0, south is y = 47, west is x = 0, east is x = 47.
+            - If the user names a real place (a city, landmark or park), build a stylized, recognizable miniature
+              of it, not a to-scale map. Place its best-known landmarks and landforms roughly where they sit
+              relative to each other: a tall thin BLOCK for a famous tower, flat empty low ground for a lake or
+              waterfront, a VALLEY for a ravine or river valley, TREEs for a big park.
+            - Never use real-world heights. Scale everything down: the tallest landmark gets height 50 and
+              everything else is shorter. Every height must still be 0 to 50 and the 40-feature limit still applies.
+            Example for "Toronto" (about 12 features): flat empty ground along the south edge for Lake Ontario;
+            a thin BLOCK of height 50 near the waterfront for the CN Tower; a cluster of BLOCKs 20 to 35 high just
+            north of it for downtown; shorter BLOCKs further north; a VALLEY running north to south on the east
+            side for the Don Valley.
             """;
 
     record Response(int status, String body) {
@@ -52,7 +69,6 @@ public final class LlmTerrainSource implements TerrainSource {
     private final String model;
     private final Transport transport;
 
-    // Free OpenRouter
     public LlmTerrainSource(String apiKey) {
         this(apiKey, DEFAULT_MODEL, new HttpTransport());
     }
@@ -119,7 +135,6 @@ public final class LlmTerrainSource implements TerrainSource {
         return response;
     }
 
-    // The assistant's text, or "" when the reply has no usable message (parsing then fails and retries).
     private static String replyText(Response response) {
         try {
             JSONArray choices = new JSONObject(response.body()).getJSONArray("choices");
