@@ -7,13 +7,8 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 import com.google.gson.reflect.TypeToken;
-import entity.Movie;
 import entity.Review;
 import entity.Watchlist;
-import use_case.recommendations.RatedMoviesDataAccessInterface;
-import use_case.stats.StatsDataAccessInterface;
-import use_case.watchlist.WatchlistDataAccessInterface;
-
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
@@ -25,96 +20,111 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import use_case.recommendations.RatedMoviesDataAccessInterface;
+import use_case.stats.StatsDataAccessInterface;
+import use_case.watchlist.WatchlistDataAccessInterface;
 
-public class JsonMovieDataAccessObject implements WatchlistDataAccessInterface, StatsDataAccessInterface, RatedMoviesDataAccessInterface {
+/**
+ * JSON-file-backed data access object for storing and retrieving movie reviews.
+ */
+public class JsonMovieDataAccessObject implements WatchlistDataAccessInterface,
+    StatsDataAccessInterface, RatedMoviesDataAccessInterface {
 
-    private final File jsonFile;
-    private final Watchlist watchlist;
-    private final Gson gson;
+  private final File jsonFile;
+  private final Watchlist watchlist;
+  private final Gson gson;
 
-    public JsonMovieDataAccessObject(String filePath) {
-        this.jsonFile = new File(filePath);
-        this.watchlist = new Watchlist();
-        this.gson = new GsonBuilder()
-                .registerTypeAdapter(LocalDate.class, (JsonSerializer<LocalDate>) (date, type, context) ->
-                        new JsonPrimitive(date.format(DateTimeFormatter.ISO_LOCAL_DATE)))
-                .registerTypeAdapter(LocalDate.class, (JsonDeserializer<LocalDate>) (json, type, context) ->
-                        LocalDate.parse(json.getAsString(), DateTimeFormatter.ISO_LOCAL_DATE))
-                .setPrettyPrinting()
-                .create();
+  /**
+   * Creates a JSON data access object backed by the file at the given path.
+   *
+   * @param filePath path to the JSON storage file
+   */
+  public JsonMovieDataAccessObject(String filePath) {
+    this.jsonFile = new File(filePath);
+    this.watchlist = new Watchlist();
+    this.gson = new GsonBuilder()
+        .registerTypeAdapter(LocalDate.class,
+            (JsonSerializer<LocalDate>) (date, type, context) ->
+                new JsonPrimitive(date.format(DateTimeFormatter.ISO_LOCAL_DATE)))
+        .registerTypeAdapter(LocalDate.class,
+            (JsonDeserializer<LocalDate>) (json, type, context) ->
+                LocalDate.parse(json.getAsString(), DateTimeFormatter.ISO_LOCAL_DATE))
+        .setPrettyPrinting()
+        .create();
 
-        if (jsonFile.exists() && jsonFile.length() > 0) {
-            load();
-        } else {
-            createParentDirectories();
-            save();
+    if (jsonFile.exists() && jsonFile.length() > 0) {
+      load();
+    } else {
+      createParentDirectories();
+      save();
+    }
+  }
+
+  private void createParentDirectories() {
+    File parent = jsonFile.getParentFile();
+    if (parent != null && !parent.exists()) {
+      parent.mkdirs();
+    }
+  }
+
+  private void load() {
+    try (FileReader reader = new FileReader(jsonFile)) {
+      Type listType = new TypeToken<ArrayList<Review>>() {}.getType();
+      List<Review> loadedReviews = gson.fromJson(reader, listType);
+      if (loadedReviews != null) {
+        for (Review review : loadedReviews) {
+          watchlist.addReview(review);
         }
+      }
+    } catch (IOException | JsonParseException e) {
+      // If the file is missing or corrupted, start with an empty watchlist without crashing.
     }
+  }
 
-    private void createParentDirectories() {
-        File parent = jsonFile.getParentFile();
-        if (parent != null && !parent.exists()) {
-            parent.mkdirs();
-        }
+  private void save() {
+    createParentDirectories();
+    final File tempFile = new File(jsonFile.getAbsolutePath() + ".tmp");
+    try {
+      try (FileWriter writer = new FileWriter(tempFile)) {
+        gson.toJson(watchlist.getReviews(), writer);
+      }
+      Files.move(tempFile.toPath(), jsonFile.toPath(),
+          StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    } catch (IOException e) {
+      // Atomic move failed or not supported; attempt standard replace
+      try {
+        Files.move(tempFile.toPath(), jsonFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+      } catch (IOException ex) {
+        throw new RuntimeException(
+            "Could not save watchlist data to file: " + jsonFile.getPath(), ex);
+      }
     }
+  }
 
-    private void load() {
-        try (FileReader reader = new FileReader(jsonFile)) {
-            Type listType = new TypeToken<ArrayList<Review>>() {}.getType();
-            List<Review> loadedReviews = gson.fromJson(reader, listType);
-            if (loadedReviews != null) {
-                for (Review review : loadedReviews) {
-                    watchlist.addReview(review);
-                }
-            }
-        } catch (IOException | JsonParseException e) {
-            // If the file is missing or corrupted, start with an empty watchlist without crashing the application.
-        }
-    }
+  @Override
+  public void saveReview(Review review) {
+    watchlist.addReview(review);
+    save();
+  }
 
-    private void save() {
-        createParentDirectories();
-        final File tempFile = new File(jsonFile.getAbsolutePath() + ".tmp");
-        try {
-            try (FileWriter writer = new FileWriter(tempFile)) {
-                gson.toJson(watchlist.getReviews(), writer);
-            }
-            Files.move(tempFile.toPath(), jsonFile.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            // Atomic move failed or not supported; attempt standard replace
-            try {
-                Files.move(tempFile.toPath(), jsonFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException ex) {
-                throw new RuntimeException("Could not save watchlist data to file: " + jsonFile.getPath(), ex);
-            }
-        }
-    }
+  @Override
+  public void removeReview(int movieId) {
+    watchlist.removeReview(movieId);
+    save();
+  }
 
-    @Override
-    public void saveReview(Review review) {
-        watchlist.addReview(review);
-        save();
-    }
+  @Override
+  public Review getReview(int movieId) {
+    return watchlist.getReview(movieId);
+  }
 
-    @Override
-    public void removeReview(int movieID) {
-        watchlist.removeReview(movieID);
-        save();
-    }
+  @Override
+  public List<Review> getAllReviews() {
+    return new ArrayList<>(watchlist.getReviews());
+  }
 
-    @Override
-    public Review getReview(int movieID) {
-        return watchlist.getReview(movieID);
-    }
-
-    @Override
-    public List<Review> getAllReviews() {
-        return new ArrayList<>(watchlist.getReviews());
-    }
-
-    @Override
-    public boolean existsById(int movieID) {
-        return watchlist.getReview(movieID) != null;
-    }
+  @Override
+  public boolean existsById(int movieId) {
+    return watchlist.getReview(movieId) != null;
+  }
 }
