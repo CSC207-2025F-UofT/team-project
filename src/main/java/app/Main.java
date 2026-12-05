@@ -82,7 +82,7 @@ public class Main {
               new NewPlayerInteractor(playerDAO, newPlayerPresenter, playerFactory);
 
             // Use case 2: start round
-            final StartRoundPresenter startRoundPresenter = new StartRoundPresenter(gameViewModel);
+            final StartRoundPresenter startRoundPresenter = new StartRoundPresenter(gameViewModel, viewManagerModel);
             final StartRoundInteractor startRoundInteractor =
               new StartRoundInteractor(gameDAO, startRoundPresenter, imageProvider);
             final StartRoundController startRoundController = new StartRoundController(startRoundInteractor);

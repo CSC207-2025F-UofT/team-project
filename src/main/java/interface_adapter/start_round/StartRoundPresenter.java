@@ -1,5 +1,6 @@
 package interface_adapter.start_round;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.game.GameState;
 import interface_adapter.game.GameViewModel;
 import use_case.start_round.StartRoundOutputBoundary;
@@ -10,9 +11,11 @@ import use_case.start_round.StartRoundOutputData;
  */
 public class StartRoundPresenter implements StartRoundOutputBoundary {
     private final GameViewModel viewModel;
+    private final ViewManagerModel viewManagerModel;
 
-    public StartRoundPresenter(GameViewModel viewModel) {
+    public StartRoundPresenter(GameViewModel viewModel, ViewManagerModel viewManagerModel) {
         this.viewModel = viewModel;
+        this.viewManagerModel = viewManagerModel;
     }
 
     @Override
@@ -25,6 +28,9 @@ public class StartRoundPresenter implements StartRoundOutputBoundary {
 
         viewModel.setState(state);
         viewModel.firePropertyChanged();
+
+        viewManagerModel.setState(GameViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
     }
 
 }
