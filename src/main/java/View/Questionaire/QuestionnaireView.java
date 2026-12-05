@@ -1,5 +1,8 @@
-package questionaire;
+package View.Questionaire;
+import View.ProfileSetup.JoinOrg;
 import View.ProfileSetup.Preference;
+import View.Questionaire.ChooseOneQuestion;
+import View.Questionaire.QuestionInterface;
 
 import javax.swing.*;
 import java.awt.*;
@@ -44,7 +47,7 @@ public class QuestionnaireView {
                         return;
                     }
                 }
-                Preference add_preferences = new Preference();
+                JoinOrg join = new JoinOrg();
                 frame.dispose();
             });
 

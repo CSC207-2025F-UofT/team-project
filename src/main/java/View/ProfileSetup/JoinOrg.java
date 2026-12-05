@@ -1,5 +1,4 @@
 package View.ProfileSetup;
-import questionaire.QuestionnaireView;
 
 import javax.swing.*;
 import java.awt.event.ActionEvent;
@@ -23,7 +22,7 @@ public class JoinOrg {
         page.add(button);
 
         next.addActionListener(e ->{
-            QuestionnaireView questionnaire = new QuestionnaireView();
+            Preference preference = new Preference();
             joinorg.dispose();
         });
         joinorg.add(page);

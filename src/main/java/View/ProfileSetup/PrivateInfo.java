@@ -1,7 +1,6 @@
 package View.ProfileSetup;
 
-import View.Questionaire.QuestionOne;
-import questionaire.QuestionnaireView;
+import View.Questionaire.QuestionnaireView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -12,6 +11,10 @@ public class PrivateInfo {
         JFrame firstpage = new JFrame();
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+
+        JPanel description = new JPanel();
+        description.add(new JLabel("Personal Information"));
+        panel.add(description);
 
         JPanel panel1 = new JPanel();
         JLabel age = new JLabel("age");
@@ -45,7 +48,7 @@ public class PrivateInfo {
         JPanel next = new JPanel();
         JButton choose_next = new JButton("Next");
         choose_next.addActionListener(e ->{
-            JoinOrg join = new JoinOrg();
+            QuestionnaireView questionnaire = new QuestionnaireView();
             firstpage.dispose();
         });
         next.add(choose_next);
