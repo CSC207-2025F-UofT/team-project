@@ -27,6 +27,7 @@ import java.util.function.Consumer;
 public class DiscoverDishesView extends JPanel implements DiscoverDishesViewModelListener {
 
     private final DiscoverDishesViewModel discoverDishesViewModel;
+    private final JPanel header = new JPanel(new BorderLayout(0, 4));
     private final JTextField dishInputField = new JTextField(12) {
         @Override
         protected void paintComponent(Graphics g) {
@@ -70,14 +71,14 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         this.discoverDishesViewModel = discoverDishesViewModel;
         discoverDishesViewModel.addListener(this);
 
-        final JLabel title = new JLabel(DiscoverDishesViewModel.TITLE_LABEL);
+        final JLabel title = new JLabel(DiscoverDishesViewModel.TITLE_LABEL, SwingConstants.CENTER);
         title.setFont(new Font("Arial", Font.BOLD, 26));
-        // Distance to the left, top of the frame, and the size of the title
-        title.setBounds(20, 10, 230, 50);
+        header.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        header.add(title, BorderLayout.NORTH);
 
         //----------------------------------------------------------------------------------
         // Creates the search panel
-        JPanel searchPanel = new JPanel();
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
         JLabel dishLabel = new JLabel(DiscoverDishesViewModel.DISH_INPUT_LABEL);
         dishLabel.setLabelFor(dishInputField);
         selectCountry = new JButton(DiscoverDishesViewModel.COUNTRY_LABEL);
@@ -86,7 +87,6 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         selectCountry.setMaximumSize(dimension);
         selectCountry.setMinimumSize(dimension);
         search = new JButton(DiscoverDishesViewModel.SEARCH_BUTTON_LABEL);
-        searchPanel.setLayout(new BoxLayout(searchPanel, BoxLayout.X_AXIS));
 
         //create the pop menu for countries
         JPopupMenu popupCountries = new JPopupMenu();
@@ -177,10 +177,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         searchPanel.add(dishLabel);
         searchPanel.add(dishInputField);
         searchPanel.add(search);
-        // Places the search panel in the top right corner of the frame
-        searchPanel.setBounds(500, 50, 360, 30);
-        // Just for adjustments, visible the frame of panel
-        // searchPanel.setBorder(BorderFactory.createLineBorder(Color.RED, 2));
+        header.add(searchPanel, BorderLayout.CENTER);
 
         //----------------------------------------------------------------------------------
         // Create pagination panel
@@ -376,13 +373,19 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         // CreateLayout
         this.setLayout(null);
         this.setPreferredSize(new Dimension(900, 600));
-        this.add(title);
-        this.add(searchPanel);
+        this.add(header);
         this.add(paginationPanel);
         this.add(tryPanel);
 
     }
 
+
+    /** Keeps the search controls centered as the window changes width. */
+    @Override
+    public void doLayout() {
+        super.doLayout();
+        header.setBounds(0, 0, getWidth(), header.getPreferredSize().height);
+    }
 
     /**
      * The same Discover screen is reused after another user logs in.
