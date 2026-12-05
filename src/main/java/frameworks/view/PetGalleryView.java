@@ -3,16 +3,18 @@ package frameworks.view;
 import javax.swing.*;
 import java.awt.*;
 import javax.swing.border.EmptyBorder;
+import interface_adapter.filter_pets.FilterPetsController;
+import interface_adapter.filter_pets.FilterPetsViewModel;
+import interface_adapter.filter_pets.FilterPetsState;
+import java.awt.event.ActionListener;
+import java.util.List;
 
 public class PetGalleryView extends JPanel {
     public enum Role { VISITOR, ADOPTER, ADMIN }
 
     private Role currentRole = Role.VISITOR; // default value
 
-    // filter dropdown menu on the top
-    // private final JComboBox<String> filterDropdown = new JComboBox<>(
-    // new String[]{"Search Filter", "Breed", "Size", "Age", "Gender"});
-    // I modified GUI to have 4 dropdowns for each filter category (Breed, Size, Age, Gender)
+    // 4 dropdowns for each filter category (Breed, Size, Age, Gender)
     private final JComboBox<String> breedFilterDropdown = new JComboBox<>(
             new String[]{"Breed", ""}); // options should change based on all pets' breeds in the Pets database (this will be modified later)
     private final JComboBox<String> sizeFilterDropdown = new JComboBox<>(
@@ -23,6 +25,9 @@ public class PetGalleryView extends JPanel {
             new String[]{"Gender", "Female", "Male"});
     private final JButton addPetButton = new JButton("+ Add pet"); // for admin
     private final JButton portalButton = new JButton("login/signup"); // for visitors
+
+    private FilterPetsController filterPetsController;
+    private FilterPetsViewModel filterPetsViewModel;
 
     // the main panel that contains the pets cards, and it is scrollable.
     private final ScrollablePanel petCardsContainer = new ScrollablePanel();
@@ -65,7 +70,11 @@ public class PetGalleryView extends JPanel {
         addPetButton.setVisible(false); // this button is hid when user is Visitor or Adopter
 
         // leftPanel.add(filterDropdown);
-        leftPanel.add(addPetButton);
+        breedFilterDropdown.setPreferredSize(new Dimension(120, 30));
+        sizeFilterDropdown.setPreferredSize(new Dimension(110, 30));
+        ageFilterDropdown.setPreferredSize(new Dimension(105, 30));
+        genderFilterDropdown.setPreferredSize(new Dimension(115, 30));
+
         leftPanel.add(breedFilterDropdown);
         leftPanel.add(sizeFilterDropdown);
         leftPanel.add(ageFilterDropdown);
@@ -78,6 +87,7 @@ public class PetGalleryView extends JPanel {
 
         topBar.add(leftPanel, BorderLayout.WEST);
         topBar.add(rightPanel, BorderLayout.EAST);
+        attachFilterListeners();
         return topBar;
     }
 
@@ -120,6 +130,96 @@ public class PetGalleryView extends JPanel {
         petCardsContainer.add(card);
         petCardsContainer.add(Box.createVerticalStrut(12)); // space between cards
     }
+
+    public void setFilterPetsController(FilterPetsController controller) {
+        this.filterPetsController = controller;
+    }
+
+    public void setFilterPetsViewModel(FilterPetsViewModel viewModel) {
+        this.filterPetsViewModel = viewModel;
+    }
+
+    // recreate pet cards list
+    public void reloadViewModel() {
+        if (filterPetsViewModel == null || filterPetsViewModel.getState() == null) {
+            return;
+        }
+
+        FilterPetsState state = filterPetsViewModel.getState();
+        if (state.getErrorMessage() != null && !state.getErrorMessage().isBlank()) {
+            JOptionPane.showMessageDialog(this, state.getErrorMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        updateBreedOptions(state.getBreedOptions());
+        newPetCards(state.getPets());
+    }
+
+    // connect event to 4 filter dropdowns (breed, size, age, gender), and whenever user changes selection,
+    // call controller and update reloadViewModel.
+    private void attachFilterListeners() {
+        // when item is selected from the combobox
+        ActionListener selected = event -> {
+            if (((JComboBox<?>) event.getSource()).getSelectedItem() == null) {
+                return;
+            }
+            if (filterPetsController != null) {
+                filterPetsController.execute(
+                        (String) breedFilterDropdown.getSelectedItem(),
+                        (String) sizeFilterDropdown.getSelectedItem(),
+                        (String) ageFilterDropdown.getSelectedItem(),
+                        (String) genderFilterDropdown.getSelectedItem()
+                );
+            }
+            reloadViewModel();
+        };
+
+        breedFilterDropdown.addActionListener(selected);
+        sizeFilterDropdown.addActionListener(selected);
+        ageFilterDropdown.addActionListener(selected);
+        genderFilterDropdown.addActionListener(selected);
+    }
+
+    // based on available breeds from FilterPetsState, update the breed filter dropdown
+    private void updateBreedOptions(List<String> breeds) {
+        Object currentSelection = breedFilterDropdown.getSelectedItem(); // currently selected breed
+        breedFilterDropdown.removeAllItems();
+        breedFilterDropdown.addItem("Breed");
+        if (breeds != null) {
+            for (String breed : breeds) {
+                breedFilterDropdown.addItem(breed);
+            }
+        }
+        if (currentSelection != null) {
+            breedFilterDropdown.setSelectedItem(currentSelection);
+        }
+    }
+
+    // based on pets from FilterPetsState, remove previous pet cards and create a new
+    // pet card panel and show it on the view
+    private void newPetCards(List<entity.Pet> pets) {
+        petCardsContainer.removeAll();
+        boolean isAdmin = (currentRole == Role.ADMIN);
+
+        if (pets != null) {
+            for (entity.Pet pet : pets) {
+                addCard(new PetCardPanel(
+                        pet.getPetID(),
+                        pet.getName(),
+                        pet.getBreed(),
+                        pet.getGender(),
+                        pet.getVaccine(),
+                        pet.getAge(),
+                        (int) pet.getWeight(),
+                        isAdmin
+                ));
+            }
+        }
+
+        petCardsContainer.revalidate();
+        petCardsContainer.repaint();
+    }
+
 
     // this method is for clean display. the cards inside JScrollPane resize horizontally to match the area
     private static class ScrollablePanel extends JPanel implements Scrollable {
