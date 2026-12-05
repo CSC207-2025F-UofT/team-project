@@ -28,6 +28,10 @@ public class TtcAlertMatcher {
         List<Incident> generalAdvisories = new ArrayList<>();
 
         for (Incident alert : alerts) {
+            if (isNoEffect(alert)) {
+                continue;
+            }
+
             Set<TransitSubscription> affectedSubscriptions = new LinkedHashSet<>();
             boolean general = false;
 
@@ -49,6 +53,10 @@ public class TtcAlertMatcher {
             }
         }
         return new Result(matches, generalAdvisories);
+    }
+
+    static boolean isNoEffect(Incident alert) {
+        return "NO_EFFECT".equals(alert.getCategory().orElse(null));
     }
 
     /**
