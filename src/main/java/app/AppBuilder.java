@@ -318,7 +318,7 @@ public class AppBuilder {
         view.addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                 && view.isShowing()) {
-                controller.execute(BrowseClosetFilter.ALL);
+                controller.execute(BrowseClosetController.ALL);
             }
         });
 

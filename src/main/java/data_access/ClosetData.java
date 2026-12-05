@@ -35,7 +35,9 @@ public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetD
     private final Map<String, List<ClothingItem>> closets = new HashMap<>();
     private String currentUsername = GUEST;
 
-    /** Uses data/closet.json. */
+    /**
+     * Uses data/closet.json.
+     */
     public ClosetData() {
         this(DEFAULT_FILE);
     }
@@ -98,7 +100,7 @@ public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetD
      * Finds one item by its id.
      *
      * @param username whose closet
-     * @param itemId e.g. "c001"
+     * @param itemId   e.g. "c001"
      * @return the item, or null if there's no such id
      */
     public ClothingItem getItemById(String username, String itemId) {
@@ -130,8 +132,7 @@ public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetD
                 }
                 closets.put(username, items);
             }
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             throw new IllegalStateException("Couldn't read " + jsonFile, ex);
         }
     }
@@ -150,8 +151,7 @@ public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetD
                 Files.createDirectories(jsonFile.getParent());
             }
             Files.write(jsonFile, root.toString(2).getBytes(StandardCharsets.UTF_8));
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             throw new IllegalStateException("Couldn't write " + jsonFile, ex);
         }
     }
@@ -172,15 +172,15 @@ public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetD
 
     private static ClothingItem fromJson(JSONObject json) {
         return new ClothingItem(
-            json.getString("id"),
-            json.getString("name"),
-            Category.valueOf(json.getString("category")),
-            json.getString("subCategory"),
-            json.getString("color"),
-            json.getString("style"),
-            json.getBoolean("layer"),
-            readWarmthLevels(json.getJSONArray("warmthLevels")),
-            json.getString("imagePath"));
+                json.getString("id"),
+                json.getString("name"),
+                Category.valueOf(json.getString("category")),
+                json.getString("subCategory"),
+                json.getString("color"),
+                json.getString("style"),
+                json.getBoolean("layer"),
+                readWarmthLevels(json.getJSONArray("warmthLevels")),
+                json.getString("imagePath"));
     }
 
     private static List<Integer> readWarmthLevels(JSONArray array) {
@@ -193,6 +193,6 @@ public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetD
 
     @Override
     public List<ClothingItem> getAllItems() {
-        return List.of();
+        return getAllItems(getCurrentUsername());
     }
 }
