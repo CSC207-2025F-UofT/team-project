@@ -12,14 +12,23 @@ public class AddStampViewModel {
     public static final String SEARCH_BUTTON_LABEL = "Search";
     public static final String MANUAL_LABEL = "Enter manually";
     public static final String DISH_NAME_LABEL = "Dish name";
+    public static final String DISH_NAME_LABEL = "Dish Name";
     public static final String COUNTRY_LABEL = "Country";
     public static final String DATE_LABEL = "Date (YYYY-MM-DD)";
     public static final String PLACE_LABEL = "Place";
     public static final String RATING_LABEL = "Rating";
     public static final String NOTES_LABEL = "Notes";
-    public static final String RESTAURANT_LABEL = "Restaurant name";
-    public static final String SAVE_BUTTON_LABEL = "Save stamp";
+    public static final String RESTAURANT_LABEL = "Restaurant Name";
+    public static final String SAVE_BUTTON_LABEL = "Save Stamp";
+    public static final String BACK_BUTTON_LABEL = "Back";
 
+    public static final String FIND_SECTION_LABEL = "Find your dish";
+    public static final String DETAILS_SECTION_LABEL = "Stamp details";
+
+    public static final String SEARCH_HINT = "Search for your dish, e.g. poutine";
+    public static final String DISH_NAME_HINT = "e.g. Poutine";
+    public static final String COUNTRY_HINT = "e.g. Canada";
+    public static final String RESTAURANT_HINT = "e.g. Sid's Cafe";
     private final List<AddStampViewModelListener> listeners = new ArrayList<>();
     private AddStampState state = new AddStampState();
 
