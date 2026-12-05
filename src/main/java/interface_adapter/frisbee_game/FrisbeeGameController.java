@@ -11,9 +11,9 @@ public class FrisbeeGameController {
         this.interactor = interactor;
     }
 
-    public void start(double petX, double petY,
+    public void start(String username, double petX, double petY,
                       double frisbeeX, double frisbeeY) {
-        interactor.start(petX, petY, frisbeeX, frisbeeY);
+        interactor.start(username, petX, petY, frisbeeX, frisbeeY);
     }
 
     public void moveFrisbee(double x, double y) {

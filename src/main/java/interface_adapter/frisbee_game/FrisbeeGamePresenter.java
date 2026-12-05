@@ -7,9 +7,13 @@ public class FrisbeeGamePresenter
         implements FrisbeeGameOutputBoundary {
 
     private final FrisbeeGameViewModel viewModel;
+    private final java.util.function.Consumer<String> showReward;
 
-    public FrisbeeGamePresenter(FrisbeeGameViewModel viewModel) {
+    public FrisbeeGamePresenter(
+            FrisbeeGameViewModel viewModel,
+            java.util.function.Consumer<String> showReward) {
         this.viewModel = viewModel;
+        this.showReward = showReward;
     }
 
     @Override
@@ -20,10 +24,15 @@ public class FrisbeeGamePresenter
                 outputData.getFrisbeeX(),
                 outputData.getFrisbeeY(),
                 outputData.isPaused(),
-                outputData.isGameOver()
+                outputData.isGameOver(),
+                outputData.getSurvivalSeconds()
         );
-
         viewModel.setState(state);
         viewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void presentReward(String message) {
+        showReward.accept(message);
     }
 }

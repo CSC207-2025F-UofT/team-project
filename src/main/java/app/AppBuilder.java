@@ -191,6 +191,7 @@ public class AppBuilder {
     private FrisbeeGameView frisbeeGameView;
     private Rectangle windowBoundsBeforeFrisbee;
     private FrisbeeGameViewModel frisbeeGameViewModel;
+    private Runnable refreshPetView;
 
     private final InMemoryPetItemDataAccessObject petItemDataAccessObject =
             new InMemoryPetItemDataAccessObject();
@@ -326,6 +327,10 @@ public class AppBuilder {
 
         InteractWithPetController controller =
                 new InteractWithPetController(interactor);
+
+        refreshPetView = () -> controller.execute(
+                loggedInViewModel.getState().getUsername()
+        );
 
         loggedInView.setInteractWithPetController(controller);
         return this;
@@ -744,10 +749,23 @@ public class AppBuilder {
         frisbeeGameViewModel = new FrisbeeGameViewModel();
         frisbeeGameView = new FrisbeeGameView(frisbeeGameViewModel);
         FrisbeeGamePresenter presenter =
-                new FrisbeeGamePresenter(frisbeeGameViewModel);
+                new FrisbeeGamePresenter(
+                        frisbeeGameViewModel,
+                        message -> SwingUtilities.invokeLater(() ->
+                                JOptionPane.showMessageDialog(
+                                        frisbeeGameView,
+                                        message,
+                                        "Round finished",
+                                        JOptionPane.INFORMATION_MESSAGE
+                                )
+                        )
+                );
 
         FrisbeeGameInteractor interactor =
-                new FrisbeeGameInteractor(presenter);
+                new FrisbeeGameInteractor(
+                        petDataAccessObject,
+                        presenter
+                );
 
         FrisbeeGameController controller =
                 new FrisbeeGameController(interactor);
@@ -756,6 +774,11 @@ public class AppBuilder {
         cardPanel.add(frisbeeGameView, FrisbeeGameView.VIEW_NAME);
 
         interactWithPetView.setFrisbeeAction(() -> {
+
+            frisbeeGameView.setUsername(
+                    loggedInViewModel.getState().getUsername()
+            );
+
             JFrame window = (JFrame)
                     SwingUtilities.getWindowAncestor(cardPanel);
 
@@ -787,15 +810,15 @@ public class AppBuilder {
 
         frisbeeGameView.setExitAction(() -> {
             frisbeeGameView.stopGame();
-            JFrame window = (JFrame)
-                    SwingUtilities.getWindowAncestor(cardPanel);
 
-            viewManagerModel.setState(InteractWithPetViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
+            JFrame window =
+                    (JFrame) SwingUtilities.getWindowAncestor(cardPanel);
 
             if (windowBoundsBeforeFrisbee != null) {
                 window.setBounds(windowBoundsBeforeFrisbee);
             }
+
+            refreshPetView.run();
         });
 
         return this;

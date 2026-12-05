@@ -2,10 +2,10 @@ package entity;
 
 public class FrisbeeGame {
 
-    public static final double PET_RADIUS = 35;
-    public static final double FRISBEE_RADIUS = 18;
+    public static final double PET_RADIUS = (int) entity.FrisbeeGame.PET_RADIUS;
+    public static final double FRISBEE_RADIUS = 20;
 
-    private static final double INITIAL_SPEED = 100;
+    private static final double INITIAL_SPEED = 120;
 
     private double petX;
     private double petY;
@@ -15,12 +15,22 @@ public class FrisbeeGame {
     private boolean paused = true;
     private boolean gameOver;
 
+    private double survivalSeconds;
+
     public FrisbeeGame(double petX, double petY,
                        double frisbeeX, double frisbeeY) {
         this.petX = petX;
         this.petY = petY;
         this.frisbeeX = frisbeeX;
         this.frisbeeY = frisbeeY;
+    }
+
+    public int getHappinessReward() {
+        if (!gameOver) {
+            return 0;
+        }
+
+        return (int) Math.min(10, Math.floor(survivalSeconds / 30.0));
     }
 
     public void moveFrisbee(double x, double y) {
@@ -46,28 +56,55 @@ public class FrisbeeGame {
 
         checkCollision();
 
-        if (gameOver) {
-            return;
-        }
+        double remaining = elapsedSeconds;
 
-        double dx = frisbeeX - petX;
-        double dy = frisbeeY - petY;
-        double distance = Math.hypot(dx, dy);
+        while (remaining > 0 && !gameOver) {
+            double dx = frisbeeX - petX;
+            double dy = frisbeeY - petY;
+            double distance = Math.hypot(dx, dy);
 
-        // Stop at contact instead of moving through the frisbee.
-        double distanceToContact =
-                distance - PET_RADIUS - FRISBEE_RADIUS;
+            double distanceToContact =
+                    distance - PET_RADIUS - FRISBEE_RADIUS;
 
-        double movement = Math.min(
-                INITIAL_SPEED * elapsedSeconds,
-                distanceToContact
-        );
+            if (distanceToContact <= 0) {
+                gameOver = true;
+                break;
+            }
 
-        petX += dx / distance * movement;
-        petY += dy / distance * movement;
+            double speed = getSpeed();
 
-        if (movement >= distanceToContact) {
-            gameOver = true;
+            // Split updates at each 15-second speed change.
+            double nextSpeedChange =
+                    (Math.floor(survivalSeconds / 15) + 1) * 15;
+
+            double secondsToSpeedChange =
+                    nextSpeedChange - survivalSeconds;
+
+            double stepSeconds =
+                    Math.min(remaining, secondsToSpeedChange);
+
+            double secondsToCollision = distanceToContact / speed;
+            boolean caught = secondsToCollision <= stepSeconds;
+
+            double actualSeconds = caught
+                    ? secondsToCollision : stepSeconds;
+
+            double movement = speed * actualSeconds;
+
+            petX += dx / distance * movement;
+            petY += dy / distance * movement;
+
+            if (!caught && stepSeconds == secondsToSpeedChange) {
+                survivalSeconds = nextSpeedChange;
+            } else {
+                survivalSeconds += actualSeconds;
+            }
+
+            remaining = Math.max(0, remaining - actualSeconds);
+
+            if (caught) {
+                gameOver = true;
+            }
         }
     }
 
@@ -106,6 +143,14 @@ public class FrisbeeGame {
 
     public double getFrisbeeY() {
         return frisbeeY;
+    }
+
+    public double getSurvivalSeconds() {
+        return survivalSeconds;
+    }
+
+    public double getSpeed() {
+        return INITIAL_SPEED + 25 * Math.floor(survivalSeconds / 15);
     }
 
     public boolean isPaused() {

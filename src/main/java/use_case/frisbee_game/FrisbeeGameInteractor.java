@@ -1,26 +1,31 @@
 package use_case.frisbee_game;
 
 import entity.FrisbeeGame;
+import entity.Pet;
+import java.io.UncheckedIOException;
 
 public class FrisbeeGameInteractor
         implements FrisbeeGameInputBoundary {
 
     private final FrisbeeGameOutputBoundary presenter;
     private FrisbeeGame game;
+    private String username;
+    private final FrisbeeGameDataAccessInterface petDataAccess;
+    private boolean rewardHandled;
 
     public FrisbeeGameInteractor(
+            FrisbeeGameDataAccessInterface petDataAccess,
             FrisbeeGameOutputBoundary presenter) {
+        this.petDataAccess = petDataAccess;
         this.presenter = presenter;
     }
 
     @Override
-    public void start(double petX, double petY,
+    public void start(String username, double petX, double petY,
                       double frisbeeX, double frisbeeY) {
-        game = new FrisbeeGame(
-                petX, petY, frisbeeX, frisbeeY
-        );
-
-        // New rounds remain paused until the countdown finishes.
+        rewardHandled = false;
+        this.username = username;
+        game = new FrisbeeGame(petX, petY, frisbeeX, frisbeeY);
         present();
     }
 
@@ -70,6 +75,51 @@ public class FrisbeeGameInteractor
         game = null;
     }
 
+    private void awardRewardIfFinished() {
+        if (game == null || !game.isGameOver() || rewardHandled) {
+            return;
+        }
+
+        // Prevent further updates from awarding this round again.
+        rewardHandled = true;
+
+        int reward = game.getHappinessReward();
+
+        if (reward == 0) {
+            presenter.presentReward(
+                    "Round finished! Survive at least 30 seconds "
+                            + "to earn happiness.");
+            return;
+        }
+
+        try {
+            Pet pet = petDataAccess.findByOwnerUsername(username);
+
+            if (pet == null) {
+                presenter.presentReward(
+                        "Could not award happiness: your pet was not found.");
+                return;
+            }
+
+            int previousHappiness = pet.getHappiness();
+
+            pet.play(reward);
+            petDataAccess.save(pet);
+
+            int gained = pet.getHappiness() - previousHappiness;
+
+            presenter.presentReward(
+                    "Happiness +" + gained
+                            + "\nCurrent happiness: "
+                            + pet.getHappiness() + "/10");
+        }
+        catch (UncheckedIOException | IllegalStateException exception) {
+            presenter.presentReward(
+                    "Could not save your pet's reward. "
+                            + "The reward was not confirmed.");
+        }
+    }
+
     private void present() {
         presenter.presentGame(new FrisbeeGameOutputData(
                 game.getPetX(),
@@ -77,7 +127,9 @@ public class FrisbeeGameInteractor
                 game.getFrisbeeX(),
                 game.getFrisbeeY(),
                 game.isPaused(),
-                game.isGameOver()
+                game.isGameOver(),
+                game.getSurvivalSeconds()
         ));
+        awardRewardIfFinished();
     }
 }

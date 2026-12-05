@@ -6,7 +6,7 @@ import java.util.List;
 public class FrisbeeGameViewModel {
 
     private FrisbeeGameState state = new FrisbeeGameState(
-            100, 100, 200, 200, true, false
+            100, 100, 200, 200, true, false, 0
     );
 
     private final List<FrisbeeGameViewModelListener> listeners =

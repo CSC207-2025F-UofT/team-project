@@ -8,17 +8,19 @@ public class FrisbeeGameOutputData {
     private final double frisbeeY;
     private final boolean paused;
     private final boolean gameOver;
+    private final double survivalSeconds;
 
     public FrisbeeGameOutputData(
             double petX, double petY,
             double frisbeeX, double frisbeeY,
-            boolean paused, boolean gameOver) {
+            boolean paused, boolean gameOver, double survivalSeconds) {
         this.petX = petX;
         this.petY = petY;
         this.frisbeeX = frisbeeX;
         this.frisbeeY = frisbeeY;
         this.paused = paused;
         this.gameOver = gameOver;
+        this.survivalSeconds = survivalSeconds;
     }
 
     public double getPetX() {
@@ -43,5 +45,9 @@ public class FrisbeeGameOutputData {
 
     public boolean isGameOver() {
         return gameOver;
+    }
+
+    public double getSurvivalSeconds() {
+        return survivalSeconds;
     }
 }
