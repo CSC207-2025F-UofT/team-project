@@ -14,10 +14,11 @@ import entity.Photo;
 import entity.Trip;
 
 class SqliteDataAccessObjectTest extends DataAccessContractTest<SqliteDataAccessObject> {
-
     @Override
     protected SqliteDataAccessObject createDao(Path dir) {
-        return new SqliteDataAccessObject(dir.resolve("test.db").toString());
+        storage.setDirectory(dir);
+
+        return new SqliteDataAccessObject(storage);
     }
 
     @Test
@@ -27,7 +28,7 @@ class SqliteDataAccessObjectTest extends DataAccessContractTest<SqliteDataAccess
         dao.writePhoto(photo);
         dao.writeTrip(trip);
 
-        SqliteDataAccessObject reopened = createDao(tempDir); // same file, brand-new object
+        SqliteDataAccessObject reopened = createDao(tempDir1); // same file, brand-new object
 
         assertTripEquals(trip, reopened.getTripById("t1"));
         assertPhotoEquals(photo, reopened.getPhotoById("p1"));
@@ -50,5 +51,21 @@ class SqliteDataAccessObjectTest extends DataAccessContractTest<SqliteDataAccess
 
         assertNull(dao.getTripById("good"), "first trip should have been rolled back");
         assertTrue(dao.getTrips().isEmpty());
+    }
+
+    @Test
+    void correctDataBetweenMultipleDirs() {
+        dao.writePhoto(new Photo("p1", null, null, null));
+
+        storage.setDirectory(tempDir2);
+        dao.writePhoto(new Photo("p2", null, null, null));
+
+        assertNotNull(dao.getPhotoById("p2"));
+        assertNull(dao.getPhotoById("p1"));
+
+        storage.setDirectory(tempDir1);
+
+        assertNotNull(dao.getPhotoById("p1"));
+        assertNull(dao.getTripById("p2"));
     }
 }

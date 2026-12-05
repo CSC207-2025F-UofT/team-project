@@ -27,16 +27,19 @@ abstract class DataAccessContractTest<T extends TripAccessInterface & PhotoAcces
         "North America", "Mount Royal");
 
     @TempDir
-    protected Path tempDir;
+    protected Path tempDir1;
+    @TempDir
+    protected Path tempDir2;
 
     protected T dao;
+    protected StorageResolver storage = new StorageResolver();
 
     /** Builds a fresh, empty DAO. File-backed implementations should store their data under {@code dir}. */
     protected abstract T createDao(Path dir);
 
     @BeforeEach
     void setUp() {
-        dao = createDao(tempDir);
+        dao = createDao(tempDir1);
     }
 
     protected static void assertTripEquals(Trip expected, Trip actual) {

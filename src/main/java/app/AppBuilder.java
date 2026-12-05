@@ -43,9 +43,7 @@ import interface_adapter.map.MapViewModel;
 import use_case.UuidGenerator;
 import use_case.dashboard.AnalyticsInteractor;
 import use_case.import_photos.ImportPhotosInteractor;
-import use_case.load_photos.LoadPhotoInputBoundary;
 import use_case.load_photos.LoadPhotoInteractor;
-import use_case.load_photos.LoadPhotoOutputBoundary;
 import use_case.manipulate_trips.ManipulateTripsInputBoundary;
 import use_case.manipulate_trips.ManipulateTripsInteractor;
 import use_case.manipulate_trips.ManipulateTripsOutputBoundary;
@@ -63,8 +61,7 @@ public class AppBuilder {
 
     // Storage: SQLite
     private final StorageResolver storageResolver = new StorageResolver();
-    private final SqliteDataAccessObject dataAccess = new SqliteDataAccessObject(
-        storageResolver.getDirectory().resolve("journeye.db").toString());
+    private final SqliteDataAccessObject dataAccess = new SqliteDataAccessObject(storageResolver);
     private final UuidGenerator idGenerator = new UuidGenerator();
     private final ImageResolver imageResolver = new ImageResolver(storageResolver);
     private final ImageImporter imageImporter = new ImageImporter(imageResolver, idGenerator);
@@ -73,6 +70,9 @@ public class AppBuilder {
 
     // Photo loading, shared by every view that shows photos.
     private final PhotoImageViewModel photoImageViewModel = new PhotoImageViewModel();
+    private final LoadPhotoController loadPhotoController = new LoadPhotoController(new LoadPhotoInteractor(
+        dataAccess, imageReader, new LoadPhotoPresenter(photoImageViewModel)
+    ));
     private final ThumbnailCache thumbnailCache = buildThumbnailCache();
     private final ThumbnailCache mapCache = buildMapThumbnailCache();
 
@@ -82,15 +82,11 @@ public class AppBuilder {
     private TripDetailsView tripDetailsView;
 
     private ThumbnailCache buildThumbnailCache() {
-        LoadPhotoOutputBoundary presenter = new LoadPhotoPresenter(photoImageViewModel);
-        LoadPhotoInputBoundary interactor = new LoadPhotoInteractor(dataAccess, imageReader, presenter);
-
-        return new ThumbnailCache(96, 300, photoImageViewModel, new LoadPhotoController(interactor));
+        return new ThumbnailCache(96, 300, photoImageViewModel, loadPhotoController);
     }
 
     private ThumbnailCache buildMapThumbnailCache() {
-        return new ThumbnailCache(200, 50, photoImageViewModel, new LoadPhotoController(
-            new LoadPhotoInteractor(dataAccess, imageReader, new LoadPhotoPresenter(photoImageViewModel))));
+        return new ThumbnailCache(200, 50, photoImageViewModel, loadPhotoController);
     }
 
     public AppBuilder addImportPhotosView() {
