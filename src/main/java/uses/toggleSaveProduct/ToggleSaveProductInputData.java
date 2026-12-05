@@ -5,7 +5,7 @@ import entity.User;
 public class ToggleSaveProductInputData {
   private String productID;
 
-  public ToggleSaveProductInputData(User user, String productID) {
+  public ToggleSaveProductInputData(String productID) {
     this.productID = productID;
   }
 
