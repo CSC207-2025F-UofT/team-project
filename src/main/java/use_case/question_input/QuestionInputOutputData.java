@@ -12,6 +12,15 @@ public class QuestionInputOutputData {
     private final String questionText;
     private final String guess;
 
+    /**
+     * Creates the output data for a checked guess.
+     * @param correctAnswer whether the guess matched an answer on the board
+     * @param pointsAwarded the points the guess earned (0 if wrong)
+     * @param playerAnswerIndex the position of the matched answer on the board, or -1 if wrong
+     * @param teamName the name of the team that made the guess
+     * @param questionText the question the guess was for
+     * @param guess the text the team guessed
+     */
     public QuestionInputOutputData(Boolean correctAnswer, Integer pointsAwarded, Integer playerAnswerIndex, String teamName, String questionText, String guess) {
         this.correctAnswer = correctAnswer;
         this.pointsAwarded = pointsAwarded;
