@@ -57,6 +57,8 @@ public class Image extends Layer {
         return editedImage;
     }
 
+    public void setEditedImage(BufferedImage editedImage) {this.editedImage = editedImage;}
+
 
     public String getEditedImagePath() {
         return editedImagePath;
