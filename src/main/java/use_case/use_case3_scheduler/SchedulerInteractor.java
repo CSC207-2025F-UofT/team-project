@@ -74,7 +74,8 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
             // Step 3: the schedule covers whole days
             LocalDateTime rangeStart = input.getStartDate().atStartOfDay();
             LocalDateTime rangeEnd = input.getStartDate().plusDays(input.getNumberOfDays()).atStartOfDay();
-            Schedule schedule = new Schedule(UUID.randomUUID().toString(), rangeStart, rangeEnd);
+            Schedule schedule = new Schedule(UUID.randomUUID().toString(), rangeStart, rangeEnd,
+                    input.getDayStart(), input.getDayEnd());
 
             // Step 4: events are busy time; add them to the schedule when the entity allows it
             List<Event> busyEvents = new ArrayList<>();

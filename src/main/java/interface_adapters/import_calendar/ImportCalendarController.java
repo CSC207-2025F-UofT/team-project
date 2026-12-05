@@ -29,4 +29,8 @@ public class ImportCalendarController {
     public void logoutGoogleCalendar() {
         interactor.logout(ImportSourceType.GOOGLE_CALENDAR);
     }
+
+    public void loadEvents() {
+        interactor.loadEvents();
+    }
 }

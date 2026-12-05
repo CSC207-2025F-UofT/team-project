@@ -35,7 +35,7 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
             presenter.prepareFailView(NO_SCHEDULE);
             return;
         }
-        presenter.prepareSuccessView(new EditEventsOutputData(null, allEvents(schedule)));
+        presenter.prepareSuccessView(output(null, schedule));
     }
 
     @Override
@@ -50,7 +50,7 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
             presenter.prepareFailView(EVENT_NOT_FOUND);
             return;
         }
-        presenter.prepareSuccessView(new EditEventsOutputData(toEventData(block), allEvents(schedule)));
+        presenter.prepareSuccessView(output(toEventData(block), schedule));
     }
 
     @Override
@@ -82,7 +82,7 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
         }
 
         eventStorage.saveSchedule(schedule);
-        presenter.prepareSuccessView(new EditEventsOutputData(toEventData(updated), allEvents(schedule)));
+        presenter.prepareSuccessView(output(toEventData(updated), schedule));
     }
 
 
@@ -131,6 +131,10 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
     }
 
     // copies every block in the schedule into an EventData, in the schedule's order
+    private EditEventsOutputData output(EventData event, Schedule schedule) {
+        return new EditEventsOutputData(event, allEvents(schedule), schedule.getDayStart(), schedule.getDayEnd());
+    }
+
     private List<EventData> allEvents(Schedule schedule) {
         List<EventData> events = new ArrayList<>();
         for (TimeBlock block : schedule.getTimeBlocks()) {
