@@ -1,9 +1,8 @@
 package interface_adapter.job_list;
 
-import java.util.ArrayList;
-
 import interface_adapter.ViewManagerModel;
 import interface_adapter.logged_in.LoggedInViewModel;
+import java.util.ArrayList;
 import use_case.job_match.JobMatchOutputBoundary;
 import use_case.job_match.JobMatchOutputData;
 
@@ -13,6 +12,7 @@ public class JobListPresenter implements JobMatchOutputBoundary {
   private final JobListViewModel jobListViewModel;
   private final ViewManagerModel viewManagerModel;
 
+  /** Creates a presenter that updates the given view models. */
   public JobListPresenter(ViewManagerModel viewManagerModel, JobListViewModel jobListViewModel) {
     this.viewManagerModel = viewManagerModel;
     this.jobListViewModel = jobListViewModel;

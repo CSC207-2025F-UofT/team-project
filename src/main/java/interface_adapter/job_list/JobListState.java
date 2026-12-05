@@ -1,7 +1,6 @@
 package interface_adapter.job_list;
 
 import entity.Job;
-
 import java.util.ArrayList;
 
 /** The state for the JobList view model. */

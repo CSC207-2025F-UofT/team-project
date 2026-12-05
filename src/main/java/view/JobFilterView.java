@@ -13,7 +13,16 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -62,10 +71,10 @@ public class JobFilterView extends JPanel {
     criteria.add(start);
     criteria.add(end);
     JPanel fields = new JPanel(new GridLayout(0, 2, 6, 6));
-    JTextField company = addField(fields, "Company", 12);
-    JTextField location = addField(fields, "Location", 12);
-    JTextField minimum = addField(fields, "Minimum salary", 8);
-    JTextField maximum = addField(fields, "Maximum salary", 8);
+    final JTextField company = addField(fields, "Company", 12);
+    final JTextField location = addField(fields, "Location", 12);
+    final JTextField minimum = addField(fields, "Minimum salary", 8);
+    final JTextField maximum = addField(fields, "Maximum salary", 8);
     criteria.add(fields);
     JPanel left = new JPanel(new BorderLayout());
     left.add(criteria, BorderLayout.NORTH);

@@ -2,7 +2,6 @@ package use_case.job_match;
 
 import entity.Job;
 import entity.Student;
-
 import java.util.ArrayList;
 
 /** The Job Match Interactor. */
@@ -11,6 +10,7 @@ public class JobMatchInteractor implements JobMatchInputBoundary {
   private final JobMatchStudentDataAccessInterface studentDataAccessObject;
   private final JobMatchOutputBoundary userPresenter;
 
+  /** Creates an interactor with the given data access objects and presenter. */
   public JobMatchInteractor(
       JobMatchJobDataAccessInterface jobMatchDataAccessInterface,
       JobMatchStudentDataAccessInterface studentDataAccessInterface,

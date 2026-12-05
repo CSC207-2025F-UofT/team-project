@@ -1,10 +1,9 @@
 package interface_adapter.job_grouping;
 
 import entity.Job;
+import java.util.ArrayList;
 import use_case.job_grouping.CreateJobGroupInputBoundary;
 import use_case.job_grouping.CreateJobGroupInputData;
-
-import java.util.ArrayList;
 
 /** The controller for the Create Job Group use case. */
 public class CreateJobGroupController {

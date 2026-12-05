@@ -1,201 +1,206 @@
 package use_case.analysis;
 
-import entity.StudentFactory;
-import entity.Student;
-import org.junit.jupiter.api.Test;
-import use_case.course_analysis.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import entity.Student;
+import entity.StudentFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import use_case.course_analysis.AnalysisDataAccessInterface;
+import use_case.course_analysis.AnalysisInputData;
+import use_case.course_analysis.AnalysisInteractor;
+import use_case.course_analysis.AnalysisOutputBoundary;
+import use_case.course_analysis.AnalysisOutputData;
+import use_case.course_analysis.SkillDataAccessInterface;
 
 class AnalysisInteractorTest {
 
-    private final StudentFactory factory = new StudentFactory();
+  private final StudentFactory factory = new StudentFactory();
 
-    private Student student(List<String> courses, List<String> skills) {
-        return factory.create(
-                "alice", "pw", new ArrayList<>(courses), new ArrayList<>(skills), new ArrayList<>());
+  private Student student(List<String> courses, List<String> skills) {
+    return factory.create(
+        "alice", "pw", new ArrayList<>(courses), new ArrayList<>(skills), new ArrayList<>());
+  }
+
+  // ---------- Stubs ----------
+
+  /** In-memory student store. */
+  static class StubSkillDao implements SkillDataAccessInterface {
+    Student stored;
+    int changeSkillsCalls = 0;
+
+    StubSkillDao(Student stored) {
+      this.stored = stored;
     }
 
-    // ---------- Stubs ----------
-
-    /** In-memory student store. */
-    static class StubSkillDAO implements SkillDataAccessInterface {
-        Student stored;
-        int changeSkillsCalls = 0;
-
-        StubSkillDAO(Student stored) {
-            this.stored = stored;
-        }
-
-        @Override
-        public Student get(String username) {
-            return stored;
-        }
-
-        @Override
-        public void changeSkills(Student student) {
-            changeSkillsCalls++;
-            stored = student;
-        }
+    @Override
+    public Student get(String username) {
+      return stored;
     }
 
-    /** Returns canned descriptions/skills, or throws if configured to. */
-    static class StubAnalysisDAO implements AnalysisDataAccessInterface {
-        boolean shouldThrow = false;
+    @Override
+    public void changeSkills(Student student) {
+      changeSkillsCalls++;
+      stored = student;
+    }
+  }
 
-        @Override
-        public String getCourseDescription(String code) {
-            if (shouldThrow) {
-                throw new RuntimeException("API down");
-            }
-            return "desc-" + code;
-        }
+  /** Returns canned descriptions/skills, or throws if configured to. */
+  static class StubAnalysisDao implements AnalysisDataAccessInterface {
+    boolean shouldThrow = false;
 
-        @Override
-        public ArrayList<String> getSkill(String description) {
-            if (description.equals("desc-CSC207")) {
-                return new ArrayList<>(Arrays.asList("Java", "Design Patterns"));
-            }
-            return new ArrayList<>(Arrays.asList("Java", "Algorithms")); // "Java" overlaps
-        }
+    @Override
+    public String getCourseDescription(String code) {
+      if (shouldThrow) {
+        throw new RuntimeException("API down");
+      }
+      return "desc-" + code;
     }
 
-    /** Records presenter calls and counts down a latch on each one. */
-    static class StubPresenter implements AnalysisOutputBoundary {
-        final List<AnalysisOutputData> successes = new CopyOnWriteArrayList<>();
-        final List<String> failures = new CopyOnWriteArrayList<>();
-        boolean switched = false;
-        final CountDownLatch latch;
+    @Override
+    public ArrayList<String> getSkill(String description) {
+      if (description.equals("desc-CSC207")) {
+        return new ArrayList<>(Arrays.asList("Java", "Design Patterns"));
+      }
+      return new ArrayList<>(Arrays.asList("Java", "Algorithms")); // "Java" overlaps
+    }
+  }
 
-        StubPresenter(int expectedCalls) {
-            latch = new CountDownLatch(expectedCalls);
-        }
+  /** Records presenter calls and counts down a latch on each one. */
+  static class StubPresenter implements AnalysisOutputBoundary {
+    final List<AnalysisOutputData> successes = new CopyOnWriteArrayList<>();
+    final List<String> failures = new CopyOnWriteArrayList<>();
+    boolean switched = false;
+    final CountDownLatch latch;
 
-        @Override
-        public void prepareSuccessView(AnalysisOutputData outputData) {
-            successes.add(outputData);
-            latch.countDown();
-        }
-
-        @Override
-        public void prepareFailView(String error) {
-            failures.add(error);
-            latch.countDown();
-        }
-
-        @Override
-        public void switchToLoggedInView() {
-            switched = true;
-        }
+    StubPresenter(int expectedCalls) {
+      latch = new CountDownLatch(expectedCalls);
     }
 
-    private AnalysisInteractor interactor(
-            StubAnalysisDAO analysisDAO, StubSkillDAO skillDAO, StubPresenter presenter) {
-        return new AnalysisInteractor(analysisDAO, skillDAO, presenter, factory);
+    @Override
+    public void prepareSuccessView(AnalysisOutputData outputData) {
+      successes.add(outputData);
+      latch.countDown();
     }
 
-    // ---------- Tests ----------
-
-    @Test
-    void failsWhenUserNotLoggedIn() {
-        StubPresenter presenter = new StubPresenter(1);
-        StubSkillDAO skillDAO = new StubSkillDAO(null);
-
-        interactor(new StubAnalysisDAO(), skillDAO, presenter)
-                .execute(new AnalysisInputData("alice"));
-
-        assertEquals(List.of("Please log in first."), presenter.failures);
-        assertTrue(presenter.successes.isEmpty());
-        assertEquals(0, skillDAO.changeSkillsCalls);
+    @Override
+    public void prepareFailView(String error) {
+      failures.add(error);
+      latch.countDown();
     }
 
-    @Test
-    void failsWhenCourseListEmpty() {
-        StubPresenter presenter = new StubPresenter(1);
-        StubSkillDAO skillDAO = new StubSkillDAO(student(List.of(), List.of()));
-
-        interactor(new StubAnalysisDAO(), skillDAO, presenter)
-                .execute(new AnalysisInputData("alice"));
-
-        assertEquals(List.of("Course list cannot be empty"), presenter.failures);
-        assertTrue(presenter.successes.isEmpty());
-        assertEquals(0, skillDAO.changeSkillsCalls);
+    @Override
+    public void switchToLoggedInView() {
+      switched = true;
     }
+  }
 
-    @Test
-    void successShowsLoadingThenFinalSkills() throws InterruptedException {
-        // 1 immediate "loading" view + 1 per course (1 course)
-        StubPresenter presenter = new StubPresenter(2);
-        StubSkillDAO skillDAO = new StubSkillDAO(student(List.of("CSC207"), List.of("Teamwork")));
+  private AnalysisInteractor interactor(
+      StubAnalysisDao analysisDao, StubSkillDao skillDao, StubPresenter presenter) {
+    return new AnalysisInteractor(analysisDao, skillDao, presenter, factory);
+  }
 
-        interactor(new StubAnalysisDAO(), skillDAO, presenter)
-                .execute(new AnalysisInputData("alice"));
+  // ---------- Tests ----------
 
-        assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for analysis");
+  @Test
+  void failsWhenUserNotLoggedIn() {
+    StubPresenter presenter = new StubPresenter(1);
+    StubSkillDao skillDao = new StubSkillDao(null);
 
-        assertEquals(2, presenter.successes.size());
-        assertTrue(presenter.failures.isEmpty());
+    interactor(new StubAnalysisDao(), skillDao, presenter)
+        .execute(new AnalysisInputData("alice"));
 
-        // First view: existing skills + loading marker
-        assertEquals(
-                List.of("Teamwork", "Loading Skills..."), presenter.successes.get(0).getSkills());
+    assertEquals(List.of("Please log in first."), presenter.failures);
+    assertTrue(presenter.successes.isEmpty());
+    assertEquals(0, skillDao.changeSkillsCalls);
+  }
 
-        // Second view: existing skills + newly discovered skills
-        assertEquals(
-                List.of("Teamwork", "Java", "Design Patterns"), presenter.successes.get(1).getSkills());
+  @Test
+  void failsWhenCourseListEmpty() {
+    StubPresenter presenter = new StubPresenter(1);
+    StubSkillDao skillDao = new StubSkillDao(student(List.of(), List.of()));
 
-        assertEquals(1, skillDAO.changeSkillsCalls);
-        assertEquals(
-                List.of("Teamwork", "Java", "Design Patterns"), skillDAO.stored.getSkills());
-    }
+    interactor(new StubAnalysisDao(), skillDao, presenter)
+        .execute(new AnalysisInputData("alice"));
 
-    @Test
-    void duplicateSkillsAcrossCoursesAreNotAddedTwice() throws InterruptedException {
-        // 1 loading view + 2 courses
-        StubPresenter presenter = new StubPresenter(3);
-        StubSkillDAO skillDAO =
-                new StubSkillDAO(student(List.of("CSC207", "CSC236"), List.of()));
+    assertEquals(List.of("Course list cannot be empty"), presenter.failures);
+    assertTrue(presenter.successes.isEmpty());
+    assertEquals(0, skillDao.changeSkillsCalls);
+  }
 
-        interactor(new StubAnalysisDAO(), skillDAO, presenter)
-                .execute(new AnalysisInputData("alice"));
+  @Test
+  void successShowsLoadingThenFinalSkills() throws InterruptedException {
+    // 1 immediate "loading" view + 1 per course (1 course)
+    StubPresenter presenter = new StubPresenter(2);
+    StubSkillDao skillDao = new StubSkillDao(student(List.of("CSC207"), List.of("Teamwork")));
 
-        assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for analysis");
+    interactor(new StubAnalysisDao(), skillDao, presenter)
+        .execute(new AnalysisInputData("alice"));
 
-        List<String> finalSkills = skillDAO.stored.getSkills();
-        assertEquals(List.of("Java", "Design Patterns", "Algorithms"), finalSkills);
-        assertEquals(2, skillDAO.changeSkillsCalls);
-    }
+    assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for analysis");
 
-    @Test
-    void runtimeExceptionTriggersFallbackAndFailView() throws InterruptedException {
-        // loading view + fallback success view + fail view
-        StubPresenter presenter = new StubPresenter(3);
-        StubAnalysisDAO analysisDAO = new StubAnalysisDAO();
-        analysisDAO.shouldThrow = true;
-        StubSkillDAO skillDAO = new StubSkillDAO(student(List.of("CSC207"), List.of()));
+    assertEquals(2, presenter.successes.size());
+    assertTrue(presenter.failures.isEmpty());
 
-        interactor(analysisDAO, skillDAO, presenter).execute(new AnalysisInputData("alice"));
+    // First view: existing skills + loading marker
+    assertEquals(
+        List.of("Teamwork", "Loading Skills..."), presenter.successes.get(0).getSkills());
 
-        assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for failure");
+    // Second view: existing skills + newly discovered skills
+    assertEquals(
+        List.of("Teamwork", "Java", "Design Patterns"), presenter.successes.get(1).getSkills());
 
-        assertEquals(List.of("Could not analyze skills: API down"), presenter.failures);
-        assertEquals(2, presenter.successes.size()); // loading view + fallback view
-        assertEquals(0, skillDAO.changeSkillsCalls);
-    }
+    assertEquals(1, skillDao.changeSkillsCalls);
+    assertEquals(
+        List.of("Teamwork", "Java", "Design Patterns"), skillDao.stored.getSkills());
+  }
 
-    @Test
-    void switchToLoggedInViewDelegatesToPresenter() {
-        StubPresenter presenter = new StubPresenter(0);
+  @Test
+  void duplicateSkillsAcrossCoursesAreNotAddedTwice() throws InterruptedException {
+    // 1 loading view + 2 courses
+    StubPresenter presenter = new StubPresenter(3);
+    StubSkillDao skillDao =
+        new StubSkillDao(student(List.of("CSC207", "CSC236"), List.of()));
 
-        interactor(new StubAnalysisDAO(), new StubSkillDAO(null), presenter).switchToLoggedInView();
+    interactor(new StubAnalysisDao(), skillDao, presenter)
+        .execute(new AnalysisInputData("alice"));
 
-        assertTrue(presenter.switched);
-    }
+    assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for analysis");
+
+    List<String> finalSkills = skillDao.stored.getSkills();
+    assertEquals(List.of("Java", "Design Patterns", "Algorithms"), finalSkills);
+    assertEquals(2, skillDao.changeSkillsCalls);
+  }
+
+  @Test
+  void runtimeExceptionTriggersFallbackAndFailView() throws InterruptedException {
+    // loading view + fallback success view + fail view
+    StubPresenter presenter = new StubPresenter(3);
+    StubAnalysisDao analysisDao = new StubAnalysisDao();
+    analysisDao.shouldThrow = true;
+    StubSkillDao skillDao = new StubSkillDao(student(List.of("CSC207"), List.of()));
+
+    interactor(analysisDao, skillDao, presenter).execute(new AnalysisInputData("alice"));
+
+    assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for failure");
+
+    assertEquals(List.of("Could not analyze skills: API down"), presenter.failures);
+    assertEquals(2, presenter.successes.size()); // loading view + fallback view
+    assertEquals(0, skillDao.changeSkillsCalls);
+  }
+
+  @Test
+  void switchToLoggedInViewDelegatesToPresenter() {
+    StubPresenter presenter = new StubPresenter(0);
+
+    interactor(new StubAnalysisDao(), new StubSkillDao(null), presenter).switchToLoggedInView();
+
+    assertTrue(presenter.switched);
+  }
 }

@@ -2,7 +2,6 @@ package use_case.job_grouping;
 
 import entity.Job;
 import entity.JobGroup;
-
 import java.util.ArrayList;
 
 /** The output data for the Create Job Group use case. */

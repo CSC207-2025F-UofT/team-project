@@ -16,5 +16,6 @@ public interface LoginOutputBoundary {
    */
   void prepareFailView(String errorMessage);
 
+  /** Switches to the Signup View. */
   void switchToSignUpView();
 }

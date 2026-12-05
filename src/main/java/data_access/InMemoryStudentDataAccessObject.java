@@ -1,38 +1,33 @@
 package data_access;
 
 import entity.Student;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.logout.LogoutUserDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
-import use_case.job_grouping.CreateJobGroupDataAccessInterface;
-import use_case.course_analysis.AnalysisDataAccessInterface;
-import use_case.add_course.MemoryCourseDataAccessInterface;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-import java.time.Duration;
-
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import org.xml.sax.SAXException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
-
-import org.w3c.dom.NodeList;
 import org.w3c.dom.Document;
-import java.io.ByteArrayInputStream;
-import java.util.stream.Collectors;
+import org.w3c.dom.NodeList;
+import org.xml.sax.SAXException;
+import use_case.add_course.MemoryCourseDataAccessInterface;
+import use_case.course_analysis.AnalysisDataAccessInterface;
+import use_case.job_grouping.CreateJobGroupDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.logout.LogoutUserDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
 
 /**
  * In-memory implementation of the DAO for storing user data. This implementation does NOT persist
@@ -45,6 +40,12 @@ public class InMemoryStudentDataAccessObject
         CreateJobGroupDataAccessInterface,
         AnalysisDataAccessInterface,
         MemoryCourseDataAccessInterface {
+
+  private static final String COURSE_API_URL =
+      "https://api.easi.utoronto.ca/ttb/getCoursesByCodeAndSectionCode/";
+
+  private static final String GEMINI_URL =
+      "https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-lite:generateContent";
 
   private final Map<String, Student> users = new HashMap<>();
 
@@ -77,15 +78,13 @@ public class InMemoryStudentDataAccessObject
 
   @Override
   public String getCourseDescription(String courseCode) {
-    String BASE_URL = "https://api.easi.utoronto.ca/ttb/getCoursesByCodeAndSectionCode/";
-
     HttpClient client = HttpClient.newHttpClient();
 
     String encoded = URLEncoder.encode(courseCode, StandardCharsets.UTF_8);
 
     HttpRequest request =
             HttpRequest.newBuilder()
-                    .uri(URI.create(BASE_URL + encoded))
+                    .uri(URI.create(COURSE_API_URL + encoded))
                     .timeout(Duration.ofSeconds(10))
                     .GET()
                     .build();
@@ -93,10 +92,11 @@ public class InMemoryStudentDataAccessObject
     try {
       HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
+      byte[] body = response.body().getBytes(StandardCharsets.UTF_8);
       Document doc =
               DocumentBuilderFactory.newInstance()
                       .newDocumentBuilder()
-                      .parse(new ByteArrayInputStream(response.body().getBytes(StandardCharsets.UTF_8)));
+                      .parse(new ByteArrayInputStream(body));
 
       NodeList node = doc.getElementsByTagName("description");
 
@@ -109,9 +109,6 @@ public class InMemoryStudentDataAccessObject
 
   @Override
   public ArrayList<String> getSkill(String description) {
-
-    String BASE_URL =
-            "https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-lite:generateContent";
 
     Path csvPath = Path.of("adzuna_2000_job_skills.csv");
 
@@ -135,14 +132,18 @@ public class InMemoryStudentDataAccessObject
                       .collect(Collectors.toList());
 
       String prompt =
-              "Here is a description of a course:" +
-                      description.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") +
-                      "Please analyze it and match it to the skills in this list:" +
-                      String.join("\n", allowed) +
-                      "Format your response precisely as a string of skills separated by a ;, with no spaces between items" +
-                      "Each item must be copied exactly as it appears, with no changes to spelling, casing, or punctuation." +
-                      "Do not invent items that are not in the CSV, pick at most 3 skills out of any given description," +
-                      "and do not include any other words or symbols in your response other than the specified format.";
+              "Here is a description of a course:"
+                      + description.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+                      + "Please analyze it and match it to the skills in this list:"
+                      + String.join("\n", allowed)
+                      + "Format your response precisely as a string of skills separated by a ;, "
+                      + "with no spaces between items"
+                      + "Each item must be copied exactly as it appears, with no changes to "
+                      + "spelling, casing, or punctuation."
+                      + "Do not invent items that are not in the CSV, pick at most 3 skills out of "
+                      + "any given description,"
+                      + "and do not include any other words or symbols in your response other "
+                      + "than the specified format.";
 
       String jsonPayload =
               "{\"contents\":[{\"parts\":[{\"text\":\"" + escapeJson(prompt) + "\"}]}]}";
@@ -150,7 +151,7 @@ public class InMemoryStudentDataAccessObject
 
       HttpRequest request =
               HttpRequest.newBuilder()
-                      .uri(URI.create(BASE_URL))
+                      .uri(URI.create(GEMINI_URL))
                       .header("x-goog-api-key", apiKey)
                       .header("Content-Type", "application/json")
                       .timeout(Duration.ofSeconds(10))
@@ -186,8 +187,11 @@ public class InMemoryStudentDataAccessObject
         case '\r' -> sb.append("\\r");
         case '\t' -> sb.append("\\t");
         default -> {
-          if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
-          else sb.append(c);
+          if (c < 0x20) {
+            sb.append(String.format("\\u%04x", (int) c));
+          } else {
+            sb.append(c);
+          }
         }
       }
     }
@@ -256,11 +260,10 @@ public class InMemoryStudentDataAccessObject
   }
 
   private boolean courseExists(String fullCode) {
-    String BASE_URL =
-            "https://api.easi.utoronto.ca/ttb/getCoursesByCodeAndSectionCode/";
     try {
       HttpClient client = HttpClient.newHttpClient();
-      HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + fullCode)).build();
+      HttpRequest request =
+          HttpRequest.newBuilder().uri(URI.create(COURSE_API_URL + fullCode)).build();
       HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
       int statusCode = response.statusCode();

@@ -4,7 +4,12 @@ import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupState;
 import interface_adapter.signup.SignupViewModel;
 import interface_adapter.signup.SignupViewModelListener;
-
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Font;
+import java.awt.GridBagLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -17,12 +22,6 @@ import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Font;
-import java.awt.GridBagLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 /** The View for the Signup Use Case. */
 public class SignupView extends JPanel implements ActionListener, SignupViewModelListener {
@@ -35,6 +34,7 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
   private final JPasswordField repeatPasswordInputField = new JPasswordField(15);
   private SignupController signupController = null;
 
+  /** Creates the view and binds it to the given view model. */
   public SignupView(SignupViewModel signupViewModel) {
     this.signupViewModel = signupViewModel;
     signupViewModel.addListener(this);

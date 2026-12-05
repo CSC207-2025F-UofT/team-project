@@ -9,6 +9,7 @@ public class AddCourseOutputData {
   private final List<String> rejectedCourses;
   private final List<String> allCourses;
 
+  /** Creates the output data for this use case. */
   public AddCourseOutputData(
       List<String> addedCourses, List<String> rejectedCourses, List<String> allCourses) {
     this.addedCourses = addedCourses;

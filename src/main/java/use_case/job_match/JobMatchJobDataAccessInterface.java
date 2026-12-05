@@ -2,7 +2,6 @@ package use_case.job_match;
 
 import entity.Job;
 import entity.Student;
-
 import java.util.ArrayList;
 
 /** The DAO interface for fetching jobs in the Job Match Use Case. */
