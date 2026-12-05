@@ -1,22 +1,69 @@
 package app;
 
+import adapters.ViewManagerModel;
 import adapters.browse.BrowseController;
 import adapters.browse.BrowsePresenter;
 import adapters.browse.BrowseViewModel;
-import data.CosmosDataBase;
+import adapters.login.LoginController;
+import adapters.login.LoginPresenter;
+import adapters.login.LoginViewModel;
+import adapters.signup.SignupController;
+import adapters.signup.SignupPresenter;
+import adapters.signup.SignupViewModel;
+import data.embedding.CachingEmbedder;
+import data.embedding.Embedder;
+import data.embedding.OklabEmbeder;
+import data.embedding.TextEmbeder;
+import data.product.CosmosDataBase;
+import data.product.filter.ColorMatchFilter;
+import data.product.filter.GenderFilter;
+import data.product.filter.PriceRangeFilter;
+import data.product.ranking.VectorSimilarityRanking;
+import data.user.CosmosUserDataBase;
+import entity.UserFactory;
 import uses.browse.BrowseInteractor;
+import uses.login.LoginInteractor;
+import uses.signup.SignupInteractor;
 import view.BrowseView;
 import view.HomeView;
+import view.LoginView;
+import view.SignupView;
+import view.ViewManager;
 
 import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+import java.util.Collection;
+import java.util.List;
 
 public class AppBuilder {
+    /** The most products a semantic or color search returns. */
+    private static final int MAX_SIMILARITY_RESULTS = 200;
+    /** How many recent embeddings each cache keeps. */
+    private static final int EMBEDDING_CACHE_SIZE = 100;
+
     public JFrame build() {
+        // Each embedder is wrapped in a cache. The color cache is shared by the color ranking
+        // and the color filter, so one search embeds its colors only once.
+        Embedder<String, float[]> textEmbedder = new CachingEmbedder<>(
+                new TextEmbeder(
+                        requiredEnvironmentVariable("AZURE_FOUNDRY_ENDPOINT"),
+                        requiredEnvironmentVariable("AZURE_FOUNDRY_API_KEY"),
+                        requiredEnvironmentVariable("AZURE_FOUNDRY_EMBEDDING_DEPLOYMENT")),
+                EMBEDDING_CACHE_SIZE, float[]::clone);
+        Embedder<Collection<String>, double[]> colorEmbedder = new CachingEmbedder<>(
+                new OklabEmbeder(), EMBEDDING_CACHE_SIZE, double[]::clone);
+
         CosmosDataBase dataBase = new CosmosDataBase(
                 requiredEnvironmentVariable("COSMOS_ENDPOINT"),
                 requiredEnvironmentVariable("COSMOS_KEY"),
                 requiredEnvironmentVariable("COSMOS_DATABASE"),
-                requiredEnvironmentVariable("COSMOS_CONTAINER"));
+                requiredEnvironmentVariable("COSMOS_CONTAINER"),
+                // To add a filter, write a new ProductFilter and list it here.
+                List.of(new ColorMatchFilter(colorEmbedder, ColorMatchFilter.DEFAULT_MIN_SIMILARITY),
+                        new GenderFilter(), new PriceRangeFilter()),
+                // The first ranking that applies orders the results: text search wins over colors.
+                List.of(VectorSimilarityRanking.bySearchText(textEmbedder, MAX_SIMILARITY_RESULTS),
+                        VectorSimilarityRanking.byColors(colorEmbedder, MAX_SIMILARITY_RESULTS)));
 
         BrowseViewModel viewModel = new BrowseViewModel();
         BrowsePresenter presenter = new BrowsePresenter(viewModel);
@@ -25,12 +72,46 @@ public class AppBuilder {
         BrowseView browseView = new BrowseView(viewModel);
         browseView.setController(controller);
 
+        UserFactory userFactory = new UserFactory();
+        CosmosUserDataBase userDataBase = new CosmosUserDataBase(
+                requiredEnvironmentVariable("COSMOS_ENDPOINT"),
+                requiredEnvironmentVariable("COSMOS_KEY"),
+                requiredEnvironmentVariable("COSMOS_DATABASE"),
+                requiredEnvironmentVariable("COSMOS_USER_CONTAINER"),
+                userFactory);
+
+        ViewManagerModel viewManagerModel = new ViewManagerModel();
+        SignupViewModel signupViewModel = new SignupViewModel();
+        SignupPresenter signupPresenter = new SignupPresenter(
+                signupViewModel, viewManagerModel, viewModel.getViewName());
+        SignupInteractor signupInteractor = new SignupInteractor(
+                userDataBase, signupPresenter, userFactory);
+        LoginViewModel loginViewModel = new LoginViewModel();
+        SignupView signupView = new SignupView(
+                new SignupController(signupInteractor), signupViewModel,
+                loginViewModel.getViewName(), viewManagerModel);
+        LoginPresenter loginPresenter = new LoginPresenter(
+                loginViewModel, viewManagerModel, viewModel.getViewName());
+        LoginInteractor loginInteractor = new LoginInteractor(userDataBase, loginPresenter);
+        LoginView loginView = new LoginView(new LoginController(loginInteractor),
+                loginViewModel, signupViewModel.getViewName(), viewManagerModel);
+
+        ViewManager viewManager = new ViewManager(viewManagerModel);
+        // The first view added is the one shown at startup.
+        viewManager.addView(signupViewModel.getViewName(), signupView);
+        viewManager.addView(loginViewModel.getViewName(), loginView);
+        viewManager.addView(viewModel.getViewName(), new HomeView(browseView));
+        viewManagerModel.addPropertyChangeListener(event -> {
+            if (viewModel.getViewName().equals(event.getNewValue())) {
+                SwingUtilities.invokeLater(browseView::loadInitialBlock);
+            }
+        });
+
         JFrame frame = new JFrame("Fashion Discovery");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setSize(1100, 750);
-        frame.setContentPane(new HomeView(browseView));
+        frame.setContentPane(viewManager);
         frame.setLocationRelativeTo(null);
-        browseView.loadInitialBlock();
         return frame;
     }
 

@@ -31,6 +31,10 @@ public class SignupState {
         return repeatPassword;
     }
 
+    public String getRepeatPasswordError() {
+        return repeatPasswordError;
+    }
+
     public void setUsername(String username) {
         this.username = username;
     }

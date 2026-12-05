@@ -8,12 +8,23 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class BrowseInteractor implements BrowseInputBoundary {
     private static final String LOAD_ERROR = "Unable to load products. Please try again.";
     private static final String INVALID_PRICE = "Prices must be numbers of 0 or more.";
     private static final String INVALID_PRICE_RANGE =
             "Minimum price cannot be greater than maximum price.";
+    /** The most colors a user can match at once. */
+    public static final int MAX_COLORS = 3;
+    /** The longest search text accepted, in characters. */
+    public static final int MAX_SEARCH_LENGTH = 200;
+    private static final Pattern HEX_COLOR = Pattern.compile("#[0-9a-f]{6}");
+    private static final String INVALID_COLOR = "Colors must be six-digit hex codes like #1a2b3c.";
+    private static final String TOO_MANY_COLORS =
+            "You can match up to " + MAX_COLORS + " colors at once.";
+    private static final String SEARCH_TOO_LONG =
+            "Search text can be at most " + MAX_SEARCH_LENGTH + " characters.";
 
     private final BrowseDataAccessInterface dataAccess;
     private final BrowseOutputBoundary presenter;
@@ -45,8 +56,9 @@ public final class BrowseInteractor implements BrowseInputBoundary {
                     items.add(toSummary(product));
                 }
             }
+            SearchKind searchKind = filters == null ? SearchKind.ALL : SearchKind.of(filters);
             presenter.prepareSuccessView(new BrowseOutputData(
-                    items, block.hasMore(), inputData.isFirstBlock()));
+                    items, block.hasMore(), inputData.isFirstBlock(), searchKind));
         } catch (RuntimeException exception) {
             presenter.prepareFailView(LOAD_ERROR);
         }
@@ -58,7 +70,38 @@ public final class BrowseInteractor implements BrowseInputBoundary {
         if (min != null && max != null && min > max) {
             throw new IllegalArgumentException(INVALID_PRICE_RANGE);
         }
-        return new BrowseFilters(inputData.getCategory(), inputData.getGender(), min, max);
+        return new BrowseFilters(parseSearchText(inputData.getSearchText()),
+                parseColors(inputData.getColors()), inputData.getGender(), min, max);
+    }
+
+    private String parseSearchText(String text) {
+        String trimmed = text == null ? "" : text.trim();
+        if (trimmed.length() > MAX_SEARCH_LENGTH) {
+            throw new IllegalArgumentException(SEARCH_TOO_LONG);
+        }
+        return trimmed;
+    }
+
+    /** Ignores blank entries and duplicates, and normalizes colors to lowercase #rrggbb. */
+    private List<String> parseColors(List<String> colors) {
+        Set<String> result = new LinkedHashSet<>();
+        for (String color : colors) {
+            if (color == null || color.trim().isEmpty()) {
+                continue;
+            }
+            String value = color.trim().toLowerCase(Locale.ROOT);
+            if (!value.startsWith("#")) {
+                value = "#" + value;
+            }
+            if (!HEX_COLOR.matcher(value).matches()) {
+                throw new IllegalArgumentException(INVALID_COLOR);
+            }
+            result.add(value);
+        }
+        if (result.size() > MAX_COLORS) {
+            throw new IllegalArgumentException(TOO_MANY_COLORS);
+        }
+        return new ArrayList<>(result);
     }
 
     private Double parsePrice(String text) {

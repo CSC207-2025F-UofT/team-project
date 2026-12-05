@@ -1,14 +1,19 @@
 package entity;
 
+import lombok.Getter;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
+@Getter
 public class User {
 
   private static final String SAVED = "Saved";
 
   private final String username;
+  private final String password;
   private final HashMap<String, HashSet<String>> outfitList;
 
   /**
@@ -16,30 +21,21 @@ public class User {
    * Add "Saved" outfit if the given outfits do not already include one.
    *
    * @param username the user's username
+   * @param password the user's password, kept as a plain string for this course project
    * @param outfitList a map from outfit name to the IDs of the products in that outfit
    */
-  private User(String username, HashMap<String, HashSet<String>> outfitList) {
+  User(String username, String password,
+       Map<String, ? extends Set<String>> outfitList) {
     this.username = username;
+    this.password = password;
     this.outfitList = new HashMap<>();
-    for (Map.Entry<String, HashSet<String>> entry : outfitList.entrySet()) {
+    for (Map.Entry<String, ? extends Set<String>> entry : outfitList.entrySet()) {
       this.outfitList.put(entry.getKey(), new HashSet<>(entry.getValue()));
     }
     this.outfitList.putIfAbsent(SAVED, new HashSet<>());
   }
 
-  public static User register(String username) {
-    return new User(username, new HashMap<>());
-  }
-
-  public static User reconstitute(String username, HashMap<String, HashSet<String>> items) {
-    return new User(username, new HashMap<>(items));
-  }
-
-  public String getUsername() {
-    return this.username;
-  }
-
-  /**
+    /**
    * Checks whether a product is saved.
    *
    * @param productID the ID of the product to look for
