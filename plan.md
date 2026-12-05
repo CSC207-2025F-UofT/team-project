@@ -465,7 +465,7 @@ The LLM returns only this. Our code checks it and builds the Terrain.
   on the ground (`Obstacle`), not part of the height grid.
 - BLOCK may give `width` and `depth` (grid cells) for a non-square footprint; both default to `size`.
 - TREE: `size` is the canopy diameter, `height` the whole tree. The canopy radius must be less than the height.
-- Limits: at most 20 features, heights from 0 to 50.
+- Limits: at most 40 features, heights from 0 to 50.
 
 System prompt rules (draft):
 - Only output JSON in the format above. No other text.

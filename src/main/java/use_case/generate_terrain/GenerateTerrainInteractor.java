@@ -9,7 +9,7 @@ import use_case.scene.SceneViewData;
 import java.util.Set;
 
 public final class GenerateTerrainInteractor implements GenerateTerrainInputBoundary {
-    static final int MAX_FEATURES = 20;
+    static final int MAX_FEATURES = 40;
     static final double MAX_HEIGHT = 50;
     private static final Set<String> DIRECTIONS = Set.of("NORTH", "SOUTH", "EAST", "WEST");
 
