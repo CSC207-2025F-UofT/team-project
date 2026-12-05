@@ -61,6 +61,12 @@ import use_case.manage_layers.ManageLayersInteractor;               // <- ADD
 import use_case.manage_layers.ManageLayersOutputBoundary;           // <- ADD
 import use_case.undo_redo.EditHistory;
 import view.CanvasView;
+import data_access.SaveProjectDataAccess;
+import interface_adapter.save_project.SaveProjectController;
+import interface_adapter.save_project.SaveProjectPresenter;
+import use_case.save_project.SaveProjectInteractor;
+import use_case.free_draw.FreeDrawOutputData;
+import use_case.import_image.ImportImageOutputData;
 
 import javax.swing.*;
 import java.awt.*;
@@ -78,6 +84,12 @@ public class CanvasViewPreview {
 
             // An empty project: the first stroke after clicking Draw creates a drawing layer
             Project project = new Project("My Drawing");
+            SavedProjectsDataAccess loadedProjects =
+                    new SavedProjectsDataAccess();
+            loadedProjects.saveProject(project);
+
+            SaveProjectDataAccess saveDataAccess =
+                    new SaveProjectDataAccess(loadedProjects);
 
             // Create a dummy ViewModel
             CanvasViewModel viewModel = new CanvasViewModel();
@@ -99,10 +111,30 @@ public class CanvasViewPreview {
             projectDataAccessObject.setCurrentProject(project);
 
             FreeDrawViewModel freeDrawViewModel = new FreeDrawViewModel();
-            FreeDrawOutputBoundary freeDrawPresenter = new FreeDrawPresenter(freeDrawViewModel);
+            FreeDrawOutputBoundary freeDrawPresenter =
+                    new FreeDrawPresenter(freeDrawViewModel) {
+                        @Override
+                        public void prepareSuccessView(
+                                FreeDrawOutputData outputData) {
+                            saveDataAccess.markDirty(project.getId());
+                            super.prepareSuccessView(outputData);
+                        }
+                    };
+
             FreeDrawInputBoundary freeDrawInteractor =
                     new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter);
             FreeDrawController freeDrawController = new FreeDrawController(freeDrawInteractor);
+
+            SaveProjectPresenter savePresenter =
+                    new SaveProjectPresenter(viewModel);
+
+            SaveProjectInteractor saveInteractor =
+                    new SaveProjectInteractor(
+                            saveDataAccess, savePresenter
+                    );
+
+            SaveProjectController saveController =
+                    new SaveProjectController(saveInteractor);
 
             // Draw Shape
             DrawShapeViewModel drawShapeViewModel = new DrawShapeViewModel();
@@ -131,8 +163,6 @@ public class CanvasViewPreview {
 
 
             // Import Image
-            SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
-            loadedProjects.saveProject(project);
             ImportImageOutputBoundary importImagePresenter = new ImportImagePresenter(viewModel);
             ImageDataAccessObject imageDAO = new ImageDataAccessObject(Paths.get("local_data", "projects"));
             ImportImageInputBoundary importImageInteractor = new ImportImageInteractor(imageDAO, loadedProjects,
@@ -174,6 +204,7 @@ ManageLayersController manageLayersController =
             canvasView.setImportImageController(importImageController);
             canvasView.setGeneratePaletteController(generatePaletteController);
             canvasView.setSavePaletteController(savePaletteController);
+            canvasView.setSaveProjectController(saveController);
             canvasView.setManageLayersController(manageLayersController);
 canvasView.setSearchForImageController(searchController);
 canvasView.setUndoRedoController(undoRedoController);

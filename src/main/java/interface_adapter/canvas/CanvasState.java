@@ -16,6 +16,7 @@ public class CanvasState {
     private String projectTitle;
     private String publishName;
     private String publishMessage = "";
+    private String saveMessage = "";
     private int canvasWidth;
     private int canvasHeight;
     private Color canvasColour;
@@ -110,5 +111,13 @@ public class CanvasState {
 
     public void setCanRedo(boolean canRedo) {
         this.canRedo = canRedo;
+    }
+
+    public String getSaveMessage() {
+        return saveMessage;
+    }
+
+    public void setSaveMessage(String saveMessage) {
+        this.saveMessage = saveMessage;
     }
 }

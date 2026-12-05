@@ -20,6 +20,7 @@ import interface_adapter.search_for_image.SearchForImageController;
 import interface_adapter.search_for_image.SearchForImageViewModel;
 import interface_adapter.undo_redo.UndoRedoController;
 //import interface_adapter.save_project.SaveProjectController;
+import interface_adapter.save_project.SaveProjectController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -68,6 +69,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
     // The Create Colour Palette window, while it's open
     private ColourPaletteDialogView paletteDialog;
+    private SaveProjectController saveProjectController;
     private ManageLayersController manageLayersController = null;
 
     // Main panels
@@ -361,10 +363,16 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             // Use a saved palette colour for drawing
             selectPaletteColour((ColourSwatchButton) source);
         } else if (source == saveButton) {
-            // Save project (including its colour palette) so it can be reopened later
-//            if (saveProjectController != null) {
-//                saveProjectController.execute(canvasViewModel.getState().getProjectId());
-//            }
+            if (saveProjectController == null) {
+                JOptionPane.showMessageDialog(
+                        this, "Save is not connected yet."
+                );
+                return;
+            }
+
+            saveProjectController.execute(
+                    canvasViewModel.getState().getProjectId()
+            );
         } else if (source == exportButton) {
             // Export project
         } else if (source == toggleVisibilityButton) {
@@ -405,6 +413,11 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                 );
             }
         }
+    }
+
+    public void setSaveProjectController(
+            SaveProjectController saveProjectController) {
+        this.saveProjectController = saveProjectController;
     }
 
     public void setImportImageController(ImportImageController importImageController) {
@@ -522,11 +535,14 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public void stateChanged() {
         CanvasState canvasState = canvasViewModel.getState();
         updateErrorMessage(canvasState);
-//        if (canvasState.getSaveMessage() != null) {
-//            JOptionPane.showMessageDialog(this, canvasState.getSaveMessage(), "Save",
-//                    JOptionPane.INFORMATION_MESSAGE);
-//            canvasState.setSaveMessage(null);
-//        }
+
+        String message = canvasState.getSaveMessage();
+
+        if (message != null && !message.isEmpty()) {
+            canvasState.setSaveMessage("");
+            JOptionPane.showMessageDialog(this, message);
+        }
+
         canvasPanel.repaint();
         updateLayerPanel(canvasState);
     }
