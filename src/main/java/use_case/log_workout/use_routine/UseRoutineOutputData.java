@@ -19,8 +19,8 @@ public class UseRoutineOutputData {
     }
 
     // TODO: TEMPORARY FIX FOR LACK OF WorkoutDraftData WRAPPER FOR WorkoutDraft ENTITY
-    public String getWorkoutID() {
-        return workoutDraft.getID()
+    public String getWorkoutLogTime() {
+        return workoutDraft.getOriginalDateTime();
     }
 
     // TODO: TEMPORARY FIX FOR LACK OF WorkoutDraftData WRAPPER FOR WorkoutDraft ENTITY
