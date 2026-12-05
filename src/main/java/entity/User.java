@@ -39,6 +39,10 @@ public class User {
     return this.username;
   }
 
+  public HashMap<String, HashSet<String>> getOutfitList() {
+    return this.outfitList;
+  }
+
   /**
    * Checks whether a product is saved.
    *

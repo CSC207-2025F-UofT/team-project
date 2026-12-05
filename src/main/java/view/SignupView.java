@@ -1,6 +1,8 @@
 package view;
 
 import adapters.ViewManagerModel;
+import adapters.login.LoginState;
+import adapters.login.LoginViewModel;
 import adapters.signup.SignupController;
 import adapters.signup.SignupState;
 import adapters.signup.SignupViewModel;
@@ -80,9 +82,6 @@ public class SignupView extends JFrame implements PropertyChangeListener {
                             if (loginState.getPasswordError() != null) {
                                 loginState.setPasswordError(null);
                             }
-                            if (loginState.getRepeatPasswordError() != null) {
-                                loginState.setRepeatPasswordError(null);
-                            }
                             SignupView.this.loginViewModel.setState(loginState);
                             SignupView.this.loginViewModel.firePropertyChanged();
                             SignupView.this.viewManagerModel.setActiveView(SignupView.this.loginViewModel.getViewName());
@@ -99,7 +98,7 @@ public class SignupView extends JFrame implements PropertyChangeListener {
                             JOptionPane.showMessageDialog(this,"Please fill in all fields.");
                         }
                         else {
-                            signupController.execute(currentState.getUsername(), currentState.getPassword());
+                            signupController.execute(currentState.getUsername(), currentState.getPassword(), currentState.getRepeatPassword());
 
                         }
                     }
@@ -176,4 +175,5 @@ public class SignupView extends JFrame implements PropertyChangeListener {
         usernameInputField.setText("");
         passwordInputField.setText("");
         repeatPasswordInputField.setText("");
-    } }
+    }
+}
