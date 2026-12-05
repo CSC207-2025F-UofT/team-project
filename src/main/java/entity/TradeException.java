@@ -11,7 +11,8 @@ public class TradeException extends RuntimeException {
                                                 // This simply handles race condition.
         ACCOUNT_ID_DOESNT_MATCH,                // The trade belongs to another account.
         WRONG_SIDE,                             // A sell to addPosition, or a buy to popPosition.
-        SELLER_DOES_NOT_HOLD_TICKER
+        SELLER_DOES_NOT_HOLD_TICKER,
+        COST_DOESNT_MATCH                       // The sale's cost no longer fits the position.
     }
 
     private final Reason reason;
