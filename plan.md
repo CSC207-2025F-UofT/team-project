@@ -362,7 +362,8 @@ Whoever needs it first creates it. Others add their methods in their own PR.
 
 ## 9. Physics (we keep it simple)
 
-- Every object is a sphere. No boxes, no spinning, no ball-to-ball crashes in the MVP.
+- Every object is a sphere. No boxes and no spinning.
+- Balls bounce off each other. The push is shared by mass (a bowling ball barely notices a marble), and the lower bounciness of the two decides how lively the hit is.
 - In the air: gravity pulls it down.
 - On the ground: it speeds up along the slope under it. Steeper slope means faster.
 - Friction (from the preset) slows it down so it stops in valleys.
@@ -481,7 +482,6 @@ from a small Java main and print the JSON. If it follows the format every time, 
 ## 14. Future extensions
 
 - Objects that aren't spheres (boxes, cars) with rotation.
-- Ball-to-ball collisions.
 - Real wall collision for cities.
 - Bigger grids and smoother shading.
 - Share scenes with other users through an online store.
