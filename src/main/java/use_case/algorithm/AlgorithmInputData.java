@@ -1,13 +1,11 @@
 package use_case.algorithm;
-import entity.WeatherData;
+
 /**
  * Input data transfer object carrying user preferences and mode flags
  * from the controller into {@link AlgorithmInteractor}.
  */
 
-/**
- * TODO: SOFIAA
- */
+
 public class AlgorithmInputData {
     private boolean isRandomMode;
     private String username;

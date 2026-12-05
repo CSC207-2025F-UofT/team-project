@@ -4,9 +4,6 @@ package use_case.algorithm;
  * Input boundary (use case port) invoked to run the outfit recommendation algorithm.
  */
 
-/**
- * TODO: SOFIAA
- */
 public interface AlgorithmInputBoundary {
 
     /**

@@ -10,6 +10,7 @@ import java.awt.*;
 public class Main {
     public static void main(String[] args) {
         AppBuilder appBuilder = new AppBuilder();
+
         JFrame application = appBuilder
                 .addWelcomeView()
                 .addSignUpView()
@@ -22,8 +23,8 @@ public class Main {
                 .addAddClothingUseCase()
                 .addGenerateOutfitView()
                 .addGeneratedOutfitResultsView()
+                .addAlgorithmUseCase()
                 .addSaveOutfitView()
-                .addSetStyleView()
                 .addViewClosetView()
                 .build();
 //        application.pack();
