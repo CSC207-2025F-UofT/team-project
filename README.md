@@ -14,7 +14,8 @@
 
 ### Domain: Data Visualizer
 
-A Data Analyses Visualizer that takes in .json or .csv files as input data, do some magic, and visualize it using the appropriate plots/graphs.
+Data Analyses Visualizer enables Students to import their lab data, set certain filters/restrictions and plot them out as scatterplot with unique colour and shapes. It also allows students to compare their plot with the average of all their classmates.
+
 
 ---
 
@@ -22,7 +23,7 @@ A Data Analyses Visualizer that takes in .json or .csv files as input data, do s
 
 ### As a user, I want to import data in .json or .csv files by dragging-and-dropping on to some workspace to begin analysing the data.
 
-### As a user, I want to have different shapes and colour that represents certain categories to better understand my data.
+### As a user, I want to see the data I imported as a scatter plot with which ever shape and colour I set.
 
 ### As a user, I want to save my cleaned dataset and charts so I can revisit or share my analysis later
 
