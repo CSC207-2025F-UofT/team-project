@@ -506,7 +506,8 @@ public class AppBuilder {
     }
     PortfolioPresenter presenter = new PortfolioPresenter(portfolioViewModel);
     PortfolioInteractor interactor = new PortfolioInteractor(
-        portfolioDataAccess, presenter, getStockData(), sessionHolder);
+        portfolioDataAccess, presenter, getStockData(), sessionHolder,
+        Clock.system(MARKET_ZONE));
     portfolioView.setController(new PortfolioController(interactor));
     return this;
   }

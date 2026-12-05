@@ -5,19 +5,27 @@ import entity.JournalEntry;
 import entity.LedgerAccount;
 import entity.LedgerBalance;
 import entity.Money;
+import entity.OrderSide;
 import entity.Position;
 import entity.Quote;
+import entity.Trade;
 import entity.User;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeSet;
 import usecase.shared.SessionHolder;
 import usecase.shared.StockDataGateway;
 import usecase.shared.StockDataUnavailableException;
+import usecase.tradehistory.TradeHistoryFilter;
 
 /**
  * Shows the logged-in user what they own and how it is doing: their cash, each holding with
@@ -29,6 +37,11 @@ import usecase.shared.StockDataUnavailableException;
  * purchase and takes off a proportional share on every sale. Prices come from the stock data
  * gateway, one quote per holding. If a quote can't be fetched, that holding is counted at what
  * was paid for it and named in the result, so the rest of the portfolio still shows.
+ *
+ * <p>Today's change is how much the holdings' value moved since the start of today, not
+ * counting money moved in or out by trading. Shares held since before today are measured from
+ * yesterday's close; shares bought today are measured from what was paid for them, so buying
+ * at the current price shows no change; shares sold today count what they were sold for.
  *
  * <p>Total value = cash + market value of the holdings.
  */
@@ -44,6 +57,7 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
   private final PortfolioOutputBoundary presenter;
   private final StockDataGateway stockData;
   private final SessionHolder sessionHolder;
+  private final Clock clock;
 
   /**
    * Creates the interactor.
@@ -52,17 +66,20 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
    * @param presenter where the result is sent
    * @param stockData where the latest prices come from
    * @param sessionHolder tells whose portfolio to show
+   * @param clock says when today started, in the market's time zone
    * @throws NullPointerException if any argument is null
    */
   public PortfolioInteractor(
       PortfolioDataAccessInterface dataAccess,
       PortfolioOutputBoundary presenter,
       StockDataGateway stockData,
-      SessionHolder sessionHolder) {
+      SessionHolder sessionHolder,
+      Clock clock) {
     this.dataAccess = Objects.requireNonNull(dataAccess, "dataAccess");
     this.presenter = Objects.requireNonNull(presenter, "presenter");
     this.stockData = Objects.requireNonNull(stockData, "stockData");
     this.sessionHolder = Objects.requireNonNull(sessionHolder, "sessionHolder");
+    this.clock = Objects.requireNonNull(clock, "clock");
   }
 
   @Override
@@ -84,6 +101,7 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
     Money cash = LedgerBalance.balanceOf(LedgerAccount.CASH, entries);
     Money deposited = LedgerBalance.balanceOf(LedgerAccount.CONTRIBUTED_CAPITAL, entries);
     Money realized = LedgerBalance.balanceOf(LedgerAccount.REALIZED_GAINS, entries);
+    Map<String, TodaysTrades> today = todaysTrades(account.getId());
 
     List<PortfolioOutputData.Holding> holdings = new ArrayList<>();
     List<String> unpriced = new ArrayList<>();
@@ -96,7 +114,8 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
       if (position == null || position.isEmpty()) {
         continue;
       }
-      PortfolioOutputData.Holding holding = toHolding(position);
+      PortfolioOutputData.Holding holding =
+          toHolding(position, today.getOrDefault(ticker, TodaysTrades.NONE));
       if (!holding.isPriced()) {
         unpriced.add(ticker);
       } else {
@@ -124,7 +143,7 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
   }
 
   /** Values one position at its latest price, or at cost if the price can't be fetched. */
-  private PortfolioOutputData.Holding toHolding(Position position) {
+  private PortfolioOutputData.Holding toHolding(Position position, TodaysTrades traded) {
     String ticker = position.getTicker();
     long quantity = position.getQuantity();
     Money cost = position.getTotalCost();
@@ -139,7 +158,48 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
     Money gain = marketValue.subtract(cost);
     return new PortfolioOutputData.Holding(
         ticker, quantity, position.getAverageCost(), cost, quote.price(), marketValue,
-        times(quote.change(), quantity), gain, percentOf(gain, cost));
+        todayChange(quote, quantity, marketValue, traded), gain, percentOf(gain, cost));
+  }
+
+  /**
+   * How much a holding's value moved today, leaving out the money its trades moved: its value
+   * now, minus the value of the shares held at the start of today at yesterday's close, minus
+   * what was paid for shares bought today, plus what shares sold today brought in.
+   */
+  private static Money todayChange(
+      Quote quote, long quantity, Money marketValue, TodaysTrades traded) {
+    long heldAtStart = Math.max(0, quantity - traded.bought() + traded.sold());
+    return marketValue
+        .subtract(times(quote.previousClose(), heldAtStart))
+        .subtract(traded.paid())
+        .add(traded.received());
+  }
+
+  /** Adds up today's buys and sells for each ticker, today starting at midnight. */
+  private Map<String, TodaysTrades> todaysTrades(String accountId) {
+    Instant startOfToday = LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant();
+    Map<String, TodaysTrades> byTicker = new HashMap<>();
+    for (Trade trade : dataAccess.findTrades(
+        new TradeHistoryFilter(accountId, null, startOfToday, null))) {
+      byTicker.merge(trade.ticker(), TodaysTrades.of(trade), TodaysTrades::plus);
+    }
+    return byTicker;
+  }
+
+  /** The shares of one ticker bought and sold today, and the money paid and received. */
+  private record TodaysTrades(long bought, Money paid, long sold, Money received) {
+    static final TodaysTrades NONE = new TodaysTrades(0, Money.ZERO, 0, Money.ZERO);
+
+    static TodaysTrades of(Trade trade) {
+      return trade.side() == OrderSide.BUY
+          ? new TodaysTrades(trade.quantity(), trade.total(), 0, Money.ZERO)
+          : new TodaysTrades(0, Money.ZERO, trade.quantity(), trade.total());
+    }
+
+    TodaysTrades plus(TodaysTrades other) {
+      return new TodaysTrades(bought + other.bought, paid.add(other.paid),
+          sold + other.sold, received.add(other.received));
+    }
   }
 
   private boolean isStillLoggedIn(String userId) {
