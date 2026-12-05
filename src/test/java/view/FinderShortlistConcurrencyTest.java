@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import app.ApplicationExecutors;
 import app.ProfileApplication;
 import data_access.FileProfileDataAccess;
 import data_access.FileShortlistDataAccessObject;
@@ -123,15 +124,14 @@ class FinderShortlistConcurrencyTest {
                       ProfileApplication.createLiveTabs(
                           jobs,
                           profiles,
-                          worker,
-                          uiTasks::add,
+                          new ApplicationExecutors(
+                              worker, searchWorker, searchWorker, uiTasks::add),
                           url -> {},
                           "Test boards",
                           Optional.empty(),
                           shortlist,
                           shortlist,
-                          null,
-                          searchWorker);
+                          null);
 
                   JTabbedPane finderTabs =
                       (JTabbedPane) show(tabs, "Finder");
@@ -143,14 +143,13 @@ class FinderShortlistConcurrencyTest {
                     ProfileApplication.createTabs(
                         jobs,
                         profiles,
-                        worker,
-                        uiTasks::add,
+                        new ApplicationExecutors(
+                            worker, searchWorker, searchWorker, uiTasks::add),
                         url -> {},
                         "Test boards",
                         shortlist,
                         shortlist,
-                        null,
-                        searchWorker);
+                        null);
 
                 return show(tabs, "Finder");
               });

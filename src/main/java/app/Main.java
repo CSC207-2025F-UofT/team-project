@@ -164,6 +164,21 @@ public final class Main {
               thread.setDaemon(true);
               return thread;
             });
+    // Handles recommendation searches independently.
+    ExecutorService recommendationWorker =
+        Executors.newSingleThreadExecutor(
+            task -> {
+              Thread thread = new Thread(task, "recommendation-search");
+              thread.setDaemon(true);
+              return thread;
+            });
+
+    ApplicationExecutors executors =
+        new ApplicationExecutors(
+            worker,
+            searchWorker,
+            recommendationWorker,
+            SwingUtilities::invokeLater);
 
     // Handles slow OpenAI requests independently.
     ExecutorService aiWorker =
@@ -238,21 +253,18 @@ public final class Main {
           ProfileApplication.createTabs(
               source,
               profiles,
-              worker,
-              SwingUtilities::invokeLater,
+              executors,
               links,
               sourceLabel,
               shortlist,
               shortlist,
-              onTailor,
-              searchWorker);
+              onTailor);
     } else {
       tabs =
           ProfileApplication.createLiveTabs(
               source,
               profiles,
-              worker,
-              SwingUtilities::invokeLater,
+              executors,
               links,
               sourceLabel,
               Optional.ofNullable(
@@ -261,8 +273,7 @@ public final class Main {
                   .map(JoobleJobSearch::new),
               shortlist,
               shortlist,
-              onTailor,
-              searchWorker);
+              onTailor);
     }
 
     // Preserve the existing Resumes tab.
@@ -288,6 +299,7 @@ public final class Main {
           public void windowClosed(WindowEvent event) {
             worker.shutdownNow();
             searchWorker.shutdownNow();
+            recommendationWorker.shutdownNow();
             aiWorker.shutdownNow();
           }
         });
