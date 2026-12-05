@@ -7,6 +7,9 @@ import View.WorkoutDraftView;
 import data_access.JsonRoutineRepository;
 import data_access.InMemoryWorkoutDraftDataAccess;
 import data_access.WorkoutDraftDataAccessInterface;
+import data_access.ExerciseDbApi;
+import data_access.SearchExerciseDataAccessInterface;
+import data_access.SearchExerciseDataAccessObject;
 import interface_adapter.Log_Workout.UseRoutineController;
 import interface_adapter.Log_Workout.UseRoutinePresenter;
 import interface_adapter.Log_Workout.WorkoutDraftViewModel;
@@ -18,6 +21,10 @@ import interface_adapter.Routine_Creation.RoutineCreationController;
 import interface_adapter.Routine_Creation.RoutineCreationPresenter;
 import interface_adapter.Routine_Creation.RoutineCreationViewModel;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseViewModel;
+import interface_adapter.Log_Workout.AddExerciseController;
+import interface_adapter.Log_Workout.AddExercisePresenter;
+import interface_adapter.Log_Workout.SearchExerciseController;
+import interface_adapter.Log_Workout.SearchExercisePresenter;
 import use_case.log_workout.use_routine.UseRoutineInputBoundary;
 import use_case.log_workout.use_routine.UseRoutineInteractor;
 import use_case.log_workout.use_routine.UseRoutineOutputBoundary;
@@ -28,6 +35,13 @@ import use_case.routine.create.CreateRoutineOutputBoundary;
 import use_case.routine.get.GetRoutinesInputBoundary;
 import use_case.routine.get.GetRoutinesInteractor;
 import use_case.routine.get.GetRoutinesOutputBoundary;
+import use_case.exercise.ExerciseCatalogGateway;
+import use_case.log_workout.add_exercise.AddExerciseInputBoundary;
+import use_case.log_workout.add_exercise.AddExerciseInteractor;
+import use_case.log_workout.add_exercise.AddExerciseOutputBoundary;
+import use_case.log_workout.search_exercise.SearchExerciseInputBoundary;
+import use_case.log_workout.search_exercise.SearchExerciseInteractor;
+import use_case.log_workout.search_exercise.SearchExerciseOutputBoundary;
 
 import javax.swing.*;
 import java.awt.CardLayout;
@@ -57,6 +71,12 @@ public class AppBuilder {
     private WorkoutDraftDataAccessInterface workoutDraftDataAccess;
     private UseRoutineController useRoutineController;
     private boolean useRoutineUseCaseAdded;
+
+    private SearchExerciseController searchExerciseController;
+    private AddExerciseController addExerciseController;
+
+    private boolean searchExerciseUseCaseAdded;
+    private boolean addExerciseUseCaseAdded;
 
     public AppBuilder() {
         this(Path.of("data", "routines.json"));
@@ -201,6 +221,87 @@ public class AppBuilder {
         useRoutineController = new UseRoutineController(interactor);
         workoutDraftView.setUseRoutineController(useRoutineController);
         useRoutineUseCaseAdded = true;
+
+        return this;
+    }
+
+    /**
+     * Adds the search exercise use case to the application.
+     *
+     * @return this AppBuilder
+     */
+    public AppBuilder addSearchExerciseUseCase() {
+        if (workoutDraftView == null) {
+            throw new IllegalStateException(
+                    "Add the workout draft view before wiring the use case."
+            );
+        }
+
+        if (searchExerciseUseCaseAdded) {
+            throw new IllegalStateException(
+                    "Search exercise use case already added."
+            );
+        }
+
+        ExerciseCatalogGateway exerciseCatalogGateway = new ExerciseDbApi();
+
+        SearchExerciseDataAccessInterface searchExerciseDataAccess =
+                new SearchExerciseDataAccessObject(exerciseCatalogGateway);
+
+        SearchExerciseOutputBoundary outputBoundary =
+                new SearchExercisePresenter(workoutDraftViewModel);
+
+        SearchExerciseInputBoundary interactor =
+                new SearchExerciseInteractor(
+                        searchExerciseDataAccess,
+                        outputBoundary
+                );
+
+        searchExerciseController = new SearchExerciseController(interactor);
+        workoutDraftView.setSearchExerciseController(searchExerciseController);
+
+        searchExerciseUseCaseAdded = true;
+
+        return this;
+    }
+
+    /**
+     * Adds the add exercise use case to the application.
+     *
+     * @return this AppBuilder
+     */
+    public AppBuilder addAddExerciseUseCase() {
+        if (workoutDraftView == null) {
+            throw new IllegalStateException(
+                    "Add the workout draft view before wiring the use case."
+            );
+        }
+
+        if (!useRoutineUseCaseAdded || workoutDraftDataAccess == null) {
+            throw new IllegalStateException(
+                    "Add the use routine use case before wiring add exercise."
+            );
+        }
+
+        if (addExerciseUseCaseAdded) {
+            throw new IllegalStateException(
+                    "Add exercise use case already added."
+            );
+        }
+
+        AddExerciseOutputBoundary outputBoundary =
+                new AddExercisePresenter(workoutDraftViewModel);
+
+        AddExerciseInputBoundary interactor =
+                new AddExerciseInteractor(
+                        workoutDraftDataAccess,
+                        outputBoundary
+                );
+
+        addExerciseController = new AddExerciseController(interactor);
+        workoutDraftView.setAddExerciseController(addExerciseController);
+
+        addExerciseUseCaseAdded = true;
 
         return this;
     }

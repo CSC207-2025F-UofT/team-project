@@ -15,6 +15,7 @@ public class WorkoutDraftViewModel {
 
     private String errorMessage;
     private WorkoutDraftData workoutDraft;
+    private List<String> exerciseSearchResults = new ArrayList<>();
 
     private final List<WorkoutDraftViewModelListener> listeners = new ArrayList<>();
 
@@ -34,6 +35,24 @@ public class WorkoutDraftViewModel {
      */
     public void setWorkoutDraft(WorkoutDraftData workoutDraft) {
         this.workoutDraft = workoutDraft;
+    }
+
+    /**
+     * Returns the matching exercise names from the latest search.
+     *
+     * @return a copy of the matching exercise names
+     */
+    public List<String> getExerciseSearchResults() {
+        return new ArrayList<>(exerciseSearchResults);
+    }
+
+    /**
+     * Sets the matching exercise names from an exercise search.
+     *
+     * @param exerciseSearchResults the matching exercise names
+     */
+    public void setExerciseSearchResults(List<String> exerciseSearchResults) {
+        this.exerciseSearchResults = new ArrayList<>(exerciseSearchResults);
     }
 
     /**

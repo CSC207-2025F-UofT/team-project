@@ -4,9 +4,13 @@ import interface_adapter.Log_Workout.WorkoutDraftViewModelListener;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Log_Workout.WorkoutDraftViewModel;
 import interface_adapter.Log_Workout.UseRoutineController;
+import interface_adapter.Log_Workout.SearchExerciseController;
+import interface_adapter.Log_Workout.AddExerciseController;
 import use_case.log_workout.ExerciseData;
 import use_case.log_workout.WorkoutData;
 import use_case.log_workout.WorkoutDraftData;
+
+import java.util.List;
 
 import javax.swing.*;
 import java.awt.*;
@@ -21,6 +25,13 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
     private final JPanel exerciseContainer = new JPanel();
     private final JButton useRoutineButton = new JButton("Use a Routine");
     private UseRoutineController useRoutineController;
+
+    private SearchExerciseController searchExerciseController;
+    private AddExerciseController addExerciseController;
+
+    private final JTextField exerciseSearchField = new JTextField(20);
+    private final JButton searchExerciseButton = new JButton("Search");
+    private final JPanel searchResultsContainer = new JPanel();
 
     public WorkoutDraftView(
             MasterViewManager masterViewManager,
@@ -44,6 +55,10 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
         exerciseContainer.setLayout(
                 new BoxLayout(exerciseContainer, BoxLayout.Y_AXIS));
         exerciseContainer.setBackground(PAGE_BACKGROUND);
+
+        searchResultsContainer.setLayout(
+                new BoxLayout(searchResultsContainer, BoxLayout.Y_AXIS));
+        searchResultsContainer.setBackground(PAGE_BACKGROUND);
 
         JScrollPane scrollPane = new JScrollPane(exerciseContainer);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -71,6 +86,23 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
         useRoutineButton.addActionListener(event -> {
             // Routine selection will be implemented here.
         });
+
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        searchPanel.setBackground(PAGE_BACKGROUND);
+
+        searchPanel.add(new JLabel("Search for an exercise:"));
+        searchPanel.add(exerciseSearchField);
+        searchPanel.add(searchExerciseButton);
+
+        searchExerciseButton.addActionListener(event -> {
+            if (searchExerciseController != null) {
+                searchExerciseController.execute(exerciseSearchField.getText());
+            }
+        });
+
+        topPanel.add(Box.createVerticalStrut(12));
+        topPanel.add(searchPanel);
+        topPanel.add(searchResultsContainer);
 
         add(topPanel, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
@@ -126,13 +158,47 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
         exerciseContainer.repaint();
     }
 
+    /**
+     * Displays the exercise names returned by the search exercise use case.
+     * Each result is displayed as a button that allows the user to add
+     * the selected exercise to the current workout draft.
+     */
+    private void renderSearchResults() {
+        searchResultsContainer.removeAll();
+
+        for (String exerciseName : viewModel.getExerciseSearchResults()) {
+            JButton exerciseButton = new JButton(exerciseName);
+            exerciseButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            exerciseButton.addActionListener(event -> {
+                if (addExerciseController != null) {
+                    addExerciseController.execute(exerciseName);
+                }
+            });
+
+            searchResultsContainer.add(exerciseButton);
+        }
+
+        searchResultsContainer.revalidate();
+        searchResultsContainer.repaint();
+    }
+
     @Override
     public void stateChanged() {
         renderWorkout();
+        renderSearchResults();
     }
 
     public void setUseRoutineController(UseRoutineController useRoutineController) {
         this.useRoutineController = useRoutineController;
+    }
+
+    public void setSearchExerciseController(SearchExerciseController searchExerciseController) {
+        this.searchExerciseController = searchExerciseController;
+    }
+
+    public void setAddExerciseController(AddExerciseController addExerciseController) {
+        this.addExerciseController = addExerciseController;
     }
 
     /**

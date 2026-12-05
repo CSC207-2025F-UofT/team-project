@@ -1,18 +1,17 @@
 package data_access;
 
-import entity.Exercise;
 import java.util.List;
 
 /**
  * Data Access Interface for searching exercises.
  */
-public interface ExerciseSearchDataAccessInterface {
+public interface SearchExerciseDataAccessInterface {
 
     /**
      * Searches for exercises whose names partially match the given query.
      *
      * @param query the exercise name or partial name to search for
-     * @return a list of matching exercises
+     * @return a list of matching exercise names
      */
-    List<Exercise> searchExercises(String query);
+    List<String> searchExercises(String query);
 }

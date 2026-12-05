@@ -1,7 +1,6 @@
 package use_case.log_workout.search_exercise;
 
-import data_access.ExerciseSearchDataAccessInterface;
-import entity.Exercise;
+import data_access.SearchExerciseDataAccessInterface;
 
 import java.util.List;
 
@@ -10,7 +9,7 @@ import java.util.List;
  */
 public class SearchExerciseInteractor implements SearchExerciseInputBoundary {
 
-    private final ExerciseSearchDataAccessInterface exerciseSearchDataAccess;
+    private final SearchExerciseDataAccessInterface exerciseSearchDataAccess;
     private final SearchExerciseOutputBoundary exercisePresenter;
 
     /**
@@ -20,7 +19,7 @@ public class SearchExerciseInteractor implements SearchExerciseInputBoundary {
      * @param exercisePresenter the presenter that prepares the search results view
      */
     public SearchExerciseInteractor(
-            ExerciseSearchDataAccessInterface exerciseSearchDataAccess,
+            SearchExerciseDataAccessInterface exerciseSearchDataAccess,
             SearchExerciseOutputBoundary exercisePresenter) {
 
         if (exerciseSearchDataAccess == null) {
@@ -55,7 +54,7 @@ public class SearchExerciseInteractor implements SearchExerciseInputBoundary {
             return;
         }
 
-        List<Exercise> matchingExercises =
+        List<String> matchingExercises =
                 exerciseSearchDataAccess.searchExercises(query.trim());
 
         if (matchingExercises == null) {

@@ -29,6 +29,8 @@ public class Main {
                     .addWorkoutDraftView()
                     .addRoutineCreationUseCase()
                     .addUseRoutineUseCase()
+                    .addSearchExerciseUseCase()
+                    .addAddExerciseUseCase()
                     .build();
 
             application.setVisible(true);
