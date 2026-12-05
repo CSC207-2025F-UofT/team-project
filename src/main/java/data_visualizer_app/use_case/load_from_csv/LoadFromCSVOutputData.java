@@ -1,19 +1,25 @@
 package data_visualizer_app.use_case.load_from_csv;
 
 import java.util.List;
-import java.util.Set;
 
 public class LoadFromCSVOutputData
 {
-    private final Set<List<Float>> csvContent;
+    private final List<String> columnNames;
+    private final int rowCount;
 
-    public LoadFromCSVOutputData(Set<List<Float>> csvContent)
+    public LoadFromCSVOutputData(List<String> columnNames, int rowCount)
     {
-        this.csvContent = csvContent;
+        this.columnNames = columnNames;
+        this.rowCount = rowCount;
     }
 
-    public Set<List<Float>> getCSVContent()
+    public List<String> getColumnNames()
     {
-        return this.csvContent;
+        return this.columnNames;
+    }
+
+    public int getRowCount()
+    {
+        return this.rowCount;
     }
 }

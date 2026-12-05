@@ -23,6 +23,6 @@ public class ViewManager implements IViewManagerModelListener
     @Override
     public void viewChanged()
     {
-
+        this.cardLayout.show(this.views, this.viewManagerModel.getCurrentViewName());
     }
 }

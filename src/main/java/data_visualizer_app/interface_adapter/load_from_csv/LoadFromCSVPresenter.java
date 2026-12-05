@@ -1,6 +1,7 @@
 package data_visualizer_app.interface_adapter.load_from_csv;
 
 import data_visualizer_app.interface_adapter.ViewManagerModel;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModel;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVOutputData;
 
 public class LoadFromCSVPresenter implements LoadFromCSVOutputBoundary
@@ -18,9 +19,11 @@ public class LoadFromCSVPresenter implements LoadFromCSVOutputBoundary
     public void prepareSuccessView(LoadFromCSVOutputData csvContentPayload)
     {
         // Do success logic and updates
-        System.out.println(csvContentPayload.getCSVContent());
+        System.out.println("Loaded " + csvContentPayload.getRowCount() + " rows with columns "
+                + csvContentPayload.getColumnNames());
 
         this.loadFromCSVViewModel.notifyStateChanged();
+        this.viewManagerModel.setState(DataToVisualizationViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
     }
 

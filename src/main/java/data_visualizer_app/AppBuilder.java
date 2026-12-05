@@ -18,6 +18,23 @@ import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVPresenter;
 import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVViewModel;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVInputBoundary;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVInteractor;
+import data_visualizer_app.data_access.InMemoryWorkingSetDataAccessObject;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationController;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationPresenter;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModel;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationDataAccessInterface;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationInputBoundary;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationInteractor;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationOutputBoundary;
+import data_visualizer_app.data_access.InMemoryStyleDataAccessObject;
+import data_visualizer_app.interface_adapter.customize_data.CustomizeDataController;
+import data_visualizer_app.interface_adapter.customize_data.CustomizeDataPresenter;
+import data_visualizer_app.interface_adapter.customize_data.CustomizeDataViewModel;
+import data_visualizer_app.use_case.customize_data.CustomizeDataInputBoundary;
+import data_visualizer_app.use_case.customize_data.CustomizeDataInteractor;
+import data_visualizer_app.use_case.customize_data.CustomizeDataOutputBoundary;
+import data_visualizer_app.view.CustomizeDataView;
+import data_visualizer_app.view.DataToVisualizationView;
 import data_visualizer_app.view.LoadFromCSVView;
 import data_visualizer_app.view.ViewManager;
 
@@ -26,8 +43,8 @@ import java.awt.*;
 
 public class AppBuilder
 {
-    private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
+    private final JPanel cardPanel = new JPanel(cardLayout);
 
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
@@ -54,10 +71,73 @@ public class AppBuilder
     {
         final LoadFromCSVOutputBoundary loadFromCSVPresenter = new LoadFromCSVPresenter(this.loadFromCSVViewModel,
                 this.viewManagerModel);
-        final LoadFromCSVInputBoundary loadFromCSVInteractor = new LoadFromCSVInteractor(loadFromCSVPresenter);
+        final LoadFromCSVInputBoundary loadFromCSVInteractor = new LoadFromCSVInteractor(
+                this.workingSetDataAccessObject::saveWorkingSet, loadFromCSVPresenter);
 
         LoadFromCSVController loadFromCSVController = new LoadFromCSVController(loadFromCSVInteractor);
         this.loadFromCSVView.setLoadFromCSVController(loadFromCSVController);
+        return this;
+    }
+
+    // Shared store for the current data, so import, filter and graph all see the same table.
+    private final InMemoryWorkingSetDataAccessObject workingSetDataAccessObject =
+            new InMemoryWorkingSetDataAccessObject();
+
+    private DataToVisualizationView dataToVisualizationView;
+    private DataToVisualizationViewModel dataToVisualizationViewModel;
+
+    public AppBuilder addDataToVisualizationView()
+    {
+        this.dataToVisualizationViewModel = new DataToVisualizationViewModel();
+        this.dataToVisualizationView = new DataToVisualizationView(this.dataToVisualizationViewModel);
+
+        this.cardPanel.add(dataToVisualizationView, DataToVisualizationViewModel.VIEW_NAME);
+
+        return this;
+    }
+
+    public AppBuilder addDataToVisualizationUseCase()
+    {
+        final DataToVisualizationOutputBoundary dataToVisualizationPresenter =
+                new DataToVisualizationPresenter(this.dataToVisualizationViewModel, this.viewManagerModel);
+        final DataToVisualizationDataAccessInterface dataToVisualizationDataAccessObject =
+                this.workingSetDataAccessObject::getWorkingSet;
+        final DataToVisualizationInputBoundary dataToVisualizationInteractor =
+                new DataToVisualizationInteractor(dataToVisualizationDataAccessObject,
+                        this.styleDataAccessObject, dataToVisualizationPresenter);
+
+        this.dataToVisualizationView.setController(new DataToVisualizationController(dataToVisualizationInteractor));
+        return this;
+    }
+
+    // Shared store for the colours and shapes, so customize saves them and the graph reads them.
+    private final InMemoryStyleDataAccessObject styleDataAccessObject = new InMemoryStyleDataAccessObject();
+
+    private CustomizeDataView customizeDataView;
+    private CustomizeDataViewModel customizeDataViewModel;
+
+    public AppBuilder addCustomizeDataView()
+    {
+        this.customizeDataViewModel = new CustomizeDataViewModel();
+        this.customizeDataView = new CustomizeDataView(this.customizeDataViewModel);
+
+        this.cardPanel.add(customizeDataView, CustomizeDataViewModel.VIEW_NAME);
+
+        return this;
+    }
+
+    /**
+     * Must be called after addDataToVisualizationView(), because applying styles returns to the graph.
+     */
+    public AppBuilder addCustomizeDataUseCase()
+    {
+        final CustomizeDataOutputBoundary customizeDataPresenter = new CustomizeDataPresenter(
+                this.customizeDataViewModel, this.dataToVisualizationViewModel, this.viewManagerModel);
+        final CustomizeDataInputBoundary customizeDataInteractor =
+                new CustomizeDataInteractor(this.styleDataAccessObject,
+                        this.workingSetDataAccessObject::getWorkingSet, customizeDataPresenter);
+
+        this.customizeDataView.setCustomizeDataController(new CustomizeDataController(customizeDataInteractor));
         return this;
     }
 

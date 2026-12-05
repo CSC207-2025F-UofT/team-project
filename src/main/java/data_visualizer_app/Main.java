@@ -10,6 +10,10 @@ public class Main
                 .addExportUseCase()
                 .addLoadFromCSVView()
                 .addLoadFromCSVUseCase()
+                .addDataToVisualizationView()
+                .addDataToVisualizationUseCase()
+                .addCustomizeDataView()
+                .addCustomizeDataUseCase()
                 .build();
 
         frame.pack();

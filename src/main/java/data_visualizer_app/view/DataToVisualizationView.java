@@ -1,0 +1,187 @@
+package data_visualizer_app.view;
+
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationController;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationState;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModel;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModelListener;
+import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.JFreeChart;
+import org.jfree.chart.plot.PlotOrientation;
+import org.jfree.chart.renderer.xy.XYItemRenderer;
+import org.jfree.data.xy.XYSeries;
+import org.jfree.data.xy.XYSeriesCollection;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Rectangle2D;
+import java.util.List;
+
+public class DataToVisualizationView extends JPanel implements DataToVisualizationViewModelListener {
+
+    private static final double MARKER_SIZE = 8.0;
+
+    private final DataToVisualizationViewModel viewModel;
+    private DataToVisualizationController controller;
+
+    // Which columns to plot, and the buttons that act on the chart.
+    private final JTextField xColumnField = new JTextField(10);
+    private final JTextField yColumnField = new JTextField(10);
+    private final JTextField categoryColumnField = new JTextField(10);
+    private final JButton compileButton = new JButton("Compile");
+    private final JButton customizeButton = new JButton("Customize colours");
+    private final JLabel columnsLabel = new JLabel(" ");
+
+    // The Swing component that displays a JFreeChart.
+    private final ChartPanel chartPanel = new ChartPanel(null);
+    private final JLabel errorLabel = new JLabel(" ");
+
+    public DataToVisualizationView(DataToVisualizationViewModel viewModel) {
+        this.viewModel = viewModel;
+        this.viewModel.addListener(this);
+
+        setLayout(new BorderLayout());
+
+        final JPanel inputs = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        inputs.add(new JLabel("X column:"));
+        inputs.add(xColumnField);
+        inputs.add(new JLabel("Y column:"));
+        inputs.add(yColumnField);
+        inputs.add(new JLabel("Colour by:"));
+        inputs.add(categoryColumnField);
+        inputs.add(compileButton);
+        inputs.add(customizeButton);
+
+        final JPanel topBar = new JPanel(new BorderLayout());
+        topBar.add(inputs, BorderLayout.NORTH);
+        topBar.add(columnsLabel, BorderLayout.SOUTH);
+        columnsLabel.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
+        add(topBar, BorderLayout.NORTH);
+
+        add(chartPanel, BorderLayout.CENTER);
+        errorLabel.setForeground(Color.RED);
+        add(errorLabel, BorderLayout.SOUTH);
+
+        compileButton.addActionListener(e -> compile());
+        customizeButton.addActionListener(e -> {
+            if (controller != null) {
+                controller.switchToCustomizeView();
+            }
+        });
+
+        // Plot as soon as this screen is shown, so the user sees a chart without typing anything.
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                categoryColumnField.setText(viewModel.getState().getCategoryColumn());
+                compile();
+            }
+        });
+    }
+
+    /**
+     * Runs the use case with the columns typed in the text fields. Blank fields use the defaults.
+     */
+    private void compile() {
+        if (controller == null) {
+            errorLabel.setText("Graph is not connected yet.");
+            return;
+        }
+        controller.execute(xColumnField.getText().trim(), yColumnField.getText().trim(),
+                categoryColumnField.getText().trim());
+    }
+
+    /**
+     * Called by the view model after the presenter updates the state.
+     */
+    @Override
+    public void stateChanged() {
+        final DataToVisualizationState state = viewModel.getState();
+        if (state.getErrorMessage() != null) {
+            errorLabel.setText(state.getErrorMessage());
+            return;
+        }
+        errorLabel.setText(" ");
+        xColumnField.setText(state.getXLabel());
+        yColumnField.setText(state.getYLabel());
+        categoryColumnField.setText(state.getCategoryColumn());
+        columnsLabel.setText("Columns: " + String.join(", ", state.getColumnNames()));
+        drawScatterPlot();
+    }
+
+    /**
+     * Builds a scatter plot from the series in the view model's state and shows it in the chart panel.
+     * Each series is one category, drawn in its chosen colour and shape.
+     */
+    public void drawScatterPlot() {
+        final DataToVisualizationState state = viewModel.getState();
+        final XYSeriesCollection dataset = new XYSeriesCollection();
+
+        for (int i = 0; i < state.getSeriesNames().size(); i++) {
+            final XYSeries series = new XYSeries(state.getSeriesNames().get(i));
+            for (List<Double> point : state.getSeriesPoints().get(i)) {
+                if (point.size() < 2) {
+                    continue; // skip anything that isn't an (x, y) pair
+                }
+                series.add(point.get(0), point.get(1));
+            }
+            dataset.addSeries(series);
+        }
+
+        final JFreeChart chart = ChartFactory.createScatterPlot(
+                "Scatter Plot",            // title
+                state.getXLabel(),         // x-axis label
+                state.getYLabel(),         // y-axis label
+                dataset,
+                PlotOrientation.VERTICAL,
+                true,                      // show legend
+                true,                      // show tooltips
+                false                      // no URLs
+        );
+
+        final XYItemRenderer renderer = chart.getXYPlot().getRenderer();
+        for (int i = 0; i < state.getSeriesNames().size(); i++) {
+            final String colourHex = state.getSeriesColours().get(i);
+            if (colourHex != null) {
+                renderer.setSeriesPaint(i, Color.decode(colourHex));
+            }
+            final Shape shape = toShape(state.getSeriesShapes().get(i));
+            if (shape != null) {
+                renderer.setSeriesShape(i, shape);
+            }
+        }
+
+        chartPanel.setChart(chart);
+    }
+
+    /**
+     * Turns a shape name from the state into a drawable shape, or null to keep the chart's default.
+     */
+    private static Shape toShape(String shapeName) {
+        if (shapeName == null) {
+            return null;
+        }
+        final double half = MARKER_SIZE / 2;
+        switch (shapeName) {
+            case "CIRCLE":
+                return new Ellipse2D.Double(-half, -half, MARKER_SIZE, MARKER_SIZE);
+            case "SQUARE":
+                return new Rectangle2D.Double(-half, -half, MARKER_SIZE, MARKER_SIZE);
+            case "TRIANGLE":
+                return new Polygon(new int[]{0, (int) half, (int) -half},
+                        new int[]{(int) -half, (int) half, (int) half}, 3);
+            case "DIAMOND":
+                return new Polygon(new int[]{0, (int) half, 0, (int) -half},
+                        new int[]{(int) -half, 0, (int) half, 0}, 4);
+            default:
+                return null;
+        }
+    }
+
+    public void setController(DataToVisualizationController controller) {
+        this.controller = controller;
+    }
+}
