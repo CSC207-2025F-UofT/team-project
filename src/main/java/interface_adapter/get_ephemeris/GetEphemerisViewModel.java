@@ -10,7 +10,6 @@ public class GetEphemerisViewModel {
 
     private GetEphemerisState state = new GetEphemerisState();
     private final List<GetEphemerisViewModelListener> listeners = new ArrayList<>();
-    public static final String GET_EPHEMERIS_VIEW_NAME = "get_ephemeris";
 
     public GetEphemerisState getState() {
         return state;

@@ -152,7 +152,7 @@ public class AppBuilder {
     public AppBuilder addGetEphemerisView() {
         getEphemerisViewModel = new GetEphemerisViewModel();
         getEphemerisView = new GetEphemerisView(getEphemerisViewModel, loggedInViewModel);
-        cardPanel.add(centered(getEphemerisView), GetEphemerisViewModel.GET_EPHEMERIS_VIEW_NAME);
+        mainView.setGetEphemerisView(getEphemerisView);
         return this;
     }
 
@@ -167,7 +167,6 @@ public class AppBuilder {
         userView.setViewSwitchController(viewSwitchController);
         uploadView.setViewSwitchController(viewSwitchController);
         savedQueriesView.setViewSwitchController(viewSwitchController);
-        getEphemerisView.setViewSwitchController(viewSwitchController);
         return this;
     }
 
