@@ -1,4 +1,4 @@
-package data;
+package data.embedding;
 
 import java.util.Collection;
 
@@ -6,7 +6,7 @@ import java.util.Collection;
  * Converts one or more hex colors into a normalized 8 x 8 x 8 Oklab histogram.
  * The histogram index is L * 64 + a * 8 + b.
  */
-public class OklabEmbeder {
+public class OklabEmbeder implements Embedder<Collection<String>, double[]> {
     /** Number of histogram bins along each Oklab axis. */
     public static final int BINS_PER_AXIS = 8;
     /** Total histogram size: 8 cubed bins. */
@@ -53,6 +53,7 @@ public class OklabEmbeder {
      * @return a 512-value normalized histogram
      * @throws IllegalArgumentException if the collection is null or empty
      */
+    @Override
     public double[] embed(Collection<String> hexCodes) {
         if (hexCodes == null) {
             throw new IllegalArgumentException("Hex codes must not be null");

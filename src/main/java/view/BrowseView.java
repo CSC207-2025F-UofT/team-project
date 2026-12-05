@@ -51,6 +51,7 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
     private final JPanel[] columns;
     private final JPanel statusPanel;
     private final JLabel statusLabel;
+    private final JLabel noticeLabel;
     private final JButton retryButton;
     private final FilterPanel filterPanel = new FilterPanel(this::applyFilters);
 
@@ -82,6 +83,12 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
 
         JPanel gridTop = new JPanel(new BorderLayout());
         gridTop.add(columnsPanel, BorderLayout.NORTH);
+        // Shown after the cards, where the user is when the results run out.
+        noticeLabel = new JLabel("", JLabel.CENTER);
+        noticeLabel.setVerticalAlignment(JLabel.TOP);
+        noticeLabel.setForeground(java.awt.Color.GRAY);
+        noticeLabel.setBorder(BorderFactory.createEmptyBorder(8, 8, 24, 8));
+        gridTop.add(noticeLabel, BorderLayout.CENTER);
         scrollPane = new JScrollPane(gridTop);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         ChangeListener scrollListener = event -> checkScrollPosition();
@@ -316,14 +323,13 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         if (!state.getError().isEmpty()) {
             statusLabel.setText(state.getError());
             retryButton.setVisible(true);
-        } else if (state.isLoadedOnce() && state.isEmpty()) {
-            statusLabel.setText("No products found");
-            retryButton.setVisible(false);
         } else {
             statusLabel.setText("");
             retryButton.setVisible(false);
         }
         statusPanel.setVisible(!statusLabel.getText().isEmpty());
+        noticeLabel.setText(state.getNotice());
+        noticeLabel.setVisible(!state.getNotice().isEmpty());
     }
 
     private void retryLastRequest() {

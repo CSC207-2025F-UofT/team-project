@@ -140,13 +140,113 @@ class BrowseInteractorTest {
     void firstRequestPassesParsedFiltersToDataAccess() {
         RecordingDataAccess dataAccess = new RecordingDataAccess();
 
-        new BrowseInteractor(dataAccess, new RecordingOutput()).execute(
-                new BrowseInputData(20, true, "Hoodies", "female", " 10 ", ""));
+        new BrowseInteractor(dataAccess, new RecordingOutput()).execute(new BrowseInputData(
+                20, true, "  cozy knit sweater ", Arrays.asList("#1A2B3C", "ff0000"),
+                "female", " 10 ", ""));
 
-        assertEquals("Hoodies", dataAccess.filters.getCategory());
+        assertEquals("cozy knit sweater", dataAccess.filters.getSearchText());
+        assertEquals(Arrays.asList("#1a2b3c", "#ff0000"), dataAccess.filters.getColors());
         assertEquals("female", dataAccess.filters.getGender());
         assertEquals(10.0, dataAccess.filters.getMinPrice());
         assertNull(dataAccess.filters.getMaxPrice());
+    }
+
+    @Test
+    void noFiltersMeansNoSearchTextAndNoColors() {
+        RecordingDataAccess dataAccess = new RecordingDataAccess();
+
+        new BrowseInteractor(dataAccess, new RecordingOutput())
+                .execute(new BrowseInputData(20, true));
+
+        assertFalse(dataAccess.filters.hasSearchText());
+        assertFalse(dataAccess.filters.hasColors());
+    }
+
+    @Test
+    void firstBlockReportsTheKindOfSearch() {
+        RecordingOutput output = new RecordingOutput();
+        BrowseInteractor interactor = new BrowseInteractor(new RecordingDataAccess(), output);
+
+        interactor.execute(new BrowseInputData(20, true));
+        assertEquals(SearchKind.ALL, output.data.getSearchKind());
+
+        interactor.execute(prices("10", ""));
+        assertEquals(SearchKind.FILTERED, output.data.getSearchKind());
+
+        interactor.execute(colors("#ff0000"));
+        assertEquals(SearchKind.SIMILARITY, output.data.getSearchKind());
+
+        interactor.execute(new BrowseInputData(
+                20, true, "red dress", Collections.emptyList(), "female", "", "50"));
+        assertEquals(SearchKind.SIMILARITY, output.data.getSearchKind());
+    }
+
+    @Test
+    void blankAndDuplicateColorsAreIgnored() {
+        RecordingDataAccess dataAccess = new RecordingDataAccess();
+
+        new BrowseInteractor(dataAccess, new RecordingOutput()).execute(colors(
+                "#00ff00", " ", null, "#00FF00", "", "#0000ff", "#ffffff"));
+
+        assertEquals(Arrays.asList("#00ff00", "#0000ff", "#ffffff"),
+                dataAccess.filters.getColors());
+    }
+
+    @Test
+    void moreThanThreeColorsFailWithoutQuerying() {
+        RecordingDataAccess dataAccess = new RecordingDataAccess();
+        RecordingOutput output = new RecordingOutput();
+
+        new BrowseInteractor(dataAccess, output)
+                .execute(colors("#000000", "#111111", "#222222", "#333333"));
+
+        assertEquals(0, dataAccess.firstCalls);
+        assertEquals(1, output.failureCalls);
+        assertTrue(output.error.contains("up to 3 colors"));
+    }
+
+    @Test
+    void malformedColorsFailWithoutQuerying() {
+        RecordingDataAccess dataAccess = new RecordingDataAccess();
+        RecordingOutput output = new RecordingOutput();
+        BrowseInteractor interactor = new BrowseInteractor(dataAccess, output);
+
+        interactor.execute(colors("red"));
+        interactor.execute(colors("#12345"));
+        interactor.execute(colors("#1234567"));
+        interactor.execute(colors("#12345g"));
+        interactor.execute(colors("##123456"));
+
+        assertEquals(0, dataAccess.firstCalls);
+        assertEquals(5, output.failureCalls);
+        assertTrue(output.error.contains("hex"));
+    }
+
+    @Test
+    void overlongSearchTextFailsWithoutQuerying() {
+        RecordingDataAccess dataAccess = new RecordingDataAccess();
+        RecordingOutput output = new RecordingOutput();
+        String tooLong = new String(new char[BrowseInteractor.MAX_SEARCH_LENGTH + 1])
+                .replace(' ', 'a');
+
+        new BrowseInteractor(dataAccess, output).execute(new BrowseInputData(
+                20, true, tooLong, Collections.emptyList(), "", "", ""));
+
+        assertEquals(0, dataAccess.firstCalls);
+        assertEquals(1, output.failureCalls);
+    }
+
+    @Test
+    void searchFailureSuchAsUnreachableEmbeddingServiceIsFriendly() {
+        RecordingDataAccess dataAccess = new RecordingDataAccess();
+        dataAccess.failure = new IllegalStateException("Azure Foundry returned HTTP 401: key");
+        RecordingOutput output = new RecordingOutput();
+
+        new BrowseInteractor(dataAccess, output).execute(new BrowseInputData(
+                20, true, "red dress", Collections.emptyList(), "", "", ""));
+
+        assertEquals(1, output.failureCalls);
+        assertFalse(output.error.contains("401"));
     }
 
     @Test
@@ -155,13 +255,21 @@ class BrowseInteractorTest {
         RecordingOutput output = new RecordingOutput();
         BrowseInteractor interactor = new BrowseInteractor(dataAccess, output);
 
-        interactor.execute(new BrowseInputData(20, true, "", "", "50", "10"));
-        interactor.execute(new BrowseInputData(20, true, "", "", "-1", ""));
-        interactor.execute(new BrowseInputData(20, true, "", "", "", "abc"));
-        interactor.execute(new BrowseInputData(20, true, "", "", "NaN", ""));
+        interactor.execute(prices("50", "10"));
+        interactor.execute(prices("-1", ""));
+        interactor.execute(prices("", "abc"));
+        interactor.execute(prices("NaN", ""));
 
         assertEquals(0, dataAccess.firstCalls);
         assertEquals(4, output.failureCalls);
+    }
+
+    private static BrowseInputData colors(String... colors) {
+        return new BrowseInputData(20, true, "", Arrays.asList(colors), "", "", "");
+    }
+
+    private static BrowseInputData prices(String min, String max) {
+        return new BrowseInputData(20, true, "", Collections.emptyList(), "", min, max);
     }
 
     private static final class RecordingDataAccess implements BrowseDataAccessInterface {

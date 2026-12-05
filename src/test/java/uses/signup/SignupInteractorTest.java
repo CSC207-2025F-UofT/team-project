@@ -37,6 +37,13 @@ class SignupInteractorTest {
     }
 
     @Test
+    void validSignupSavesPassword() {
+        signUp("alice", "secret");
+
+        assertEquals("secret", dataAccess.savedPassword);
+    }
+
+    @Test
     void threeCharacterPasswordIsAccepted() {
         signUp("alice", "abc");
 
@@ -72,6 +79,38 @@ class SignupInteractorTest {
     }
 
     @Test
+    void usernameWithLettersDigitsUnderscoreAndHyphenIsAccepted() {
+        signUp("Alice_99-x", "secret");
+
+        assertNotNull(output.data);
+    }
+
+    @Test
+    void usernameWithDisallowedCharactersFails() {
+        for (String username : new String[] {"a/b", "a b", "a?b", "a#b", "a\\b", "alé"}) {
+            signUp(username, "secret");
+
+            assertFailure(
+                    "Username can only use letters, numbers, _ and -, up to 20 characters.");
+        }
+        assertTrue(dataAccess.saved.isEmpty(), "invalid username was saved");
+    }
+
+    @Test
+    void usernameLongerThanTwentyCharactersFails() {
+        signUp("a".repeat(21), "secret");
+
+        assertFailure("Username can only use letters, numbers, _ and -, up to 20 characters.");
+    }
+
+    @Test
+    void twentyCharacterUsernameIsAccepted() {
+        signUp("a".repeat(20), "secret");
+
+        assertNotNull(output.data);
+    }
+
+    @Test
     void takenUsernameFails() {
         dataAccess.saved.add("alice");
 
@@ -98,7 +137,7 @@ class SignupInteractorTest {
     }
 
     private void signUp(String username, String password) {
-        interactor.execute(new SignupInputData(username, password));
+        interactor.execute(new SignupInputData(username, password, password));
     }
 
     private void assertFailure(String message) {
@@ -108,6 +147,7 @@ class SignupInteractorTest {
 
     private static final class FakeDataAccess implements SignupDataAccessInterface {
         private final Set<String> saved = new HashSet<>();
+        private String savedPassword;
         private boolean broken;
         private boolean saveBroken;
 
@@ -125,6 +165,7 @@ class SignupInteractorTest {
                 throw new IllegalStateException("storage unavailable");
             }
             saved.add(user.getUsername());
+            savedPassword = user.getPassword();
         }
     }
 
