@@ -8,7 +8,7 @@ import use_case.leave_review.LeaveReviewDataAccessInterface;
 import java.util.HashMap;
 import java.util.Map;
 
-public class ReviewDataAccessObject implements LeaveReviewDataAccessInterface {
+public class InMemoryReviewDataAccessObject implements LeaveReviewDataAccessInterface {
     private final Map<String, User> users = new HashMap<>();
     private final Map<String, Tutor> tutors = new HashMap<>();
     
@@ -37,4 +37,9 @@ public class ReviewDataAccessObject implements LeaveReviewDataAccessInterface {
     public void saveTutor(Tutor tutor) {
         tutors.put(tutor.getUsername(), tutor);
     }
+    
+    /**
+    * For testing. 
+    */
+    public void saveUser(User user) {}
 }
