@@ -1,5 +1,6 @@
 package entity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -45,6 +46,19 @@ public class Question {
         return 0;
     }
 
+    public int getAnswerIndex(String answerText) {
+        // check provided answer against all correct answers
+        for (int i = 0; i < this.correctAnswers.size(); i++) {
+            Answer answer = this.correctAnswers.get(i);
+            if (answer.isAccepted(answerText)) {
+                return i;
+            }
+        }
+
+        // this answer does not match with any of the correct answers
+        return -1;
+    }
+
     /**
      * @return this Question's associated text
      */
@@ -60,4 +74,12 @@ public class Question {
      * @return the lsit of correct answers
      */
     public List<Answer> getCorrectAnswers() { return this.correctAnswers; }
+
+    public ArrayList<Integer> getAnswerPoints() {
+        ArrayList<Integer> answerPoints = new ArrayList<>();
+        for (Answer answer : this.correctAnswers) {
+            answerPoints.add(answer.getScore());
+        }
+        return answerPoints;
+    }
 }

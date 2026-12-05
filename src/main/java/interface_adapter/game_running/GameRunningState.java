@@ -1,11 +1,17 @@
 package interface_adapter.game_running;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * The state information representing the current game that is running.
  */
 public class GameRunningState {
     private String questionText = "";
     private int answerCount = 0;
+    private ArrayList<String> correctPlayerAnswers = new ArrayList<>();
+    private ArrayList<Integer> answerPoints = new ArrayList<>();
     private String loadQuestionError = null;
     private String questionInputError = null;
     private String team1Name = "";
@@ -32,6 +38,23 @@ public class GameRunningState {
 
     public void setAnswerCount(int answerCount) {
         this.answerCount = answerCount;
+        this.correctPlayerAnswers = new ArrayList<>(Collections.nCopies(answerCount, null));
+    }
+
+    public void setAnswerPoints(ArrayList<Integer> answerPoints) {
+        this.answerPoints = answerPoints;
+    }
+
+    public int getAnswerPoints(int i) {
+        return this.answerPoints.get(i);
+    }
+
+    public ArrayList<String> getCorrectPlayerAnswers() {
+        return correctPlayerAnswers;
+    }
+
+    public void setCorrectPlayerAnswer(int index, String answer) {
+        this.correctPlayerAnswers.set(index, answer);
     }
 
     public String getLoadQuestionError() {

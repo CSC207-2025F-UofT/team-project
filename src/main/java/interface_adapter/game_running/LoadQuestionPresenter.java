@@ -22,6 +22,7 @@ public class LoadQuestionPresenter implements LoadQuestionOutputBoundary {
         final GameRunningState state = gameRunningViewModel.getState();
         state.setQuestionText(response.getQuestionText());
         state.setAnswerCount(response.getAnswerCount());
+        state.setAnswerPoints(response.getAnswerPoints());
         gameRunningViewModel.notifyStateChanged();
     }
 

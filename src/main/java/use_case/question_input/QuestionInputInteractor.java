@@ -57,7 +57,7 @@ public class QuestionInputInteractor implements QuestionInputInputBoundary {
         }
 
         QuestionInputOutputData questionInputOutputData = new QuestionInputOutputData(correct, points_gained,
-                currentTeam.getName(), currentQuestion.getQuestionText(), guess);
+                currentQuestion.getAnswerIndex(guess), currentTeam.getName(), currentQuestion.getQuestionText(), guess);
         questionInputPresenter.prepareSuccessView(questionInputOutputData);
     }
 }

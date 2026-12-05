@@ -1,7 +1,6 @@
 package interface_adapter.game_running;
 
 import interface_adapter.ViewManagerModel;
-import interface_adapter.game_summary.GameSummaryViewModel;
 import use_case.question_input.QuestionInputOutputBoundary;
 import use_case.question_input.QuestionInputOutputData;
 
@@ -26,12 +25,16 @@ public class QuestionInputPresenter implements QuestionInputOutputBoundary {
         String guess = outputData.getGuess();
         boolean correct = outputData.getCorrectAnswer();
         int pointsAwarded = outputData.getPointsAwarded();
+        int playerAnswerIndex = outputData.getPlayerAnswerIndex();
 
         state.setPointsAwarded(pointsAwarded);
         state.setActiveTeam(teamName);
         state.setCorrect(correct);
         state.setGuess(guess);
-        state.setQuestionText(question);
+        state.setQuestionText(question); // TODO: I don't think this line needs to be here but I didn't want to remove it just in case
+        if (playerAnswerIndex != -1) {
+            state.setCorrectPlayerAnswer(playerAnswerIndex, guess);
+        }
 
         System.out.println("suck");
         gameRunningViewModel.notifyStateChanged();
