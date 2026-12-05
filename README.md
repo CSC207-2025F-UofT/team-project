@@ -11,7 +11,7 @@
 ### Domain
 The team is building a Java Swing desktop application for finding internships, recording the resume used for each application, and tracking progress and deadlines.
 
-Finder (UC4) searches public Greenhouse boards and Jooble Canada. Students can also create and update a qualification profile (UC5–UC6) and get personalized recommendations from the configured Greenhouse boards (UC7).
+Finder (UC4) searches public Greenhouse boards and Jooble Canada. Students can also create and update a qualification profile (UC5–UC6) and get personalized recommendations from the configured Greenhouse boards (UC7). Students can save, view, and remove shortlisted internships (UC8, UC11, UC12), and compare a saved PDF resume against a shortlisted posting using AI (UC13).
 
 ---
 ## User Stories
@@ -233,7 +233,8 @@ Primary actor: User
 
 Preconditions:
 - The application is running.
-- The user is viewing the job display page for a specific job.
+- The user has a saved profile.
+- The user has selected a displayed internship posting in Finder or Recommendations. A posting already displayed during an ongoing Finder search can also be saved.
 
 Trigger: The user clicks the “Save to Shortlist” button for the currently displayed internship posting.
 
@@ -251,6 +252,10 @@ Main Success Scenario:
 7. The user can later view the saved internship posting from the Shortlist tab.
 
 Extensions:
+
+2a. The user does not have a saved profile, or their profile cannot be read.
+- The system informs the user that a saved, readable profile is required.
+- The shortlist remains unchanged.
 
 3a. The internship posting is already in the shortlist.
 - The system does not add a duplicate internship posting.
@@ -369,6 +374,7 @@ Preconditions:
 - The user has a saved profile.
 - The user has at least one internship posting in their shortlist.
 - The user has at least one saved resume in PDF format.
+- The selected internship has a job description to analyze.
 - The OpenAI API is configured and available.
 
 Trigger: The user selects an internship posting in the Shortlist tab and clicks the "Tailor Resume" button.
@@ -391,7 +397,7 @@ Main Success Scenario:
 7. The system identifies the user and verifies that the selected internship belongs to their shortlist and that the selected resume belongs to them.
 8. The system extracts text from the saved PDF resume.
 9. The system sends the extracted resume text and internship description to the OpenAI API for analysis.
-10. The system receives the analysis and identifies matched skills, missing skills, and suggested resume improvements.
+10. The system receives the analysis, identifies matched and missing skills, and retains up to four suggestions whose original passages appear in the extracted resume text (ignoring whitespace differences).
 11. The system displays the analysis results, including the original text, suggested text, and explanation for each improvement.
 12. The user reviews the suggestions and may copy them for use in their resume.
 
@@ -413,6 +419,10 @@ Extensions:
 - The system rejects the analysis request.
 - No resume text is sent to OpenAI.
 
+7b. The selected internship has no job description.
+- The system explains that there is no description to analyze.
+- No AI request is made.
+
 8a. The PDF cannot be processed or contains no extractable text.
 - The system reports that the resume could not be analyzed.
 - The original PDF remains unchanged.
@@ -423,10 +433,10 @@ Extensions:
 - No resume modifications are made.
 
 10a. The AI produces no applicable suggestions.
-- The system displays any available analysis results without inventing resume content.
+- The system displays any available analysis results, even if there are no applicable suggestions.
 
 Additional Notes:
-- AI-generated suggestions are recommendations only and must be reviewed by the user.
+- AI-generated suggestions are recommendations only and must be reviewed by the user for accuracy. The AI is instructed not to invent qualifications or experience; matching original passages does not guarantee that every suggested rewrite is factually accurate.
 - The system does not automatically modify or overwrite the original PDF.
 - The user can copy suggested text, but applying changes is outside the scope of UC13.
 - API requests are performed asynchronously to keep the Swing interface responsive.
@@ -449,9 +459,17 @@ and external API/data-access services.
 - **`Resume`** represents one version of a student's resume, identified by an ID and described by a name and date.
 - **`Application`** represents a student's application to a specific `JobPosting`. Its fields link that posting to the `Resume` version used and hold the application's status and priority.
 - **`QualificationProfile`** stores the student’s program, expected graduation year, skills, and internship preferences for UC5–UC7. [Profile design](docs/design/profile.md)
-- **`Shortlist`** represents a user's collection of saved internship postings for UC8, UC11, and UC12. It stores the user's ID and a list of `JobPosting` objects. It supports adding, removing, checking for duplicates, and retrieving saved postings using their stable IDs.
+- **`Shortlist`** represents a user's collection of saved internship postings for UC8, UC11, and UC12. Its instance variables are `userId: String` and `postings: List<JobPosting>`. Its relevant methods are `getUserId()`, `addPosting(JobPosting)`, `removePosting(String stableId)`, `containsPosting(String stableId)`, and `getPostings()`. Duplicate detection uses each posting's stable ID.
 
-A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. A `Shortlist` belongs to one user and stores postings they may apply to later. Adding or removing a posting from the shortlist does not create or modify an `Application`. The Finder screen only retrieves and opens listings.
+**Shared entity details for Shortlist and AI Resume Tailoring**
+
+| Entity | Instance variables | Relevant methods |
+| --- | --- | --- |
+| `JobPosting` | `source`, `boardToken`, `externalJobId`, `title`, `company`, `location`, `descriptionText`, `applicationUrl`, `workArrangement` | `getSource()`, `getBoardToken()`, `getExternalJobId()`, `getStableId()`, `getTitle()`, `getCompany()`, `getLocation()`, `getDescriptionText()`, `getApplicationUrl()`, `getWorkArrangement()` |
+| `User` | `userId`, `name`, `email` | `getUserId()`, `getName()`, `getEmail()` |
+| `Resume` | `id`, `owner`, `name`, `date`, `pdf` | `getId()`, `getOwner()`, `getName()`, `getDate()`, `getPdf()` |
+
+A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. A `Shortlist` belongs to one user and stores postings they may apply to later. Adding or removing a posting from the shortlist does not create or modify an `Application`. Finder retrieves listings and allows users to open or save selected postings. Saving a posting does not record a submitted application.
 
 ---
 ## API Usage
@@ -462,7 +480,9 @@ A `JobPosting` can appear in many searches. An `Application` records a student�
 
 ### OpenAI API — UC13 AI Resume Tailoring
 
-UC13 uses the OpenAI Responses API to analyze a saved PDF resume against a shortlisted internship posting.
+UC13 uses the [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses) to analyze a saved PDF resume against a shortlisted internship posting. The application sends a structured-output request to `POST https://api.openai.com/v1/responses` and receives matched skills, missing skills, and suggestions with original text, revised text, and explanations.
+
+**Verification:** A live OpenAI analysis was successfully exercised during development. Automated tests also use an injected local HTTP server to test API request and response handling without requiring a live API key.
 
 The feature requires an OpenAI API key with available credits. Configure the `OPENAI_API_KEY` environment variable in the terminal or IntelliJ run configuration before launching the application.
 
@@ -474,7 +494,7 @@ To use the feature:
 5. Select a saved resume and click "Analyze Resume".
 6. Review the matched skills, missing skills, and suggested improvements.
 
-The application sends extracted resume text and the internship description to OpenAI for analysis. Suggestions can be copied, but the original PDF is not modified.
+Only after the user consents and requests analysis does the application send extracted resume text and the internship description to OpenAI. The request sets `store` to `false`. The application checks that each suggested edit refers to a passage present in the resume, allowing for PDF whitespace differences. Suggestions can be copied using **Copy Suggestions**, but the original PDF is not modified. This check does not independently verify the factual accuracy of AI-generated rewrites.
 
 API requests run asynchronously to keep the Swing interface responsive. The application handles missing credentials, unavailable services, and invalid resume content.
 
@@ -539,6 +559,54 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 
 [UC7 personalized recommendations](docs/design/profile.md#sequence-diagram-for-recommendations)
 
+### Shortlist — UC8, UC11 and UC12
+
+The class diagrams show the use-case boundaries, controllers, presenters, data access interfaces, and shared domain entities. The sequence diagrams show user actions, background execution, persistence and UI feedback.
+
+| Use case | UML class diagram | UML sequence diagram |
+| --- | --- | --- |
+| UC8 Add to Shortlist | [SVG](docs/design/shortlist-uml/add-shortlist-classes.svg) · [PlantUML](docs/design/shortlist-uml/add-shortlist-classes.puml) | [SVG](docs/design/shortlist-uml/add-to-shortlist.svg) · [PlantUML](docs/design/shortlist-uml/add-to-shortlist.puml) |
+| UC11 View Shortlist | [SVG](docs/design/shortlist-uml/view-shortlist-classes.svg) · [PlantUML](docs/design/shortlist-uml/view-shortlist-classes.puml) | [SVG](docs/design/shortlist-uml/view-shortlist.svg) · [PlantUML](docs/design/shortlist-uml/view-shortlist.puml) |
+| UC12 Remove from Shortlist | [SVG](docs/design/shortlist-uml/remove-shortlist-classes.svg) · [PlantUML](docs/design/shortlist-uml/remove-shortlist-classes.puml) | [SVG](docs/design/shortlist-uml/remove-from-shortlist.svg) · [PlantUML](docs/design/shortlist-uml/remove-from-shortlist.puml) |
+
+### AI Resume Tailoring — UC13
+
+| Diagram | Rendered diagram | Editable source |
+| --- | --- | --- |
+| Control and presentation (class diagram) | [SVG](docs/design/ai-resume-tailor-uml/tailor-classes.svg) | [PlantUML](docs/design/ai-resume-tailor-uml/tailor-classes.puml) |
+| Persistence and external services (class diagram) | [SVG](docs/design/ai-resume-tailor-uml/tailor-dependencies.svg) | [PlantUML](docs/design/ai-resume-tailor-uml/tailor-dependencies.puml) |
+| AI resume analysis (sequence diagram) | [SVG](docs/design/ai-resume-tailor-uml/analyze-resume.svg) | [PlantUML](docs/design/ai-resume-tailor-uml/analyze-resume.puml) |
+
+![UC13 persistence and external service dependencies](docs/design/ai-resume-tailor-uml/tailor-dependencies.svg)
+
+### Design principles
+
+- **Dependency Inversion (DIP):** `TailorResumeInteractor` depends on `ResumeTextExtractor`, `ResumeTailoringService`, and data access interfaces rather than PDFBox, OpenAI, or JSON storage directly. Implementations are injected at the application layer.
+- **Interface Segregation (ISP):** Separate data access interfaces serve the add, view, remove, and AI tailoring use cases, rather than requiring every interactor to depend on the entire persistence API.
+- **Single Responsibility (SRP):** PDF text extraction, AI communication, use-case coordination and presentation are handled by separate components.
+- **Decorator pattern:** `SearchResultPostingOutputDecorator` and `RecommendationPostingOutputDecorator` maintain a lookup of postings for UC8 while delegating presentation to the original output boundary. The Finder decorator now publishes lookup entries for partial search results as well as completed results.
+
+### Concurrent execution architecture
+
+[Architecture diagram (SVG)](docs/design/application-uml/concurrent-execution.svg) · [PlantUML source](docs/design/application-uml/concurrent-execution.puml)
+
+The application separates Finder searches, recommendation searches, local Profile/Shortlist operations, and AI analysis into four single-threaded background executors. `ApplicationExecutors` groups the local, Finder, recommendation, and UI executors for `ProfileApplication`; AI execution is wired separately in `TailorResumeApplication`. Swing UI updates are dispatched to the Event Dispatch Thread. `Main` creates the executors and shuts them down when the window closes.
+
+This separation prevents long-running search or AI analysis tasks from occupying the local Shortlist executor. Partial Finder results are also registered for saving immediately, without waiting for the full search to finish.
+
+---
+## Data Persistence
+
+By default, the application stores local data under `~/.intern-finder/`:
+
+| File | Contents |
+| --- | --- |
+| `profile.json` | Saved qualification profile and user identity |
+| `shortlist.json` | Saved internship posting snapshots associated with user IDs |
+| `resumes.json` | Saved resumes, including PDF bytes encoded in Base64 |
+
+Shortlist additions and removals are persisted by `FileShortlistDataAccessObject`. The repository checks stable posting IDs to prevent duplicates and uses locking and whole-file replacement to protect updates. Reopening the application restores the saved Shortlist when its tab is opened. The saved posting snapshots remain available without fetching the job board again. UC13 reads saved postings and resumes but does not modify either file. The default location can be overridden using the `internfinder.profile` Java system property; the other two files are stored alongside that profile file.
+
 ---
 
 ## How to Run
@@ -569,6 +637,16 @@ Engineering Intern matches both skills. Change the saved skills to `SQL` to see
 the Data Science Co-op instead. Profiles persist in `~/.intern-finder/profile.json`.
 See the [profile demo and architecture](docs/design/profile.md) for details.
 
+### Try Shortlist and AI Resume Tailoring
+
+1. Create and save a profile, then search Finder or open Recommendations.
+2. Select a posting and click **Save to Shortlist**. Open **Shortlist** to view it. You can save already-displayed Finder results while the search continues.
+3. Restart the app and open **Shortlist** again to verify persistence. Select a posting and click **Remove from Shortlist** to remove it, or keep it for AI analysis.
+4. To try AI analysis, import a text-based PDF resume in **Resumes**. Configure `OPENAI_API_KEY` in your IntelliJ run configuration or launching terminal and restart the application. Never commit the key.
+5. Select a saved posting with a job description in **Shortlist**, click **Tailor Resume**, accept the privacy notice, select the resume, and click **Analyze Resume**. Review the results and use **Copy Suggestions** if desired.
+
+The offline demo can be used for Shortlist functionality without live job-board requests. AI analysis still requires internet access and a valid OpenAI API key with available credits. Scanned PDFs without readable text cannot be analyzed by the current extractor.
+
 To configure company boards, create a properties file containing `boardToken=Company Name`
 entries and supply its path:
 
@@ -586,6 +664,20 @@ Tests use local HTTP fixtures and run without an internet connection once depend
 are installed. `mvn validate` runs Checkstyle; `mvn verify` also tests and packages.
 `mvn spotless:apply` applies the course Google formatter (run it with JDK 11).
 See the [Finder design](docs/design/finder.md) for CA boundaries and acceptance coverage.
+
+### Shortlist and AI regression tests
+
+- [`FinderShortlistConcurrencyTest`](src/test/java/view/FinderShortlistConcurrencyTest.java) verifies that an already-displayed posting can be saved before an active Finder search finishes, in both offline and live tab configurations.
+- [`ShortlistIntegrationTest`](src/test/java/app/ShortlistIntegrationTest.java) includes a regression test that holds a recommendation search open and verifies that the Shortlist loads independently.
+- [`TailorResumeInteractorTest`](src/test/java/use_case/ai_resume_tailor/TailorResumeInteractorTest.java) and [`OpenAiResumeTailoringServiceTest`](src/test/java/data_access/OpenAiResumeTailoringServiceTest.java) cover the AI use-case logic and API integration using injected test dependencies.
+
+Run the full test suite, Checkstyle, packaging, and JaCoCo report with:
+
+```bash
+mvn clean verify
+```
+
+The HTML coverage report is generated at `target/site/jacoco/index.html`.
 ---
 ## Notes
 [Any additional project information.]

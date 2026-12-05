@@ -23,6 +23,7 @@ package "Frameworks & Drivers" #F6F1E6 {
   class RecommendationView
   class SaveToShortlistAction
   class FileShortlistDataAccessObject
+  interface "Consumer<String>"
 }
 package "Interface Adapters" #EDF3F7 {
   class AddToShortlistController
@@ -64,6 +65,9 @@ FinderView -[hidden]down-> AddToShortlistController
 RecommendationView -[hidden]down-> AddToShortlistPresenter
 AddToShortlistController -[hidden]down-> AddToShortlistInteractor
 AddToShortlistInteractor -[hidden]down-> Shortlist
+FinderView --> "Consumer<String>"
+RecommendationView --> "Consumer<String>"
+SaveToShortlistAction ..|> "Consumer<String>"
 
 legend bottom
   Solid arrow: reference / association
