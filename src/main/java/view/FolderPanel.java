@@ -209,13 +209,6 @@ public class FolderPanel extends JPanel {
         }
     }
 
-    /** Names of the decks in this folder, in display order. */
-    public java.util.List<String> getDeckNames() {
-        java.util.List<String> names = new ArrayList<>();
-        for (TileButton t : tiles) names.add(t.getText());
-        return names;
-    }
-
     private void layoutTiles() {
         for (int i = 0; i < tiles.size(); i++) {
             tiles.get(i).setBounds(tileStartX + i * (tileW + tileGap), tileTopY, tileW, tileH);
