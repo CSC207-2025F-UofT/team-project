@@ -4,6 +4,7 @@ import entity.TerrainFeature.Kind;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -250,5 +251,182 @@ class SimplePhysicsEngineTest {
                 }
             }
         }
+    }
+
+    // ---- ball-to-ball collisions ----
+
+    /** A ball of radius 0.5 m with no ground friction, so only the collision decides its speed. */
+    private static ObjectPreset body(double mass, double bounciness) {
+        return new ObjectPreset("Body", 0.5, mass, bounciness, 0, 0xffffff);
+    }
+
+    private static Ball ballAt(double x, double y, double z, double vx, ObjectPreset preset) {
+        return new Ball(new Vector3D(x, y, z), new Vector3D(vx, 0, 0), preset);
+    }
+
+    /** A scene with no gravity, so balls high above the ground only ever meet each other. */
+    private static Scene weightless(Ball... balls) {
+        Scene scene = new Scene(flat());
+        scene.setGravity(0);
+        for (Ball ball : balls) {
+            scene.addBall(ball);
+        }
+        return scene;
+    }
+
+    private static double gap(Ball a, Ball b) {
+        return b.getPosition().subtract(a.getPosition()).length()
+                - a.getPreset().getRadius() - b.getPreset().getRadius();
+    }
+
+    private static double worstOverlap(Scene scene) {
+        double worst = 0;
+        List<Ball> balls = scene.getBalls();
+        for (int i = 0; i < balls.size(); i++) {
+            for (int j = i + 1; j < balls.size(); j++) {
+                worst = Math.max(worst, -gap(balls.get(i), balls.get(j)));
+            }
+        }
+        return worst;
+    }
+
+    @Test
+    void equalElasticBallsHeadOnSwapVelocities() {
+        Ball a = ballAt(10, 10, 20, 4, body(1, 1));
+        Ball b = ballAt(12, 10, 20, -4, body(1, 1));
+        run(weightless(a, b), 0.5);
+        assertEquals(-4, a.getVelocity().getX(), 1e-9);
+        assertEquals(4, b.getVelocity().getX(), 1e-9);
+    }
+
+    @Test
+    void momentumIsKeptAndBouncinessSetsTheSeparationSpeed() {
+        Ball heavy = ballAt(10, 10, 20, 3, body(4, 0.5));
+        Ball light = ballAt(12, 10, 20, -1, body(1, 0.5));
+        run(weightless(heavy, light), 1);
+        double momentum = 4 * heavy.getVelocity().getX() + 1 * light.getVelocity().getX();
+        assertEquals(4 * 3 + 1 * -1, momentum, 1e-9);
+        double separation = light.getVelocity().getX() - heavy.getVelocity().getX();
+        assertEquals(0.5 * 4, separation, 1e-9, "they leave at bounciness times the speed they met at");
+    }
+
+    @Test
+    void theLessBouncyBallDecidesHowMuchThePairBounces() {
+        Ball lively = ballAt(10, 10, 20, 4, body(1, 1.0));
+        Ball dead = ballAt(12, 10, 20, -4, body(1, 0.25));
+        run(weightless(lively, dead), 0.5);
+        assertEquals(0.25 * 8, dead.getVelocity().getX() - lively.getVelocity().getX(), 1e-9);
+    }
+
+    @Test
+    void lightBallBouncesOffAHeavyOneWhichBarelyMoves() {
+        ObjectPreset marble = new ObjectPreset("Marble", 0.25, 0.125, 0.85, 0, 0);
+        ObjectPreset bowling = new ObjectPreset("Bowling ball", 1.4, 6, 0.28, 0, 0);
+        Ball small = ballAt(10, 10, 20, 10, marble);
+        Ball big = ballAt(14, 10, 20, 0, bowling);
+        run(weightless(small, big), 1);
+        assertTrue(small.getVelocity().getX() < 0, "the marble comes back");
+        assertTrue(big.getVelocity().getX() > 0 && big.getVelocity().getX() < 0.5, "the bowling ball barely moves");
+    }
+
+    @Test
+    void deadBallsDoNotBounceOffEachOther() {
+        Ball a = ballAt(10, 10, 20, 4, body(1, 0));
+        Ball b = ballAt(12, 10, 20, -4, body(1, 0));
+        run(weightless(a, b), 0.5);
+        assertEquals(0, a.getVelocity().getX(), 1e-9);
+        assertEquals(0, b.getVelocity().getX(), 1e-9);
+        assertTrue(gap(a, b) >= -DELTA, "they touch but do not overlap");
+    }
+
+    @Test
+    void ballsMovingApartAreNotGivenAnImpulse() {
+        Ball a = ballAt(10, 10, 20, -1, body(1, 1));
+        Ball b = ballAt(10.9, 10, 20, 1, body(1, 1));
+        engine.step(weightless(a, b), TICK);
+        assertEquals(-1, a.getVelocity().getX(), DELTA);
+        assertEquals(1, b.getVelocity().getX(), DELTA);
+    }
+
+    @Test
+    void overlappingBallsArePushedApart() {
+        Ball a = ballAt(10, 10, 20, 0, body(1, 0.5));
+        Ball b = ballAt(10.5, 10, 20, 0, body(1, 0.5));
+        engine.step(weightless(a, b), TICK);
+        assertTrue(gap(a, b) >= -DELTA, "no longer overlapping");
+    }
+
+    @Test
+    void ballsExactlyOnTopOfEachOtherArePushedApartWithoutNaN() {
+        Ball a = ballAt(10, 10, 20, 0, body(1, 0.5));
+        Ball b = ballAt(10, 10, 20, 0, body(1, 0.5));
+        engine.step(weightless(a, b), TICK);
+        assertTrue(Double.isFinite(a.getPosition().getZ()) && Double.isFinite(b.getPosition().getZ()));
+        assertTrue(gap(a, b) >= -DELTA, "no longer overlapping");
+    }
+
+    @Test
+    void aBallWithNoMassStillCollidesLikeAOneKilogramBall() {
+        Ball a = ballAt(10, 10, 20, 3, body(0, 0.5));
+        Ball b = ballAt(11.5, 10, 20, -3, body(0, 0.5));
+        run(weightless(a, b), 0.5);
+        assertEquals(-1.5, a.getVelocity().getX(), 1e-9);
+        assertEquals(1.5, b.getVelocity().getX(), 1e-9);
+    }
+
+    @Test
+    void aFastBallDoesNotPassThroughAnotherBall() {
+        Ball fast = ballAt(10, 10, 20, 30, body(1, 0.5));
+        Ball target = ballAt(14, 10, 20, 0, body(1, 0.5));
+        Scene scene = weightless(fast, target);
+        for (int tick = 0; tick < 30; tick++) {
+            engine.step(scene, TICK);
+            assertTrue(fast.getPosition().getX() < target.getPosition().getX(), "passed through at tick " + tick);
+        }
+    }
+
+    @Test
+    void ballRestsOnTopOfAnotherBall() {
+        Ball bottom = new Ball(new Vector3D(19, 19, 0.5), Vector3D.ZERO, preset(0.3, 0.4));
+        Ball top = new Ball(new Vector3D(19, 19, 2), Vector3D.ZERO, preset(0.3, 0.4));
+        Scene scene = new Scene(flat());
+        scene.addBall(bottom);
+        scene.addBall(top);
+        run(scene, 10);
+        assertEquals(0.5, bottom.getPosition().getZ(), 1e-3);
+        assertEquals(1.5, top.getPosition().getZ(), 1e-2);
+        assertTrue(top.getVelocity().length() < 0.05, "the stack is at rest");
+    }
+
+    @Test
+    void pileOfBallsSettlesWithoutSinkingOrOverlapping() {
+        Terrain terrain = flat();
+        Scene scene = new Scene(terrain);
+        Random random = new Random(7);
+        for (int i = 0; i < 6; i++) {
+            scene.addBall(new Ball(new Vector3D(19 + random.nextDouble() * 0.6, 19 + random.nextDouble() * 0.6, 2 + i * 1.2),
+                    Vector3D.ZERO, preset(0.3, 0.4)));
+        }
+        for (int tick = 0; tick < 1800; tick++) {
+            engine.step(scene, TICK);
+            for (Ball ball : scene.getBalls()) {
+                Vector3D p = ball.getPosition();
+                assertTrue(p.getZ() - 0.5 >= terrain.heightAt(p.getX(), p.getY()) - DELTA, "under the ground at tick " + tick);
+            }
+            assertTrue(worstOverlap(scene) < 0.05, "balls overlap by " + worstOverlap(scene) + " at tick " + tick);
+        }
+        assertTrue(worstOverlap(scene) < 1e-3, "no overlap once settled");
+        for (Ball ball : scene.getBalls()) {
+            assertTrue(ball.getVelocity().length() < 0.05, "the pile is at rest");
+        }
+    }
+
+    @Test
+    void ballsOnOppositeSidesOfTheTerrainDoNotInteract() {
+        Ball a = ballAt(5, 5, 20, 2, body(1, 1));
+        Ball b = ballAt(30, 30, 20, -2, body(1, 1));
+        run(weightless(a, b), 0.5);
+        assertEquals(2, a.getVelocity().getX(), DELTA);
+        assertEquals(-2, b.getVelocity().getX(), DELTA);
     }
 }
