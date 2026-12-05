@@ -1,4 +1,4 @@
-package CommentsAndRatingsUseCaseTest;
+package CommentsAndRatings;
 
 import entities.FilmFeedback;
 import interface_adapter.CommentsAndRatings.CommentsAndRatingsPresenter;
@@ -39,12 +39,16 @@ class CommentsAndRatingsUseCaseTest {
     void noCommentsAndRatings() {
         CommentsAndRatingsDataAccessInterface fakeDao = movieId -> List.of();
         CommentsAndRatingsViewModel viewModel = new CommentsAndRatingsViewModel();
+
+        viewModel.getState().setCommentsAndRatings(List.of("Old review"));
+
         CommentsAndRatingsInteractor interactor = new CommentsAndRatingsInteractor(
-                fakeDao, new CommentsAndRatingsPresenter(viewModel));
+                        fakeDao, new CommentsAndRatingsPresenter(viewModel));
 
         interactor.execute(new CommentsAndRatingsInputData(550));
 
         assertTrue(viewModel.getState().getCommentsAndRatings().isEmpty());
+        assertEquals("", viewModel.getState().getErrorMessage());
     }
 
     @Test
@@ -60,6 +64,35 @@ class CommentsAndRatingsUseCaseTest {
 
         assertEquals("Failed to retrieve reviews",
                 viewModel.getState().getErrorMessage());
+    }
+
+    @Test
+    void noRating() {
+        CommentsAndRatingsDataAccessInterface fakeDao = movieId ->
+                List.of(new FilmFeedback("Alice", "Great movie", null));
+
+        CommentsAndRatingsViewModel viewModel = new CommentsAndRatingsViewModel();
+
+        CommentsAndRatingsInteractor interactor = new CommentsAndRatingsInteractor(
+                        fakeDao, new CommentsAndRatingsPresenter(viewModel));
+
+        interactor.execute(new CommentsAndRatingsInputData(550));
+        assertEquals(List.of("Alice (No rating)\nGreat movie"),
+                viewModel.getState().getCommentsAndRatings());
+    }
+    @Test
+    void multipleReviews() {
+        CommentsAndRatingsDataAccessInterface fakeDao = movieId ->
+                List.of(new FilmFeedback("Alice", "Great movie", 9.0),
+                        new FilmFeedback("Bob", "Not bad", 7.0));
+        CommentsAndRatingsViewModel viewModel = new CommentsAndRatingsViewModel();
+        CommentsAndRatingsInteractor interactor = new CommentsAndRatingsInteractor(
+                        fakeDao, new CommentsAndRatingsPresenter(viewModel));
+
+        interactor.execute(new CommentsAndRatingsInputData(550));
+
+        assertEquals(List.of("Alice (9.0)\nGreat movie", "Bob (7.0)\nNot bad"),
+                viewModel.getState().getCommentsAndRatings());
     }
 }
 
