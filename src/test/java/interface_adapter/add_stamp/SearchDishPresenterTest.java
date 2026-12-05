@@ -34,12 +34,12 @@ class SearchDishPresenterTest {
   }
 
   @Test
-  void noResultsSwitchesToManualMode() {
+  void noResultsKeepsSearchingWithoutSwitchingMode() {
     presenter.prepareNoResultsView("zzzz");
 
-    assertTrue(viewModel.getState().isManualMode());
+    assertFalse(viewModel.getState().isManualMode());
     assertTrue(viewModel.getState().getSuggestions().isEmpty());
-    assertEquals("No dishes found for 'zzzz'. Enter it manually.", viewModel.getState().getErrorMessage());
+    assertEquals("No matches for 'zzzz'. Keep typing, or tick Enter manually.", viewModel.getState().getErrorMessage());
   }
 
   @Test
