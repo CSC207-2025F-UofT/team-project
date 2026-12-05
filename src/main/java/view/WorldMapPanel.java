@@ -92,21 +92,4 @@ public class WorldMapPanel extends JPanel {
             g2.dispose();
         }
     }
-
-
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            JFrame window = new JFrame("World Map Demo");
-            window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            window.setLayout(new BorderLayout());
-            window.setSize(900, 470);
-            WorldmapAccessObject worldmapAccessObject = new WorldmapAccessObject();
-
-            window.add(new WorldMapView(worldmapAccessObject.getCountryGraph("/worldmap.geojson"), window::dispose));
-            window.setLocationByPlatform(true);
-            window.setVisible(true);
-        });
-    }
 }
-
