@@ -9,9 +9,7 @@ import use_case.login.LoginInputData;
  * Changes: added switchToSignupView().
  */
 
-/**
- * The controller for the Login Use Case.
- */
+/** The controller for the Login Use Case. */
 public class LoginController {
 
     private final LoginInputBoundary loginUseCaseInteractor;
@@ -32,15 +30,12 @@ public class LoginController {
      * @param password the password of the user logging in
      */
     public void execute(String username, String password) {
-        final LoginInputData loginInputData = new LoginInputData(
-                username, password);
+        final LoginInputData loginInputData = new LoginInputData(username, password);
 
         loginUseCaseInteractor.execute(loginInputData);
     }
 
-    /**
-     * Executes the "switch to SignupView" Use Case.
-     */
+    /** Executes the "switch to SignupView" Use Case. */
     public void switchToSignupView() {
         loginUseCaseInteractor.switchToSignupView();
     }

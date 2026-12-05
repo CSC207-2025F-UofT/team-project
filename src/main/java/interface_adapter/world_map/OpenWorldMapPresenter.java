@@ -2,10 +2,9 @@ package interface_adapter.world_map;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.login.LoginViewModel;
+import java.util.Map;
 import use_case.open_world_map.CountryStampSummary;
 import use_case.open_world_map.OpenWorldMapOutputBoundary;
-
-import java.util.Map;
 
 public final class OpenWorldMapPresenter implements OpenWorldMapOutputBoundary {
     private final WorldMapViewModel model;

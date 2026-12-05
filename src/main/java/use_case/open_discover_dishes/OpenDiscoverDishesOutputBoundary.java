@@ -4,6 +4,7 @@ package use_case.open_discover_dishes;
 public interface OpenDiscoverDishesOutputBoundary {
     /**
      * Opens Discover for the authenticated passport owner.
+     *
      * @param userId stable ID of the passport owner
      */
     void openDiscover(String userId);

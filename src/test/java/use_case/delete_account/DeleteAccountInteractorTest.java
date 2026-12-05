@@ -1,14 +1,13 @@
 package use_case.delete_account;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import data_access.InMemoryUserDataAccessObject;
 import entities.User;
 import entities.UserFactory;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests for the Delete Account use case: the main flow and every alternative flow in the README.
@@ -38,8 +37,10 @@ class DeleteAccountInteractorTest {
     }
 
     private final InMemoryUserDataAccessObject userRepository = new InMemoryUserDataAccessObject();
+
     /** The user IDs whose passports were deleted. */
     private final List<String> deletedPassports = new ArrayList<>();
+
     private final FakePresenter presenter = new FakePresenter();
     private final DeleteAccountInteractor interactor =
             new DeleteAccountInteractor(userRepository, deletedPassports::add, presenter);

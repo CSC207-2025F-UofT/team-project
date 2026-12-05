@@ -1,5 +1,7 @@
 package interface_adapter.login;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import data_access.InMemoryUserDataAccessObject;
 import entities.UserFactory;
 import org.junit.jupiter.api.Test;
@@ -7,11 +9,7 @@ import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for LoginController: it passes what the user typed to the Log In use case.
- */
+/** Tests for LoginController: it passes what the user typed to the Log In use case. */
 class LoginControllerTest {
 
     /** A fake presenter that records what the interactor told it. */

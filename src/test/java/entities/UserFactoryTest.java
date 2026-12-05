@@ -1,12 +1,10 @@
 package entities;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Tests for UserFactory: new users get a fresh ID, loaded users keep theirs.
- */
+import org.junit.jupiter.api.Test;
+
+/** Tests for UserFactory: new users get a fresh ID, loaded users keep theirs. */
 class UserFactoryTest {
 
     private final UserFactory factory = new UserFactory();

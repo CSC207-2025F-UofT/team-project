@@ -6,9 +6,8 @@ import interface_adapter.account_settings.AccountSettingsViewModelListener;
 import interface_adapter.account_settings.ChangePasswordController;
 import interface_adapter.account_settings.ChangeUsernameController;
 import interface_adapter.account_settings.DeleteAccountController;
-
-import javax.swing.*;
 import java.awt.*;
+import javax.swing.*;
 
 /*
  * The change password controls are based on LoggedInView in the CSC207 ca-login example:
@@ -18,8 +17,7 @@ import java.awt.*;
  */
 
 /**
- * The Account Settings screen, reached from the Profile screen.
- * Each setting has its own section.
+ * The Account Settings screen, reached from the Profile screen. Each setting has its own section.
  */
 public class AccountSettingsView extends JPanel implements AccountSettingsViewModelListener {
 
@@ -36,7 +34,6 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
     private final JButton changePassword = new JButton("Change Password");
     private final JButton deleteAccount = new JButton("Delete Account");
     private final JButton back = new JButton("Back");
-
 
     private ChangeUsernameController changeUsernameController;
     private ChangePasswordController changePasswordController;
@@ -70,11 +67,11 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         passwordButtons.add(changePassword);
 
         // Delete Account section
-        final JLabel deleteNote = new JLabel("<html><div style='text-align:center'>"
-                + "Deleting your account permanently removes all your data, "
-                + "including your passport.<br>"
-                + "This CANNOT be undone. Type your username and password to confirm."
-                + "</div></html>");
+        final JLabel deleteNote =
+                new JLabel(
+                        "<html><div style='text-align:center'>Deleting your account permanently"
+                            + " removes all your data, including your passport.<br>This CANNOT be"
+                            + " undone. Type your username and password to confirm.</div></html>");
         final JPanel deleteNotePanel = new JPanel();
         deleteNotePanel.add(deleteNote);
         final FormPanel deleteForm = new FormPanel();
@@ -86,23 +83,26 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         final JPanel backButton = new JPanel();
         backButton.add(back);
 
-        changeUsername.addActionListener(evt -> changeUsernameController.execute(
-                accountSettingsViewModel.getState().getUsername(),
-                newUsernameField.getText().trim()
-        ));
+        changeUsername.addActionListener(
+                evt ->
+                        changeUsernameController.execute(
+                                accountSettingsViewModel.getState().getUsername(),
+                                newUsernameField.getText().trim()));
 
-        changePassword.addActionListener(evt -> changePasswordController.execute(
-                accountSettingsViewModel.getState().getUsername(),
-                new String(currentPasswordField.getPassword()),
-                new String(newPasswordField.getPassword()),
-                new String(repeatNewPasswordField.getPassword())
-        ));
+        changePassword.addActionListener(
+                evt ->
+                        changePasswordController.execute(
+                                accountSettingsViewModel.getState().getUsername(),
+                                new String(currentPasswordField.getPassword()),
+                                new String(newPasswordField.getPassword()),
+                                new String(repeatNewPasswordField.getPassword())));
 
-        deleteAccount.addActionListener(evt -> deleteAccountController.execute(
-                accountSettingsViewModel.getState().getUsername(),
-                deleteUsernameField.getText().trim(),
-                new String(deletePasswordField.getPassword())
-        ));
+        deleteAccount.addActionListener(
+                evt ->
+                        deleteAccountController.execute(
+                                accountSettingsViewModel.getState().getUsername(),
+                                deleteUsernameField.getText().trim(),
+                                new String(deletePasswordField.getPassword())));
 
         // Pressing Enter in a field clicks the button in the same section
         newUsernameField.addActionListener(evt -> changeUsername.doClick());
@@ -133,10 +133,11 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
 
     /** What happens when Back is clicked (connected in AppBuilder). */
     public void setOnBack(Runnable action) {
-        back.addActionListener(evt -> {
-            clearFields();
-            action.run();
-        });
+        back.addActionListener(
+                evt -> {
+                    clearFields();
+                    action.run();
+                });
     }
 
     public void setChangeUsernameController(ChangeUsernameController changeUsernameController) {
@@ -163,9 +164,13 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
             clearFields();
         } else if (state.isConfirmDelete()) {
             state.setConfirmDelete(false);
-            final int choice = JOptionPane.showConfirmDialog(this,
-                    "Are you sure you want to delete your account? This can't be undone.",
-                    "Delete Account", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            final int choice =
+                    JOptionPane.showConfirmDialog(
+                            this,
+                            "Are you sure you want to delete your account? This can't be undone.",
+                            "Delete Account",
+                            JOptionPane.YES_NO_OPTION,
+                            JOptionPane.WARNING_MESSAGE);
             if (choice == JOptionPane.YES_OPTION) {
                 deleteAccountController.confirm(
                         state.getUsername(),

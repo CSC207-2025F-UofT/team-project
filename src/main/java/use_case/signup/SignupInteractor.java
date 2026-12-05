@@ -2,11 +2,9 @@ package use_case.signup;
 
 import entities.User;
 import entities.UserFactory;
-
-import use_case.EmptyFieldsMessage;
-
 import java.util.ArrayList;
 import java.util.List;
+import use_case.EmptyFieldsMessage;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -16,9 +14,7 @@ import java.util.List;
  * checks all empty fields first and names each one; "Username is already taken."
  */
 
-/**
- * The Signup Interactor.
- */
+/** The Signup Interactor. */
 public class SignupInteractor implements SignupInputBoundary {
     private final SignupUserDataAccessInterface userDataAccessObject;
     private final SignupOutputBoundary userPresenter;
@@ -31,9 +27,10 @@ public class SignupInteractor implements SignupInputBoundary {
      * @param signupOutputBoundary shows the result of signing up
      * @param userFactory creates the new user
      */
-    public SignupInteractor(SignupUserDataAccessInterface signupDataAccessInterface,
-                            SignupOutputBoundary signupOutputBoundary,
-                            UserFactory userFactory) {
+    public SignupInteractor(
+            SignupUserDataAccessInterface signupDataAccessInterface,
+            SignupOutputBoundary signupOutputBoundary,
+            UserFactory userFactory) {
         this.userDataAccessObject = signupDataAccessInterface;
         this.userPresenter = signupOutputBoundary;
         this.userFactory = userFactory;

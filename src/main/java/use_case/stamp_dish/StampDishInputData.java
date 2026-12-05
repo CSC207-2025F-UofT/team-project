@@ -2,9 +2,7 @@ package use_case.stamp_dish;
 
 import entities.PlaceType;
 
-/**
- * What the user entered in the Add Stamp form, passed from the controller to the interactor.
- */
+/** What the user entered in the Add Stamp form, passed from the controller to the interactor. */
 public class StampDishInputData {
     private final String userId;
     private final String dishId;
@@ -33,7 +31,18 @@ public class StampDishInputData {
      * @param notes the user's notes, may be empty
      * @param restaurantName the restaurant's name, may be empty
      */
-    public StampDishInputData(String userId, String dishId, String dishName, String country, String category, String thumbnailUrl, String dateText, PlaceType placeType, int rating, String notes, String restaurantName) {
+    public StampDishInputData(
+            String userId,
+            String dishId,
+            String dishName,
+            String country,
+            String category,
+            String thumbnailUrl,
+            String dateText,
+            PlaceType placeType,
+            int rating,
+            String notes,
+            String restaurantName) {
         this.userId = userId;
         this.dishId = dishId;
         this.dishName = dishName;

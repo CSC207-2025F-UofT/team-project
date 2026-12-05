@@ -4,9 +4,7 @@ import entities.DishStamp;
 import entities.Passport;
 import entities.User;
 
-/**
- * The Delete Stamp use case: removes one stamp from the user's passport and saves it.
- */
+/** The Delete Stamp use case: removes one stamp from the user's passport and saves it. */
 public class DeleteStampInteractor implements DeleteStampInputBoundary {
 
     private final DeleteStampUserDataAccessInterface userDataAccessObject;
@@ -20,9 +18,10 @@ public class DeleteStampInteractor implements DeleteStampInputBoundary {
      * @param passportDataAccessObject loads and saves their passport
      * @param presenter shows the result
      */
-    public DeleteStampInteractor(DeleteStampUserDataAccessInterface userDataAccessObject,
-                                 DeleteStampDataAccessInterface passportDataAccessObject,
-                                 DeleteStampOutputBoundary presenter) {
+    public DeleteStampInteractor(
+            DeleteStampUserDataAccessInterface userDataAccessObject,
+            DeleteStampDataAccessInterface passportDataAccessObject,
+            DeleteStampOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
         this.passportDataAccessObject = passportDataAccessObject;
         this.presenter = presenter;

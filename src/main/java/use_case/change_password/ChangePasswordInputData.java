@@ -1,8 +1,6 @@
 package use_case.change_password;
 
-/**
- * The input data for the Change Password use case.
- */
+/** The input data for the Change Password use case. */
 public class ChangePasswordInputData {
 
     private final String username;
@@ -18,8 +16,8 @@ public class ChangePasswordInputData {
      * @param newPassword the new password
      * @param repeatNewPassword the new password typed again
      */
-    public ChangePasswordInputData(String username, String currentPassword,
-                                   String newPassword, String repeatNewPassword) {
+    public ChangePasswordInputData(
+            String username, String currentPassword, String newPassword, String repeatNewPassword) {
         this.username = username;
         this.currentPassword = currentPassword;
         this.newPassword = newPassword;

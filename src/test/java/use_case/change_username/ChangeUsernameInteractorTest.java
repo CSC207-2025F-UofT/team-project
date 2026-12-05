@@ -1,11 +1,11 @@
 package use_case.change_username;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import data_access.InMemoryUserDataAccessObject;
 import entities.User;
 import entities.UserFactory;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for the Change Username use case: the main flow and every alternative flow in the README.
@@ -30,7 +30,8 @@ class ChangeUsernameInteractorTest {
 
     private final InMemoryUserDataAccessObject userRepository = new InMemoryUserDataAccessObject();
     private final FakePresenter presenter = new FakePresenter();
-    private final ChangeUsernameInteractor interactor = new ChangeUsernameInteractor(userRepository, presenter);
+    private final ChangeUsernameInteractor interactor =
+            new ChangeUsernameInteractor(userRepository, presenter);
     private final User arnab = new UserFactory().create("arnab", "pw");
 
     ChangeUsernameInteractorTest() {

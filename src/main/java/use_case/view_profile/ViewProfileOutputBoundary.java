@@ -1,8 +1,6 @@
 package use_case.view_profile;
 
-/**
- * The output boundary for the View Profile use case.
- */
+/** The output boundary for the View Profile use case. */
 public interface ViewProfileOutputBoundary {
 
     /**

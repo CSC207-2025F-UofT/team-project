@@ -1,8 +1,6 @@
 package use_case.export_stats;
 
-/**
- * The output boundary for the Export Stats use case.
- */
+/** The output boundary for the Export Stats use case. */
 public interface ExportStatsOutputBoundary {
 
     /**

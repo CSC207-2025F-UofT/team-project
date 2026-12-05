@@ -12,9 +12,7 @@ import java.util.Map;
  * replaced the change-password fields with the profile stats.
  */
 
-/**
- * The state of the Profile screen: the username and the stats, ready to display.
- */
+/** The state of the Profile screen: the username and the stats, ready to display. */
 public class ProfileState {
     private String username = "";
     private boolean hasStamps;
@@ -91,8 +89,8 @@ public class ProfileState {
     }
 
     /**
-     * The stamp tree: each country's name with its stamps, each stamp ID mapped to its label
-     * (e.g. "Biryani · Nov 3").
+     * The stamp tree: each country's name with its stamps, each stamp ID mapped to its label (e.g.
+     * "Biryani · Nov 3").
      *
      * @return countries A to Z, stamps oldest first
      */

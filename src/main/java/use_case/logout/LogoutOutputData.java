@@ -5,9 +5,7 @@ package use_case.logout;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * Output Data for the Logout Use Case.
- */
+/** Output Data for the Logout Use Case. */
 public class LogoutOutputData {
 
     private final String username;

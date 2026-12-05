@@ -1,11 +1,11 @@
 package view;
 
-import javax.swing.*;
 import java.awt.*;
+import javax.swing.*;
 
 /**
- * A panel that lays out labelled text fields in rows, with the labels in one
- * column and the fields in another, so the fields always line up.
+ * A panel that lays out labelled text fields in rows, with the labels in one column and the fields
+ * in another, so the fields always line up.
  */
 class FormPanel extends JPanel {
 

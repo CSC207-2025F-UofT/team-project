@@ -22,9 +22,14 @@ public class DishStamp {
      * @param notes additional notes
      * @param restaurantName the restaurant name (optional)
      */
-    public DishStamp(String id, Dish dish, LocalDate date,
-                     PlaceType placeType, int rating,
-                     String notes, String restaurantName) {
+    public DishStamp(
+            String id,
+            Dish dish,
+            LocalDate date,
+            PlaceType placeType,
+            int rating,
+            String notes,
+            String restaurantName) {
 
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("ID cannot be empty");
@@ -78,7 +83,6 @@ public class DishStamp {
     public String getRestaurantName() {
         return restaurantName;
     }
-
 
     public String getCountryCode() {
         return dish.getCountryCode();

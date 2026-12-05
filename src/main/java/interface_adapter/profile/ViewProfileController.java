@@ -3,9 +3,7 @@ package interface_adapter.profile;
 import use_case.view_profile.ViewProfileInputBoundary;
 import use_case.view_profile.ViewProfileInputData;
 
-/**
- * The controller for the View Profile Use Case.
- */
+/** The controller for the View Profile Use Case. */
 public class ViewProfileController {
 
     private final ViewProfileInputBoundary viewProfileInteractor;

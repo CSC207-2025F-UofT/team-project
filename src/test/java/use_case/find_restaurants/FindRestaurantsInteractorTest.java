@@ -1,15 +1,14 @@
 package use_case.find_restaurants;
 
-import entities.Restaurant;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import entities.Restaurant;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
 
 public class FindRestaurantsInteractorTest {
 
@@ -29,7 +28,8 @@ public class FindRestaurantsInteractorTest {
     }
 
     private static final CountryMappingGateway JAPAN = iso -> Set.of("japanese");
-    private static final GeocodingGateway FOUND = address -> Optional.of(new Coordinates(43.65, -79.38));
+    private static final GeocodingGateway FOUND =
+            address -> Optional.of(new Coordinates(43.65, -79.38));
 
     private static Restaurant restaurant(String name, double lat, double lon) {
         return new Restaurant(name, lat, lon, List.of("japanese"), "1 Test St");
@@ -65,7 +65,8 @@ public class FindRestaurantsInteractorTest {
     @Test
     void addressNotFoundFails() {
         final RecordingPresenter presenter = new RecordingPresenter();
-        new FindRestaurantsInteractor(JAPAN, address -> Optional.empty(), (c, r, t) -> List.of(), presenter)
+        new FindRestaurantsInteractor(
+                        JAPAN, address -> Optional.empty(), (c, r, t) -> List.of(), presenter)
                 .execute(new FindRestaurantsInputData("JP", "nowhere", 2));
         assertEquals("Address not found.", presenter.error);
     }
@@ -73,9 +74,10 @@ public class FindRestaurantsInteractorTest {
     @Test
     void gatewayExceptionFails() {
         final RecordingPresenter presenter = new RecordingPresenter();
-        final PlacesGateway broken = (c, r, t) -> {
-            throw new GatewayException("boom", null);
-        };
+        final PlacesGateway broken =
+                (c, r, t) -> {
+                    throw new GatewayException("boom", null);
+                };
         new FindRestaurantsInteractor(JAPAN, FOUND, broken, presenter)
                 .execute(new FindRestaurantsInputData("JP", "x", 2));
         assertEquals("Couldn't reach the map service. Please try again later.", presenter.error);
@@ -92,14 +94,17 @@ public class FindRestaurantsInteractorTest {
     @Test
     void successSortsByDistance() {
         final RecordingPresenter presenter = new RecordingPresenter();
-        final PlacesGateway places = (c, r, t) -> List.of(
-                restaurant("Far", 43.70, -79.38),
-                restaurant("Near", 43.651, -79.38));
+        final PlacesGateway places =
+                (c, r, t) ->
+                        List.of(
+                                restaurant("Far", 43.70, -79.38),
+                                restaurant("Near", 43.651, -79.38));
         new FindRestaurantsInteractor(JAPAN, FOUND, places, presenter)
                 .execute(new FindRestaurantsInputData("JP", "x", 10));
 
         assertNull(presenter.error);
-        final List<FindRestaurantsOutputData.RestaurantResult> results = presenter.success.results();
+        final List<FindRestaurantsOutputData.RestaurantResult> results =
+                presenter.success.results();
         assertEquals(2, results.size());
         assertEquals("Near", results.get(0).name());
         assertEquals("Far", results.get(1).name());
@@ -120,11 +125,14 @@ public class FindRestaurantsInteractorTest {
         final RecordingPresenter presenter = new RecordingPresenter();
         new FindRestaurantsInteractor(JAPAN, FOUND, (c, r, t) -> List.of(), presenter)
                 .execute(new FindRestaurantsInputData("JP", "x", 50));
-        assertEquals("No matching restaurants found within 50 km. " +
-                "Try a different address or country.", presenter.error);
+        assertEquals(
+                "No matching restaurants found within 50 km. "
+                        + "Try a different address or country.",
+                presenter.error);
     }
 
-    private static final LocationGateway HERE = () -> Optional.of(new Coordinates(43.65, -79.38, "Toronto (approximate)"));
+    private static final LocationGateway HERE =
+            () -> Optional.of(new Coordinates(43.65, -79.38, "Toronto (approximate)"));
 
     @Test
     void currentLocationSkipsAddressAndSucceeds() {
@@ -149,17 +157,21 @@ public class FindRestaurantsInteractorTest {
     @Test
     void currentLocationNotFoundFails() {
         final RecordingPresenter presenter = new RecordingPresenter();
-        new FindRestaurantsInteractor(JAPAN, FOUND, Optional::empty, (c, r, t) -> List.of(), presenter)
+        new FindRestaurantsInteractor(
+                        JAPAN, FOUND, Optional::empty, (c, r, t) -> List.of(), presenter)
                 .execute(FindRestaurantsInputData.forCurrentLocation("JP", 5));
-        assertEquals("Couldn't determine your location. Try typing an address instead.", presenter.error);
+        assertEquals(
+                "Couldn't determine your location. Try typing an address instead.",
+                presenter.error);
     }
 
     @Test
     void currentLocationGatewayExceptionFails() {
         final RecordingPresenter presenter = new RecordingPresenter();
-        final LocationGateway broken = () -> {
-            throw new GatewayException(GatewayException.Reason.TIMEOUT, "slow", null);
-        };
+        final LocationGateway broken =
+                () -> {
+                    throw new GatewayException(GatewayException.Reason.TIMEOUT, "slow", null);
+                };
         new FindRestaurantsInteractor(JAPAN, FOUND, broken, (c, r, t) -> List.of(), presenter)
                 .execute(FindRestaurantsInputData.forCurrentLocation("JP", 5));
         assertEquals("The search took too long. Please try again.", presenter.error);

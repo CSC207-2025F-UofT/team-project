@@ -1,13 +1,11 @@
 package interface_adapter.profile;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 import use_case.view_profile.ViewProfileInputData;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for ViewProfileController: it asks for the given user's profile.
- */
+/** Tests for ViewProfileController: it asks for the given user's profile. */
 class ViewProfileControllerTest {
 
     private ViewProfileInputData received;

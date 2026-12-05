@@ -4,8 +4,8 @@ import entities.Passport;
 import entities.User;
 
 /**
- * The View Profile Interactor. Works out the stats shown on the Profile screen
- * from the user's passport.
+ * The View Profile Interactor. Works out the stats shown on the Profile screen from the user's
+ * passport.
  */
 public class ViewProfileInteractor implements ViewProfileInputBoundary {
 
@@ -22,10 +22,11 @@ public class ViewProfileInteractor implements ViewProfileInputBoundary {
      * @param countryDataAccessObject gives each country's name and region
      * @param presenter shows the profile stats
      */
-    public ViewProfileInteractor(ViewProfileUserDataAccessInterface userDataAccessObject,
-                                 ViewProfileDataAccessInterface passportDataAccessObject,
-                                 ViewProfileCountryDataAccessInterface countryDataAccessObject,
-                                 ViewProfileOutputBoundary presenter) {
+    public ViewProfileInteractor(
+            ViewProfileUserDataAccessInterface userDataAccessObject,
+            ViewProfileDataAccessInterface passportDataAccessObject,
+            ViewProfileCountryDataAccessInterface countryDataAccessObject,
+            ViewProfileOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
         this.passportDataAccessObject = passportDataAccessObject;
         this.countryDataAccessObject = countryDataAccessObject;
@@ -41,8 +42,11 @@ public class ViewProfileInteractor implements ViewProfileInputBoundary {
         }
 
         final Passport passport = passportDataAccessObject.getPassport(user.getUserId());
-        presenter.prepareSuccessView(ProfileStats.compute(user.getUserName(), passport,
-                countryDataAccessObject.getCountryNamesByCode(),
-                countryDataAccessObject.getRegionByCode()));
+        presenter.prepareSuccessView(
+                ProfileStats.compute(
+                        user.getUserName(),
+                        passport,
+                        countryDataAccessObject.getCountryNamesByCode(),
+                        countryDataAccessObject.getRegionByCode()));
     }
 }

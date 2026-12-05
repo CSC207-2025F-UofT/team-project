@@ -1,10 +1,9 @@
 package view;
 
 import interface_adapter.discover_dishes.DishCardData;
-
-import javax.swing.*;
 import java.awt.*;
 import java.util.function.Consumer;
+import javax.swing.*;
 
 /** Displays a recipe preview with actions to read the recipe and change its saved status. */
 public class DishCardPanel extends JPanel {
@@ -14,12 +13,14 @@ public class DishCardPanel extends JPanel {
 
     /**
      * Builds a recipe preview with a details button and a save toggle.
+     *
      * @param dish recipe associated with this operation
      * @param countryName country label shown on the card
      * @param saved whether the dish should be saved
      * @param saveChange callback receiving the requested star state
      */
-    public DishCardPanel(DishCardData dish, String countryName, boolean saved, Consumer<Boolean> saveChange) {
+    public DishCardPanel(
+            DishCardData dish, String countryName, boolean saved, Consumer<Boolean> saveChange) {
         this.dish = dish;
         setLayout(null);
         setPreferredSize(new Dimension(270, 180));
@@ -40,8 +41,15 @@ public class DishCardPanel extends JPanel {
 
         JButton recipe = new JButton("Recipe");
         recipe.setBounds(175, 90, 75, 20);
-        recipe.addActionListener(event -> new DishDetailsDialog(SwingUtilities.getWindowAncestor(this),
-                dish.name, countryName, dish.imageUrl, dish.instruction).setVisible(true));
+        recipe.addActionListener(
+                event ->
+                        new DishDetailsDialog(
+                                        SwingUtilities.getWindowAncestor(this),
+                                        dish.name,
+                                        countryName,
+                                        dish.imageUrl,
+                                        dish.instruction)
+                                .setVisible(true));
         add(recipe);
 
         star.setFont(new Font("Arial", Font.BOLD, 30));
@@ -50,21 +58,26 @@ public class DishCardPanel extends JPanel {
         star.setFocusPainted(false);
         star.setBounds(170, 120, 85, 40);
         setSaved(saved);
-        star.addActionListener(event -> {
-            boolean requested = !this.saved;
-            try {
-                saveChange.accept(requested);
-                setSaved(requested);
-            } catch (RuntimeException ex) {
-                JOptionPane.showMessageDialog(this, "Could not save your bucket list. Please try again.",
-                        "Bucket List", JOptionPane.ERROR_MESSAGE);
-            }
-        });
+        star.addActionListener(
+                event -> {
+                    boolean requested = !this.saved;
+                    try {
+                        saveChange.accept(requested);
+                        setSaved(requested);
+                    } catch (RuntimeException ex) {
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "Could not save your bucket list. Please try again.",
+                                "Bucket List",
+                                JOptionPane.ERROR_MESSAGE);
+                    }
+                });
         add(star);
     }
 
     /**
      * Supplies the recipe associated with this card.
+     *
      * @return the associated recipe
      */
     public DishCardData getDish() {
@@ -73,6 +86,7 @@ public class DishCardPanel extends JPanel {
 
     /**
      * Updates the star, tooltip and accessible name to reflect saved membership.
+     *
      * @param saved whether the dish should be saved
      */
     public void setSaved(boolean saved) {

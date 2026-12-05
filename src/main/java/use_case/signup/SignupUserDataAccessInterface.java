@@ -8,9 +8,7 @@ import entities.User;
  * Changes: uses entities.User instead of entity.User.
  */
 
-/**
- * DAO interface for the Signup Use Case.
- */
+/** DAO interface for the Signup Use Case. */
 public interface SignupUserDataAccessInterface {
 
     /**

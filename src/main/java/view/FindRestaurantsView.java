@@ -4,7 +4,12 @@ import interface_adapter.find_restaurants.FindRestaurantsController;
 import interface_adapter.find_restaurants.FindRestaurantsState;
 import interface_adapter.find_restaurants.FindRestaurantsViewModel;
 import interface_adapter.find_restaurants.FindRestaurantsViewModelListener;
-
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
@@ -18,16 +23,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.FlowLayout;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.ExecutionException;
 
-/**
- * The Find Restaurants Nearby screen.
- */
+/** The Find Restaurants Nearby screen. */
 public class FindRestaurantsView extends JPanel implements FindRestaurantsViewModelListener {
     private final FindRestaurantsViewModel viewModel;
     private FindRestaurantsController controller;
@@ -39,7 +36,8 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
     private final JTextField radiusField = new JTextField("2", 4);
     private final JButton searchButton = new JButton(FindRestaurantsViewModel.SEARCH_BUTTON_LABEL);
     private final JButton backButton = new JButton(FindRestaurantsViewModel.BACK_BUTTON_LABEL);
-    private final JButton backToDiscoverButton = new JButton(FindRestaurantsViewModel.BACK_TO_DISCOVER_BUTTON_LABEL);
+    private final JButton backToDiscoverButton =
+            new JButton(FindRestaurantsViewModel.BACK_TO_DISCOVER_BUTTON_LABEL);
     private final JButton locationButton = new JButton("Use my location");
     private final DefaultListModel<String> listModel = new DefaultListModel<>();
     private final JLabel errorLabel = new JLabel(" ");
@@ -51,7 +49,8 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
      * @param viewModel the view model holding this screen's state
      * @param countryNamesByCode country names keyed by their ISO alpha-3 codes
      */
-    public FindRestaurantsView(FindRestaurantsViewModel viewModel, Map<String, String> countryNamesByCode) {
+    public FindRestaurantsView(
+            FindRestaurantsViewModel viewModel, Map<String, String> countryNamesByCode) {
         this.viewModel = viewModel;
         viewModel.addListener(this);
 
@@ -82,7 +81,7 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
         add(new JScrollPane(new JList<>(listModel)), BorderLayout.CENTER);
 
         final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        backToDiscoverButton.setVisible(false);     // shown only when opened from Discover
+        backToDiscoverButton.setVisible(false); // shown only when opened from Discover
         buttons.add(backToDiscoverButton);
         buttons.add(backButton);
 
@@ -92,29 +91,33 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
         bottom.add(buttons, BorderLayout.EAST);
         add(bottom, BorderLayout.SOUTH);
 
-        countryBox.addActionListener(event -> {
-            final String name = (String) countryBox.getSelectedItem();
-            if (name != null) {
-                viewModel.selectCountry(codesByName.get(name));
-            }
-        });
+        countryBox.addActionListener(
+                event -> {
+                    final String name = (String) countryBox.getSelectedItem();
+                    if (name != null) {
+                        viewModel.selectCountry(codesByName.get(name));
+                    }
+                });
 
-        addressField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                viewModel.getState().setAddress(addressField.getText());
-            }
+        addressField
+                .getDocument()
+                .addDocumentListener(
+                        new DocumentListener() {
+                            @Override
+                            public void insertUpdate(DocumentEvent e) {
+                                viewModel.getState().setAddress(addressField.getText());
+                            }
 
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                viewModel.getState().setAddress(addressField.getText());
-            }
+                            @Override
+                            public void removeUpdate(DocumentEvent e) {
+                                viewModel.getState().setAddress(addressField.getText());
+                            }
 
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                viewModel.getState().setAddress(addressField.getText());
-            }
-        });
+                            @Override
+                            public void changedUpdate(DocumentEvent e) {
+                                viewModel.getState().setAddress(addressField.getText());
+                            }
+                        });
 
         searchButton.addActionListener(event -> search(false));
         locationButton.addActionListener(event -> search(true));
@@ -134,8 +137,7 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
         final double radius;
         try {
             radius = Double.parseDouble(radiusField.getText().trim());
-        }
-        catch (NumberFormatException ex) {
+        } catch (NumberFormatException ex) {
             errorLabel.setText("Radius must be a number.");
             return;
         }
@@ -166,8 +168,7 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
                 }
                 try {
                     get();
-                }
-                catch (InterruptedException | ExecutionException ex) {
+                } catch (InterruptedException | ExecutionException ex) {
                     listModel.clear();
                     errorLabel.setText("Something went wrong. Please try again.");
                 }
@@ -226,8 +227,10 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
         listModel.clear();
         state.getResultLines().forEach(listModel::addElement);
         errorLabel.setText(state.getErrorMessage().isEmpty() ? " " : state.getErrorMessage());
-        matchedLabel.setText(state.getMatchedLocation().isEmpty()
-                ? " " : "Searching near: " + state.getMatchedLocation());
+        matchedLabel.setText(
+                state.getMatchedLocation().isEmpty()
+                        ? " "
+                        : "Searching near: " + state.getMatchedLocation());
         backToDiscoverButton.setVisible(state.isOpenedFromDiscover());
     }
 

@@ -9,8 +9,8 @@ import java.util.List;
  */
 
 /**
- * Model for the View Manager. Its state is the name of the View which
- * is currently active. An initial state of "" is used.
+ * Model for the View Manager. Its state is the name of the View which is currently active. An
+ * initial state of "" is used.
  */
 public class ViewManagerModel {
 
@@ -35,13 +35,10 @@ public class ViewManagerModel {
         listeners.add(listener);
     }
 
-    /**
-     * Tells every listener that the shown screen has changed.
-     */
+    /** Tells every listener that the shown screen has changed. */
     public void notifyViewChanged() {
         for (ViewManagerModelListener listener : listeners) {
             listener.viewChanged();
         }
     }
-
 }

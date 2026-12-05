@@ -2,9 +2,7 @@ package use_case.view_profile;
 
 import entities.Passport;
 
-/**
- * The passport data access method the View Profile use case needs.
- */
+/** The passport data access method the View Profile use case needs. */
 public interface ViewProfileDataAccessInterface {
 
     /**

@@ -10,6 +10,7 @@ public final class BucketListInputData {
 
     /**
      * Describes the desired saved state of one dish for one user.
+     *
      * @param userId stable ID of the passport owner
      * @param dish recipe associated with this operation
      * @param saved whether the dish should be saved

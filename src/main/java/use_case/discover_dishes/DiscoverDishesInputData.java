@@ -9,6 +9,7 @@ public class DiscoverDishesInputData {
 
     /**
      * Captures a dish-name or country search and the requested page.
+     *
      * @param searchTarget dish name or country code, according to search mode
      * @param isSearchByDish true for a dish-name query, false for a country-code query
      * @param page one-based results page number
@@ -21,15 +22,16 @@ public class DiscoverDishesInputData {
 
     /**
      * Identifies the current dish-name or country query.
+     *
      * @return the search target
      */
     public String getSearchTarget() {
         return searchTarget;
     }
 
-
     /**
      * Identifies the requested results page.
+     *
      * @return the one-based page number
      */
     public int getPage() {
@@ -38,10 +40,10 @@ public class DiscoverDishesInputData {
 
     /**
      * Identifies which kind of query the search target contains.
+     *
      * @return true for a dish-name query, false for a country query
      */
     public Boolean getSearchByDish() {
         return isSearchByDish;
     }
-
 }

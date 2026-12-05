@@ -1,15 +1,12 @@
 package view;
 
-import javax.swing.*;
 import java.awt.*;
+import javax.swing.*;
 
-/**
- * Helpers for screens laid out in sections (Profile, Account Settings).
- */
+/** Helpers for screens laid out in sections (Profile, Account Settings). */
 final class Sections {
 
-    private Sections() {
-    }
+    private Sections() {}
 
     /**
      * Makes a section heading: a bold label followed by a line across the screen.
@@ -36,8 +33,8 @@ final class Sections {
     }
 
     /**
-     * Stops BoxLayout from stretching a panel taller than it needs to be,
-     * so the sections stay together at the top when the window is big.
+     * Stops BoxLayout from stretching a panel taller than it needs to be, so the sections stay
+     * together at the top when the window is big.
      *
      * @param panel the panel
      * @return the same panel

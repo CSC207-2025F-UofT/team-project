@@ -1,8 +1,6 @@
 package use_case.view_profile;
 
-/**
- * The input boundary for the View Profile use case.
- */
+/** The input boundary for the View Profile use case. */
 public interface ViewProfileInputBoundary {
 
     /**

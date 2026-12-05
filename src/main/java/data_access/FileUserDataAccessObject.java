@@ -1,27 +1,26 @@
 package data_access;
 
 import entities.User;
-import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
 import entities.UserFactory;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.logout.LogoutUserDataAccessInterface;
-import use_case.open_add_stamp.OpenAddStampUserDataAccessInterface;
-import use_case.open_world_map.WorldMapUserDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
-import use_case.change_password.ChangePasswordUserDataAccessInterface;
-import use_case.change_username.ChangeUsernameUserDataAccessInterface;
-import use_case.delete_account.DeleteAccountUserDataAccessInterface;
-import use_case.delete_stamp.DeleteStampUserDataAccessInterface;
-import use_case.view_profile.ViewProfileUserDataAccessInterface;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import use_case.change_password.ChangePasswordUserDataAccessInterface;
+import use_case.change_username.ChangeUsernameUserDataAccessInterface;
+import use_case.delete_account.DeleteAccountUserDataAccessInterface;
+import use_case.delete_stamp.DeleteStampUserDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.logout.LogoutUserDataAccessInterface;
+import use_case.open_add_stamp.OpenAddStampUserDataAccessInterface;
+import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
+import use_case.open_world_map.WorldMapUserDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
+import use_case.view_profile.ViewProfileUserDataAccessInterface;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -31,20 +30,19 @@ import java.util.Map;
  * implements the Change Password, Change Username, Delete Account, View Profile and Delete Stamp interfaces.
  */
 
-/**
- * DAO for user data implemented using a JSON file to persist the data.
- */
-public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
-        LoginUserDataAccessInterface,
-        LogoutUserDataAccessInterface,
-        OpenDiscoverDishesUserDataAccessInterface,
-        ChangePasswordUserDataAccessInterface,
-        ChangeUsernameUserDataAccessInterface,
-        DeleteAccountUserDataAccessInterface,
-        ViewProfileUserDataAccessInterface,
-        DeleteStampUserDataAccessInterface,
-        OpenAddStampUserDataAccessInterface,
-        WorldMapUserDataAccessInterface {
+/** DAO for user data implemented using a JSON file to persist the data. */
+public class FileUserDataAccessObject
+        implements SignupUserDataAccessInterface,
+                LoginUserDataAccessInterface,
+                LogoutUserDataAccessInterface,
+                OpenDiscoverDishesUserDataAccessInterface,
+                ChangePasswordUserDataAccessInterface,
+                ChangeUsernameUserDataAccessInterface,
+                DeleteAccountUserDataAccessInterface,
+                ViewProfileUserDataAccessInterface,
+                DeleteStampUserDataAccessInterface,
+                OpenAddStampUserDataAccessInterface,
+                WorldMapUserDataAccessInterface {
 
     private static final String USER_ID = "userId";
     private static final String USERNAME = "username";
@@ -57,6 +55,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
 
     /**
      * Construct this DAO for saving to and reading from a local JSON file.
+     *
      * @param jsonPath the path of the file to save to
      * @param userFactory factory for creating user objects
      * @throws RuntimeException if there is an IOException when accessing the file
@@ -66,22 +65,21 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
 
         if (jsonFile.length() == 0) {
             save();
-        }
-        else {
+        } else {
             try {
                 final String content = Files.readString(jsonFile.toPath(), StandardCharsets.UTF_8);
                 final JSONArray users = new JSONArray(content);
 
                 for (int i = 0; i < users.length(); i++) {
                     final JSONObject json = users.getJSONObject(i);
-                    final User user = userFactory.create(
-                            json.getString(USER_ID),
-                            json.getString(USERNAME),
-                            json.getString(PASSWORD));
+                    final User user =
+                            userFactory.create(
+                                    json.getString(USER_ID),
+                                    json.getString(USERNAME),
+                                    json.getString(PASSWORD));
                     accounts.put(user.getUserName(), user);
                 }
-            }
-            catch (IOException ex) {
+            } catch (IOException ex) {
                 throw new RuntimeException(ex);
             }
         }
@@ -104,8 +102,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
 
         try {
             Files.writeString(jsonFile.toPath(), users.toString(2), StandardCharsets.UTF_8);
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             throw new RuntimeException(ex);
         }
     }

@@ -1,8 +1,6 @@
 package use_case.delete_stamp;
 
-/**
- * Input boundary for the Delete Stamp use case.
- */
+/** Input boundary for the Delete Stamp use case. */
 public interface DeleteStampInputBoundary {
 
     /**

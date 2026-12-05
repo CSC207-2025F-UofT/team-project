@@ -9,9 +9,7 @@ import use_case.change_password.ChangePasswordInputData;
  * Changes: also takes the current password and the confirmed new password.
  */
 
-/**
- * The controller for the Change Password Use Case.
- */
+/** The controller for the Change Password Use Case. */
 public class ChangePasswordController {
 
     private final ChangePasswordInputBoundary changePasswordInteractor;
@@ -33,10 +31,11 @@ public class ChangePasswordController {
      * @param newPassword the new password
      * @param repeatNewPassword the new password typed again
      */
-    public void execute(String username, String currentPassword,
-                        String newPassword, String repeatNewPassword) {
-        final ChangePasswordInputData inputData = new ChangePasswordInputData(
-                username, currentPassword, newPassword, repeatNewPassword);
+    public void execute(
+            String username, String currentPassword, String newPassword, String repeatNewPassword) {
+        final ChangePasswordInputData inputData =
+                new ChangePasswordInputData(
+                        username, currentPassword, newPassword, repeatNewPassword);
         changePasswordInteractor.execute(inputData);
     }
 }

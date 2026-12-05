@@ -1,19 +1,18 @@
 package interface_adapter.account_settings;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import interface_adapter.ViewManagerModel;
 import interface_adapter.profile.ProfileViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.change_password.ChangePasswordOutputData;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for ChangePasswordPresenter: the popup message and which screen is shown.
- */
+/** Tests for ChangePasswordPresenter: the popup message and which screen is shown. */
 class ChangePasswordPresenterTest {
 
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
-    private final AccountSettingsViewModel accountSettingsViewModel = new AccountSettingsViewModel();
+    private final AccountSettingsViewModel accountSettingsViewModel =
+            new AccountSettingsViewModel();
     private final ChangePasswordPresenter presenter =
             new ChangePasswordPresenter(viewManagerModel, accountSettingsViewModel);
 

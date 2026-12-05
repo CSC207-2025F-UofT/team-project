@@ -1,8 +1,8 @@
 package interface_adapter.add_stamp;
 
 /**
- * One dish in the Add Stamp search results, as the screen sees it.
- * A null country code means the user must pick a country from the dropdown.
+ * One dish in the Add Stamp search results, as the screen sees it. A null country code means the
+ * user must pick a country from the dropdown.
  */
 public class DishSuggestion {
     private final String dishId;
@@ -22,8 +22,13 @@ public class DishSuggestion {
      * @param category TheMealDB category
      * @param thumbnailUrl link to the dish's photo
      */
-    public DishSuggestion(String dishId, String dishName, String countryCode, String countryName,
-                          String category, String thumbnailUrl) {
+    public DishSuggestion(
+            String dishId,
+            String dishName,
+            String countryCode,
+            String countryName,
+            String category,
+            String thumbnailUrl) {
         this.dishId = dishId;
         this.dishName = dishName;
         this.countryCode = countryCode;

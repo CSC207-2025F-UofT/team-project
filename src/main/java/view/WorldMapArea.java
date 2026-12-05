@@ -1,7 +1,7 @@
 package view;
 
-import java.awt.Dimension;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import javax.swing.JPanel;
 
@@ -21,7 +21,8 @@ final class WorldMapArea extends JPanel {
     public Dimension getPreferredSize() {
         Dimension mapSize = map.getPreferredSize();
         Dimension legendSize = legend.getPreferredSize();
-        return new Dimension(Math.max(mapSize.width, legendSize.width), mapSize.height + legendSize.height);
+        return new Dimension(
+                Math.max(mapSize.width, legendSize.width), mapSize.height + legendSize.height);
     }
 
     @Override

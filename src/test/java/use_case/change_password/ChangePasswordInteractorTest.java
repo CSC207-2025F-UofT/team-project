@@ -1,11 +1,11 @@
 package use_case.change_password;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import data_access.InMemoryUserDataAccessObject;
 import entities.User;
 import entities.UserFactory;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for the Change Password use case: the main flow and every alternative flow in the README.
@@ -30,7 +30,8 @@ class ChangePasswordInteractorTest {
 
     private final InMemoryUserDataAccessObject userRepository = new InMemoryUserDataAccessObject();
     private final FakePresenter presenter = new FakePresenter();
-    private final ChangePasswordInteractor interactor = new ChangePasswordInteractor(userRepository, presenter);
+    private final ChangePasswordInteractor interactor =
+            new ChangePasswordInteractor(userRepository, presenter);
     private final User arnab = new UserFactory().create("arnab", "old");
 
     ChangePasswordInteractorTest() {
@@ -57,7 +58,9 @@ class ChangePasswordInteractorTest {
     void allFieldsEmpty() {
         interactor.execute(new ChangePasswordInputData("arnab", "", "", ""));
 
-        assertEquals("Current Password, New Password and Confirm Password cannot be empty.", presenter.error);
+        assertEquals(
+                "Current Password, New Password and Confirm Password cannot be empty.",
+                presenter.error);
         assertEquals("old", userRepository.get("arnab").getPassword());
     }
 

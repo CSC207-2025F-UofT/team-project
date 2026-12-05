@@ -1,8 +1,6 @@
 package use_case.change_username;
 
-/**
- * The output data for the Change Username use case.
- */
+/** The output data for the Change Username use case. */
 public class ChangeUsernameOutputData {
 
     private final String newUsername;

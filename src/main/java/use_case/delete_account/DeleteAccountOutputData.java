@@ -1,8 +1,6 @@
 package use_case.delete_account;
 
-/**
- * The output data for the Delete Account use case.
- */
+/** The output data for the Delete Account use case. */
 public class DeleteAccountOutputData {
 
     private final String username;

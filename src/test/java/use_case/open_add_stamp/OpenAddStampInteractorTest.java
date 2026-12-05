@@ -1,19 +1,18 @@
 package use_case.open_add_stamp;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import entities.Dish;
 import entities.DishStamp;
 import entities.Passport;
 import entities.PlaceType;
 import entities.User;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import use_case.stamp_dish.CountryListDataAccessInterface;
-
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import use_case.stamp_dish.CountryListDataAccessInterface;
 
 class OpenAddStampInteractorTest {
 
@@ -84,8 +83,17 @@ class OpenAddStampInteractorTest {
     /** Adds a stamp from the given country to u1's passport. */
     private void addStamp(String stampId, String countryCode) {
         Dish dish = new Dish("d-" + stampId, "Some dish", countryCode, null, null, "", false);
-        passports.getPassport("u1").addStamp(
-                new DishStamp(stampId, dish, LocalDate.of(2026, 11, 1), PlaceType.HOME, 5, "", ""));
+        passports
+                .getPassport("u1")
+                .addStamp(
+                        new DishStamp(
+                                stampId,
+                                dish,
+                                LocalDate.of(2026, 11, 1),
+                                PlaceType.HOME,
+                                5,
+                                "",
+                                ""));
     }
 
     @Test

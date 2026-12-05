@@ -1,16 +1,15 @@
 package use_case.search_dish;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import entities.Dish;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.discover_dishes.ApiAccessBoundary;
 import use_case.discover_dishes.ApiException;
 import use_case.stamp_dish.CountryListDataAccessInterface;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class SearchDishInteractorTest {
 
@@ -106,11 +105,12 @@ class SearchDishInteractorTest {
 
     @Test
     void mixOfKnownAndUnknownCountries() {
-        api.dishesToReturn = new Dish[] {
-                dish("1", "Pad Thai", "THA"),
-                dish("2", "Mystery Stew", "ATL"),
-                dish("3", "Padron peppers", "ESP")
-        };
+        api.dishesToReturn =
+                new Dish[] {
+                    dish("1", "Pad Thai", "THA"),
+                    dish("2", "Mystery Stew", "ATL"),
+                    dish("3", "Padron peppers", "ESP")
+                };
 
         interactor.execute("pad");
 

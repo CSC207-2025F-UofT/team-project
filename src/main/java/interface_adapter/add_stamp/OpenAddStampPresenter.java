@@ -5,9 +5,7 @@ import interface_adapter.login.LoginViewModel;
 import use_case.open_add_stamp.OpenAddStampOutputBoundary;
 import use_case.open_add_stamp.OpenAddStampOutputData;
 
-/**
- * Prepares the Add Stamp screen for the logged-in user and switches to it.
- */
+/** Prepares the Add Stamp screen for the logged-in user and switches to it. */
 public class OpenAddStampPresenter implements OpenAddStampOutputBoundary {
     private final AddStampViewModel addStampViewModel;
     private final ViewManagerModel viewManagerModel;
@@ -18,7 +16,8 @@ public class OpenAddStampPresenter implements OpenAddStampOutputBoundary {
      * @param addStampViewModel the Add Stamp view model to fill in
      * @param viewManagerModel switches between screens
      */
-    public OpenAddStampPresenter(AddStampViewModel addStampViewModel, ViewManagerModel viewManagerModel) {
+    public OpenAddStampPresenter(
+            AddStampViewModel addStampViewModel, ViewManagerModel viewManagerModel) {
         this.addStampViewModel = addStampViewModel;
         this.viewManagerModel = viewManagerModel;
     }
@@ -29,8 +28,9 @@ public class OpenAddStampPresenter implements OpenAddStampOutputBoundary {
         AddStampState state = new AddStampState();
         state.setUserId(outputData.getUserId());
         state.setCountries(outputData.getCountryNamesByCode());
-        state.setPassportSummary(AddStampViewModel.passportSummary(
-                outputData.getTotalStamps(), outputData.getTotalCountries()));
+        state.setPassportSummary(
+                AddStampViewModel.passportSummary(
+                        outputData.getTotalStamps(), outputData.getTotalCountries()));
         state.setClearForm(true);
         addStampViewModel.setState(state);
         addStampViewModel.notifyStateChanged();

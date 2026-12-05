@@ -27,8 +27,14 @@ public class StampSummary {
      * @param rating the rating, 1 to 5
      * @param notes the user's notes, or null
      */
-    public StampSummary(String stampId, String dishName, LocalDate date, String place,
-                        String restaurantName, int rating, String notes) {
+    public StampSummary(
+            String stampId,
+            String dishName,
+            LocalDate date,
+            String place,
+            String restaurantName,
+            int rating,
+            String notes) {
         this.stampId = stampId;
         this.dishName = dishName;
         this.date = date;

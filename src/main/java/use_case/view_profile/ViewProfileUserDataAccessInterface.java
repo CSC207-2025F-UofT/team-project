@@ -2,9 +2,7 @@ package use_case.view_profile;
 
 import entities.User;
 
-/**
- * The user data access method the View Profile use case needs.
- */
+/** The user data access method the View Profile use case needs. */
 public interface ViewProfileUserDataAccessInterface {
 
     /**

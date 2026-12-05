@@ -10,7 +10,8 @@ public class FindRestaurantsInputData {
         this(isoCode, address, radiusKm, false);
     }
 
-    public FindRestaurantsInputData(String isoCode, String address, double radiusKm, boolean useCurrentLocation) {
+    public FindRestaurantsInputData(
+            String isoCode, String address, double radiusKm, boolean useCurrentLocation) {
         this.isoCode = isoCode;
         this.address = address;
         this.radiusKm = radiusKm;
@@ -21,11 +22,19 @@ public class FindRestaurantsInputData {
         return new FindRestaurantsInputData(isoCode, "", radiusKm, true);
     }
 
-    public String isoCode() { return isoCode; }
+    public String isoCode() {
+        return isoCode;
+    }
 
-    public String address() { return address; }
+    public String address() {
+        return address;
+    }
 
-    public double radiusKm() { return radiusKm; }
+    public double radiusKm() {
+        return radiusKm;
+    }
 
-    public boolean useCurrentLocation() { return useCurrentLocation; }
+    public boolean useCurrentLocation() {
+        return useCurrentLocation;
+    }
 }

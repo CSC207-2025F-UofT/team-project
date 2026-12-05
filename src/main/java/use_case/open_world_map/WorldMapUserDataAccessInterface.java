@@ -4,7 +4,9 @@ import entities.User;
 
 /** Account lookups used to identify the passport owner when the map opens. */
 public interface WorldMapUserDataAccessInterface {
-    /** @return the signed-in username, or null when signed out */
+    /**
+     * @return the signed-in username, or null when signed out
+     */
     String getCurrentUsername();
 
     /**

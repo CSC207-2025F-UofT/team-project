@@ -8,9 +8,7 @@ import java.util.List;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * The View Model for the Account Settings View.
- */
+/** The View Model for the Account Settings View. */
 public class AccountSettingsViewModel {
 
     public static final String VIEW_NAME = "account settings";
@@ -36,9 +34,7 @@ public class AccountSettingsViewModel {
         listeners.add(listener);
     }
 
-    /**
-     * Tells every listener that the state has changed.
-     */
+    /** Tells every listener that the state has changed. */
     public void notifyStateChanged() {
         for (AccountSettingsViewModelListener listener : listeners) {
             listener.stateChanged();

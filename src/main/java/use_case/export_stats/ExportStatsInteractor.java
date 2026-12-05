@@ -1,17 +1,16 @@
 package use_case.export_stats;
 
 import entities.User;
+import java.io.IOException;
 import use_case.view_profile.ProfileStats;
 import use_case.view_profile.ViewProfileCountryDataAccessInterface;
 import use_case.view_profile.ViewProfileDataAccessInterface;
 import use_case.view_profile.ViewProfileOutputData;
 import use_case.view_profile.ViewProfileUserDataAccessInterface;
 
-import java.io.IOException;
-
 /**
- * The Export Stats Interactor. Works out the user's stats (the same ones the
- * Profile shows) and saves them as a PNG stats card.
+ * The Export Stats Interactor. Works out the user's stats (the same ones the Profile shows) and
+ * saves them as a PNG stats card.
  */
 public class ExportStatsInteractor implements ExportStatsInputBoundary {
 
@@ -30,11 +29,12 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
      * @param imageExporter draws and saves the stats card
      * @param presenter shows the result of the export
      */
-    public ExportStatsInteractor(ViewProfileUserDataAccessInterface userDataAccessObject,
-                                 ViewProfileDataAccessInterface passportDataAccessObject,
-                                 ViewProfileCountryDataAccessInterface countryDataAccessObject,
-                                 StatsImageExporter imageExporter,
-                                 ExportStatsOutputBoundary presenter) {
+    public ExportStatsInteractor(
+            ViewProfileUserDataAccessInterface userDataAccessObject,
+            ViewProfileDataAccessInterface passportDataAccessObject,
+            ViewProfileCountryDataAccessInterface countryDataAccessObject,
+            StatsImageExporter imageExporter,
+            ExportStatsOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
         this.passportDataAccessObject = passportDataAccessObject;
         this.countryDataAccessObject = countryDataAccessObject;
@@ -50,10 +50,12 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
             return;
         }
 
-        final ViewProfileOutputData stats = ProfileStats.compute(user.getUserName(),
-                passportDataAccessObject.getPassport(user.getUserId()),
-                countryDataAccessObject.getCountryNamesByCode(),
-                countryDataAccessObject.getRegionByCode());
+        final ViewProfileOutputData stats =
+                ProfileStats.compute(
+                        user.getUserName(),
+                        passportDataAccessObject.getPassport(user.getUserId()),
+                        countryDataAccessObject.getCountryNamesByCode(),
+                        countryDataAccessObject.getRegionByCode());
         if (!stats.hasStamps()) {
             presenter.prepareFailView("Stamp a dish first, then you can export your stats.");
             return;

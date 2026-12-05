@@ -9,8 +9,14 @@ public class Dish {
     private final String instruction;
     private final boolean isManual;
 
-    public Dish(String id, String name, String countryCode,
-                String category, String thumbnailUrl, String instruction, boolean isManual) {
+    public Dish(
+            String id,
+            String name,
+            String countryCode,
+            String category,
+            String thumbnailUrl,
+            String instruction,
+            boolean isManual) {
         if (name == null) {
             throw new NullPointerException("The input dish's name cannot be empty.");
         }
@@ -50,8 +56,8 @@ public class Dish {
     public String getInstruction() {
         return instruction;
     }
+
     public boolean isManual() {
         return isManual;
     }
-
 }

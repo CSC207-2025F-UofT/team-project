@@ -1,12 +1,10 @@
 package entities;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Tests for the User entity's rules: a username and password can never be empty.
- */
+import org.junit.jupiter.api.Test;
+
+/** Tests for the User entity's rules: a username and password can never be empty. */
 class UserTest {
 
     @Test

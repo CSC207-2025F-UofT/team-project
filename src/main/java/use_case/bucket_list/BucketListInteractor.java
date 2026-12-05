@@ -3,12 +3,11 @@ package use_case.bucket_list;
 import entities.BucketListItem;
 import entities.Dish;
 import entities.Passport;
-import use_case.DishData;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import use_case.DishData;
 
 /** Loads saved dishes and persists membership changes in the owning user's passport. */
 public class BucketListInteractor implements BucketListInputBoundary {
@@ -17,16 +16,19 @@ public class BucketListInteractor implements BucketListInputBoundary {
 
     /**
      * Connects bucket-list operations to passport storage and presentation.
+     *
      * @param passports storage for user passports
      * @param presenter recipient of the use case's outcome
      */
-    public BucketListInteractor(BucketListDataAccessInterface passports, BucketListOutputBoundary presenter) {
+    public BucketListInteractor(
+            BucketListDataAccessInterface passports, BucketListOutputBoundary presenter) {
         this.presenter = presenter;
         this.passports = passports;
     }
 
     /**
      * Requests the specified bucket-list membership for a dish.
+     *
      * @param input owner, dish and desired saved status
      */
     @Override
@@ -40,8 +42,9 @@ public class BucketListInteractor implements BucketListInputBoundary {
         // The DAO caches passports. Publish the change only after the write succeeds.
         Passport updated = new Passport(original);
         if (input.saved) {
-            updated.addToBucketList(new BucketListItem(UUID.randomUUID().toString(),
-                    input.dish.toDish(), LocalDate.now()));
+            updated.addToBucketList(
+                    new BucketListItem(
+                            UUID.randomUUID().toString(), input.dish.toDish(), LocalDate.now()));
         } else {
             updated.removeFromBucketList(existing.getId());
         }
@@ -50,6 +53,7 @@ public class BucketListInteractor implements BucketListInputBoundary {
 
     /**
      * Requests one membership flag per dish, preserving the supplied order.
+     *
      * @param userId stable ID of the passport owner
      * @param dishes dishes in the order their membership flags are needed
      */
@@ -65,6 +69,7 @@ public class BucketListInteractor implements BucketListInputBoundary {
 
     /**
      * Requests the saved dishes and their save dates for the user.
+     *
      * @param userId stable ID of the passport owner
      */
     @Override
@@ -78,6 +83,7 @@ public class BucketListInteractor implements BucketListInputBoundary {
 
     /**
      * Matches by recipe ID when both IDs exist, otherwise by country and dish name ignoring case.
+     *
      * @param passport passport whose stamps and saved dishes are used
      * @param dish recipe associated with this operation
      * @return the matching saved item, or null if absent
@@ -85,8 +91,10 @@ public class BucketListInteractor implements BucketListInputBoundary {
     private static BucketListItem findItem(Passport passport, DishData dish) {
         for (BucketListItem item : passport.getBucketList()) {
             Dish stored = item.getDish();
-            if (stored.getId() != null && !stored.getId().isBlank()
-                    && dish.id != null && !dish.id.isBlank()) {
+            if (stored.getId() != null
+                    && !stored.getId().isBlank()
+                    && dish.id != null
+                    && !dish.id.isBlank()) {
                 if (stored.getId().equals(dish.id)) {
                     return item;
                 }

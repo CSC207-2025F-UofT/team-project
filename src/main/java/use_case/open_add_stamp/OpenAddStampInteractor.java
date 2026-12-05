@@ -5,8 +5,8 @@ import entities.User;
 import use_case.stamp_dish.CountryListDataAccessInterface;
 
 /**
- * Interactor for opening the Add Stamp screen: finds the logged-in user and
- * loads their passport totals.
+ * Interactor for opening the Add Stamp screen: finds the logged-in user and loads their passport
+ * totals.
  */
 public class OpenAddStampInteractor implements OpenAddStampInputBoundary {
     private final OpenAddStampUserDataAccessInterface userDataAccess;
@@ -22,10 +22,11 @@ public class OpenAddStampInteractor implements OpenAddStampInputBoundary {
      * @param countryList the list of valid countries
      * @param presenter receives the result
      */
-    public OpenAddStampInteractor(OpenAddStampUserDataAccessInterface userDataAccess,
-                                  OpenAddStampPassportDataAccessInterface passportDataAccess,
-                                  CountryListDataAccessInterface countryList,
-                                  OpenAddStampOutputBoundary presenter) {
+    public OpenAddStampInteractor(
+            OpenAddStampUserDataAccessInterface userDataAccess,
+            OpenAddStampPassportDataAccessInterface passportDataAccess,
+            CountryListDataAccessInterface countryList,
+            OpenAddStampOutputBoundary presenter) {
         this.userDataAccess = userDataAccess;
         this.passportDataAccess = passportDataAccess;
         this.countryList = countryList;
@@ -36,7 +37,7 @@ public class OpenAddStampInteractor implements OpenAddStampInputBoundary {
     public void execute() {
         String username = userDataAccess.getCurrentUsername();
         User user;
-        if  (username == null) {
+        if (username == null) {
             user = null;
         } else {
             user = userDataAccess.get(username);
@@ -46,8 +47,12 @@ public class OpenAddStampInteractor implements OpenAddStampInputBoundary {
             return;
         }
         Passport passport = passportDataAccess.getPassport(user.getUserId());
-        OpenAddStampOutputData outputdata = new OpenAddStampOutputData(user.getUserId(),
-                countryList.getCountryNamesByCode(), passport.getStamps().size(), passport.countriesTried().size()) ;
+        OpenAddStampOutputData outputdata =
+                new OpenAddStampOutputData(
+                        user.getUserId(),
+                        countryList.getCountryNamesByCode(),
+                        passport.getStamps().size(),
+                        passport.countriesTried().size());
         presenter.prepareSuccessView(outputdata);
     }
 }

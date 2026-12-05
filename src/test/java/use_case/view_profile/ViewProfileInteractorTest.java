@@ -1,23 +1,20 @@
 package use_case.view_profile;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import entities.Dish;
 import entities.DishStamp;
 import entities.Passport;
 import entities.PlaceType;
 import entities.User;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for the View Profile use case: every stat on the Profile screen, and the empty state.
- */
+/** Tests for the View Profile use case: every stat on the Profile screen, and the empty state. */
 class ViewProfileInteractorTest {
 
     /** A fake presenter that records what the interactor told it. */
@@ -51,23 +48,34 @@ class ViewProfileInteractorTest {
 
         @Override
         public Map<String, String> getRegionByCode() {
-            return Map.of("JPN", "Asia", "THA", "Asia", "ITA", "Europe", "FRA", "Europe",
-                    "MEX", "North America");
+            return Map.of(
+                    "JPN",
+                    "Asia",
+                    "THA",
+                    "Asia",
+                    "ITA",
+                    "Europe",
+                    "FRA",
+                    "Europe",
+                    "MEX",
+                    "North America");
         }
     }
 
     private final User arnab = new User("user-1", "arnab", "pw");
     private final Passport passport = new Passport("user-1");
     private final FakePresenter presenter = new FakePresenter();
-    private final ViewProfileInteractor interactor = new ViewProfileInteractor(
-            username -> "arnab".equals(username) ? arnab : null,
-            userId -> passport,
-            new FakeCountries(),
-            presenter);
+    private final ViewProfileInteractor interactor =
+            new ViewProfileInteractor(
+                    username -> "arnab".equals(username) ? arnab : null,
+                    userId -> passport,
+                    new FakeCountries(),
+                    presenter);
 
     private void stamp(String dishName, String countryCode, LocalDate date, int rating) {
         final Dish dish = new Dish(null, dishName, countryCode, null, null, null, true);
-        passport.addStamp(new DishStamp(dishName + date, dish, date, PlaceType.HOME, rating, null, null));
+        passport.addStamp(
+                new DishStamp(dishName + date, dish, date, PlaceType.HOME, rating, null, null));
     }
 
     @Test
@@ -111,9 +119,14 @@ class ViewProfileInteractorTest {
 
         interactor.execute(new ViewProfileInputData("arnab"));
 
-        assertEquals(Map.of("Asia", 2, "Europe", 1, "North America", 0), presenter.stats.getTriedByRegion());
-        assertEquals(Map.of("Asia", 2, "Europe", 2, "North America", 1), presenter.stats.getTotalByRegion());
-        assertEquals(List.of("Asia", "Europe", "North America"),
+        assertEquals(
+                Map.of("Asia", 2, "Europe", 1, "North America", 0),
+                presenter.stats.getTriedByRegion());
+        assertEquals(
+                Map.of("Asia", 2, "Europe", 2, "North America", 1),
+                presenter.stats.getTotalByRegion());
+        assertEquals(
+                List.of("Asia", "Europe", "North America"),
                 List.copyOf(presenter.stats.getTriedByRegion().keySet()));
     }
 
@@ -126,7 +139,9 @@ class ViewProfileInteractorTest {
         interactor.execute(new ViewProfileInputData("arnab"));
 
         final Map<YearMonth, Integer> months = presenter.stats.getStampsByMonth();
-        assertEquals(List.of(YearMonth.of(2026, 9), YearMonth.of(2026, 11)), List.copyOf(months.keySet()));
+        assertEquals(
+                List.of(YearMonth.of(2026, 9), YearMonth.of(2026, 11)),
+                List.copyOf(months.keySet()));
         assertEquals(1, months.get(YearMonth.of(2026, 9)));
         assertEquals(2, months.get(YearMonth.of(2026, 11)));
     }
@@ -154,7 +169,8 @@ class ViewProfileInteractorTest {
 
         interactor.execute(new ViewProfileInputData("arnab"));
 
-        assertEquals(List.of("Japan", "Thailand", "Italy", "Mexico"),
+        assertEquals(
+                List.of("Japan", "Thailand", "Italy", "Mexico"),
                 List.copyOf(presenter.stats.getTopRatedCountries().keySet()));
     }
 
@@ -166,7 +182,9 @@ class ViewProfileInteractorTest {
 
         interactor.execute(new ViewProfileInputData("arnab"));
 
-        assertEquals(List.of("Japan", "Italy"), List.copyOf(presenter.stats.getTopRatedCountries().keySet()));
+        assertEquals(
+                List.of("Japan", "Italy"),
+                List.copyOf(presenter.stats.getTopRatedCountries().keySet()));
     }
 
     @Test
@@ -190,7 +208,8 @@ class ViewProfileInteractorTest {
 
         interactor.execute(new ViewProfileInputData("arnab"));
 
-        assertEquals(List.of("Italy", "Japan"),
+        assertEquals(
+                List.of("Italy", "Japan"),
                 List.copyOf(presenter.stats.getTopRatedCountries().keySet()));
     }
 

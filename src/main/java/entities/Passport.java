@@ -33,6 +33,7 @@ public class Passport {
 
     /**
      * Provides access to dishes saved in the passport.
+     *
      * @return the passport's bucket-list entries
      */
     public List<BucketListItem> getBucketList() {
@@ -81,6 +82,7 @@ public class Passport {
 
     /**
      * Removes entries matching the saved item's ID.
+     *
      * @param itemId identifier of the bucket-list entry to remove
      */
     public void removeFromBucketList(String itemId) {

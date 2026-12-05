@@ -1,8 +1,6 @@
 package use_case.export_stats;
 
-/**
- * The input data for the Export Stats use case.
- */
+/** The input data for the Export Stats use case. */
 public class ExportStatsInputData {
 
     private final String username;

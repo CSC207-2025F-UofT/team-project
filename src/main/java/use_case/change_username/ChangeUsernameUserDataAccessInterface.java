@@ -2,9 +2,7 @@ package use_case.change_username;
 
 import entities.User;
 
-/**
- * The data access methods the Change Username use case needs.
- */
+/** The data access methods the Change Username use case needs. */
 public interface ChangeUsernameUserDataAccessInterface {
 
     /**

@@ -1,12 +1,11 @@
 package data_access;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests for FileCountryRegionDataAccessObject: every country has a name and one of the six regions.
@@ -26,8 +25,8 @@ class FileCountryRegionDataAccessObjectTest {
 
     @Test
     void onlyTheSixAgreedRegionsAreUsed() {
-        final Set<String> expected = Set.of("Africa", "Asia", "Europe", "North America",
-                "South America", "Oceania");
+        final Set<String> expected =
+                Set.of("Africa", "Asia", "Europe", "North America", "South America", "Oceania");
 
         assertEquals(expected, new HashSet<>(countries.getRegionByCode().values()));
     }

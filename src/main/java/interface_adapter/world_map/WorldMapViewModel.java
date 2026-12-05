@@ -1,10 +1,9 @@
 package interface_adapter.world_map;
 
-import use_case.open_world_map.CountryStampSummary;
-
-import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import use_case.open_world_map.CountryStampSummary;
 
 public final class WorldMapViewModel {
     public static final String VIEW_NAME = "world map";

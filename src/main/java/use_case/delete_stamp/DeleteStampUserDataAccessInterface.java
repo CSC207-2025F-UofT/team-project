@@ -2,9 +2,7 @@ package use_case.delete_stamp;
 
 import entities.User;
 
-/**
- * What the Delete Stamp use case needs from user storage: finding a user by username.
- */
+/** What the Delete Stamp use case needs from user storage: finding a user by username. */
 public interface DeleteStampUserDataAccessInterface {
 
     /**

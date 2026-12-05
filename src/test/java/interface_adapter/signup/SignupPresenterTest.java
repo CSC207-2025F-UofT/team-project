@@ -1,15 +1,13 @@
 package interface_adapter.signup;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import interface_adapter.ViewManagerModel;
 import interface_adapter.login.LoginViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.signup.SignupOutputData;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for SignupPresenter: which screen is shown and what each screen's state holds.
- */
+/** Tests for SignupPresenter: which screen is shown and what each screen's state holds. */
 class SignupPresenterTest {
 
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();

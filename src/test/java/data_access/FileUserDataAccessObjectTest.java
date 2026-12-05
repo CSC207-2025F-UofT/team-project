@@ -1,18 +1,17 @@
 package data_access;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import entities.User;
 import entities.UserFactory;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /**
- * Tests for FileUserDataAccessObject: users are saved to a JSON file and loaded back.
- * Each test uses its own temporary folder, so the real data/users.json is never touched.
+ * Tests for FileUserDataAccessObject: users are saved to a JSON file and loaded back. Each test
+ * uses its own temporary folder, so the real data/users.json is never touched.
  */
 class FileUserDataAccessObjectTest {
 

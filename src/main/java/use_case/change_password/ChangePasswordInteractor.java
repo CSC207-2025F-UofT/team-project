@@ -1,14 +1,13 @@
 package use_case.change_password;
 
 import entities.User;
-import use_case.EmptyFieldsMessage;
-
 import java.util.ArrayList;
 import java.util.List;
+import use_case.EmptyFieldsMessage;
 
 /**
- * The Change Password Interactor. The user must enter their current password
- * correctly before the new one is saved.
+ * The Change Password Interactor. The user must enter their current password correctly before the
+ * new one is saved.
  */
 public class ChangePasswordInteractor implements ChangePasswordInputBoundary {
 
@@ -21,8 +20,9 @@ public class ChangePasswordInteractor implements ChangePasswordInputBoundary {
      * @param userDataAccessObject checks and saves the account's password
      * @param presenter shows the result of the change
      */
-    public ChangePasswordInteractor(ChangePasswordUserDataAccessInterface userDataAccessObject,
-                                    ChangePasswordOutputBoundary presenter) {
+    public ChangePasswordInteractor(
+            ChangePasswordUserDataAccessInterface userDataAccessObject,
+            ChangePasswordOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
         this.presenter = presenter;
     }

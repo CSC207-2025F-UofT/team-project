@@ -3,9 +3,7 @@ package interface_adapter.profile;
 import use_case.export_stats.ExportStatsInputBoundary;
 import use_case.export_stats.ExportStatsInputData;
 
-/**
- * The controller for the Export Stats Use Case.
- */
+/** The controller for the Export Stats Use Case. */
 public class ExportStatsController {
 
     private final ExportStatsInputBoundary exportStatsInteractor;

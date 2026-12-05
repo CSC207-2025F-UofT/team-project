@@ -2,9 +2,7 @@ package use_case.delete_stamp;
 
 import entities.Passport;
 
-/**
- * What the Delete Stamp use case needs from passport storage: loading and saving a passport.
- */
+/** What the Delete Stamp use case needs from passport storage: loading and saving a passport. */
 public interface DeleteStampDataAccessInterface {
 
     /**

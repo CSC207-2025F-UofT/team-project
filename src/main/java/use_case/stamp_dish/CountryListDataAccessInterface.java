@@ -2,9 +2,7 @@ package use_case.stamp_dish;
 
 import java.util.Map;
 
-/**
- * Gives access to the countries a dish can be stamped under.
- */
+/** Gives access to the countries a dish can be stamped under. */
 public interface CountryListDataAccessInterface {
 
     /**

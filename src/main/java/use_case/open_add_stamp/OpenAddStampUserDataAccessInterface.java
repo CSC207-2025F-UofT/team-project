@@ -2,9 +2,7 @@ package use_case.open_add_stamp;
 
 import entities.User;
 
-/**
- * The user data the Open Add Stamp use case needs.
- */
+/** The user data the Open Add Stamp use case needs. */
 public interface OpenAddStampUserDataAccessInterface {
 
     /**

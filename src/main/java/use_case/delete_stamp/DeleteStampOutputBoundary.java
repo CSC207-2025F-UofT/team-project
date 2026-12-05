@@ -1,8 +1,6 @@
 package use_case.delete_stamp;
 
-/**
- * Output boundary for the Delete Stamp use case.
- */
+/** Output boundary for the Delete Stamp use case. */
 public interface DeleteStampOutputBoundary {
 
     /**

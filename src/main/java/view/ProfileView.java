@@ -2,14 +2,10 @@ package view;
 
 import interface_adapter.profile.DeleteStampController;
 import interface_adapter.profile.ExportStatsController;
-import interface_adapter.profile.ViewProfileController;
 import interface_adapter.profile.ProfileState;
 import interface_adapter.profile.ProfileViewModel;
 import interface_adapter.profile.ProfileViewModelListener;
-
-import javax.swing.*;
-import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.DefaultTreeModel;
+import interface_adapter.profile.ViewProfileController;
 import java.awt.*;
 import java.io.File;
 import java.time.LocalDateTime;
@@ -17,6 +13,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.swing.*;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeModel;
 
 /*
  * Adapted from the CSC207 ca-login example (LoggedInView):
@@ -27,9 +26,7 @@ import java.util.Map;
  * country to dish tree, or an empty state when there are no stamps; Export button.
  */
 
-/**
- * The Profile screen, reached from the Home screen: the user's passport stats.
- */
+/** The Profile screen, reached from the Home screen: the user's passport stats. */
 public class ProfileView extends JPanel implements ProfileViewModelListener {
 
     private final ProfileViewModel profileViewModel;
@@ -42,6 +39,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     private final DefaultMutableTreeNode treeRoot = new DefaultMutableTreeNode("Countries");
     private final JTree dishTree = new JTree(treeRoot);
     private final JPanel stampDetails = column();
+
     /** Which stamp each leaf in the tree stands for. */
     private final Map<DefaultMutableTreeNode, String> stampIdsByNode = new HashMap<>();
 
@@ -91,9 +89,10 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         final JScrollPane treeScroll = new JScrollPane(dishTree);
         treeScroll.setPreferredSize(new Dimension(320, 190));
         // The selected stamp's details sit next to the tree
-        stampDetails.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
-                BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+        stampDetails.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(Color.LIGHT_GRAY),
+                        BorderFactory.createEmptyBorder(8, 10, 8, 10)));
         stampDetails.setBackground(Color.WHITE);
         stampDetails.setPreferredSize(new Dimension(320, 190));
         dishTree.addTreeSelectionListener(evt -> showSelectedStamp());
@@ -104,8 +103,9 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         statsPanel.add(Sections.noStretch(treePanel));
 
         // Empty state: shown when the user has no stamps yet
-        emptyPanel.add(new JLabel(
-                "No stamps yet. Stamp your first dish with Add Stamp on the Home screen!"));
+        emptyPanel.add(
+                new JLabel(
+                        "No stamps yet. Stamp your first dish with Add Stamp on the Home screen!"));
 
         export.addActionListener(evt -> chooseFileAndExport());
 
@@ -153,9 +153,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         accountSettings.addActionListener(evt -> action.run());
     }
 
-    /**
-     * The profile state was updated.
-     */
+    /** The profile state was updated. */
     @Override
     public void stateChanged() {
         final ProfileState state = profileViewModel.getState();
@@ -193,9 +191,13 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     /** Asks the user to confirm, then deletes the selected stamp. */
     private void confirmAndDelete(String stampId, List<String> lines) {
         final String what = lines.get(0) + (lines.size() > 1 ? " (" + lines.get(1) + ")" : "");
-        final int answer = JOptionPane.showConfirmDialog(this,
-                "Delete your " + what + " stamp?\nThis can't be undone.",
-                "Delete stamp", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        final int answer =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        "Delete your " + what + " stamp?\nThis can't be undone.",
+                        "Delete stamp",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
         if (answer == JOptionPane.YES_OPTION && deleteStampController != null) {
             deleteStampController.execute(profileViewModel.getState().getUsername(), stampId);
         }
@@ -217,10 +219,16 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         // and shows up as the newest file in the folder
         final String stamp =
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss"));
-        chooser.setSelectedFile(new File("food-passport-"
-                + profileViewModel.getState().getUsername() + "-" + stamp + ".png"));
+        chooser.setSelectedFile(
+                new File(
+                        "food-passport-"
+                                + profileViewModel.getState().getUsername()
+                                + "-"
+                                + stamp
+                                + ".png"));
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-            exportStatsController.execute(profileViewModel.getState().getUsername(),
+            exportStatsController.execute(
+                    profileViewModel.getState().getUsername(),
                     chooser.getSelectedFile().getAbsolutePath());
         }
     }
@@ -238,8 +246,9 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         treeRoot.removeAllChildren();
         stampIdsByNode.clear();
         for (Map.Entry<String, Map<String, String>> entry : stampLabelsByCountry.entrySet()) {
-            final DefaultMutableTreeNode country = new DefaultMutableTreeNode(
-                    entry.getKey() + " (" + entry.getValue().size() + ")");
+            final DefaultMutableTreeNode country =
+                    new DefaultMutableTreeNode(
+                            entry.getKey() + " (" + entry.getValue().size() + ")");
             for (Map.Entry<String, String> stamp : entry.getValue().entrySet()) {
                 final DefaultMutableTreeNode leaf = new DefaultMutableTreeNode(stamp.getValue());
                 stampIdsByNode.put(leaf, stamp.getKey());
@@ -255,8 +264,8 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         stampDetails.removeAll();
         final Object selected = dishTree.getLastSelectedPathComponent();
         final String stampId = selected == null ? null : stampIdsByNode.get(selected);
-        final List<String> lines = stampId == null ? null
-                : profileViewModel.getState().getStampDetails().get(stampId);
+        final List<String> lines =
+                stampId == null ? null : profileViewModel.getState().getStampDetails().get(stampId);
         if (lines == null || lines.isEmpty()) {
             final JLabel hint = new JLabel("Select a stamp to see its details.");
             hint.setForeground(Color.GRAY);

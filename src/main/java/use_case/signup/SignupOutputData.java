@@ -5,9 +5,7 @@ package use_case.signup;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * Output Data for the Signup Use Case.
- */
+/** Output Data for the Signup Use Case. */
 public class SignupOutputData {
 
     private final String username;
@@ -24,5 +22,4 @@ public class SignupOutputData {
     public String getUsername() {
         return username;
     }
-
 }

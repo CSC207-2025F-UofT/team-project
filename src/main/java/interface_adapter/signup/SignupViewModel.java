@@ -10,9 +10,7 @@ import java.util.List;
  * removed the Cancel label.
  */
 
-/**
- * The ViewModel for the Signup View.
- */
+/** The ViewModel for the Signup View. */
 public class SignupViewModel {
 
     public static final String TITLE_LABEL = "Sign Up View";
@@ -47,9 +45,7 @@ public class SignupViewModel {
         listeners.add(listener);
     }
 
-    /**
-     * Tells every listener that the state has changed.
-     */
+    /** Tells every listener that the state has changed. */
     public void notifyStateChanged() {
         for (SignupViewModelListener listener : listeners) {
             listener.stateChanged();

@@ -1,9 +1,9 @@
 package interface_adapter.account_settings;
 
-import use_case.change_password.ChangePasswordOutputBoundary;
-import use_case.change_password.ChangePasswordOutputData;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.profile.ProfileViewModel;
+import use_case.change_password.ChangePasswordOutputBoundary;
+import use_case.change_password.ChangePasswordOutputData;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -13,9 +13,7 @@ import interface_adapter.profile.ProfileViewModel;
  * goes back to Profile after a successful change
  */
 
-/**
- * The Presenter for the Change Password Use Case.
- */
+/** The Presenter for the Change Password Use Case. */
 public class ChangePasswordPresenter implements ChangePasswordOutputBoundary {
 
     private final ViewManagerModel viewManagerModel;
@@ -27,8 +25,8 @@ public class ChangePasswordPresenter implements ChangePasswordOutputBoundary {
      * @param viewManagerModel switches which screen is shown
      * @param accountSettingsViewModel the Account Settings screen's view model
      */
-    public ChangePasswordPresenter(ViewManagerModel viewManagerModel,
-                                   AccountSettingsViewModel accountSettingsViewModel) {
+    public ChangePasswordPresenter(
+            ViewManagerModel viewManagerModel, AccountSettingsViewModel accountSettingsViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.accountSettingsViewModel = accountSettingsViewModel;
     }

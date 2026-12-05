@@ -1,7 +1,11 @@
 package use_case.find_restaurants;
 
 public class GatewayException extends Exception {
-    public enum Reason { TIMEOUT, SERVER_BUSY, OTHER }
+    public enum Reason {
+        TIMEOUT,
+        SERVER_BUSY,
+        OTHER
+    }
 
     private final Reason reason;
 

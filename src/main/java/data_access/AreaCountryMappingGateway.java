@@ -1,21 +1,19 @@
 package data_access;
 
-import use_case.find_restaurants.CountryMappingGateway;
-
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import use_case.find_restaurants.CountryMappingGateway;
 
-/**
- * Turns a country's TheMealDB area label into OpenStreetMap cuisine tags.
- */
+/** Turns a country's TheMealDB area label into OpenStreetMap cuisine tags. */
 public class AreaCountryMappingGateway implements CountryMappingGateway {
-    private static final Map<String, Set<String>> EXTRA_TAGS = Map.of(
-            "japanese", Set.of("sushi", "ramen"),
-            "italian", Set.of("pizza", "pasta"),
-            "chinese", Set.of("dim_sum"),
-            "mexican", Set.of("tacos"));
+    private static final Map<String, Set<String>> EXTRA_TAGS =
+            Map.of(
+                    "japanese", Set.of("sushi", "ramen"),
+                    "italian", Set.of("pizza", "pasta"),
+                    "chinese", Set.of("dim_sum"),
+                    "mexican", Set.of("tacos"));
 
     private final CountryMapping countryMapping;
 

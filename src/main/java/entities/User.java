@@ -6,9 +6,7 @@ package entities;
  * Changes: added userId, setters for change username/password.
  */
 
-/**
- * A simple entity representing a user. Users have a user ID, a username and a password.
- */
+/** A simple entity representing a user. Users have a user ID, a username and a password. */
 public class User {
 
     private final String userId;
@@ -17,6 +15,7 @@ public class User {
 
     /**
      * Creates a new user with the given ID, non-empty name and non-empty password.
+     *
      * @param userId the unique user ID
      * @param userName the username
      * @param password the password

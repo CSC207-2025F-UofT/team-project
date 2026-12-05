@@ -1,5 +1,7 @@
 package interface_adapter.signup;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import data_access.InMemoryUserDataAccessObject;
 import entities.UserFactory;
 import org.junit.jupiter.api.Test;
@@ -7,11 +9,7 @@ import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
 import use_case.signup.SignupOutputData;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for SignupController: it passes what the user typed to the Sign Up use case.
- */
+/** Tests for SignupController: it passes what the user typed to the Sign Up use case. */
 class SignupControllerTest {
 
     /** A fake presenter that records what the interactor told it. */
@@ -39,7 +37,8 @@ class SignupControllerTest {
     private final InMemoryUserDataAccessObject userRepository = new InMemoryUserDataAccessObject();
     private final FakePresenter presenter = new FakePresenter();
     private final SignupController controller =
-            new SignupController(new SignupInteractor(userRepository, presenter, new UserFactory()));
+            new SignupController(
+                    new SignupInteractor(userRepository, presenter, new UserFactory()));
 
     @Test
     void executePassesUsernameAndBothPasswords() {

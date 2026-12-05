@@ -21,15 +21,20 @@ public class WorldMapView extends JPanel {
     public WorldMapView(CountryGraph[] countries, WorldMapViewModel model, Runnable backToHome) {
         super(new BorderLayout(10, 10));
         final WorldMapSideBarPanel sidebar = new WorldMapSideBarPanel();
-        final WorldMapPanel map = new WorldMapPanel(countries, model, country -> {
-            selectedCountryCode = country.getIsoCode();
-            sidebar.showCountry(country, model.summaryFor(selectedCountryCode));
-        });
-        model.addPassportListener(() -> {
-            selectedCountryCode = null;
-            sidebar.clearSelection();
-            map.repaint();
-        });
+        final WorldMapPanel map =
+                new WorldMapPanel(
+                        countries,
+                        model,
+                        country -> {
+                            selectedCountryCode = country.getIsoCode();
+                            sidebar.showCountry(country, model.summaryFor(selectedCountryCode));
+                        });
+        model.addPassportListener(
+                () -> {
+                    selectedCountryCode = null;
+                    sidebar.clearSelection();
+                    map.repaint();
+                });
         add(new WorldMapArea(map), BorderLayout.CENTER);
         add(sidebar, BorderLayout.EAST);
 

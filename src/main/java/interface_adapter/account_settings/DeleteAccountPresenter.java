@@ -10,9 +10,7 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.delete_account.DeleteAccountOutputBoundary;
 import use_case.delete_account.DeleteAccountOutputData;
 
-/**
- * The Presenter for the Delete Account Use Case.
- */
+/** The Presenter for the Delete Account Use Case. */
 public class DeleteAccountPresenter implements DeleteAccountOutputBoundary {
 
     private final ViewManagerModel viewManagerModel;
@@ -30,11 +28,12 @@ public class DeleteAccountPresenter implements DeleteAccountOutputBoundary {
      * @param accountSettingsViewModel the Account Settings screen's view model
      * @param loginViewModel the Login screen's view model
      */
-    public DeleteAccountPresenter(ViewManagerModel viewManagerModel,
-                                  HomeViewModel homeViewModel,
-                                  ProfileViewModel profileViewModel,
-                                  AccountSettingsViewModel accountSettingsViewModel,
-                                  LoginViewModel loginViewModel) {
+    public DeleteAccountPresenter(
+            ViewManagerModel viewManagerModel,
+            HomeViewModel homeViewModel,
+            ProfileViewModel profileViewModel,
+            AccountSettingsViewModel accountSettingsViewModel,
+            LoginViewModel loginViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.homeViewModel = homeViewModel;
         this.profileViewModel = profileViewModel;

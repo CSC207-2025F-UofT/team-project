@@ -2,13 +2,12 @@ package use_case.open_world_map;
 
 import entities.DishStamp;
 import entities.PlaceType;
-import use_case.DishData;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.stream.Collectors;
+import use_case.DishData;
 
 /** A snapshot of one country's stamps, in the order recorded in the passport. */
 public final class CountryStampSummary {

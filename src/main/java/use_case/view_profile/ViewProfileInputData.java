@@ -1,8 +1,6 @@
 package use_case.view_profile;
 
-/**
- * The input data for the View Profile use case.
- */
+/** The input data for the View Profile use case. */
 public class ViewProfileInputData {
 
     private final String username;

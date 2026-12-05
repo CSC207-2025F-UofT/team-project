@@ -2,9 +2,7 @@ package use_case.delete_account;
 
 import entities.User;
 
-/**
- * The user data access methods the Delete Account use case needs.
- */
+/** The user data access methods the Delete Account use case needs. */
 public interface DeleteAccountUserDataAccessInterface {
 
     /**

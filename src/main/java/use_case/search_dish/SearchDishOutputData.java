@@ -2,14 +2,10 @@ package use_case.search_dish;
 
 import java.util.List;
 
-/**
- * The dishes found by a search, ready for the presenter.
- */
+/** The dishes found by a search, ready for the presenter. */
 public class SearchDishOutputData {
 
-    /**
-     * One search result. A null country code means the user must pick a country.
-     */
+    /** One search result. A null country code means the user must pick a country. */
     public static class Suggestion {
         private final String dishId;
         private final String dishName;
@@ -28,8 +24,13 @@ public class SearchDishOutputData {
          * @param category TheMealDB category
          * @param thumbnailUrl link to the dish's photo
          */
-        public Suggestion(String dishId, String dishName, String countryCode, String countryName,
-                          String category, String thumbnailUrl) {
+        public Suggestion(
+                String dishId,
+                String dishName,
+                String countryCode,
+                String countryName,
+                String category,
+                String thumbnailUrl) {
             this.dishId = dishId;
             this.dishName = dishName;
             this.countryCode = countryCode;

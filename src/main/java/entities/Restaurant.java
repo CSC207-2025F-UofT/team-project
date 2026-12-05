@@ -11,7 +11,12 @@ public class Restaurant {
     private final List<String> cuisineTags;
     private final String address;
 
-    public Restaurant(String name, double latitude, double longitude, List<String> cuisineTags, String address) {
+    public Restaurant(
+            String name,
+            double latitude,
+            double longitude,
+            List<String> cuisineTags,
+            String address) {
         this.name = name;
         this.latitude = latitude;
         this.longitude = longitude;
@@ -19,22 +24,35 @@ public class Restaurant {
         this.address = address;
     }
 
-    public String getName() { return name; }
+    public String getName() {
+        return name;
+    }
 
-    public double getLatitude() { return latitude; }
+    public double getLatitude() {
+        return latitude;
+    }
 
-    public double getLongitude() { return longitude; }
+    public double getLongitude() {
+        return longitude;
+    }
 
-    public List<String> getCuisineTags() { return cuisineTags; }
+    public List<String> getCuisineTags() {
+        return cuisineTags;
+    }
 
-    public String getAddress() { return address; }
+    public String getAddress() {
+        return address;
+    }
 
     public double distanceTo(double lat, double lon) {
         double dLat = Math.toRadians(lat - latitude);
         double dLon = Math.toRadians(lon - longitude);
-        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-                + Math.cos(Math.toRadians(latitude)) * Math.cos(Math.toRadians(lat))
-                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        double a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                        + Math.cos(Math.toRadians(latitude))
+                                * Math.cos(Math.toRadians(lat))
+                                * Math.sin(dLon / 2)
+                                * Math.sin(dLon / 2);
         return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 }

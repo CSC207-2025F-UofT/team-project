@@ -1,23 +1,26 @@
 package view;
 
-import javax.swing.*;
 import java.awt.*;
+import javax.swing.*;
 
 /** Displays a dish's country, photo when available, and recipe instructions. */
 public class DishDetailsDialog extends JDialog {
 
     /**
      * Builds a recipe window with scrollable instructions and an optional photo.
+     *
      * @param owner window that owns the dialog
      * @param dishName recipe title
      * @param country country label to display
      * @param imageUrl recipe photo URL when available
      * @param dishInstruction recipe steps to display
      */
-    public DishDetailsDialog(Window owner, String dishName,
-                             String country,
-                             String imageUrl,
-                             String dishInstruction) {
+    public DishDetailsDialog(
+            Window owner,
+            String dishName,
+            String country,
+            String imageUrl,
+            String dishInstruction) {
         super(owner);
         this.setTitle("Dish Details");
         this.setSize(620, 400);
@@ -55,6 +58,7 @@ public class DishDetailsDialog extends JDialog {
 
     /**
      * Normalizes recipe line endings and lays out the instructions for reading.
+     *
      * @param recipe recipe instructions, possibly null
      * @return a read-only, wrapping text area
      */

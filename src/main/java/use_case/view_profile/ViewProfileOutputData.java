@@ -4,9 +4,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The output data for the View Profile use case: the user's passport stats.
- */
+/** The output data for the View Profile use case: the user's passport stats. */
 public class ViewProfileOutputData {
 
     private final String username;
@@ -35,16 +33,28 @@ public class ViewProfileOutputData {
      * @param topRatedCountries every tried country's name with its average rating, best first
      * @param dishesByCountry each tried country's name with the dishes stamped there, A to Z
      */
-    public ViewProfileOutputData(String username, int countriesTried, int totalCountries,
-                                 Map<String, Integer> triedByRegion,
-                                 Map<String, Integer> totalByRegion,
-                                 Map<YearMonth, Integer> stampsByMonth,
-                                 Map<String, Double> topRatedCountries,
-                                 Map<String, List<String>> dishesByCountry) {
-        this(username, countriesTried, totalCountries, triedByRegion, totalByRegion, stampsByMonth,
-                topRatedCountries, dishesByCountry,
+    public ViewProfileOutputData(
+            String username,
+            int countriesTried,
+            int totalCountries,
+            Map<String, Integer> triedByRegion,
+            Map<String, Integer> totalByRegion,
+            Map<YearMonth, Integer> stampsByMonth,
+            Map<String, Double> topRatedCountries,
+            Map<String, List<String>> dishesByCountry) {
+        this(
+                username,
+                countriesTried,
+                totalCountries,
+                triedByRegion,
+                totalByRegion,
+                stampsByMonth,
+                topRatedCountries,
+                dishesByCountry,
                 stampsByMonth.values().stream().mapToInt(Integer::intValue).sum(),
-                null, null, Map.of());
+                null,
+                null,
+                Map.of());
     }
 
     /**
@@ -63,15 +73,19 @@ public class ViewProfileOutputData {
      * @param latestNewCountryDish the first dish stamped from that country, or null if none
      * @param stampsByCountry each tried country's name with its stamps, A to Z, oldest stamp first
      */
-    public ViewProfileOutputData(String username, int countriesTried, int totalCountries,
-                                 Map<String, Integer> triedByRegion,
-                                 Map<String, Integer> totalByRegion,
-                                 Map<YearMonth, Integer> stampsByMonth,
-                                 Map<String, Double> topRatedCountries,
-                                 Map<String, List<String>> dishesByCountry,
-                                 int totalStamps, String latestNewCountry,
-                                 String latestNewCountryDish,
-                                 Map<String, List<StampSummary>> stampsByCountry) {
+    public ViewProfileOutputData(
+            String username,
+            int countriesTried,
+            int totalCountries,
+            Map<String, Integer> triedByRegion,
+            Map<String, Integer> totalByRegion,
+            Map<YearMonth, Integer> stampsByMonth,
+            Map<String, Double> topRatedCountries,
+            Map<String, List<String>> dishesByCountry,
+            int totalStamps,
+            String latestNewCountry,
+            String latestNewCountryDish,
+            Map<String, List<StampSummary>> stampsByCountry) {
         this.username = username;
         this.countriesTried = countriesTried;
         this.totalCountries = totalCountries;

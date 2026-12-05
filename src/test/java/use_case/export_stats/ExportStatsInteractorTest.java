@@ -1,23 +1,22 @@
 package use_case.export_stats;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import entities.Dish;
 import entities.DishStamp;
 import entities.Passport;
 import entities.PlaceType;
 import entities.User;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import use_case.view_profile.ViewProfileCountryDataAccessInterface;
 import use_case.view_profile.ViewProfileOutputData;
 
-import java.io.IOException;
-import java.time.LocalDate;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 /**
- * Tests for the Export Stats use case. A fake exporter stands in for the PNG code,
- * so no real image files are written.
+ * Tests for the Export Stats use case. A fake exporter stands in for the PNG code, so no real image
+ * files are written.
  */
 class ExportStatsInteractorTest {
 
@@ -69,17 +68,25 @@ class ExportStatsInteractorTest {
     private final Passport passport = new Passport("user-1");
     private final FakePresenter presenter = new FakePresenter();
     private final FakeExporter exporter = new FakeExporter();
-    private final ExportStatsInteractor interactor = new ExportStatsInteractor(
-            username -> "arnab".equals(username) ? arnab : null,
-            userId -> passport,
-            new FakeCountries(),
-            exporter,
-            presenter);
+    private final ExportStatsInteractor interactor =
+            new ExportStatsInteractor(
+                    username -> "arnab".equals(username) ? arnab : null,
+                    userId -> passport,
+                    new FakeCountries(),
+                    exporter,
+                    presenter);
 
     private void stampSushi() {
         final Dish sushi = new Dish("1", "Sushi", "JPN", null, null, null, false);
-        passport.addStamp(new DishStamp("stamp-1", sushi, LocalDate.of(2026, 11, 1),
-                PlaceType.HOME, 5, null, null));
+        passport.addStamp(
+                new DishStamp(
+                        "stamp-1",
+                        sushi,
+                        LocalDate.of(2026, 11, 1),
+                        PlaceType.HOME,
+                        5,
+                        null,
+                        null));
     }
 
     @Test

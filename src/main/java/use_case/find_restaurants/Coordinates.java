@@ -16,9 +16,15 @@ public class Coordinates {
         this(latitude, longitude, "");
     }
 
-    public double latitude() { return latitude; }
+    public double latitude() {
+        return latitude;
+    }
 
-    public double longitude() { return longitude; }
+    public double longitude() {
+        return longitude;
+    }
 
-    public String displayName() { return displayName; }
+    public String displayName() {
+        return displayName;
+    }
 }

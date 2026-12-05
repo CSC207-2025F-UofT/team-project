@@ -1,30 +1,30 @@
 package view;
 
 import entities.CountryGraph;
-import use_case.open_world_map.CountryStampSummary;
-
-import javax.swing.*;
-import javax.swing.text.AttributeSet;
-import javax.swing.text.BadLocationException;
-import javax.swing.text.DefaultStyledDocument;
-import javax.swing.text.AbstractDocument;
-import javax.swing.text.LabelView;
-import javax.swing.text.StyledEditorKit;
-import javax.swing.text.View;
-import javax.swing.text.ViewFactory;
-import javax.swing.text.SimpleAttributeSet;
-import javax.swing.text.StyleConstants;
-import javax.swing.text.StyleContext;
 import java.awt.*;
 import java.net.URL;
 import java.util.Locale;
+import javax.swing.*;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DefaultStyledDocument;
+import javax.swing.text.LabelView;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyleContext;
+import javax.swing.text.StyledEditorKit;
+import javax.swing.text.View;
+import javax.swing.text.ViewFactory;
+import use_case.open_world_map.CountryStampSummary;
 
 /** Displays the active passport's stamps for the selected map shape. */
 public class WorldMapSideBarPanel extends JPanel {
     private final JLabel flag = new JLabel();
     private final JTextArea name = textArea();
-    private static final AttributeSet BOLD = StyleContext.getDefaultStyleContext()
-            .addAttribute(SimpleAttributeSet.EMPTY, StyleConstants.Bold, true);
+    private static final AttributeSet BOLD =
+            StyleContext.getDefaultStyleContext()
+                    .addAttribute(SimpleAttributeSet.EMPTY, StyleConstants.Bold, true);
     private final JPanel countryHeader = new JPanel(new BorderLayout(0, 6));
     private final JPanel overview = new JPanel(new GridLayout(0, 1, 0, 2));
     private final JTextPane details = detailPane();
@@ -42,8 +42,11 @@ public class WorldMapSideBarPanel extends JPanel {
         countryHeader.add(overview, BorderLayout.CENTER);
         countryHeader.add(recordDivider, BorderLayout.SOUTH);
         add(countryHeader, BorderLayout.NORTH);
-        JScrollPane scroll = new JScrollPane(details, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        JScrollPane scroll =
+                new JScrollPane(
+                        details,
+                        JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                        JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
@@ -62,30 +65,32 @@ public class WorldMapSideBarPanel extends JPanel {
     }
 
     private static JTextPane detailPane() {
-        JTextPane pane = new JTextPane() {
-            @Override
-            public boolean getScrollableTracksViewportWidth() {
-                return true;
-            }
-        };
-        pane.setEditorKit(new StyledEditorKit() {
-            @Override
-            public ViewFactory getViewFactory() {
-                ViewFactory standard = super.getViewFactory();
-                return element -> {
-                    if (AbstractDocument.ContentElementName.equals(element.getName())) {
-                        return new LabelView(element) {
-                            @Override
-                            public float getMinimumSpan(int axis) {
-                                // Let Swing split a word or URL longer than a whole line.
-                                return axis == View.X_AXIS ? 0 : super.getMinimumSpan(axis);
+        JTextPane pane =
+                new JTextPane() {
+                    @Override
+                    public boolean getScrollableTracksViewportWidth() {
+                        return true;
+                    }
+                };
+        pane.setEditorKit(
+                new StyledEditorKit() {
+                    @Override
+                    public ViewFactory getViewFactory() {
+                        ViewFactory standard = super.getViewFactory();
+                        return element -> {
+                            if (AbstractDocument.ContentElementName.equals(element.getName())) {
+                                return new LabelView(element) {
+                                    @Override
+                                    public float getMinimumSpan(int axis) {
+                                        // Let Swing split a word or URL longer than a whole line.
+                                        return axis == View.X_AXIS ? 0 : super.getMinimumSpan(axis);
+                                    }
+                                };
                             }
+                            return standard.create(element);
                         };
                     }
-                    return standard.create(element);
-                };
-            }
-        });
+                });
         pane.setEditable(false);
         pane.setOpaque(false);
         pane.setMargin(new Insets(0, 0, 0, 0));
@@ -120,7 +125,9 @@ public class WorldMapSideBarPanel extends JPanel {
         if (summary.stamps.isEmpty()) {
             details.setText("Not tried yet");
         } else {
-            addSummaryRow("Average rating", String.format(Locale.ROOT, "%.2f / 5", summary.averageRating.orElseThrow()));
+            addSummaryRow(
+                    "Average rating",
+                    String.format(Locale.ROOT, "%.2f / 5", summary.averageRating.orElseThrow()));
             addSummaryRow("First tried", summary.firstTriedDate.orElseThrow().toString());
             addSummaryRow("Last tried", summary.lastTriedDate.orElseThrow().toString());
             DefaultStyledDocument records = new DefaultStyledDocument();
@@ -132,7 +139,10 @@ public class WorldMapSideBarPanel extends JPanel {
                 field(records, "Date", stamp.date.toString());
                 field(records, "Rating", stamp.rating + "/5");
                 String place = stamp.placeType.name();
-                field(records, "Place", place.charAt(0) + place.substring(1).toLowerCase(Locale.ROOT));
+                field(
+                        records,
+                        "Place",
+                        place.charAt(0) + place.substring(1).toLowerCase(Locale.ROOT));
                 if (stamp.restaurantName != null && !stamp.restaurantName.isBlank()) {
                     field(records, "Restaurant", stamp.restaurantName);
                 }
@@ -176,7 +186,9 @@ public class WorldMapSideBarPanel extends JPanel {
         if (!flagCode.matches("[A-Z]{2,3}")) {
             return null;
         }
-        URL image = WorldMapSideBarPanel.class.getResource("/flags/" + flagCode.toLowerCase(Locale.ROOT) + ".png");
+        URL image =
+                WorldMapSideBarPanel.class.getResource(
+                        "/flags/" + flagCode.toLowerCase(Locale.ROOT) + ".png");
         return image == null ? null : new ImageIcon(image, country.getName() + " flag");
     }
 }

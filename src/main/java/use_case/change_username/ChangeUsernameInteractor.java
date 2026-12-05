@@ -1,13 +1,11 @@
 package use_case.change_username;
 
 import entities.User;
+import java.util.List;
 import use_case.EmptyFieldsMessage;
 
-import java.util.List;
-
 /**
- * The Change Username Interactor. The user ID stays the same, so the
- * user's passport is unaffected.
+ * The Change Username Interactor. The user ID stays the same, so the user's passport is unaffected.
  */
 public class ChangeUsernameInteractor implements ChangeUsernameInputBoundary {
 
@@ -20,8 +18,9 @@ public class ChangeUsernameInteractor implements ChangeUsernameInputBoundary {
      * @param userDataAccessObject checks and saves the account's username
      * @param presenter shows the result of the change
      */
-    public ChangeUsernameInteractor(ChangeUsernameUserDataAccessInterface userDataAccessObject,
-                                    ChangeUsernameOutputBoundary presenter) {
+    public ChangeUsernameInteractor(
+            ChangeUsernameUserDataAccessInterface userDataAccessObject,
+            ChangeUsernameOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
         this.presenter = presenter;
     }

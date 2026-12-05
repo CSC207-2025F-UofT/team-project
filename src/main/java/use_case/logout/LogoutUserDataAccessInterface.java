@@ -5,9 +5,7 @@ package use_case.logout;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * DAO interface for the Logout Use Case.
- */
+/** DAO interface for the Logout Use Case. */
 public interface LogoutUserDataAccessInterface {
 
     /**

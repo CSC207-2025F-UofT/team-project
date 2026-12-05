@@ -1,8 +1,6 @@
 package use_case.delete_account;
 
-/**
- * The output boundary for the Delete Account use case.
- */
+/** The output boundary for the Delete Account use case. */
 public interface DeleteAccountOutputBoundary {
 
     /**
@@ -19,8 +17,6 @@ public interface DeleteAccountOutputBoundary {
      */
     void prepareFailView(String errorMessage);
 
-    /**
-     * Asks the user for a final confirmation, once their username and password are correct.
-     */
+    /** Asks the user for a final confirmation, once their username and password are correct. */
     void prepareConfirmView();
 }

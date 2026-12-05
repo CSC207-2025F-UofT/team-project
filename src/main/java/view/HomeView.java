@@ -5,13 +5,12 @@ import interface_adapter.home.HomeViewModel;
 import interface_adapter.home.HomeViewModelListener;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.profile.ViewProfileController;
-
-import javax.swing.*;
 import java.awt.*;
+import javax.swing.*;
 
 /**
- * The Home screen: the hub shown after logging in, with a button for each
- * part of the app and a Log Out button.
+ * The Home screen: the hub shown after logging in, with a button for each part of the app and a Log
+ * Out button.
  */
 public class HomeView extends JPanel implements HomeViewModelListener {
 
@@ -89,19 +88,21 @@ public class HomeView extends JPanel implements HomeViewModelListener {
      * @param action action to invoke when the button is clicked
      */
     public void setOnDiscover(Runnable action) {
-        discover.addActionListener(evt -> {
-            try {
-                action.run();
-            } catch (RuntimeException ex) {
-                JOptionPane.showMessageDialog(this, "Could not load your passport.",
-                        "Discover Dishes", JOptionPane.ERROR_MESSAGE);
-            }
-        });
+        discover.addActionListener(
+                evt -> {
+                    try {
+                        action.run();
+                    } catch (RuntimeException ex) {
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "Could not load your passport.",
+                                "Discover Dishes",
+                                JOptionPane.ERROR_MESSAGE);
+                    }
+                });
     }
 
-    /**
-     * The home state was updated.
-     */
+    /** The home state was updated. */
     @Override
     public void stateChanged() {
         final HomeState state = homeViewModel.getState();

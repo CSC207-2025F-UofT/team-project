@@ -1,8 +1,6 @@
 package interface_adapter.home;
 
-/**
- * The state of the Home screen: who is logged in.
- */
+/** The state of the Home screen: who is logged in. */
 public class HomeState {
     private String username = "";
 

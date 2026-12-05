@@ -14,15 +14,23 @@ public final class DishData {
 
     /**
      * Captures the recipe fields exchanged between use cases and adapters.
+     *
      * @param dish recipe associated with this operation
      */
     public DishData(Dish dish) {
-        this(dish.getId(), dish.getName(), dish.getCountryCode(), dish.getCategory(),
-                dish.getThumbnailUrl(), dish.getInstruction(), dish.isManual());
+        this(
+                dish.getId(),
+                dish.getName(),
+                dish.getCountryCode(),
+                dish.getCategory(),
+                dish.getThumbnailUrl(),
+                dish.getInstruction(),
+                dish.isManual());
     }
 
     /**
      * Captures the recipe fields exchanged between use cases and adapters.
+     *
      * @param id recipe identifier
      * @param name recipe name
      * @param countryCode ISO alpha-3 country code
@@ -31,8 +39,14 @@ public final class DishData {
      * @param instruction recipe preparation steps when available
      * @param manual whether the user entered the recipe manually
      */
-    public DishData(String id, String name, String countryCode, String category, String imageUrl,
-                    String instruction, boolean manual) {
+    public DishData(
+            String id,
+            String name,
+            String countryCode,
+            String category,
+            String imageUrl,
+            String instruction,
+            boolean manual) {
         this.id = id;
         this.name = name;
         this.countryCode = countryCode;
@@ -44,6 +58,7 @@ public final class DishData {
 
     /**
      * Reconstructs the domain recipe for storage in a passport.
+     *
      * @return the dish represented by these fields
      */
     public Dish toDish() {

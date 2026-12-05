@@ -1,8 +1,6 @@
 package use_case.delete_stamp;
 
-/**
- * Output data for the Delete Stamp use case: whose stamp was deleted, and which dish it was.
- */
+/** Output data for the Delete Stamp use case: whose stamp was deleted, and which dish it was. */
 public class DeleteStampOutputData {
 
     private final String username;
