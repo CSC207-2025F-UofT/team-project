@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.ViewSwitchController;
+import interface_adapter.get_ephemeris.GetEphemerisViewModel;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
@@ -21,6 +22,7 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
 
     private final LoggedInViewModel loggedInViewModel;
     private final JLabel username = new JLabel();
+    private final JButton getEphemerisButton = new JButton("Get Ephemeris");
     private final JButton uploadButton = new JButton("Upload");
     private final JButton userButton = new JButton("User");
     private final JPanel contentPanel = new JPanel();
@@ -35,6 +37,7 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize() * TITLE_FONT_SCALE));
 
         final JPanel userArea = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        userArea.add(getEphemerisButton);
         userArea.add(uploadButton);
         userArea.add(username);
         userArea.add(userButton);
@@ -51,6 +54,8 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         placeholder.setAlignmentX(Component.CENTER_ALIGNMENT);
         contentPanel.add(placeholder);
 
+        getEphemerisButton.addActionListener(evt -> viewSwitchController.switchTo(
+                GetEphemerisViewModel.GET_EPHEMERIS_VIEW_NAME));
         uploadButton.addActionListener(evt -> viewSwitchController.switchTo(UploadViewModel.VIEW_NAME));
         userButton.addActionListener(evt -> viewSwitchController.switchTo(LoggedInViewModel.USER_VIEW_NAME));
 
