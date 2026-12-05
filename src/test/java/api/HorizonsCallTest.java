@@ -14,6 +14,10 @@ import api.HorizonsCall;
 
 public class HorizonsCallTest {
 
+    /**
+     * Tests that the response from a major body search matches expected values.
+     * @throws Exception
+     */
     @Test
     void successMBSearchTest() throws Exception {
         HorizonsCall horizonsAPICaller = new HorizonsCall();
@@ -23,4 +27,7 @@ public class HorizonsCallTest {
 
         Assertions.assertEquals(expected, actual);
     }
+
+    //TODO: Take a look back at this test before submitting. It gets outdated very easily and overall
+    // serves little purpose. Likely needs to be merged into Gateway tests.
 }
