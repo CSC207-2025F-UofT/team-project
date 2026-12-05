@@ -49,15 +49,12 @@ public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
 
         if (!emptyFields.isEmpty()) {
             presenter.prepareFailView(EmptyFieldsMessage.of(emptyFields));
-        }
-        else if (user == null || !enteredUsername.equals(currentUsername)
+        } else if (user == null || !enteredUsername.equals(currentUsername)
                 || !password.equals(user.getPassword())) {
             presenter.prepareFailView("Incorrect username or password.");
-        }
-        else if (!inputData.isConfirmed()) {
+        } else if (!inputData.isConfirmed()) {
             presenter.prepareConfirmView();
-        }
-        else {
+        } else {
             passportDataAccessObject.deletePassport(user.getUserId());
             userDataAccessObject.delete(currentUsername);
             userDataAccessObject.setCurrentUsername(null);

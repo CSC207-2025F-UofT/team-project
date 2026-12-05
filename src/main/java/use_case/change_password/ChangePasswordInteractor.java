@@ -48,14 +48,11 @@ public class ChangePasswordInteractor implements ChangePasswordInputBoundary {
 
         if (!emptyFields.isEmpty()) {
             presenter.prepareFailView(EmptyFieldsMessage.of(emptyFields));
-        }
-        else if (user == null || !currentPassword.equals(user.getPassword())) {
+        } else if (user == null || !currentPassword.equals(user.getPassword())) {
             presenter.prepareFailView("Incorrect current password.");
-        }
-        else if (!newPassword.equals(repeatNewPassword)) {
+        } else if (!newPassword.equals(repeatNewPassword)) {
             presenter.prepareFailView("Passwords don't match.");
-        }
-        else {
+        } else {
             user.setPassword(newPassword);
             userDataAccessObject.save(user);
             presenter.prepareSuccessView(new ChangePasswordOutputData(user.getUserName()));

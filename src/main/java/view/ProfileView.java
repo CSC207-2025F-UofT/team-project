@@ -259,8 +259,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
             final JLabel hint = new JLabel("Select a stamp to see its details.");
             hint.setForeground(Color.GRAY);
             stampDetails.add(hint);
-        }
-        else {
+        } else {
             // First line is the dish (bold), second the country (grey), then one line per field
             final JLabel dish = new JLabel(lines.get(0));
             dish.setFont(dish.getFont().deriveFont(Font.BOLD, 14f));

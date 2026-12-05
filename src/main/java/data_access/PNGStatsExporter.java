@@ -137,12 +137,10 @@ public class PNGStatsExporter implements StatsImageExporter {
             }
             try {
                 Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            }
-            catch (AtomicMoveNotSupportedException ex) {
+            } catch (AtomicMoveNotSupportedException ex) {
                 Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
             }
-        }
-        finally {
+        } finally {
             writer.dispose();
             Files.deleteIfExists(temp);
         }
@@ -321,8 +319,7 @@ public class PNGStatsExporter implements StatsImageExporter {
             final double py = centreY + radius * Math.sin(angle);
             if (i == 0) {
                 star.moveTo(px, py);
-            }
-            else {
+            } else {
                 star.lineTo(px, py);
             }
         }

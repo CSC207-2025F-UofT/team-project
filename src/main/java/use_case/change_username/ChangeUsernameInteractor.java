@@ -33,14 +33,11 @@ public class ChangeUsernameInteractor implements ChangeUsernameInputBoundary {
 
         if ("".equals(newUsername)) {
             presenter.prepareFailView(EmptyFieldsMessage.of(List.of("New Username")));
-        }
-        else if (newUsername.equals(currentUsername)) {
+        } else if (newUsername.equals(currentUsername)) {
             presenter.prepareFailView("That's already your username.");
-        }
-        else if (userDataAccessObject.existsByName(newUsername)) {
+        } else if (userDataAccessObject.existsByName(newUsername)) {
             presenter.prepareFailView("Username is already taken.");
-        }
-        else {
+        } else {
             final User user = userDataAccessObject.get(currentUsername);
             user.setUserName(newUsername);
             userDataAccessObject.updateUsername(currentUsername, user);

@@ -67,8 +67,7 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
         try {
             imageExporter.export(stats, filePath);
             presenter.prepareSuccessView(new ExportStatsOutputData(filePath));
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             presenter.prepareFailView("Couldn't save the image. Try a different folder.");
         }
     }

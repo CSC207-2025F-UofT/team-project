@@ -156,13 +156,11 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         if (state.getError() != null) {
             JOptionPane.showMessageDialog(this, state.getError());
             state.setError(null);
-        }
-        else if (state.getSuccessMessage() != null) {
+        } else if (state.getSuccessMessage() != null) {
             JOptionPane.showMessageDialog(this, state.getSuccessMessage());
             state.setSuccessMessage(null);
             clearFields();
-        }
-        else if (state.isConfirmDelete()) {
+        } else if (state.isConfirmDelete()) {
             state.setConfirmDelete(false);
             final int choice = JOptionPane.showConfirmDialog(this,
                     "Are you sure you want to delete your account? This can't be undone.",
