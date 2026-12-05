@@ -115,6 +115,10 @@ public class AddMoodInteractorTest {
         public AddMoodOutputData getSuccessData() {return successData;}
         public String getExistingMoodMessage() {return existingMoodMessage;}
         public String getInvalidDateErrorMessage() {return invalidDateErrorMessage;}
+
+        public void switchToHomeScreen() {}
     }
+
+
 
 }

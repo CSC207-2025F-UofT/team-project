@@ -7,12 +7,13 @@ import java.util.List;
 
 public class FauxPresenter implements ViewGraphOutputBoundry {
     private ViewGraphOutputData output;
+    private String message;
 
     public void prepareSuccessView(ViewGraphOutputData output) {
         this.output = output;
     }
 
-    public void prepareFailView(String message) {};
+    public void prepareFailView(String message) { this.message = message; };
 
 
     public String outputxAxis() { return this.output.getxAxis(); }
@@ -24,4 +25,8 @@ public class FauxPresenter implements ViewGraphOutputBoundry {
     }
 
     public String outputType() { return this.output.getType(); }
+
+    public void returnToHome() {}
+
+    public String getMessage() { return this.message; }
 }
