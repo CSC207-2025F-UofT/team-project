@@ -149,12 +149,6 @@ public class RealStockDataGateway implements StockDataGateway {
   }
 
   private static List<PricePoint> between(List<PricePoint> points, LocalDate from, LocalDate to) {
-    List<PricePoint> inRange = new ArrayList<>();
-    for (PricePoint point : points) {
-      if (!point.date().isBefore(from) && !point.date().isAfter(to)) {
-        inRange.add(point);
-      }
-    }
-    return List.copyOf(inRange);
+      return FakeStockDataGateway.getPricePoints(from, to, points);
   }
 }

@@ -55,8 +55,7 @@ public class DashboardView extends JPanel {
   /** One button per watchlist row, in order, so tests can click them. */
   final List<JButton> watchlistRowButtons = new ArrayList<>();
 
-  private final WatchlistViewModel watchlistViewModel;
-  private final Consumer<String> openStock;
+    private final Consumer<String> openStock;
   private final Executor useCaseExecutor;
 
   /** Where watchlist requests go; set by the app once the use cases are built. */
@@ -88,7 +87,7 @@ public class DashboardView extends JPanel {
       Executor useCaseExecutor) {
     super(new BorderLayout());
     Objects.requireNonNull(navigation, "navigation");
-    this.watchlistViewModel = Objects.requireNonNull(watchlistViewModel, "watchlistViewModel");
+      WatchlistViewModel watchlistViewModel1 = Objects.requireNonNull(watchlistViewModel, "watchlistViewModel");
     this.openStock = Objects.requireNonNull(openStock, "openStock");
     this.useCaseExecutor = Objects.requireNonNull(useCaseExecutor, "useCaseExecutor");
     setBackground(Theme.BACKGROUND);
