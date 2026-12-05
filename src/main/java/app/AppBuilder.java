@@ -40,6 +40,9 @@ import use_case.login.LoginInteractor;
 import use_case.profile.ProfileInputBoundary;
 import use_case.profile.ProfileOutputBoundary;
 import use_case.profile.ProfileInteractor;
+import interface_adapter.generate_outfit.GeneratedOutfitPresenter;
+import interface_adapter.generate_outfit.GeneratedOutfitViewModel;
+
 
 import view.AddClothingView;
 import view.ClosetView;
@@ -49,6 +52,7 @@ import view.GenerateOutfitView;
 import view.SignUpView;
 import view.LoginView;
 import view.ProfileView;
+import view.GeneratedOutfitView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -224,6 +228,15 @@ public class AppBuilder {
 //        generateOutfitView.setAlgorithmController(algorithmController);
         cardPanel.add(generateOutfitView.GeneratePage(), ViewNames.QUESTIONNAIRE);
         windowSizes.put(ViewNames.QUESTIONNAIRE, new Dimension(465, 610));
+        return this;
+    }
+
+    private GeneratedOutfitViewModel generatedOutfitViewModel;
+    public AppBuilder addGeneratedOutfitResultsView() {
+        generatedOutfitViewModel = new GeneratedOutfitViewModel();
+        final GeneratedOutfitView resultsView = new GeneratedOutfitView(generatedOutfitViewModel);
+        resultsView.setNavigationController(new WelcomeController(viewManagerModel));
+        cardPanel.add(resultsView, generatedOutfitViewModel.getViewName());
         return this;
     }
 
