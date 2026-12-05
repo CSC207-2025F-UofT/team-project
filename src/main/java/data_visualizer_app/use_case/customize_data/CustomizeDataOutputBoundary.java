@@ -9,5 +9,7 @@ public interface CustomizeDataOutputBoundary
 
     void prepareFailView(String errorMessage);
 
+    void prepareCategoryOptionsView(CategoryOptionsOutputData outputData);
+
     void prepareSwitchToGraphView();
 }

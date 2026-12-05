@@ -7,19 +7,23 @@ import data_visualizer_app.interface_adapter.customize_data.CustomizeDataViewMod
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Lets the user pick a colour and shape for each category of a column.
+ * The column and category dropdowns are filled from the imported data.
  */
 public class CustomizeDataView extends JPanel implements CustomizeDataViewModelListener
 {
     private final CustomizeDataViewModel customizeDataViewModel;
     private CustomizeDataController customizeDataController;
 
-    private final JTextField columnField = new JTextField(15);
-    private final JTextField categoryField = new JTextField(15);
+    private final JComboBox<String> columnBox = new JComboBox<>();
+    private final JComboBox<String> categoryBox = new JComboBox<>();
     private final JButton colourButton = new JButton("Pick colour");
     private final JComboBox<String> shapeBox = new JComboBox<>(CustomizeDataViewModel.SHAPE_OPTIONS);
     private final DefaultListModel<String> pendingListModel = new DefaultListModel<>();
@@ -29,6 +33,11 @@ public class CustomizeDataView extends JPanel implements CustomizeDataViewModelL
     private final Map<String, String> pendingShapes = new LinkedHashMap<>();
     private Color chosenColour = Color.BLUE;
 
+    // The options currently in the dropdowns, and a guard so filling them in code
+    // is not mistaken for the user choosing a different column.
+    private Map<String, List<String>> shownOptions = new LinkedHashMap<>();
+    private boolean updatingDropdowns;
+
     public CustomizeDataView(CustomizeDataViewModel customizeDataViewModel)
     {
         this.customizeDataViewModel = customizeDataViewModel;
@@ -37,26 +46,41 @@ public class CustomizeDataView extends JPanel implements CustomizeDataViewModelL
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        final JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Category column:"));
-        form.add(columnField);
-        form.add(new JLabel("Category value:"));
-        form.add(categoryField);
-        form.add(new JLabel("Colour:"));
-        form.add(colourButton);
-        form.add(new JLabel("Shape:"));
-        form.add(shapeBox);
+        final JPanel form = new JPanel(new GridBagLayout());
+        addRow(form, 0, "Category column:", columnBox);
+        addRow(form, 1, "Category value:", categoryBox);
+        addRow(form, 2, "Colour:", colourButton);
+        addRow(form, 3, "Shape:", shapeBox);
         updateColourButton();
 
         final JButton addButton = new JButton("Add category");
         final JButton clearButton = new JButton("Clear");
         final JButton applyButton = new JButton("Apply");
+        final JButton backButton = new JButton("Back to graph");
         final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
         buttons.add(addButton);
         buttons.add(clearButton);
         buttons.add(applyButton);
-        final JButton backButton = new JButton("Back to graph");
         buttons.add(backButton);
+
+        final JPanel top = new JPanel(new BorderLayout());
+        top.add(form, BorderLayout.WEST);
+        top.add(buttons, BorderLayout.SOUTH);
+
+        add(top, BorderLayout.NORTH);
+        add(new JScrollPane(new JList<>(pendingListModel)), BorderLayout.CENTER);
+        add(statusLabel, BorderLayout.SOUTH);
+
+        columnBox.addActionListener(e -> {
+            if (!updatingDropdowns)
+            {
+                columnChanged();
+            }
+        });
+        colourButton.addActionListener(e -> chooseColour());
+        addButton.addActionListener(e -> addCategory());
+        clearButton.addActionListener(e -> clearCategories());
+        applyButton.addActionListener(e -> apply());
         backButton.addActionListener(e -> {
             if (customizeDataController != null)
             {
@@ -64,18 +88,62 @@ public class CustomizeDataView extends JPanel implements CustomizeDataViewModelL
             }
         });
 
-        final JPanel top = new JPanel(new BorderLayout());
-        top.add(form, BorderLayout.CENTER);
-        top.add(buttons, BorderLayout.SOUTH);
+        // Each time this screen is shown, ask the use case which columns and categories the data has.
+        addComponentListener(new ComponentAdapter()
+        {
+            @Override
+            public void componentShown(ComponentEvent e)
+            {
+                if (customizeDataController != null)
+                {
+                    customizeDataController.loadCategoryOptions();
+                }
+            }
+        });
+    }
 
-        add(top, BorderLayout.NORTH);
-        add(new JScrollPane(new JList<>(pendingListModel)), BorderLayout.CENTER);
-        add(statusLabel, BorderLayout.SOUTH);
+    private static void addRow(JPanel form, int row, String label, JComponent field)
+    {
+        final GridBagConstraints labelConstraints = new GridBagConstraints();
+        labelConstraints.gridx = 0;
+        labelConstraints.gridy = row;
+        labelConstraints.anchor = GridBagConstraints.WEST;
+        labelConstraints.insets = new Insets(4, 0, 4, 10);
+        form.add(new JLabel(label), labelConstraints);
 
-        colourButton.addActionListener(e -> chooseColour());
-        addButton.addActionListener(e -> addCategory());
-        clearButton.addActionListener(e -> clearCategories());
-        applyButton.addActionListener(e -> apply());
+        final GridBagConstraints fieldConstraints = new GridBagConstraints();
+        fieldConstraints.gridx = 1;
+        fieldConstraints.gridy = row;
+        fieldConstraints.fill = GridBagConstraints.HORIZONTAL;
+        fieldConstraints.insets = new Insets(4, 0, 4, 0);
+        field.setPreferredSize(new Dimension(220, field.getPreferredSize().height));
+        form.add(field, fieldConstraints);
+    }
+
+    /**
+     * The user chose a different category column: show its values and start a new list,
+     * because styles belong to one column.
+     */
+    private void columnChanged()
+    {
+        fillCategoryBox();
+        pendingColours.clear();
+        pendingShapes.clear();
+        refreshPendingList();
+        statusLabel.setText(" ");
+    }
+
+    private void fillCategoryBox()
+    {
+        categoryBox.removeAllItems();
+        final String column = (String) columnBox.getSelectedItem();
+        if (column != null && shownOptions.containsKey(column))
+        {
+            for (String value : shownOptions.get(column))
+            {
+                categoryBox.addItem(value);
+            }
+        }
     }
 
     private void chooseColour()
@@ -90,16 +158,16 @@ public class CustomizeDataView extends JPanel implements CustomizeDataViewModelL
 
     private void updateColourButton()
     {
-        colourButton.setText(toHex(chosenColour));
+        colourButton.setText("Pick colour (" + toHex(chosenColour) + ")");
         colourButton.setForeground(chosenColour);
     }
 
     private void addCategory()
     {
-        final String category = categoryField.getText().trim();
-        if (category.isEmpty())
+        final String category = (String) categoryBox.getSelectedItem();
+        if (category == null)
         {
-            showError("Type a category value first.");
+            showError("Choose a category column first.");
             return;
         }
         final String colourHex = toHex(chosenColour);
@@ -108,8 +176,14 @@ public class CustomizeDataView extends JPanel implements CustomizeDataViewModelL
         pendingColours.put(category, colourHex);
         pendingShapes.put(category, shape);
         refreshPendingList();
-        categoryField.setText("");
         statusLabel.setText(" ");
+
+        // Move on to the next category, so the user can style them one after another.
+        final int next = categoryBox.getSelectedIndex() + 1;
+        if (next < categoryBox.getItemCount())
+        {
+            categoryBox.setSelectedIndex(next);
+        }
     }
 
     private void clearCategories()
@@ -127,7 +201,8 @@ public class CustomizeDataView extends JPanel implements CustomizeDataViewModelL
             showError("Customize data is not connected yet.");
             return;
         }
-        customizeDataController.execute(columnField.getText().trim(), pendingColours, pendingShapes);
+        final String column = (String) columnBox.getSelectedItem();
+        customizeDataController.execute(column == null ? "" : column, pendingColours, pendingShapes);
     }
 
     private void refreshPendingList()
@@ -155,14 +230,41 @@ public class CustomizeDataView extends JPanel implements CustomizeDataViewModelL
     public void stateChanged()
     {
         final CustomizeDataState state = customizeDataViewModel.getState();
+        if (!state.getCategoryOptions().equals(shownOptions))
+        {
+            showOptions(state.getCategoryOptions());
+        }
+
         if (state.getErrorMessage() != null)
         {
             showError(state.getErrorMessage());
             return;
         }
         statusLabel.setForeground(new Color(0, 128, 0));
-        statusLabel.setText("Applied styles to " + state.getColourByCategory().size()
-                + " categories in column \"" + state.getColumnName() + "\".");
+        statusLabel.setText(state.getStatusMessage().isEmpty() ? " " : state.getStatusMessage());
+    }
+
+    /**
+     * Refills the column dropdown, keeping the chosen column if the new data still has it.
+     */
+    private void showOptions(Map<String, List<String>> options)
+    {
+        final String previousColumn = (String) columnBox.getSelectedItem();
+        shownOptions = new LinkedHashMap<>(options);
+
+        updatingDropdowns = true;
+        columnBox.removeAllItems();
+        for (String column : options.keySet())
+        {
+            columnBox.addItem(column);
+        }
+        if (previousColumn != null && options.containsKey(previousColumn))
+        {
+            columnBox.setSelectedItem(previousColumn);
+        }
+        updatingDropdowns = false;
+
+        columnChanged();
     }
 
     public void setCustomizeDataController(CustomizeDataController controller)

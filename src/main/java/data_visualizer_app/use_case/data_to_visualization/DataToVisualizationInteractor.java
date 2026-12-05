@@ -1,5 +1,6 @@
 package data_visualizer_app.use_case.data_to_visualization;
 
+import data_visualizer_app.entity.CategoryLabel;
 import data_visualizer_app.entity.CategoryStyle;
 import data_visualizer_app.entity.DataTable;
 import data_visualizer_app.entity.InvalidOperationException;
@@ -72,7 +73,7 @@ public class DataToVisualizationInteractor implements DataToVisualizationInputBo
         // Group the points by category, keeping the order categories first appear in.
         final Map<String, List<List<Double>>> pointsByCategory = new LinkedHashMap<>();
         for (List<Double> row : table.getRows()) {
-            final String category = categoryIndex < 0 ? DEFAULT_SERIES_NAME : categoryLabel(row.get(categoryIndex));
+            final String category = categoryIndex < 0 ? DEFAULT_SERIES_NAME : CategoryLabel.of(row.get(categoryIndex));
             final List<Double> point = new ArrayList<>();
             point.add(row.get(xIndex));
             point.add(row.get(yIndex));
@@ -97,17 +98,6 @@ public class DataToVisualizationInteractor implements DataToVisualizationInputBo
     @Override
     public void switchToCustomizeView() {
         presenter.prepareSwitchToCustomizeView();
-    }
-
-    /**
-     * The label a category value is matched on: whole numbers have no ".0" (2.0 becomes "2"),
-     * so the user can type "2" when choosing its style.
-     */
-    static String categoryLabel(double value) {
-        if (value == Math.rint(value) && !Double.isInfinite(value)) {
-            return String.valueOf((long) value);
-        }
-        return String.valueOf(value);
     }
 
     private static boolean isBlank(String text) {

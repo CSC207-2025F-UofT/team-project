@@ -7,5 +7,8 @@ public interface CustomizeDataInputBoundary
 {
     void execute(CustomizeDataInputData inputData);
 
+    /** Finds the columns and category values the user can choose from. */
+    void loadCategoryOptions();
+
     void switchToGraphView();
 }

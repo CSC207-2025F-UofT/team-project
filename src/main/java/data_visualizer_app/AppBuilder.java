@@ -134,7 +134,8 @@ public class AppBuilder
         final CustomizeDataOutputBoundary customizeDataPresenter = new CustomizeDataPresenter(
                 this.customizeDataViewModel, this.dataToVisualizationViewModel, this.viewManagerModel);
         final CustomizeDataInputBoundary customizeDataInteractor =
-                new CustomizeDataInteractor(this.styleDataAccessObject, customizeDataPresenter);
+                new CustomizeDataInteractor(this.styleDataAccessObject,
+                        this.workingSetDataAccessObject::getWorkingSet, customizeDataPresenter);
 
         this.customizeDataView.setCustomizeDataController(new CustomizeDataController(customizeDataInteractor));
         return this;

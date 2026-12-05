@@ -139,14 +139,6 @@ class DataToVisualizationInteractorTest
     }
 
     @Test
-    void categoryLabelDropsTrailingZeroForWholeNumbers()
-    {
-        assertEquals("2", DataToVisualizationInteractor.categoryLabel(2.0));
-        assertEquals("2.5", DataToVisualizationInteractor.categoryLabel(2.5));
-        assertEquals("-1", DataToVisualizationInteractor.categoryLabel(-1.0));
-    }
-
-    @Test
     void switchToCustomizeViewTellsPresenter()
     {
         interactor.switchToCustomizeView();

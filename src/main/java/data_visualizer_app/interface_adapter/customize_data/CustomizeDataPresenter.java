@@ -3,6 +3,7 @@ package data_visualizer_app.interface_adapter.customize_data;
 import data_visualizer_app.interface_adapter.ViewManagerModel;
 import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationState;
 import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModel;
+import data_visualizer_app.use_case.customize_data.CategoryOptionsOutputData;
 import data_visualizer_app.use_case.customize_data.CustomizeDataOutputBoundary;
 import data_visualizer_app.use_case.customize_data.CustomizeDataOutputData;
 
@@ -32,6 +33,9 @@ public class CustomizeDataPresenter implements CustomizeDataOutputBoundary
         state.setColumnName(outputData.getColumnName());
         state.setColourByCategory(outputData.getColourByCategory());
         state.setShapeByCategory(outputData.getShapeByCategory());
+        state.setCategoryOptions(customizeDataViewModel.getState().getCategoryOptions());
+        state.setStatusMessage("Applied styles to " + outputData.getColourByCategory().size()
+                + " categories in column \"" + outputData.getColumnName() + "\".");
         state.setErrorMessage(null);
 
         customizeDataViewModel.setState(state);
@@ -49,6 +53,18 @@ public class CustomizeDataPresenter implements CustomizeDataOutputBoundary
     {
         final CustomizeDataState state = customizeDataViewModel.getState();
         state.setErrorMessage(errorMessage);
+
+        customizeDataViewModel.setState(state);
+        customizeDataViewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void prepareCategoryOptionsView(CategoryOptionsOutputData outputData)
+    {
+        final CustomizeDataState state = customizeDataViewModel.getState();
+        state.setCategoryOptions(outputData.getValuesByColumn());
+        state.setStatusMessage("");
+        state.setErrorMessage(null);
 
         customizeDataViewModel.setState(state);
         customizeDataViewModel.notifyStateChanged();

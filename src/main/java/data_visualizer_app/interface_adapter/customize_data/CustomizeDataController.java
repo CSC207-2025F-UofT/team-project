@@ -26,6 +26,11 @@ public class CustomizeDataController
         customizeDataInteractor.execute(inputData);
     }
 
+    public void loadCategoryOptions()
+    {
+        customizeDataInteractor.loadCategoryOptions();
+    }
+
     public void switchToGraphView()
     {
         customizeDataInteractor.switchToGraphView();
