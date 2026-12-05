@@ -11,7 +11,6 @@ public class AddStampViewModel {
     public static final String TITLE_LABEL = "Add Stamp";
     public static final String SEARCH_BUTTON_LABEL = "Search";
     public static final String MANUAL_LABEL = "Enter manually";
-    public static final String DISH_NAME_LABEL = "Dish name";
     public static final String DISH_NAME_LABEL = "Dish Name";
     public static final String COUNTRY_LABEL = "Country";
     public static final String DATE_LABEL = "Date (YYYY-MM-DD)";
@@ -29,6 +28,7 @@ public class AddStampViewModel {
     public static final String DISH_NAME_HINT = "e.g. Poutine";
     public static final String COUNTRY_HINT = "e.g. Canada";
     public static final String RESTAURANT_HINT = "e.g. Sid's Cafe";
+
     private final List<AddStampViewModelListener> listeners = new ArrayList<>();
     private AddStampState state = new AddStampState();
 
