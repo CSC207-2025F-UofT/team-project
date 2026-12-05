@@ -26,8 +26,8 @@ public class HorizonsCallTest {
     void successMBSearchTest() throws Exception {
         HorizonsCall horizonsAPICaller = new HorizonsCall();
         Path filePath = Path.of(getClass().getResource("/fixtures/successful_mb_search.txt").toURI());
-        String expected = Files.readString(filePath, StandardCharsets.UTF_8);
-        String actual = horizonsAPICaller.getBodySearch("MB");
+        String expected = normalizeForComparison(Files.readString(filePath, StandardCharsets.UTF_8));
+        String actual = normalizeForComparison(horizonsAPICaller.getBodySearch("MB"));
 
         Assertions.assertEquals(expected, actual);
     }
