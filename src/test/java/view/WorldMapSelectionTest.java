@@ -53,7 +53,7 @@ class WorldMapSelectionTest {
                 assertEquals(available, pane.getWidth());
                 assertFalse(scroll.getHorizontalScrollBar().isVisible());
                 assertTrue(scroll.getVerticalScrollBar().isVisible());
-                int start = pane.getText().indexOf(notes);
+                int start = documentText(pane).indexOf(notes);
                 assertTrue(start >= 0);
                 try {
                     for (int offset = start; offset < start + notes.length(); offset++) {
@@ -168,9 +168,18 @@ class WorldMapSelectionTest {
                 (int) Math.round((longitude + 180) * 2), (int) Math.round((90 - latitude) * 2), 1, false));
     }
 
+    /** The document's own text, which always uses "\n". getText() uses "\r\n" on Windows, which broke these tests there. */
+    private static String documentText(JTextComponent component) {
+        try {
+            return component.getDocument().getText(0, component.getDocument().getLength());
+        } catch (javax.swing.text.BadLocationException ex) {
+            throw new AssertionError(ex);
+        }
+    }
+
     private static String text(Component component) {
         if (component instanceof JTextComponent) {
-            return ((JTextComponent) component).getText();
+            return documentText((JTextComponent) component);
         }
         if (component instanceof JLabel) {
             JLabel label = (JLabel) component;
