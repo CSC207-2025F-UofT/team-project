@@ -62,8 +62,6 @@ public class SignupInteractor implements SignupInputBoundary {
             final User user = userFactory.create(username, password);
             userDataAccessObject.save(user);
 
-            // TODO: create an empty Passport for this user once PassportDataAccessInterface exists
-
             final SignupOutputData signupOutputData = new SignupOutputData(user.getUserName());
             userPresenter.prepareSuccessView(signupOutputData);
         }

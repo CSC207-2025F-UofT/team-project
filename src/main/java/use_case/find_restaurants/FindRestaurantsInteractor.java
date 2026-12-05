@@ -36,7 +36,7 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
             return;
         }
         if (radius > MAX_RADIUS_KM) {
-            presenter.prepareFailView("Radius cannot be more than " + (int) MAX_RADIUS_KM + "km.");
+            presenter.prepareFailView("Radius cannot be more than " + (int) MAX_RADIUS_KM + " km.");
             return;
         }
 
@@ -67,12 +67,30 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
                     FindRestaurantsOutputData.RestaurantResult::distanceKm));
 
             if (results.isEmpty()) {
-                presenter.prepareFailView("No matching restaurants found. Try increasing the radius.");
+                presenter.prepareFailView(noResultsMessage(radius));
             } else {
                 presenter.prepareSuccessView(new FindRestaurantsOutputData(center.get().displayName(), results));
             }
         } catch (GatewayException e) {
-            presenter.prepareFailView("Couldn't reach the map service. Please try again later.");
+            switch (e.getReason()) {
+                case TIMEOUT:
+                    presenter.prepareFailView("The search took too long. Please try again.");
+                    break;
+                case SERVER_BUSY:
+                    presenter.prepareFailView("The restaurant server is busy right now. Please try again in a minute.");
+                    break;
+                default:
+                    presenter.prepareFailView("Couldn't reach the map service. Please try again later.");
+                    break;
+            }
         }
+    }
+    private String noResultsMessage(double radius) {
+        int max = (int) MAX_RADIUS_KM;
+        if (radius >= MAX_RADIUS_KM) {
+            return "No matching restaurants found within " + max
+                    + " km. Try a different address or country.";
+        }
+        return "No matching restaurants found. Try increasing the radius.";
     }
 }

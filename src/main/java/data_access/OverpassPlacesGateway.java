@@ -13,6 +13,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
@@ -35,17 +36,25 @@ public class OverpassPlacesGateway implements PlacesGateway {
                     .uri(URI.create(URL))
                     .header("User-Agent", USER_AGENT)
                     .header("Content-Type", "application/x-www-form-urlencoded")
-                    .timeout(Duration.ofSeconds(30))
+                    .timeout(Duration.ofSeconds(60))
                     .POST(HttpRequest.BodyPublishers.ofString(
                             "data=" + URLEncoder.encode(query, StandardCharsets.UTF_8)))
                     .build();
             final HttpResponse<String> response =
                     client.send(request, HttpResponse.BodyHandlers.ofString());
 
-            if (response.statusCode() != 200) {
-                throw new GatewayException("Overpass returned status " + response.statusCode(), null);
+            final int status = response.statusCode();
+            if (status == 429 || status == 503 || status == 504) {
+                throw new GatewayException(GatewayException.Reason.SERVER_BUSY,
+                        "Overpass busy, status " + status, null);
+            }
+            if (status != 200) {
+                throw new GatewayException("Overpass returned status " + status, null);
             }
             return parse(response.body(), cuisineTags);
+        }
+        catch (HttpTimeoutException ex) {
+            throw new GatewayException(GatewayException.Reason.TIMEOUT, "Restaurant search timed out", ex);
         }
         catch (IOException | RuntimeException ex) {
             throw new GatewayException("Restaurant search failed", ex);
@@ -59,13 +68,22 @@ public class OverpassPlacesGateway implements PlacesGateway {
     private String buildQuery(Coordinates center, double radiusKm, Set<String> cuisineTags) {
         final String regex = "(^|;)[ ]*(" + String.join("|", cuisineTags) + ")[ ]*(;|$)";
         return String.format(Locale.US,
-                "[out:json][timeout:25];"
+                "[out:json][timeout:55];"
                     + "nwr[\"amenity\"=\"restaurant\"][\"cuisine\"~\"%s\"](around:%d,%f,%f);"
                     + "out center tags;",
                 regex, (int) (radiusKm * 1000), center.latitude(), center.longitude());
     }
 
-    private List<Restaurant> parse(String body, Set<String> cuisineTags) {
+    private List<Restaurant> parse(String body, Set<String> cuisineTags) throws GatewayException {
+        final JSONObject json = new JSONObject(body);
+
+        // Overpass can answer 200 OK with no elements and a "remark" explaining a runtime error
+        final String remark = json.optString("remark", "");
+        if (isTimeoutRemark(remark)) {
+            throw new GatewayException(GatewayException.Reason.TIMEOUT,
+                    "Overpass query timed out: " + remark, null);
+        }
+
         final Set<String> wantedCuisines = new HashSet<>();
         for (String tag: cuisineTags) {
             wantedCuisines.add(tag.trim().toLowerCase());
@@ -96,6 +114,11 @@ public class OverpassPlacesGateway implements PlacesGateway {
                     buildAddress(tags)));
         }
         return restaurants;
+    }
+
+    private static boolean isTimeoutRemark(String remark) {
+        final String lower = remark.toLowerCase(Locale.ROOT);
+        return lower.contains("timed out") || lower.contains("timeout");
     }
 
     private String buildAddress(JSONObject tags) {
