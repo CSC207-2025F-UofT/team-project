@@ -3,6 +3,9 @@ package app;
 import data_access.FirestoreQuizResultDAO;
 import data_access.InMemoryQuizDataAccessObject;
 import entity.Library;
+import interface_adapter.edit_quiz.EditQuizController;
+import interface_adapter.edit_quiz.EditQuizPresenter;
+import interface_adapter.edit_quiz.EditQuizViewModel;
 import interface_adapter.save_result.SaveResultController;
 import interface_adapter.save_result.SaveResultPresenter;
 import interface_adapter.save_result.SaveResultViewModel;
@@ -12,9 +15,11 @@ import interface_adapter.take_quiz.TakeQuizViewModel;
 import interface_adapter.view_history.ViewHistoryController;
 import interface_adapter.view_history.ViewHistoryPresenter;
 import interface_adapter.view_history.ViewHistoryViewModel;
+import use_case.edit_quiz.EditQuizInteractor;
 import use_case.save_result.SaveResultInteractor;
 import use_case.take_quiz.TakeQuizInteractor;
 import use_case.view_history.ViewHistoryInteractor;
+import view.EditQuizView;
 import view.HomeView;
 import view.SaveResultView;
 import view.TakeQuizView;
@@ -62,11 +67,19 @@ public class Main {
 
             HomeView homeView = new HomeView();
 
+            // Edit quiz
+            EditQuizViewModel editQuizViewModel = new EditQuizViewModel();
+            EditQuizPresenter editQuizPresenter = new EditQuizPresenter(editQuizViewModel);
+            EditQuizInteractor editQuizInteractor = new EditQuizInteractor(quizDAO, editQuizPresenter);
+            EditQuizController editQuizController = new EditQuizController(editQuizInteractor);
+            EditQuizView editQuizView = new EditQuizView(editQuizViewModel, editQuizController);
+
             // Screens: one card per view, switched by name
             CardLayout cardLayout = new CardLayout();
             JPanel views = new JPanel(cardLayout);
             views.add(homeView, HomeView.VIEW_NAME);
             views.add(takeQuizView, TakeQuizViewModel.VIEW_NAME);
+            views.add(editQuizView, EditQuizViewModel.VIEW_NAME);
 
             // Home -> Take quiz: remember the name, start from the first question
             homeView.setOnStart(name -> {
@@ -87,8 +100,20 @@ public class Main {
                 cardLayout.show(views, HomeView.VIEW_NAME);
             });
 
+            // Home -> Edit quiz: load the saved quiz and switch screens
+            homeView.addEditQuizListener(e -> {
+                editQuizView.open();
+                cardLayout.show(views, EditQuizViewModel.VIEW_NAME);
+            });
+
+            // Back from Edit quiz -> the home page
+            editQuizView.addBackListener(e -> cardLayout.show(views, HomeView.VIEW_NAME));
+
             // Load the first question so the quiz screen has its size before the window is packed
             takeQuizController.execute(List.of());
+
+            // Load the quiz into Edit quiz too, so the fixed window also fits the editor
+            editQuizView.open();
 
             JFrame frame = new JFrame("Which UofT library will you meet the love of your life?");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
