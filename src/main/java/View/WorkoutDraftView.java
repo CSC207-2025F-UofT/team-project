@@ -134,4 +134,34 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
     public void setUseRoutineController(UseRoutineController useRoutineController) {
         this.useRoutineController = useRoutineController;
     }
+
+    /**
+     * Uses the selected routine to update the current workout draft.
+     *
+     * @param routineId the ID of the selected routine
+     * @param routineName the name of the selected routine
+     */
+    public void useRoutine(String routineId, String routineName) {
+        boolean changeWorkoutName = false;
+
+        if (viewModel.getWorkoutDraft() != null) {
+            int choice = JOptionPane.showConfirmDialog(
+                    this,
+                    "Would you like to change your workout name to \""
+                            + routineName + "\"?",
+                    "Change Workout Name",
+                    JOptionPane.YES_NO_OPTION
+            );
+
+            if (choice == JOptionPane.CLOSED_OPTION) {
+                return;
+            }
+
+            changeWorkoutName = (choice == JOptionPane.YES_OPTION);
+        }
+
+        if (useRoutineController != null) {
+            useRoutineController.execute(routineId, changeWorkoutName);
+        }
+    }
 }

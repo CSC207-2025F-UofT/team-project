@@ -6,12 +6,18 @@ package use_case.log_workout.use_routine;
 public class UseRoutineInputData {
 
     private final String routineId;
+    private final boolean changeWorkoutName;
 
-    public UseRoutineInputData(String routineId) {
+    public UseRoutineInputData(String routineId, boolean changeWorkoutName) {
         this.routineId = routineId;
+        this.changeWorkoutName = changeWorkoutName;
     }
 
     public String getRoutineId() {
         return routineId;
+    }
+
+    public boolean shouldChangeWorkoutName() {
+        return changeWorkoutName;
     }
 }

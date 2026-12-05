@@ -37,12 +37,6 @@ public class UseRoutineInteractor implements UseRoutineInputBoundary {
             return;
         }
 
-        if (workoutDraftDataAccess.getDraft() != null) {
-            outputBoundary.prepareFailView(
-                    "A workout draft already exists. Please finish or discard it first.");
-            return;
-        }
-
         Routine routine = routineRepository.findById(inputData.getRoutineId());
 
         if (routine == null) {
@@ -52,13 +46,55 @@ public class UseRoutineInteractor implements UseRoutineInputBoundary {
 
         LocalDateTime dateTime = LocalDateTime.now();
 
-        List<Exercise> exercises = new ArrayList<>();
-        List<ExerciseData> exerciseDataList = new ArrayList<>();
+        // Retrieve the current draft, if one exists.
+        WorkoutDraft existingDraft = workoutDraftDataAccess.getDraft();
 
+        List<Exercise> exercises = new ArrayList<>();
+
+        // Preserve the exercises already in the current workout.
+        if (existingDraft != null) {
+            exercises.addAll(existingDraft.getWorkout().getExercises());
+        }
+
+        // Append the exercises from the selected routine.
         for (String exerciseName : routine.getExercises()) {
             Exercise exercise = new Exercise(exerciseName, dateTime, 0, 0, 0);
             exercises.add(exercise);
+        }
 
+        Workout workout;
+        WorkoutDraft draft;
+
+        if (existingDraft != null) {
+            // Change the workout name only if the user requested it.
+            String workoutName = inputData.shouldChangeWorkoutName()
+                    ? routine.getName()
+                    : existingDraft.getWorkout().getName();
+
+            workout = new Workout(
+                    workoutName,
+                    existingDraft.getWorkout().getLoggedAt(),
+                    exercises
+            );
+
+            // Preserve the existing draft's metadata.
+            draft = new WorkoutDraft(
+                    workout,
+                    existingDraft.isNewWorkout(),
+                    existingDraft.getOriginalDateTime()
+            );
+        } else {
+            // No existing draft: create a new workout using the routine.
+            workout = new Workout(routine.getName(), dateTime, exercises);
+            draft = new WorkoutDraft(workout, true, null);
+        }
+
+        workoutDraftDataAccess.saveDraft(draft);
+
+        // Convert all exercises in the updated workout to output data.
+        List<ExerciseData> exerciseDataList = new ArrayList<>();
+
+        for (Exercise exercise : workout.getExercises()) {
             exerciseDataList.add(new ExerciseData(
                     exercise.getName(),
                     exercise.getSets(),
@@ -66,10 +102,6 @@ public class UseRoutineInteractor implements UseRoutineInputBoundary {
                     exercise.getWeightOrTime()
             ));
         }
-
-        Workout workout = new Workout(routine.getName(), dateTime, exercises);
-        WorkoutDraft draft = new WorkoutDraft(workout, true, null);
-        workoutDraftDataAccess.saveDraft(draft);
 
         WorkoutData workoutData = new WorkoutData(
                 workout.getName(),
@@ -83,6 +115,7 @@ public class UseRoutineInteractor implements UseRoutineInputBoundary {
                 draft.getOriginalDateTime()
         );
 
-        outputBoundary.prepareSuccessView(new UseRoutineOutputData(workoutDraftData));
+        outputBoundary.prepareSuccessView(
+                new UseRoutineOutputData(workoutDraftData));
     }
 }

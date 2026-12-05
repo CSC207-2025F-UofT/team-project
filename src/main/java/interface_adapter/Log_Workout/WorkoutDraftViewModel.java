@@ -1,4 +1,3 @@
-
 package interface_adapter.Log_Workout;
 
 import use_case.log_workout.WorkoutDraftData;
