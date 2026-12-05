@@ -1,0 +1,201 @@
+diff --git a/src/test/java/interface_adapter/add_to_shortlist/AddToShortlistPresenterTest.java b/src/test/java/interface_adapter/add_to_shortlist/AddToShortlistPresenterTest.java
+index 83babd3..dc1eb67 100644
+--- a/src/test/java/interface_adapter/add_to_shortlist/AddToShortlistPresenterTest.java
++++ b/src/test/java/interface_adapter/add_to_shortlist/AddToShortlistPresenterTest.java
+@@ -1,6 +1,7 @@
+ package interface_adapter.add_to_shortlist;
+ 
+ import java.beans.PropertyChangeEvent;
++import java.beans.PropertyChangeListener;
+ import java.util.ArrayDeque;
+ import java.util.ArrayList;
+ import java.util.List;
+@@ -83,6 +84,27 @@ class AddToShortlistPresenterTest {
+             .getErrorMessage());
+   }
+ 
++  @Test
++  void testRemovedListenerReceivesNoFurtherEvents() {
++    AddToShortlistViewModel viewModel = new AddToShortlistViewModel();
++    List<PropertyChangeEvent> events = new ArrayList<>();
++    PropertyChangeListener listener = events::add;
++    viewModel.addPropertyChangeListener(listener);
++
++    AddToShortlistState first = new AddToShortlistState();
++    viewModel.setState(first);
++    Assertions.assertEquals(1, events.size());
++    Assertions.assertSame(first, events.get(0).getNewValue());
++
++    viewModel.removePropertyChangeListener(listener);
++    AddToShortlistState second = new AddToShortlistState();
++    second.setErrorMessage("Already saved.");
++    viewModel.setState(second);
++
++    Assertions.assertEquals(1, events.size());
++    Assertions.assertSame(second, viewModel.getState());
++  }
++
+   @Test
+   void presenterSchedulesUpdatesThroughUiExecutor() {
+     AddToShortlistViewModel viewModel = new AddToShortlistViewModel();
+diff --git a/src/test/java/interface_adapter/view_shortlist/ViewShortlistPresenterTest.java b/src/test/java/interface_adapter/view_shortlist/ViewShortlistPresenterTest.java
+index e15a8a4..5dbf469 100644
+--- a/src/test/java/interface_adapter/view_shortlist/ViewShortlistPresenterTest.java
++++ b/src/test/java/interface_adapter/view_shortlist/ViewShortlistPresenterTest.java
+@@ -2,6 +2,7 @@ package interface_adapter.view_shortlist;
+ 
+ import entity.JobPosting;
+ import java.beans.PropertyChangeEvent;
++import java.beans.PropertyChangeListener;
+ import java.util.ArrayDeque;
+ import java.util.ArrayList;
+ import java.util.List;
+@@ -92,6 +93,26 @@ class ViewShortlistPresenterTest {
+     Assertions.assertEquals("Could not load your shortlist. Try again.", state.getMessage());
+   }
+ 
++  @Test
++  void testRemovedListenerReceivesNoFurtherEvents() {
++    ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
++    List<PropertyChangeEvent> events = new ArrayList<>();
++    PropertyChangeListener listener = events::add;
++    viewModel.addPropertyChangeListener(listener);
++
++    ViewShortlistState first = new ViewShortlistState(List.of(), "Loading...", true, false);
++    viewModel.setState(first);
++    Assertions.assertEquals(1, events.size());
++    Assertions.assertSame(first, events.get(0).getNewValue());
++
++    viewModel.removePropertyChangeListener(listener);
++    ViewShortlistState second = new ViewShortlistState(List.of(), "Loaded.", false, false);
++    viewModel.setState(second);
++
++    Assertions.assertEquals(1, events.size());
++    Assertions.assertSame(second, viewModel.getState());
++  }
++
+   @Test
+   void testViewModelNotifiesListeners() {
+     ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+diff --git a/src/test/java/use_case/add_to_shortlist/AddToShortlistInteractorTest.java b/src/test/java/use_case/add_to_shortlist/AddToShortlistInteractorTest.java
+index 04e4059..adfe32e 100644
+--- a/src/test/java/use_case/add_to_shortlist/AddToShortlistInteractorTest.java
++++ b/src/test/java/use_case/add_to_shortlist/AddToShortlistInteractorTest.java
+@@ -81,6 +81,33 @@ class AddToShortlistInteractorTest {
+         "The job posting could not be saved.", output.error);
+   }
+ 
++  @Test
++  void testNullUserId() {
++    assertInvalidInput(new AddToShortlistInputData(null, createPosting()));
++  }
++
++  @Test
++  void testBlankUserId() {
++    assertInvalidInput(new AddToShortlistInputData("   ", createPosting()));
++  }
++
++  @Test
++  void testNullPosting() {
++    assertInvalidInput(new AddToShortlistInputData("user1", null));
++  }
++
++  private static void assertInvalidInput(AddToShortlistInputData inputData) {
++    FakeDataAccess dataAccess = new FakeDataAccess();
++    RecordingOutput output = new RecordingOutput();
++    AddToShortlistInteractor interactor = new AddToShortlistInteractor(dataAccess, output);
++
++    interactor.execute(inputData);
++
++    Assertions.assertEquals(0, dataAccess.saveCalls);
++    Assertions.assertNull(output.success);
++    Assertions.assertEquals("Invalid user or job posting.", output.error);
++  }
++
+   private static final class FakeDataAccess
+       implements AddToShortlistDataAccessInterface {
+ 
+diff --git a/src/test/java/use_case/ai_resume_tailor/TailorResumeInteractorTest.java b/src/test/java/use_case/ai_resume_tailor/TailorResumeInteractorTest.java
+index 0ded78a..fd2bbd9 100644
+--- a/src/test/java/use_case/ai_resume_tailor/TailorResumeInteractorTest.java
++++ b/src/test/java/use_case/ai_resume_tailor/TailorResumeInteractorTest.java
+@@ -182,6 +182,54 @@ class TailorResumeInteractorTest {
+         "Invalid user, job posting, or resume.", output.error);
+   }
+ 
++  @Test
++  void testNullInput() {
++    assertInvalidInput(null);
++  }
++
++  @Test
++  void testNullPostingId() {
++    assertInvalidInput(new TailorResumeInputData(USER_ID, null, "resume-1"));
++  }
++
++  @Test
++  void testBlankResumeId() {
++    assertInvalidInput(new TailorResumeInputData(USER_ID, "posting-1", "   "));
++  }
++
++  private static void assertInvalidInput(TailorResumeInputData inputData) {
++    RecordingOutput output = new RecordingOutput();
++    TailorResumeInteractor interactor = new TailorResumeInteractor(
++        userId -> Assertions.fail("Invalid input must not read the shortlist."),
++        resumeId -> Assertions.fail("Invalid input must not read a resume."),
++        pdf -> Assertions.fail("Invalid input must not extract PDF text."),
++        (resumeText, description) -> Assertions.fail("Invalid input must not call AI."),
++        output);
++
++    interactor.execute(inputData);
++
++    Assertions.assertNull(output.success);
++    Assertions.assertEquals("Invalid user, job posting, or resume.", output.error);
++  }
++
++  @Test
++  void testExtractorReturnsNull() {
++    JobPosting posting = createPosting();
++    Resume resume = createResume(USER_ID);
++    RecordingOutput output = new RecordingOutput();
++    TailorResumeInteractor interactor = new TailorResumeInteractor(
++        userId -> List.of(posting),
++        resumeId -> Optional.of(resume),
++        pdf -> null,
++        (resumeText, description) -> Assertions.fail("AI must not receive null resume text."),
++        output);
++
++    interactor.execute(new TailorResumeInputData(USER_ID, posting.getStableId(), resume.getId()));
++
++    Assertions.assertNull(output.success);
++    Assertions.assertEquals("The selected resume contains no readable text.", output.error);
++  }
++
+   @Test
+   void testResumeNotFound() {
+     JobPosting posting = createPosting();
+diff --git a/src/test/java/use_case/view_shortlist/ViewShortlistInteractorTest.java b/src/test/java/use_case/view_shortlist/ViewShortlistInteractorTest.java
+index 10aeb48..b77f775 100644
+--- a/src/test/java/use_case/view_shortlist/ViewShortlistInteractorTest.java
++++ b/src/test/java/use_case/view_shortlist/ViewShortlistInteractorTest.java
+@@ -118,6 +118,20 @@ class ViewShortlistInteractorTest {
+     Assertions.assertEquals(1, saved.size());
+   }
+ 
++  @Test
++  void testNullUserId() {
++    FakeDataAccess dataAccess = new FakeDataAccess();
++    RecordingOutput output = new RecordingOutput();
++    ViewShortlistInteractor interactor = new ViewShortlistInteractor(dataAccess, output);
++
++    interactor.execute(new ViewShortlistInputData(null));
++
++    Assertions.assertEquals(0, dataAccess.readCalls);
++    Assertions.assertNull(output.success);
++    Assertions.assertEquals(
++        "Create a profile before viewing your shortlist.", output.error);
++  }
++
+   private static final class FakeDataAccess implements ViewShortlistDataAccessInterface {
+ 
+     private List<JobPosting> postings = List.of();

@@ -118,6 +118,20 @@ class ViewShortlistInteractorTest {
     Assertions.assertEquals(1, saved.size());
   }
 
+  @Test
+  void testNullUserId() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    RecordingOutput output = new RecordingOutput();
+    ViewShortlistInteractor interactor = new ViewShortlistInteractor(dataAccess, output);
+
+    interactor.execute(new ViewShortlistInputData(null));
+
+    Assertions.assertEquals(0, dataAccess.readCalls);
+    Assertions.assertNull(output.success);
+    Assertions.assertEquals(
+        "Create a profile before viewing your shortlist.", output.error);
+  }
+
   private static final class FakeDataAccess implements ViewShortlistDataAccessInterface {
 
     private List<JobPosting> postings = List.of();
