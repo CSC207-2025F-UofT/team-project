@@ -14,6 +14,7 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
+import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -120,6 +121,16 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         mapButton.addActionListener(listener);
     }
 
+    public void addRetakeListener(ActionListener listener) {
+        retakeButton.addActionListener(listener);
+    }
+
+    /** Adds a component under the result buttons, e.g. the save result / view history strip. */
+    public void addBelowResult(JComponent component) {
+        component.setAlignmentX(Component.CENTER_ALIGNMENT);
+        resultPanel.add(component, resultPanel.getComponentCount() - 1);   // before the bottom glue
+    }
+
     // presenter -> firePropertyChanged() -> callback -> this
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
@@ -167,6 +178,8 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     private JPanel buildResultPanel() {
         JLabel introLabel = new JLabel("You'll meet the love of your life at");
         libraryLabel.setFont(libraryLabel.getFont().deriveFont(Font.BOLD, LIBRARY_NAME_SIZE));
+        // HTML labels stretch to the full width, so centre the text inside them
+        descriptionLabel.setHorizontalAlignment(SwingConstants.CENTER);
 
         JPanel buttonPanel = new JPanel();
         buttonPanel.setOpaque(false);
