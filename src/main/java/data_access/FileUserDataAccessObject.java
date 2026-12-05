@@ -8,6 +8,7 @@ import org.json.JSONObject;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.open_add_stamp.OpenAddStampUserDataAccessInterface;
+import use_case.open_world_map.WorldMapUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 import use_case.change_password.ChangePasswordUserDataAccessInterface;
 import use_case.change_username.ChangeUsernameUserDataAccessInterface;
@@ -40,7 +41,8 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         ChangeUsernameUserDataAccessInterface,
         DeleteAccountUserDataAccessInterface,
         ViewProfileUserDataAccessInterface,
-        OpenAddStampUserDataAccessInterface {
+        OpenAddStampUserDataAccessInterface,
+        WorldMapUserDataAccessInterface {
 
     private static final String USER_ID = "userId";
     private static final String USERNAME = "username";
