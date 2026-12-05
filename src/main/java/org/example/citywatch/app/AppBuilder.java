@@ -136,8 +136,8 @@ public final class AppBuilder {
         // Replace placeholders with wired feature views as they become available.
         window.addView("Saved Locations", savedLocations);
         window.addView("Incident Preferences", preferences);
-        window.addView("TTC Subscriptions", transitSubscriptions);
         window.addView("Road Dashboard", createRoadDashboardView(window));
+        window.addView("TTC Subscriptions", transitSubscriptions);
         window.addView("TTC Disruptions", ttcDisruptions);
         window.addView("Bookmarks", createBookmarksTab(bookmarks, bookmarkUpdates));
 
