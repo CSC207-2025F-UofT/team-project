@@ -3,8 +3,10 @@ package use_case.talk_to_npc;
 import java.util.List;
 
 /**
- * What the presenter needs to show the start of a conversation: who is
- * talking, what they say, and the responses the player can pick.
+ * What the presenter needs to show one step of a conversation: who is
+ * talking, what they say, and the responses the player can pick. It is
+ * used for the greeting and again every time a response leads to
+ * another node.
  *
  * The options are sent as two lists that line up: optionIds.get(0) is
  * the id of the option whose words are optionTexts.get(0), and so on.

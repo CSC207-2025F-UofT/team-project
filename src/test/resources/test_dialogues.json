@@ -21,6 +21,23 @@
             {
               "id": "no_stats",
               "text": "Change nothing"
+            },
+            {
+              "id": "ask_more",
+              "text": "Ask a follow-up question",
+              "nextNodeId": "more"
+            }
+          ]
+        },
+        {
+          "id": "more",
+          "text": "Here is more.",
+          "options": [
+            {
+              "id": "take_gifts",
+              "text": "Take the gifts",
+              "message": "You got two things.",
+              "itemsGained": ["coffee", "earplugs"]
             }
           ]
         }

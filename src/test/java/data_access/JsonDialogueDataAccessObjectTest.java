@@ -2,11 +2,15 @@ package data_access;
 
 import entity.DialogueNode;
 import entity.DialogueOption;
+import entity.Location;
 import entity.NPC;
 import entity.StatEffects;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,7 +30,7 @@ class JsonDialogueDataAccessObjectTest {
         assertEquals("Test Person", npc.getName());
         assertEquals("hello", npc.getStartNodeId());
         assertEquals("Hello there.", npc.getStartNode().getText());
-        assertEquals(2, npc.getStartNode().getOptions().size());
+        assertEquals(3, npc.getStartNode().getOptions().size());
     }
 
     @Test
@@ -58,6 +62,46 @@ class JsonDialogueDataAccessObjectTest {
         assertEquals(0, effects.getSanityDelta());
         assertEquals(0, effects.getAcademicDelta());
         assertEquals(0, effects.getMoneyDelta());
+        assertEquals(0, option.getOutcome().getItemsGained().size());
+    }
+
+    @Test
+    void optionThatEndsTheConversationUsesOneTimeBlock() {
+        JsonDialogueDataAccessObject dataAccess =
+                new JsonDialogueDataAccessObject("test_dialogues.json");
+
+        DialogueOption option = dataAccess.getNpc("test_npc").getStartNode().getOption("all_stats");
+
+        assertFalse(option.leadsToAnotherNode());
+        assertEquals(1, option.getOutcome().getTimeBlocksUsed());
+    }
+
+    @Test
+    void optionWithNextNodeIdLeadsThereAndUsesNoTime() {
+        JsonDialogueDataAccessObject dataAccess =
+                new JsonDialogueDataAccessObject("test_dialogues.json");
+
+        NPC npc = dataAccess.getNpc("test_npc");
+        DialogueOption option = npc.getStartNode().getOption("ask_more");
+
+        assertTrue(option.leadsToAnotherNode());
+        assertEquals("more", option.getNextNodeId());
+        assertEquals("Here is more.", npc.getNode("more").getText());
+        // Only the end of a conversation costs a time block.
+        assertEquals(0, option.getOutcome().getTimeBlocksUsed());
+    }
+
+    @Test
+    void readsTheItemsAnOptionGives() {
+        JsonDialogueDataAccessObject dataAccess =
+                new JsonDialogueDataAccessObject("test_dialogues.json");
+
+        DialogueOption option = dataAccess.getNpc("test_npc").getNode("more").getOption("take_gifts");
+
+        List<String> items = option.getOutcome().getItemsGained();
+        assertEquals(2, items.size());
+        assertEquals("coffee", items.get(0));
+        assertEquals("earplugs", items.get(1));
     }
 
     @Test
@@ -86,13 +130,13 @@ class JsonDialogueDataAccessObjectTest {
         }
     }
 
-    /**
-     * Checks the real file the game ships with, so a typo in dialogues.json
-     * is caught by the tests instead of by a player. Story 4 needs the
-     * Shawarma Lady to have a greeting and two responses.
-     */
+    // ---------- the real files the game ships with ----------
+    //
+    // These tests read dialogues.json and locations.json themselves, so a
+    // typo in the content is caught here instead of by a player.
+
     @Test
-    void realDialogueFileHasTheShawarmaLadyWithTwoResponses() {
+    void realDialogueFileHasTheShawarmaLadyAndTheStressedTa() {
         JsonDialogueDataAccessObject dataAccess =
                 new JsonDialogueDataAccessObject("dialogues.json");
 
@@ -100,9 +144,91 @@ class JsonDialogueDataAccessObjectTest {
         assertNotNull(shawarmaLady);
         assertEquals("Shawarma Lady", shawarmaLady.getName());
 
-        DialogueNode greeting = shawarmaLady.getStartNode();
-        assertNotNull(greeting);
-        assertTrue(greeting.getText().length() > 0);
-        assertEquals(2, greeting.getOptions().size());
+        NPC stressedTa = dataAccess.getNpc("stressed_ta");
+        assertNotNull(stressedTa);
+        assertEquals("Stressed TA", stressedTa.getName());
+    }
+
+    @Test
+    void everyCharacterOnTheMapHasAConversation() {
+        JsonDialogueDataAccessObject dialogues = new JsonDialogueDataAccessObject("dialogues.json");
+        JsonLocationDataAccessObject locations = new JsonLocationDataAccessObject("locations.json");
+
+        List<Location> allLocations = locations.getAllLocations();
+        for (int i = 0; i < allLocations.size(); i++) {
+            List<String> npcIds = allLocations.get(i).getNpcIds();
+            for (int j = 0; j < npcIds.size(); j++) {
+                String npcId = npcIds.get(j);
+                assertNotNull(dialogues.getNpc(npcId),
+                        npcId + " is at " + allLocations.get(i).getName()
+                                + " in locations.json but is missing from dialogues.json");
+            }
+        }
+    }
+
+    @Test
+    void realConversationsStartSomewhereAndNeverLeadToAMissingNode() {
+        JsonDialogueDataAccessObject dataAccess = new JsonDialogueDataAccessObject("dialogues.json");
+        String[] npcIds = {"shawarma_lady", "stressed_ta"};
+
+        for (int n = 0; n < npcIds.length; n++) {
+            NPC npc = dataAccess.getNpc(npcIds[n]);
+            assertNotNull(npc.getStartNode(), npc.getName() + " has no start node");
+
+            List<DialogueNode> nodes = npc.getNodes();
+            for (int i = 0; i < nodes.size(); i++) {
+                List<DialogueOption> options = nodes.get(i).getOptions();
+                assertTrue(options.size() > 0,
+                        npc.getName() + ": node " + nodes.get(i).getId() + " has no options");
+                for (int j = 0; j < options.size(); j++) {
+                    DialogueOption option = options.get(j);
+                    if (option.leadsToAnotherNode()) {
+                        assertNotNull(npc.getNode(option.getNextNodeId()),
+                                npc.getName() + ": option " + option.getId()
+                                        + " leads to a node that does not exist");
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void realConversationsBranch() {
+        // Story 7: each character has a small branching conversation, so
+        // at least one option at the start must lead to another node.
+        JsonDialogueDataAccessObject dataAccess = new JsonDialogueDataAccessObject("dialogues.json");
+        String[] npcIds = {"shawarma_lady", "stressed_ta"};
+
+        for (int n = 0; n < npcIds.length; n++) {
+            NPC npc = dataAccess.getNpc(npcIds[n]);
+            boolean branches = false;
+            List<DialogueOption> options = npc.getStartNode().getOptions();
+            for (int i = 0; i < options.size(); i++) {
+                if (options.get(i).leadsToAnotherNode()) {
+                    branches = true;
+                }
+            }
+            assertTrue(branches, npc.getName() + " should have a branching conversation");
+        }
+    }
+
+    @Test
+    void atLeastOneRealResponseGivesThePlayerAnItem() {
+        JsonDialogueDataAccessObject dataAccess = new JsonDialogueDataAccessObject("dialogues.json");
+        String[] npcIds = {"shawarma_lady", "stressed_ta"};
+
+        int optionsThatGiveAnItem = 0;
+        for (int n = 0; n < npcIds.length; n++) {
+            List<DialogueNode> nodes = dataAccess.getNpc(npcIds[n]).getNodes();
+            for (int i = 0; i < nodes.size(); i++) {
+                List<DialogueOption> options = nodes.get(i).getOptions();
+                for (int j = 0; j < options.size(); j++) {
+                    if (options.get(j).getOutcome().getItemsGained().size() > 0) {
+                        optionsThatGiveAnItem = optionsThatGiveAnItem + 1;
+                    }
+                }
+            }
+        }
+        assertTrue(optionsThatGiveAnItem > 0);
     }
 }

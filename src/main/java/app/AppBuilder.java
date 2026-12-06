@@ -36,6 +36,7 @@ import view.LoginView;
 import data_access.InMemoryGameStateDataAccessObject;
 import data_access.JsonDialogueDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
 import interface_adapter.new_game.NewGameController;
 import interface_adapter.new_game.NewGamePresenter;
@@ -43,6 +44,7 @@ import interface_adapter.persistence.PersistenceController;
 import interface_adapter.persistence.PersistencePresenter;
 import interface_adapter.persistence.PersistenceViewModel;
 import interface_adapter.talk_to_npc.DialogueViewModel;
+import interface_adapter.talk_to_npc.NpcsHereViewModel;
 import interface_adapter.talk_to_npc.TalkToNpcController;
 import interface_adapter.talk_to_npc.TalkToNpcPresenter;
 import interface_adapter.end_day.EndDayController;
@@ -52,6 +54,7 @@ import use_case.end_day.EndDayInputBoundary;
 import use_case.end_day.EndDayInteractor;
 import use_case.end_day.EndDayOutputBoundary;
 import use_case.GameStateDataAccessInterface;
+import use_case.LocationDataAccessInterface;
 import use_case.ManageSavesInteractor;
 import use_case.SaveGameDataAccessInterface;
 import use_case.load_game.LoadGameInteractor;
@@ -66,12 +69,23 @@ import use_case.talk_to_npc.TalkToNpcOutputBoundary;
 import use_case.AutoSave;
 import view.DialogueView;
 import view.GameView;
+import view.TalkPanel;
 import view.TitleView;
 import view.SavedGamesDialog;
 import view.ViewManager;
 import view.ResultView;
 import view.LocationView;
 import view.MapView;
+import view.InventoryPanel;
+import view.PickupPanel;
+import interface_adapter.item.InventoryViewModel;
+import interface_adapter.item.PickupViewModel;
+import interface_adapter.item.ItemController;
+import interface_adapter.item.ItemPresenter;
+import data_access.JsonItemDataAccessObject;
+import use_case.collect_item.CollectItemInteractor;
+import use_case.use_item.UseItemInteractor;
+import use_case.use_item.UseItemInputBoundary;
 import data_access.JsonLocationDataAccessObject;
 import interface_adapter.navigate.LocationViewModel;
 import interface_adapter.navigate.MapViewModel;
@@ -80,6 +94,8 @@ import interface_adapter.navigate.NavigatePresenter;
 import use_case.navigate.NavigateInteractor;
 
 import java.awt.CardLayout;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
@@ -102,6 +118,9 @@ public class AppBuilder {
 
     private final GameStateDataAccessInterface gameStateDataAccessObject =
             new InMemoryGameStateDataAccessObject();
+    // Shared by the navigate and talk use cases, so the file is read once.
+    private final LocationDataAccessInterface locationDataAccessObject =
+            new JsonLocationDataAccessObject("locations.json");
 
     private HudViewModel hudViewModel;
     private GameView gameView;
@@ -115,12 +134,17 @@ public class AppBuilder {
     private SignupView signupView;
     private DialogueViewModel dialogueViewModel;
     private DialogueView dialogueView;
+    private final NpcsHereViewModel npcsHereViewModel = new NpcsHereViewModel();
+    private LocationView locationView;
     private ResultViewModel resultViewModel;
     private ResultView resultView;
     private AutoSave autoSave;
-    private LocationView locationView;
     private StudySpotViewModel studySpotViewModel;
     private StudySpotView studySpotView;
+    private InventoryViewModel inventoryViewModel;
+    private PickupPanel pickupPanel;
+    private PickupPanel locationPickupPanel;
+    private InventoryPanel inventoryPanel;
 
     public AppBuilder(SqliteConnectionProvider connections) {
         userDataAccessObject = new SqliteUserDataAccessObject(connections);
@@ -177,18 +201,44 @@ public class AppBuilder {
     /**
      * Adds the Talk to an NPC use case. Requires addGameView() and
      * addDialogueView(), because both screens have buttons that use it.
+     * Call it after addNavigateUseCase() so the location screen gets its
+     * Talk buttons too.
      */
     public AppBuilder addTalkToNpcUseCase() {
         DialogueDataAccessInterface dialogueDataAccessObject =
                 new JsonDialogueDataAccessObject("dialogues.json");
         TalkToNpcOutputBoundary presenter = new TalkToNpcPresenter(
-                dialogueViewModel, hudViewModel, viewManagerModel, gameView.getViewName(), resultViewModel);
+                dialogueViewModel, npcsHereViewModel, hudViewModel, viewManagerModel,
+                gameView.getViewName(), resultViewModel);
         TalkToNpcInputBoundary interactor = new TalkToNpcInteractor(
-                gameStateDataAccessObject, dialogueDataAccessObject, presenter, autoSave);
+                gameStateDataAccessObject, dialogueDataAccessObject, locationDataAccessObject,
+                presenter, autoSave);
         TalkToNpcController controller = new TalkToNpcController(interactor);
 
-        gameView.setTalkToNpcController(controller);
         dialogueView.setTalkToNpcController(controller);
+
+        // The same Talk buttons go on two screens. A Swing component can
+        // only sit in one place, so each screen gets its own panel.
+        TalkPanel gameTalkPanel = new TalkPanel(npcsHereViewModel);
+        gameTalkPanel.setTalkToNpcController(controller);
+        gameView.addTalkPanel(gameTalkPanel);
+        if (locationView != null) {
+            TalkPanel locationTalkPanel = new TalkPanel(npcsHereViewModel);
+            locationTalkPanel.setTalkToNpcController(controller);
+            locationView.addTalkPanel(locationTalkPanel);
+        }
+
+        // Whenever the stats panel is refreshed (new game, load, a walk,
+        // a new day) the player may be standing somewhere else, so check
+        // again who is around. The map keeps itself up to date the same way.
+        hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (evt.getNewValue() instanceof HudState) {
+                    controller.lookAround();
+                }
+            }
+        });
         return this;
     }
 
@@ -334,7 +384,7 @@ public class AppBuilder {
         NavigatePresenter presenter = new NavigatePresenter(hudViewModel, mapViewModel,
                 locationViewModel, resultViewModel, viewManagerModel);
         NavigateInteractor interactor = new NavigateInteractor(gameStateDataAccessObject,
-                new JsonLocationDataAccessObject("locations.json"), presenter, autoSave);
+                locationDataAccessObject, presenter, autoSave);
         mapView.setNavigateController(new NavigateController(interactor));
         return this;
     }
@@ -398,6 +448,39 @@ public class AppBuilder {
         return this;
     }
 
+
+    /** Adds the data-driven pickup and use-item flow without changing Story 7. */
+    public AppBuilder addItemUseCase() {
+        JsonItemDataAccessObject itemData = new JsonItemDataAccessObject("items.json");
+        inventoryViewModel = new InventoryViewModel();
+        PickupViewModel pickupViewModel = new PickupViewModel();
+        inventoryPanel = new InventoryPanel(inventoryViewModel, itemData);
+        gameView.addInventory(inventoryPanel);
+        pickupPanel = new PickupPanel(pickupViewModel, itemData);
+        gameView.addPickupPanel(pickupPanel);
+        if (locationView != null) {
+            locationPickupPanel = new PickupPanel(pickupViewModel, itemData);
+            locationView.addPickupPanel(locationPickupPanel);
+        }
+
+        ItemPresenter presenter = new ItemPresenter(inventoryViewModel, pickupViewModel, hudViewModel, resultViewModel,
+                viewManagerModel, gameView.getViewName());
+        CollectItemInteractor collect = new CollectItemInteractor(gameStateDataAccessObject,
+                itemData, locationDataAccessObject, presenter);
+        UseItemInputBoundary use = new UseItemInteractor(gameStateDataAccessObject, itemData, presenter);
+        ItemController controller = new ItemController(collect, use);
+        inventoryPanel.setController(controller);
+        pickupPanel.setController(controller);
+        if (locationPickupPanel != null) locationPickupPanel.setController(controller);
+
+        hudViewModel.addPropertyChangeListener(evt -> {
+            if (evt.getNewValue() instanceof HudState) {
+                collect.lookAround();
+            }
+        });
+        collect.lookAround();
+        return this;
+    }
 
     public JFrame build() {
         JFrame application = new JFrame("UofTears: Survive the Semester");

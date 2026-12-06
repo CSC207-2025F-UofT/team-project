@@ -105,6 +105,18 @@ public class JsonDialogueDataAccessObject implements DialogueDataAccessInterface
     }
 
     private DialogueOption readOption(JSONObject optionJson) {
+        String id = optionJson.getString("id");
+        String text = optionJson.getString("text");
+
+        // An option with a "nextNodeId" keeps the conversation going. It
+        // changes nothing in the game, so it gets an empty outcome that
+        // uses no time.
+        if (optionJson.has("nextNodeId")) {
+            Outcome nothingHappens = new Outcome.Builder().build();
+            return new DialogueOption(id, text, nothingHappens, optionJson.getString("nextNodeId"));
+        }
+
+        // Every other option ends the conversation.
         // The four stat changes are optional in the file. If one is left
         // out, optInt gives us 0, which means "no change".
         StatEffects effects = new StatEffects(
@@ -113,15 +125,22 @@ public class JsonDialogueDataAccessObject implements DialogueDataAccessInterface
                 optionJson.optInt("academic", 0),
                 optionJson.optInt("money", 0));
 
-        Outcome outcome = new Outcome.Builder()
+        // A whole conversation costs one time block, however many nodes
+        // it went through, so only the option that ends it uses one.
+        Outcome.Builder builder = new Outcome.Builder()
                 .effects(effects)
                 .timeBlocksUsed(1)
-                .message(optionJson.optString("message", ""))
-                .build();
+                .message(optionJson.optString("message", ""));
 
-        return new DialogueOption(
-                optionJson.getString("id"),
-                optionJson.getString("text"),
-                outcome);
+        // "itemsGained" is an optional list of item ids the character
+        // hands over, e.g. ["protein_bar"].
+        JSONArray itemArray = optionJson.optJSONArray("itemsGained");
+        if (itemArray != null) {
+            for (int i = 0; i < itemArray.length(); i++) {
+                builder.gainItem(itemArray.getString(i));
+            }
+        }
+
+        return new DialogueOption(id, text, builder.build());
     }
 }

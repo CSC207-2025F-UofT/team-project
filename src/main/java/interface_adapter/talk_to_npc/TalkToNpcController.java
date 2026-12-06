@@ -16,6 +16,11 @@ public class TalkToNpcController {
         this.talkToNpcInteractor = talkToNpcInteractor;
     }
 
+    /** The player may have moved, so check who is around to talk to. */
+    public void lookAround() {
+        talkToNpcInteractor.lookAround();
+    }
+
     /** The player pressed a Talk button. */
     public void start(String npcId) {
         talkToNpcInteractor.start(new StartTalkInputData(npcId));

@@ -17,8 +17,9 @@ import javax.swing.JTextArea;
 
 /**
  * The screen for the building the player just walked to: its name,
- * description and a way back to the map. Stories 6, 7 and 12 add what can
- * be done here (pick up an item, talk, play a challenge).
+ * description, a Talk button for anyone who is there (Story 7) and a way
+ * back to the map. Stories 6 and 12 add more that can be done here (pick
+ * up an item, play a challenge).
  */
 public class LocationView extends JPanel implements PropertyChangeListener {
 
@@ -56,6 +57,15 @@ public class LocationView extends JPanel implements PropertyChangeListener {
         add(actionPanel, BorderLayout.SOUTH);
 
         locationViewModel.addPropertyChangeListener(this);
+    }
+
+    /** Puts the Talk buttons for whoever is here in front of "Back to map" (Story 7). */
+    public void addTalkPanel(TalkPanel talkPanel) {
+        actionPanel.add(talkPanel, 0);
+    }
+
+    public void addPickupPanel(PickupPanel pickupPanel) {
+        actionPanel.add(pickupPanel, 0);
     }
 
     /** Given by AppBuilder: what "Back to map" does. */
