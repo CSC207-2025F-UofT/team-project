@@ -9,6 +9,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 
@@ -29,8 +30,9 @@ public final class PickupPanel extends JPanel implements PropertyChangeListener 
         this.pickupViewModel = pickupViewModel;
         pickupViewModel.addPropertyChangeListener(this);
 
-        // No vertical gap, so the buttons line up with the buttons next to this panel.
-        setLayout(new FlowLayout(FlowLayout.CENTER, 5, 0));
+        // No gaps of its own, so an empty panel takes up no room at all.
+        setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        setOpaque(false);
         redraw();
     }
 
@@ -49,6 +51,7 @@ public final class PickupPanel extends JPanel implements PropertyChangeListener 
         removeAll();
         for (ItemRow item : pickupViewModel.getState()) {
             add(makePickupButton(item));
+            add(Box.createHorizontalStrut(Theme.GAP));
         }
 
         // Swing needs to be told that the panel's contents changed.
@@ -57,7 +60,7 @@ public final class PickupPanel extends JPanel implements PropertyChangeListener 
     }
 
     private JButton makePickupButton(final ItemRow item) {
-        JButton button = new JButton("Pick up " + item.name());
+        JButton button = Theme.button("Pick up " + item.name());
         button.setToolTipText(item.description());
         button.addActionListener(new ActionListener() {
             @Override

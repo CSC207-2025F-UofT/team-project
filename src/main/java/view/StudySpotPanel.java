@@ -9,6 +9,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 
@@ -30,8 +31,9 @@ public class StudySpotPanel extends JPanel implements PropertyChangeListener {
         this.studySpotEntryViewModel = studySpotEntryViewModel;
         studySpotEntryViewModel.addPropertyChangeListener(this);
 
-        // No vertical gap, so the button lines up with the buttons next to this panel.
-        setLayout(new FlowLayout(FlowLayout.CENTER, 5, 0));
+        // No gaps of its own, so an empty panel takes up no room at all.
+        setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        setOpaque(false);
         redraw();
     }
 
@@ -63,6 +65,7 @@ public class StudySpotPanel extends JPanel implements PropertyChangeListener {
         removeAll();
         if (studySpotEntryViewModel.getState()) {
             add(makeRaceButton());
+            add(Box.createHorizontalStrut(Theme.GAP));
         }
 
         // Swing needs to be told that the panel's contents changed.
@@ -71,7 +74,7 @@ public class StudySpotPanel extends JPanel implements PropertyChangeListener {
     }
 
     private JButton makeRaceButton() {
-        JButton button = new JButton("Race for a seat");
+        JButton button = Theme.button("Race for a seat");
         button.setEnabled(buttonsEnabled);
         button.addActionListener(new ActionListener() {
             @Override

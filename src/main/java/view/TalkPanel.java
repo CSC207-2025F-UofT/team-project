@@ -11,6 +11,7 @@ import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 
@@ -33,9 +34,9 @@ public class TalkPanel extends JPanel implements PropertyChangeListener {
         this.npcsHereViewModel = npcsHereViewModel;
         npcsHereViewModel.addPropertyChangeListener(this);
 
-        // No vertical gap, so the buttons line up with the buttons next
-        // to this panel (Save, End Day, Back to map, ...).
-        setLayout(new FlowLayout(FlowLayout.CENTER, 5, 0));
+        // No gaps of its own, so an empty panel takes up no room at all.
+        setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        setOpaque(false);
         redraw();
     }
 
@@ -71,6 +72,7 @@ public class TalkPanel extends JPanel implements PropertyChangeListener {
         removeAll();
         for (int i = 0; i < npcIds.size(); i++) {
             add(makeTalkButton(npcIds.get(i), npcNames.get(i)));
+            add(Box.createHorizontalStrut(Theme.GAP));
         }
 
         // Swing needs to be told that the panel's contents changed.
@@ -79,7 +81,7 @@ public class TalkPanel extends JPanel implements PropertyChangeListener {
     }
 
     private JButton makeTalkButton(final String npcId, String npcName) {
-        JButton button = new JButton("Talk to the " + npcName);
+        JButton button = Theme.button("Talk to the " + npcName);
         button.setEnabled(buttonsEnabled);
         button.addActionListener(new ActionListener() {
             @Override

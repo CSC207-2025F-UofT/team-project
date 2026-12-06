@@ -5,11 +5,13 @@ import interface_adapter.item.InventoryViewModel;
 import interface_adapter.item.ItemController;
 import interface_adapter.item.ItemRow;
 
+import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -26,6 +28,9 @@ import javax.swing.JPanel;
  */
 public final class InventoryPanel extends JPanel implements PropertyChangeListener {
 
+    /** The pale tint behind an item that has no button. */
+    private static final Color ITEM_CHIP_COLOR = new Color(231, 237, 247);
+
     private final InventoryViewModel inventoryViewModel;
     private ItemController itemController;
 
@@ -33,7 +38,11 @@ public final class InventoryPanel extends JPanel implements PropertyChangeListen
         this.inventoryViewModel = inventoryViewModel;
         inventoryViewModel.addPropertyChangeListener(this);
 
-        setLayout(new FlowLayout(FlowLayout.LEFT));
+        setLayout(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        setBackground(Theme.CARD);
+        setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.BORDER),
+                BorderFactory.createEmptyBorder(8, 6, 8, 6)));
         redraw();
     }
 
@@ -52,17 +61,22 @@ public final class InventoryPanel extends JPanel implements PropertyChangeListen
         InventoryState state = inventoryViewModel.getState();
 
         removeAll();
-        add(new JLabel("Inventory (" + state.items().size() + "/" + state.capacity() + "):"));
+        JLabel title = Theme.label("Inventory " + state.items().size() + "/" + state.capacity());
+        title.setFont(Theme.BOLD_FONT);
+        add(title);
+        if (state.items().isEmpty()) {
+            add(Theme.note("Empty. Look around the buildings for things to pick up."));
+        }
         for (ItemRow item : state.items()) {
             if (item.usable()) {
                 add(makeUseButton(item));
             } else {
-                JLabel label = new JLabel(item.name());
-                label.setToolTipText(item.description());
-                add(label);
+                Chip chip = new Chip(item.name(), ITEM_CHIP_COLOR, Theme.NAVY);
+                chip.setToolTipText(item.description());
+                add(chip);
             }
         }
-        add(new JLabel(state.message()));
+        add(Theme.note(state.message()));
 
         // Swing needs to be told that the panel's contents changed.
         revalidate();
@@ -70,7 +84,7 @@ public final class InventoryPanel extends JPanel implements PropertyChangeListen
     }
 
     private JButton makeUseButton(final ItemRow item) {
-        JButton button = new JButton("Use " + item.name());
+        JButton button = Theme.button("Use " + item.name());
         button.setToolTipText(item.description());
         button.addActionListener(new ActionListener() {
             @Override

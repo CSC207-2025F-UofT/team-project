@@ -587,15 +587,18 @@ public class AppBuilder {
                 itemDataAccessObject, presenter, autoSave);
         final ItemController controller = new ItemController(collectInteractor, useInteractor);
 
-        InventoryPanel inventoryPanel = new InventoryPanel(inventoryViewModel);
-        inventoryPanel.setItemController(controller);
-        gameView.addInventory(inventoryPanel);
-
-        // The same "Pick up" buttons go on two screens, like the Talk buttons.
+        // The inventory and the "Pick up" buttons go on two screens, like
+        // the Talk buttons, so each screen gets its own panels.
+        InventoryPanel gameInventoryPanel = new InventoryPanel(inventoryViewModel);
+        gameInventoryPanel.setItemController(controller);
+        gameView.addInventory(gameInventoryPanel);
         PickupPanel gamePickupPanel = new PickupPanel(pickupViewModel);
         gamePickupPanel.setItemController(controller);
         gameView.addPickupPanel(gamePickupPanel);
         if (locationView != null) {
+            InventoryPanel locationInventoryPanel = new InventoryPanel(inventoryViewModel);
+            locationInventoryPanel.setItemController(controller);
+            locationView.addInventory(locationInventoryPanel);
             PickupPanel locationPickupPanel = new PickupPanel(pickupViewModel);
             locationPickupPanel.setItemController(controller);
             locationView.addPickupPanel(locationPickupPanel);
