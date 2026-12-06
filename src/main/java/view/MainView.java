@@ -23,7 +23,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.time.YearMonth;
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -55,15 +54,17 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
 
     private final GetEphemerisViewModel ephemerisViewModel;
 
+    private final ZoneId systemTimeZone = ZoneId.systemDefault();
+
     private final JLabel selectedObjectLabel =
             new JLabel("No object selected");
 
     private final CoordinateInput longitudeInput = new CoordinateInput(180, "E", "W");
     private final CoordinateInput latitudeInput = new CoordinateInput(90, "N", "S");
     private final DateTimeSelector startTimeInput =
-            new DateTimeSelector(ZonedDateTime.now(ZoneOffset.UTC));
+            new DateTimeSelector(ZonedDateTime.now(systemTimeZone));
     private final DateTimeSelector endTimeInput =
-            new DateTimeSelector(ZonedDateTime.now(ZoneOffset.UTC).plusDays(1));
+            new DateTimeSelector(ZonedDateTime.now(systemTimeZone).plusDays(1));
 
     private final JTextArea resultsArea = new JTextArea(12, 50);
     private final JButton searchButton = new JButton("Get Ephemeris");
@@ -355,7 +356,7 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         private static final int LAST_YEAR = 2100;
 
         private final ClampedNumberField year =
-                new ClampedNumberField(ZonedDateTime.now(ZoneOffset.UTC).getYear(), FIRST_YEAR, LAST_YEAR, 4);
+                new ClampedNumberField(ZonedDateTime.now(ZoneId.systemDefault()).getYear(), FIRST_YEAR, LAST_YEAR, 4);
         private final ClampedNumberField month = new ClampedNumberField(1, 1, 12, 2);
         private final ClampedNumberField day = new ClampedNumberField(1, 1, 31, 2);
         private final ClampedNumberField hour = new ClampedNumberField(0, 0, 23, 2);
@@ -372,13 +373,26 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
             minute.setValue(initialValue.getMinute());
             second.setValue(initialValue.getSecond());
 
-            zone.addItem(ZoneId.of("UTC"));
+            zone.addItem(initialValue.getZone());
             ZoneId.getAvailableZoneIds().stream()
-                    .filter(id -> !"UTC".equals(id))
+                    .filter(id -> !initialValue.getZone().getId().equals(id))
                     .sorted()
                     .map(ZoneId::of)
                     .forEach(zone::addItem);
-            zone.setSelectedItem(ZoneId.of("UTC"));
+            zone.setSelectedItem(initialValue.getZone());
+            zone.setRenderer(new DefaultListCellRenderer() {
+                @Override
+                public Component getListCellRendererComponent(
+                        JList<?> list, Object value, int index,
+                        boolean isSelected, boolean cellHasFocus) {
+                    final JLabel label = (JLabel) super.getListCellRendererComponent(
+                            list, value, index, isSelected, cellHasFocus);
+                    if (value instanceof ZoneId zoneId) {
+                        label.setText(formatZoneWithOffset(zoneId));
+                    }
+                    return label;
+                }
+            });
             zone.setMaximumRowCount(12);
 
             year.addActionListener(event -> updateDayRange());
@@ -403,7 +417,7 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
             addChoice("Hour", hour, 52);
             addChoice("Minute", minute, 58);
             addChoice("Second", second, 58);
-            addChoice("Zone", zone, 132);
+            addChoice("Zone", zone, 260);
         }
 
         private void updateDayRange() {
@@ -507,4 +521,12 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
             }
         }
     }
+
+    private static String formatZoneWithOffset(ZoneId zoneId) {
+            final String offsetId = zoneId.getRules().getOffset(Instant.now()).getId();
+            final String utcOffset = "Z".equals(offsetId)
+                    ? "UTC+00:00"
+                    : "UTC" + offsetId;
+            return zoneId.getId() + " (" + utcOffset + ")";
+        }
 }
