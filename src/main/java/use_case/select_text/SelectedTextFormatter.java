@@ -101,6 +101,15 @@ public final class SelectedTextFormatter {
     return out.toString();
   }
 
+  /**
+   * Appends the pasteable form of one code point to {@code out}: typographic ligatures
+   * (such as "fi") become their separate letters, a soft hyphen becomes '-', a no-break space
+   * becomes a plain space, and zero-width characters, private-use glyphs and control
+   * characters are dropped. Any other code point is appended unchanged.
+   *
+   * @param out the builder that receives the cleaned text
+   * @param codePoint one code point of the glyph's raw text
+   */
   private static void appendClean(final StringBuilder out, final int codePoint) {
     switch (codePoint) {
       case 0xFB00:

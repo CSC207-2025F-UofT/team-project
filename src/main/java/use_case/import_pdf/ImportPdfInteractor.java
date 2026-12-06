@@ -82,6 +82,14 @@ public final class ImportPdfInteractor implements ImportPdfInputBoundary {
     return title.trim().isEmpty() ? fileName : title;
   }
 
+  /**
+   * Turns an exception into a short reason to show the user in a fail view. It uses the
+   * exception's message, or the exception's class name when there is no message, so the
+   * user never sees "null" or an empty reason.
+   *
+   * @param exception the exception that stopped the import
+   * @return a non-empty, human-readable reason
+   */
   private static String describe(final Exception exception) {
     final String message = exception.getMessage();
     return message == null || message.isEmpty()

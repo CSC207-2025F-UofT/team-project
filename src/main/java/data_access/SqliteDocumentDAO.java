@@ -66,6 +66,16 @@ public final class SqliteDocumentDAO implements ImportPdfDataAccessInterface {
     return findOne("SELECT * FROM documents WHERE id = ?", documentId);
   }
 
+  /**
+   * Runs a query that looks up at most one document and maps the first row to a
+   * {@link PdfDocument}. It is the shared helper behind {@link #findByPath} and
+   * {@link #findById}, so the row-to-document mapping lives in one place.
+   *
+   * @param sql a SELECT on the documents table with exactly one {@code ?} placeholder
+   * @param parameter the value bound to that placeholder
+   * @return the first matching document, or null if no row matches
+   * @throws RuntimeException if the database cannot be read
+   */
   private PdfDocument findOne(final String sql, final String parameter) {
     try (Connection connection = databaseManager.connect();
         PreparedStatement statement = connection.prepareStatement(sql)) {
