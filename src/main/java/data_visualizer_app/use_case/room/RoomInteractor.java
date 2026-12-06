@@ -22,7 +22,7 @@ public class RoomInteractor implements RoomInputBoundary
     }
 
     @Override
-    public void execute(RoomInputData roomCodePayload)
+    public void executeJoinUpdateRoom(RoomInputData roomCodePayload)
     {
         final String roomCode = roomCodePayload.getRoomCode();
 
@@ -52,11 +52,32 @@ public class RoomInteractor implements RoomInputBoundary
 
         // Request newest trend line
         final List<Double> trendLineCoefficients =
-                this.roomTrendLineDAO.askForTrendLine(
+                this.roomTrendLineDAO.computeAndUpdateRoomTrendLine(
                         roomCode,
                         currentDataTable,
                         roomCodePayload.getXAxis(),
                         roomCodePayload.getYAxis());
+
+        final RoomOutputData trendLinePayload = new RoomOutputData(roomCode, trendLineCoefficients);
+        this.roomPresenter.prepareSuccessView(trendLinePayload);
+    }
+
+    @Override
+    public void executeSyncRoom(RoomInputData roomCodePayload)
+    {
+        final String roomCode = roomCodePayload.getRoomCode();
+
+        // Check for Invalid Room Code
+        if (!this.isValidRoomCode(roomCode))
+        {
+            this.roomPresenter.prepareFailView("Invalid Room Code: Room codes must start with a lowercase letter " +
+                    "and only contain lowercase letters and numbers!");
+            return;
+        }
+
+        // Request newest trend line
+        final List<Double> trendLineCoefficients =
+                this.roomTrendLineDAO.syncRoomTrendLine(roomCode);
 
         final RoomOutputData trendLinePayload = new RoomOutputData(roomCode, trendLineCoefficients);
         this.roomPresenter.prepareSuccessView(trendLinePayload);

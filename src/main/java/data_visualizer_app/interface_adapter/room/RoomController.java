@@ -12,9 +12,28 @@ public class RoomController
         this.roomInteractor = roomInteractor;
     }
 
-    public void execute(String roomCode, String xAxis, String yAxis)
+    public void execute(boolean inRoom, String roomCode, String xAxis, String yAxis)
     {
-        final RoomInputData roomCodePayload = new RoomInputData(roomCode, xAxis, yAxis);
-        this.roomInteractor.execute(roomCodePayload);
+        if (inRoom)
+        {
+            this.executeSyncRoom(roomCode);
+            return;
+        }
+
+        this.executeJoinUpdateRoom(roomCode, xAxis, yAxis);
+    }
+
+    // A direct call from the view is discouraged
+    public void executeJoinUpdateRoom(String roomCode, String xAxis, String yAxis)
+    {
+        final RoomInputData roomDataPayload = new RoomInputData(roomCode, xAxis, yAxis);
+        this.roomInteractor.executeJoinUpdateRoom(roomDataPayload);
+    }
+
+    // A direct call from the view is discouraged
+    public void executeSyncRoom(String roomCode)
+    {
+        final RoomInputData roomCodePayload = new RoomInputData(roomCode);
+        this.roomInteractor.executeSyncRoom(roomCodePayload);
     }
 }

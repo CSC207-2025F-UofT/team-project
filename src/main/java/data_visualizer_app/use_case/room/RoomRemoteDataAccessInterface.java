@@ -6,5 +6,7 @@ import java.util.List;
 
 public interface RoomRemoteDataAccessInterface
 {
-    List<Double> askForTrendLine(String roomCode, DataTable dataTable, String xAxis, String yAxis);
+    List<Double> syncRoomTrendLine(String roomCode);
+
+    List<Double> computeAndUpdateRoomTrendLine(String roomCode, DataTable dataTable, String xAxis, String yAxis);
 }

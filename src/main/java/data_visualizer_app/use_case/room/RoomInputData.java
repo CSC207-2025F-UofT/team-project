@@ -13,6 +13,11 @@ public class RoomInputData
         this.yAxis = yAxis;
     }
 
+    public RoomInputData(String roomCode)
+    {
+        this(roomCode, "", "");
+    }
+
     public String getRoomCode()
     {
         return this.roomCode;

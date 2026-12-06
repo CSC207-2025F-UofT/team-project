@@ -25,10 +25,10 @@ public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterf
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     @Override
-    public List<Double> askForTrendLine(String roomCode,
-                                        DataTable dataTable,
-                                        String xAxis,
-                                        String yAxis)
+    public List<Double> computeAndUpdateRoomTrendLine(String roomCode,
+                                                      DataTable dataTable,
+                                                      String xAxis,
+                                                      String yAxis)
     {
         // Ask for current room data
         final String roomDataInJson = this.requestDataFromRoom(roomCode);
@@ -49,6 +49,18 @@ public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterf
 
         // Return a copy of the trend line to the interactor
         return newTrendLine;
+    }
+
+    @Override
+    public List<Double> syncRoomTrendLine(String roomCode)
+    {
+        // Ask for current room data
+        // Ask for current room data
+        final String roomDataInJson = this.requestDataFromRoom(roomCode);
+
+        RoomState oldRoomState = this.parseRoomDataFromJson(roomDataInJson);
+
+        return oldRoomState.getOldTrendLine();
     }
 
     private String requestDataFromRoom(String roomCode)
@@ -282,7 +294,7 @@ public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterf
 
         public List<Double> getOldTrendLine()
         {
-            return this. oldTrendLine;
+            return this.oldTrendLine;
         }
 
         public int getOldGroupCount()

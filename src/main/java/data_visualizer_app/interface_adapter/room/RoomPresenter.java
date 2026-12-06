@@ -21,6 +21,7 @@ public class RoomPresenter implements RoomOutputBoundary
         successState.setRoomCode(payload.getRoomCode());
         successState.setTrendLine(payload.getTrendLine());
         successState.setErrorMsg(null);
+        successState.setInRoom(true);
 
         this.roomViewModel.setState(successState);
         this.roomViewModel.notifyStateChanged();
