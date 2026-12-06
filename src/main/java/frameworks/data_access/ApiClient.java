@@ -81,6 +81,39 @@ public class ApiClient {
     }
 
 
+    public String getAsAdmin(String path)
+            throws IOException, InterruptedException {
+        return send(newAdminRequest(path)
+                .GET()
+                .build());
+    }
+
+    public String patchAsAdmin(String path, String jsonBody)
+            throws IOException, InterruptedException {
+        return send(newAdminRequest(path)
+                .header("Content-Type", "application/json")
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build());
+    }
+
+    public String deleteAsAdmin(String path)
+            throws IOException, InterruptedException {
+        return send(newAdminRequest(path)
+                .DELETE()
+                .build());
+    }
+
+    private HttpRequest.Builder newAdminRequest(String path) {
+        String adminToken = System.getenv("ADMIN_API_TOKEN");
+
+        if (adminToken == null || adminToken.isBlank()) {
+            throw new IllegalStateException("Admin API token is not configured.");
+        }
+
+        return newRequest(path)
+                .header("Authorization", "Bearer " + adminToken);
+    }
+
     private HttpRequest.Builder newRequest(String path) {
         return HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + path))

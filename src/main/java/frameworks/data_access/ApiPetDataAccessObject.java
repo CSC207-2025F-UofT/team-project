@@ -67,7 +67,13 @@ public class ApiPetDataAccessObject implements AddPetDataAccessInterface, Remove
     @Override
     public boolean removeById(String petId) {
         try {
-            apiClient.delete(PETS_PATH + "/" + encode(petId));
+            String adminToken = System.getenv("ADMIN_API_TOKEN");
+
+            if (adminToken == null || adminToken.isBlank()) {
+                throw new IllegalStateException("Admin API token is not configured.");
+            }
+
+            apiClient.deleteAsAdmin(PETS_PATH + "/" + encode(petId));
             return true;
         }
         catch (ApiException e) {

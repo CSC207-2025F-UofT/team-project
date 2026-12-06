@@ -210,7 +210,7 @@ public class ApiApplicationDataAccessObject
     @Override
     public List<AdminApplicationDetails> getAllApplications() {
         try {
-            String response = apiClient.get(ADMIN_APPLICATIONS_PATH);
+            String response = apiClient.getAsAdmin(ADMIN_APPLICATIONS_PATH);
             JsonArray results = JsonParser.parseString(response)
                     .getAsJsonArray();
 
@@ -264,7 +264,7 @@ public class ApiApplicationDataAccessObject
                             applicationID, StandardCharsets.UTF_8)
                     .replace("+", "%20");
 
-            apiClient.patch(path, body.toString());
+            apiClient.patchAsAdmin(path, body.toString());
             return true;
 
         } catch (ApiException e) {

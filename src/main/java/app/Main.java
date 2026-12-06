@@ -76,6 +76,8 @@ import interface_adapter.review_application.ReviewApplicationPresenter;
 import interface_adapter.review_application.ReviewApplicationViewModel;
 import use_case.view_applications.ViewApplicationsInteractor;
 import use_case.review_application.ReviewApplicationInteractor;
+import frameworks.configuration.ApplicationInitializer;
+import use_case.remove_pet.RemovePetDataAccessInterface;
 
 /**
  * Builds all the objects and connects them. This is the only class that
@@ -110,6 +112,7 @@ public final class Main {
         final AdopterSignupDataAccessInterface signupDao;
         final AdopterLoginDataAccessInterface loginDao;
         final AddPetDataAccessInterface petDao;
+        final RemovePetDataAccessInterface removePetDao;
         final FilterPetsDataAccessInterface filterPetsDao;
         final Function<String, Pet> petLookup;
         final ApiClient apiClient = new ApiClient(API_BASE_URL);
@@ -118,7 +121,8 @@ public final class Main {
             final ApiPetDataAccessObject apiPetDao = new ApiPetDataAccessObject(apiClient);
             signupDao = apiAdopterDao;
             loginDao = apiAdopterDao;
-            petDao = new ApiPetDataAccessObject(apiClient);
+            petDao = apiPetDao;
+            removePetDao = apiPetDao;
             filterPetsDao = apiPetDao;
             petLookup = apiPetDao::get;
         }
@@ -127,7 +131,8 @@ public final class Main {
             final FilePetDataAccessObject filePetDao = new FilePetDataAccessObject(PETS_FILE);
             signupDao = fileAdopterDao;
             loginDao = fileAdopterDao;
-            petDao = new FilePetDataAccessObject(PETS_FILE);
+            petDao = filePetDao;
+            removePetDao = filePetDao;
             filterPetsDao = filePetDao;
             petLookup = filePetDao::get;
         }
@@ -198,6 +203,7 @@ public final class Main {
         final PetGalleryView petGalleryView = new PetGalleryView();
         petGalleryView.setFilterPetsController(filterPetsController);
         petGalleryView.setFilterPetsViewModel(filterPetsViewModel);
+        ApplicationInitializer.connectRemovePet(petGalleryView, removePetDao);
         petGalleryView.setRole(PetGalleryView.Role.VISITOR);
         // open login screen when clicking login/signup on the visitor gallery.
         petGalleryView.setPortalButtonAction(
