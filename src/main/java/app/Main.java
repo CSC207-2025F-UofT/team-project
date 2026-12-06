@@ -89,14 +89,25 @@ import interface_adapter.activity_recommendation.GetRecommendationsController;
 import interface_adapter.activity_recommendation.GetRecommendationsPresenter;
 import interface_adapter.activity_recommendation.ActivityRecommendationsViewModel;
 
+import javax.swing.plaf.basic.BasicTabbedPaneUI;
+import interface_adapter.trip_memories.ViewSavedTripsController;
+import interface_adapter.trip_memories.ViewSavedTripsPresenter;
+import interface_adapter.trip_memories.ViewSavedTripsViewModel;
+import use_case.trip_memories.ViewSavedTripsInteractor;
+import view.SavedTripsView;
+import interface_adapter.trip_memories.ViewTripMemoriesController;
+import interface_adapter.trip_memories.ViewTripMemoriesPresenter;
+import interface_adapter.trip_memories.ViewTripMemoriesViewModel;
+import use_case.trip_memories.ViewTripMemoriesInteractor;
+import view.TripMemoriesView;
+
+
 import view.ActivityRecommendationsView;
 
 
 public class Main {
 
     private static final Path DATA_DIRECTORY = Paths.get("data");
-
-    private static final String DEMO_TRIP_ID = "demo-trip";
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(Main::createAndShow);
@@ -114,6 +125,9 @@ public class Main {
         // Application navigation.
         CardLayout cardLayout = new CardLayout();
         JPanel cards = new JPanel(cardLayout);
+
+        // Unified My Trips navigation
+        JTabbedPane tripTabs = new JTabbedPane();
 
         // Shared Trip Management storage.
         TripGateway tripGateway =
@@ -494,15 +508,13 @@ public class Main {
                         }
                 );
 
-
         createTripView.setOpenMyTrips(() -> {
             if (sessionManager.isLoggedIn()) {
+                tripTabs.setSelectedIndex(0);
                 myTripsView.refreshTrips();
                 cardLayout.show(cards, "myTrips");
             }
         });
-
-
 
         myTripsView.setOpenActivities(selectedTripId -> {
             if (sessionManager.isLoggedIn()) {
@@ -606,8 +618,30 @@ public class Main {
                 new WeatherForecastView(
                         weatherController, weatherViewModel);
 
-        // Personalized dashboard.
 
+    // ======================================
+    // UC3 - Saved Trips & Memories
+    // ======================================
+
+        ViewSavedTripsViewModel savedTripsViewModel = new ViewSavedTripsViewModel();
+        ViewSavedTripsPresenter savedTripsPresenter = new ViewSavedTripsPresenter(savedTripsViewModel);
+        ViewSavedTripsInteractor savedTripsInteractor =
+            new ViewSavedTripsInteractor(
+                tripGateway,
+                savedTripsPresenter
+            );
+        ViewSavedTripsController savedTripsController =
+            new ViewSavedTripsController(
+                savedTripsInteractor
+            );
+        SavedTripsView savedTripsView =
+            new SavedTripsView(
+                savedTripsController,
+                savedTripsViewModel,
+                userIdSupplier
+            );
+
+        // Personalized dashboard.
         DashboardView dashboardView = new DashboardView(
                 // Open Journal
                 () -> {
@@ -616,22 +650,32 @@ public class Main {
                     }
                 },
 
-                // Open Create Trip (Tommy US1)
+                // Open Create Trip
                 () -> {
                     if (sessionManager.isLoggedIn()) {
                         cardLayout.show(cards, "createTrip");
                     }
                 },
 
-                // Open My Trips (Tommy US1)
+                // Open My Trips
                 () -> {
                     if (sessionManager.isLoggedIn()) {
+                        tripTabs.setSelectedIndex(0);
                         myTripsView.refreshTrips();
                         cardLayout.show(cards, "myTrips");
                     }
                 },
 
-                // Open Currency Conversion (Miki US7)
+                 // History & Memories
+                 () -> {
+                     if (sessionManager.isLoggedIn()) {
+                         tripTabs.setSelectedIndex(1);
+                         savedTripsView.refreshTrips();
+                         cardLayout.show(cards, "myTrips");
+                     }
+                 },
+
+                // Open Currency Conversion
                 () -> {
                     if (sessionManager.isLoggedIn()) {
                         cardLayout.show(cards, "currency");
@@ -648,6 +692,12 @@ public class Main {
                 // Logout
                 () -> {
                     sessionManager.logout();
+
+                    // Clear Saved Trips & Memories
+                    savedTripsViewModel.setTrips(
+                        java.util.Collections.emptyList(),
+                        java.util.Collections.emptyList()
+                    );
 
                     packingChecklistView.setTripId(null);
                     activitySchedulingView.setTripId(null);
@@ -717,8 +767,6 @@ public class Main {
         WriteJournalEntryViewModel journalViewModel =
                 new WriteJournalEntryViewModel();
 
-        journalViewModel.getState().setTripId(DEMO_TRIP_ID);
-
         WriteJournalEntryPresenter journalPresenter =
                 new WriteJournalEntryPresenter(journalViewModel);
 
@@ -736,6 +784,64 @@ public class Main {
                         journalViewModel,
                         journalController);
 
+
+
+        // Trip Overview & Memory Gallery
+        ViewTripMemoriesViewModel tripMemoriesViewModel = new ViewTripMemoriesViewModel();
+        ViewTripMemoriesPresenter tripMemoriesPresenter =
+            new ViewTripMemoriesPresenter(
+                tripMemoriesViewModel
+            );
+
+        ViewTripMemoriesInteractor tripMemoriesInteractor =
+            new ViewTripMemoriesInteractor(
+                tripGateway,
+                journalDataAccess,
+                tripMemoriesPresenter
+            );
+
+        ViewTripMemoriesController tripMemoriesController =
+            new ViewTripMemoriesController(
+                tripMemoriesInteractor
+            );
+
+        TripMemoriesView tripMemoriesView =
+            new TripMemoriesView(
+                tripMemoriesViewModel
+            );
+
+        // Open the selected trip's overview or memories.
+        savedTripsView.setOpenTripDetails(trip -> {
+
+            if (!sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "login");
+                return;
+            }
+
+            tripMemoriesViewModel.clear();
+            tripMemoriesController.execute(
+                userIdSupplier.get(),
+                trip.getTripId()
+            );
+
+            cardLayout.show(cards, "tripMemories");
+        });
+
+        // Return to History & Memories.
+        tripMemoriesView.setGoBack(() -> {
+
+            if (!sessionManager.isLoggedIn()) {
+                tripMemoriesViewModel.clear();
+                cardLayout.show(cards, "login");
+                return;
+            }
+
+            // History & Memories is tab 1.
+            tripTabs.setSelectedIndex(1);
+            savedTripsView.refreshTrips();
+            cardLayout.show(cards, "myTrips");
+        });
+
         // Journal screen with dashboard navigation.
         JPanel journalPanel = new JPanel(new BorderLayout());
 
@@ -749,16 +855,140 @@ public class Main {
             }
         });
 
-        journalPanel.add(backButton, BorderLayout.NORTH);
+        // Select a real trip before writing memories.
+        JComboBox<entity.Trip> journalTripSelector = new JComboBox<>();
+
+        journalTripSelector.setFont(new Font("SansSerif", Font.PLAIN, 14));
+
+        journalTripSelector.setRenderer(
+            new DefaultListCellRenderer() {
+                @Override
+                public Component getListCellRendererComponent(
+                    JList<?> list,
+                    Object value,
+                    int index,
+                    boolean isSelected,
+                    boolean cellHasFocus) {
+
+                    super.getListCellRendererComponent(
+                        list, value, index,
+                        isSelected, cellHasFocus);
+
+                    if (value instanceof entity.Trip) {
+                        entity.Trip trip = (entity.Trip) value;
+
+                        setText(
+                            trip.getDestination()
+                                + "  |  "
+                                + trip.getStartDate()
+                                + " - "
+                                + trip.getEndDate());
+                    } else {
+                        setText("Select a trip...");
+                    }
+                    return this;
+                }
+            });
+
+        journalTripSelector.addActionListener(e -> {
+
+            if (!journalTripSelector.isEnabled()) {
+                return;
+            }
+
+            entity.Trip selected =
+                (entity.Trip) journalTripSelector
+                    .getSelectedItem();
+
+            journalView.prepareForTrip(
+                selected == null
+                    ? null
+                    : selected.getTripId());
+        });
+
+        JPanel journalHeader = new JPanel(new BorderLayout(0, 8));
+        JLabel chooseTripLabel = new JLabel("Choose a trip for this journal entry:");
+
+        chooseTripLabel.setForeground(new Color(105, 91, 190));
+        chooseTripLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+
+        JPanel selectorPanel = new JPanel(new BorderLayout(12, 0));
+        selectorPanel.add(chooseTripLabel, BorderLayout.WEST);
+        selectorPanel.add(journalTripSelector, BorderLayout.CENTER);
+        selectorPanel.setBorder(BorderFactory.createEmptyBorder(8, 20, 8, 20));
+
+        journalHeader.add(backButton, BorderLayout.NORTH);
+        journalHeader.add(selectorPanel, BorderLayout.SOUTH);
+        journalPanel.add(journalHeader, BorderLayout.NORTH);
         journalPanel.add(journalView, BorderLayout.CENTER);
 
 
+        // Reload the logged-in user's trips when Journal opens.
+        journalPanel.addComponentListener(
+            new java.awt.event.ComponentAdapter() {
 
-        // Create Trip screen navigation (Tommy US1).
+                @Override
+                public void componentShown(java.awt.event.ComponentEvent e) {
+
+                    journalTripSelector.setEnabled(false);
+                    journalTripSelector.removeAllItems();
+
+                    // Clear the previous trip and unsaved content.
+                    journalView.prepareForTrip(null);
+                    String userId = userIdSupplier.get();
+
+                    if (userId == null
+                        || userId.trim().isEmpty()) {
+                        return;
+                    }
+
+                    try {
+                        java.util.List<entity.Trip> trips =
+                            tripGateway.findByUserId(userId);
+                        if (trips != null) {
+                            for (entity.Trip trip : trips) {
+                                if (trip != null
+                                    && userId.equals(
+                                    trip.getUserId())) {
+
+                                    journalTripSelector.addItem(trip);
+                                }
+                            }
+                        }
+                        // Require the user to choose a trip.
+                        journalTripSelector.setSelectedIndex(-1);
+                        journalTripSelector.setEnabled(true);
+
+                        if (journalTripSelector.getItemCount() == 0) {
+                            JOptionPane.showMessageDialog(
+                                journalPanel,
+                                "Create a trip before writing a journal entry.",
+                                "No Trips Available",
+                                JOptionPane.INFORMATION_MESSAGE);
+                        }
+                    } catch (RuntimeException ex) {
+                        journalTripSelector.removeAllItems();
+
+                        JOptionPane.showMessageDialog(
+                            journalPanel,
+                            "Unable to load your trips.",
+                            "Journal Error",
+                            JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+                @Override
+                public void componentHidden(
+                    java.awt.event.ComponentEvent e) {
+
+                    journalTripSelector.setEnabled(false);
+                    journalTripSelector.removeAllItems();
+                    journalView.prepareForTrip(null);
+                }
+            });
+
+        // Create Trip screen navigation
         JPanel createTripPanel = new JPanel(new BorderLayout());
-
-        JButton createTripBackButton =
-                new JButton("Back to Dashboard");
+        JButton createTripBackButton = new JButton("Back to Dashboard");
 
         createTripBackButton.addActionListener(e -> {
             if (sessionManager.isLoggedIn()) {
@@ -773,7 +1003,7 @@ public class Main {
         createTripPanel.add(
                 createTripView, BorderLayout.CENTER);
 
-        // My Trips screen navigation (Tommy US1).
+        // My Trips screen navigation
         JPanel myTripsPanel = new JPanel(new BorderLayout());
 
         JButton myTripsBackButton =
@@ -787,12 +1017,78 @@ public class Main {
             }
         });
 
+        tripTabs.addTab("Manage Trips", myTripsView);
+        tripTabs.addTab("History & Memories", savedTripsView);
+
+        tripTabs.setFont(new Font("SansSerif", Font.BOLD, 16));
+        tripTabs.setFocusable(false);
+        tripTabs.setOpaque(false);
+        tripTabs.setBackground(new Color(248, 249, 253));
+
+        tripTabs.setUI(new BasicTabbedPaneUI() {
+            private final Color selectedColor = new Color(105, 91, 190);
+            private final Color unselectedColor = new Color(236, 232, 250);
+            private final Color unselectedTextColor = new Color(105, 91, 190);
+
+            @Override
+            protected void installDefaults() {
+                super.installDefaults();
+                tabInsets = new Insets(8, 22, 8, 22);
+                selectedTabPadInsets = new Insets(0, 0, 0, 0);
+                tabAreaInsets = new Insets(10, 18, 0, 18);
+                contentBorderInsets = new Insets(0, 0, 0, 0);
+            }
+
+            @Override
+            protected void paintTabBackground(Graphics g, int tabPlacement,
+                                              int tabIndex, int x, int y,
+                                              int w, int h, boolean isSelected) {
+                g.setColor(isSelected ? selectedColor : unselectedColor);
+                g.fillRoundRect(x + 2, y + 4, w - 4, h - 6, 14, 14);
+            }
+
+            @Override
+            protected void paintText(Graphics g, int tabPlacement, Font font,
+                                     FontMetrics metrics, int tabIndex,
+                                     String title, Rectangle textRect,
+                                     boolean isSelected) {
+                g.setFont(font);
+                g.setColor(isSelected ? Color.WHITE : unselectedTextColor);
+                g.drawString(title, textRect.x, textRect.y + metrics.getAscent());
+            }
+
+            @Override
+            protected void paintFocusIndicator(Graphics g, int tabPlacement,
+                                               Rectangle[] rects, int tabIndex,
+                                               Rectangle iconRect, Rectangle textRect,
+                                               boolean isSelected) {
+            }
+
+            @Override
+            protected void paintContentBorder(Graphics g, int tabPlacement,
+                                              int selectedIndex) {
+            }
+        });
+
+        // Refresh the relevant data when switching tabs.
+        tripTabs.addChangeListener(e -> {
+            if (!sessionManager.isLoggedIn()) {
+                return;
+            }
+            if (tripTabs.getSelectedIndex() == 0) {
+                myTripsView.refreshTrips();
+            } else if (tripTabs.getSelectedIndex() == 1) {
+                savedTripsView.refreshTrips();
+            }
+        });
+        tripTabs.setSelectedIndex(0);
+
         myTripsPanel.add(
                 myTripsBackButton, BorderLayout.NORTH);
         myTripsPanel.add(
-                myTripsView, BorderLayout.CENTER);
+                tripTabs, BorderLayout.CENTER);
 
-        // Currency Conversion navigation (Miki US7).
+        // Currency Conversion navigation
         JPanel currencyPanel = new JPanel(new BorderLayout());
 
         JButton currencyBackButton =
@@ -811,7 +1107,7 @@ public class Main {
         currencyPanel.add(
                 currencyView, BorderLayout.CENTER);
 
-        // Weather Forecast navigation (Miki US6).
+        // Weather Forecast navigation
         JPanel weatherPanel = new JPanel(new BorderLayout());
 
         JButton weatherBackButton =
@@ -900,6 +1196,7 @@ public class Main {
         // Tommy US1
         cards.add(createTripPanel, "createTrip");
         cards.add(myTripsPanel, "myTrips");
+        cards.add(tripMemoriesView, "tripMemories");
         cards.add(packingPanel, "packingChecklist");
         cards.add(activitiesPanel, "activities");
         cards.add(recommendationsPanel, "recommendations");

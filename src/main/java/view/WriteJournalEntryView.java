@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.write_journal_entry.WriteJournalEntryState;
 import java.awt.GridLayout;
 import entity.JournalEntry;
 import interface_adapter.write_journal_entry.WriteJournalEntryController;
@@ -87,6 +88,25 @@ public class WriteJournalEntryView extends JPanel implements PropertyChangeListe
 
 
         wireListeners();
+        refreshPhotos();
+    }
+
+    /**
+     * Prepare a clean journal editor for the selected trip.
+     * Never carry an earlier user's text or photos into a new trip.
+     */
+    public void prepareForTrip(String tripId) {
+
+        WriteJournalEntryState state = new WriteJournalEntryState();
+
+        state.setTripId(tripId == null ? "" : tripId);
+
+        viewModel.setState(state);
+
+        textArea.setText("");
+        dateSpinner.setValue(new Date());
+
+        messageLabel.setText(" ");
         refreshPhotos();
     }
 

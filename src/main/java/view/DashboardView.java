@@ -13,6 +13,7 @@ public class DashboardView extends JPanel {
             Runnable openJournal,
             Runnable openCreateTrip,
             Runnable openMyTrips,
+            Runnable openSavedTrips,
             Runnable openCurrency,
             Runnable openWeather,
             Runnable logout) {
@@ -50,18 +51,16 @@ public class DashboardView extends JPanel {
 
         subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // Tommy - US1 buttons
+
         JButton createTripButton =
                 new JButton("Create Trip");
 
         JButton myTripsButton =
                 new JButton("My Trips");
 
-        // Existing Journal button
         JButton journalButton =
                 new JButton("Write Journal Entry");
 
-        // Miki - US6 and US7 buttons
         JButton currencyButton =
                 new JButton("Currency Conversion");
 
@@ -104,18 +103,15 @@ public class DashboardView extends JPanel {
 
         add(content, BorderLayout.CENTER);
 
-        // Tommy - US1 navigation
         createTripButton.addActionListener(
                 e -> openCreateTrip.run());
 
         myTripsButton.addActionListener(
                 e -> openMyTrips.run());
 
-        // Existing Journal navigation
         journalButton.addActionListener(
                 e -> openJournal.run());
 
-        // Miki - US6 and US7 navigation
         currencyButton.addActionListener(
                 e -> openCurrency.run());
 

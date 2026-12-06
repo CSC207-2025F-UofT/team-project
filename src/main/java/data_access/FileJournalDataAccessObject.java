@@ -15,6 +15,11 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import use_case.trip_memories.TripMemoriesGateway;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 /**
  * Stores journal entries in a JSON file, so they survive restarting the app.
  *
@@ -23,7 +28,7 @@ import java.util.Map;
  * {"entries": [{"tripId": "...", "date": "2026-07-01", "text": "...", "photos": ["path", ...]}]}
  * </pre>
  */
-public class FileJournalDataAccessObject implements WriteJournalEntryDataAccessInterface {
+public class FileJournalDataAccessObject implements WriteJournalEntryDataAccessInterface, TripMemoriesGateway {
     private final Path jsonFile;
     private final Map<String, JournalEntry> entries = new LinkedHashMap<>();
 
@@ -58,6 +63,27 @@ public class FileJournalDataAccessObject implements WriteJournalEntryDataAccessI
      */
     public JournalEntry get(String tripId, LocalDate date) {
         return entries.get(key(tripId, date));
+    }
+
+    @Override
+    public List<JournalEntry> findByTripId(String tripId) {
+
+        if (tripId == null || tripId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Trip ID cannot be empty.");
+        }
+
+        List<JournalEntry> result = new ArrayList<>();
+        for (JournalEntry entry : entries.values()) {
+            if (tripId.equals(entry.getTripId())) {
+                result.add(entry);
+            }
+        }
+
+        // Show the newest memories first.
+        result.sort(
+            Comparator.comparing(
+                JournalEntry::getDate).reversed());
+        return result;
     }
 
     private static String key(String tripId, LocalDate date) {
