@@ -22,6 +22,7 @@ import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
 import use_case.remove_paper.RemovePaperInteractor;
 import use_case.save_paper.SavePaperInteractor;
+import view.FontScaleManager;
 import view.RemovePaperView;
 import view.SavePaperView;
 
@@ -159,6 +160,9 @@ public class PersonalLibraryAppBuilder {
         final JFrame application = new JFrame("Personal Paper Library");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         application.setContentPane(views);
+        final FontScaleManager fontScaleManager = new FontScaleManager();
+        application.setJMenuBar(fontScaleManager.createMenuBar(application));
+        views.addChangeListener(event -> fontScaleManager.applyCurrentScale(views));
         return application;
     }
 }

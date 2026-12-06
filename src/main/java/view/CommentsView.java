@@ -327,7 +327,8 @@ public final class CommentsView extends JPanel {
         boolean selected,
         boolean focus) {
       textArea.setBorder(new EmptyBorder(9, 10, 9, 10));
-      textArea.setFont(list.getFont().deriveFont(Font.PLAIN));
+      // Keep the exact size: deriveFont(Font.PLAIN) would round a zoomed 19.5 pt font to 20 pt.
+      textArea.setFont(list.getFont().deriveFont(Font.PLAIN, list.getFont().getSize2D()));
       textArea.setLineWrap(true);
       textArea.setWrapStyleWord(true);
       textArea.setEditable(false);

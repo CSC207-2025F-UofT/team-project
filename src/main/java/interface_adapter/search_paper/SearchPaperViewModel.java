@@ -16,6 +16,7 @@ public class SearchPaperViewModel {
     public static final String GENE_FILTER_LABEL = "Filter by Gene:";
     public static final String SEARCH_BUTTON_LABEL = "Search";
     public static final String OPEN_LINK_BUTTON_LABEL = "Open Paper Link";
+    public static final String SAVE_PAPER_BUTTON_LABEL = "Save Paper";
 
     private SearchPaperState state = new SearchPaperState();
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);

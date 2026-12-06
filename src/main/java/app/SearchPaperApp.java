@@ -1,26 +1,26 @@
 package app;
 
+import data_access.ArxivPaperDataAccessObject;
 import data_access.InMemoryPaperLibraryDataAccess;
+import data_access.PubMedDataAccessObject;
 import interface_adapter.comments.PaperDetails;
 import use_case.comments.CommentDataAccessInterface;
 import use_case.comments.CurrentUserProvider;
 import interface_adapter.save_paper.SavePaperController;
 import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
-import use_case.save_paper.SavePaperDataAccessInterface;
-import use_case.save_paper.SavePaperInteractor;
-import data_access.ArxivPaperDataAccessObject;
-import data_access.PubMedDataAccessObject;
 import interface_adapter.search_paper.SearchPaperController;
 import interface_adapter.search_paper.SearchPaperPresenter;
 import interface_adapter.search_paper.SearchPaperViewModel;
+import use_case.save_paper.SavePaperDataAccessInterface;
+import use_case.save_paper.SavePaperInteractor;
 import use_case.search_paper.SearchPaperInteractor;
+import view.FontScaleManager;
 import view.SearchPaperView;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import javax.swing.WindowConstants;
 import java.util.Arrays;
 
@@ -63,15 +63,16 @@ public class SearchPaperApp {
     }
 
     public static void main(String[] args) {
+        FontScaleManager.configureNativeMenuBar("Paper Search");
+
         SwingUtilities.invokeLater(() -> {
-            try {
-                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-            } catch (Exception ignored) {
-                // Fall back to default Swing look and feel.
-            }
+            FontScaleManager.installSystemLookAndFeel();
 
             JFrame frame = new JFrame("Bioinformatics Research Paper Manager - Search");
             frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+
+            FontScaleManager fontScaleManager = new FontScaleManager();
+            frame.setJMenuBar(fontScaleManager.createMenuBar(frame));
             frame.setContentPane(createSearchPaperUseCaseView());
             frame.pack();
             frame.setLocationRelativeTo(null);
