@@ -1,6 +1,6 @@
 # Student profile and internship recommendations
 
-Lingnan Meng leads profile creation (UC5), profile updates (UC6), personalized recommendations (UC7) and skill gap analysis (UC14). UC7 is the main MVP use case. UC14 adds a comparison for each recommendation.
+Lingnan Meng leads profile creation (UC5), profile updates (UC6), personalized recommendations (UC7) and skill gap analysis (UC10). UC7 is the main MVP use case. UC10 adds a comparison for each recommendation.
 
 [Project README](../../README.md) · [PlantUML sources](../../profile-uml/plantuml) · [PNG copies for slides](../../profile-uml/png)
 
@@ -29,7 +29,7 @@ Each window remembers the profile it loaded. When a student saves, the app check
 
 ## Clean Architecture
 
-[ProfileApplication](../../src/main/java/app/ProfileApplication.java) connects the Swing views, controllers, interactors, presenters and data access implementations. UC5 and UC6 share a form. UC7 calculates the comparison for UC14 as it ranks postings. Selecting a row displays those existing details.
+[ProfileApplication](../../src/main/java/app/ProfileApplication.java) connects the Swing views, controllers, interactors, presenters and data access implementations. UC5 and UC6 share a form. UC7 calculates the comparison for UC10 as it ranks postings. Selecting a row displays those existing details.
 
 ### Design choices
 
@@ -98,7 +98,7 @@ The repository applies the edited fields to the latest profile while holding the
 
 ### Recommendation classes
 
-UC7 and UC14 share the matcher, result objects and presentation code. The diagram shows the main dependencies.
+UC7 and UC10 share the matcher, result objects and presentation code. The diagram shows the main dependencies.
 
 [![Recommendation classes](../../profile-uml/svg/05_recommendation_classes.svg)](../../profile-uml/svg/05_recommendation_classes.svg)
 
@@ -116,9 +116,9 @@ The first search shows ranked previews as boards respond. Saving a profile reuse
 
 The matcher prepares the comparison during ranking. Selecting a row shows its matching keywords, possible gaps and an excerpt when available. A gap means a skill was absent from the saved profile. The posting may mention optional skills or use wording the catalog misses.
 
-[![Skill gap sequence](../../profile-uml/svg/14_skill_gap.svg)](../../profile-uml/svg/14_skill_gap.svg)
+[![Skill gap sequence](../../profile-uml/svg/10_skill_gap.svg)](../../profile-uml/svg/10_skill_gap.svg)
 
-[PlantUML source](../../profile-uml/plantuml/14_skill_gap.puml)
+[PlantUML source](../../profile-uml/plantuml/10_skill_gap.puml)
 
 ## Regenerate the diagrams
 

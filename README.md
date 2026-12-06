@@ -11,7 +11,7 @@
 ### Domain
 The team is building a Java Swing desktop application for finding internships, recording the resume used for each application, and tracking progress and deadlines.
 
-Finder (UC4) searches public Greenhouse boards and Jooble Canada. Students can also create and update a qualification profile (UC5–UC6) and get personalized recommendations from the configured Greenhouse boards (UC7). Selecting a recommendation shows which skills match the profile and which other skills the posting mentions (UC14).
+Finder (UC4) searches public Greenhouse boards and Jooble Canada. Students can also create and update a qualification profile (UC5–UC6) and get personalized recommendations from the configured Greenhouse boards (UC7). Selecting a recommendation shows which skills match the profile and which other skills the posting mentions (UC10).
 
 ---
 ## User Stories
@@ -251,7 +251,7 @@ Main Success Scenario
 2. It keeps internships and co-ops that fit the selected role, location, and work arrangement preferences. Postings with an unspecified work arrangement remain visible.
 3. It looks for at least one profile skill in the title or description and removes duplicate postings.
 4. As boards respond, the system ranks matches using the number of matching skills and the gaps it detects. It gives less weight to postings with very little skill information.
-5. The student selects a posting to see its details, including the [skill gap analysis](#use-case-14-view-skill-gap-analysis).
+5. The student selects a posting to see its details, including the [skill gap analysis](#use-case-10-view-skill-gap-analysis).
 6. The student can choose **Open application page** or [**Save to Shortlist**](#use-case-8-add-an-internship-posting-to-the-shortlist).
 
 Extensions
@@ -327,6 +327,37 @@ Main success scenario:
 
 Extensions:
 - 4a. The user clicks Cancel or No in the confirmation dialog, so the resume is not deleted
+
+### Use Case 10: View Skill Gap Analysis
+
+Owner: Lingnan Meng
+
+MVP: No, additional functionality extending UC7
+
+Primary actor: Student
+
+Preconditions: The student has a saved profile and at least one personalized recommendation.
+
+Trigger: The student selects a posting in **Recommendations**.
+
+Success outcome: The student can see why the posting matched and identify skills to review before applying.
+
+Main Success Scenario
+
+1. The student selects an internship from the ranked list.
+2. **Internship details** shows matching profile keywords and any skills from the built-in catalog that appear in the posting but are absent from the profile.
+3. The student reads a short excerpt around a matching keyword and can open the original posting for context.
+4. The student can select **Edit profile** to add skills they already have (UC6).
+
+Extensions
+
+- 2a. No additional catalog skills are found. The system reports that no additional skills were detected.
+- 2b. Only one or two catalog skills are detected. The system shows the count with **Limited info**. With three or more, it also shows the percentage listed in the profile.
+- 2c. A custom profile keyword matches but no catalog skills are detected. The system shows **Custom match only**.
+
+For example, if a posting mentions Python and SQL and the profile lists only Python, the student sees Python as a match and SQL as a possible gap.
+
+The comparison runs locally using the saved profile. It needs no resume or AI service. Keywords can miss requirements or include optional skills. The percentage describes coverage of detected catalog skills and cannot predict eligibility.
 
 ### Use Case 11: View Shortlist
 
@@ -498,38 +529,6 @@ Additional Notes:
 and external API/data-access services.
 
 ---
-### Use Case 14: View Skill Gap Analysis
-
-Owner: Lingnan Meng
-
-MVP: No, additional functionality extending UC7
-
-Primary actor: Student
-
-Preconditions: The student has a saved profile and at least one personalized recommendation.
-
-Trigger: The student selects a posting in **Recommendations**.
-
-Success outcome: The student can see why the posting matched and identify skills to review before applying.
-
-Main Success Scenario
-
-1. The student selects an internship from the ranked list.
-2. **Internship details** shows matching profile keywords and any skills from the built-in catalog that appear in the posting but are absent from the profile.
-3. The student reads a short excerpt around a matching keyword and can open the original posting for context.
-4. The student can select **Edit profile** to add skills they already have (UC6).
-
-Extensions
-
-- 2a. No additional catalog skills are found. The system reports that no additional skills were detected.
-- 2b. Only one or two catalog skills are detected. The system shows the count with **Limited info**. With three or more, it also shows the percentage listed in the profile.
-- 2c. A custom profile keyword matches but no catalog skills are detected. The system shows **Custom match only**.
-
-For example, if a posting mentions Python and SQL and the profile lists only Python, the student sees Python as a match and SQL as a possible gap.
-
-The comparison runs locally using the saved profile. It needs no resume or AI service. Keywords can miss requirements or include optional skills. The percentage describes coverage of detected catalog skills and cannot predict eligibility.
-
----
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
@@ -543,7 +542,7 @@ The comparison runs locally using the saved profile. It needs no resume or AI se
 - **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
 - **`User`** represents a student and has fields for their user ID, name, and email.
 - **`Resume`** represents one version of a student's resume, identified by an ID and described by a name and date.
-- **`QualificationProfile`** stores the student’s program, optional graduation year, skills, and internship preferences. Recommendations (UC7) and skill gap analysis (UC14) use the same saved profile. [Profile design](docs/design/profile.md)
+- **`QualificationProfile`** stores the student’s program, optional graduation year, skills, and internship preferences. Recommendations (UC7) and skill gap analysis (UC10) use the same saved profile. [Profile design](docs/design/profile.md)
 - **`Shortlist`** represents a user's collection of saved internship postings for UC8, UC11, and UC12. It stores the user's ID and a list of `JobPosting` objects. It supports adding, removing, checking for duplicates, and retrieving saved postings using their stable IDs.
 
 A `JobPosting` can appear in many searches. A `Shortlist` belongs to one user and stores postings they may apply to later. Finder passes the selected posting’s stable ID to UC8 when the student chooses **Save to Shortlist**.
@@ -611,7 +610,7 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 | UC5 Create profile | [Create profile](docs/design/profile.md#create-profile-classes) | [Save a new profile](docs/design/profile.md#create-profile-sequence) |
 | UC6 Update profile | [Update profile](docs/design/profile.md#update-profile-classes) | [Load](docs/design/profile.md#load-profile-sequence) · [Save changes](docs/design/profile.md#update-profile-sequence) |
 | UC7 Recommendations | [Matching and ranking](docs/design/profile.md#recommendation-classes) | [Load, update and refresh](docs/design/profile.md#recommendation-sequence) |
-| UC14 Skill gap analysis | [Shared with UC7](docs/design/profile.md#recommendation-classes) | [Compare skills and display gaps](docs/design/profile.md#skill-gap-sequence) |
+| UC10 Skill gap analysis | [Shared with UC7](docs/design/profile.md#recommendation-classes) | [Compare skills and display gaps](docs/design/profile.md#skill-gap-sequence) |
 
 [Profile demo and design decisions](docs/design/profile.md) · [PlantUML sources](profile-uml/plantuml)
 

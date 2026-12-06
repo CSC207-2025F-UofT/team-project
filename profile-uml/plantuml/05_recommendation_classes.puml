@@ -21,7 +21,7 @@ skinparam classFontSize 15
 skinparam nodesep 28
 skinparam ranksep 28
 hide empty members
-title UC7 and UC14 · Recommendations and skill gaps
+title UC7 and UC10 · Recommendations and skill gaps
 class RecommendationController {
   +open()
   +profileChanged()

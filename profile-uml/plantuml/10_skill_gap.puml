@@ -19,7 +19,7 @@ skinparam sequenceGroupBackgroundColor #E7F2EE
 skinparam sequenceGroupBodyBackgroundColor #FFFFFF
 skinparam sequenceMessageAlign left
 skinparam maxMessageSize 230
-title UC14 · View skill gaps for a recommendation
+title UC10 · View skill gaps for a recommendation
 
 participant RecommendationInteractor as I
 participant KeywordInternshipMatcher as M
