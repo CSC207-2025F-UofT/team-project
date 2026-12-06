@@ -29,8 +29,8 @@ public class ManageLayersPresenter implements ManageLayersOutputBoundary {
             layerNames.add(layer.getName());
             if (layer instanceof Image) {
                 final Image image = (Image) layer;
-                drawnLayers.add(new CanvasState.DrawnImage(
-                        image.getEditedImage(), image.getX(), image.getY(), image.isVisible(), image.getLayerId()));
+                drawnLayers.add(new CanvasState.DrawnImage(image.getLayerId(),
+                        image.getEditedImage(), image.getX(), image.getY(), image.isVisible()));
             } else if (layer instanceof Shape) {
                 final Shape shape = (Shape) layer;
                 drawnLayers.add(new CanvasState.DrawnShape(

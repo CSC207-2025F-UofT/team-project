@@ -12,6 +12,8 @@ import interface_adapter.colour_palette.SavePalettePresenter;
 import interface_adapter.draw_shape.DrawShapeController;
 import interface_adapter.draw_shape.DrawShapePresenter;
 import interface_adapter.draw_shape.DrawShapeViewModel;
+import interface_adapter.edit_image.EditImageController;
+import interface_adapter.edit_image.EditImagePresenter;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
@@ -33,6 +35,9 @@ import interface_adapter.move_stroke.MoveStrokePresenter;
 import use_case.draw_shape.DrawShapeInputBoundary;
 import use_case.draw_shape.DrawShapeInteractor;
 import use_case.draw_shape.DrawShapeOutputBoundary;
+import use_case.edit_image.EditImageInputBoundary;
+import use_case.edit_image.EditImageInteractor;
+import use_case.edit_image.EditImageOutputBoundary;
 import use_case.free_draw.FreeDrawInputBoundary;
 import use_case.free_draw.FreeDrawInteractor;
 import use_case.free_draw.FreeDrawOutputBoundary;
@@ -102,20 +107,20 @@ public class CanvasViewPreview {
             FreeDrawViewModel freeDrawViewModel = new FreeDrawViewModel();
             FreeDrawOutputBoundary freeDrawPresenter = new FreeDrawPresenter(freeDrawViewModel, viewModel);
             FreeDrawInputBoundary freeDrawInteractor =
-                    new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter);
+                    new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter, editHistory);
             FreeDrawController freeDrawController = new FreeDrawController(freeDrawInteractor);
 
             // Draw Shape
             DrawShapeViewModel drawShapeViewModel = new DrawShapeViewModel();
             DrawShapeOutputBoundary drawShapePresenter = new DrawShapePresenter(drawShapeViewModel, viewModel);
             DrawShapeInputBoundary drawShapeInteractor =
-                    new DrawShapeInteractor(projectDataAccessObject, drawShapePresenter);
+                    new DrawShapeInteractor(projectDataAccessObject, drawShapePresenter, editHistory);
             DrawShapeController drawShapeController = new DrawShapeController(drawShapeInteractor);
 
             // Move Shape (Select tool)
             MoveShapeOutputBoundary moveShapePresenter = new MoveShapePresenter(drawShapeViewModel, viewModel);
             MoveShapeInputBoundary moveShapeInteractor =
-                    new MoveShapeInteractor(projectDataAccessObject, moveShapePresenter);
+                    new MoveShapeInteractor(projectDataAccessObject, moveShapePresenter, editHistory);
             MoveShapeController moveShapeController = new MoveShapeController(moveShapeInteractor);
 
             // Move Stroke (Select tool)
@@ -131,7 +136,6 @@ public class CanvasViewPreview {
             SearchForImageInteractor searchInteractor = new SearchForImageInteractor(searchDAO, searchPresenter);
             SearchForImageController searchController = new SearchForImageController(searchInteractor);
 
-            // Import Image
             SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
             loadedProjects.saveProject(project);
             ImportImageOutputBoundary importImagePresenter = new ImportImagePresenter(viewModel);
@@ -148,6 +152,14 @@ public class CanvasViewPreview {
                     new GeneratePaletteInteractor(new ColorApiDataAccessObject(), generatePalettePresenter);
             GeneratePaletteController generatePaletteController =
                     new GeneratePaletteController(generatePaletteInteractor);
+
+            // Edit Images
+            EditImageOutputBoundary editImagePresenter = new EditImagePresenter(viewModel);
+            EditImageInputBoundary editImageInteractor = new EditImageInteractor(projectDataAccessObject,
+                    editImagePresenter,
+                    editHistory);
+            EditImageController editImageController = new EditImageController(editImageInteractor);
+
 
             // Save Palette
             SavePaletteOutputBoundary savePalettePresenter =
@@ -188,6 +200,7 @@ public class CanvasViewPreview {
             canvasView.setSavePaletteController(savePaletteController);
             canvasView.setManageLayersController(manageLayersController);
             canvasView.setPublishProjectController(publishProjectController);
+            canvasView.setEditImageController(editImageController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
