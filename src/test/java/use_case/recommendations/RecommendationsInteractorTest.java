@@ -116,7 +116,11 @@ class RecommendationsInteractorTest {
     final FakeRecommendations tmdb =
         new FakeRecommendations()
             .add(
-                1, movie(20, "Other A"), movie(11, "Alpha"), movie(21, "Other B"), movie(10, "Zulu"))
+                1,
+                movie(20, "Other A"),
+                movie(11, "Alpha"),
+                movie(21, "Other B"),
+                movie(10, "Zulu"))
             .add(2, movie(10, "Zulu"), movie(11, "Alpha"));
     final RecordingPresenter presenter =
         run(List.of(review(1, "One", 4.0), review(2, "Two", 4.0)), tmdb);
