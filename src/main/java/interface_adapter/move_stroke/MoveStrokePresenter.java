@@ -28,6 +28,7 @@ public class MoveStrokePresenter implements MoveStrokeOutputBoundary {
         freeDrawState.setHasUnsavedChanges(true);
         freeDrawState.setError(null);
         freeDrawViewModel.notifyStateChanged();
+        canvasViewModel.notifyStateChanged();
     }
 
     @Override

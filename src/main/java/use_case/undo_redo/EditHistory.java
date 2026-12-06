@@ -1,20 +1,31 @@
 package use_case.undo_redo;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
+import java.util.Objects;
 
 public class EditHistory {
     private final Deque<EditCommand> undoStack = new ArrayDeque<>();
     private final Deque<EditCommand> redoStack = new ArrayDeque<>();
+    private final List<Runnable> listeners = new ArrayList<>();
 
-    /**
-     * Executes a new command and records it after success.
-     */
+    public void addListener(Runnable listener) {
+        listeners.add(Objects.requireNonNull(listener));
+    }
+
+    private void notifyListeners() {
+        for (Runnable listener : new ArrayList<>(listeners)) {
+            listener.run();
+        }
+    }
+
     public void execute(EditCommand command) {
-
         command.execute();
         undoStack.push(command);
         redoStack.clear();
+        notifyListeners();
     }
 
     public boolean undo() {
@@ -26,6 +37,7 @@ public class EditHistory {
         command.undo();
         undoStack.pop();
         redoStack.push(command);
+        notifyListeners();
         return true;
     }
 
@@ -38,6 +50,7 @@ public class EditHistory {
         command.execute();
         redoStack.pop();
         undoStack.push(command);
+        notifyListeners();
         return true;
     }
 
@@ -49,11 +62,9 @@ public class EditHistory {
         return !redoStack.isEmpty();
     }
 
-    /**
-     * Clears history without changing the project.
-     */
     public void clear() {
         undoStack.clear();
         redoStack.clear();
+        notifyListeners();
     }
 }

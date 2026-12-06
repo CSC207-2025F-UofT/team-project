@@ -3,6 +3,8 @@ package use_case.move_shape;
 import entity.Layer;
 import entity.Project;
 import entity.Shape;
+import use_case.undo_redo.EditHistory;
+import use_case.undo_redo.MoveLayerCommand;
 
 /**
  * Moves a shape's layer to a new position on the canvas.
@@ -10,11 +12,15 @@ import entity.Shape;
 public class MoveShapeInteractor implements MoveShapeInputBoundary {
     private final MoveShapeDataAccessInterface projectDataAccessObject;
     private final MoveShapeOutputBoundary moveShapePresenter;
+    private final EditHistory editHistory;
+
 
     public MoveShapeInteractor(MoveShapeDataAccessInterface moveShapeDataAccessInterface,
-                               MoveShapeOutputBoundary moveShapeOutputBoundary) {
+                               MoveShapeOutputBoundary moveShapeOutputBoundary,
+                               EditHistory editHistory) {
         this.projectDataAccessObject = moveShapeDataAccessInterface;
         this.moveShapePresenter = moveShapeOutputBoundary;
+        this.editHistory = editHistory;
     }
 
     @Override
@@ -26,9 +32,9 @@ public class MoveShapeInteractor implements MoveShapeInputBoundary {
             moveShapePresenter.prepareFailView("That shape no longer exists.");
         }
         else {
-            shape.setPosition((int) Math.round(moveShapeInputData.getNewX()),
-                    (int) Math.round(moveShapeInputData.getNewY()));
-            projectDataAccessObject.save(project);
+            MoveLayerCommand command = new MoveLayerCommand(shape, (int) moveShapeInputData.getNewX(),
+                    (int) moveShapeInputData.getNewY());
+            editHistory.execute(command);
 
             final MoveShapeOutputData moveShapeOutputData =
                     new MoveShapeOutputData(shape.getLayerId(), shape.getX(), shape.getY());

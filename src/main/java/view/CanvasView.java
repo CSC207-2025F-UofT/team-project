@@ -4,12 +4,12 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.canvas.CanvasViewModelListener;
-import interface_adapter.colour_palette.ColourPaletteState;
 import interface_adapter.colour_palette.ColourPaletteViewModel;
 import interface_adapter.colour_palette.GeneratePaletteController;
 import interface_adapter.colour_palette.SavePaletteController;
 import interface_adapter.draw_shape.DrawShapeController;
 import interface_adapter.draw_shape.DrawShapeViewModel;
+import interface_adapter.edit_image.EditImageController;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.home.HomeViewModel;
@@ -34,6 +34,12 @@ import java.util.List;
 
 public class CanvasView extends JPanel implements ActionListener, CanvasViewModelListener {
 
+    private interface_adapter.save_project.SaveProjectController saveProjectController;
+    private Runnable homeAction = () -> {};
+    public void setSaveProjectController(interface_adapter.save_project.SaveProjectController controller) {
+        saveProjectController = controller;
+    }
+    public void setHomeAction(Runnable action) { homeAction = action; }
     /** The sidebar always has this width, so the canvas doesn't jump when layers or colours change. */
     private static final int SIDEBAR_WIDTH = 240;
 
@@ -61,13 +67,15 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final FreeDrawViewModel freeDrawViewModel;
     private final DrawShapeViewModel drawShapeViewModel;
     private final ColourPaletteViewModel colourPaletteViewModel;
+
     private GeneratePaletteController generatePaletteController = null;
     private SavePaletteController savePaletteController = null;
     private ImportImageController importImageController = null;
     private SearchForImageController searchForImageController = null;
     private PublishProjectController publishProjectController = null;
     private UndoRedoController undoRedoController = null;
-//    private SaveProjectController saveProjectController = null;
+    private EditImageController editImageController = null;
+    // private SaveProjectController saveProjectController = null;
 
     // The Create Colour Palette window, while it's open
     private ColourPaletteDialogView paletteDialog;
@@ -93,7 +101,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JToggleButton selectButton = new JToggleButton("Select");
     private final JToggleButton drawButton = new JToggleButton("Draw");
     private final JToggleButton shapeButton = new JToggleButton("Shape \u25BE");
-    private final JToggleButton eraserButton = new JToggleButton("Eraser");
 
     // Sidebar
     private final DefaultListModel<String> layerModel = new DefaultListModel<>();
@@ -177,14 +184,13 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         toolGroup.add(selectButton);
         toolGroup.add(drawButton);
         toolGroup.add(shapeButton);
-        toolGroup.add(eraserButton);
         selectButton.setSelected(true);
 
         toolbarPanel.setLayout(new BoxLayout(toolbarPanel, BoxLayout.Y_AXIS));
 
         // stays the same width no matter which shape's name is shown on the Shape button (layout)
         for (AbstractButton button : new AbstractButton[] {
-                selectButton, drawButton, shapeButton, eraserButton, importButton, searchButton}) {
+                selectButton, drawButton, shapeButton, importButton, searchButton}) {
             button.setPreferredSize(TOOL_BUTTON_SIZE);
             button.setMinimumSize(TOOL_BUTTON_SIZE);
             button.setMaximumSize(TOOL_BUTTON_SIZE);
@@ -241,7 +247,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         JPanel layersPanel = new JPanel(new BorderLayout());
         JLabel layersLabel = new JLabel("Layers");
         layerList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        layerList.setDragEnabled(true);
+        if (!GraphicsEnvironment.isHeadless()) { layerList.setDragEnabled(true); }
         layerList.setDropMode(DropMode.INSERT);
 
         JPanel layerButtonsPanel = new JPanel(new GridLayout(1, 2, 5, 0));
@@ -285,7 +291,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         drawButton.addActionListener(this);
         shapeButton.addActionListener(this);
         widthButton.addActionListener(this);
-        eraserButton.addActionListener(this);
         exportButton.addActionListener(this);
         saveButton.addActionListener(this);
         publishButton.addActionListener(this);
@@ -308,6 +313,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                 viewManagerModel.notifyViewChanged();
             }
             // Exit canvas, return to Home view
+            homeAction.run();
         } else if (source == undoButton) {
             // Undo the last edit (only if Undo/Redo is wired up)
             if (undoRedoController != null) {
@@ -357,9 +363,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         } else if (source == widthButton) {
             // Show the dropdown of line widths under the button
             widthMenu.show(widthButton, 0, widthButton.getHeight());
-        } else if (source == eraserButton) {
-            // Switch to eraser tool
-            canvasPanel.setTool(DrawingPanel.Tool.OTHER);
         } else if (source == createPaletteButton) {
             // Open the colour palette window (or bring it to the front if it's already open).
             // It doesn't block the canvas, so the eyedropper can pick colours from it.
@@ -376,10 +379,9 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             // Use a saved palette colour for drawing
             selectPaletteColour((ColourSwatchButton) source);
         } else if (source == saveButton) {
-            // Save project (including its colour palette) so it can be reopened later
-//            if (saveProjectController != null) {
-//                saveProjectController.execute(canvasViewModel.getState().getProjectId());
-//            }
+            if (saveProjectController != null) {
+                saveProjectController.execute(canvasViewModel.getState().getProjectId());
+            }
         } else if (source == exportButton) {
             // Export project
         } else if (source == toggleVisibilityButton) {
@@ -563,6 +565,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         canvasPanel.setMoveStrokeController(moveStrokeController);
     }
 
+
     public void setUndoRedoController(UndoRedoController undoRedoController) {
         this.undoRedoController = undoRedoController;
     }
@@ -574,10 +577,18 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                 () -> canvasViewModel.getState().getProjectId(),
                 manageLayersController));
     }
+    public void setEditImageController(EditImageController editImageController) {
+        canvasPanel.setEditImageController(editImageController);
+    }
+
 
     @Override
     public void stateChanged() {
         CanvasState canvasState = canvasViewModel.getState();
+        undoButton.setEnabled(
+                undoRedoController != null && canvasState.getCanUndo());
+        redoButton.setEnabled(
+                undoRedoController != null && canvasState.getCanRedo());
         updateErrorMessage(canvasState);
         updatePublishMessage(canvasState);
 //        if (canvasState.getSaveMessage() != null) {
@@ -585,11 +596,22 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 //                    JOptionPane.INFORMATION_MESSAGE);
 //            canvasState.setSaveMessage(null);
 //        }
+        String message = canvasState.getSaveMessage();
+        if (message != null && !message.isBlank()) {
+            canvasState.setSaveMessage("");
+            JOptionPane.showMessageDialog(this, message);
+        }
+        titleLabel.setText(canvasState.getTitle());
+        canvasPanel.setBackground(canvasState.getCanvasColour());
+        canvasPanel.setPreferredSize(new Dimension(canvasState.getCanvasWidth(), canvasState.getCanvasHeight()));
+        canvasPanel.revalidate();
         canvasPanel.repaint();
         updateLayerPanel(canvasState);
     }
 
     private void updateLayerPanel(CanvasState canvasState) {
+        System.out.println("Layer names: " + canvasState.getLayerNames());
+
         updateLayerList(canvasState.getLayerNames());
         layerList.setSelectedValue(canvasState.getSelectedLayerName(), true);
     }

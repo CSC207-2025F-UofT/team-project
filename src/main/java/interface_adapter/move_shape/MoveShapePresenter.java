@@ -27,6 +27,7 @@ public class MoveShapePresenter implements MoveShapeOutputBoundary {
         canvasState.moveDrawnShape(outputData.getLayerId(), outputData.getX(), outputData.getY());
         drawShapeState.setError(null);
         drawShapeViewModel.notifyStateChanged();
+        canvasViewModel.notifyStateChanged();
     }
 
     @Override

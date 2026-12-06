@@ -14,6 +14,9 @@ import java.util.List;
  */
 public class CanvasState {
 
+    private String saveMessage = "";
+    public String getSaveMessage() { return saveMessage; }
+    public void setSaveMessage(String message) { saveMessage = message; }
     private String projectId;
     private String projectTitle;
     private String publishName;
@@ -160,6 +163,28 @@ public class CanvasState {
         }
     }
 
+    public void addDrawnImage(String imageId, BufferedImage image, int x, int y, boolean visible) {
+        layers.add(new DrawnImage(imageId, image, x, y, visible));
+    }
+
+    public void moveDrawnImage(String imageId, int x, int y) {
+        for (DrawnLayer layer : layers) {
+            if (layer.getLayerId().equals(imageId)) {
+                DrawnImage image = (DrawnImage) layer;
+                image.setPosition(x, y);
+            }
+        }
+    }
+
+    public void scaleDrawnImage(String imageId, BufferedImage scaledImage) {
+        for (DrawnLayer layer : layers) {
+            if (layer.getLayerId().equals(imageId)) {
+                DrawnImage image = (DrawnImage) layer;
+                image.setScaledImage(scaledImage);
+            }
+        }
+    }
+
     public DrawnLayer findLayer(String layerId) {
         for (DrawnLayer layer : layers) {
             if (layer.getLayerId().equals(layerId)) {
@@ -228,11 +253,17 @@ public class CanvasState {
         private final String layerId;
         private final boolean visible;
         private final List<DrawnStroke> drawing;
+        private final double transparency;
 
         public DrawnDrawing(String layerId, boolean visible, List<DrawnStroke> drawing) {
+            this(layerId, visible, drawing, 1.0);
+        }
+
+        public DrawnDrawing(String layerId, boolean visible, List<DrawnStroke> drawing, double transparency) {
             this.layerId = layerId;
             this.visible = visible;
             this.drawing = drawing;
+            this.transparency = transparency;
         }
 
         @Override
@@ -245,6 +276,9 @@ public class CanvasState {
             return visible;
         }
 
+        @Override
+        public double getTransparency() { return transparency; }
+
         public List<DrawnStroke> getStrokes() {
             return drawing;
         }
@@ -254,25 +288,30 @@ public class CanvasState {
      * The display data for image layer
      */
     public static class DrawnImage implements DrawnLayer {
-        private final BufferedImage image;
         private final String layerId;
+        private BufferedImage image;
         private int x;
         private int y;
         private final boolean visible;
 
-        public DrawnImage(BufferedImage image, int x, int y, boolean visible, String layerId) {
+        public DrawnImage(String layerId, BufferedImage image, int x, int y, boolean visible) {
+            this.layerId = layerId;
             this.image = image;
             this.x = x;
             this.y = y;
             this.visible = visible;
-            this.layerId = layerId;
         }
 
         public BufferedImage getImage() {return image;}
+        public void setScaledImage(BufferedImage scaledImage) {
+            this.image = scaledImage;
+        }
         public int getX() {return x;}
-        public void setX(int x) {this.x = x;}
         public int getY() {return y;}
-        public void setY(int y) {this.y = y;}
+        public void setPosition(int x, int y) {
+            this.x = x;
+            this.y = y;
+        }
 
         @Override
         public boolean isVisible() {return visible;}
@@ -292,6 +331,7 @@ public class CanvasState {
         private final String colour;
         private final double width;
         private final double size;
+        private double transparency = 1.0;
         private double x;
         private double y;
         private final boolean visible;
@@ -317,6 +357,15 @@ public class CanvasState {
         public boolean isVisible() {
             return visible;
         }
+
+        public DrawnShape(String layerId, String shapeType, String colour, double width,
+                          double size, double x, double y, boolean visible, double transparency) {
+            this(layerId, shapeType, colour, width, size, x, y, visible);
+            this.transparency = transparency;
+        }
+
+        @Override
+        public double getTransparency() { return transparency; }
 
         public String getShapeType() {
             return shapeType;
