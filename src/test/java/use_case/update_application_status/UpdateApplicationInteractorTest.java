@@ -157,6 +157,33 @@ class UpdateApplicationInteractorTest {
     }
 
     @Test
+    void approvingFailsWhenThePetNoLongerExists() {
+        applications.add(application("a2", "bob", "ghost"));
+        applications.add(application("a3", "carol", "ghost"));
+
+        interactor.execute(new UpdateApplicationInputData("a2", ApplicationStatus.APPROVED, "Welcome!"));
+
+        assertEquals("This pet no longer exists, so the application can't be approved.", presenter.error);
+        assertNull(presenter.output);
+        assertTrue(applications.saved.isEmpty());
+        assertTrue(pets.updated.isEmpty());
+        assertEquals(ApplicationStatus.PENDING, applications.getApplicationById("a2").getStatus());
+        assertEquals("", applications.getApplicationById("a2").getAdminNote());
+        assertEquals(ApplicationStatus.PENDING, applications.getApplicationById("a3").getStatus());
+    }
+
+    @Test
+    void rejectingStillWorksWhenThePetNoLongerExists() {
+        applications.add(application("a2", "bob", "ghost"));
+
+        interactor.execute(new UpdateApplicationInputData("a2", ApplicationStatus.REJECTED, "Pet was removed"));
+
+        assertEquals(ApplicationStatus.REJECTED, applications.saved.get("a2").getStatus());
+        assertEquals(ApplicationStatus.REJECTED, presenter.output.getApplicationStatus());
+        assertNull(presenter.error);
+    }
+
+    @Test
     void reportsASaveFailure() {
         applications.failOnSave = true;
 

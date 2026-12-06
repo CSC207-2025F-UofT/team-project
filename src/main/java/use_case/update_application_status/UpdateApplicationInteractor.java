@@ -28,6 +28,7 @@ public class UpdateApplicationInteractor implements UpdateApplicationInputBounda
     @Override
     public void execute(UpdateApplicationInputData inputData) {
         final ApplicationStatus status = inputData.getNewStatus();
+        final Application application = applicationDataAccess.getApplicationById(inputData.getApplicationId());
 
         if (status != ApplicationStatus.APPROVED && status != ApplicationStatus.INTERVIEW
                 && status != ApplicationStatus.REJECTED) {
@@ -36,12 +37,19 @@ public class UpdateApplicationInteractor implements UpdateApplicationInputBounda
             return;
         }
 
-        final Application application = applicationDataAccess.getApplicationById(inputData.getApplicationId());
         if (application == null) {
             presenter.prepareFailView("Application not found");
             return;
         }
 
+        if (status == ApplicationStatus.APPROVED) {
+            final Pet pet = petDataAccess.findById(application.getPetId());
+            if (pet == null) {
+                presenter.prepareFailView("This pet no longer exists, " +
+                        "so the application can't be approved.");
+                return;
+            }
+        }
         final boolean wasApproved = application.getStatus() == ApplicationStatus.APPROVED;
         application.updateStatus(status, inputData.getAdminNote());
         try {
