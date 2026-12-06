@@ -329,41 +329,6 @@ Set `SPOONACULAR_API_KEY` to enable Spoonacular recipe search and portion estima
 
 ---
 
-
-## Presentation Dataset
-
-NutriTrack includes a preloaded synthetic dataset in the `data/`
-directory for demonstration and testing.
-
-- 50 food items with approximate nutritional values.
-- 15 days of planned and actual meal records.
-- Date range: November 22 to December 6, 2026.
-- Two complete historical weeks for nutritional comparison.
-
-No additional setup is required. Launch `app.Main` in IntelliJ
-to access the demonstration data.
-
-Food items and meal records can be added, edited, and removed
-through the application. Changes are persisted to the JSON databases.
-
-All included records are fictional and intended for demonstration.
-
-To reset the demonstration dataset, close the application and back
-up any personal data before running:
-
-```bash
-python3 demo/generate_demo_data.py
-```
-
-Warning: this command replaces both runtime databases with the
-original synthetic dataset. Python is only required for regenerating
-the dataset, not for running the application.
-
-Do not commit personal data or incidental database changes made
-during local testing.
-
----
-
 ## Notes
 
 [Any additional project information.]

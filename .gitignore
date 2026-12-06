@@ -45,8 +45,4 @@ build/
 .idea/checkstyle-idea.xml
 
 ### NutriTrack runtime persistence ###
-
-# Track only the presentation databases.
-/data/*
-!/data/food_bank.json
-!/data/user_history.json
+/data/
