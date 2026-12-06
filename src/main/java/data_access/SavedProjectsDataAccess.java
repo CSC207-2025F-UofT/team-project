@@ -17,7 +17,11 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         use_case.save_project.SaveProjectDataAccessInterface,
         use_case.create_project.CreateProjectDataAccessInterface,
         use_case.free_draw.FreeDrawDataAccessInterface,
-        use_case.open_project.OpenProjectDataAccessInterface {
+        use_case.open_project.OpenProjectDataAccessInterface,
+        use_case.draw_shape.DrawShapeDataAccessInterface,
+        use_case.move_shape.MoveShapeDataAccessInterface,
+        use_case.move_stroke.MoveStrokeDataAccessInterface,
+        use_case.save_palette.SavePaletteDataAccessInterface {
     private final Path indexPath;
     private final ProjectFileWriter writer = new ProjectFileWriter();
     private final Set<String> cleanProjectIds = new HashSet<>();
@@ -121,8 +125,9 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
                             getPaletteRowInfo(project, col);
                             break;
                         case "DRAWING":
+                        case "SHAPE":
                         case "IMAGE":
-                            require(col, type.equals("IMAGE") ? 8 : 7);
+                            require(col, type.equals("IMAGE") ? 8 : type.equals("SHAPE") ? 11 : 7);
                             if (col[1].isBlank() || !layerIds.add(col[1])) {
                                 throw new IOException("Invalid or duplicate layer ID.");
                             }
@@ -133,6 +138,14 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
                             }
                             if (type.equals("DRAWING")) {
                                 currentDrawing = getDrawingRowInfo(col, project);
+                            } else if (type.equals("SHAPE")) {
+                                currentDrawing = null;
+                                Shape shape = new Shape(col[1], col[2], Integer.parseInt(col[4]),
+                                        Integer.parseInt(col[5]), ShapeType.valueOf(col[7]), col[8],
+                                        Double.parseDouble(col[9]), Double.parseDouble(col[10]));
+                                if (!Boolean.parseBoolean(col[3])) { shape.toggleLayer(); }
+                                shape.adjustTransparency(alpha);
+                                project.getCanvas().addLayer(shape);
                             } else {
                                 currentDrawing = null;
                                 project.getCanvas().addLayer(getImageRowInfo(col));

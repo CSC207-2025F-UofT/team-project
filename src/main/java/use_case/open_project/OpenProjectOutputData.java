@@ -6,6 +6,7 @@ import entity.Image;
 import entity.Layer;
 import entity.Project;
 import entity.Stroke;
+import entity.Shape;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -42,7 +43,18 @@ public class OpenProjectOutputData {
         public final double transparency;
         public final BufferedImage image;
         public final List<StrokeData> strokes;
+        public final boolean drawing;
+        public final String shapeType;
+        public final String shapeColour;
+        public final double shapeWidth;
+        public final double shapeSize;
         LayerData(Layer layer) {
+            drawing = layer instanceof Drawing;
+            Shape shape = layer instanceof Shape ? (Shape) layer : null;
+            shapeType = shape == null ? null : shape.getType().name();
+            shapeColour = shape == null ? null : shape.getColour();
+            shapeWidth = shape == null ? 0 : shape.getWidth();
+            shapeSize = shape == null ? 0 : shape.getSize();
             id = layer.getLayerId();
             name = layer.getName();
             x = layer.getX();
@@ -61,10 +73,12 @@ public class OpenProjectOutputData {
     }
 
     public static class StrokeData {
+        public final String id;
         public final String colour;
         public final double width;
         public final List<Point2D.Double> points;
         StrokeData(Stroke stroke) {
+            id = stroke.getStrokeId();
             colour = stroke.getColour();
             width = stroke.getWidth();
             List<Point2D.Double> result = new ArrayList<>();

@@ -1,9 +1,21 @@
 package app;
 
 import data_access.*;
+import interface_adapter.draw_shape.*;
+import interface_adapter.move_shape.*;
+import interface_adapter.move_stroke.*;
+import interface_adapter.colour_palette.*;
+import interface_adapter.search_for_image.*;
+import use_case.draw_shape.*;
+import use_case.move_shape.*;
+import use_case.move_stroke.*;
+import use_case.generate_palette.*;
+import use_case.save_palette.*;
+import use_case.search_for_image.*;
 import entity.Project;
 import entity.User;
 import interface_adapter.*;
+import interface_adapter.home.*;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.create_project.*;
 import interface_adapter.free_draw.*;
@@ -55,7 +67,11 @@ public class ProjectWorkbenchMain {
         ViewManagerModel views = new ViewManagerModel();
         EditHistory history = new EditHistory();
         HomeView home = new HomeView(homeModel);
-        CanvasView canvas = new CanvasView(canvasModel, drawModel);
+        DrawShapeViewModel shapeModel = new DrawShapeViewModel();
+        ColourPaletteViewModel paletteModel = new ColourPaletteViewModel();
+        SearchForImageViewModel searchModel = new SearchForImageViewModel();
+        SearchForImageDataAccessObject searchDAO = new SearchForImageDataAccessObject();
+        CanvasView canvas = new CanvasView(canvasModel, drawModel, shapeModel, paletteModel, searchModel);
         JFrame frame = new JFrame("Collage App — Project Workspace");
 
         OpenProjectPresenter openPresenter = new OpenProjectPresenter(homeModel, canvasModel, drawModel, views) {
@@ -88,7 +104,7 @@ public class ProjectWorkbenchMain {
                 drawModel.getState().setHasUnsavedChanges(true);
             }
         };
-        FreeDrawPresenter drawPresenter = new FreeDrawPresenter(drawModel) {
+        FreeDrawPresenter drawPresenter = new FreeDrawPresenter(drawModel, canvasModel) {
             @Override public void prepareSuccessView(FreeDrawOutputData data) {
                 super.prepareSuccessView(data);
                 edited.run();
@@ -99,12 +115,40 @@ public class ProjectWorkbenchMain {
             @Override public void prepareSuccessView(ImportImageOutputData data) { edited.run(); }
         };
         canvas.setImportImageController(new ImportImageController(new ImportImageInteractor(
-                new ImageDataAccessObject(Paths.get("local_data", "projects")), projects, importPresenter)));
+                new ImageDataAccessObject(Paths.get("local_data", "projects")), projects, searchDAO, history, importPresenter)));
         ManageLayersPresenter layersPresenter = new ManageLayersPresenter(canvasModel) {
             @Override public void prepareSuccessView(ManageLayersOutputData data) { edited.run(); }
         };
         canvas.setManageLayersController(new ManageLayersController(
                 new ManageLayersInteractor(projects, history, layersPresenter)));
+
+        canvas.setSearchForImageController(new SearchForImageController(
+                new SearchForImageInteractor(searchDAO, new SearchForImagePresenter(searchModel))));
+        canvas.setDrawShapeController(new DrawShapeController(new DrawShapeInteractor(projects,
+                new DrawShapePresenter(shapeModel, canvasModel) {
+                    @Override public void prepareSuccessView(DrawShapeOutputData data) {
+                        super.prepareSuccessView(data);
+                        edited.run();
+                    }
+                })));
+        canvas.setMoveShapeController(new MoveShapeController(new MoveShapeInteractor(projects,
+                new MoveShapePresenter(shapeModel, canvasModel) {
+                    @Override public void prepareSuccessView(MoveShapeOutputData data) {
+                        super.prepareSuccessView(data);
+                        edited.run();
+                    }
+                })));
+        canvas.setMoveStrokeController(new MoveStrokeController(new MoveStrokeInteractor(projects,
+                new MoveStrokePresenter(drawModel, canvasModel) {
+                    @Override public void prepareSuccessView(MoveStrokeOutputData data) {
+                        super.prepareSuccessView(data);
+                        edited.run();
+                    }
+                })));
+        canvas.setGeneratePaletteController(new GeneratePaletteController(new GeneratePaletteInteractor(
+                new ColorApiDataAccessObject(), new GeneratePalettePresenter(paletteModel))));
+        canvas.setSavePaletteController(new SavePaletteController(new SavePaletteInteractor(projects,
+                new SavePalettePresenter(paletteModel))));
 
         BooleanSupplier canLeave = () -> {
             Project project = projects.getCurrentProject();

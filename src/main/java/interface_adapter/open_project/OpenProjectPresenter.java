@@ -1,6 +1,6 @@
 package interface_adapter.open_project;
 
-import interface_adapter.HomeViewModel;
+import interface_adapter.home.HomeViewModel;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
@@ -63,21 +63,35 @@ public class OpenProjectPresenter implements OpenProjectOutputBoundary {
         state.setCanvasColour(Color.decode(data.backgroundColour));
         state.setErrorMessage("");
         List<String> names = new ArrayList<>();
-        List<CanvasState.DrawnImage> rendered = new ArrayList<>();
+        List<interface_adapter.canvas.DrawnLayer> rendered = new ArrayList<>();
         String active = drawing.getState().getActiveLayerId();
         boolean keepActive = false;
         for (LayerData layer : data.layers) {
             names.add(layer.name);
             keepActive |= layer.id.equals(active);
-            if (!layer.visible || layer.transparency <= 0) { continue; }
-            BufferedImage pixels = render(layer, data.width, data.height);
-            rendered.add(new CanvasState.DrawnImage(pixels, layer.x, layer.y, true));
+            if (layer.drawing) {
+                List<CanvasState.DrawnStroke> strokes = new ArrayList<>();
+                for (StrokeData stroke : layer.strokes) {
+                    List<Point2D.Double> points = new ArrayList<>();
+                    for (Point2D.Double point : stroke.points) {
+                        points.add(new Point2D.Double(point.x + layer.x, point.y + layer.y));
+                    }
+                    strokes.add(new CanvasState.DrawnStroke(layer.id, stroke.id,
+                            stroke.colour, stroke.width, points));
+                }
+                rendered.add(new CanvasState.DrawnDrawing(layer.id, layer.visible, strokes, layer.transparency));
+            } else if (layer.shapeType != null) {
+                rendered.add(new CanvasState.DrawnShape(layer.id, layer.shapeType, layer.shapeColour,
+                        layer.shapeWidth, layer.shapeSize, layer.x, layer.y, layer.visible, layer.transparency));
+            } else if (layer.image != null) {
+                BufferedImage pixels = render(layer, data.width, data.height);
+                rendered.add(new CanvasState.DrawnImage(pixels, layer.x, layer.y, layer.visible, layer.id));
+            }
         }
         state.setLayerNames(names);
         state.setSelectedLayerName(null);
-        state.setImages(rendered);
+        state.setLayers(rendered);
         FreeDrawState freeState = drawing.getState();
-        freeState.clearDrawnStrokes();
         freeState.setLayerNames(names);
         freeState.setActiveLayerId(keepActive ? active : null);
         freeState.setError(null);

@@ -6,6 +6,7 @@ import entity.Image;
 import entity.Layer;
 import entity.Project;
 import entity.Stroke;
+import entity.Shape;
 
 import javax.imageio.ImageIO;
 import java.awt.geom.Point2D;
@@ -80,6 +81,9 @@ public class ProjectFileWriter {
                                 + ","
                                 + csvValue(imagePath.toString())
                 );
+            } else if (layer instanceof Shape) {
+                Shape shape = (Shape) layer;
+                rows.add(layerRow("SHAPE", shape) + "," + row(shape.getType(), shape.getColour(), shape.getWidth(), shape.getSize()));
             } else {
                 throw new IOException(
                         "Unsupported layer type: "

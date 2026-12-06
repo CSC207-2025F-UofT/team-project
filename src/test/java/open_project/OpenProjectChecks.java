@@ -1,8 +1,10 @@
 package open_project;
 
+import interface_adapter.canvas.CanvasState;
+
 import data_access.*;
 import entity.*;
-import interface_adapter.HomeViewModel;
+import interface_adapter.home.HomeViewModel;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.free_draw.FreeDrawViewModel;
@@ -106,9 +108,9 @@ public class OpenProjectChecks {
         check(!reopened.getSaveAccess().needsSaving(restored.getId()), "Freshly loaded saved project is clean");
         check(views.getCurrentViewName().equals(CanvasViewModel.VIEW_NAME), "Presenter switches to Canvas");
         check(canvas.getState().getProjectId().equals(restored.getId()), "Canvas has current ID");
-        check(canvas.getState().getImages().size() == 2, "Visible drawing and image both displayed");
-        check(canvas.getState().getImages().get(0).getX() == 2, "Drawing display uses saved offset");
-        check(canvas.getState().getImages().get(1).getImage().getRGB(0, 0) == 0xFF0000FF, "Image above drawing in render order");
+        check(canvas.getState().getLayers().stream().filter(interface_adapter.canvas.DrawnLayer::isVisible).count() == 2, "Visible drawing and image both displayed");
+        check(((CanvasState.DrawnDrawing) canvas.getState().getLayers().get(0)).getStrokes().get(0).getPoints().get(0).x == restoredDrawing.getStrokes().get(0).getPoints().get(0).x + 2, "Drawing display uses saved offset");
+        check(((CanvasState.DrawnImage) canvas.getState().getLayers().get(1)).getImage().getRGB(0, 0) == 0xFF0000FF, "Image above drawing in render order");
         Project previous = restored;
         session.clear();
         int successes = opens.success;
@@ -126,14 +128,14 @@ public class OpenProjectChecks {
         open.execute(new OpenProjectInputData("broken"));
         check(opens.errors == 4, "Corrupt file reports failure");
         check(reopened.getCurrentProject() == previous && reopened.getProject("broken") == null, "Partial project is never installed");
-        free.getState().addDrawnStroke("old", "#000000", 1, Arrays.asList(new java.awt.geom.Point2D.Double(1, 1)));
+        canvas.getState().addDrawnStroke("old", "old-stroke", "#000000", 1, Arrays.asList(new java.awt.geom.Point2D.Double(1, 1)));
         Project second = new Project("Second");
         initial.setCurrentProject(second);
         save.execute(new SaveProjectInputData(second.getId()));
         open.execute(new OpenProjectInputData(second.getId()));
         check(reopened.getCurrentProject().getId().equals(second.getId()), "Switches to second project");
-        check(free.getState().getDrawnStrokes().isEmpty(), "Previous project's display strokes cleared");
-        check(canvas.getState().getImages().isEmpty(), "Previous project's display images cleared");
+        check(canvas.getState().getLayers().stream().noneMatch(layer -> layer instanceof CanvasState.DrawnDrawing), "Previous project's display strokes cleared");
+        check(canvas.getState().getLayers().isEmpty(), "Previous project's display images cleared");
         restored.setName("Changed");
         reopened.getSaveAccess().markDirty(restored.getId());
         open.execute(new OpenProjectInputData(restored.getId()));
@@ -168,7 +170,7 @@ public class OpenProjectChecks {
             HomeViewModel uiHome = new HomeViewModel();
             ViewManagerModel uiViews = new ViewManagerModel();
             view.HomeView homeView = new view.HomeView(uiHome);
-            view.CanvasView canvasView = new view.CanvasView(uiCanvas, uiDraw);
+            view.CanvasView canvasView = new view.CanvasView(uiCanvas, uiDraw, new interface_adapter.draw_shape.DrawShapeViewModel(), new interface_adapter.colour_palette.ColourPaletteViewModel(), new interface_adapter.search_for_image.SearchForImageViewModel());
             view.AuthenticationViewManager manager = new view.AuthenticationViewManager(uiViews);
             manager.addView(HomeViewModel.VIEW_NAME, homeView);
             manager.addView(CanvasViewModel.VIEW_NAME, canvasView);
@@ -181,9 +183,56 @@ public class OpenProjectChecks {
             check(canvasView.isVisible() && !homeView.isVisible(), "Real CardLayout switches Home to Canvas");
             check(uiCanvas.getState().getCanvasWidth() == 24, "Existing Canvas receives restored dimensions");
             check(uiCanvas.getState().getLayerNames().size() == 3, "Existing Canvas receives restored layer list");
-            int alpha = uiCanvas.getState().getImages().get(0).getImage().getRGB(1, 1) >>> 24;
-            check(alpha >= 127 && alpha <= 129, "Drawing display preserves saved transparency");
+            double alpha = uiCanvas.getState().getLayers().get(0).getTransparency();
+            check(alpha == 0.5, "Drawing display preserves saved transparency");
         });
+        checkLatestCanvas();
         System.out.println("PASS: " + passed + " checks");
     }
+    private static void checkLatestCanvas() throws Exception {
+        SavedProjectsDataAccess store = new SavedProjectsDataAccess(Paths.get("local_data/shapes.csv"));
+        Project project = new Project("Shape and stroke integration");
+        Shape shape = new Shape("Circle", ShapeType.CIRCLE, "#123456", 2, 35);
+        shape.setPosition(12, 14);
+        shape.adjustTransparency(0.4);
+        project.getCanvas().addLayer(shape);
+        Drawing ink = new Drawing("Ink");
+        Stroke stroke = new Stroke("#FF0000", 2);
+        stroke.addPoint(3, 4);
+        ink.addStroke(stroke);
+        project.getCanvas().addLayer(ink);
+        store.setCurrentProject(project);
+        store.writeProject(project);
+        SavedProjectsDataAccess reader = new SavedProjectsDataAccess(Paths.get("local_data/shapes.csv"));
+        Project loaded = reader.loadSavedProject(project.getId());
+        Shape restored = (Shape) loaded.getCanvas().getLayers().get(0);
+        check(restored.getLayerId().equals(shape.getLayerId()), "Shape ID survives Save/Open");
+        check(restored.getType() == ShapeType.CIRCLE && restored.getSize() == 35,
+                "Shape geometry survives Save/Open");
+        check(restored.getX() == 12 && restored.getY() == 14 && restored.getTransparency() == 0.4,
+                "Shape position and transparency survive Save/Open");
+        CanvasViewModel canvas = new CanvasViewModel();
+        FreeDrawViewModel free = new FreeDrawViewModel();
+        OpenProjectPresenter presenter = new OpenProjectPresenter(new HomeViewModel(), canvas, free,
+                new ViewManagerModel());
+        presenter.display(new OpenProjectOutputData(loaded));
+        check(canvas.getState().getLayers().get(0) instanceof CanvasState.DrawnShape,
+                "Open retains shape display data for Select tool");
+        Drawing restoredInk = (Drawing) loaded.getCanvas().getLayers().get(1);
+        CanvasState.DrawnDrawing displayed = (CanvasState.DrawnDrawing) canvas.getState().getLayers().get(1);
+        check(displayed.getStrokes().get(0).getStrokeId().equals(restoredInk.getStrokes().get(0).getStrokeId()),
+                "Open keeps stroke IDs for Select tool");
+        reader.setCurrentProject(loaded);
+        new use_case.free_draw.FreeDrawInteractor(reader,
+                new interface_adapter.free_draw.FreeDrawPresenter(free, canvas))
+                .execute(new use_case.free_draw.FreeDrawInputData(restoredInk.getLayerId(), "#000000", 2,
+                        Arrays.asList(new java.awt.geom.Point2D.Double(5, 6))));
+        check(displayed.getStrokes().size() == 2 && restoredInk.getStrokes().size() == 2,
+                "Drawing continues on reopened layer without duplicate or invalid display type");
+        restoredInk.toggleLayer();
+        presenter.display(new OpenProjectOutputData(loaded));
+        check(!canvas.getState().findLayer(restoredInk.getLayerId()).isVisible(),
+                "Open preserves hidden drawing visibility in shared CanvasState");
+    }
+
 }
