@@ -1,30 +1,33 @@
 package app;
 
-import interface_adapter.movie_detail.MovieDetailState;
-import interface_adapter.movie_detail.MovieDetailViewModel;
+import interface_adapter.movie_details.MovieDetailsState;
+import interface_adapter.movie_details.MovieDetailsViewModel;
+import view.MovieDetailsView;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import java.util.List;
 
 /** Standalone movie details preview using sample data. */
-public final class MovieDetailDemo {
-    private MovieDetailDemo() {
+public final class MovieDetailsDemo {
+    private MovieDetailsDemo() {
     }
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            JFrame demo = new AppBuilder()
-                    .addMovieDetailView(createSampleState())
-                    .build(MovieDetailViewModel.VIEW_NAME);
+            MovieDetailsViewModel viewModel = new MovieDetailsViewModel();
+            viewModel.setState(createSampleState());
+            JFrame demo = new JFrame("Movie Details");
+            demo.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            demo.setContentPane(new MovieDetailsView(viewModel));
             demo.pack();
             demo.setLocationRelativeTo(null);
             demo.setVisible(true);
         });
     }
 
-    public static MovieDetailState createSampleState() {
-        MovieDetailState sample = new MovieDetailState();
+    public static MovieDetailsState createSampleState() {
+        MovieDetailsState sample = new MovieDetailsState();
         sample.setTitle("The Last Lighthouse");
         sample.setYear(2024);
         sample.setGenres(List.of("Drama"));

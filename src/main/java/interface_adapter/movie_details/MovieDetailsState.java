@@ -1,8 +1,8 @@
-package interface_adapter.movie_detail;
+package interface_adapter.movie_details;
 
 import java.util.List;
 
-public class MovieDetailState {
+public class MovieDetailsState {
     private String posterURL = "";
     private String title = "";
     private int year;

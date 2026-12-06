@@ -1,9 +1,9 @@
-package use_case.movie_detail;
+package use_case.movie_details;
 
-public class MovieDetailInputData {
+public class MovieDetailsInputData {
     private final int movieId;
 
-    public MovieDetailInputData(int movieId) {
+    public MovieDetailsInputData(int movieId) {
         this.movieId = movieId;
     }
 

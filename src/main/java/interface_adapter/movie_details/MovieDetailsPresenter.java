@@ -1,18 +1,18 @@
-package interface_adapter.movie_detail;
+package interface_adapter.movie_details;
 
-import use_case.movie_detail.MovieDetailOutputBoundary;
-import use_case.movie_detail.MovieDetailOutputData;
+import use_case.movie_details.MovieDetailsOutputBoundary;
+import use_case.movie_details.MovieDetailsOutputData;
 
-public class MovieDetailPresenter implements MovieDetailOutputBoundary {
-    private final MovieDetailViewModel viewModel;
+public class MovieDetailsPresenter implements MovieDetailsOutputBoundary {
+    private final MovieDetailsViewModel viewModel;
 
-    public MovieDetailPresenter(MovieDetailViewModel viewModel) {
+    public MovieDetailsPresenter(MovieDetailsViewModel viewModel) {
         this.viewModel = viewModel;
     }
 
     @Override
-    public void prepareSuccessView(MovieDetailOutputData outputData) {
-        MovieDetailState state = new MovieDetailState();
+    public void prepareSuccessView(MovieDetailsOutputData outputData) {
+        MovieDetailsState state = new MovieDetailsState();
         state.setTitle(outputData.getTitle());
         state.setYear(outputData.getYear());
         state.setPosterURL(outputData.getPosterURL());
@@ -27,7 +27,7 @@ public class MovieDetailPresenter implements MovieDetailOutputBoundary {
 
     @Override
     public void prepareFailView(String errorMessage) {
-        MovieDetailState state = new MovieDetailState();
+        MovieDetailsState state = new MovieDetailsState();
         state.setErrorMessage(errorMessage);
         viewModel.setState(state);
         viewModel.notifyStateChanged();

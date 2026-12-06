@@ -1,8 +1,8 @@
 package view;
 
-import interface_adapter.movie_detail.MovieDetailState;
-import interface_adapter.movie_detail.MovieDetailViewModel;
-import interface_adapter.movie_detail.MovieDetailViewModelListener;
+import interface_adapter.movie_details.MovieDetailsState;
+import interface_adapter.movie_details.MovieDetailsViewModel;
+import interface_adapter.movie_details.MovieDetailsViewModelListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -11,8 +11,8 @@ import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.Font;
 
-public class MovieDetailView extends JPanel implements MovieDetailViewModelListener {
-    private final MovieDetailViewModel viewModel;
+public class MovieDetailsView extends JPanel implements MovieDetailsViewModelListener {
+    private final MovieDetailsViewModel viewModel;
     private final JPanel content = new JPanel(new BorderLayout(20, 0));
     private final JLabel errorLabel = new JLabel();
     private final JLabel title = new JLabel();
@@ -23,7 +23,7 @@ public class MovieDetailView extends JPanel implements MovieDetailViewModelListe
     private final JLabel watched = new JLabel();
     private final JLabel rating = new JLabel();
 
-    public MovieDetailView(MovieDetailViewModel viewModel) {
+    public MovieDetailsView(MovieDetailsViewModel viewModel) {
         super(new BorderLayout());
         this.viewModel = viewModel;
         viewModel.addListener(this);
@@ -48,7 +48,7 @@ public class MovieDetailView extends JPanel implements MovieDetailViewModelListe
 
     @Override
     public void stateChanged() {
-        MovieDetailState state = viewModel.getState();
+        MovieDetailsState state = viewModel.getState();
         String error = state.getErrorMessage();
         boolean hasError = error != null && !error.isBlank();
         errorLabel.setText(error);

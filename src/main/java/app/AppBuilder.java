@@ -52,8 +52,8 @@ public class AppBuilder {
     // private SearchViewModel searchViewModel;
     // private SearchView searchView;
 
-    // private MovieDetailViewModel movieDetailViewModel;
-    // private MovieDetailView movieDetailView;
+    // private MovieDetailsViewModel movieDetailsViewModel;
+    // private MovieDetailsView movieDetailsView;
 
     // private ExploreViewModel exploreViewModel;
     // private ExploreView exploreView;
@@ -127,18 +127,18 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addMovieDetailView() {
-        // movieDetailViewModel = new MovieDetailViewModel();
-        // movieDetailView = new MovieDetailView(movieDetailViewModel);
-        // cardPanel.add(movieDetailView, MovieDetailViewModel.VIEW_NAME);
+    public AppBuilder addMovieDetailsView() {
+        // movieDetailsViewModel = new MovieDetailsViewModel();
+        // movieDetailsView = new MovieDetailsView(movieDetailsViewModel);
+        // cardPanel.add(movieDetailsView, MovieDetailsViewModel.VIEW_NAME);
         return this;
     }
 
-    public AppBuilder addMovieDetailUseCase() {
-        // final MovieDetailOutputBoundary movieDetailOutputBoundary = new MovieDetailPresenter(viewManagerModel, movieDetailViewModel);
-        // final MovieDetailInputBoundary movieDetailInteractor = new MovieDetailInteractor(dataAccessObject, movieDetailOutputBoundary);
-        // final MovieDetailController movieDetailController = new MovieDetailController(movieDetailInteractor);
-        // movieDetailView.setMovieDetailController(movieDetailController);
+    public AppBuilder addMovieDetailsUseCase() {
+        // final MovieDetailsOutputBoundary movieDetailsOutputBoundary = new MovieDetailsPresenter(viewManagerModel, movieDetailsViewModel);
+        // final MovieDetailsInputBoundary movieDetailsInteractor = new MovieDetailsInteractor(dataAccessObject, movieDetailsOutputBoundary);
+        // final MovieDetailsController movieDetailsController = new MovieDetailsController(movieDetailsInteractor);
+        // movieDetailsView.setMovieDetailsController(movieDetailsController);
         return this;
     }
 

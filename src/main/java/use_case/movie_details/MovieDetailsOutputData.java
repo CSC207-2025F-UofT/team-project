@@ -1,8 +1,8 @@
-package use_case.movie_detail;
+package use_case.movie_details;
 
 import java.util.List;
 
-public class MovieDetailOutputData {
+public class MovieDetailsOutputData {
     private final String posterURL;
     private final String title;
     private final int year;
@@ -12,7 +12,7 @@ public class MovieDetailOutputData {
     private final boolean watched;
     private final Double rating;
 
-    public MovieDetailOutputData(String posterURL, String title, int year,
+    public MovieDetailsOutputData(String posterURL, String title, int year,
                                 List<String> genres, String director, List<String> cast,
                                 boolean watched, Double rating) {
         this.posterURL = posterURL;
