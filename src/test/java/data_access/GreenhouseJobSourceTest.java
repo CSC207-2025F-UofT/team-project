@@ -106,6 +106,35 @@ class GreenhouseJobSourceTest {
   }
 
   @Test
+  void inferredOnsiteArrangementUsesOfficeCity() throws Exception {
+    JSONObject post =
+          new JSONObject()
+              .put("id", 42)
+              .put("title", "Software Intern")
+              .put("content", "This is an on-site role. Java required.")
+              .put("offices",
+                  new JSONArray().put(
+                      new JSONObject().put("location", "Toronto")))
+              .put("absolute_url", "https://example.com/jobs/42");
+
+    respond(
+          "good",
+          200,
+          new JSONObject()
+              .put("jobs", new JSONArray().put(post))
+              .toString());
+
+    JobPosting job =
+          source(Duration.ofSeconds(2), "good")
+              .fetch()
+              .getJobs()
+              .get(0);
+
+    assertEquals(WorkArrangement.ONSITE, job.getWorkArrangement());
+    assertEquals("Toronto", job.getLocation());
+  }
+
+  @Test
   void partialHttpFailureKeepsSuccessfulEmptyBoard() throws Exception {
     respond("empty", 200, "{\"jobs\":[]}");
     respond("down", 503, "unavailable");
