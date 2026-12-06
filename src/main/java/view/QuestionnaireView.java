@@ -38,7 +38,7 @@ public class QuestionnaireView {
     this.algorithmController = controller;
   }
 
-  public JPanel GeneratePage() {
+  public JPanel generatePage() {
 
 
     JPanel titlePanel = new JPanel();
@@ -90,20 +90,10 @@ public class QuestionnaireView {
     JToggleButton no = new JToggleButton("No");
     JToggleButton chooseForMe = new JToggleButton("Choose for me ;p");
     layeredRow.setBackground(lightest);
+    layeredRow.add(yes);
+    layeredRow.add(no);
+    layeredRow.add(chooseForMe);
     ButtonGroup group = new ButtonGroup();
-    for (JToggleButton button : new JToggleButton[]{yes, no, chooseForMe}) {
-      group.add(button);
-      layeredRow.add(button);
-
-      java.awt.Color defaultColor = button.getForeground();
-      button.addItemListener(event -> {
-        if (button.isSelected()) {
-          button.setForeground(darkest);
-        } else {
-          button.setForeground(darkest);
-        }
-      });
-    }
     layeredLabel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
     layeredRow.setAlignmentX(JComponent.CENTER_ALIGNMENT);
     layeredPanel.add(Box.createVerticalStrut(20));

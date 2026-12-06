@@ -33,8 +33,8 @@ public class SignUpInteractor implements SignUpInputBoundary {
       return;
     }
 
-    if (!locationValidator.IsValidCode(zipCode, countryCode)) {
-      presenter.prepareFailView("Invalid postal code or country code" + "or location is not verifiable.");
+    if (!locationValidator.isValidCode(zipCode, countryCode)) {
+      presenter.prepareFailView("Invalid postal code or country code");
       return;
     }
     if (name == null || name.isBlank()) {

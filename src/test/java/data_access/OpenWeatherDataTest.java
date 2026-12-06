@@ -73,9 +73,9 @@ class OpenWeatherDataTest {
     @Test
     void validityChecksResetPreviousResult() {
         fakeResponses(200, 200);
-        assertTrue(weather.IsValidCode("M5S1A1", "CA"));
+        assertTrue(weather.isValidCode("M5S1A1", "CA"));
         fakeResponses(404, 200);
-        assertFalse(weather.IsValidCode("invalid", "CA"));
+        assertFalse(weather.isValidCode("invalid", "CA"));
     }
 
     @Test
