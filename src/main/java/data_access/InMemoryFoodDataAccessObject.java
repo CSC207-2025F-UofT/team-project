@@ -2,6 +2,7 @@ package data_access;
 
 import entity.FoodItem;
 import use_case.food_bank.FoodBankLookup;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishDataAccessInterface.GeneratedIngredientStore;
 import use_case.food_bank.add_food.AddFoodDataAccessInterface;
 import use_case.food_bank.delete_food.DeleteFoodDataAccessInterface;
 import use_case.food_bank.edit_food.EditFoodDataAccessInterface;
@@ -38,7 +39,7 @@ public class InMemoryFoodDataAccessObject
         SearchFoodDataAccessInterface,
         EditFoodDataAccessInterface,
         DeleteFoodDataAccessInterface,
-        FoodBankLookup {
+        FoodBankLookup, GeneratedIngredientStore {
 
     /** Stores food items using their unique identifiers. */
     private final Map<String, FoodItem> foods = new HashMap<>();
@@ -117,6 +118,22 @@ public class InMemoryFoodDataAccessObject
         }
 
         return false;
+    }
+
+    @Override
+    public synchronized int addMissingFoods(List<FoodItem> ingredients) {
+        Map<String, FoodItem> proposed = new HashMap<>(foods);
+        for (FoodItem food : ingredients) {
+            String name = normalizeName(food.getName());
+            boolean alreadyExists = proposed.values().stream()
+                    .anyMatch(existing -> normalizeName(existing.getName()).equals(name));
+            if (!alreadyExists && proposed.putIfAbsent(food.getId(), food) != null) {
+                throw new IllegalArgumentException("A food with this ID already exists.");
+            }
+        }
+        int added = proposed.size() - foods.size();
+        foods.putAll(proposed);
+        return added;
     }
 
     /**

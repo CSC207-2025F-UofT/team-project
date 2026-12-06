@@ -69,7 +69,7 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
             ingredients.add(food);
         }
 
-        recipeSearch.execute(new SearchRecipeInputData(ingredients, target), new SearchRecipeOutputBoundary() {
+        recipeSearch.execute(new SearchRecipeInputData(ingredients, target, foodBank.getAllFoods()), new SearchRecipeOutputBoundary() {
             @Override
             public void prepareSuccessView(SearchRecipeOutputData result) {
                 List<GenerateMealOutputData.Recipe> recipes = result.recipes.stream()
@@ -106,7 +106,7 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
         if (saveUnavailableReason.isEmpty()) {
             NutritionTotals nutrition = new NutritionTotals(mainIngredients.calories,
                     mainIngredients.protein, mainIngredients.carbs, mainIngredients.fat);
-            dishSnapshot = new DishSnapshot(recipe.title, mainIngredients.grams, nutrition);
+            dishSnapshot = new DishSnapshot(recipe.title, mainIngredients.grams, nutrition, recipe.newIngredients);
         }
 
         return new GenerateMealOutputData.Recipe(recipe.source,

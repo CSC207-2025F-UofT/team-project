@@ -5,11 +5,13 @@ import entity.FoodPortion;
 import entity.MealSchedule;
 import entity.PlannedMeal;
 import use_case.edit_meal.PlannedMealDataAccessException;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishDataAccessInterface.GeneratedIngredientStore;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotChoices;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotOption;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.SaveResult;
 
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInput
     private final SaveGeneratedDishDataAccessInterface mealPlanDataAccess;
     private final SaveGeneratedDishOutputBoundary outputBoundary;
     private final Clock clock;
+    private final GeneratedIngredientStore foodBank;
 
     public SaveGeneratedDishInteractor(SaveGeneratedDishDataAccessInterface mealPlanDataAccess,
                                        SaveGeneratedDishOutputBoundary outputBoundary) {
@@ -32,9 +35,24 @@ public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInput
 
     public SaveGeneratedDishInteractor(SaveGeneratedDishDataAccessInterface mealPlanDataAccess,
                                        SaveGeneratedDishOutputBoundary outputBoundary, Clock clock) {
+        this(mealPlanDataAccess, outputBoundary, clock, ingredients -> {
+            throw new IllegalStateException("Food Bank is unavailable.");
+        });
+    }
+
+    public SaveGeneratedDishInteractor(SaveGeneratedDishDataAccessInterface mealPlanDataAccess,
+                                       SaveGeneratedDishOutputBoundary outputBoundary,
+                                       GeneratedIngredientStore foodBank) {
+        this(mealPlanDataAccess, outputBoundary, Clock.systemDefaultZone(), foodBank);
+    }
+
+    private SaveGeneratedDishInteractor(SaveGeneratedDishDataAccessInterface mealPlanDataAccess,
+                                        SaveGeneratedDishOutputBoundary outputBoundary, Clock clock,
+                                        GeneratedIngredientStore foodBank) {
         this.mealPlanDataAccess = mealPlanDataAccess;
         this.outputBoundary = outputBoundary;
         this.clock = clock;
+        this.foodBank = foodBank;
     }
 
     @Override
@@ -129,8 +147,25 @@ public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInput
                 outputBoundary.prepareSaveResult(new SaveResult(false, "The dish exceeds the plan's nutrition range."));
                 return;
             }
-            mealPlanDataAccess.saveUpdatedPlan(updatedPlan);
-            outputBoundary.prepareSaveResult(new SaveResult(true, "Dish added to meal plan."));
+            int added;
+            try {
+                added = dish.newIngredients.isEmpty() ? 0 : foodBank.addMissingFoods(dish.newIngredients);
+            } catch (UncheckedIOException | IllegalArgumentException | IllegalStateException exception) {
+                outputBoundary.prepareSaveResult(new SaveResult(false, "Could not save ingredients to Food Bank."));
+                return;
+            }
+            try {
+                mealPlanDataAccess.saveUpdatedPlan(updatedPlan);
+            } catch (PlannedMealDataAccessException exception) {
+                String message = added > 0
+                        ? "Ingredients saved to Food Bank. Could not save the dish. Select Save to retry."
+                        : "Could not save the dish.";
+                outputBoundary.prepareSaveResult(new SaveResult(false, message));
+                return;
+            }
+            String message = added == 0 ? "Dish added to meal plan."
+                    : "Dish added to meal plan. New Food Bank ingredients: " + added + ".";
+            outputBoundary.prepareSaveResult(new SaveResult(true, message));
         } catch (PlannedMealDataAccessException exception) {
             outputBoundary.prepareSaveResult(new SaveResult(false, "Could not save the dish."));
         }

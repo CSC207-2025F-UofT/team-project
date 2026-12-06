@@ -16,7 +16,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import use_case.edit_meal.PlannedMealDataAccessException;
 import use_case.food_bank.FoodBankLookup;
+import use_case.food_bank.import_food.ExternalFoodSearchResult;
 import use_case.meal_generator.generate_meal.GenerateMealInteractor;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
@@ -52,6 +54,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -207,31 +210,53 @@ class GenerateMealIntegrationTest {
     }
 
     @Test
-    void savesGeneratedDishAsOnePortionAndKeepsTheExistingDinner() throws Exception {
+    void savesGeneratedDishAndPersistsEachApiIngredient(@TempDir Path directory) throws Exception {
         double targetCalories = 501.23456;
-        double scale = targetCalories / 400.0;
+        double scale = targetCalories / 537.15;
         LocalDate date = LocalDate.now().plusDays(1);
-        InMemoryFoodDataAccessObject foodBank = new InMemoryFoodDataAccessObject();
+        Path foodFile = directory.resolve("foods.json");
+        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodFile);
         foodBank.addFood(salmon());
-        InMemoryMealPlanDataAccessObject plans = new InMemoryMealPlanDataAccessObject(foodBank);
+        foodBank.addFood(new FoodItem("avocado", "Avocado, raw", new NutritionTotals(160, 2, 8.8, 15)));
+        AtomicBoolean failNextPlanWrite = new AtomicBoolean(true);
+        InMemoryMealPlanDataAccessObject plans = new InMemoryMealPlanDataAccessObject(foodBank) {
+            @Override
+            public synchronized void saveUpdatedPlan(DailyMealPlan plan) throws PlannedMealDataAccessException {
+                if (failNextPlanWrite.getAndSet(false)) {
+                    throw new PlannedMealDataAccessException("Simulated plan write failure.");
+                }
+                super.saveUpdatedPlan(plan);
+            }
+        };
 
         PlannedMeal dinner = new PlannedMeal("dinner-meal", "dinner");
         dinner.addPortion(FoodPortion.from(salmon(), 50));
         DailyMealPlan original = new DailyMealPlan("plan", date, List.of(dinner));
         plans.save(original, new MealSchedule(List.of(new MealSlot("dinner", "Dinner"))));
 
-        SearchRecipeInteractor search = service(terms -> List.of(
+        SearchRecipeDataAccessInterface recipes = gateway("TheMealDB", terms -> List.of(
                 new SearchRecipeDataAccessInterface.Match(
                         "salad", "Salmon Avocado Salad", 1, List.of("Avocado"),
                         List.of(
                                 new SearchRecipeDataAccessInterface.Ingredient("Salmon", "120 g", null),
-                                new SearchRecipeDataAccessInterface.Ingredient(
-                                        "Avocado", "100 g", 160.0,
-                                        new SearchRecipeDataAccessInterface.Macros(2.0, 8.8, 15.0))))));
+                                new SearchRecipeDataAccessInterface.Ingredient("Avocado", "100 g", null),
+                                new SearchRecipeDataAccessInterface.Ingredient("Cucumber", "1", null),
+                                new SearchRecipeDataAccessInterface.Ingredient("Spinach", "400 g", 92.0),
+                                new SearchRecipeDataAccessInterface.Ingredient("Olive Oil", "3 tbsp", null)))));
+        List<String> queries = new ArrayList<>();
+        SearchRecipeInteractor search = new SearchRecipeInteractor(List.of(recipes), null, name -> {
+            queries.add(name);
+            if (name.equals("Cucumber")) {
+                return List.of(
+                        new ExternalFoodSearchResult("ignored", "Cucumber salad", 80, 5, 4, 2),
+                        new ExternalFoodSearchResult("cucumber", "Cucumber, with peel, raw", 15, 0.7, 3.6, 0.1));
+            }
+            return List.of(new ExternalFoodSearchResult("spinach", "Spinach, raw", 23, 2.9, 3.6, 0.4));
+        });
         GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, SwingUtilities::invokeLater);
         GenerateMealController controller = new GenerateMealController(
                 new GenerateMealInteractor(new GenerateMealDataAccessAdapter(foodBank), presenter, search),
-                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(plans), presenter));
+                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(plans), presenter, foodBank));
 
         AtomicReference<MealSlotChoices> mealSlots = new AtomicReference<>();
         AtomicReference<SaveResult> saveResult = new AtomicReference<>();
@@ -241,13 +266,29 @@ class GenerateMealIntegrationTest {
         searchAndWait(controller, targetCalories);
         GenerateMealViewModel.Recipe selected = viewModel.getRecipes().get(0);
         assertEquals("", selected.saveUnavailableReason);
-        assertTrue(selected.dishPreview.contains("Main ingredients: 275.68 g · 501.23 kcal"));
+        assertEquals(List.of("Cucumber", "Spinach"), queries);
+        assertEquals(List.of("Cucumber", "Spinach"), selected.dishSnapshot.newIngredients.stream()
+                .map(FoodItem::getName).collect(Collectors.toList()));
+        assertEquals("Missing ingredients: Olive Oil", selected.missingIngredients);
+        assertEquals(2, foodBank.getAllFoods().size());
+
+        controller.saveDish(date, "missing-slot", selected.dishSnapshot);
+        SwingUtilities.invokeAndWait(() -> { });
+        assertFalse(saveResult.get().success);
+        assertEquals(2, foodBank.getAllFoods().size());
 
         controller.loadMealSlots(date);
         SwingUtilities.invokeAndWait(() -> { });
         assertEquals(date, mealSlots.get().date);
         assertEquals(1, mealSlots.get().options.size());
         assertEquals("Dinner", mealSlots.get().options.get(0).name);
+
+        controller.saveDish(date, mealSlots.get().options.get(0).id, selected.dishSnapshot);
+        SwingUtilities.invokeAndWait(() -> { });
+        assertFalse(saveResult.get().success);
+        assertTrue(saveResult.get().message.contains("Ingredients saved to Food Bank"));
+        assertSame(original, plans.findPlanByDate(date));
+        assertEquals(4, foodBank.getAllFoods().size());
 
         controller.saveDish(date, mealSlots.get().options.get(0).id, selected.dishSnapshot);
         SwingUtilities.invokeAndWait(() -> { });
@@ -259,19 +300,25 @@ class GenerateMealIntegrationTest {
         assertEquals(2, portions.size());
         assertEquals("Salmon", portions.get(0).getFoodName());
         assertEquals("Salmon Avocado Salad", portions.get(1).getFoodName());
-        assertEquals(220.0 * scale, portions.get(1).getQuantityGrams(), 1e-9);
+        assertEquals(921.0 * scale, portions.get(1).getQuantityGrams(), 1e-9);
         NutritionTotals nutrition = portions.get(1).getNutrition();
         assertEquals(targetCalories, nutrition.getCalories(), 1e-9);
-        assertEquals(26.0 * scale, nutrition.getProtein(), 1e-9);
-        assertEquals(8.8 * scale, nutrition.getCarbs(), 1e-9);
-        assertEquals(27.0 * scale, nutrition.getFat(), 1e-9);
+        assertEquals(39.707 * scale, nutrition.getProtein(), 1e-9);
+        assertEquals(34.036 * scale, nutrition.getCarbs(), 1e-9);
+        assertEquals(28.901 * scale, nutrition.getFat(), 1e-9);
         assertEquals(100.0 + targetCalories,
                 saved.getMealBySlotId("dinner").getTotalNutrition().getCalories(), 1e-9);
 
-        controller.saveDish(date, "missing-slot", selected.dishSnapshot);
-        SwingUtilities.invokeAndWait(() -> { });
-        assertFalse(saveResult.get().success);
-        assertSame(saved, plans.findPlanByDate(date));
+        JsonFoodDataAccessObject reloadedFoodBank = new JsonFoodDataAccessObject(foodFile);
+        assertEquals(4, reloadedFoodBank.getAllFoods().size());
+        for (FoodItem item : selected.dishSnapshot.newIngredients) {
+            NutritionTotals per100g = reloadedFoodBank.getFoodById(item.getId()).getNutritionPer100g();
+            assertEquals(item.getName().equals("Cucumber") ? 15.0 : 23.0, per100g.getCalories(), 1e-9);
+            assertEquals(item.getName().equals("Cucumber") ? 0.7 : 2.9, per100g.getProtein(), 1e-9);
+            assertEquals(3.6, per100g.getCarbs(), 1e-9);
+            assertEquals(item.getName().equals("Cucumber") ? 0.1 : 0.4, per100g.getFat(), 1e-9);
+        }
+        assertEquals(0, reloadedFoodBank.addMissingFoods(selected.dishSnapshot.newIngredients));
         assertSame(selected, viewModel.getRecipes().get(0));
     }
 

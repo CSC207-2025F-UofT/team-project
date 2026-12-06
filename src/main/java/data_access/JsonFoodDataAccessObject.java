@@ -10,6 +10,7 @@ import com.google.gson.Strictness;
 import entity.FoodItem;
 import entity.NutritionTotals;
 import use_case.food_bank.FoodBankLookup;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishDataAccessInterface.GeneratedIngredientStore;
 import use_case.food_bank.add_food.AddFoodDataAccessInterface;
 import use_case.food_bank.delete_food.DeleteFoodDataAccessInterface;
 import use_case.food_bank.edit_food.EditFoodDataAccessInterface;
@@ -40,7 +41,7 @@ import java.util.Objects;
  */
 public final class JsonFoodDataAccessObject implements AddFoodDataAccessInterface,
         DeleteFoodDataAccessInterface, EditFoodDataAccessInterface,
-        SearchFoodDataAccessInterface, ViewFoodBankDataAccessInterface, FoodBankLookup {
+        SearchFoodDataAccessInterface, ViewFoodBankDataAccessInterface, FoodBankLookup, GeneratedIngredientStore {
 
     private static final int SCHEMA_VERSION = 1;
     private static final Gson GSON = new GsonBuilder()
@@ -76,6 +77,22 @@ public final class JsonFoodDataAccessObject implements AddFoodDataAccessInterfac
     @Override
     public synchronized boolean existsByNameExcludingId(String name, String excludedFoodId) {
         return containsName(foods, name, excludedFoodId);
+    }
+
+    @Override
+    public synchronized int addMissingFoods(List<FoodItem> ingredients) {
+        Map<String, FoodItem> proposed = new LinkedHashMap<>(foods);
+        for (FoodItem food : ingredients) {
+            FoodItem validated = validatedCopy(food);
+            if (!containsName(proposed, validated.getName(), null)) {
+                insertNew(proposed, validated);
+            }
+        }
+        int added = proposed.size() - foods.size();
+        if (added > 0) {
+            commit(proposed);
+        }
+        return added;
     }
 
     @Override

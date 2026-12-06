@@ -1,5 +1,7 @@
 package view;
 
+import entity.FoodItem;
+import entity.NutritionTotals;
 import interface_adapter.generate_meal.GenerateMealController;
 import interface_adapter.generate_meal.GenerateMealViewModel;
 
@@ -33,6 +35,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.stream.Collectors;
 import java.util.concurrent.ExecutionException;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotChoices;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotOption;
@@ -42,6 +45,7 @@ import javax.swing.JDialog;
 import javax.swing.SwingUtilities;
 import java.awt.Dialog;
 import java.awt.GridLayout;
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
@@ -380,8 +384,16 @@ public final class GenerateMealView extends JPanel {
     }
 
     private void renderRecipe(GenerateMealViewModel.Recipe recipe) {
-        addDish.setEnabled(recipe != null && recipe.dishSnapshot != null);
-        dishMessage.setText(recipe == null ? "" : recipe.saveUnavailableReason);
+        boolean canSave = recipe != null && recipe.dishSnapshot != null;
+        boolean hasNewIngredients = canSave && !recipe.dishSnapshot.newIngredients.isEmpty();
+        addDish.setEnabled(canSave);
+        addDish.setText(hasNewIngredients ? "Review Meal Plan & Food Bank" : "Add Dish to Meal Plan");
+        String message = recipe == null ? "" : recipe.saveUnavailableReason;
+        if (hasNewIngredients) {
+            message = recipe.dishSnapshot.newIngredients.stream().map(FoodItem::getName)
+                    .collect(Collectors.joining(", ", "Nutrition found via API: ", ""));
+        }
+        dishMessage.setText(message);
         portions.setRowCount(0);
         recipeTitle.setText(recipe == null ? "" : recipe.title);
         recipeTitle.setVisible(recipe != null);
@@ -443,6 +455,11 @@ public final class GenerateMealView extends JPanel {
             super(SwingUtilities.getWindowAncestor(GenerateMealView.this),
                     "Add Dish to Meal Plan", Dialog.ModalityType.APPLICATION_MODAL);
             setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+            List<FoodItem> newIngredients = recipe.dishSnapshot.newIngredients;
+            if (!newIngredients.isEmpty()) {
+                setTitle("Save to Meal Plan & Food Bank");
+                saveButton.setText("Save to Meal Plan & Food Bank");
+            }
 
             JLabel dateLabel = new JLabel("Date (YYYY-MM-DD)");
             dateLabel.setLabelFor(dateField);
@@ -481,8 +498,16 @@ public final class GenerateMealView extends JPanel {
 
             JPanel content = new JPanel(new BorderLayout(0, 8));
             content.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-            content.add(fields, BorderLayout.NORTH);
-            content.add(new JScrollPane(preview), BorderLayout.CENTER);
+            JPanel mealPlan = new JPanel(new BorderLayout(0, 8));
+            mealPlan.setBorder(BorderFactory.createTitledBorder("Meal Plan"));
+            mealPlan.add(fields, BorderLayout.NORTH);
+            mealPlan.add(new JScrollPane(preview), BorderLayout.CENTER);
+            JPanel destinations = new JPanel(new GridLayout(1, 0, 8, 0));
+            destinations.add(mealPlan);
+            if (!newIngredients.isEmpty()) {
+                destinations.add(foodBankPreview(newIngredients));
+            }
+            content.add(destinations, BorderLayout.CENTER);
             content.add(footer, BorderLayout.SOUTH);
             setContentPane(content);
 
@@ -505,6 +530,32 @@ public final class GenerateMealView extends JPanel {
 
             pack();
             setLocationRelativeTo(GenerateMealView.this);
+        }
+
+        private JPanel foodBankPreview(List<FoodItem> ingredients) {
+            DefaultTableModel model = new DefaultTableModel(
+                    new Object[]{"Ingredient", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)"}, 0) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+            NumberFormat format = NumberFormat.getNumberInstance();
+            format.setMaximumFractionDigits(2);
+            for (FoodItem ingredient : ingredients) {
+                NutritionTotals nutrition = ingredient.getNutritionPer100g();
+                model.addRow(new Object[]{ingredient.getName(), format.format(nutrition.getCalories()),
+                        format.format(nutrition.getProtein()), format.format(nutrition.getCarbs()),
+                        format.format(nutrition.getFat())});
+            }
+            JTable table = new JTable(model);
+            table.setPreferredScrollableViewportSize(new Dimension(370, 140));
+            table.getColumnModel().getColumn(0).setPreferredWidth(110);
+
+            JPanel panel = new JPanel(new BorderLayout());
+            panel.setBorder(BorderFactory.createTitledBorder("New Food Bank ingredients per 100 g"));
+            panel.add(new JScrollPane(table), BorderLayout.CENTER);
+            return panel;
         }
 
         private void loadSlotsForDate() {
@@ -543,6 +594,7 @@ public final class GenerateMealView extends JPanel {
         private void showSaveResult(SaveResult result) {
             if (result.success) {
                 dishMessage.setText(result.message);
+                refreshIngredients();
                 dispose();
             } else {
                 message.setText(result.message);

@@ -125,6 +125,10 @@ public interface SearchRecipeDataAccessInterface {
             this.fat = validAmount(fat);
         }
 
+        public boolean isComplete() {
+            return protein != null && carbs != null && fat != null;
+        }
+
         public Macros scale(double factor) {
             return new Macros(protein == null ? null : protein * factor,
                     carbs == null ? null : carbs * factor, fat == null ? null : fat * factor);
