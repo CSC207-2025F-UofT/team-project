@@ -162,6 +162,27 @@ class TradeTicketViewSellTest {
   }
 
   @Test
+  void sell_refusedThenClickedAgain_sendsNewOrderIdAndShowsTheErrorEachTime()
+      throws Exception {
+    // Inputs: every sell is refused, the way the use case refuses selling too many shares
+    view.setSellController(new SellController(input -> {
+      sold.add(input);
+      sellViewModel.setState(new SellState("You only own 5 shares of AAPL", null));
+    }));
+    view.tickerField.setText("AAPL");
+    view.sharesField.setText("6");
+
+    // Action and assertion: the error shows after every click
+    for (int click = 0; click < 3; click++) {
+      clickSell();
+      assertEquals("! You only own 5 shares of AAPL", view.errorLabel.getText());
+    }
+
+    // The refused order used up its id, so each click sends a new one
+    assertEquals(3, sold.stream().map(SellInputData::orderId).distinct().count());
+  }
+
+  @Test
   void sell_blankTicker_showsErrorAndSendsNothing() throws Exception {
     // Inputs
     view.sharesField.setText("3");

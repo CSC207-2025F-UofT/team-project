@@ -6,6 +6,7 @@ import entity.Order;
 import entity.OrderSide;
 import entity.Trade;
 import entity.User;
+import entity.Watchlist;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +24,7 @@ import usecase.sell.SellDataAccessInterface;
 import usecase.signup.SignupUserDataAccessInterface;
 import usecase.tradehistory.TradeHistoryDataAccessInterface;
 import usecase.tradehistory.TradeHistoryFilter;
+import usecase.watchlist.WatchlistDataAccessInterface;
 
 /**
  * Keeps users, their accounts, their journal entries, their orders and their trades in
@@ -40,7 +42,7 @@ import usecase.tradehistory.TradeHistoryFilter;
 public class InMemoryUserDataAccessObject
     implements SignupUserDataAccessInterface, LoginUserDataAccessInterface,
     BuyDataAccessInterface, SellDataAccessInterface, TradeHistoryDataAccessInterface,
-    PortfolioDataAccessInterface, RealizedGainsDataAccessInterface {
+    PortfolioDataAccessInterface, RealizedGainsDataAccessInterface, WatchlistDataAccessInterface {
 
   /** Every saved user, keyed by lowercase username. */
   private final Map<String, User> usersByUsername = new HashMap<>();
@@ -56,6 +58,32 @@ public class InMemoryUserDataAccessObject
 
   /** Every trade, in the order it was saved. */
   private final List<Trade> trades = new ArrayList<>();
+
+  /** Each user's watchlist tickers, oldest first, keyed by user id. */
+  private final Map<String, List<String>> watchlistsByUserId = new HashMap<>();
+
+  /**
+   * Returns a user's watchlist. Each call returns a new object, so changing it doesn't change
+   * what is saved.
+   *
+   * @param userId the id of the user
+   * @return the user's watchlist, empty if they never added anything
+   */
+  @Override
+  public synchronized Watchlist findWatchlist(String userId) {
+    return new Watchlist(watchlistsByUserId.getOrDefault(userId, List.of()));
+  }
+
+  /**
+   * Replaces a user's saved watchlist.
+   *
+   * @param userId the id of the user
+   * @param watchlist the watchlist to keep
+   */
+  @Override
+  public synchronized void saveWatchlist(String userId, Watchlist watchlist) {
+    watchlistsByUserId.put(userId, watchlist.tickers());
+  }
 
   /**
    * Returns whether a user with this username already exists, ignoring case.

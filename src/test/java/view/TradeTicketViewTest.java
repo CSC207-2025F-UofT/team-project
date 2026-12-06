@@ -9,8 +9,10 @@ import interfaceadapter.ViewManagerModel;
 import interfaceadapter.ViewNames;
 import interfaceadapter.buy.BuyConfirmation;
 import interfaceadapter.buy.BuyController;
+import interfaceadapter.buy.BuyPreview;
 import interfaceadapter.buy.BuyState;
 import interfaceadapter.buy.BuyViewModel;
+import interfaceadapter.buy.PreviewBuyController;
 import interfaceadapter.navigation.NavigationController;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,6 +22,7 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import usecase.buy.BuyInputData;
+import usecase.buy.PreviewBuyInputData;
 
 class TradeTicketViewTest {
 
@@ -207,6 +210,53 @@ class TradeTicketViewTest {
     // Action / Assertion
     onSwingThread(unwired.buyButton::doClick);
     assertFalse(unwired.errorLabel.getText().startsWith("!"));
+  }
+
+  // ---- Fee preview ----
+
+  @Test
+  void preview_beforeBuying_showsTheFeeAndEstimatedTotal() throws Exception {
+    // Inputs: a preview use case that prices every order at $190.00 with a $4.95 fee
+    List<PreviewBuyInputData> previewed = Collections.synchronizedList(new ArrayList<>());
+    view.setPreviewController(new PreviewBuyController(input -> {
+      previewed.add(input);
+      viewModel.setState(new BuyState(null, null, new BuyPreview(
+          "AAPL", input.amount(), 19_000, 495, 19_000 * input.amount() + 495)));
+    }));
+    onSwingThread(() -> {
+      view.tickerField.setText("AAPL");
+      view.sharesField.setText("10");
+    });
+
+    // Action
+    onSwingThread(view::requestPreview);
+    view.lastPreview.get(5, TimeUnit.SECONDS);
+    flushSwingThread();
+
+    // Assertion: shown on the form, with nothing sent to the buy use case
+    assertEquals(List.of(new PreviewBuyInputData("AAPL", 10)), previewed);
+    assertEquals("$190.00", view.estimatedPriceValue.getText());
+    assertEquals("$4.95", view.estimatedCommissionValue.getText());
+    assertEquals("$1,904.95", view.estimatedTotalValue.getText());
+    assertEquals(List.of(), sent);
+  }
+
+  @Test
+  void preview_forAnOrderSinceChanged_isHidden() throws Exception {
+    // Inputs
+    onSwingThread(() -> {
+      view.tickerField.setText("AAPL");
+      view.sharesField.setText("10");
+    });
+    viewModel.setState(new BuyState(null, null, new BuyPreview("AAPL", 10, 19_000, 495,
+        190_495)));
+    flushSwingThread();
+
+    // Action
+    onSwingThread(() -> view.sharesField.setText("11"));
+
+    // Assertion
+    assertEquals(TradeTicketView.NO_ESTIMATE, view.estimatedCommissionValue.getText());
   }
 
   @Test
