@@ -22,6 +22,8 @@ import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealViewModel;
 import interface_adapter.meal_planning.AddPlannedMealViewModel.OptionItem;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
+import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
+import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
 import use_case.daily_summary.MealSummaryData;
 import view.components.MealDisplayData;
 import view.components.MealDisplayPanel;
@@ -49,9 +51,12 @@ import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
@@ -88,6 +93,11 @@ public class DailySummaryView extends JPanel {
     private AddPlannedMealViewModel addPlannedMealViewModel;
     private RemovePlannedPortionController removePlannedPortionController;
     private AddPlannedMealViewModel removePlannedMealViewModel;
+    private ChangePlannedPortionController changePlannedPortionController;
+    private AddPlannedMealViewModel changePlannedMealViewModel;
+    private SwapPlannedMealsController swapPlannedMealsController;
+    private AddPlannedMealViewModel swapPlannedMealsViewModel;
+    private final Map<String, Integer> selectedPlannedPortions = new HashMap<>();
     private AddActualMealSlotController addActualSlotController;
     private AddActualMealSlotViewModel addActualSlotViewModel;
     private RemoveActualMealSlotController removeActualSlotController;
@@ -167,7 +177,7 @@ public class DailySummaryView extends JPanel {
                 removePlannedSlot();
             }
         });
-        plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+        plannedPanel.setEditingEnabled(isPlannedDateEditable());
     }
 
     /** Connects the Actual panel's slot controls to the Actual Meal use cases. */
@@ -231,7 +241,7 @@ public class DailySummaryView extends JPanel {
         addPlannedMealController = Objects.requireNonNull(addController);
         addPlannedMealViewModel = Objects.requireNonNull(addViewModel);
         plannedPanel.setAddFoodAction(this::addPlannedFood);
-        plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+        plannedPanel.setEditingEnabled(isPlannedDateEditable());
     }
 
     /** Connects per-meal food removal to the existing use case. */
@@ -241,11 +251,31 @@ public class DailySummaryView extends JPanel {
         removePlannedPortionController = Objects.requireNonNull(removeController);
         removePlannedMealViewModel = Objects.requireNonNull(editViewModel);
         plannedPanel.setRemoveFoodAction(this::removePlannedFood);
-        plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+        plannedPanel.setEditingEnabled(isPlannedDateEditable());
+    }
+
+    /** Connects direct Planned portion editing to the existing use case. */
+    public void configurePlannedFoodChanging(
+            ChangePlannedPortionController changeController,
+            AddPlannedMealViewModel editViewModel) {
+        changePlannedPortionController = Objects.requireNonNull(changeController);
+        changePlannedMealViewModel = Objects.requireNonNull(editViewModel);
+        plannedPanel.setChangeFoodAction(this::changePlannedFood);
+        plannedPanel.setEditingEnabled(isPlannedDateEditable());
+    }
+
+    /** Connects per-meal swapping to the existing Planned Meal use case. */
+    public void configurePlannedMealSwapping(
+            SwapPlannedMealsController swapController,
+            AddPlannedMealViewModel editViewModel) {
+        swapPlannedMealsController = Objects.requireNonNull(swapController);
+        swapPlannedMealsViewModel = Objects.requireNonNull(editViewModel);
+        plannedPanel.setSwapMealAction(this::swapPlannedMeal);
+        plannedPanel.setEditingEnabled(isPlannedDateEditable());
     }
 
     private void removePlannedFood(String slotId) {
-        if (!selectedDate.equals(LocalDate.now())) {
+        if (!isPlannedDateEditable()) {
             return;
         }
         MealSummaryData meal = viewModel.getPlannedMeals().stream()
@@ -285,6 +315,103 @@ public class DailySummaryView extends JPanel {
         }
     }
 
+    private void changePlannedFood(String slotId) {
+        if (!isPlannedDateEditable()) {
+            return;
+        }
+        MealSummaryData meal = viewModel.getPlannedMeals().stream()
+                .filter(summary -> summary.getSlotId().equals(slotId))
+                .findFirst().orElse(null);
+        if (meal == null || meal.getPlannedPortions().isEmpty()) {
+            messageLabel.setText("This meal has no planned food to edit.");
+            return;
+        }
+
+        List<FoodPortion> portions = meal.getPlannedPortions();
+        PortionChoice[] choices = new PortionChoice[portions.size()];
+        for (int index = 0; index < portions.size(); index++) {
+            FoodPortion portion = portions.get(index);
+            choices[index] = new PortionChoice(index, String.format(Locale.US,
+                    "%d. %s — %.1f g", index + 1,
+                    portion.getFoodName(), portion.getQuantityGrams()));
+        }
+        int initialIndex = Math.min(selectedPlannedPortions.getOrDefault(slotId, 0),
+                choices.length - 1);
+        JComboBox<PortionChoice> portionBox = new JComboBox<>(choices);
+        portionBox.setSelectedIndex(initialIndex);
+        JTextField gramsField = new JTextField(
+                Double.toString(portions.get(initialIndex).getQuantityGrams()));
+        portionBox.addActionListener(event -> {
+            PortionChoice selected = (PortionChoice) portionBox.getSelectedItem();
+            if (selected != null) {
+                gramsField.setText(Double.toString(
+                        portions.get(selected.index).getQuantityGrams()));
+            }
+        });
+
+        JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
+        form.add(new JLabel("Planned food portion:"));
+        form.add(portionBox);
+        form.add(new JLabel("New grams:"));
+        form.add(gramsField);
+        int result = JOptionPane.showConfirmDialog(this, form,
+                "Change Grams in " + meal.getSlotName(),
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        PortionChoice selected = (PortionChoice) portionBox.getSelectedItem();
+        if (selected == null) {
+            messageLabel.setText("Please select a planned food portion.");
+            return;
+        }
+        double newGrams;
+        try {
+            newGrams = Double.parseDouble(gramsField.getText().strip());
+        } catch (NumberFormatException exception) {
+            messageLabel.setText("Enter a positive quantity in grams.");
+            return;
+        }
+        if (!Double.isFinite(newGrams) || newGrams <= 0) {
+            messageLabel.setText("Enter a positive quantity in grams.");
+            return;
+        }
+
+        changePlannedPortionController.execute(selectedDate, slotId,
+                selected.index, newGrams);
+        if (changePlannedMealViewModel.isSuccess()) {
+            selectedPlannedPortions.put(slotId, selected.index);
+            refreshSummary();
+        }
+        messageLabel.setText(changePlannedMealViewModel.getMessage());
+    }
+
+    private void swapPlannedMeal(String sourceSlotId) {
+        if (!isPlannedDateEditable()) {
+            return;
+        }
+        SlotChoice[] targets = viewModel.getPlannedMeals().stream()
+                .filter(meal -> !meal.getSlotId().equals(sourceSlotId))
+                .map(meal -> new SlotChoice(meal.getSlotId(), meal.getSlotName()))
+                .toArray(SlotChoice[]::new);
+        if (targets.length == 0) {
+            messageLabel.setText("Choose another planned meal to swap with.");
+            return;
+        }
+        SlotChoice target = (SlotChoice) JOptionPane.showInputDialog(this,
+                "Swap this meal's planned foods with:", "Swap Planned Meals",
+                JOptionPane.PLAIN_MESSAGE, null, targets, targets[0]);
+        if (target == null) {
+            return;
+        }
+        swapPlannedMealsController.swap(selectedDate, sourceSlotId, target.id);
+        if (swapPlannedMealsViewModel.isSuccess()) {
+            refreshSummary();
+        }
+        messageLabel.setText(swapPlannedMealsViewModel.getMessage());
+    }
+
     private static final class PortionChoice {
         private final int index;
         private final String label;
@@ -301,7 +428,7 @@ public class DailySummaryView extends JPanel {
     }
 
     private void addPlannedFood(String slotId) {
-        if (!selectedDate.equals(LocalDate.now())) {
+        if (!isPlannedDateEditable()) {
             return;
         }
         addPlannedMealController.loadOptions(selectedDate);
@@ -583,26 +710,34 @@ public class DailySummaryView extends JPanel {
     }
 
     private void addPlannedSlot() {
-        if (!selectedDate.equals(LocalDate.now())) {
+        if (!isPlannedDateEditable()) {
             return;
         }
-        String name = JOptionPane.showInputDialog(this, "Meal slot name:", "Add Meal Slot",
-                JOptionPane.PLAIN_MESSAGE);
-        if (name == null) {
-            return;
-        }
-        if (name.isBlank()) {
-            messageLabel.setText("Meal slot name cannot be empty.");
-            return;
-        }
-
         if (!viewModel.isPlanExists()) {
-            createPlanController.execute(selectedDate, List.of(name.strip()));
+            String rawNames = JOptionPane.showInputDialog(this,
+                    "Meal slots (separate with commas):", "Breakfast, Lunch, Dinner");
+            if (rawNames == null) {
+                return;
+            }
+            List<String> names = rawNames.isBlank() ? List.of()
+                    : Arrays.asList(rawNames.split(",", -1));
+            createPlanController.execute(selectedDate, names);
             if (!createPlanViewModel.getErrorMessage().isEmpty()) {
                 messageLabel.setText(createPlanViewModel.getErrorMessage());
                 return;
             }
+            refreshSummary();
+            messageLabel.setText("Plan created for " + selectedDate + ".");
         } else {
+            String name = JOptionPane.showInputDialog(this, "Meal slot name:",
+                    "Add Meal Slot", JOptionPane.PLAIN_MESSAGE);
+            if (name == null) {
+                return;
+            }
+            if (name.isBlank()) {
+                messageLabel.setText("Meal slot name cannot be empty.");
+                return;
+            }
             String afterSlotId = null;
             if (!viewModel.getPlannedMeals().isEmpty()) {
                 SlotChoice choice = chooseSlot("Add after which meal slot?");
@@ -616,12 +751,12 @@ public class DailySummaryView extends JPanel {
                 messageLabel.setText(slotEditViewModel.getMessage());
                 return;
             }
+            refreshSummary();
         }
-        refreshSummary();
     }
 
     private void removePlannedSlot() {
-        if (!selectedDate.equals(LocalDate.now())) {
+        if (!isPlannedDateEditable()) {
             return;
         }
         SlotChoice choice = chooseSlot("Remove which meal slot?");
@@ -837,14 +972,6 @@ public class DailySummaryView extends JPanel {
         if (actualMutationInProgress) {
             return;
         }
-
-        if (date.isAfter(LocalDate.now())) {
-            messageLabel.setText(
-                    "Please select today or a past date."
-            );
-            return;
-        }
-
         controller.execute(date);
     }
 
@@ -861,7 +988,9 @@ public class DailySummaryView extends JPanel {
         }
 
         selectedDate = viewModel.getDate();
-        plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+        plannedPanel.setEditingEnabled(isPlannedDateEditable());
+        plannedPanel.setAddSlotButtonTooltip(viewModel.isPlanExists()
+                ? "Add meal slot" : "Create plan");
         actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now())
                 && !actualMutationInProgress);
 
@@ -927,8 +1056,11 @@ public class DailySummaryView extends JPanel {
 
         previousButton.setEnabled(!actualMutationInProgress);
         dateButton.setEnabled(!actualMutationInProgress);
-        nextButton.setEnabled(!actualMutationInProgress
-                && selectedDate.isBefore(LocalDate.now()));
+        nextButton.setEnabled(!actualMutationInProgress);
+    }
+
+    private boolean isPlannedDateEditable() {
+        return !selectedDate.isBefore(LocalDate.now());
     }
 
     /**
