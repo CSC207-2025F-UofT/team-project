@@ -9,12 +9,16 @@ import org.example.citywatch.entity.TransitSubscription;
 import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsViewModel.AlertItem;
 import org.example.citywatch.use_case.ttc_disruptions.TtcAlertMatcher;
 import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsOutputData;
+import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsOutputData.PeriodRow;
+import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsOutputData.AlertRow;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.SwingUtilities;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -138,20 +142,46 @@ class TtcDisruptionsPresenterTest {
         assertEquals("Could not read profile.", viewModel.getError());
     }
 
-    /** Runs the real matcher, builds the output data, and waits for the Swing update. */
-    private void present(Optional<Instant> retrievedAt, Set<TransitSubscription> subscriptions,
-                         Incident... alerts) throws Exception {
-        TtcAlertMatcher.Result result = new TtcAlertMatcher().match(List.of(alerts), subscriptions);
-        presenter.presentDisruptions(
-                new TtcDisruptionsOutputData(retrievedAt, !subscriptions.isEmpty(), result));
-        SwingUtilities.invokeAndWait(() -> { });
-    }
-
     private static IncidentKey key(String id) {
         return new IncidentKey(IncidentSource.TTC, id);
     }
 
     private static TransitScope scope(String routeId, String stopId) {
         return new TransitScope(Optional.ofNullable(routeId), Optional.ofNullable(stopId));
+    }
+
+
+    // ---------- helpers ----------
+
+    /** Runs the real matcher, builds the output data, and waits for the Swing update. */
+    private void present(Optional<Instant> retrievedAt, Set<TransitSubscription> subscriptions,
+                         Incident... alerts) throws Exception {
+        TtcAlertMatcher.Result result = new TtcAlertMatcher().match(List.of(alerts), subscriptions);
+        List<AlertRow> matches = new ArrayList<>();
+        for (TtcAlertMatcher.Match match : result.matches) {
+            matches.add(row(match.alert, match.affected));
+        }
+        List<AlertRow> advisories = new ArrayList<>();
+        for (Incident alert : result.generalAdvisories) {
+            advisories.add(row(alert, Set.of()));
+        }
+        presenter.presentDisruptions(
+                new TtcDisruptionsOutputData(retrievedAt, !subscriptions.isEmpty(), matches, advisories));
+        SwingUtilities.invokeAndWait(() -> { });
+    }
+
+    /** Builds the row the interactor would send, so these tests only check the presenter. */
+    private static AlertRow row(Incident alert, Set<TransitSubscription> affected) {
+        List<String> names = new ArrayList<>();
+        for (TransitSubscription subscription : affected) {
+            names.add(subscription.getDisplayName());
+        }
+        names.sort(null);
+        List<PeriodRow> periods = new ArrayList<>();
+        for (EffectivePeriod period : alert.getEffectivePeriods()) {
+            periods.add(new PeriodRow(period.getStart(), period.getEnd()));
+        }
+        return new AlertRow(alert.getKey().getSourceRecordId(), alert.getTitle(), alert.getDescription(),
+                names, periods, alert.getSourceUrl());
     }
 }

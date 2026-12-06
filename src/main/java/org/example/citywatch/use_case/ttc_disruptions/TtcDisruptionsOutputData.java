@@ -24,21 +24,12 @@ public final class TtcDisruptionsOutputData {
      * @param hasSubscriptions whether the user follows any route or station
      * @param result the matcher result
      */
-    public TtcDisruptionsOutputData(Optional<Instant> retrievedAt, boolean hasSubscriptions, TtcAlertMatcher.Result result) {
+    public TtcDisruptionsOutputData(Optional<Instant> retrievedAt, boolean hasSubscriptions,
+                                    List<AlertRow> matches, List<AlertRow> generalAdvisories) {
         this.retrievedAt = retrievedAt;
         this.hasSubscriptions = hasSubscriptions;
-
-        List<AlertRow> matchRows = new ArrayList<>();
-        for (TtcAlertMatcher.Match match : result.matches) {
-            matchRows.add(new AlertRow(match.alert, match.affected));
-        }
-        this.matches = List.copyOf(matchRows);
-
-        List<AlertRow> advisoryRows = new ArrayList<>();
-        for (Incident alert : result.generalAdvisories) {
-            advisoryRows.add(new AlertRow(alert, List.of()));
-        }
-        this.generalAdvisories = List.copyOf(advisoryRows);
+        this.matches = List.copyOf(matches);
+        this.generalAdvisories = List.copyOf(generalAdvisories);
     }
 
     /**
@@ -52,24 +43,14 @@ public final class TtcDisruptionsOutputData {
         public final List<PeriodRow> periods;
         public final Optional<String> sourceUrl;
 
-        AlertRow(Incident alert, Iterable<TransitSubscription> affectedSubscriptions) {
-            this.alertId = alert.getKey().getSourceRecordId();
-            this.title = alert.getTitle();
-            this.description = alert.getDescription();
-            this.sourceUrl = alert.getSourceUrl();
-
-            List<String> names = new ArrayList<>();
-            for (TransitSubscription subscription : affectedSubscriptions) {
-                names.add(subscription.getDisplayName());
-            }
-            names.sort(null);
-            this.affectedNames = List.copyOf(names);
-
-            List<PeriodRow> periodRows = new ArrayList<>();
-            for (EffectivePeriod period : alert.getEffectivePeriods()) {
-                periodRows.add(new PeriodRow(period.getStart(), period.getEnd()));
-            }
-            this.periods = List.copyOf(periodRows);
+        public AlertRow(String alertId, String title, Optional<String> description,
+                        List<String> affectedNames, List<PeriodRow> periods, Optional<String> sourceUrl) {
+            this.alertId = alertId;
+            this.title = title;
+            this.description = description;
+            this.sourceUrl = sourceUrl;
+            this.affectedNames = affectedNames;
+            this.periods = periods;
         }
     }
 
@@ -80,7 +61,7 @@ public final class TtcDisruptionsOutputData {
         public final Optional<Instant> start;
         public final Optional<Instant> end;
 
-        PeriodRow(Optional<Instant> start, Optional<Instant> end) {
+        public PeriodRow(Optional<Instant> start, Optional<Instant> end) {
             this.start = start;
             this.end = end;
         }
