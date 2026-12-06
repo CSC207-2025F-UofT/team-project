@@ -3,6 +3,7 @@ package view;
 import interface_adapter.game_summary.GameSummaryState;
 import interface_adapter.game_summary.GameSummaryViewModel;
 import interface_adapter.game_summary.GameSummaryViewModelListener;
+import interface_adapter.main_menu.MainMenuSwitchController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -23,6 +24,7 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
     private static final int POINTS = 5;
 
     private final GameSummaryViewModel gameSummaryViewModel;
+    private MainMenuSwitchController mainMenuSwitchController = null;
 
     private final JLabel resultLabel = new JLabel("[Winner]");
     private final JLabel questionCountLabel = new JLabel("[Questions Played]");
@@ -71,11 +73,27 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         roundsScrollPane.getVerticalScrollBar().setUnitIncrement(16);
         roundsScrollPane.setBackground(Color.decode("#111B7C"));
 
+        final JPanel mainMenuTriggerPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton summaryTriggerButton = new JButton("Main Menu");
+        summaryTriggerButton.setBackground(Color.decode("#3048B6"));
+        summaryTriggerButton.setForeground(Color.decode("#F9EFE7"));
+        summaryTriggerButton.setOpaque(true);
+        summaryTriggerButton.setBorderPainted(false);
+        summaryTriggerButton.addActionListener(
+                evt -> {
+                    this.mainMenuSwitchController.execute("main menu");
+                }
+        );
+        mainMenuTriggerPanel.add(summaryTriggerButton);
+        mainMenuTriggerPanel.setBackground(Color.decode("#111B7C"));
+
         this.add(title);
         this.add(Box.createRigidArea(new Dimension(0, 10)));
         this.add(resultPanel);
         this.add(Box.createRigidArea(new Dimension(0, 10)));
         this.add(roundsScrollPane);
+        this.add(Box.createVerticalGlue());
+        this.add(mainMenuTriggerPanel);
         this.setBackground(Color.decode("#111B7C"));
 
     }
@@ -121,5 +139,9 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         //cause we update with each log we need ts
         roundsPanel.revalidate();
         roundsPanel.repaint();
+    }
+
+    public void setMainMenuSwitchController(MainMenuSwitchController mainMenuSwitchController) {
+        this.mainMenuSwitchController = mainMenuSwitchController;
     }
 }
