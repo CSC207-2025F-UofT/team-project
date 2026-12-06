@@ -31,6 +31,10 @@ public final class MovieFactory {
      * @throws IllegalArgumentException if the JSON is missing a valid movie ID or title
      */
     public static Movie createMovie(JsonObject json) {
+        return createMovie(json, "", List.of());
+    }
+
+    static Movie createMovie(JsonObject json, String director, List<String> cast) {
         if (json == null) {
             throw new IllegalArgumentException("Movie JSON must not be null.");
         }
@@ -46,8 +50,8 @@ public final class MovieFactory {
         String posterURL = getPosterURL(getString(json, "poster_path"));
         Set<String> genres = getGenres(json.get("genres"));
 
-        // Search and popular results do not include the director; credits are fetched separately.
-        return new Movie(movieId, title, releaseYear, genres, "", overview, posterURL);
+        return new Movie(movieId, title, releaseYear, genres, director, overview, posterURL,
+                getPositiveInt(json, "runtime"), cast);
     }
 
     /**
