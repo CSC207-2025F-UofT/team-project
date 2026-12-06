@@ -2,17 +2,23 @@ package interface_adapter.generate_meal;
 
 import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInputData;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputBoundary;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.function.BooleanSupplier;
-import java.time.LocalDate;
 
-/** Converts view actions into calls to the Meal Generator input boundary. */
+/** Routes recipe searches and generated-dish saves to their input boundaries. */
 public final class GenerateMealController {
     private final GenerateMealInputBoundary useCase;
+    private final SaveGeneratedDishInputBoundary saveGeneratedDish;
 
-    public GenerateMealController(GenerateMealInputBoundary useCase) {
+    public GenerateMealController(GenerateMealInputBoundary useCase,
+                                  SaveGeneratedDishInputBoundary saveGeneratedDish) {
         this.useCase = useCase;
+        this.saveGeneratedDish = saveGeneratedDish;
     }
 
     public void loadIngredients() {
@@ -20,11 +26,11 @@ public final class GenerateMealController {
     }
 
     public void loadMealSlots(LocalDate date) {
-        useCase.loadMealSlots(date);
+        saveGeneratedDish.loadMealSlots(date);
     }
 
-    public void saveDish(LocalDate date, String mealSlotId, GenerateMealInputData.DishSnapshot dish) {
-        useCase.saveDish(new GenerateMealInputData.SaveDish(date, mealSlotId, dish));
+    public void saveDish(LocalDate date, String mealSlotId, DishSnapshot dish) {
+        saveGeneratedDish.execute(new SaveGeneratedDishInputData(date, mealSlotId, dish));
     }
 
     public void searchRecipes(List<String> foodIds, double targetCalories)

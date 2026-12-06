@@ -30,12 +30,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
-import use_case.meal_generator.generate_meal.GenerateMealOutputData.MealSlotChoices;
-import use_case.meal_generator.generate_meal.GenerateMealOutputData.MealSlotOption;
-import use_case.meal_generator.generate_meal.GenerateMealOutputData.SaveResult;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotChoices;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotOption;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.SaveResult;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.SwingUtilities;
@@ -516,7 +517,7 @@ public final class GenerateMealView extends JPanel {
             try {
                 requestedDate = LocalDate.parse(dateField.getText().strip());
             } catch (DateTimeParseException exception) {
-                message.setText("Enter a date in YYYY-MM-DD format.");
+                controller.loadMealSlots(null);
                 return;
             }
 
@@ -525,7 +526,7 @@ public final class GenerateMealView extends JPanel {
         }
 
         private void showMealSlots(MealSlotChoices choices) {
-            if (requestedDate == null || !requestedDate.equals(choices.date)) {
+            if (!Objects.equals(requestedDate, choices.date)) {
                 return;
             }
 

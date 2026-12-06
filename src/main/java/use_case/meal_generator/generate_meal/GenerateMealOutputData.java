@@ -1,10 +1,9 @@
 package use_case.meal_generator.generate_meal;
 
-import use_case.meal_generator.generate_meal.GenerateMealInputData.DishSnapshot;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
 
 import java.util.List;
 import java.util.Objects;
-import java.time.LocalDate;
 
 /** Carries the ranked recipes generated for the selected ingredients and calorie target. */
 public final class GenerateMealOutputData {
@@ -102,10 +101,15 @@ public final class GenerateMealOutputData {
             if (grams == null || !Double.isFinite(grams) || grams <= 0) {
                 return "Main ingredient weights are incomplete.";
             }
-            if (calories == null || protein == null || carbs == null || fat == null) {
+            if (!isKnownAmount(calories) || !isKnownAmount(protein)
+                    || !isKnownAmount(carbs) || !isKnownAmount(fat)) {
                 return "Main ingredient nutrition is incomplete.";
             }
             return "";
+        }
+
+        private static boolean isKnownAmount(Double value) {
+            return value != null && Double.isFinite(value) && value >= 0;
         }
     }
 
@@ -122,37 +126,6 @@ public final class GenerateMealOutputData {
         }
     }
 
-        public static final class MealSlotOption {
-            public final String id;
-            public final String name;
-
-            public MealSlotOption(String id, String name) {
-                this.id = id;
-                this.name = name;
-            }
-        }
-
-        public static final class MealSlotChoices {
-            public final LocalDate date;
-            public final List<MealSlotOption> options;
-            public final String message;
-
-            public MealSlotChoices(LocalDate date, List<MealSlotOption> options, String message) {
-                this.date = date;
-                this.options = List.copyOf(options);
-                this.message = message;
-            }
-        }
-
-        public static final class SaveResult {
-            public final boolean success;
-            public final String message;
-
-            public SaveResult(boolean success, String message) {
-                this.success = success;
-                this.message = message;
-            }
-        }
     public static final class Row {
         public final String ingredient;
         public final Double grams;

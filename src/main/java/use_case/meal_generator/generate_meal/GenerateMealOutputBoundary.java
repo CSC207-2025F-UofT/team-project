@@ -9,9 +9,7 @@ public interface GenerateMealOutputBoundary {
     void prepareSuccessView(GenerateMealOutputData result, BooleanSupplier isCurrent);
 
     void prepareFailView(RecipeFailureReason reason, BooleanSupplier isCurrent);
-    void prepareMealSlotChoices(GenerateMealOutputData.MealSlotChoices choices);
 
-    void prepareSaveResult(GenerateMealOutputData.SaveResult result);
     enum RecipeFailureReason {
         INVALID_REQUEST,
         INVALID_INGREDIENT_SELECTION,

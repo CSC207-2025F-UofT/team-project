@@ -2,6 +2,8 @@ package interface_adapter.generate_meal;
 
 import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputBoundary;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -13,7 +15,7 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /** Converts meal generator output into text and rows for the Swing view. */
-public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
+public final class GenerateMealPresenter implements GenerateMealOutputBoundary, SaveGeneratedDishOutputBoundary {
     private final GenerateMealViewModel viewModel;
     private final Executor uiExecutor;
 
@@ -34,12 +36,12 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
     }
 
     @Override
-    public void prepareMealSlotChoices(GenerateMealOutputData.MealSlotChoices choices) {
+    public void prepareMealSlotChoices(SaveGeneratedDishOutputData.MealSlotChoices choices) {
         uiExecutor.execute(() -> viewModel.publishMealSlotChoices(choices));
     }
 
     @Override
-    public void prepareSaveResult(GenerateMealOutputData.SaveResult result) {
+    public void prepareSaveResult(SaveGeneratedDishOutputData.SaveResult result) {
         uiExecutor.execute(() -> viewModel.publishSaveResult(result));
     }
 

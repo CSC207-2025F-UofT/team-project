@@ -1,10 +1,11 @@
 package interface_adapter.generate_meal;
 
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData;
+
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
-import use_case.meal_generator.generate_meal.GenerateMealInputData.DishSnapshot;
-import use_case.meal_generator.generate_meal.GenerateMealOutputData;
 
 /** Stores display-ready ingredient choices, recipe candidates, and search status. */
 public final class GenerateMealViewModel {
@@ -64,7 +65,7 @@ public final class GenerateMealViewModel {
         changes.addPropertyChangeListener("mealSlotChoices", listener);
     }
 
-    void publishMealSlotChoices(GenerateMealOutputData.MealSlotChoices choices) {
+    void publishMealSlotChoices(SaveGeneratedDishOutputData.MealSlotChoices choices) {
         changes.firePropertyChange("mealSlotChoices", null, choices);
     }
 
@@ -72,7 +73,7 @@ public final class GenerateMealViewModel {
         changes.addPropertyChangeListener("saveResult", listener);
     }
 
-    void publishSaveResult(GenerateMealOutputData.SaveResult result) {
+    void publishSaveResult(SaveGeneratedDishOutputData.SaveResult result) {
         changes.firePropertyChange("saveResult", null, result);
     }
 
