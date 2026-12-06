@@ -1,16 +1,5 @@
 package org.example.citywatch.view.ttc_disruptions;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.GridLayout;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.concurrent.ExecutionException;
-
-import javax.swing.*;
-
 import org.example.citywatch.entity.IncidentSource;
 import org.example.citywatch.interface_adapter.bookmarks.BookmarksController;
 import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel;
@@ -20,6 +9,13 @@ import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsVie
 import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsController;
 import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsViewModel;
 import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsViewModel.AlertItem;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Screen that shows TTC alerts affecting the user's subscriptions, general advisories,
