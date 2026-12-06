@@ -10,7 +10,6 @@ import interface_adapter.explore.ExploreController;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
-import interface_adapter.logged_in.SelectedBody;
 import interface_adapter.upload.UploadViewModel;
 
 import javax.swing.*;
@@ -45,7 +44,7 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
     private final JLabel username = new JLabel();
     private final JButton exploreButton = new JButton("Explore");
     private final JButton uploadButton = new JButton("Upload");
-    private final JLabel selectedBody = new JLabel("No body selected");
+    private final JButton bodyCodeSearchButton = new JButton("Body Code Search");
     private final JButton userButton = new JButton("User");
     private final JPanel contentPanel = new JPanel();
 
@@ -96,17 +95,14 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
         contentPanel.setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
 
-        JButton searchButton = new JButton("Celestial Body Search");
-        searchButton.setAlignmentX(Component.LEFT_ALIGNMENT);
-        contentPanel.add(searchButton);
-        selectedBody.setAlignmentX(Component.LEFT_ALIGNMENT);
-        contentPanel.add(selectedBody);
-
         // Get Ephemeris input fields.
         final JPanel inputPanel = new JPanel(new GridLayout(5, 2, 5, 5));
 
-        inputPanel.add(new JLabel("Selected Celestial Object:"));
-        inputPanel.add(selectedObjectLabel);
+        inputPanel.add(new JLabel("Selected Body:"));
+        final JPanel selectedBodyPanel = new JPanel(new BorderLayout(5, 0));
+        selectedBodyPanel.add(selectedObjectLabel, BorderLayout.CENTER);
+        selectedBodyPanel.add(bodyCodeSearchButton, BorderLayout.EAST);
+        inputPanel.add(selectedBodyPanel);
 
         inputPanel.add(new JLabel("Longitude:"));
         inputPanel.add(longitudeInputField);
@@ -140,7 +136,7 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         exploreButton.addActionListener(evt -> exploreController.execute());
         uploadButton.addActionListener(evt -> viewSwitchController.switchTo(UploadViewModel.VIEW_NAME));
         userButton.addActionListener(evt -> viewSwitchController.switchTo(LoggedInViewModel.USER_VIEW_NAME));
-        searchButton.addActionListener(evt -> dialogActivationController.activateDialog());
+        bodyCodeSearchButton.addActionListener(evt -> dialogActivationController.activateDialog());
 
         // Get Ephemeris search action.
         searchButton.addActionListener(evt -> executeSearch());
@@ -179,10 +175,6 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
     public void stateChanged() {
         final LoggedInState state = loggedInViewModel.getState();
         username.setText(state.getUsername());
-        SelectedBody body = state.getSelectedBody();
-        selectedBody.setText(body == null
-            ? "No body selected"
-            : body.nameOrDesignation() + " (ID: " + body.id() + ")");
 
         // Also refresh the selected celestial object.
         if (SwingUtilities.isEventDispatchThread()) {
