@@ -580,7 +580,7 @@ public class AppBuilder {
     SellPresenter presenter = new SellPresenter(sellViewModel);
     SellInteractor interactor = new SellInteractor(
         sellDataAccess, presenter, stockData, sessionHolder, new UuidIdGenerator(),
-        Clock.systemUTC());
+        Clock.systemUTC(), commissionPolicy);
     tradeTicketView.setSellController(new SellController(interactor));
     return this;
   }
