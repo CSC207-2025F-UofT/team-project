@@ -6,6 +6,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+import frameworks.view.PetGalleryView;
 import frameworks.data_access.ApiAdopterDataAccessObject;
 import frameworks.data_access.ApiClient;
 import frameworks.data_access.ApiPetDataAccessObject;
@@ -14,6 +15,9 @@ import frameworks.data_access.FileAdminDataAccessObject;
 import frameworks.data_access.FileAdopterDataAccessObject;
 import frameworks.data_access.FilePetDataAccessObject;
 import frameworks.data_access.Sha256PasswordHasher;
+import interface_adapter.filter_pets.FilterPetsController;
+import interface_adapter.filter_pets.FilterPetsPresenter;
+import interface_adapter.filter_pets.FilterPetsViewModel;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_pet.AddPetController;
 import interface_adapter.add_pet.AddPetPresenter;
@@ -29,6 +33,7 @@ import interface_adapter.admin_login.AdminLoginController;
 import interface_adapter.admin_login.AdminLoginPresenter;
 import interface_adapter.admin_login.AdminLoginViewModel;
 import interface_adapter.logged_in.LoggedInViewModel;
+import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.application_form.ApplicationFormViewModel;
 import interface_adapter.cancel_application.CancelApplicationController;
 import interface_adapter.cancel_application.CancelApplicationPresenter;
@@ -38,6 +43,9 @@ import interface_adapter.track_application.TrackApplicationController;
 import interface_adapter.track_application.TrackApplicationPresenter;
 import interface_adapter.navigation.NavigationController;
 import interface_adapter.role_select.RoleSelectViewModel;
+import use_case.filter_pets.FilterPetsDataAccessInterface;
+import use_case.filter_pets.FilterPetsInputBoundary;
+import use_case.filter_pets.FilterPetsInteractor;
 import use_case.PasswordHasher;
 import use_case.add_pet.AddPetDataAccessInterface;
 import use_case.add_pet.AddPetInteractor;
@@ -92,18 +100,23 @@ public final class Main {
         final AdopterSignupDataAccessInterface signupDao;
         final AdopterLoginDataAccessInterface loginDao;
         final AddPetDataAccessInterface petDao;
+        final FilterPetsDataAccessInterface filterPetsDao;
         final ApiClient apiClient = new ApiClient(API_BASE_URL);
         if (USE_API) {
             final ApiAdopterDataAccessObject apiAdopterDao = new ApiAdopterDataAccessObject(apiClient);
+            final ApiPetDataAccessObject apiPetDao = new ApiPetDataAccessObject(apiClient);
             signupDao = apiAdopterDao;
             loginDao = apiAdopterDao;
             petDao = new ApiPetDataAccessObject(apiClient);
+            filterPetsDao = apiPetDao;
         }
         else {
             final FileAdopterDataAccessObject fileAdopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
+            final FilePetDataAccessObject filePetDao = new FilePetDataAccessObject(PETS_FILE);
             signupDao = fileAdopterDao;
             loginDao = fileAdopterDao;
             petDao = new FilePetDataAccessObject(PETS_FILE);
+            filterPetsDao = filePetDao;
         }
 
         // Application DAO: Currently only supports API storage
@@ -120,6 +133,7 @@ public final class Main {
         final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
         final AddPetViewModel addPetViewModel = new AddPetViewModel();
         final NavigationController navigationController = new NavigationController(viewManagerModel);
+        final FilterPetsViewModel filterPetsViewModel = new FilterPetsViewModel("pet gallery");
 
         // Use cases: presenter -> interactor -> controller
         final AdopterSignupController signupController = new AdopterSignupController(
@@ -145,10 +159,25 @@ public final class Main {
         final TrackApplicationController trackApplicationController = new TrackApplicationController(
                 new TrackApplicationInteractor(applicationDao,
                         new TrackApplicationPresenter(adopterViewModel)));
+        final FilterPetsPresenter filterPetsPresenter = new FilterPetsPresenter(filterPetsViewModel);
+        final FilterPetsInputBoundary filterPetsInteractor = new FilterPetsInteractor(filterPetsDao, filterPetsPresenter);
+        final FilterPetsController filterPetsController = new FilterPetsController(filterPetsInteractor);
 
         // Views
         final CardLayout cardLayout = new CardLayout();
         final JPanel cards = new JPanel(cardLayout);
+
+        final PetGalleryView petGalleryView = new PetGalleryView();
+        petGalleryView.setFilterPetsController(filterPetsController);
+        petGalleryView.setFilterPetsViewModel(filterPetsViewModel);
+        petGalleryView.setRole(PetGalleryView.Role.VISITOR);
+        // open login screen when clicking login/signup on the visitor gallery.
+        petGalleryView.setPortalButtonAction(
+                event -> viewManagerModel.switchTo(RoleSelectViewModel.VIEW_NAME));
+        petGalleryView.setAddPetButtonAction(
+                event -> viewManagerModel.switchTo(AddPetViewModel.VIEW_NAME));
+        cards.add(petGalleryView, filterPetsViewModel.getViewName());
+
         cards.add(new RoleSelectView(navigationController), RoleSelectViewModel.VIEW_NAME);
         cards.add(new AdopterLoginView(loginViewModel, loginController, navigationController),
                 AdopterLoginViewModel.VIEW_NAME);
@@ -169,19 +198,38 @@ public final class Main {
         cards.add(applicationFormView, applicationFormViewModel.getViewName());
         new ViewManager(cards, cardLayout, viewManagerModel);
 
+        // initial gallery load for user role = visitor
+        filterPetsController.execute("Breed", "Size", "Age", "Gender");
+        petGalleryView.reloadViewModel();
+
         viewManagerModel.addPropertyChangeListener(evt -> {
-            if (adopterViewModel.getViewName().equals(evt.getNewValue())) {
+            final Object newValue = evt.getNewValue();
+
+            // when login admin is done successfully, direct it to admin pet gallery view
+            if (loggedInViewModel.getViewName().equals(newValue)
+                    && LoggedInState.ROLE_ADMIN.equals(loggedInViewModel.getState().getRole())) {
+                petGalleryView.setRole(PetGalleryView.Role.ADMIN);
+                if (filterPetsController != null) {
+                    filterPetsController.execute("Breed", "Size", "Age", "Gender");
+                }
+                petGalleryView.reloadViewModel();
+                viewManagerModel.setState(filterPetsViewModel.getViewName());
+                viewManagerModel.firePropertyChanged();
+            } else if (adopterViewModel.getViewName().equals(newValue)) {
                 adopterView.refreshApplications();
+            } else if (filterPetsViewModel.getViewName().equals(newValue)) {
+                // Refresh the gallery view when returning to it after navigating to another screen.
+                petGalleryView.reloadViewModel();
             }
         });
 
         final JFrame frame = new JFrame("Pet Adoption");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.add(cards);
-        frame.setSize(460, 640);
+        frame.setSize(850, 620);
         // frame.setSize(420, 360);
         frame.setLocationRelativeTo(null);
-        viewManagerModel.switchTo(RoleSelectViewModel.VIEW_NAME);
+        viewManagerModel.switchTo(filterPetsViewModel.getViewName());
         frame.setVisible(true);
     }
 }

@@ -14,6 +14,7 @@ import com.google.gson.JsonParser;
 
 import entity.Pet;
 import use_case.add_pet.AddPetDataAccessInterface;
+import use_case.filter_pets.FilterPetsDataAccessInterface;
 import use_case.remove_pet.RemovePetDataAccessInterface;
 
 /**
@@ -30,13 +31,18 @@ import use_case.remove_pet.RemovePetDataAccessInterface;
  * {pet} = {"petId", "name", "breed", "gender", "vaccinated", "age", "weight", "imagePath"}
  * (same fields as the columns in pets.csv)
  */
-public class ApiPetDataAccessObject implements AddPetDataAccessInterface, RemovePetDataAccessInterface {
+public class ApiPetDataAccessObject implements AddPetDataAccessInterface, RemovePetDataAccessInterface, FilterPetsDataAccessInterface {
     private static final String PETS_PATH = "/pets";
 
     private final ApiClient apiClient;
 
     public ApiPetDataAccessObject(ApiClient apiClient) {
         this.apiClient = apiClient;
+    }
+
+    @Override
+    public List<Pet> getAllPets() {
+        return getAll();
     }
 
     @Override
@@ -132,17 +138,52 @@ public class ApiPetDataAccessObject implements AddPetDataAccessInterface, Remove
         return obj;
     }
 
+    // updated fromJson using the Default methods to prevent NullPointException when fields are null in
+    // actual AWS backend response
+    // otherwise it fails to retrieve pets.
     private static Pet fromJson(JsonObject obj) {
         return new Pet(
-                obj.get("petId").getAsString(),
-                obj.get("name").getAsString(),
-                obj.get("breed").getAsString(),
-                obj.get("gender").getAsString(),
-                obj.get("vaccinated").getAsBoolean(),
-                obj.get("age").getAsInt(),
-                obj.get("weight").getAsDouble(),
-                obj.has("imagePath") && !obj.get("imagePath").isJsonNull()
-                        ? obj.get("imagePath").getAsString() : "");
+                // setting default values (in case the field is missing or null)
+                getStringOrDefault(obj, "petId", ""), // return "" if petId is missing/ null
+                getStringOrDefault(obj, "name", ""),
+                getStringOrDefault(obj, "breed", ""),
+                getStringOrDefault(obj, "gender", ""),
+                getBooleanOrDefault(obj, "vaccinated", false),
+                getIntOrDefault(obj, "age", 0),
+                getDoubleOrDefault(obj, "weight", 0.0),
+                getStringOrDefault(obj, "imagePath", "")
+        );
+    }
+
+    // extract as String when the key exists and is not JSON null. otherwise use defaultValue
+    private static String getStringOrDefault(JsonObject obj, String key, String defaultValue) {
+        // checks if the key exist and its value isn't Json null.
+        if (obj.has(key) && !obj.get(key).isJsonNull()) {
+            return obj.get(key).getAsString(); // return value as string
+        }
+        // return the default value when the value is missing or null.
+        return defaultValue;
+    }
+
+    private static int getIntOrDefault(JsonObject obj, String key, int defaultValue) {
+        if (obj.has(key) && !obj.get(key).isJsonNull()) {
+            return obj.get(key).getAsInt();
+        }
+        return defaultValue;
+    }
+
+    private static double getDoubleOrDefault(JsonObject obj, String key, double defaultValue) {
+        if (obj.has(key) && !obj.get(key).isJsonNull()) {
+            return obj.get(key).getAsDouble();
+        }
+        return defaultValue;
+    }
+
+    private static boolean getBooleanOrDefault(JsonObject obj, String key, boolean defaultValue) {
+        if (obj.has(key) && !obj.get(key).isJsonNull()) {
+            return obj.get(key).getAsBoolean();
+        }
+        return defaultValue;
     }
 
     private static String encode(String value) {
