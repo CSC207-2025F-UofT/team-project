@@ -11,10 +11,13 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.time.LocalDate;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -406,6 +409,7 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
     right.setOpaque(false);
     final GridBagConstraints gap = new GridBagConstraints();
     gap.insets = new Insets(0, 0, 0, GAP);
+    right.add(buildVoterBalls(idea, state), gap);
     right.add(votes, gap);
     right.add(button, new GridBagConstraints());
 
@@ -429,6 +433,17 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
     return row;
   }
 
+  /** A row of round badges, one per member who voted, each showing the member's initial. */
+  private JPanel buildVoterBalls(ActivitiesState.IdeaRow idea, ActivitiesState state) {
+    final JPanel balls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+    balls.setOpaque(false);
+    for (String voter : idea.getVoters()) {
+      final String shown = voter.equals(state.getUsername()) ? voter + " (you)" : voter;
+      balls.add(new InitialBall(voter, shown));
+    }
+    return balls;
+  }
+
   /** The line under an idea's title: its cost, then a tag if it is a group favourite. */
   private JPanel buildDetailLine(ActivitiesState.IdeaRow idea, ActivitiesState state) {
     final JPanel line = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -450,5 +465,42 @@ public class ActivitiesView extends JPanel implements ActivitiesViewModelListene
       line.add(tag);
     }
     return line;
+  }
+
+  /** A small coloured ball showing a member's first initial; hover shows the full username. */
+  private static final class InitialBall extends JComponent {
+
+    private static final int SIZE = 28;
+    private static final Color[] COLOURS = {
+      new Color(0x5B78C8), new Color(0x7BA05B), new Color(0xE07A4F),
+      new Color(0x8E6BBF), new Color(0x2FA5A0), new Color(0xD9922B)
+    };
+
+    private final String initial;
+    private final Color colour;
+
+    InitialBall(String username, String tooltip) {
+      this.initial = username.isEmpty() ? "?" : username.substring(0, 1).toUpperCase();
+      this.colour = COLOURS[Math.floorMod(username.toLowerCase().hashCode(), COLOURS.length)];
+      setToolTipText(tooltip);
+      setPreferredSize(new Dimension(SIZE, SIZE));
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+      final Graphics2D g2 = (Graphics2D) g.create();
+      g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      g2.setRenderingHint(
+          RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+      g2.setColor(colour);
+      g2.fillOval(0, 0, SIZE - 1, SIZE - 1);
+      g2.setColor(Color.WHITE);
+      g2.setFont(getFont().deriveFont(Font.BOLD));
+      final int width = g2.getFontMetrics().stringWidth(initial);
+      final int ascent = g2.getFontMetrics().getAscent();
+      final int descent = g2.getFontMetrics().getDescent();
+      g2.drawString(initial, (SIZE - width) / 2, (SIZE + ascent - descent) / 2);
+      g2.dispose();
+    }
   }
 }

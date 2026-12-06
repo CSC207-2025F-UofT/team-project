@@ -67,7 +67,8 @@ public final class IdeaRanking {
               idea.getTitle(),
               idea.getEstimatedCost(),
               idea.getVoteCount(),
-              idea.hasVoted(username)));
+              idea.hasVoted(username),
+              new ArrayList<>(idea.getVoterUsernames())));
     }
     return rows;
   }

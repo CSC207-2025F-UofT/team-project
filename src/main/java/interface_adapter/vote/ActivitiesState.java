@@ -332,6 +332,7 @@ public class ActivitiesState {
     private final double estimatedCost;
     private final int voteCount;
     private final boolean votedByUser;
+    private final List<String> voters;
 
     /**
      * Creates a row.
@@ -344,11 +345,32 @@ public class ActivitiesState {
      */
     public IdeaRow(
         String id, String title, double estimatedCost, int voteCount, boolean votedByUser) {
+      this(id, title, estimatedCost, voteCount, votedByUser, new ArrayList<>());
+    }
+
+    /**
+     * Creates a row that also lists who voted for the idea.
+     *
+     * @param id the idea's id
+     * @param title the activity's name
+     * @param estimatedCost expected cost in the trip's home currency
+     * @param voteCount how many members voted for it
+     * @param votedByUser whether the user using the screen has voted for it
+     * @param voters the usernames of the members who voted for it
+     */
+    public IdeaRow(
+        String id,
+        String title,
+        double estimatedCost,
+        int voteCount,
+        boolean votedByUser,
+        List<String> voters) {
       this.id = id;
       this.title = title;
       this.estimatedCost = estimatedCost;
       this.voteCount = voteCount;
       this.votedByUser = votedByUser;
+      this.voters = new ArrayList<>(voters);
     }
 
     public String getId() {
@@ -369,6 +391,10 @@ public class ActivitiesState {
 
     public boolean isVotedByUser() {
       return votedByUser;
+    }
+
+    public List<String> getVoters() {
+      return new ArrayList<>(voters);
     }
   }
 }

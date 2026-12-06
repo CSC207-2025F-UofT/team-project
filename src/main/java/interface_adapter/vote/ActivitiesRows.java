@@ -24,7 +24,8 @@ public final class ActivitiesRows {
               idea.getTitle(),
               idea.getEstimatedCost(),
               idea.getVoteCount(),
-              idea.isVotedByUser()));
+              idea.isVotedByUser(),
+              idea.getVoters()));
     }
     return rows;
   }
