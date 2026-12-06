@@ -58,7 +58,7 @@ class PreviewBuyInteractorTest {
     preview(new FlatFeeCommission(), " aapl ", 10);
 
     assertEquals(new PreviewBuyOutputData("AAPL", 10, PRICE, Money.of("4.95"),
-        Money.of("1904.95")), presenter.preview);
+        Money.of("1904.95"), Money.of("1895.05")), presenter.preview);
   }
 
   @Test
@@ -66,7 +66,14 @@ class PreviewBuyInteractorTest {
     preview(new ZeroCommission(), "AAPL", 10);
 
     assertEquals(new PreviewBuyOutputData("AAPL", 10, PRICE, Money.ZERO,
-        Money.of("1900.00")), presenter.preview);
+        Money.of("1900.00"), Money.of("1900.00")), presenter.preview);
+  }
+
+  @Test
+  void execute_feeMoreThanTheSale_showsNegativeProceeds() {
+    preview(new FlatFeeCommission(Money.of("2000.00")), "AAPL", 10);
+
+    assertEquals(Money.of("-100.00"), presenter.preview.estimatedProceeds());
   }
 
   @Test

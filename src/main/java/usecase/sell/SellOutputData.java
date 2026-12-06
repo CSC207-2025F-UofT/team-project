@@ -10,7 +10,7 @@ import entity.Money;
  * @param shares the number of whole shares sold
  * @param pricePerShare the market price each share was sold at
  * @param proceeds what the shares sold for: {@code shares * pricePerShare}
- * @param commission the fee charged for the trade (zero until commissions are added)
+ * @param commission the fee charged for the trade, booked as Commission expense
  * @param costRemoved what the sold shares had cost, at the position's average cost
  * @param realizedGain {@code proceeds - costRemoved}; negative for a loss. The fee is
  *     recorded separately and is not taken off

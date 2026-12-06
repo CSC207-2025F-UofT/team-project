@@ -330,6 +330,12 @@ class AppBuilderTest {
     waitForLabelStartingWith(ticket, "Sold 2 AAPL");
     assertTrue(hasLabel(ticket, "Realized gain"));
     assertTrue(hasLabel(ticket, "3"));
+    // The sale is charged the same $4.95 commission as the buy: its rows are Proceeds, the
+    // amount, Commission, the fee
+    List<String> texts = all(ticket, JLabel.class).stream().map(JLabel::getText).toList();
+    int proceeds = texts.lastIndexOf("Proceeds");
+    assertEquals("Commission", texts.get(proceeds + 2));
+    assertEquals("$4.95", texts.get(proceeds + 3));
 
     // Trade history shows the buy and the sell
     onSwingThread(() -> navigateTo(ViewNames.TRADE_HISTORY));

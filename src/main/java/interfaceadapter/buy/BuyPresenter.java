@@ -66,7 +66,8 @@ public class BuyPresenter implements BuyOutputBoundary, PreviewBuyOutputBoundary
         outputData.shares(),
         outputData.pricePerShare().toCents(),
         outputData.commission().toCents(),
-        outputData.estimatedTotal().toCents());
+        outputData.estimatedTotal().toCents(),
+        outputData.estimatedProceeds().toCents());
     BuyState current = buyViewModel.getState();
     buyViewModel.setState(new BuyState(current.error(), current.confirmation(), preview));
   }
