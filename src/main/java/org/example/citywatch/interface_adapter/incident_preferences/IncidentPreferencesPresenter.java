@@ -16,7 +16,17 @@ public final class IncidentPreferencesPresenter
 
     @Override
     public void presentPreferences(IncidentPreferencesOutputData output) {
-        onEventThread(() -> viewModel.showPreferences(output));
+        IncidentPreferencesViewModel.PreferencesState state =
+                new IncidentPreferencesViewModel.PreferencesState(
+                        output.categories,
+                        output.maximumAge,
+                        output.includeUnknownTimes,
+                        output.proximityWeight,
+                        output.recencyWeight,
+                        output.categoryWeight,
+                        output.severityWeight,
+                        output.saved);
+        onEventThread(() -> viewModel.showPreferences(state));
     }
 
     @Override

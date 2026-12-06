@@ -19,6 +19,10 @@ public final class IncidentPreferencesController {
         interactor.load();
     }
 
+    public void previewDefaults() {
+        interactor.previewDefaults();
+    }
+
     public void save(
             Optional<Set<String>> specificCategories,
             Optional<Duration> maximumAge,

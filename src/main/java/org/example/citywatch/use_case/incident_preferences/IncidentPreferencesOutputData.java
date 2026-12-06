@@ -4,9 +4,6 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.Set;
 
-import org.example.citywatch.entity.RankingWeights;
-import org.example.citywatch.entity.UserPreferences;
-
 public final class IncidentPreferencesOutputData {
     public final Set<String> categories;
     public final Optional<Duration> maximumAge;
@@ -18,16 +15,16 @@ public final class IncidentPreferencesOutputData {
     public final boolean saved;
 
     public IncidentPreferencesOutputData(
-            UserPreferences preferences, boolean saved) {
-        categories = Set.copyOf(preferences.getCategories());
-        maximumAge = preferences.getMaximumAge();
-        includeUnknownTimes = preferences.getIncludeUnknownTimes();
-
-        RankingWeights weights = preferences.getRankingWeights();
-        proximityWeight = weights.getProximity();
-        recencyWeight = weights.getRecency();
-        categoryWeight = weights.getCategory();
-        severityWeight = weights.getSeverity();
+            Set<String> categories, Optional<Duration> maximumAge, boolean includeUnknownTimes,
+            double proximityWeight, double recencyWeight, double categoryWeight, double severityWeight,
+            boolean saved) {
+        this.categories = Set.copyOf(categories);
+        this.maximumAge = maximumAge;
+        this.includeUnknownTimes = includeUnknownTimes;
+        this.proximityWeight = proximityWeight;
+        this.recencyWeight = recencyWeight;
+        this.categoryWeight = categoryWeight;
+        this.severityWeight = severityWeight;
         this.saved = saved;
     }
 }
