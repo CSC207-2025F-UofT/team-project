@@ -27,6 +27,9 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             final AppBuilder appBuilder;
             try {
+                DemoDataInitializer.initialize(
+                        Path.of("demo"), Path.of("data"));
+
                 JsonFoodDataAccessObject foodBank =
                         new JsonFoodDataAccessObject(Path.of("data", "food_bank.json"));
                 JsonUserHistoryDataAccessObject userHistory =

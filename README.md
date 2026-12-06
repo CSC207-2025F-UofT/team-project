@@ -332,3 +332,17 @@ Set `SPOONACULAR_API_KEY` to enable Spoonacular recipe search and portion estima
 ## Notes
 
 [Any additional project information.]
+
+## Presentation Dataset
+
+NutriTrack includes 50 synthetic food items and 15 days of meal history.
+
+Run `app.Main` directly in IntelliJ from the project root.
+Missing runtime databases are automatically initialized from the
+sample JSON files in `demo/`.
+
+Existing user data is never overwritten during initialization.
+All subsequent changes are saved locally in the `data/` directory.
+
+See [Presentation Dataset](demo/README.md) for reset and regeneration
+instructions.

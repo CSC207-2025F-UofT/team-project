@@ -13,13 +13,21 @@ project presentation.
 
 All records are fictional and intended for software demonstration only.
 
-## Loading Demo Data
+## Automatic Initialization
 
-Close NutriTrack before replacing any runtime data.
+Run `app.Main` in IntelliJ from the project root.
 
-Back up any existing files in the data/ directory first.
+On startup, the application automatically copies missing runtime
+databases from the sample JSON files into the `data/` directory.
 
-From the project root, run:
+Existing runtime databases are never overwritten.
+
+All subsequent changes are saved to the runtime databases.
+The original sample files remain unchanged.
+
+## Resetting Demo Data
+
+Close NutriTrack and back up any existing runtime data before running:
 
 ```bash
 mkdir -p data
@@ -27,19 +35,29 @@ cp demo/food_bank_sample.json data/food_bank.json
 cp demo/user_history_sample.json data/user_history.json
 ```
 
-Launch app.Main in IntelliJ.
-
-To restore personal data, close the application and restore the
-previously backed-up JSON files.
+Restart the application.
 
 ## Regenerating the Dataset
 
+The standalone Java utility `demo.GenerateDemoData` is located
+under `src/test/java`.
+
 ```bash
-python3 demo/generate_demo_data.py
+mvn test-compile dependency:build-classpath \
+    -Dmdep.outputFile=target/demo-classpath.txt
+
+java -cp "target/test-classes:target/classes:$(cat target/demo-classpath.txt)" \
+    demo.GenerateDemoData target/generated-demo
 ```
 
 The generator uses deterministic UUIDs and a fixed random seed.
-Python is only required to regenerate the dataset, not to run NutriTrack.
+It refuses to overwrite existing output files.
 
-The demonstration files do not modify the database schema or
-application business logic.
+Regenerated data may differ from the original sample files.
+
+No Python installation is required.
+
+## Data Persistence
+
+Runtime databases are excluded from Git. The demonstration dataset
+does not change the database schema or application business logic.
