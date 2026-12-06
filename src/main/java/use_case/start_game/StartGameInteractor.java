@@ -44,6 +44,9 @@ public class StartGameInteractor implements StartGameInputBoundary {
         else {
             Team team2 = new Team(team2Name);
         }
+
+        startGameDataAccessInterface.setTeams(team1Name, team2Name);
+
         final StartGameOutputData startGameOutputData = new StartGameOutputData(team1Name, team2Name);
 
         // Prepare Success View

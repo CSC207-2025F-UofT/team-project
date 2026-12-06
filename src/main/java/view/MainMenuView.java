@@ -34,11 +34,19 @@ public class MainMenuView extends JPanel implements MainMenuViewModelListener {
                     this.mainMenuSwitchController.execute("create teams");
                 }
         );
+        final JButton addQuestionsButton = createMenuButton("Add Questions", buttonFont);
+        addQuestionsButton.addActionListener(
+                evt -> {
+                    this.mainMenuSwitchController.execute("add questions");
+                }
+        );
 
         this.add(Box.createVerticalStrut(20));
         this.add(title);
         this.add(Box.createVerticalStrut(20));
         this.add(startGameButton);
+        this.add(Box.createVerticalStrut(20));
+        this.add(addQuestionsButton);
         this.setBackground(Color.decode("#111B7C"));
 
     }

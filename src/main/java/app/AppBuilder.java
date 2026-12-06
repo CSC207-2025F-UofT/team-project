@@ -1,6 +1,7 @@
 package app;
 
-import data_access.DataAccessObject;
+import data_access.InMemoryDataAccessObject;
+import data_access.DatabaseDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.game_running.*;
 import interface_adapter.game_summary.GameSummaryViewModel;
@@ -9,6 +10,7 @@ import use_case.load_question.LoadQuestionInteractor;
 import use_case.load_question.LoadQuestionOutputBoundary;
 import use_case.log_input.LogInputInputBoundary;
 import use_case.log_input.LogInputInteractor;
+import use_case.log_input.LogInputOutputBoundary;
 import use_case.question_input.QuestionInputInputBoundary;
 import use_case.question_input.QuestionInputInteractor;
 import use_case.question_input.QuestionInputOutputBoundary;
@@ -52,7 +54,7 @@ public class AppBuilder {
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
-    final DataAccessObject dataAccessObject = new DataAccessObject();
+    final DatabaseDataAccessObject dataAccessObject = new DatabaseDataAccessObject();
 
     // add your stuff here :)
     private GameRunningView gameRunningView;
@@ -110,7 +112,7 @@ public class AppBuilder {
 
     // ad your use case here >:)
     public AppBuilder addLoadQuestionUseCase() {
-        final LoadQuestionOutputBoundary loadQuestionOutputBoundary = new LoadQuestionPresenter(viewManagerModel, gameRunningViewModel);
+        final LoadQuestionOutputBoundary loadQuestionOutputBoundary = new LoadQuestionPresenter(gameRunningViewModel);
         final LoadQuestionInputBoundary loadQuestionInteractor = new LoadQuestionInteractor(dataAccessObject, loadQuestionOutputBoundary);
 
         LoadQuestionController loadQuestionController = new LoadQuestionController(loadQuestionInteractor);
@@ -138,6 +140,20 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addLogInputUseCase() {
+        final LogInputOutputBoundary logInputOutputBoundary = new LogInputPresenter(gameSummaryViewModel, viewManagerModel);
+        final LogInputInputBoundary logInputInteractor = new LogInputInteractor(dataAccessObject, logInputOutputBoundary);
+        final StartGameOutputBoundary startGameOutputBoundary = new StartGamePresenter(viewManagerModel, createTeamViewModel, gameRunningViewModel);
+        final StartGameInputBoundary startGameInteractor = new StartGameInteractor(dataAccessObject, startGameOutputBoundary);
+
+        LogInputController logInputController = new LogInputController(logInputInteractor);
+        gameRunningView.setLogInputController(logInputController);
+        StartGameController startGameController = new StartGameController(startGameInteractor);
+        createTeamView.setStartGameController(startGameController);
+
+        return this;
+    }
+
     public AppBuilder addStartGameUseCase() {
         final StartGameOutputBoundary startGameOutputBoundary = new StartGamePresenter(viewManagerModel, createTeamViewModel, gameRunningViewModel);
         final StartGameInputBoundary startGameInteractor = new StartGameInteractor(dataAccessObject, startGameOutputBoundary);
@@ -149,11 +165,14 @@ public class AppBuilder {
     }
 
     public AppBuilder addMainMenuSwitchUseCase() {
-        final MainMenuSwitchOutputBoundary mainMenuSwitchOutputBoundary = new MainMenuSwitchPresenter(createTeamViewModel, viewManagerModel);
+        final MainMenuSwitchOutputBoundary mainMenuSwitchOutputBoundary = new MainMenuSwitchPresenter(createTeamViewModel, gameSummaryViewModel, addQuestionViewModel, mainMenuViewModel, viewManagerModel);
         final MainMenuSwitchInputBoundary mainMenuSwitchInteractor = new MainMenuSwitchInteractor(mainMenuSwitchOutputBoundary);
 
         MainMenuSwitchController mainMenuSwitchController = new MainMenuSwitchController(mainMenuSwitchInteractor);
         mainMenuView.setMainMenuSwitchController(mainMenuSwitchController);
+        addQuestionView.setMainMenuSwitchController(mainMenuSwitchController);
+        gameRunningView.setMainMenuSwitchController(mainMenuSwitchController);
+        gameSummaryView.setMainMenuSwitchController(mainMenuSwitchController);
 
         return this;
     }

@@ -11,11 +11,12 @@ public class Main {
                 .addGameSummaryView()
                 .addQuestionInputUseCase()
                 .addCreateTeamView()
+                .addLogInputUseCase()
                 .addStartGameUseCase()
                 .addMainMenuView()
-                .addMainMenuSwitchUseCase()
                 .addAddQuestionView()
                 .addAddQuestionUseCase()
+                .addMainMenuSwitchUseCase()
                 .build();
 
         application.setLocationRelativeTo(null);

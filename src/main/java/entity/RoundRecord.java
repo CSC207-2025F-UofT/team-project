@@ -9,8 +9,6 @@ public class RoundRecord {
     private final String questionText;
     private final List<GuessRecord> guesses;
 
-    // TODO: Drop the guesses parameter and set this.guesses = new ArrayList<>() inside the constructor.
-    //  Right now, if a caller passes List.of() (an immutable list), addGuess() throws UnsupportedOperationException.
     public RoundRecord(int roundNumber, String questionText,  List<GuessRecord> guesses) {
         this.roundNumber = roundNumber;
         this.questionText = questionText;

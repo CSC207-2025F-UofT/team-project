@@ -86,6 +86,8 @@ public class CreateTeamView extends JPanel implements CreateTeamViewModelListene
         input.setColumns(15);
         input.setMaximumSize(input.getPreferredSize());
         input.setAlignmentX(Component.CENTER_ALIGNMENT);
+        input.setForeground(Color.decode("#F9EFE7"));
+        input.setBackground(Color.decode("#3048B6"));
 
         panel.add(label);
         panel.add(input);
