@@ -15,6 +15,8 @@ at the end of the term.
 
 # Project Name
 
+Text Editor
+
 ## Team Information
 
 ### Team Members
@@ -31,9 +33,11 @@ at the end of the term.
 
 ## Project Description
 
+A simple JSwing text editor with user profiles, document saving and sharing, and API-supported font families and spellcheck.
+
 ### Project Domain
 
-[Project description]
+Text and code editors
 
 ---
 
