@@ -11,6 +11,8 @@ public class AnalysisBar extends JSplitPane implements GameEvalViewModelListener
     /**
      * Represents which player has the advantage during the current game state
      */
+
+
     public AnalysisBar(GameEvalViewModel viewModel) {
         super(JSplitPane.VERTICAL_SPLIT);
         this.viewModel = viewModel;
