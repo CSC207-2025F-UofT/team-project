@@ -3,6 +3,9 @@ package use_case.outfit;
 import entity.ClothingItem;
 import entity.Outfit;
 import entity.Tag;
+import entity.specification.Specification;
+import entity.specification.OutfitNameContains;
+import entity.specification.OutfitHasTag;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -14,19 +17,37 @@ public final class OutfitInteractor implements OutfitInputBoundary {
     private final OutfitRepository repository;
     private final OutfitOutputBoundary output;
     private String selectedTagId;
+    private String filterQuery = "";
 
     public OutfitInteractor(OutfitRepository repository, OutfitOutputBoundary output) {
         this.repository = repository; this.output = output;
     }
     @Override public void load(String tagId) {
+        filterOutfits(filterQuery, tagId);
+    }
+
+    @Override public void filterOutfits(String query, String tagId) {
         run(() -> {
             if (tagId != null && repository.getTags().stream().noneMatch(t -> t.getId().equals(tagId))) {
                 throw new IllegalArgumentException("This tag no longer exists.");
             }
+            filterQuery = query == null ? "" : query.trim();
             selectedTagId = tagId;
             publish("", false);
         });
     }
+
+    private Specification<Outfit> buildFilter() {
+        Specification<Outfit> spec = Specification.all();
+        if (!filterQuery.isBlank()) {
+            spec = spec.and(new OutfitNameContains(filterQuery));
+        }
+        if (selectedTagId != null) {
+            spec = spec.and(new OutfitHasTag(selectedTagId));
+        }
+        return spec;
+    }
+
     @Override public void createOutfit(String name, List<String> clothingIds, List<String> tagIds) {
         run(() -> {
             List<String> items = new ArrayList<>(new LinkedHashSet<>(clothingIds));
@@ -96,7 +117,7 @@ public final class OutfitInteractor implements OutfitInputBoundary {
         List<OutfitOutputData.TagData> tags = repository.getTags().stream()
                 .map(t -> new OutfitOutputData.TagData(t.getId(), t.getName())).collect(Collectors.toList());
         List<OutfitOutputData.OutfitData> outfits = repository.getOutfits().stream()
-                .filter(o -> selectedTagId == null || o.getTagIds().contains(selectedTagId))
+                .filter(buildFilter()::isSatisfiedBy)
                 .map(o -> new OutfitOutputData.OutfitData(o.getId(), o.getName(),
                         o.getClothingIds(), o.getTagIds())).collect(Collectors.toList());
         output.present(new OutfitOutputData(clothing, tags, outfits, selectedTagId,
