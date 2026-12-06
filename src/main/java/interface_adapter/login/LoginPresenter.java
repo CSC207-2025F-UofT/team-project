@@ -1,6 +1,8 @@
 package interface_adapter.login;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.logged_in.LoggedInState;
+import interface_adapter.logged_in.LoggedInViewModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 
@@ -11,6 +13,7 @@ public class LoginPresenter implements LoginOutputBoundary {
 
     private final ViewManagerModel viewManagerModel;
     private final LoginViewModel loginViewModel;
+    private final LoggedInViewModel loggedInViewModel;
     private final String nextViewName;
 
     /**
@@ -19,14 +22,20 @@ public class LoginPresenter implements LoginOutputBoundary {
      */
     public LoginPresenter(ViewManagerModel viewManagerModel,
                           LoginViewModel loginViewModel,
+                          LoggedInViewModel loggedInViewModel,
                           String nextViewName) {
         this.viewManagerModel = viewManagerModel;
         this.loginViewModel = loginViewModel;
+        this.loggedInViewModel = loggedInViewModel;
         this.nextViewName = nextViewName;
     }
 
     @Override
     public void prepareSuccessView(LoginOutputData outputData) {
+        final LoggedInState loggedInState = loggedInViewModel.getState();
+        loggedInState.setUsername(outputData.getUsername());
+        loggedInViewModel.notifyStateChanged();
+
         // Clear the typed username and password so they are gone if the login view is shown again.
         loginViewModel.setState(new LoginState());
         loginViewModel.notifyStateChanged();

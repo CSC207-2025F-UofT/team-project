@@ -20,12 +20,12 @@ class LoginInteractorTest {
         }
 
         @Override
-        public boolean existsByName(String username) {
+        public boolean userExistsByName(String username) {
             return users.containsKey(username);
         }
 
         @Override
-        public User get(String username) {
+        public User getUser(String username) {
             return users.get(username);
         }
 
