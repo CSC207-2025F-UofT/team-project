@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -141,20 +140,10 @@ public class RealStockDataGateway implements StockDataGateway {
         // Twelve Data is down or out of credits: an older history is better than none
       }
     }
-    return between(cached.points(), from, to);
+    return PricePoints.between(cached.points(), from, to);
   }
 
   private static LocalDate earliest(LocalDate a, LocalDate b) {
     return a.isBefore(b) ? a : b;
-  }
-
-  private static List<PricePoint> between(List<PricePoint> points, LocalDate from, LocalDate to) {
-    List<PricePoint> inRange = new ArrayList<>();
-    for (PricePoint point : points) {
-      if (!point.date().isBefore(from) && !point.date().isAfter(to)) {
-        inRange.add(point);
-      }
-    }
-    return List.copyOf(inRange);
   }
 }

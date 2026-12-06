@@ -6,6 +6,9 @@ import interfaceadapter.viewstock.ViewStockState;
 import interfaceadapter.viewstock.ViewStockState.ChartPoint;
 import interfaceadapter.viewstock.ViewStockState.KeyStat;
 import interfaceadapter.viewstock.ViewStockViewModel;
+import interfaceadapter.watchlist.WatchlistController;
+import interfaceadapter.watchlist.WatchlistState;
+import interfaceadapter.watchlist.WatchlistViewModel;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -45,8 +48,9 @@ import usecase.viewstock.ChartRange;
  * the Trade ticket. It asks the {@link ViewStockController} for data and redraws whenever
  * the {@link ViewStockViewModel} changes.
  *
- * <p>Left out until their user stories exist: the "Your position" panel (US-07) and "Add to
- * watchlist" (US-09). The sidebar and "Back to Search" link belong to the app shell (SCRUM-23).
+ * <p>"Add to watchlist" (US-09) adds the shown stock to the watchlist, and becomes "Remove
+ * from watchlist" once it is on it. Left out until its user story exists: the "Your position"
+ * panel (US-07). The sidebar and "Back to Search" link belong to the app shell (SCRUM-23).
  */
 public class StockDetailView extends JPanel implements PropertyChangeListener {
 
@@ -75,6 +79,21 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
   final JPanel keyStatsPanel = new JPanel(new GridLayout(0, 4, 16, 12));
   final JButton buyButton = new JButton("Buy");
   final JButton sellButton = new JButton("Sell");
+
+  /** Text of the watchlist button when the shown stock isn't on the watchlist. */
+  static final String ADD_TO_WATCHLIST = "Add to watchlist";
+
+  /** Text of the watchlist button when the shown stock is on the watchlist. */
+  static final String REMOVE_FROM_WATCHLIST = "Remove from watchlist";
+
+  final JButton watchlistButton = new JButton(ADD_TO_WATCHLIST);
+  final JLabel watchlistLabel = new JLabel(" ");
+
+  /** The watchlist's state, or null until the app connects the watchlist. */
+  private WatchlistViewModel watchlistViewModel;
+
+  /** Where watchlist requests go, or null until the app connects the watchlist. */
+  private WatchlistController watchlistController;
 
   /** The chart's data: one closing price per trading day. */
   final TimeSeries chartSeries = new TimeSeries("Close");
@@ -138,6 +157,30 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
    */
   public void setTradeTicketOpener(TradeTicketOpener tradeTicketOpener) {
     this.tradeTicketOpener = tradeTicketOpener;
+  }
+
+  /**
+   * Connects the "Add to watchlist" button (US-09). The app calls this once, after building
+   * the watchlist use cases; until then the button stays off.
+   *
+   * @param viewModel the watchlist's state, which says whether the shown stock is on it
+   * @param controller where add and remove requests go
+   * @throws NullPointerException if either argument is null
+   */
+  public void setWatchlist(WatchlistViewModel viewModel, WatchlistController controller) {
+    this.watchlistViewModel = Objects.requireNonNull(viewModel, "viewModel");
+    this.watchlistController = Objects.requireNonNull(controller, "controller");
+    viewModel.addPropertyChangeListener(event -> {
+      if (WatchlistViewModel.STATE_PROPERTY.equals(event.getPropertyName())) {
+        WatchlistState state = (WatchlistState) event.getNewValue();
+        if (SwingUtilities.isEventDispatchThread()) {
+          showWatchlist(state);
+        } else {
+          SwingUtilities.invokeLater(() -> showWatchlist(state));
+        }
+      }
+    });
+    showWatchlist(viewModel.getState());
   }
 
   /**
@@ -235,6 +278,50 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
     setButtonsEnabled(!state.ticker().isBlank());
     buyButton.setEnabled(loaded);
     sellButton.setEnabled(loaded);
+    if (watchlistViewModel != null) {
+      // A different stock: last stock's message no longer applies.
+      watchlistLabel.setText(" ");
+      showWatchlistButton(watchlistViewModel.getState());
+    }
+  }
+
+  /** Shows whether the stock is on the watchlist, and what the last add or remove did. */
+  private void showWatchlist(WatchlistState state) {
+    showWatchlistButton(state);
+    if (state.error() != null) {
+      watchlistLabel.setForeground(LOSS);
+      watchlistLabel.setText(state.error());
+    } else {
+      watchlistLabel.setForeground(MUTED);
+      watchlistLabel.setText(state.message() == null ? " " : state.message());
+    }
+  }
+
+  /** Offers to add the shown stock, or to remove it if it is already on the watchlist. */
+  private void showWatchlistButton(WatchlistState state) {
+    ViewStockState stock = viewModel.getState();
+    boolean loaded = stock.error() == null && !stock.price().isEmpty();
+    watchlistButton.setText(
+        state.contains(stock.ticker()) ? REMOVE_FROM_WATCHLIST : ADD_TO_WATCHLIST);
+    watchlistButton.setEnabled(loaded && watchlistController != null);
+  }
+
+  /** Adds the shown stock to the watchlist, or removes it, in the background. */
+  private void toggleWatchlist() {
+    WatchlistController controller = watchlistController;
+    String ticker = viewModel.getState().ticker();
+    if (controller == null || ticker.isBlank()) {
+      return;
+    }
+    boolean remove = REMOVE_FROM_WATCHLIST.equals(watchlistButton.getText());
+    watchlistButton.setEnabled(false);
+    useCaseExecutor.execute(() -> {
+      if (remove) {
+        controller.remove(ticker);
+      } else {
+        controller.add(ticker);
+      }
+    });
   }
 
   private void showKeyStats(ViewStockState state) {
@@ -269,6 +356,7 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
     if (!enabled) {
       buyButton.setEnabled(false);
       sellButton.setEnabled(false);
+      watchlistButton.setEnabled(false);
     }
   }
 
@@ -347,6 +435,17 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
       panel.add(button);
       panel.add(Box.createVerticalStrut(12));
     }
+    watchlistButton.addActionListener(event -> toggleWatchlist());
+    watchlistButton.setEnabled(false);
+    watchlistButton.setAlignmentX(LEFT_ALIGNMENT);
+    watchlistButton.setMaximumSize(new Dimension(240, 36));
+    watchlistButton.setPreferredSize(new Dimension(240, 36));
+    watchlistButton.putClientProperty("JButton.buttonType", "roundRect");
+    panel.add(watchlistButton);
+    panel.add(Box.createVerticalStrut(6));
+    watchlistLabel.setForeground(MUTED);
+    watchlistLabel.setAlignmentX(LEFT_ALIGNMENT);
+    panel.add(watchlistLabel);
     return panel;
   }
 
