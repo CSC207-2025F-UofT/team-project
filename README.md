@@ -39,7 +39,7 @@ penTex is a single-window desktop app for students who would rather write maths 
 - **Calculate**: evaluates, solves or differentiates the formula and writes the typeset answer beside the ink.
 - **Graph**: opens a live graph card for curves, surfaces or implicit equations.
 - **Phase Portrait**: draws the slope field or phase plane of a supported differential equation.
-- **Recognize**: keeps the formula in History without calculating it (for a definition such as `f(x)=x^2`, it defines the function).
+- **Recognize**: keeps the formula in History without calculating it (for a definition such as $`f(x)=x^2`$, it defines the function).
 
 Calculations and graphs are saved to a local **History** panel. Canvas content and History items can be dragged into the built-in **PDF** editor. The editor typesets text and formulas with a bundled pdfTeX and exports PDF files. Canvases and PDF documents can be saved and reopened.
 
@@ -50,14 +50,14 @@ Calculations and graphs are saved to a local **History** panel. Canvas content a
 The calculator is a local LaTeX parser and evaluator (`entity`, `entity.node`, `entity.value`). It covers:
 
 - arithmetic, fractions, powers, roots, trig, inverse trig and hyperbolic functions, logs and `exp`
-- `±` (each sign combination is evaluated, up to 4 `±` signs)
+- $`\pm`$ (each sign combination is evaluated, up to 4 $`\pm`$ signs)
 - user-defined functions (`f(x)=…`)
-- derivatives: numeric at a point, and symbolic `d/dx`
+- derivatives: numeric at a point, and symbolic $`\frac{d}{dx}`$
 - limits, sums and products
 - equations and inequalities in one unknown
 - vectors, sets, and logic (∧, ∨, ¬, ⇒, ∀, ∃)
 
-Standalone integrals (`∫ f(x) dx`, with or without finite bounds) use the Newton API (see [API Usage](#api-usage)).
+Standalone integrals ($`\int f(x)\,dx`$ or $`\int_a^b f(x)\,dx`$ with finite bounds) use the Newton API (see [API Usage](#api-usage)).
 
 ---
 
@@ -78,8 +78,8 @@ As a student, I want calculated results displayed on the canvas near the origina
 **Status:** implemented.
 
 ### User Story 4 — Function graphing (lead: Haoyu Wang)
-As a student, I want to enter a function such as `y = x² + 1` and see its graph, so that I can understand how the function behaves.
-**Status:** implemented with local Java rendering. Explicit curves, `z=f(x,y)` surfaces, implicit 2-D and 3-D equations, and phase portraits of ODEs are supported. The early plans for Desmos and the earlier QuickChart renderer are no longer in the code.
+As a student, I want to enter a function such as $`y = x^2 + 1`$ and see its graph, so that I can understand how the function behaves.
+**Status:** implemented with local Java rendering. Explicit curves, $`z = f(x,y)`$ surfaces, implicit 2-D and 3-D equations, and phase portraits of ODEs are supported. The early plans for Desmos and the earlier QuickChart renderer are no longer in the code.
 
 ### User Story 5 — Export to LaTeX PDF (lead: Bojun (Eric) Yang)
 As a student, I want to convert my expressions into properly formatted LaTeX and export them as a PDF, so that I can include clean mathematics in my notes or assignments.
@@ -121,16 +121,16 @@ Each use case follows the course template. The actor is always the student, and 
 1. The student clicks **Calculate**.
 2. `AnswerWorker` calls `EvaluateController.execute(latex)`. That reaches `IntegralRouter.execute`, which passes non-integrals on to `EvaluateInteractor.execute`.
 3. The interactor tokenizes the formula (`MathLexer`) and parses it into a `Node` tree (`MathParser`), using the functions in `FunctionDataAccessInterface`. Then:
-   - with no unknowns, it evaluates the tree in a `Context` once per `±` combination;
+   - with no unknowns, it evaluates the tree in a `Context` once per $`\pm`$ combination;
    - with one unknown in an equation or inequality, `ConditionAnswerer` finds the solutions or intervals;
-   - with `d/dx` and a free variable, `SymbolicDerivative` writes out the derivative.
+   - with $`\frac{d}{dx}`$ and a free variable, `SymbolicDerivative` writes out the derivative.
 4. `EvaluatePresenter` formats the output data into `MathLabViewModel`, and Use Case 3 displays it.
 
 **Alternative flows**
-- *Definition* (`f(x)=x^2`): `FunctionDefiner` validates it and saves a `UserFunction` through `InMemoryFunctionDataAccessObject`. Later formulas such as `f(3)=` can use it in the same session.
-- *Standalone integral*: `IntegralRouter` sends it to `IntegrateInteractor` instead. The Newton API returns the antiderivative `F`; for finite bounds, `DefiniteIntegral.value` computes `F(b) − F(a)` locally. `IntegratePresenter` publishes to the same view model.
+- *Definition* ($`f(x)=x^2`$): `FunctionDefiner` validates it and saves a `UserFunction` through `InMemoryFunctionDataAccessObject`. Later formulas such as $`f(3)=`$ can use it in the same session.
+- *Standalone integral*: `IntegralRouter` sends it to `IntegrateInteractor` instead. The Newton API returns the antiderivative $`F`$; for finite bounds, `DefiniteIntegral.value` computes $`F(b) - F(a)`$ locally. `IntegratePresenter` publishes to the same view model.
 - *Invalid input* (empty, nothing left of "=", several unknowns, …): an "invalid" result with a specific reason.
-- *Cannot calculate* (too large, too much work, more than 4 `±` signs, offline integral service, …): an "uncalculable" result with a reason.
+- *Cannot calculate* (too large, too much work, more than 4 $`\pm`$ signs, offline integral service, …): an "uncalculable" result with a reason.
 
 ### Use Case 3 — Show the result on the canvas (US3, MVP)
 
@@ -155,7 +155,7 @@ Each use case follows the course template. The actor is always the student, and 
 **Main flow**
 1. The student clicks **Graph**.
 2. A new `GraphSession` is created for this card (`GraphModule.newGraphSession`), and `GraphController.execute` calls `GraphFunctionInteractor.execute`.
-3. The interactor validates the ranges and tries, in order: a curve `y=f(x)`, a surface `z=f(x,y)`, an implicit `x y z` equation, then an implicit `x y` equation. It builds a `CurvePlot`, `SurfacePlot`, `ImplicitPlot` (surface nets) or `ImplicitCurvePlot` (contour tracing), saves it in the session, and publishes it through `GraphPresenter`.
+3. The interactor validates the ranges and tries, in order: a curve $`y=f(x)`$, a surface $`z=f(x,y)`$, an implicit `x y z` equation, then an implicit `x y` equation. It builds a `CurvePlot`, `SurfacePlot`, `ImplicitPlot` (surface nets) or `ImplicitCurvePlot` (contour tracing), saves it in the session, and publishes it through `GraphPresenter`.
 4. A live `GraphCard` appears on the canvas. The student can pan, zoom, rotate a 3-D view, trace the curve under the cursor, type axis ranges or look up coordinates (`ExploreGraphInteractor`).
 
 **Alternative flows**
@@ -165,7 +165,7 @@ Each use case follows the course template. The actor is always the student, and 
 
 ### Use Case 4b — Draw a phase portrait (US4)
 
-**Precondition:** the recognized formula is a supported ODE: `y' = f(x,y)` (slope field), `y'' = f(y,y')`, or a two-equation system `x' = f(x,y)`, `y' = g(x,y)` (phase plane).
+**Precondition:** the recognized formula is a supported ODE: $`y' = f(x,y)`$ (slope field), $`y'' = f(y,y')`$, or a two-equation system $`x' = f(x,y)`$, $`y' = g(x,y)`$ (phase plane).
 
 **Main flow**
 1. The student clicks **Phase Portrait**.
@@ -302,10 +302,10 @@ Core domain objects (no Swing or file dependencies). Fields are the actual insta
 - `accept(ValueVisitor<R>)`
 
 **`Context`** (`entity`): evaluation environment
-- `functions: Map<String, UserFunction>`, `variables`, `signMask: int` (which `±` branch), `depth: int`, `budget` (max 3,000,000 steps), `derivative: PointDerivative`
+- `functions: Map<String, UserFunction>`, `variables`, `signMask: int` (which $`\pm`$ branch), `depth: int`, `budget` (max 3,000,000 steps), `derivative: PointDerivative`
 - `withVariable(name, value)`, `withSigns(mask)`, `forFunctionBody()`, `getVariable(name)`, `getFunction(name)`, `spendStep()`
 
-**`UserFunction`** (`entity`): a definition such as `f(x)=x^2`
+**`UserFunction`** (`entity`): a definition such as $`f(x)=x^2`$
 - `name: String`, `parameters: List<String>`, `body: Node`, `bodyText: String`; getters
 
 **`Integral`** (`entity.integral`)
@@ -343,10 +343,10 @@ Core domain objects (no Swing or file dependencies). Fields are the actual insta
 **How it is used in the program:**
 - Only standalone integrals use it. `IntegralRouter` sends formulas matching `IntegralParser.isIntegral` to `IntegrateInteractor`. All other calculations are local.
 - `NewtonAntiderivativeGateway` (implements the `AntiderivativeGateway` port) converts the integrand to Newton syntax (`NewtonQueryWriter`). Newton always integrates in `x`, so the variable is swapped in and back out. The gateway then sends `GET https://newton.vercel.app/api/v2/integrate/<url-encoded expression>` through `JdkNewtonHttp` (Java `HttpClient`, 5 s connect and 15 s request timeout), reads the JSON `result` field, and converts it back to LaTeX (`NewtonResultReader`).
-- For definite integrals, only the antiderivative comes from Newton. Bounds are checked first, and `F(b) − F(a)` is computed locally by the team's own evaluator (`DefiniteIntegral`).
+- For definite integrals, only the antiderivative comes from Newton. Bounds are checked first, and $`F(b) - F(a)`$ is computed locally by the team's own evaluator (`DefiniteIntegral`).
 - Failures are mapped to user-facing reasons (`IntegralFailure`: offline, no answer, improper bounds, undefined).
 
-**Successfully called:** yes, by this audit on 2026-12-06. `curl https://newton.vercel.app/api/v2/integrate/x%5E2` returned HTTP 200, and its `result` field was `1/3 x^3`. The project's Java gateway, run against the compiled classes, returned `\frac{1}{3} x^{3}` for `\int x^{2}dx` and `-\cos(t)` for `\int\sin(t)dt`. The unit tests (`NewtonAntiderivativeGatewayTest`, `IntegrateInteractorTest`) use a fake HTTP client and do not call the network.
+**Successfully called:** yes, by this audit on 2026-12-06. `curl https://newton.vercel.app/api/v2/integrate/x%5E2` returned HTTP 200, and its `result` field was `1/3 x^3`. The project's Java gateway, run against the compiled classes, returned `\frac{1}{3} x^{3}` for `\int x^{2}dx` and `-\cos(t)` for `\int\sin(t)dt`, that is, $`\int x^{2}\,dx = \frac{1}{3}x^{3}`$ and $`\int \sin t\,dt = -\cos t`$ (the presenter appends $`+\,C`$ for display). The unit tests (`NewtonAntiderivativeGatewayTest`, `IntegrateInteractorTest`) use a fake HTTP client and do not call the network.
 
 **Other external services and libraries**
 - **Graphs need no web API.** They are computed and drawn locally.
@@ -431,7 +431,7 @@ Further patterns:
 | **Memento** | `CanvasMemento`, `CanvasMementoOriginator` (implemented inside `DrawingCanvas`) | Edit commands keep an opaque snapshot of the canvas content to restore on undo. |
 | **Visitor** | `NodeVisitor` (`SymbolicDerivative` converter, `RationalityCheck`, `WrittenElements`, `NoiseScale`), `ValueVisitor` (`ValueRounder`, `ApproximateDigits`, `NoiseFilter`, `OutputDataMapper`), `PlotVisitor` (`PlotLookup`, `PlotPublisher`) | Operations on expression trees, values and plots are added without changing those class hierarchies. |
 | **Decorator** | `NoiseFreeOutput` (wraps an `EvaluateOutputBoundary`), `IntegralCalculateCheck` (wraps a `CalculateCheckInputBoundary`), `IntegralRouter` (wraps an `EvaluateInputBoundary`) | Each implements the same interface as the object it wraps and adds one behaviour: noise filtering, integral detection, or integral routing. |
-| **Interpreter / Composite** | `Node` and its 15 subclasses, `Context` | The parsed expression is a tree of nodes. Each node evaluates itself in a `Context` (variables, user functions, `±` branch, step budget). |
+| **Interpreter / Composite** | `Node` and its 15 subclasses, `Context` | The parsed expression is a tree of nodes. Each node evaluates itself in a `Context` (variables, user functions, $`\pm`$ branch, step budget). |
 
 ### Known deviations
 
@@ -725,11 +725,11 @@ sequenceDiagram
 Run from the **repository root**: the model, tokeniser and crop-scale files are loaded by paths relative to the working directory.
 
 ```bash
-git clone https://github.com/ZzzymFr/team-project.git
+git clone https://github.com/ZzzymFr/penTex.git
 ```
 
 ```bash
-cd team-project
+cd penTex
 ```
 
 ```bash
