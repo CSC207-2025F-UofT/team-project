@@ -10,7 +10,7 @@ public class GetOutfitProductsOutputData {
   private String selectedOutfitName;
 
   public GetOutfitProductsOutputData(Set<String> productIDs, String selectedOutfitName) {
-    this.selectedOutfitName = selectedOutfitName
+    this.selectedOutfitName = selectedOutfitName;
     this.productIDs = productIDs;
   }
 }
