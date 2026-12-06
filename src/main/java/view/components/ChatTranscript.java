@@ -19,23 +19,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The conversation, drawn like an AI chat: the user's messages in a rounded bubble on the right, the
- * assistant's answers on the left next to a small sparkle avatar (typed out letter by letter as they
- * arrive, with a Copy link underneath), and three pulsing dots while the assistant is thinking.
+ * The conversation, drawn like an AI chat: the user's messages in a rounded bubble on the right,
+ * the assistant's answers on the left next to a small sparkle avatar (typed out letter by letter as
+ * they arrive, with a Copy link underneath), and three pulsing dots while the assistant is
+ * thinking.
  *
- * <p>Put it inside a JScrollPane. Everything is drawn here rather than with one component per message,
- * which keeps wrapping, scrolling and the typing effect simple. All calls must be made on the UI thread.
+ * <p>Put it inside a JScrollPane. Everything is drawn here rather than with one component per
+ * message, which keeps wrapping, scrolling and the typing effect simple. All calls must be made on
+ * the UI thread.
  */
 public class ChatTranscript extends JComponent implements Scrollable {
-    private enum Kind { USER, ASSISTANT, ERROR }
+    private enum Kind {
+        USER,
+        ASSISTANT,
+        ERROR
+    }
 
     /** One wrapped line of text. layout is null for an empty line (a gap between paragraphs). */
     private static final class Line {
         final TextLayout layout;
         final float ascent;
-        final float below;          // descent + leading
+        final float below; // descent + leading
         final float height;
-        final boolean center;       // a display formula, centred on its own line
+        final boolean center; // a display formula, centred on its own line
 
         Line(TextLayout layout, float ascent, float below, float height, boolean center) {
             this.layout = layout;
@@ -57,11 +63,11 @@ public class ChatTranscript extends JComponent implements Scrollable {
         final Kind kind;
         final String raw;
         final MarkdownLite.Parsed parsed;
-        int visible;                    // how many characters are shown so far (all, unless still typing)
+        int visible; // how many characters are shown so far (all, unless still typing)
         boolean animating;
         boolean copied;
 
-        Wrapped wrapped;                // cache, valid for wrappedWidth / wrappedVisible
+        Wrapped wrapped; // cache, valid for wrappedWidth / wrappedVisible
         int wrappedWidth = -1;
         int wrappedVisible = -1;
 
@@ -90,7 +96,7 @@ public class ChatTranscript extends JComponent implements Scrollable {
     private Entry typing;
     private int totalHeight;
     private int thinkingY;
-    private long stickUntil;                   // until then, growing keeps the view pinned to the bottom
+    private long stickUntil; // until then, growing keeps the view pinned to the bottom
 
     private final javax.swing.Timer typingTimer;
     private final javax.swing.Timer dotsTimer;
@@ -121,37 +127,45 @@ public class ChatTranscript extends JComponent implements Scrollable {
         setOpaque(false);
 
         typingTimer = new javax.swing.Timer(16, e -> typeNextChunk());
-        dotsTimer = new javax.swing.Timer(90, e -> {
-            dotPhase++;
-            repaint();
-        });
+        dotsTimer =
+                new javax.swing.Timer(
+                        90,
+                        e -> {
+                            dotPhase++;
+                            repaint();
+                        });
 
-        addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentResized(ComponentEvent e) {
-                revalidate();
-                repaint();
-                if (System.currentTimeMillis() < stickUntil) {
-                    SwingUtilities.invokeLater(ChatTranscript.this::scrollNow);
-                }
-            }
-        });
-        addMouseMotionListener(new MouseAdapter() {
-            @Override
-            public void mouseMoved(MouseEvent e) {
-                setCursor(copyEntryAt(e.getPoint()) != null
-                        ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
-            }
-        });
-        addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                final Entry entry = copyEntryAt(e.getPoint());
-                if (entry != null) {
-                    copyToClipboard(entry);
-                }
-            }
-        });
+        addComponentListener(
+                new ComponentAdapter() {
+                    @Override
+                    public void componentResized(ComponentEvent e) {
+                        revalidate();
+                        repaint();
+                        if (System.currentTimeMillis() < stickUntil) {
+                            SwingUtilities.invokeLater(ChatTranscript.this::scrollNow);
+                        }
+                    }
+                });
+        addMouseMotionListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseMoved(MouseEvent e) {
+                        setCursor(
+                                copyEntryAt(e.getPoint()) != null
+                                        ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+                                        : Cursor.getDefaultCursor());
+                    }
+                });
+        addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        final Entry entry = copyEntryAt(e.getPoint());
+                        if (entry != null) {
+                            copyToClipboard(entry);
+                        }
+                    }
+                });
     }
 
     private int sc(double v) {
@@ -181,7 +195,9 @@ public class ChatTranscript extends JComponent implements Scrollable {
         add(new Entry(Kind.USER, text, markdown.plain(text)), true);
     }
 
-    /** @param animate true to type the answer out; false to show it at once */
+    /**
+     * @param animate true to type the answer out; false to show it at once
+     */
     public void addAssistant(String text, boolean animate) {
         final Entry entry = new Entry(Kind.ASSISTANT, text, markdown.parse(text));
         if (animate && entry.parsed.text.length() > 0) {
@@ -214,7 +230,7 @@ public class ChatTranscript extends JComponent implements Scrollable {
     }
 
     private void add(Entry entry, boolean scroll) {
-        finishTyping();                                   // a newer message arrived: show an unfinished one in full
+        finishTyping(); // a newer message arrived: show an unfinished one in full
         entries.add(entry);
         if (entry.animating) {
             typing = entry;
@@ -235,7 +251,8 @@ public class ChatTranscript extends JComponent implements Scrollable {
             return;
         }
         final int length = typing.parsed.text.length();
-        final int step = Math.max(2, length / 150);       // long answers speed up: about 2.5 seconds at most
+        final int step =
+                Math.max(2, length / 150); // long answers speed up: about 2.5 seconds at most
         final boolean stick = nearBottom();
         typing.visible = Math.min(length, typing.visible + step);
         if (typing.visible >= length) {
@@ -278,9 +295,9 @@ public class ChatTranscript extends JComponent implements Scrollable {
     }
 
     /**
-     * Scrolls to the newest message once the new size has been laid out. Layout can finish a moment after this
-     * is called (and the text re-wraps once when the scroll bar first appears), so for a short while every
-     * resize of the transcript scrolls to the bottom again.
+     * Scrolls to the newest message once the new size has been laid out. Layout can finish a moment
+     * after this is called (and the text re-wraps once when the scroll bar first appears), so for a
+     * short while every resize of the transcript scrolls to the bottom again.
      */
     private void scrollToBottom() {
         stickUntil = System.currentTimeMillis() + 400;
@@ -299,7 +316,9 @@ public class ChatTranscript extends JComponent implements Scrollable {
 
     private Entry copyEntryAt(Point p) {
         for (Entry entry : entries) {
-            if (entry.kind == Kind.ASSISTANT && !entry.animating && entry.copyRect != null
+            if (entry.kind == Kind.ASSISTANT
+                    && !entry.animating
+                    && entry.copyRect != null
                     && entry.copyRect.contains(p)) {
                 return entry;
             }
@@ -309,16 +328,21 @@ public class ChatTranscript extends JComponent implements Scrollable {
 
     private void copyToClipboard(Entry entry) {
         try {
-            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(entry.raw), null);
+            Toolkit.getDefaultToolkit()
+                    .getSystemClipboard()
+                    .setContents(new StringSelection(entry.raw), null);
         } catch (IllegalStateException | HeadlessException ignored) {
             return;
         }
         entry.copied = true;
         repaint();
-        final javax.swing.Timer reset = new javax.swing.Timer(1500, e -> {
-            entry.copied = false;
-            repaint();
-        });
+        final javax.swing.Timer reset =
+                new javax.swing.Timer(
+                        1500,
+                        e -> {
+                            entry.copied = false;
+                            repaint();
+                        });
         reset.setRepeats(false);
         reset.start();
     }
@@ -330,7 +354,8 @@ public class ChatTranscript extends JComponent implements Scrollable {
         final String text = parsed.text;
         final int end = Math.min(visible, text.length());
         final float blankHeight = copyFont.getSize2D() * 1.1f;
-        final float formulaPad = copyFont.getSize2D() * 0.35f;     // breathing room above and below a display formula
+        final float formulaPad =
+                copyFont.getSize2D() * 0.35f; // breathing room above and below a display formula
         final float width = Math.max(20f, wrapWidth);
         result.wrapWidth = width;
 
@@ -341,16 +366,20 @@ public class ChatTranscript extends JComponent implements Scrollable {
             final int stop = last ? end : newline;
 
             if (stop > start) {
-                final AttributedCharacterIterator iterator = parsed.attributed.getIterator(null, start, stop);
-                final boolean displayFormula = stop - start == 1 && text.charAt(start) == MarkdownLite.FORMULA
-                        && isDisplayFormula(iterator);
+                final AttributedCharacterIterator iterator =
+                        parsed.attributed.getIterator(null, start, stop);
+                final boolean displayFormula =
+                        stop - start == 1
+                                && text.charAt(start) == MarkdownLite.FORMULA
+                                && isDisplayFormula(iterator);
                 final LineBreakMeasurer measurer = new LineBreakMeasurer(iterator, frc);
                 while (measurer.getPosition() < stop) {
                     final TextLayout layout = measurer.nextLayout(width);
                     final float pad = displayFormula ? formulaPad : 0f;
                     final float ascent = layout.getAscent() + pad;
                     final float below = layout.getDescent() + layout.getLeading() + pad;
-                    result.lines.add(new Line(layout, ascent, below, ascent + below, displayFormula));
+                    result.lines.add(
+                            new Line(layout, ascent, below, ascent + below, displayFormula));
                     result.height += ascent + below;
                     result.maxWidth = Math.max(result.maxWidth, layout.getVisibleAdvance());
                 }
@@ -372,7 +401,9 @@ public class ChatTranscript extends JComponent implements Scrollable {
     }
 
     private void ensureWrapped(Entry entry, int textWidth) {
-        if (entry.wrapped == null || entry.wrappedWidth != textWidth || entry.wrappedVisible != entry.visible) {
+        if (entry.wrapped == null
+                || entry.wrappedWidth != textWidth
+                || entry.wrappedVisible != entry.visible) {
             entry.wrapped = wrap(entry.parsed, entry.visible, textWidth);
             entry.wrappedWidth = textWidth;
             entry.wrappedVisible = entry.visible;
@@ -387,25 +418,34 @@ public class ChatTranscript extends JComponent implements Scrollable {
         for (Entry entry : entries) {
             entry.y = y;
             switch (entry.kind) {
-                case USER: {
+                case USER:
+                {
                     final int maxBubble = (int) (width * 0.80);
                     ensureWrapped(entry, maxBubble - 2 * padX);
                     entry.bubbleWidth = (int) Math.ceil(entry.wrapped.maxWidth) + 2 * padX;
                     entry.height = (int) Math.ceil(entry.wrapped.height) + 2 * padY;
                     break;
                 }
-                case ERROR: {
+                case ERROR:
+                {
                     final int maxBubble = width - textX - sc(30);
                     ensureWrapped(entry, maxBubble - 2 * padX);
                     entry.bubbleWidth = (int) Math.ceil(entry.wrapped.maxWidth) + 2 * padX;
                     entry.height = (int) Math.ceil(entry.wrapped.height) + 2 * padY;
                     break;
                 }
-                default: {
+                default:
+                {
                     ensureWrapped(entry, width - textX - edge);
-                    final int body = Math.max(avatar, (int) Math.ceil(entry.wrapped.height) + sc(6));
+                    final int body =
+                                Math.max(avatar, (int) Math.ceil(entry.wrapped.height) + sc(6));
                     entry.height = body + (entry.animating ? 0 : copyHeight);
-                    entry.copyRect = new Rectangle(textX, entry.y + body, copyWidth(entry) + sc(8), copyHeight);
+                    entry.copyRect =
+                                new Rectangle(
+                                        textX,
+                                        entry.y + body,
+                                        copyWidth(entry) + sc(8),
+                                        copyHeight);
                     break;
                 }
             }
@@ -440,15 +480,18 @@ public class ChatTranscript extends JComponent implements Scrollable {
     protected void paintComponent(Graphics g) {
         final Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        g2.setRenderingHint(
+                RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(
+                RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
 
         final int width = getWidth();
         layoutEntries(width);
         final Rectangle clip = g2.getClipBounds();
 
         for (Entry entry : entries) {
-            if (clip != null && (entry.y + entry.height < clip.y || entry.y > clip.y + clip.height)) {
+            if (clip != null
+                    && (entry.y + entry.height < clip.y || entry.y > clip.y + clip.height)) {
                 continue;
             }
             paintEntry(g2, entry, width);
@@ -462,7 +505,8 @@ public class ChatTranscript extends JComponent implements Scrollable {
     private void paintEntry(Graphics2D g2, Entry entry, int width) {
         final int textX = avatar + avatarGap;
         switch (entry.kind) {
-            case USER: {
+            case USER:
+            {
                 final int x = width - entry.bubbleWidth - edge;
                 g2.setColor(Theme.pill());
                 g2.fillRoundRect(x, entry.y, entry.bubbleWidth, entry.height, sc(24), sc(24));
@@ -470,26 +514,38 @@ public class ChatTranscript extends JComponent implements Scrollable {
                 drawLines(g2, entry.wrapped, x + padX, entry.y + padY);
                 break;
             }
-            case ERROR: {
+            case ERROR:
+            {
                 final boolean dark = Theme.isDark();
                 drawAvatar(g2, edge, entry.y);
                 g2.setColor(dark ? new Color(0x5A2B33) : new Color(0xFDE8E8));
-                g2.fillRoundRect(textX, entry.y, entry.bubbleWidth, entry.height, sc(18), sc(18));
+                g2.fillRoundRect(
+                            textX, entry.y, entry.bubbleWidth, entry.height, sc(18), sc(18));
                 g2.setColor(dark ? new Color(0xE29AA5) : new Color(0xD99A9A));
-                g2.drawRoundRect(textX, entry.y, entry.bubbleWidth - 1, entry.height - 1, sc(18), sc(18));
+                g2.drawRoundRect(
+                            textX,
+                            entry.y,
+                            entry.bubbleWidth - 1,
+                            entry.height - 1,
+                            sc(18),
+                            sc(18));
                 g2.setColor(dark ? new Color(0xFFDDE0) : new Color(0x8A1F1F));
                 drawLines(g2, entry.wrapped, textX + padX, entry.y + padY);
                 break;
             }
-            default: {
+            default:
+            {
                 drawAvatar(g2, edge, entry.y);
                 g2.setColor(assistantText());
                 drawLines(g2, entry.wrapped, textX, entry.y + sc(3));
                 if (!entry.animating && entry.copyRect != null) {
                     final Color muted = Theme.textColor();
-                    g2.setColor(new Color(muted.getRed(), muted.getGreen(), muted.getBlue(), 200));
-                    final TextLayout label = new TextLayout(entry.copied ? "Copied" : "Copy", copyFont, frc);
-                    label.draw(g2, entry.copyRect.x, entry.copyRect.y + sc(4) + label.getAscent());
+                    g2.setColor(
+                                new Color(muted.getRed(), muted.getGreen(), muted.getBlue(), 200));
+                    final TextLayout label =
+                                new TextLayout(entry.copied ? "Copied" : "Copy", copyFont, frc);
+                    label.draw(
+                                g2, entry.copyRect.x, entry.copyRect.y + sc(4) + label.getAscent());
                 }
                 break;
             }
@@ -510,8 +566,11 @@ public class ChatTranscript extends JComponent implements Scrollable {
         }
     }
 
-    /** A display formula: centred in the column, and shrunk to fit if it is wider than the column. */
-    private void drawCentered(Graphics2D g2, Line line, float columnWidth, float x, float baseline) {
+    /**
+     * A display formula: centred in the column, and shrunk to fit if it is wider than the column.
+     */
+    private void drawCentered(
+            Graphics2D g2, Line line, float columnWidth, float x, float baseline) {
         final float advance = line.layout.getAdvance();
         if (advance > columnWidth && advance > 0) {
             final float k = columnWidth / advance;
@@ -534,7 +593,12 @@ public class ChatTranscript extends JComponent implements Scrollable {
         for (int i = 0; i < 3; i++) {
             final double t = ((dotPhase + i * 3) % 12) / 12.0;
             final double strength = 0.30 + 0.70 * Math.abs(Math.sin(t * Math.PI));
-            g2.setColor(new Color(base.getRed(), base.getGreen(), base.getBlue(), (int) (255 * strength)));
+            g2.setColor(
+                    new Color(
+                            base.getRed(),
+                            base.getGreen(),
+                            base.getBlue(),
+                            (int) (255 * strength)));
             final int cx = avatar + avatarGap + radius + sc(4) + i * spacing;
             g2.fillOval(cx - radius, cy - radius, 2 * radius, 2 * radius);
         }
@@ -578,7 +642,7 @@ public class ChatTranscript extends JComponent implements Scrollable {
 
     @Override
     public boolean getScrollableTracksViewportWidth() {
-        return true;                                      // the text wraps to the visible width
+        return true; // the text wraps to the visible width
     }
 
     @Override

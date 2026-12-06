@@ -92,8 +92,8 @@ public class SettingsPanel extends JPanel {
         // PROFILE opens the profile view; DARK MODE toggles the shared theme
         groups[0].setAction(0, () -> viewManagerModel.navigate(ProfileViewModel.VIEW_NAME, true));
         groups[0].setAction(1, () -> Theme.setDark(!Theme.isDark()));
-        groups[1].setAction(0, () ->
-            viewManagerModel.navigate(ManagePermissionsViewModel.VIEW_NAME, true));
+        groups[1].setAction(
+                0, () -> viewManagerModel.navigate(ManagePermissionsViewModel.VIEW_NAME, true));
 
         // --- Cards image (bottom-right) ---
         ImageIcon cardsRaw = IconLoader.load("cards2.jpeg");
