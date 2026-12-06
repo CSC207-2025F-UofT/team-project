@@ -53,7 +53,7 @@ class RoomInteractorTest
                     @Override
                     public void prepareSuccessView(RoomOutputData payload)
                     {
-                        System.out.println(payload.getTrendLineCoefficients());
+                        System.out.println(payload.getTrendLine());
                     }
 
                     @Override
@@ -83,7 +83,7 @@ class RoomInteractorTest
                     public void prepareSuccessView(RoomOutputData payload)
                     {
                         // Not expected success
-                        System.out.println(payload.getTrendLineCoefficients());
+                        System.out.println(payload.getTrendLine());
                     }
 
                     @Override
@@ -111,7 +111,7 @@ class RoomInteractorTest
                     public void prepareSuccessView(RoomOutputData payload)
                     {
                         // Not expected success
-                        System.out.println(payload.getTrendLineCoefficients());
+                        System.out.println(payload.getTrendLine());
                     }
 
                     @Override
@@ -139,7 +139,7 @@ class RoomInteractorTest
                     public void prepareSuccessView(RoomOutputData payload)
                     {
                         // Not expected success
-                        System.out.println(payload.getTrendLineCoefficients());
+                        System.out.println(payload.getTrendLine());
                     }
 
                     @Override
@@ -166,7 +166,7 @@ class RoomInteractorTest
                     @Override
                     public void prepareSuccessView(RoomOutputData payload)
                     {
-                        System.out.println(payload.getTrendLineCoefficients());
+                        System.out.println(payload.getTrendLine());
                     }
 
                     @Override
@@ -191,7 +191,7 @@ class RoomInteractorTest
                     @Override
                     public void prepareSuccessView(RoomOutputData payload)
                     {
-                        System.out.println(payload.getTrendLineCoefficients());
+                        System.out.println(payload.getTrendLine());
                     }
 
                     @Override
@@ -211,7 +211,7 @@ class RoomInteractorTest
                     @Override
                     public void prepareSuccessView(RoomOutputData payload)
                     {
-                        System.out.println(payload.getTrendLineCoefficients());
+                        System.out.println(payload.getTrendLine());
                     }
 
                     @Override

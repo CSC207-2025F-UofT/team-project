@@ -14,6 +14,7 @@ public class Main
                 .addDataToVisualizationUseCase()
                 .addCustomizeDataView()
                 .addCustomizeDataUseCase()
+                .addRoomUseCase()
                 .addFilterView()
                 .build();
 
