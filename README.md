@@ -572,6 +572,21 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 ---
 
 ## Design Diagrams
+
+### Finder — Class Diagrams
+
+![UC4 Finder search boundaries, controller, presenter, and view model](docs/design/finder-uml/finder-classes.svg)
+
+![UC4 Greenhouse and Jooble search sources, pagination, and the shared JobPosting entity](docs/design/finder-uml/finder-sources.svg)
+
+### Finder — Sequence Diagrams
+
+![UC4 MVP — Search Greenhouse company boards and display progress as boards finish](docs/design/finder-uml/greenhouse-search.svg)
+
+![UC4 beyond the MVP — Search Jooble and load more internships from the same search](docs/design/finder-uml/jooble-pagination.svg)
+
+![UC4 to UC8 — Display search results and pass the selected posting to the shortlist](docs/design/finder-uml/finder-shortlist.svg)
+
 ### Profile — Class Diagrams
 
 ![UC5 Create Profile class diagram](profile-uml/svg/03_createprofile_classes.svg)
@@ -592,13 +607,9 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 
 ### UML Class Diagram
 
-[UC4 class diagram and Clean Architecture dependencies](docs/design/finder.md#architecture-and-source-dependencies)
-
 [UC5 and UC6 profile persistence](docs/design/profile.md#class-diagram-for-profile-persistence)
 
 ### Sequence Diagrams
-
-[UC4 search, pagination, and result display](docs/design/finder.md#runtime-sequence)
 
 [UC7 personalized recommendations](docs/design/profile.md#sequence-diagram-for-recommendations)
 
