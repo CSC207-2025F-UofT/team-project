@@ -19,7 +19,7 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
     private MainMenuSwitchController mainMenuSwitchController = null;
 
     private final JTextField questionInput = new JTextField(30);
-    private final int MAX_ANSWERS = 10;
+    private final int MAX_ANSWERS = 8;
     private final int MAX_QUESTIONS = 8;
 
     private final JLabel countLabel = new JLabel("Questions Added: 0 / " + MAX_QUESTIONS);

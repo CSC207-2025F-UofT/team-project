@@ -14,6 +14,7 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
     private final AddQuestionOutputBoundary presenter;
 
     private static final int MAX_QUESTIONS = 8;
+    private static final int REQUIRED_ANSWERS = 8;
     private int questionsAdded = 0;
 
     public AddQuestionInteractor(AddQuestionDataAccessInterface dataAccess,
@@ -40,8 +41,8 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
             return;
         }
 
-        if (primaryAnswers == null || primaryAnswers.isEmpty()) {
-            presenter.prepareFailView("At least one answer must be provided.");
+        if (primaryAnswers == null || primaryAnswers.size() != REQUIRED_ANSWERS) {
+            presenter.prepareFailView("Exactly " + REQUIRED_ANSWERS + " answers must be provided.");
             return;
         }
 
@@ -54,6 +55,9 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
             presenter.prepareFailView("This question already exists in the question bank.");
             return;
         }
+
+        int totalScore = 0;
+        final List<String> seenTerms = new ArrayList<>();
 
         for (int i = 0; i < primaryAnswers.size(); i++) {
             String ansText = primaryAnswers.get(i);
@@ -68,7 +72,36 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
                 presenter.prepareFailView("Each answer must have a positive score.");
                 return;
             }
+
+            String normalizedPrimary = ansText.trim().toLowerCase();
+            if (seenTerms.contains(normalizedPrimary)) {
+                presenter.prepareFailView("Duplicate answer or variant conflict: \""
+                        + ansText.trim() + "\" is already used.");
+                return;
+            }
+            seenTerms.add(normalizedPrimary);
+
+            if (varList != null) {
+                for (String var : varList) {
+                    if (var != null && !var.trim().isEmpty()){
+                        String normalizedVar = var.trim().toLowerCase();
+                        if (seenTerms.contains(normalizedVar)) {
+                            presenter.prepareFailView("Duplicate answer or variant conflict: \""
+                                    + var.trim() + "\" is already used.");
+                            return;
+                        }
+                        seenTerms.add(normalizedVar);
+                    }
+                }
+            }
+
+            totalScore += score;
             answersList.add(new Answer(ansText.trim(), varList, score));
+        }
+
+        if (totalScore != 100) {
+            presenter.prepareFailView("Total points for all answers must equal 100. Current total: " + totalScore);
+            return;
         }
 
         final Question newQuestion = new Question(questionText.trim(), answersList);

@@ -244,4 +244,31 @@ public class AddQuestionInteractorTest {
         ));
         assertEquals(1, failCount[0]);
     }
+
+    @Test
+    void failureTotalScoreNot100Test() {
+        InMemoryDataAccessObject dataAccess = new InMemoryDataAccessObject();
+
+        AddQuestionOutputBoundary failurePresenter = new AddQuestionOutputBoundary() {
+            @Override
+            public void prepareSuccessView(AddQuestionOutputData outputData) {
+                fail("Use case success is unexpected.");
+            }
+
+            @Override
+            public void prepareFailView(String errorMessage) {
+                assertEquals("Total points for all answers must equal 100. Current total: 80", errorMessage);
+            }
+        };
+
+        AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, failurePresenter);
+        AddQuestionInputData inputData = new AddQuestionInputData(
+                "Name a fruit",
+                List.of("Apple", "Banana"),
+                List.of(50, 30),
+                List.of(new ArrayList<>(), new ArrayList<>())
+        );
+
+        interactor.execute(inputData);
+    }
 }
