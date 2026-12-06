@@ -113,5 +113,6 @@ public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeath
 //        System.out.println(today.getTemperature());
 //        System.out.println(today.getWarmthLevels());
 //        System.out.println(today.getAllConditions());
+//
 //    }
 }
