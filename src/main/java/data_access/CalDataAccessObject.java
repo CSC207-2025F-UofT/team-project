@@ -79,7 +79,7 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
                 for (int i = 0; i < data.length(); i++){
                     final JSONObject eachAppointment = data.getJSONObject(i);
                     final JSONObject metadata = eachAppointment.getJSONObject(METADATA);
-                    if (Objects.equals(metadata.optString(DOCTOR_USERNAME), doctorUsername)) {
+                    if (!Objects.equals(metadata.optString(DOCTOR_USERNAME), doctorUsername)) {
                         continue;
                     }
                     LocalDateTime start = OffsetDateTime.parse(eachAppointment.getString(START))
