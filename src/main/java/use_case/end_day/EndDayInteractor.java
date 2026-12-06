@@ -45,7 +45,7 @@ public class EndDayInteractor implements EndDayInputBoundary {
             try {
                 autoSave.save(gameState);
             } catch (GamePersistenceException e) {
-                autoSaveError = "Autosave failed. Please save manually.";
+                autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }
 

@@ -70,8 +70,7 @@ public class SignupView extends JPanel implements PropertyChangeListener {
 
         backButton.addActionListener(event -> {
             if (viewManagerModel != null) {
-                viewManagerModel.setState(LoginViewModel.VIEW_NAME);
-                viewManagerModel.firePropertyChanged();
+                viewManagerModel.show(LoginViewModel.VIEW_NAME);
             }
         });
     }

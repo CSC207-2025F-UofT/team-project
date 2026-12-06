@@ -74,7 +74,7 @@ public final class UseItemInteractor implements UseItemInputBoundary {
             try {
                 autoSave.save(game);
             } catch (GamePersistenceException e) {
-                autoSaveError = "Autosave failed. Please save manually.";
+                autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }
 

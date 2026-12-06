@@ -31,8 +31,7 @@ public class SignupPresenter implements SignupOutputBoundary {
         signupViewModel.setState(state);
         signupViewModel.firePropertyChanged();
 
-        viewManagerModel.setState(loginViewName);
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(loginViewName);
     }
 
     @Override

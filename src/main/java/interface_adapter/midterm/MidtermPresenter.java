@@ -1,9 +1,7 @@
 package interface_adapter.midterm;
 
 import interface_adapter.ViewManagerModel;
-import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
-import interface_adapter.result.ResultState;
 import interface_adapter.result.ResultViewModel;
 import interface_adapter.talk_to_npc.TalkToNpcPresenter;
 import use_case.midterm.MidtermAvailabilityOutputData;
@@ -63,32 +61,21 @@ public class MidtermPresenter implements MidtermOutputBoundary {
         midtermViewModel.setState(state);
         midtermViewModel.firePropertyChanged();
 
-        viewManagerModel.setState(midtermViewModel.getViewName());
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(midtermViewModel.getViewName());
     }
 
     @Override
     public void prepareResultView(MidtermResultOutputData outputData) {
         // Update the HUD with the stats, day and time blocks after the midterm.
-        HudState hudState = new HudState(hudViewModel.getState());
-        hudState.setDay(outputData.getDay());
-        hudState.setRemainingTimeBlocks(outputData.getRemainingTimeBlocks());
-        hudState.setEnergy(outputData.getEnergy());
-        hudState.setSanity(outputData.getSanity());
-        hudState.setAcademicSurvival(outputData.getAcademicSurvival());
-        hudState.setMoney(outputData.getMoney());
-        hudViewModel.setState(hudState);
-        hudViewModel.firePropertyChanged();
+        hudViewModel.showStats(outputData.getDay(), outputData.getRemainingTimeBlocks(),
+                outputData.getEnergy(), outputData.getSanity(), outputData.getAcademicSurvival(),
+                outputData.getMoney());
 
         if (outputData.isGameOver()) {
-            ResultState resultState = ResultState.forFinishedGame(outputData.getStatus(),
-                    outputData.getEnergy(), outputData.getSanity(), outputData.getAcademicSurvival());
             // The midterm screen is skipped, so carry the result over to the result screen.
-            resultState.setLastEvent(outputData.getMessage());
-            resultViewModel.setState(resultState);
-            resultViewModel.firePropertyChanged();
-            viewManagerModel.setState(resultViewModel.getViewName());
-            viewManagerModel.firePropertyChanged();
+            resultViewModel.showFinishedGame(outputData.getStatus(), outputData.getEnergy(),
+                    outputData.getSanity(), outputData.getAcademicSurvival(), outputData.getMessage());
+            viewManagerModel.show(resultViewModel.getViewName());
             return;
         }
 
@@ -123,13 +110,12 @@ public class MidtermPresenter implements MidtermOutputBoundary {
         }
 
         // Anywhere else, the game screen's error popup shows it.
-        hudViewModel.firePropertyChanged("error", errorMessage);
+        hudViewModel.showError(errorMessage);
     }
 
     @Override
     public void prepareGameView() {
-        viewManagerModel.setState(gameViewName);
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(gameViewName);
     }
 
     /** "You missed: matrix, rubric." or nothing if every word was remembered. */

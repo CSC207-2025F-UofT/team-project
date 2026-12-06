@@ -19,7 +19,6 @@ public class QuitGamePresenter implements QuitGameOutputBoundary {
 
     @Override
     public void prepareSuccessView() {
-        viewManagerModel.setState(successViewName);
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(successViewName);
     }
 }

@@ -139,7 +139,7 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
             try {
                 autoSave.save(game);
             } catch (GamePersistenceException e) {
-                autoSaveError = "Autosave failed. Please save manually.";
+                autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }
 

@@ -42,7 +42,6 @@ public class NewGamePresenter implements NewGameOutputBoundary {
         hudViewModel.setState(state);
         hudViewModel.firePropertyChanged();
 
-        viewManagerModel.setState(gameViewName);
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(gameViewName);
     }
 }

@@ -190,7 +190,7 @@ public class AppBuilder {
     public AppBuilder addGameView() {
         hudViewModel = new HudViewModel();
         hudViewModel.addPropertyChangeListener(evt -> {
-            if ("error".equals(evt.getPropertyName())) {
+            if (HudViewModel.ERROR_PROPERTY.equals(evt.getPropertyName())) {
                 JOptionPane.showMessageDialog(
                         cardPanel,
                         (String) evt.getNewValue(),
@@ -475,8 +475,7 @@ public class AppBuilder {
         ViewTranscriptController controller = new ViewTranscriptController(interactor);
 
         transcriptView.addBackAction(() -> {
-            viewManagerModel.setState(titleView.getViewName());
-            viewManagerModel.firePropertyChanged();
+            viewManagerModel.show(titleView.getViewName());
         });
         resultView.addTranscriptAction(controller::viewCurrent);
         pastRunsDialog = new PastRunsDialog(cardPanel, controller, pastRunsViewModel);
@@ -509,8 +508,7 @@ public class AppBuilder {
         cardPanel.add(locationView, locationView.getViewName());
         gameView.addMap(mapView);
         locationView.addBackAction(() -> {
-            viewManagerModel.setState(gameView.getViewName());
-            viewManagerModel.firePropertyChanged();
+            viewManagerModel.show(gameView.getViewName());
         });
 
         NavigatePresenter presenter = new NavigatePresenter(hudViewModel, mapViewModel,
@@ -623,12 +621,10 @@ public class AppBuilder {
         application.add(cardPanel);
 
         resultView.addBackAction(() -> {
-            viewManagerModel.setState(titleView.getViewName());
-            viewManagerModel.firePropertyChanged();
+            viewManagerModel.show(titleView.getViewName());
         });
 
-        viewManagerModel.setState(loginView.getViewName());
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(loginView.getViewName());
         return application;
     }
 }

@@ -23,7 +23,6 @@ public class LogoutPresenter implements LogoutOutputBoundary {
     public void prepareSuccessView() {
         clearLoginFields.run();
 
-        viewManagerModel.setState(loginViewName);
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(loginViewName);
     }
 }

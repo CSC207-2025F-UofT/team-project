@@ -10,4 +10,10 @@ public class ViewManagerModel extends ViewModel<String> {
         super("view manager");
         setState("");
     }
+
+    /** Switches to the screen with this name. */
+    public void show(String viewName) {
+        setState(viewName);
+        firePropertyChanged();
+    }
 }

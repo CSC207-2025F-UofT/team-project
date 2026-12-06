@@ -52,8 +52,7 @@ public class LoginView extends JPanel implements PropertyChangeListener{
 
         signupButton.addActionListener(event -> {
             if (viewManagerModel != null) {
-                viewManagerModel.setState(SignupViewModel.VIEW_NAME);
-                viewManagerModel.firePropertyChanged();
+                viewManagerModel.show(SignupViewModel.VIEW_NAME);
             }
         });
 

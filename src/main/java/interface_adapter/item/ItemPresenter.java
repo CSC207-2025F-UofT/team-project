@@ -3,9 +3,7 @@ package interface_adapter.item;
 import entity.GameStatus;
 import entity.Inventory;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
-import interface_adapter.result.ResultState;
 import interface_adapter.result.ResultViewModel;
 import use_case.ItemOutputData;
 import use_case.collect_item.CollectItemOutputBoundary;
@@ -54,28 +52,19 @@ public final class ItemPresenter implements CollectItemOutputBoundary, UseItemOu
     public void prepareSuccessView(UseItemOutputData output) {
         showInventory(output.inventory(), output.message());
 
-        HudState hud = new HudState(hudViewModel.getState());
-        hud.setEnergy(output.energy());
-        hud.setSanity(output.sanity());
-        hud.setAcademicSurvival(output.academicSurvival());
-        hud.setMoney(output.money());
-        hudViewModel.setState(hud);
-        hudViewModel.firePropertyChanged();
+        hudViewModel.showStats(output.energy(), output.sanity(), output.academicSurvival(),
+                output.money());
 
         if (output.status() != GameStatus.IN_PROGRESS) {
-            ResultState result = ResultState.forFinishedGame(output.status(), output.energy(),
-                    output.sanity(), output.academicSurvival());
-            result.setLastEvent(output.message());
-            resultViewModel.setState(result);
-            resultViewModel.firePropertyChanged();
-            viewManagerModel.setState(resultViewModel.getViewName());
-            viewManagerModel.firePropertyChanged();
+            resultViewModel.showFinishedGame(output.status(), output.energy(), output.sanity(),
+                    output.academicSurvival(), output.message());
+            viewManagerModel.show(resultViewModel.getViewName());
         }
     }
 
     @Override
     public void prepareFailView(String message) {
-        hudViewModel.firePropertyChanged("error", message);
+        hudViewModel.showError(message);
     }
 
     private void showInventory(List<ItemOutputData> items, String message) {
