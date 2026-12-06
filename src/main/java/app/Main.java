@@ -65,6 +65,13 @@ import view.MyTripsView;
 
 import java.util.function.Supplier;
 
+import data_access.FilePackingDataAccessObject;
+
+import interface_adapter.packing_checklist.*;
+import use_case.packing_checklist.*;
+
+import view.PackingChecklistView;
+
 public class Main {
 
     private static final Path DATA_DIRECTORY = Paths.get("data");
@@ -84,11 +91,19 @@ public class Main {
 
         PasswordHasher passwordHasher = new PasswordHasher();
         SessionManager sessionManager = new SessionManager();
+        // Application navigation.
+        CardLayout cardLayout = new CardLayout();
+        JPanel cards = new JPanel(cardLayout);
 
         // Shared Trip Management storage.
         TripGateway tripGateway =
                 new FileTripDataAccessObject(
                         DATA_DIRECTORY.resolve("trips.json"));
+
+        PackingGateway packingGateway =
+                new FilePackingDataAccessObject(
+                        DATA_DIRECTORY.resolve("packing.json"));
+
 
         // Use the currently logged-in user's ID.
         Supplier<String> userIdSupplier =
@@ -134,12 +149,16 @@ public class Main {
         DeleteTripOutputBoundary deleteTripPresenter =
                 new DeleteTripPresenter(getTripsViewModel);
 
+
         DeleteTripInputBoundary deleteTripInteractor =
                 new DeleteTripInteractor(
-                        tripGateway, deleteTripPresenter);
+                        tripGateway,
+                        deleteTripPresenter,
+                        packingGateway);
 
         DeleteTripController deleteTripController =
                 new DeleteTripController(deleteTripInteractor);
+
 
         // Update Trip use case.
         UpdateTripOutputBoundary updateTripPresenter =
@@ -152,18 +171,80 @@ public class Main {
         UpdateTripController updateTripController =
                 new UpdateTripController(updateTripInteractor);
 
-        // My Trips view.
+
+
+
+        PackingChecklistViewModel packingViewModel =
+                new PackingChecklistViewModel();
+
+// Create Packing Item
+        CreatePackingItemController createPackingController =
+                new CreatePackingItemController(
+                        new CreatePackingItemInteractor(
+                                packingGateway,
+                                tripGateway,
+                                new CreatePackingItemPresenter(
+                                        packingViewModel)));
+
+// Get Packing Items
+        GetPackingItemsController getPackingController =
+                new GetPackingItemsController(
+                        new GetPackingItemsInteractor(
+                                packingGateway,
+                                tripGateway,
+                                new GetPackingItemsPresenter(
+                                        packingViewModel)));
+
+// Update Packing Item
+        UpdatePackingItemController updatePackingController =
+                new UpdatePackingItemController(
+                        new UpdatePackingItemInteractor(
+                                packingGateway,
+                                tripGateway,
+                                new UpdatePackingItemPresenter(
+                                        packingViewModel)));
+
+// Delete Packing Item
+        DeletePackingItemController deletePackingController =
+                new DeletePackingItemController(
+                        new DeletePackingItemInteractor(
+                                packingGateway,
+                                tripGateway,
+                                new DeletePackingItemPresenter(
+                                        packingViewModel)));
+
+// Packing Checklist View
+        PackingChecklistView packingChecklistView =
+                new PackingChecklistView(
+                        createPackingController,
+                        getPackingController,
+                        updatePackingController,
+                        deletePackingController,
+                        packingViewModel,
+                        userIdSupplier,
+                        null
+                );
+
+
+
         MyTripsView myTripsView =
                 new MyTripsView(
                         getTripsController,
                         deleteTripController,
                         updateTripController,
                         getTripsViewModel,
-                        userIdSupplier);
+                        userIdSupplier,
+                        selectedTripId -> {
+                            if (sessionManager.isLoggedIn()) {
+                                packingChecklistView.setTripId(
+                                        selectedTripId);
 
-        // Application navigation.
-        CardLayout cardLayout = new CardLayout();
-        JPanel cards = new JPanel(cardLayout);
+                                cardLayout.show(
+                                        cards, "packingChecklist");
+                            }
+                        }
+                );
+
 
         // Login use case.
         LoginViewModel loginViewModel = new LoginViewModel();
@@ -293,6 +374,16 @@ public class Main {
                 // Logout
                 () -> {
                     sessionManager.logout();
+
+                    packingChecklistView.setTripId(null);
+
+                    packingViewModel.setItems(
+                            java.util.Collections.emptyList());
+
+                    packingViewModel.setError("");
+                    packingViewModel.setSuccessMessage("");
+                    packingViewModel.firePropertyChanged();
+
 
                     loginViewModel.setState(new LoginState());
                     registerViewModel.setState(new RegisterState());
@@ -463,6 +554,28 @@ public class Main {
         weatherPanel.add(
                 weatherView, BorderLayout.CENTER);
 
+
+// Packing Checklist screen navigation.
+        JPanel packingPanel = new JPanel(new BorderLayout());
+
+        JButton packingBackButton =
+                new JButton("Back to My Trips");
+
+        packingBackButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                myTripsView.refreshTrips();
+                cardLayout.show(cards, "myTrips");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+
+        packingPanel.add(
+                packingBackButton, BorderLayout.NORTH);
+
+        packingPanel.add(
+                packingChecklistView, BorderLayout.CENTER);
+
         // Register all application screens.
         cards.add(loginView, "login");
         cards.add(registerView, "register");
@@ -472,6 +585,7 @@ public class Main {
         // Tommy US1
         cards.add(createTripPanel, "createTrip");
         cards.add(myTripsPanel, "myTrips");
+        cards.add(packingPanel, "packingChecklist");
 
         // Miki US6 and US7
         cards.add(currencyPanel, "currency");

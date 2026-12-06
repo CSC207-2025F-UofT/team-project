@@ -81,14 +81,24 @@ public class TripManagementDemo {
             UpdateTripController updateController =
                     new UpdateTripController(updateInteractor);
 
+
             MyTripsView myTripsView =
                     new MyTripsView(
                             getController,
                             deleteController,
                             updateController,
                             getViewModel,
-                            userIdSupplier
+                            userIdSupplier,
+                            tripId -> {
+                                JOptionPane.showMessageDialog(
+                                        null,
+                                        "Selected trip: " + tripId
+                                                + "\nOpen the main Roamly app "
+                                                + "to manage its packing checklist."
+                                );
+                            }
                     );
+
 
 
             // Tab navigation.

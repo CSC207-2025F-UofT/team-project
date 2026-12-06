@@ -16,6 +16,7 @@ import java.util.function.Supplier;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
+import java.util.function.Consumer;
 
 public class MyTripsView extends JPanel
         implements PropertyChangeListener {
@@ -28,6 +29,7 @@ public class MyTripsView extends JPanel
     private final UpdateTripController updateController;
     private final GetTripsViewModel viewModel;
     private final Supplier<String> userIdSupplier;
+    private final Consumer<String> openPackingChecklist;
 
     private final JPanel tripsPanel = new JPanel();
     private final JLabel statusLabel = new JLabel(" ");
@@ -40,13 +42,15 @@ public class MyTripsView extends JPanel
             DeleteTripController deleteController,
             UpdateTripController updateController,
             GetTripsViewModel viewModel,
-            Supplier<String> userIdSupplier) {
+            Supplier<String> userIdSupplier,
+            Consumer<String> openPackingChecklist) {
 
         this.controller = controller;
         this.deleteController = deleteController;
         this.updateController = updateController;
         this.viewModel = viewModel;
         this.userIdSupplier = userIdSupplier;
+        this.openPackingChecklist = openPackingChecklist;
 
         viewModel.addPropertyChangeListener(this);
 
@@ -186,8 +190,17 @@ public class MyTripsView extends JPanel
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttons.setOpaque(false);
 
+
+        JButton packingButton = new JButton("Packing List");
+
+        packingButton.addActionListener(e -> {
+            openPackingChecklist.accept(trip.getTripId());
+        });
+
+        buttons.add(packingButton);
         buttons.add(editButton);
         buttons.add(deleteButton);
+
 
         card.add(buttons, BorderLayout.EAST);
 
