@@ -7,12 +7,8 @@ import entity.user.UserSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -187,6 +183,51 @@ class AlgorithmInteractorTest {
     assertNull(presenter.errorMessage);
     assertNotNull(presenter.successOutput);
     assertFalse(presenter.successOutput.getItems().isEmpty());
+  }
+
+  @Test
+  void personalizedSelectionBreaksTiesBetweenIdenticalPreferences() {
+    List<ClothingItem> identicalPreferenceCloset = Arrays.asList(
+            new ClothingItem("top1", "Black Tee A", Category.TOP, "T-shirt",
+                    "Black", "Casual", false, Arrays.asList(0, 1, 2), "img/top1.png"),
+            new ClothingItem("top2", "Black Tee B", Category.TOP, "T-shirt",
+                    "Black", "Casual", false, Arrays.asList(0, 1, 2), "img/top2.png"),
+            new ClothingItem("bot1", "Black Jeans", Category.BOTTOM, "Jeans",
+                    "Black", "Casual", false, Arrays.asList(0, 1, 2), "img/bot1.png")
+    );
+    closetData.setItems("sofia", identicalPreferenceCloset);
+    weatherDataAccess.nextWeather = new WeatherData(12.0, "Clear");
+
+    AlgorithmInputData input = new AlgorithmInputData(
+            false,
+            "sofia",
+            "Casual",
+            "Black",
+            "Black",
+            "No"
+    );
+
+    Set<String> distinctOutfits = new HashSet<>();
+
+    for (int i = 0; i < 30; i++) {
+      interactor.execute(input);
+
+      assertNull(presenter.errorMessage);
+      assertNotNull(presenter.successOutput);
+
+      // Build a unique signature for this outfit from its item names/IDs
+      List<String> itemNames = new ArrayList<>();
+      for (var item : presenter.successOutput.getItems()) {
+        itemNames.add(item.getName());
+      }
+      distinctOutfits.add(String.join("+", itemNames));
+    }
+
+    // With 2 equally matching tops and 30 runs, both combinations should appear
+    assertTrue(
+            distinctOutfits.size() > 1,
+            "Expected multiple distinct outfits across runs when items tie, but always got: " + distinctOutfits
+    );
   }
 
   // ---------- Boundary & Failure Cases ----------
