@@ -1,4 +1,4 @@
-package framework_and_drivers.gui;
+package framework_and_drivers.GUI;
 
 import interface_adapters.load.month_list.MonthListController;
 import interface_adapters.load.month_list.MonthListViewModel;

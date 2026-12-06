@@ -1,4 +1,4 @@
-package framework_and_drivers.gui;
+package framework_and_drivers.GUI;
 
 import framework_and_drivers.ImageLoader;
 import interface_adapters.player_cards.PlayerCardsState;

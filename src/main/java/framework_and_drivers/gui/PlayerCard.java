@@ -1,4 +1,4 @@
-package framework_and_drivers.gui;
+package framework_and_drivers.GUI;
 
 import java.awt.*;
 import javax.swing.ImageIcon;
