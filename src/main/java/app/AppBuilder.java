@@ -1,11 +1,7 @@
 package app;
 
-import data_access.ClosetData;
-import data_access.UserImages;
+import data_access.*;
 import entity.user.UserSession;
-import data_access.UserDataAccess;
-import data_access.SecurePasswordHasher;
-import data_access.OpenWeatherData;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
@@ -284,7 +280,7 @@ public class AppBuilder {
     if (generatedOutfitViewModel == null) {
       generatedOutfitViewModel = new GeneratedOutfitViewModel();
     }
-    final WeatherDataAccessInterface weatherDataAccess = new OpenWeatherData();
+    final WeatherDataAccessInterface weatherDataAccess = new CachingWeatherData(new OpenWeatherData());
     final OutfitSelectionMethod randomMethod = new RandomMethod();
     final OutfitSelectionMethod personalizedMethod = new PersonalizedMethod();
     final AlgorithmOutputBoundary presenter = new GeneratedOutfitPresenter(
