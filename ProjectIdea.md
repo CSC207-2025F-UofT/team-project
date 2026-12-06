@@ -28,7 +28,8 @@ Graph-based storage of created routes.
 
 ### Use Cases
 
-- Users are able to draw & store maps, auto draw also possible
+- Users are able to draw & store maps
+- Auto-Pathfind feature using OpenRouteService API. We can get the points as a list. 
 - Openstreetmap integrate properly into SWIFT.
 
 ## Routes Processing & Reccomendations
