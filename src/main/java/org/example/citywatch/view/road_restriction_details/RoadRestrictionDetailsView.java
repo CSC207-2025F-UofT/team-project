@@ -15,7 +15,6 @@ import javax.swing.SwingWorker;
 
 import org.example.citywatch.interface_adapter.road_restriction_details.RoadRestrictionDetailsController;
 import org.example.citywatch.interface_adapter.road_restriction_details.RoadRestrictionDetailsViewModel;
-import org.example.citywatch.use_case.road_dashboard.NearbyRoadRestrictionMatch;
 
 public final class RoadRestrictionDetailsView extends JPanel {
     private final RoadRestrictionDetailsController controller;
@@ -24,7 +23,7 @@ public final class RoadRestrictionDetailsView extends JPanel {
     private final JTextArea details = new JTextArea(16, 48);
     private final JButton bookmarkButton = new JButton("Bookmark");
     private final JLabel status = new JLabel(" ");
-    private NearbyRoadRestrictionMatch selected;
+    private Runnable bookmarkAction;;
     private boolean busy;
     private boolean bookmarkAttempted;
 
@@ -49,21 +48,27 @@ public final class RoadRestrictionDetailsView extends JPanel {
         // Send the selected match to the controller and listen for the updated screen state.
         bookmarkButton.addActionListener(event -> {
             bookmarkAttempted = true;
-            runAsync(() -> controller.bookmark(selected), "Saving bookmark...");
+            runAsync(bookmarkAction, "Saving bookmark...");
         });
         viewModel.addPropertyChangeListener(event -> render());
         updateButton();
     }
 
-    public void showDialog(JFrame owner, NearbyRoadRestrictionMatch match) {
-        // Remember which row this dialog belongs to before loading its details.
-        selected = match;
+    public void showDialog(JFrame owner, String sourceRecordId, String matchedLocationId,
+                           String matchedLocationLabel, double distanceMetres) {
+        bookmarkAction = () -> controller.bookmark(
+                sourceRecordId, matchedLocationId, matchedLocationLabel, distanceMetres);
+
         JDialog dialog = new JDialog(owner, "Road restriction details", true);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         dialog.setContentPane(this);
         dialog.pack();
         dialog.setLocationRelativeTo(owner);
-        runAsync(() -> controller.open(match), "Loading details...");
+
+        runAsync(() -> controller.open(
+                        sourceRecordId, matchedLocationId, matchedLocationLabel, distanceMetres),
+                "Loading details...");
+
         dialog.setVisible(true);
     }
 
@@ -87,7 +92,7 @@ public final class RoadRestrictionDetailsView extends JPanel {
     private void updateButton() {
         // Disable repeat clicks while saving and mark reports that are already saved.
         bookmarkButton.setText(viewModel.isBookmarked() ? "Bookmarked" : "Bookmark");
-        bookmarkButton.setEnabled(selected != null && viewModel.hasDetails()
+        bookmarkButton.setEnabled(bookmarkAction != null && viewModel.hasDetails()
                 && !viewModel.isBookmarked() && !busy);
     }
 
