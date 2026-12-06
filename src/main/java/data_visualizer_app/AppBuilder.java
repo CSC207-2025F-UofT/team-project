@@ -78,12 +78,14 @@ public class AppBuilder
 
     public AppBuilder addLoadFromCSVUseCase()
     {
-        final LoadFromCSVOutputBoundary loadFromCSVPresenter = new LoadFromCSVPresenter(this.loadFromCSVViewModel,
+        final LoadFromCSVOutputBoundary loadFromCSVPresenter =
+                new LoadFromCSVPresenter(this.loadFromCSVViewModel,
                 this.viewManagerModel);
         final LoadFromCSVInputBoundary loadFromCSVInteractor = new LoadFromCSVInteractor(
                 this.workingSetDataAccessObject::saveWorkingSet, loadFromCSVPresenter);
 
-        LoadFromCSVController loadFromCSVController = new LoadFromCSVController(loadFromCSVInteractor);
+        LoadFromCSVController loadFromCSVController =
+                new LoadFromCSVController(loadFromCSVInteractor);
         this.loadFromCSVView.setLoadFromCSVController(loadFromCSVController);
         return this;
     }
@@ -98,7 +100,8 @@ public class AppBuilder
     public AppBuilder addDataToVisualizationView()
     {
         this.dataToVisualizationViewModel = new DataToVisualizationViewModel();
-        this.dataToVisualizationView = new DataToVisualizationView(this.dataToVisualizationViewModel);
+        this.dataToVisualizationView = new DataToVisualizationView
+                (this.dataToVisualizationViewModel);
         this.dataToVisualizationView.setViewManagerModel(this.viewManagerModel);
 
         this.cardPanel.add(dataToVisualizationView, DataToVisualizationViewModel.VIEW_NAME);
@@ -109,19 +112,22 @@ public class AppBuilder
     public AppBuilder addDataToVisualizationUseCase()
     {
         final DataToVisualizationOutputBoundary dataToVisualizationPresenter =
-                new DataToVisualizationPresenter(this.dataToVisualizationViewModel, this.viewManagerModel);
+                new DataToVisualizationPresenter(this.dataToVisualizationViewModel,
+                        this.viewManagerModel);
         final DataToVisualizationDataAccessInterface dataToVisualizationDataAccessObject =
                 this.workingSetDataAccessObject::getWorkingSet;
         final DataToVisualizationInputBoundary dataToVisualizationInteractor =
                 new DataToVisualizationInteractor(dataToVisualizationDataAccessObject,
                         this.styleDataAccessObject, dataToVisualizationPresenter);
 
-        this.dataToVisualizationView.setController(new DataToVisualizationController(dataToVisualizationInteractor));
+        this.dataToVisualizationView
+                .setController(new DataToVisualizationController(dataToVisualizationInteractor));
         return this;
     }
 
-    // Shared store for the colours and shapes, so customize saves them and the graph reads them.
-    private final InMemoryStyleDataAccessObject styleDataAccessObject = new InMemoryStyleDataAccessObject();
+    // Shared store for the colors and shapes, so customize saves them and the graph reads them.
+    private final InMemoryStyleDataAccessObject styleDataAccessObject =
+            new InMemoryStyleDataAccessObject();
 
     private CustomizeDataView customizeDataView;
     private CustomizeDataViewModel customizeDataViewModel;
@@ -137,17 +143,20 @@ public class AppBuilder
     }
 
     /**
-     * Must be called after addDataToVisualizationView(), because applying styles returns to the graph.
+     * Must be called after addDataToVisualizationView(),
+     * because applying styles returns to the graph.
      */
     public AppBuilder addCustomizeDataUseCase()
     {
         final CustomizeDataOutputBoundary customizeDataPresenter = new CustomizeDataPresenter(
-                this.customizeDataViewModel, this.dataToVisualizationViewModel, this.viewManagerModel);
+                this.customizeDataViewModel, this.dataToVisualizationViewModel,
+                this.viewManagerModel);
         final CustomizeDataInputBoundary customizeDataInteractor =
                 new CustomizeDataInteractor(this.styleDataAccessObject,
                         this.workingSetDataAccessObject::getWorkingSet, customizeDataPresenter);
 
-        this.customizeDataView.setCustomizeDataController(new CustomizeDataController(customizeDataInteractor));
+        this.customizeDataView.setCustomizeDataController
+                (new CustomizeDataController(customizeDataInteractor));
         return this;
     }
 
@@ -155,7 +164,8 @@ public class AppBuilder
     {
         final RoomViewModel roomViewModel = new RoomViewModel();
 
-        final RoomOutputBoundary roomPresenter = new RoomPresenter(roomViewModel, this.viewManagerModel);
+        final RoomOutputBoundary roomPresenter =
+                new RoomPresenter(roomViewModel, this.viewManagerModel);
 
         final RoomInputBoundary roomInteractor =
                 new RoomInteractor(
@@ -173,7 +183,8 @@ public class AppBuilder
     public AppBuilder addFilterView()
     {
         final FilterView filterView =
-                new FilterViewBuilder(this.workingSetDataAccessObject, this.viewManagerModel).build();
+                new FilterViewBuilder(this.workingSetDataAccessObject,
+                        this.viewManagerModel).build();
         this.cardPanel.add(filterView, FilterViewModel.VIEW_NAME);
         return this;
     }
@@ -191,21 +202,34 @@ public class AppBuilder
         return frame;
     }
 
+    /**
+     * Adds the Export use case.
+     * Assembles the DAO, Presenter, Interactor, and Controller,
+     * and injects them into the visualization view.
+     */
     public AppBuilder addExportUseCase() {
 
+        // Set up the use case engine
         SaveDataViewModel saveDataViewModel = new SaveDataViewModel();
-        SaveDataOutputBoundary saveDataPresenter = new SaveDataPresenter(saveDataViewModel);
-        SaveDataAccessInterface saveDataDAO = new FileSaveDataAccessObject();
-        SaveDataInputBoundary saveDataInteractor = new SaveDataInteractor(saveDataDAO, saveDataPresenter);
-        SaveDataController saveDataController = new SaveDataController(saveDataInteractor);
+        SaveDataOutputBoundary saveDataPresenter =
+                new SaveDataPresenter(saveDataViewModel);
+        SaveDataAccessInterface saveDataDAO =
+                new FileSaveDataAccessObject();
+        SaveDataInputBoundary saveDataInteractor =
+                new SaveDataInteractor(saveDataDAO, saveDataPresenter);
+        SaveDataController saveDataController =
+                new SaveDataController(saveDataInteractor);
 
+        // Inject the controller, view model, and pure data into the visualization view
         if (this.dataToVisualizationView != null) {
             this.dataToVisualizationView.setSaveDataController(saveDataController);
             this.dataToVisualizationView.setSaveDataViewModel(saveDataViewModel);
-            if (this.workingSetDataAccessObject != null && this.workingSetDataAccessObject.getWorkingSet() != null) {
-                data_visualizer_app.entity.DataTable table = this.workingSetDataAccessObject.getWorkingSet().getData();
+            if (this.workingSetDataAccessObject.getWorkingSet() != null) {
+                data_visualizer_app.entity.DataTable table = this.workingSetDataAccessObject
+                        .getWorkingSet().getData();
                 data_visualizer_app.use_case.export.ExportData pureData =
-                        new data_visualizer_app.use_case.export.ExportData(table.getColumnNames(), table.getRows());
+                        new data_visualizer_app.use_case.export
+                                .ExportData(table.getColumnNames(), table.getRows());
 
                 this.dataToVisualizationView.setExportData(pureData);
             }

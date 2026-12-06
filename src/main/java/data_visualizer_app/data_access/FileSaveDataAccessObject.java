@@ -15,6 +15,13 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import java.awt.Graphics2D;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import com.lowagie.text.pdf.PdfContentByte;
+import com.lowagie.text.pdf.BaseFont;
+import com.lowagie.text.Element;
+
 public class FileSaveDataAccessObject implements SaveDataAccessInterface {
 
     @Override
@@ -41,7 +48,22 @@ public class FileSaveDataAccessObject implements SaveDataAccessInterface {
     public void saveJpg(BufferedImage chartImage, String filePath) {
         try {
             BufferedImage rgbImage = new BufferedImage(chartImage.getWidth(), chartImage.getHeight(), BufferedImage.TYPE_INT_RGB);
-            rgbImage.createGraphics().drawImage(chartImage, 0, 0, java.awt.Color.WHITE, null);
+            Graphics2D g2d = rgbImage.createGraphics();
+            g2d.drawImage(chartImage, 0, 0, java.awt.Color.WHITE, null);
+
+            // 👇 新增：在图片上画水印
+            g2d.setFont(new Font("Arial", Font.BOLD, 24));
+            g2d.setColor(new java.awt.Color(150, 150, 150, 100)); // 半透明灰色
+            String watermarkText = "Exported by DataViz";
+            FontMetrics metrics = g2d.getFontMetrics(g2d.getFont());
+            int x = rgbImage.getWidth() - metrics.stringWidth(watermarkText) - 20;
+            int y = rgbImage.getHeight() - 20;
+            g2d.drawString(watermarkText, x, y);
+
+            // 👇 新增：释放画笔资源
+            g2d.dispose();
+
+
             ImageIO.write(rgbImage, "jpg", new File(filePath));
         } catch (IOException e) {
             throw new RuntimeException("Error saving JPG", e);
@@ -52,7 +74,7 @@ public class FileSaveDataAccessObject implements SaveDataAccessInterface {
     public void savePdf(List<String> columnNames, List<List<Double>> rows, BufferedImage chartImage, String filePath) {
         Document document = new Document();
         try {
-            PdfWriter.getInstance(document, new FileOutputStream(filePath));
+            PdfWriter writer = PdfWriter.getInstance(document, new FileOutputStream(filePath));
             document.open();
 
             // 1. write the data
@@ -74,6 +96,20 @@ public class FileSaveDataAccessObject implements SaveDataAccessInterface {
                 pdfImg.scaleToFit(500, 400); //limit the chart to fit
                 document.add(pdfImg);
             }
+
+            PdfContentByte canvas = writer.getDirectContent(); // 放在底层，不遮挡文字
+            canvas.saveState();
+            BaseFont bf = BaseFont.createFont(BaseFont.HELVETICA_BOLD, BaseFont.WINANSI, BaseFont.EMBEDDED);
+            canvas.setFontAndSize(bf, 60);
+            canvas.setColorFill(new java.awt.Color(200, 200, 200, 80)); // 浅灰色透明
+
+            canvas.beginText();
+            canvas.showTextAligned(Element.ALIGN_CENTER, "DATAVIZ REPORT",
+                    document.getPageSize().getWidth() / 2,
+                    document.getPageSize().getHeight() / 2,
+                    45); // 倾斜 45 度
+            canvas.endText();
+            canvas.restoreState();
 
             document.close();
         } catch (Exception e) {
