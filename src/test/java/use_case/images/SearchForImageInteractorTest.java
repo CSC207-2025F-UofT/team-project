@@ -1,6 +1,5 @@
 package use_case.images;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.search_for_image.*;
 
