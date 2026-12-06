@@ -306,6 +306,12 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
 
         JPanel detailPanel = buildDetailPanel();
 
+        // JSplitPane never shrinks a side below its minimum size. Without these, the minimum
+        // width follows the longest unwrapped text (e.g. a long author list), so resizing the
+        // window shoves the divider instead of keeping the column ratio.
+        tableScroll.setMinimumSize(new Dimension(160, 0));
+        detailPanel.setMinimumSize(new Dimension(240, 0));
+
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tableScroll, detailPanel);
         splitPane.setResizeWeight(0.54);
         splitPane.setDividerLocation(540);
