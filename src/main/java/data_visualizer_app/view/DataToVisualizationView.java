@@ -33,6 +33,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
     private final JTextField categoryColumnField = new JTextField(10);
     private final JButton compileButton = new JButton("Compile");
     private final JButton customizeButton = new JButton("Customize colours");
+    private final JButton filterButton = new JButton("Filter data");
     private final JLabel columnsLabel = new JLabel(" ");
 
     // The Swing component that displays a JFreeChart.
@@ -54,6 +55,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         inputs.add(categoryColumnField);
         inputs.add(compileButton);
         inputs.add(customizeButton);
+        inputs.add(filterButton);
 
         final JPanel topBar = new JPanel(new BorderLayout());
         topBar.add(inputs, BorderLayout.NORTH);
@@ -69,6 +71,11 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         customizeButton.addActionListener(e -> {
             if (controller != null) {
                 controller.switchToCustomizeView();
+            }
+        });
+        filterButton.addActionListener(e -> {
+            if (controller != null) {
+                controller.switchToFilterView();
             }
         });
 

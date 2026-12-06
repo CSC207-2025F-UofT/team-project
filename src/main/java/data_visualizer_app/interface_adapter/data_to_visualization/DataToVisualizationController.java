@@ -25,4 +25,8 @@ public class DataToVisualizationController {
     public void switchToCustomizeView() {
         dataToVisualizationUseCaseInteractor.switchToCustomizeView();
     }
+
+    public void switchToFilterView() {
+        dataToVisualizationUseCaseInteractor.switchToFilterView();
+    }
 }

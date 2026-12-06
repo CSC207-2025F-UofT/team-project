@@ -100,6 +100,11 @@ public class DataToVisualizationInteractor implements DataToVisualizationInputBo
         presenter.prepareSwitchToCustomizeView();
     }
 
+    @Override
+    public void switchToFilterView() {
+        presenter.prepareSwitchToFilterView();
+    }
+
     private static boolean isBlank(String text) {
         return text == null || text.trim().isEmpty();
     }
