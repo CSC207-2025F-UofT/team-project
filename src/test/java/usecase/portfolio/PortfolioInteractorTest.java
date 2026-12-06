@@ -337,6 +337,59 @@ class PortfolioInteractorTest {
   }
 
   @Test
+  void execute_boughtAndSoldEverythingToday_countsTheProfit() {
+    // Codex's example: buy at $100 and sell it all at $110 the same day
+    useClock(SAME_DAY);
+    logIn();
+    deposit("1000.00");
+    buy("AAPL", 1, "100.00");
+    sell("AAPL", 1, "110.00");
+
+    interactor.execute();
+
+    // No holdings left, and no price needed: +$10 from the round trip
+    PortfolioOutputData out = presenter.success;
+    assertEquals(List.of(), out.holdings());
+    assertEquals(Money.of("10.00"), out.todayChange());
+  }
+
+  @Test
+  void execute_heldSinceYesterdayAndSoldEverythingToday_measuresTheSaleFromYesterdaysClose() {
+    logIn();
+    deposit("10000.00");
+    buy("AAPL", 10, "100.00");
+    buy("MSFT", 1, "300.00");
+    tomorrow();
+    sell("AAPL", 10, "104.00");
+    prices.price("AAPL", "105.00", "100.00");
+    prices.price("MSFT", "310.00", "300.00");
+
+    interactor.execute();
+
+    // AAPL: 10 sold at +$4 each over yesterday's close; MSFT, still held: +$10
+    PortfolioOutputData out = presenter.success;
+    assertEquals(1, out.holdings().size());
+    assertEquals(Money.of("50.00"), out.todayChange());
+  }
+
+  @Test
+  void execute_soldEverythingTodayAndPriceUnavailable_leavesItOut() {
+    logIn();
+    deposit("10000.00");
+    buy("AAPL", 10, "100.00");
+    tomorrow();
+    sell("AAPL", 10, "104.00");
+
+    interactor.execute();
+
+    // Yesterday's close is unknown, so AAPL can't be measured; it isn't a holding, so it
+    // isn't named as counted at cost either
+    PortfolioOutputData out = presenter.success;
+    assertEquals(Money.ZERO, out.todayChange());
+    assertEquals(List.of(), out.unpricedTickers());
+  }
+
+  @Test
   void execute_asksOnlyForTradesSinceMidnightInTheMarketZone() {
     logIn();
     deposit("1000.00");

@@ -41,7 +41,9 @@ import usecase.tradehistory.TradeHistoryFilter;
  * <p>Today's change is how much the holdings' value moved since the start of today, not
  * counting money moved in or out by trading. Shares held since before today are measured from
  * yesterday's close; shares bought today are measured from what was paid for them, so buying
- * at the current price shows no change; shares sold today count what they were sold for.
+ * at the current price shows no change; shares sold today count what they were sold for. A
+ * stock sold out today still counts, though it is no longer a holding: buying at $100 and
+ * selling at $110 the same day is +$10 today.
  *
  * <p>Total value = cash + market value of the holdings.
  */
@@ -125,6 +127,16 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
       stocksValue = stocksValue.add(holding.marketValue());
       totalCost = totalCost.add(holding.totalCost());
     }
+    // Stocks sold out today aren't holdings any more, but their trades still moved today.
+    for (Map.Entry<String, TodaysTrades> traded : today.entrySet()) {
+      Position position = account.getPosition(traded.getKey());
+      if (position == null || position.isEmpty()) {
+        Money change = soldOutChange(traded.getKey(), traded.getValue());
+        if (change != null) {
+          todayChange = todayChange.add(change);
+        }
+      }
+    }
 
     Money unrealized = stocksValue.subtract(totalCost);
     Money totalValue = cash.add(stocksValue);
@@ -173,6 +185,29 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
         .subtract(times(quote.previousClose(), heldAtStart))
         .subtract(traded.paid())
         .add(traded.received());
+  }
+
+  /**
+   * How much a stock sold out today moved today's value: what its sales brought in, minus
+   * what was paid for shares bought today, minus the shares held at the start of today at
+   * yesterday's close. A price is fetched only when shares were held overnight.
+   *
+   * @return the change, or null if shares were held overnight and their price can't be
+   *     fetched; the stock is then left out, and not named as counted at cost, because it
+   *     isn't a holding
+   */
+  private Money soldOutChange(String ticker, TodaysTrades traded) {
+    long heldAtStart = Math.max(0, traded.sold() - traded.bought());
+    Money roundTrip = traded.received().subtract(traded.paid());
+    if (heldAtStart == 0) {
+      return roundTrip;
+    }
+    try {
+      Quote quote = stockData.getQuote(ticker);
+      return roundTrip.subtract(times(quote.previousClose(), heldAtStart));
+    } catch (StockDataUnavailableException e) {
+      return null;
+    }
   }
 
   /** Adds up today's buys and sells for each ticker, today starting at midnight. */
