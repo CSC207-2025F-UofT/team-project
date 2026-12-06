@@ -1,6 +1,7 @@
 package use_case.algorithm;
 
 import entity.ClothingItem;
+
 import java.util.List;
 
 /**
@@ -8,21 +9,21 @@ import java.util.List;
  */
 
 public interface AlgorithmDataAccessInterface {
-    /**
-     * Every item in one user's closet.
-     *
-     * @param username whose closet
-     * @return a copy of their items (empty if they have none)
-     */
-    List<ClothingItem> getAllItems(String username);
+  /**
+   * Every item in one user's closet.
+   *
+   * @param username whose closet
+   * @return a copy of their items (empty if they have none)
+   */
+  List<ClothingItem> getAllItems(String username);
 
-    /**
-     * Finds one item by its id.
-     *
-     * @param username whose closet
-     * @param itemId   e.g. "c001"
-     * @return the item, or null if there's no such id
-     */
-    ClothingItem getItemById(String username, String itemId);
+  /**
+   * Finds one item by its id.
+   *
+   * @param username whose closet
+   * @param itemId   e.g. "c001"
+   * @return the item, or null if there's no such id
+   */
+  ClothingItem getItemById(String username, String itemId);
 
-    }
+}

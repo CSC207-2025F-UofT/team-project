@@ -1,7 +1,10 @@
 package interface_adapter.browse_closet;
 // receives filtered items from interactor, storing them in state, and signals that the view can update
 
+import java.util.ArrayList;
+import java.util.List;
 
+import use_case.browse_closet.ClosetItemData;
 import use_case.browse_closet.BrowseClosetOutputBoundary;
 import use_case.browse_closet.BrowseClosetOutputData;
 
@@ -14,16 +17,21 @@ public class BrowseClosetPresenter implements BrowseClosetOutputBoundary {
 
     @Override
     public void prepareSuccessView(BrowseClosetOutputData outputData) {
-        BrowseClosetState state = viewModel.getState();
-        state.setItems(outputData.getItems());
+        final BrowseClosetState state = viewModel.getState();
+
+        // Convert use case data into view data, so the view never sees use case or entity classes.
+        final List<ClosetItemDisplayData> items = new ArrayList<>();
+        for (ClosetItemData data : outputData.getItems()) {
+            items.add(new ClosetItemDisplayData(
+                    data.getName(),
+                    data.getCategory(),
+                    data.getColor(),
+                    data.getImagePath()));
+        }
+
+        state.setItems(items);
         state.setCounts(outputData.getTotalCount(), outputData.getTopCount(), outputData.getBottomCount());
         viewModel.setState(state);
         viewModel.firePropertyChanged();
     }
 }
-
-
-
-
-
-

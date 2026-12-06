@@ -4,6 +4,7 @@ import use_case.algorithm.AlgorithmOutputBoundary;
 import use_case.algorithm.AlgorithmOutputData;
 import interface_adapter.ViewManagerModel;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -27,8 +28,13 @@ public class GeneratedOutfitPresenter implements AlgorithmOutputBoundary {
             return;
         }
 
-        viewModel.setState(List.copyOf(outputData.getItems()));
+        // view model shouldnt see use case classes, copy use case items into display data
+        final List<ResultItemDisplayData> items = new ArrayList<>();
+        for (AlgorithmOutputData.ItemData item : outputData.getItems()) {
+            items.add(new ResultItemDisplayData(item.getId(), item.getImagePath()));
+        }
 
+        viewModel.setState(items);
         viewModel.firePropertyChanged();
 
         viewManagerModel.setState(viewModel.getViewName());
@@ -39,5 +45,4 @@ public class GeneratedOutfitPresenter implements AlgorithmOutputBoundary {
     public void prepareFailView(String errorMessage) {
         showError.accept(errorMessage);
     }
-
     }

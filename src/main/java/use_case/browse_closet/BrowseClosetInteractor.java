@@ -8,7 +8,7 @@ import entity.ClothingItem;
 /**
  * TODO: RIE
  */
-public class BrowseClosetInteractor implements BrowseClosetBoundary {
+public class BrowseClosetInteractor implements BrowseClosetInputBoundary {
     private final BrowseClosetDataAccessInterface wardrobe;
     private final BrowseClosetOutputBoundary presenter;
 
@@ -33,7 +33,7 @@ public class BrowseClosetInteractor implements BrowseClosetBoundary {
             }
         }
 
-        List<ClothingItem> visibleItems = new ArrayList<>();
+        List<ClosetItemData> visibleItems = new ArrayList<>();
 
         for (ClothingItem item : allItems) {
             boolean matches;
@@ -51,7 +51,11 @@ public class BrowseClosetInteractor implements BrowseClosetBoundary {
                     throw new IllegalArgumentException("Unknown closet filter");
             }
             if (matches) {
-                visibleItems.add(item);
+                visibleItems.add(new ClosetItemData(
+                        item.getName(),
+                        item.getCategory().toString(),
+                        item.getColor(),
+                        item.getImagePath()));
             }
         } // end of loop
 
