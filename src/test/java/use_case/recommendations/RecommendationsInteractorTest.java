@@ -88,7 +88,7 @@ class RecommendationsInteractorTest {
   }
 
   @Test
-  void ranksBySumOfSeedRatingsThenTitle() {
+  void overlapComesFirstThenSeedsTakeTurns() {
     final FakeRecommendations tmdb =
         new FakeRecommendations()
             .add(1, movie(10, "Shared"), movie(11, "Zeta"))
@@ -96,7 +96,7 @@ class RecommendationsInteractorTest {
     final RecordingPresenter presenter =
         run(List.of(review(1, "Seed A", 5.0), review(2, "Seed B", 4.0)), tmdb);
 
-    // Shared = 5 + 4 = 9; Zeta = 5; Alpha = 4.
+    // Shared is recommended by both seeds. Then Seed A (rated higher) picks first.
     assertEquals(List.of("Shared", "Zeta", "Alpha"), titles(presenter));
     assertNull(presenter.error);
   }
@@ -124,12 +124,102 @@ class RecommendationsInteractorTest {
   }
 
   @Test
-  void sameScoreAndPositionFallsBackToTitle() {
+  void overlapsWithSameScoreAndPositionFallBackToTitle() {
     final FakeRecommendations tmdb =
-        new FakeRecommendations().add(1, movie(10, "beta")).add(2, movie(11, "Alpha"));
+        new FakeRecommendations()
+            .add(1, movie(10, "beta"), movie(11, "Alpha"))
+            .add(2, movie(11, "Alpha"), movie(10, "beta"));
     final RecordingPresenter presenter =
         run(List.of(review(1, "One", 4.0), review(2, "Two", 4.0)), tmdb);
     assertEquals(List.of("Alpha", "beta"), titles(presenter));
+  }
+
+  @Test
+  void noSingleSeedTakesEverySlot() {
+    final FakeRecommendations tmdb = new FakeRecommendations();
+    final String[] prefixes = {"A", "B", "C"};
+    for (int seed = 0; seed < prefixes.length; seed++) {
+      final Movie[] movies = new Movie[10];
+      for (int i = 0; i < movies.length; i++) {
+        movies[i] = movie(100 * (seed + 1) + i, prefixes[seed] + (i + 1));
+      }
+      tmdb.add(seed + 1, movies);
+    }
+    final RecordingPresenter presenter =
+        run(
+            List.of(review(1, "Seed A", 5.0), review(2, "Seed B", 4.5), review(3, "Seed C", 4.0)),
+            tmdb);
+
+    assertEquals(
+        List.of("A1", "B1", "C1", "A2", "B2", "C2", "A3", "B3", "C3", "A4"), titles(presenter));
+  }
+
+  @Test
+  void overlapRanksFirstEvenWhenLowInTmdbList() {
+    final Movie[] seedA = new Movie[10];
+    for (int i = 0; i < 9; i++) {
+      seedA[i] = movie(100 + i, "A" + (i + 1));
+    }
+    seedA[9] = movie(50, "Shared");
+    final FakeRecommendations tmdb =
+        new FakeRecommendations().add(1, seedA).add(2, movie(200, "B1"), movie(50, "Shared"));
+    final RecordingPresenter presenter =
+        run(List.of(review(1, "Seed A", 5.0), review(2, "Seed B", 4.0)), tmdb);
+
+    assertEquals("Shared", titles(presenter).get(0));
+    assertEquals(List.of("Shared", "A1", "B1", "A2"), titles(presenter).subList(0, 4));
+  }
+
+  @Test
+  void orderDoesNotDependOnReviewOrder() {
+    final FakeRecommendations tmdb =
+        new FakeRecommendations()
+            .add(1, movie(10, "X"), movie(11, "Y"))
+            .add(2, movie(12, "Z"), movie(10, "X"))
+            .add(3, movie(13, "W"));
+    final Review one = review(1, "One", 4.0);
+    final Review two = review(2, "Two", 4.0);
+    final Review three = review(3, "Three", 5.0);
+
+    final List<String> first = titles(run(List.of(one, two, three), tmdb));
+    final List<String> second = titles(run(List.of(two, three, one), tmdb));
+
+    assertEquals(List.of("X", "W", "Y", "Z"), first);
+    assertEquals(first, second);
+  }
+
+  @Test
+  void takingTurnsSkipsAlreadyRatedMovies() {
+    final FakeRecommendations tmdb =
+        new FakeRecommendations()
+            .add(1, movie(2, "Seed B"), movie(10, "A1"))
+            .add(2, movie(20, "B1"));
+    final RecordingPresenter presenter =
+        run(List.of(review(1, "Seed A", 5.0), review(2, "Seed B", 4.0)), tmdb);
+    assertEquals(List.of("A1", "B1"), titles(presenter));
+  }
+
+  @Test
+  void takingTurnsContinuesWhenOneSeedRunsOut() {
+    final FakeRecommendations tmdb =
+        new FakeRecommendations()
+            .add(1, movie(10, "A1"))
+            .add(2, movie(20, "B1"), movie(21, "B2"), movie(22, "B3"));
+    final RecordingPresenter presenter =
+        run(List.of(review(1, "Seed A", 5.0), review(2, "Seed B", 4.0)), tmdb);
+    assertEquals(List.of("A1", "B1", "B2", "B3"), titles(presenter));
+  }
+
+  @Test
+  void becauseYouLikedIsTheSeedThatPickedIt() {
+    final FakeRecommendations tmdb =
+        new FakeRecommendations().add(1, movie(10, "A1")).add(2, movie(20, "B1"));
+    final RecordingPresenter presenter =
+        run(List.of(review(1, "Seed A", 5.0), review(2, "Seed B", 4.0)), tmdb);
+
+    final List<RecommendedMovie> results = presenter.success.getRecommendations();
+    assertEquals("Seed A", results.get(0).getBecauseYouLiked());
+    assertEquals("Seed B", results.get(1).getBecauseYouLiked());
   }
 
   @Test

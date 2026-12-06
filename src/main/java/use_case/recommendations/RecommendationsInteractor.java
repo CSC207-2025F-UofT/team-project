@@ -14,10 +14,10 @@ import java.util.Set;
 /**
  * Recommends movies based on the ones the user rated highly.
  *
- * <p>Each highly rated movie is a "seed". A candidate's score is the sum of the ratings of the
- * seeds that recommended it, so a movie recommended by several favourites ranks higher. Ties keep
- * TMDB's own relevance order (the best position the movie had in any seed's list), then fall back
- * to title so the order is always the same.
+ * <p>Each highly rated movie is a "seed". Movies recommended by two or more seeds come first,
+ * ranked by the sum of those seeds' ratings, then by their best TMDB position, then by title. The
+ * remaining slots are filled by taking turns between the seeds, best rated seed first, so one seed
+ * cannot fill the whole list.
  */
 public class RecommendationsInteractor implements RecommendationsInputBoundary {
   public static final double HIGH_RATING_THRESHOLD = 4.0;
@@ -67,6 +67,8 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
 
     // Keyed by movie id, so a movie recommended by several seeds is one candidate.
     final Map<Integer, Candidate> candidates = new LinkedHashMap<>();
+    // Each seed's own candidates in TMDB order, used for taking turns.
+    final List<List<Candidate>> perSeed = new ArrayList<>();
     for (Review seed : seeds) {
       final List<Movie> recommended;
       try {
@@ -76,26 +78,26 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
         return;
       }
 
+      final List<Candidate> seedCandidates = new ArrayList<>();
       for (int position = 0; position < recommended.size(); position++) {
         final Movie movie = recommended.get(position);
         if (alreadyRated.contains(movie.getMovieID())) {
           continue;
         }
-        candidates
-            .computeIfAbsent(movie.getMovieID(), id -> new Candidate(movie))
-            .addSeed(seed, position);
+        final Candidate candidate =
+            candidates.computeIfAbsent(movie.getMovieID(), id -> new Candidate(movie));
+        if (candidate.addSeed(seed, position)) {
+          seedCandidates.add(candidate);
+        }
       }
+      perSeed.add(seedCandidates);
     }
 
-    final List<Candidate> ranked = new ArrayList<>(candidates.values());
-    ranked.sort(
-        Comparator.comparingDouble(Candidate::getScore)
-            .reversed()
-            .thenComparingInt(Candidate::getBestPosition)
-            .thenComparing(Candidate::getTitle, String.CASE_INSENSITIVE_ORDER));
+    final List<Candidate> picked = pickOverlaps(candidates.values());
+    fillByTakingTurns(perSeed, picked);
 
     final List<RecommendedMovie> results = new ArrayList<>();
-    for (Candidate candidate : ranked.subList(0, Math.min(MAX_RESULTS, ranked.size()))) {
+    for (Candidate candidate : picked) {
       results.add(candidate.toRecommendedMovie());
     }
 
@@ -121,6 +123,44 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
     return seeds.subList(0, Math.min(MAX_SEED_MOVIES, seeds.size()));
   }
 
+  /** Movies recommended by two or more seeds, best first, at most MAX_RESULTS of them. */
+  private static List<Candidate> pickOverlaps(Iterable<Candidate> candidates) {
+    final List<Candidate> overlaps = new ArrayList<>();
+    for (Candidate candidate : candidates) {
+      if (candidate.getSeedCount() >= 2) {
+        overlaps.add(candidate);
+      }
+    }
+    overlaps.sort(
+        Comparator.comparingDouble(Candidate::getScore)
+            .reversed()
+            .thenComparingInt(Candidate::getBestPosition)
+            .thenComparing(Candidate::getTitle, String.CASE_INSENSITIVE_ORDER));
+    return new ArrayList<>(overlaps.subList(0, Math.min(MAX_RESULTS, overlaps.size())));
+  }
+
+  /** Adds each seed's next unused movie in turn until the list is full or every seed runs out. */
+  private static void fillByTakingTurns(List<List<Candidate>> perSeed, List<Candidate> picked) {
+    final Set<Candidate> used = new HashSet<>(picked);
+    final int[] next = new int[perSeed.size()];
+    boolean addedThisRound = true;
+    while (picked.size() < MAX_RESULTS && addedThisRound) {
+      addedThisRound = false;
+      for (int seed = 0; seed < perSeed.size() && picked.size() < MAX_RESULTS; seed++) {
+        final List<Candidate> list = perSeed.get(seed);
+        while (next[seed] < list.size() && used.contains(list.get(next[seed]))) {
+          next[seed]++;
+        }
+        if (next[seed] < list.size()) {
+          final Candidate candidate = list.get(next[seed]);
+          picked.add(candidate);
+          used.add(candidate);
+          addedThisRound = true;
+        }
+      }
+    }
+  }
+
   private static int seedId(Review seed) {
     return seed.getMovie().getMovieID();
   }
@@ -142,11 +182,11 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
      *
      * @param seed the highly rated movie that recommended it
      * @param position where it appeared in that seed's TMDB list (0 = most relevant)
+     * @return false if this seed had already listed the movie
      */
-    void addSeed(Review seed, int position) {
-      // Ignore a seed listing the same movie twice.
+    boolean addSeed(Review seed, int position) {
       if (!seedIds.add(seedId(seed))) {
-        return;
+        return false;
       }
       score += seed.getRating();
       bestPosition = Math.min(bestPosition, position);
@@ -154,6 +194,11 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
       if (becauseYouLiked == null) {
         becauseYouLiked = seed.getMovie().getTitle();
       }
+      return true;
+    }
+
+    int getSeedCount() {
+      return seedIds.size();
     }
 
     double getScore() {
