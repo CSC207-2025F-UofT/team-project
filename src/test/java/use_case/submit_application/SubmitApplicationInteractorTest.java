@@ -1,39 +1,15 @@
 package use_case.submit_application;
 
+import data_access.InMemoryApplicationDataAccessObject;
+import entity.Adopter;
+import entity.AdoptionApplication;
 import entity.ApplicationStatus;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SubmitApplicationInteractorTest {
-
-    private static class FakeDataAccess
-            implements SubmitApplicationDataAccessInterface {
-
-        SubmitApplicationInputData savedInput;
-        boolean shouldFail = false;
-
-        @Override
-        public SubmitApplicationOutputData submit(
-                SubmitApplicationInputData inputData) {
-
-            savedInput = inputData;
-
-            if (shouldFail) {
-                throw new IllegalStateException(
-                        "Adopter not found.");
-            }
-
-            return new SubmitApplicationOutputData(
-                    "APP-123",
-                    inputData.getPetID(),
-                    LocalDate.of(2026, 12, 2),
-                    ApplicationStatus.PENDING
-            );
-        }
-    }
 
     private static class FakePresenter
             implements SubmitApplicationOutputBoundary {
@@ -53,11 +29,19 @@ class SubmitApplicationInteractorTest {
         }
     }
 
-    private final FakeDataAccess dao = new FakeDataAccess();
-    private final FakePresenter presenter = new FakePresenter();
+    private InMemoryApplicationDataAccessObject dao;
+    private FakePresenter presenter;
+    private SubmitApplicationInteractor interactor;
 
-    private SubmitApplicationInteractor createInteractor() {
-        return new SubmitApplicationInteractor(dao, presenter);
+    @BeforeEach
+    void setUp() {
+        dao = new InMemoryApplicationDataAccessObject();
+        presenter = new FakePresenter();
+
+        dao.addAdopter(new Adopter("carlos", "passwordHash"));
+        dao.addPet("PET001");
+
+        interactor = new SubmitApplicationInteractor(dao, presenter);
     }
 
     private SubmitApplicationInputData validInput() {
@@ -76,14 +60,11 @@ class SubmitApplicationInteractorTest {
     @Test
     void successfulSubmissionReturnsApplicationInformation() {
 
-        createInteractor().execute(validInput());
+        interactor.execute(validInput());
 
         assertNotNull(presenter.successData);
         assertNull(presenter.errorMessage);
-
-        assertEquals(
-                "APP-123",
-                presenter.successData.getApplicationID());
+        assertNotNull(presenter.successData.getApplicationID());
 
         assertEquals(
                 "PET001",
@@ -93,9 +74,49 @@ class SubmitApplicationInteractorTest {
                 ApplicationStatus.PENDING,
                 presenter.successData.getStatus());
 
-        assertEquals(
-                "carlos",
-                dao.savedInput.getAdopterUsername());
+        assertNotNull(presenter.successData.getDate());
+    }
+
+    @Test
+    void successfulSubmissionSavesApplication() {
+
+        interactor.execute(validInput());
+
+        assertNotNull(presenter.successData);
+
+        AdoptionApplication application = dao.getApplication(
+                presenter.successData.getApplicationID());
+
+        assertNotNull(application);
+
+        assertEquals("carlos",
+                application.getAdopter().getUsername());
+
+        assertEquals("PET001", application.getPetID());
+
+        assertEquals("Carlos",
+                application.getApplicant().getFirstName());
+
+        assertEquals("Luo",
+                application.getApplicant().getLastName());
+
+        assertEquals("Toronto",
+                application.getApplicant().getAddress());
+
+        assertEquals("example@email.com",
+                application.getApplicant().getEmail());
+
+        assertEquals("1234567890",
+                application.getApplicant().getPhone());
+
+        assertEquals("I love animals.",
+                application.getReason());
+
+        assertEquals(ApplicationStatus.PENDING,
+                application.getStatus());
+
+        assertEquals(presenter.successData.getDate(),
+                application.getDate());
     }
 
     @Test
@@ -113,22 +134,38 @@ class SubmitApplicationInteractorTest {
                         " I love animals. "
                 );
 
-        createInteractor().execute(input);
+        interactor.execute(input);
 
         assertNull(presenter.errorMessage);
-        assertNotNull(dao.savedInput);
+        assertNotNull(presenter.successData);
+
+        AdoptionApplication application = dao.getApplication(
+                presenter.successData.getApplicationID());
+
+        assertNotNull(application);
 
         assertEquals("carlos",
-                dao.savedInput.getAdopterUsername());
+                application.getAdopter().getUsername());
 
-        assertEquals("PET001",
-                dao.savedInput.getPetID());
+        assertEquals("PET001", application.getPetID());
 
         assertEquals("Carlos",
-                dao.savedInput.getFirstName());
+                application.getApplicant().getFirstName());
+
+        assertEquals("Luo",
+                application.getApplicant().getLastName());
+
+        assertEquals("Toronto",
+                application.getApplicant().getAddress());
 
         assertEquals("example@email.com",
-                dao.savedInput.getEmail());
+                application.getApplicant().getEmail());
+
+        assertEquals("1234567890",
+                application.getApplicant().getPhone());
+
+        assertEquals("I love animals.",
+                application.getReason());
     }
 
     @Test
@@ -141,13 +178,34 @@ class SubmitApplicationInteractorTest {
                         "1234567890", "I love animals."
                 );
 
-        createInteractor().execute(input);
+        interactor.execute(input);
 
         assertEquals(
                 "You must log in before submitting an application.",
                 presenter.errorMessage);
 
-        assertNull(dao.savedInput);
+        assertNull(presenter.successData);
+        assertTrue(dao.getApplicationsByAdopter("carlos").isEmpty());
+    }
+
+    @Test
+    void failsWhenPetIDIsMissing() {
+
+        SubmitApplicationInputData input =
+                new SubmitApplicationInputData(
+                        "carlos", "", "Carlos", "Luo",
+                        "Toronto", "example@email.com",
+                        "1234567890", "I love animals."
+                );
+
+        interactor.execute(input);
+
+        assertEquals(
+                "Pet ID is required.",
+                presenter.errorMessage);
+
+        assertNull(presenter.successData);
+        assertTrue(dao.getApplicationsByAdopter("carlos").isEmpty());
     }
 
     @Test
@@ -160,13 +218,54 @@ class SubmitApplicationInteractorTest {
                         "1234567890", "I love animals."
                 );
 
-        createInteractor().execute(input);
+        interactor.execute(input);
 
         assertEquals(
                 "First name is required.",
                 presenter.errorMessage);
 
-        assertNull(dao.savedInput);
+        assertNull(presenter.successData);
+        assertTrue(dao.getApplicationsByAdopter("carlos").isEmpty());
+    }
+
+    @Test
+    void failsWhenLastNameIsMissing() {
+
+        SubmitApplicationInputData input =
+                new SubmitApplicationInputData(
+                        "carlos", "PET001", "Carlos", "",
+                        "Toronto", "example@email.com",
+                        "1234567890", "I love animals."
+                );
+
+        interactor.execute(input);
+
+        assertEquals(
+                "Last name is required.",
+                presenter.errorMessage);
+
+        assertNull(presenter.successData);
+        assertTrue(dao.getApplicationsByAdopter("carlos").isEmpty());
+    }
+
+    @Test
+    void failsWhenAddressIsMissing() {
+
+        SubmitApplicationInputData input =
+                new SubmitApplicationInputData(
+                        "carlos", "PET001", "Carlos", "Luo",
+                        "", "example@email.com",
+                        "1234567890", "I love animals."
+                );
+
+        interactor.execute(input);
+
+        assertEquals(
+                "Address is required.",
+                presenter.errorMessage);
+
+        assertNull(presenter.successData);
+        assertTrue(dao.getApplicationsByAdopter("carlos").isEmpty());
     }
 
     @Test
@@ -179,13 +278,34 @@ class SubmitApplicationInteractorTest {
                         "1234567890", "I love animals."
                 );
 
-        createInteractor().execute(input);
+        interactor.execute(input);
 
         assertEquals(
                 "Please enter a valid email address.",
                 presenter.errorMessage);
 
-        assertNull(dao.savedInput);
+        assertNull(presenter.successData);
+        assertTrue(dao.getApplicationsByAdopter("carlos").isEmpty());
+    }
+
+    @Test
+    void failsWhenPhoneIsMissing() {
+
+        SubmitApplicationInputData input =
+                new SubmitApplicationInputData(
+                        "carlos", "PET001", "Carlos", "Luo",
+                        "Toronto", "example@email.com",
+                        "", "I love animals."
+                );
+
+        interactor.execute(input);
+
+        assertEquals(
+                "Phone number is required.",
+                presenter.errorMessage);
+
+        assertNull(presenter.successData);
+        assertTrue(dao.getApplicationsByAdopter("carlos").isEmpty());
     }
 
     @Test
@@ -198,26 +318,75 @@ class SubmitApplicationInteractorTest {
                         "1234567890", ""
                 );
 
-        createInteractor().execute(input);
+        interactor.execute(input);
 
         assertEquals(
                 "Please explain why you want to adopt this pet.",
                 presenter.errorMessage);
 
-        assertNull(dao.savedInput);
+        assertNull(presenter.successData);
+        assertTrue(dao.getApplicationsByAdopter("carlos").isEmpty());
     }
 
     @Test
-    void showsBackendErrorWhenSubmissionFails() {
+    void failsWhenAdopterDoesNotExist() {
 
-        dao.shouldFail = true;
+        SubmitApplicationInputData input =
+                new SubmitApplicationInputData(
+                        "unknownUser", "PET001", "Carlos", "Luo",
+                        "Toronto", "example@email.com",
+                        "1234567890", "I love animals."
+                );
 
-        createInteractor().execute(validInput());
+        interactor.execute(input);
 
         assertNull(presenter.successData);
 
         assertEquals(
                 "Adopter not found.",
+                presenter.errorMessage);
+
+        assertTrue(
+                dao.getApplicationsByAdopter("unknownUser").isEmpty());
+    }
+
+    @Test
+    void failsWhenPetDoesNotExist() {
+
+        SubmitApplicationInputData input =
+                new SubmitApplicationInputData(
+                        "carlos", "UNKNOWN_PET", "Carlos", "Luo",
+                        "Toronto", "example@email.com",
+                        "1234567890", "I love animals."
+                );
+
+        interactor.execute(input);
+
+        assertNull(presenter.successData);
+
+        assertEquals(
+                "Pet not found.",
+                presenter.errorMessage);
+
+        assertTrue(dao.getApplicationsByAdopter("carlos").isEmpty());
+    }
+
+    @Test
+    void handlesUnexpectedBackendFailure() {
+
+        SubmitApplicationDataAccessInterface failingDao = input -> {
+            throw new RuntimeException("Unexpected backend error.");
+        };
+
+        SubmitApplicationInteractor failingInteractor =
+                new SubmitApplicationInteractor(failingDao, presenter);
+
+        failingInteractor.execute(validInput());
+
+        assertNull(presenter.successData);
+
+        assertEquals(
+                "Unable to submit application.",
                 presenter.errorMessage);
     }
 }

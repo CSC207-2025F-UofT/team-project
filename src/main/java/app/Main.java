@@ -132,8 +132,6 @@ public final class Main {
             petLookup = filePetDao::get;
         }
 
-        // Application DAO: Currently only supports API storage
-        // TODO: Implement FileApplicationDataAccessObject
         final ApiApplicationDataAccessObject applicationDao = new ApiApplicationDataAccessObject(apiClient);
 
         // View models
