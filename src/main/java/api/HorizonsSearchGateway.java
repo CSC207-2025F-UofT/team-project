@@ -23,6 +23,9 @@ public class HorizonsSearchGateway implements SearchGateway {
     public SearchOutputData search(SearchInputData inputData) {
         Objects.requireNonNull(inputData, "inputData must not be null");
         String response = horizonsCall.getBodySearch(createCommand(inputData));
+        if (response == null || response.isBlank()) {
+            throw new IllegalStateException("Horizons body search returned an empty response.");
+        }
         return HorizonsSearchResultParser.parse(response, inputData.isMajorBody(), getFilterCodes(inputData));
     }
 
