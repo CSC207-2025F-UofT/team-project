@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.canvas.CanvasViewModelListener;
@@ -11,6 +12,7 @@ import interface_adapter.draw_shape.DrawShapeViewModel;
 import interface_adapter.edit_image.EditImageController;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
+import interface_adapter.home.HomeViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.move_shape.MoveShapeController;
@@ -25,6 +27,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -112,16 +115,18 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JButton exportButton = new JButton("Export");
     private final JButton saveButton = new JButton("Save");
     private final JButton publishButton = new JButton("Publish");
+    private ViewManagerModel viewManagerModel;
 
 
     public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel,
                       DrawShapeViewModel drawShapeViewModel, ColourPaletteViewModel colourPaletteViewModel,
-                      SearchForImageViewModel searchViewModel) {
+                      SearchForImageViewModel searchViewModel, ViewManagerModel viewManagerModel) {
         this.canvasViewModel = canvasViewModel;
-        this.searchViewModel = searchViewModel;
         this.freeDrawViewModel = freeDrawViewModel;
         this.drawShapeViewModel = drawShapeViewModel;
         this.colourPaletteViewModel = colourPaletteViewModel;
+        this.searchViewModel = searchViewModel;
+        this.viewManagerModel = viewManagerModel;
         // Show the saved palette in the sidebar as soon as it's saved
         colourPaletteViewModel.addListener(this::updatePaletteSwatches);
         canvasViewModel.addListener(this);
@@ -303,6 +308,11 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public void actionPerformed(ActionEvent e) {
         Object source = e.getSource();
         if (source == homeButton) {
+            if (viewManagerModel != null) {
+                viewManagerModel.setState(HomeViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+            }
+            // Exit canvas, return to Home view
             homeAction.run();
         } else if (source == undoButton) {
             // Undo the last edit (only if Undo/Redo is wired up)
@@ -387,20 +397,24 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                 manageLayersController.deleteLayer(canvasViewModel.getState().getProjectId(), index);
             }
         } else if (source == publishButton) {
+            if (publishProjectController == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Cannot publish in this preview.",
+                        "Error",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+                return;
+            }
+
             // Publish project
             Window parentWindow = SwingUtilities.getWindowAncestor(this);
             final CanvasState currentState = canvasViewModel.getState();
 
-            JPanel previewPanel = new JPanel();
-            previewPanel.setBackground(currentState.getCanvasColour());
-            previewPanel.setPreferredSize(new Dimension(
-                    currentState.getCanvasWidth(),
-                    currentState.getCanvasHeight()));
-
             PublishProjectDialogView dialog = new PublishProjectDialogView(
                     parentWindow,
                     currentState.getTitle(),
-                    previewPanel
+                    createCanvasPreview()
             );
             dialog.setVisible(true);
 
@@ -412,6 +426,44 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                 );
             }
         }
+    }
+
+    private void updatePublishMessage(CanvasState canvasState) {
+        if (canvasState.getPublishMessage() != null
+                && !canvasState.getPublishMessage().isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    canvasState.getPublishMessage(),
+                    "Publish",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            canvasState.setPublishMessage("");
+        }
+    }
+
+    private JComponent createCanvasPreview() {
+        int width = canvasPanel.getWidth();
+        int height = canvasPanel.getHeight();
+        if (width <= 0 || height <= 0) {
+            width = canvasPanel.getPreferredSize().width;
+            height = canvasPanel.getPreferredSize().height;
+        }
+
+        // convert to image
+        BufferedImage snapshot = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2d = snapshot.createGraphics();
+        canvasPanel.paint(g2d);
+        g2d.dispose();
+
+        //resize
+        double scale = Math.min(380.0 / width, 230.0 / height);
+        int scaledWidth = Math.max(1, (int) Math.round(width * scale));
+        int scaledHeight = Math.max(1, (int) Math.round(height * scale));
+        java.awt.Image scaledImage = snapshot.getScaledInstance(
+                scaledWidth, scaledHeight, java.awt.Image.SCALE_SMOOTH
+        );
+
+        return new JLabel(new ImageIcon(scaledImage));
     }
 
     public void setImportImageController(ImportImageController importImageController) {
@@ -538,6 +590,12 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         redoButton.setEnabled(
                 undoRedoController != null && canvasState.getCanRedo());
         updateErrorMessage(canvasState);
+        updatePublishMessage(canvasState);
+//        if (canvasState.getSaveMessage() != null) {
+//            JOptionPane.showMessageDialog(this, canvasState.getSaveMessage(), "Save",
+//                    JOptionPane.INFORMATION_MESSAGE);
+//            canvasState.setSaveMessage(null);
+//        }
         String message = canvasState.getSaveMessage();
         if (message != null && !message.isBlank()) {
             canvasState.setSaveMessage("");

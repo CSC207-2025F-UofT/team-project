@@ -47,6 +47,7 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
     @Override public void markDirty(String projectId) { cleanProjectIds.remove(projectId); }
 
     private final Map<String, Project> loadedProjects = new HashMap<>();
+    private Project currentProject;
 
     public SavedProjectsDataAccess() { this(Paths.get("local_data/projects.csv")); }
     public SavedProjectsDataAccess(Path indexPath) { this.indexPath = indexPath; }
@@ -185,6 +186,19 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         }
         if (project == null || !canvasFound) { throw new IOException("Incomplete project file."); }
         return project;
+    }
+
+    @Override
+    public void setCurrentProject(Project project) {
+        this.currentProject = project;
+        if (project != null) {
+            loadedProjects.put(project.getId(), project);
+        }
+    }
+
+    @Override
+    public Project getCurrentProject() {
+        return currentProject;
     }
 
     private static void require(String[] row, int size) throws IOException {

@@ -21,10 +21,13 @@ public class CanvasState {
     private String projectTitle;
     private String publishName;
     private String publishMessage = "";
+    private Canvas canvas;
     private int canvasWidth;
     private int canvasHeight;
     private Color canvasColour;
     private String errorMessage;
+    private String userId;
+    private String displayName;
     private boolean canUndo;
     private boolean canRedo;
 
@@ -32,6 +35,13 @@ public class CanvasState {
     private String selectedLayerName;
 
     private List<DrawnLayer> layers = new ArrayList<>();
+
+    public Canvas getCanvas() {
+        return canvas;
+    }
+    public void setCanvas(Canvas canvas) {
+        this.canvas = canvas;
+    }
 
     public String getProjectId() {
         return projectId;
@@ -55,6 +65,20 @@ public class CanvasState {
     }
     public void setPublishMessage(String message) {
         this.publishMessage = message;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+    public void setUserId(String userId) {
+        this.userId = userId;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
     }
 
     public int getCanvasWidth() {return canvasWidth;}
