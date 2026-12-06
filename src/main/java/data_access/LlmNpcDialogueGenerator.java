@@ -1,37 +1,30 @@
 package data_access;
 
-import com.anthropic.client.AnthropicClient;
-import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.core.JsonValue;
-import com.anthropic.errors.AnthropicException;
-import com.anthropic.errors.AnthropicIoException;
-import com.anthropic.errors.AnthropicServiceException;
-import com.anthropic.errors.RateLimitException;
-import com.anthropic.errors.UnauthorizedException;
-import com.anthropic.models.messages.ContentBlock;
-import com.anthropic.models.messages.JsonOutputFormat;
-import com.anthropic.models.messages.Message;
-import com.anthropic.models.messages.MessageCreateParams;
-import com.anthropic.models.messages.OutputConfig;
-import com.anthropic.models.messages.StopReason;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 import use_case.talk_to_npc.NpcDialogueException;
 import use_case.talk_to_npc.NpcDialogueGeneratorInterface;
 import use_case.talk_to_npc.NpcDialogueRequest;
 import use_case.talk_to_npc.TalkToNpcInteractor;
 
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
- * Asks an LLM (Claude, through the Anthropic API) to write a character's
- * reply in that character's own voice.
+ * Asks an LLM (one of OpenAI's GPT models, through the OpenAI API) to
+ * write a character's reply in that character's own voice.
  *
  * This is the only class in the game that talks to the LLM. It sends the
  * character's persona, how the player is doing, what the player said and
  * the scripted line, and asks for one short line back as JSON.
+ *
+ * It uses Java's built-in HttpClient and org.json, the same way the
+ * weather class does, so the game needs no extra library for it.
  *
  * It is allowed to fail. If anything goes wrong (no internet, a bad key,
  * a slow or strange answer) it throws an NpcDialogueException, and the
@@ -40,18 +33,23 @@ import java.util.Map;
  */
 public class LlmNpcDialogueGenerator implements NpcDialogueGeneratorInterface {
 
-    /**
-     * Claude Haiku is the small, fast Claude model. The replies are one
-     * short line each and the player is waiting, so speed matters more
-     * here than the extra ability of a bigger model.
-     */
-    public static final String MODEL = "claude-haiku-5-5";
+    /** Where the real OpenAI API lives. */
+    public static final String BASE_URL = "https://api.openai.com";
 
     /**
-     * Room for the answer. The reply itself is tiny, but the model may
-     * think for a moment first and that thinking counts towards this.
+     * GPT-6 Luna is the smallest and cheapest model in OpenAI's current
+     * GPT-6 family. The replies are one short line each and the player is
+     * waiting, so a small, fast model is the right size for the job. When
+     * we tried it on the real prompt it answered in about a second and
+     * kept to the scripted facts.
      */
-    private static final long MAX_TOKENS = 1024;
+    public static final String MODEL = "gpt-6-luna";
+
+    /**
+     * Room for the answer. The reply is at most 40 words, so this is
+     * plenty, and it stops a confused model from writing an essay.
+     */
+    private static final int MAX_TOKENS = 200;
 
     /** The instructions that are the same for every character and every reply. */
     static final String SYSTEM_PROMPT =
@@ -69,96 +67,121 @@ public class LlmNpcDialogueGenerator implements NpcDialogueGeneratorInterface {
             + "Keep the humour light and suitable for a classroom demo.\n\n"
             + "Answer with a JSON object that has one field, \"reply\", holding the line.";
 
-    private final AnthropicClient client;
+    private final HttpClient client;
+    private final String apiKey;
+    private final Duration timeout;
+    private final String baseUrl;
 
     /**
-     * @param apiKey        the Anthropic API key (see LlmApiKey)
+     * @param apiKey        the OpenAI API key (see LlmApiKey)
      * @param timeoutMillis how long one request may take before it is abandoned
      */
     public LlmNpcDialogueGenerator(String apiKey, long timeoutMillis) {
-        this(apiKey, timeoutMillis, null);
+        this(apiKey, timeoutMillis, BASE_URL);
     }
 
     /**
-     * @param baseUrl where to send the requests. Null means the real
-     *                Anthropic API. The tests pass the address of a small
+     * @param baseUrl where to send the requests. The game uses the real
+     *                OpenAI API. The tests pass the address of a small
      *                pretend server so they never use the internet.
      */
     LlmNpcDialogueGenerator(String apiKey, long timeoutMillis, String baseUrl) {
-        AnthropicOkHttpClient.Builder builder = AnthropicOkHttpClient.builder()
-                .apiKey(apiKey)
-                .timeout(Duration.ofMillis(timeoutMillis))
-                // No automatic retries: a retry would double the wait, and
-                // the scripted line is a better use of the player's time.
-                .maxRetries(0);
-        if (baseUrl != null) {
-            builder.baseUrl(baseUrl);
-        }
-        this.client = builder.build();
+        this.apiKey = apiKey;
+        this.timeout = Duration.ofMillis(timeoutMillis);
+        this.baseUrl = baseUrl;
+        this.client = HttpClient.newBuilder().connectTimeout(timeout).build();
     }
 
     @Override
     public String generate(NpcDialogueRequest request) {
-        MessageCreateParams params = MessageCreateParams.builder()
-                .model(MODEL)
-                .maxTokens(MAX_TOKENS)
-                .system(SYSTEM_PROMPT)
-                .outputConfig(OutputConfig.builder()
-                        // "Low effort" tells the model this is a quick job,
-                        // which keeps the answer fast.
-                        .effort(OutputConfig.Effort.LOW)
-                        // Makes the API promise the answer is JSON in the
-                        // shape we describe, with nothing before or after it.
-                        .format(JsonOutputFormat.builder().schema(makeReplySchema()).build())
-                        .build())
-                .addUserMessage(buildUserMessage(request))
+        // The key goes in the Authorization header, which is how OpenAI
+        // wants it. There are no retries: a retry would double the wait,
+        // and the scripted line is a better use of the player's time.
+        HttpRequest httpRequest = HttpRequest.newBuilder(URI.create(baseUrl + "/v1/chat/completions"))
+                .timeout(timeout)
+                .header("Authorization", "Bearer " + apiKey)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(buildRequestBody(request).toString()))
                 .build();
 
-        Message response;
+        HttpResponse<String> response;
         try {
-            response = client.messages().create(params);
-        } catch (UnauthorizedException e) {
-            throw new NpcDialogueException("the API key was not accepted (check "
-                    + LlmApiKey.VARIABLE_NAME + ")", e);
-        } catch (RateLimitException e) {
-            throw new NpcDialogueException("the LLM is getting too many requests right now", e);
-        } catch (AnthropicServiceException e) {
-            throw new NpcDialogueException("the LLM API answered with an error: " + e.getMessage(), e);
-        } catch (AnthropicIoException e) {
+            response = client.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
             throw new NpcDialogueException("the LLM could not be reached, or it took too long", e);
-        } catch (AnthropicException e) {
-            throw new NpcDialogueException("the request to the LLM failed: " + e.getMessage(), e);
+        } catch (InterruptedException e) {
+            // Someone asked this thread to stop, so remember that and give up.
+            Thread.currentThread().interrupt();
+            throw new NpcDialogueException("the request to the LLM was interrupted", e);
+        }
+
+        int status = response.statusCode();
+        if (status == 401) {
+            throw new NpcDialogueException("the API key was not accepted (check "
+                    + LlmApiKey.VARIABLE_NAME + ")");
+        }
+        if (status == 429) {
+            throw new NpcDialogueException("the LLM is getting too many requests right now");
+        }
+        if (status != 200) {
+            throw new NpcDialogueException("the LLM API answered with an error (status " + status + ")");
+        }
+
+        return NpcReplyParser.parse(readText(response.body()));
+    }
+
+    /**
+     * Builds the JSON we send. It has the model, the two messages (our
+     * instructions, then this moment in the game), a limit on the length
+     * of the answer, and the shape the answer has to have.
+     */
+    static JSONObject buildRequestBody(NpcDialogueRequest request) {
+        JSONObject systemMessage = new JSONObject();
+        systemMessage.put("role", "system");
+        systemMessage.put("content", SYSTEM_PROMPT);
+
+        JSONObject userMessage = new JSONObject();
+        userMessage.put("role", "user");
+        userMessage.put("content", buildUserMessage(request));
+
+        JSONArray messages = new JSONArray();
+        messages.put(systemMessage);
+        messages.put(userMessage);
+
+        JSONObject body = new JSONObject();
+        body.put("model", MODEL);
+        body.put("messages", messages);
+        body.put("max_completion_tokens", MAX_TOKENS);
+        body.put("response_format", makeResponseFormat());
+        return body;
+    }
+
+    /**
+     * Pulls the text of the answer out of what the API sent back. The
+     * answer is in choices[0].message.content.
+     */
+    private String readText(String responseBody) {
+        JSONObject choice;
+        JSONObject message;
+        try {
+            JSONObject root = new JSONObject(responseBody);
+            choice = root.getJSONArray("choices").getJSONObject(0);
+            message = choice.getJSONObject("message");
+        } catch (JSONException e) {
+            throw new NpcDialogueException("the LLM API sent back something we could not read", e);
         }
 
         // The model can decline to answer, or run out of room before it
         // finishes. Either way there is no complete reply to use.
-        if (response.stopReason().isPresent()) {
-            StopReason stopReason = response.stopReason().get();
-            if (stopReason.equals(StopReason.REFUSAL)) {
-                throw new NpcDialogueException("the LLM declined to write this line");
-            }
-            if (stopReason.equals(StopReason.MAX_TOKENS)) {
-                throw new NpcDialogueException("the LLM ran out of room before finishing its answer");
-            }
+        if (!message.optString("refusal", "").isEmpty()) {
+            throw new NpcDialogueException("the LLM declined to write this line");
+        }
+        if ("length".equals(choice.optString("finish_reason", ""))) {
+            throw new NpcDialogueException("the LLM ran out of room before finishing its answer");
         }
 
-        return NpcReplyParser.parse(readText(response));
-    }
-
-    /**
-     * Collects the text out of a response. A response is a list of
-     * blocks, and some of them can be the model's thinking, so we go by
-     * each block's type instead of assuming the first one is the answer.
-     */
-    private String readText(Message response) {
-        String text = "";
-        List<ContentBlock> blocks = response.content();
-        for (int i = 0; i < blocks.size(); i++) {
-            ContentBlock block = blocks.get(i);
-            if (block.isText()) {
-                text = text + block.asText().text();
-            }
-        }
+        // optString gives "" when the content is missing or null.
+        String text = message.optString("content", "");
         if (text.isEmpty()) {
             throw new NpcDialogueException("the LLM's answer had no text in it");
         }
@@ -193,22 +216,31 @@ public class LlmNpcDialogueGenerator implements NpcDialogueGeneratorInterface {
      *     "properties": { "reply": { "type": "string" } },
      *     "required": ["reply"],
      *     "additionalProperties": false }
+     *
+     * "strict" makes the API promise the answer follows this shape, with
+     * nothing before or after it.
      */
-    private JsonOutputFormat.Schema makeReplySchema() {
-        Map<String, Object> replyField = new HashMap<String, Object>();
+    private static JSONObject makeResponseFormat() {
+        JSONObject replyField = new JSONObject();
         replyField.put("type", "string");
 
-        Map<String, Object> properties = new HashMap<String, Object>();
+        JSONObject properties = new JSONObject();
         properties.put("reply", replyField);
 
-        List<String> required = new ArrayList<String>();
-        required.add("reply");
+        JSONObject schema = new JSONObject();
+        schema.put("type", "object");
+        schema.put("properties", properties);
+        schema.put("required", new JSONArray().put("reply"));
+        schema.put("additionalProperties", false);
 
-        return JsonOutputFormat.Schema.builder()
-                .putAdditionalProperty("type", JsonValue.from("object"))
-                .putAdditionalProperty("properties", JsonValue.from(properties))
-                .putAdditionalProperty("required", JsonValue.from(required))
-                .putAdditionalProperty("additionalProperties", JsonValue.from(false))
-                .build();
+        JSONObject jsonSchema = new JSONObject();
+        jsonSchema.put("name", "npc_reply");
+        jsonSchema.put("strict", true);
+        jsonSchema.put("schema", schema);
+
+        JSONObject responseFormat = new JSONObject();
+        responseFormat.put("type", "json_schema");
+        responseFormat.put("json_schema", jsonSchema);
+        return responseFormat;
     }
 }
