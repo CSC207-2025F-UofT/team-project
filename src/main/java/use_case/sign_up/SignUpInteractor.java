@@ -9,11 +9,14 @@ public class SignUpInteractor implements SignUpInputBoundary {
     private final SignUpAccessInterface userDatabase;
     private final SignUpOutputBoundary presenter;
     private final PasswordHasher passwordHasher;
+    private final LocationValidator locationValidator;
 
-    public SignUpInteractor(SignUpAccessInterface userDatabase, SignUpOutputBoundary presenter, PasswordHasher passwordHasher) {
+    public SignUpInteractor(SignUpAccessInterface userDatabase, SignUpOutputBoundary presenter, PasswordHasher passwordHasher,
+                            LocationValidator locationValidator) {
         this.userDatabase = userDatabase;
         this.presenter = presenter;
         this.passwordHasher = passwordHasher;
+        this.locationValidator = locationValidator;
     }
 
     @Override
@@ -26,6 +29,11 @@ public class SignUpInteractor implements SignUpInputBoundary {
 
         if (username == null || username.isBlank()) {
             presenter.prepareFailView("Username is required.");
+            return;
+        }
+
+        if (!locationValidator.IsValidCode(zipCode, countryCode)) {
+            presenter.prepareFailView("Invalid postal code or country code" + "or location is not verifiable.");
             return;
         }
         if (name == null || name.isBlank()) {
