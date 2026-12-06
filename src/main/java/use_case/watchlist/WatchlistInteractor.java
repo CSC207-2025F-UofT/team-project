@@ -61,6 +61,13 @@ public class WatchlistInteractor implements WatchlistInputBoundary {
             return;
         }
 
+        if (inputData.getReleaseYear() > 0 && parsedDate.getYear() < inputData.getReleaseYear()) {
+            presenter.prepareFailView(
+                    "Date watched cannot be before the release year ("
+                            + inputData.getReleaseYear() + ").");
+            return;
+        }
+
         final Movie movie = new Movie(
                 inputData.getMovieId(),
                 inputData.getTitle(),
@@ -96,6 +103,12 @@ public class WatchlistInteractor implements WatchlistInputBoundary {
                 parsedDate = LocalDate.parse(newDateWatched.trim());
             } catch (DateTimeParseException e) {
                 presenter.prepareFailView("Invalid date format. Use YYYY-MM-DD.");
+                return;
+            }
+            final int releaseYear = existing.getMovie().getReleaseYear();
+            if (releaseYear > 0 && parsedDate.getYear() < releaseYear) {
+                presenter.prepareFailView(
+                        "Date watched cannot be before the release year (" + releaseYear + ").");
                 return;
             }
         }

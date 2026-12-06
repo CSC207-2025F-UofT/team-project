@@ -191,6 +191,18 @@ class WatchlistInteractorTest {
     }
 
     @Test
+    void addToWatchlistDateBeforeReleaseYearFails() {
+        interactor.addToWatchlist(new AddToWatchlistInputData(
+                42, "Movie", 2020, List.of(), "Director", "Overview", "", 100,
+                4.0, "Time travel", "2019-12-31"));
+
+        assertFalse(presenter.isSuccessCalled());
+        assertEquals("Date watched cannot be before the release year (2020).",
+                presenter.getErrorMessage());
+        assertTrue(dao.getAllReviews().isEmpty());
+    }
+
+    @Test
     void addToWatchlistNormalizesNullFieldsAndNegativeRuntime() {
         final AddToWatchlistInputData inputData = new AddToWatchlistInputData(
                 99, "  Test Film  ", 2024, Arrays.asList("Drama", null, "  "),
@@ -263,6 +275,18 @@ class WatchlistInteractorTest {
 
         assertFalse(presenter.isSuccessCalled());
         assertEquals("Invalid date format. Use YYYY-MM-DD.", presenter.getErrorMessage());
+    }
+
+    @Test
+    void updateReviewDateBeforeReleaseYearFails() {
+        dao.saveReview(createSampleReview(1, "Movie", 3.0));
+
+        interactor.updateReview(1, 4.0, "Review", "2019-06-01");
+
+        assertFalse(presenter.isSuccessCalled());
+        assertEquals("Date watched cannot be before the release year (2020).",
+                presenter.getErrorMessage());
+        assertEquals(LocalDate.of(2026, 1, 15), dao.getReview(1).getDateWatched());
     }
 
     @Test

@@ -20,13 +20,26 @@ public final class WatchlistEntryDialog {
 
   /**
    * Displays a modal form prompting the user for rating, date watched, and optional review text.
-   * Keeps prompting if invalid details are entered; returns empty if cancelled so no entry is made.
    *
    * @param parent parent component for positioning the dialog
    * @param movieTitle title of the movie being added
    * @return validated entry input, or empty if the user cancels
    */
   public static Optional<EntryInput> showAddDialog(Component parent, String movieTitle) {
+    return showAddDialog(parent, movieTitle, 0);
+  }
+
+  /**
+   * Displays a modal form prompting the user for rating, date watched, and optional review text.
+   * Keeps prompting if invalid details are entered; returns empty if cancelled so no entry is made.
+   *
+   * @param parent parent component for positioning the dialog
+   * @param movieTitle title of the movie being added
+   * @param releaseYear the movie's release year, or 0 if unknown
+   * @return validated entry input, or empty if the user cancels
+   */
+  public static Optional<EntryInput> showAddDialog(
+      Component parent, String movieTitle, int releaseYear) {
     final JTextField ratingField = new JTextField(5);
     final JTextField dateField = new JTextField(10);
     final JTextArea reviewArea = new JTextArea(4, 20);
@@ -79,10 +92,17 @@ public final class WatchlistEntryDialog {
         continue;
       }
 
+      final LocalDate parsedDate;
       try {
-        LocalDate.parse(dateText);
+        parsedDate = LocalDate.parse(dateText);
       } catch (DateTimeParseException ex) {
         showError(parent, "Invalid date format. Use YYYY-MM-DD.");
+        continue;
+      }
+
+      if (releaseYear > 0 && parsedDate.getYear() < releaseYear) {
+        showError(
+            parent, "Date watched cannot be before the release year (" + releaseYear + ").");
         continue;
       }
 

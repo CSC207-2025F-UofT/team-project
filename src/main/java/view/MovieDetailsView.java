@@ -143,8 +143,8 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
         if (state.getMovieId() <= 0) {
             return;
         }
-        WatchlistEntryDialog.showAddDialog(this, state.getTitle()).ifPresent(entry ->
-                watchlistController.addToWatchlist(
+        WatchlistEntryDialog.showAddDialog(this, state.getTitle(), state.getYear())
+                .ifPresent(entry -> watchlistController.addToWatchlist(
                         state.getMovieId(),
                         state.getTitle(),
                         state.getYear(),
