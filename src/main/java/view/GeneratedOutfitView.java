@@ -12,7 +12,7 @@ import java.awt.*;
 
 public class GeneratedOutfitView extends JPanel {
     private static final int THUMBNAIL_SIZE = 160;
-    private final JPanel outfitPanel = new JPanel(new GridLayout(0, 3, 12, 12));
+    private final JPanel outfitPanel = new JPanel(new GridLayout(0, 1, 12, 12));
     private final JButton homeButton = new JButton("Home");
     private WelcomeController navigationController;
 
