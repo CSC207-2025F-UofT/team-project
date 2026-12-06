@@ -46,8 +46,7 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
 
         long reactionTime = inputData.getReactionTime();
 
-        //Temporary difficulty until weather and buffs are integrated.
-        double difficulty = 1.0;
+        double difficulty = Math.max(0.5, 1.0 + game.getBuffModifier("study_spot"));
 
         String result;
         String message;
@@ -70,6 +69,8 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
             message = "Too slow! Someone else took the seat.";
             effects = new StatEffects(-10, -10, 0, 0);
         }
+
+        game.consumeBuffs("study_spot");
 
         int previousDay = game.getDay();
 

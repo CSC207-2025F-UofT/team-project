@@ -1,5 +1,6 @@
 package data_access;
 
+import entity.Buff;
 import entity.Item;
 import entity.StatEffects;
 import org.json.JSONArray;
@@ -26,10 +27,14 @@ public final class JsonItemDataAccessObject implements ItemDataAccessInterface {
             for (int i = 0; i < array.length(); i++) {
                 JSONObject json = array.getJSONObject(i);
                 String id = json.getString("id");
-                if (items.put(id, new Item(id, json.getString("name"),
-                        json.optString("description", ""), new StatEffects(
-                        json.optInt("energy", 0), json.optInt("sanity", 0),
-                        json.optInt("academic", 0), json.optInt("money", 0)))) != null) {
+                Buff buff = null;
+                if (json.has("buffKind")) {
+                    buff = new Buff(json.getString("buffKind"), json.getDouble("difficultyModifier"));
+                }
+                StatEffects effects = new StatEffects(json.optInt("energy", 0), json.optInt("sanity", 0),
+                        json.optInt("academic", 0), json.optInt("money", 0));
+                Item item = new Item(id, json.getString("name"), json.optString("description", ""), effects, buff);
+                if (items.put(id, item) != null) {
                     throw new IllegalStateException("Duplicate item: " + id);
                 }
             }

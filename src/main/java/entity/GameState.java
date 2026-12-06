@@ -3,6 +3,8 @@ package entity;
 import java.util.UUID;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Everything about one game in progress. apply(Outcome) is the single place
@@ -25,6 +27,7 @@ public class GameState {
     private int remainingTimeBlocks;
     private final Inventory inventory;
     private final Set<String> pickedUpToday;
+    private final List<Buff> activeBuffs = new ArrayList<>();
 
     public GameState(int day, Player player, String currentLocationId) {
         this(UUID.randomUUID(), day, player, currentLocationId, GameStatus.IN_PROGRESS);
@@ -146,5 +149,33 @@ public class GameState {
     /** Energy it costs to walk to another building today. Story 9 scales this by the weather. */
     public int travelEnergyCost() {
         return BASE_TRAVEL_ENERGY;
+    }
+
+    /** Adds a temporary gameplay buff. */
+    public void addBuff(Buff buff) {
+        activeBuffs.add(buff);
+    }
+
+    /** Returns the active gameplay buffs. */
+    public List<Buff> getActiveBuffs() {
+        return java.util.Collections.unmodifiableList(activeBuffs);
+    }
+
+    /** Returns the total difficulty modifier for an activity. */
+    public double getBuffModifier(String kind) {
+        double modifier = 0.0;
+
+        for (Buff buff : activeBuffs) {
+            if (buff.getKind().equals(kind)) {
+                modifier += buff.getDifficultyModifier();
+            }
+        }
+
+        return modifier;
+    }
+
+    /** Removes buffs after the corresponding activity is completed. */
+    public void consumeBuffs(String kind) {
+        activeBuffs.removeIf(buff -> buff.getKind().equals(kind));
     }
 }
