@@ -156,6 +156,10 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
   private List<AlgorithmOutputData.ItemData> unpackOutfit(Outfit outfit) {
     List<AlgorithmOutputData.ItemData> items = new ArrayList<>();
 
+    for (ClothingItem layer : outfit.getLayers()) {
+      items.add(new AlgorithmOutputData.ItemData(layer.getId(), layer.getName(), layer.getImagePath()));
+    }
+
     ClothingItem top = outfit.getTop();
     items.add(new AlgorithmOutputData.ItemData(top.getId(), top.getName(), top.getImagePath()));
 
@@ -164,9 +168,6 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
       items.add(new AlgorithmOutputData.ItemData(bottom.getId(), bottom.getName(), bottom.getImagePath()));
     }
 
-    for (ClothingItem layer : outfit.getLayers()) {
-      items.add(new AlgorithmOutputData.ItemData(layer.getId(), layer.getName(), layer.getImagePath()));
-    }
 
     return items;
   }

@@ -80,6 +80,19 @@ public class GeneratedOutfitView extends JPanel {
 
         outfitPanel.revalidate();
         outfitPanel.repaint();
+
+        SwingUtilities.invokeLater(() -> {
+            Window window = SwingUtilities.getWindowAncestor(this);
+
+            if (window != null) {
+                Dimension size = new Dimension(
+                        465, items.size() == 2 ? 580 : 780);
+
+                window.setMinimumSize(size);
+                window.setSize(size);
+                window.setLocationRelativeTo(null);
+            }
+        });
     }
 
     private JPanel createItemCard(String id, String imagePath) {
