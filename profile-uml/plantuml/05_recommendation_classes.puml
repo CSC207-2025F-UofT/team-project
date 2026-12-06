@@ -21,38 +21,55 @@ skinparam classFontSize 15
 skinparam nodesep 28
 skinparam ranksep 28
 hide empty members
-title UC7 · Personalized internship recommendations
-
-class RecommendationController
+title UC7 and UC14 · Recommendations and skill gaps
+class RecommendationController {
+  +open()
+  +profileChanged()
+  +execute()
+}
 interface RecommendationInputBoundary #DEF2EA {
-  +execute(): void
+  +execute(refreshPostings: boolean)
 }
 class RecommendationInteractor
 interface ProfileRepository #DEF2EA {
-  +load(): Optional<QualificationProfile>
+  +loadSnapshot()
 }
 interface JobSource #DEF2EA {
-  +fetch(): JobFetchResult
+  +fetch(progress)
+  +refresh(progress)
 }
 interface InternshipMatcher #DEF2EA {
-  +rank(QualificationProfile, List<JobPosting>)\n    : List<InternshipMatch>
+  +rank(profile, postings)
 }
 class KeywordInternshipMatcher
+class InternshipMatch {
+  +getMatchedSkills()
+  +getMissingSkills()
+  +getExcerpt()
+  +getCoveragePercent()
+}
 interface RecommendationOutputBoundary #DEF2EA {
-  +presentResults(RecommendationOutputData): void
-  +presentError(message: String): void
+  +presentResults(data)
+  +presentRefresh(checked, total, failed)
+  +presentError(message)
 }
 class RecommendationPresenter
 class RecommendationViewModel
+class RecommendationView
+class RecommendationPostingOutputDecorator
 
-RecommendationController -down-> RecommendationInputBoundary : recommend
+RecommendationController --> RecommendationInputBoundary
 RecommendationInteractor ..up|> RecommendationInputBoundary
-RecommendationInteractor -right-> ProfileRepository : profiles
-RecommendationInteractor -up-> JobSource : jobs
-RecommendationInteractor --> InternshipMatcher : matcher
-RecommendationInteractor --> RecommendationOutputBoundary : output
+RecommendationInteractor --> ProfileRepository
+RecommendationInteractor --> JobSource
+RecommendationInteractor --> InternshipMatcher
 KeywordInternshipMatcher ..up|> InternshipMatcher
+KeywordInternshipMatcher ..> InternshipMatch : creates
+RecommendationInteractor --> RecommendationOutputBoundary
 RecommendationPresenter ..up|> RecommendationOutputBoundary
-RecommendationPresenter --> RecommendationViewModel : model
-RecommendationController --> RecommendationViewModel : model
+RecommendationPostingOutputDecorator ..up|> RecommendationOutputBoundary
+RecommendationPostingOutputDecorator --> RecommendationPresenter : forwards
+RecommendationPresenter --> RecommendationViewModel : publishes rows
+RecommendationView --> RecommendationViewModel : observes
+RecommendationController --> RecommendationViewModel : loading state
 @enduml
