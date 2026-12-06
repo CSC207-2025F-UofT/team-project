@@ -10,9 +10,18 @@ public class Review {
     private final Tutor tutor;
     private int rating;
     private String contents;
-    private LocalDate date;
+    private final LocalDate date;
     private boolean edited;
 
+    /**
+     * Creates a new, unedited review.
+     *
+     * @param reviewer the user leaving the review
+     * @param tutor the tutor being reviewed
+     * @param rating the rating (1 to 5)
+     * @param contents the body of the review
+     * @param date the date the review was created
+     */
     public Review(User reviewer, Tutor tutor, int rating, String contents, 
                   LocalDate date) {
         this.reviewer = reviewer;
@@ -51,10 +60,6 @@ public class Review {
     
     public LocalDate getDate() { 
         return this.date; 
-    }
-    
-    public void setDate(LocalDate date) {
-        this.date = date;
     }
     
     public boolean isEdited() { 

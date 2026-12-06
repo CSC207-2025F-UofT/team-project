@@ -3,18 +3,36 @@ package use_case.edit_review;
 import entities.Review;
 import entities.Tutor;
 
-import java.time.LocalDate;
-
+/**
+ * Interactor for the edit review use case.
+ * Receives the user's input from the controller, executes the use case, and
+ * passes the results to the presenter.
+ */
 public class EditReviewInteractor implements EditReviewInputBoundary {
     private final EditReviewDataAccessInterface dataAccess;
     private final EditReviewOutputBoundary outputBoundary;
     
+    /**
+     * Creates an interactor for the edit review use case.
+     * 
+     * @param dataAccess the data access object used to load and save tutors
+     * @param outputBoundary the presenter that receives the result
+     */
     public EditReviewInteractor(EditReviewDataAccessInterface dataAccess, 
                                 EditReviewOutputBoundary outputBoundary) {
         this.dataAccess = dataAccess;
         this.outputBoundary = outputBoundary;
     }
     
+    /**
+     * Validates the input, finds the user's existing review of this tutor,
+     * updates its rating and contents, recomputes the tutor's
+     * average rating and saves the tutor.
+     * Fails if the tutor is unknown, the rating is not between 1 and 5,
+     * or the user has not reviewed this tutor yet.
+     *
+     * @param inputData the updated review entered by the user
+     */
     @Override
     public void execute(EditReviewInputData inputData) {
         Tutor tutor = dataAccess.getTutor(inputData.getUsernameTutor());
@@ -44,7 +62,6 @@ public class EditReviewInteractor implements EditReviewInputBoundary {
         
         review.setRating(rating);
         review.setContents(inputData.getContents());
-        review.setDate(LocalDate.now());
         
         int sum = 0;
         for (Review r : tutor.getReviews()) {
