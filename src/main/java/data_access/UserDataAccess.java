@@ -2,8 +2,6 @@ package data_access;
 
 import entity.Document;
 import entity.User;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
 
 import java.io.*;
 import java.util.*;
@@ -11,16 +9,13 @@ import java.util.*;
 /**
  * DAO for user data implemented using a File to persist the data.
  */
-public class UserDataAccess implements LoginUserDataAccessInterface,
-        SignupUserDataAccessInterface {
+public class UserDataAccess {
 
     private static final String HEADER = "name,password,documentsCreated,documentsAccessed";
 
     private final File csvFile;
     private final Map<String, Integer> headers = new LinkedHashMap<>();
     private final Map<String, User> accounts = new HashMap<>();
-
-    private String currentUsername;
 
     /**
      * Construct this DAO for saving to and reading from a local file.
@@ -94,26 +89,13 @@ public class UserDataAccess implements LoginUserDataAccessInterface,
         }
     }
 
-    @Override
     public void save(User user) {
         accounts.put(user.getName(), user);
         save();
     }
 
-    @Override
     public User get(String name) { return accounts.get(name); }
 
-    @Override
     public boolean existsByName(String name) { return accounts.containsKey(name); }
-
-    @Override
-    public void setCurrentUsername(String name) {
-        currentUsername = name;
-    }
-
-    @Override
-    public String getCurrentUsername() {
-        return currentUsername;
-    }
 
 }
