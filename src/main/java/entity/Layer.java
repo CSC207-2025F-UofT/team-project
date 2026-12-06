@@ -26,14 +26,6 @@ public abstract class Layer {
         this.y = y;
     }
 
-    protected Layer(String layerId, String name, int x, int y) {
-        this(name, x, y);
-        if (layerId == null || layerId.isBlank()) {
-            throw new IllegalArgumentException("Layer ID cannot be blank.");
-        }
-        this.layerId = layerId;
-    }
-
     public String getName() {
         return name;
     }

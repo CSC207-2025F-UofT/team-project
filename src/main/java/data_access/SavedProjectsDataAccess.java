@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.*;
+import use_case.InMemoryProjectDataAccessInterface;
 import use_case.LoadedProjectDataAccessInterface;
 import use_case.create_project.CreateProjectDataAccessInterface;
 import use_case.draw_shape.DrawShapeDataAccessInterface;
@@ -22,32 +23,21 @@ import java.util.*;
 
 public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         LoadedProjectDataAccessInterface, ManageLayersDataAccessInterface,
-        SaveProjectDataAccessInterface,
-        CreateProjectDataAccessInterface,
-        FreeDrawDataAccessInterface,
-        OpenProjectDataAccessInterface,
-        DrawShapeDataAccessInterface,
-        MoveShapeDataAccessInterface,
-        MoveStrokeDataAccessInterface,
-        SavePaletteDataAccessInterface {
+        SaveProjectDataAccessInterface, CreateProjectDataAccessInterface,
+        FreeDrawDataAccessInterface, OpenProjectDataAccessInterface,
+        DrawShapeDataAccessInterface, MoveShapeDataAccessInterface,
+        MoveStrokeDataAccessInterface, SavePaletteDataAccessInterface,
+        InMemoryProjectDataAccessInterface {
     private final Path indexPath;
     private final ProjectFileWriter writer = new ProjectFileWriter();
     private final Set<String> cleanProjectIds = new HashSet<>();
     private Project currentProject;
+    private final Map<String, Project> loadedProjects = new HashMap<>();
 
-    @Override public Project getCurrentProject() { return currentProject; }
-    @Override public void setCurrentProject(Project project) {
-        currentProject = project;
-        // Selecting a cached project must not change whether it needs saving.
-        if (project != null) { loadedProjects.put(project.getId(), project); }
-    }
     @Override public void save(Project project) { saveProject(project); }
     @Override public boolean needsSaving(String projectId) { return !cleanProjectIds.contains(projectId); }
     @Override public void markSaved(String projectId) { cleanProjectIds.add(projectId); }
     @Override public void markDirty(String projectId) { cleanProjectIds.remove(projectId); }
-
-    private final Map<String, Project> loadedProjects = new HashMap<>();
-    private Project currentProject;
 
     public SavedProjectsDataAccess() { this(Paths.get("local_data/projects.csv")); }
     public SavedProjectsDataAccess(Path indexPath) { this.indexPath = indexPath; }

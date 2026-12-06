@@ -17,18 +17,18 @@ import java.util.List;
 
 public class ImportImageInteractor implements ImportImageInputBoundary {
     private final ImportImageDataAccessInterface imageDataAccessObject;
-    private final LoadedProjectDataAccessInterface savedProjectsDataAccessObject;
+    private final LoadedProjectDataAccessInterface projectsDataAccessObject;
     private final SearchForImageDataAccessInterface unsplashDataAccessObject;
     private final EditHistory editHistory;
     private final ImportImageOutputBoundary importImagePresenter;
 
     public ImportImageInteractor(ImportImageDataAccessInterface imageDataAccessObject,
-                                 LoadedProjectDataAccessInterface savedProjectsDataAccessObject,
+                                 LoadedProjectDataAccessInterface projectsDataAccessObject,
                                  SearchForImageDataAccessInterface unsplashDataAccessObject,
                                  EditHistory editHistory,
                                  ImportImageOutputBoundary presenter) {
         this.imageDataAccessObject = imageDataAccessObject;
-        this.savedProjectsDataAccessObject = savedProjectsDataAccessObject;
+        this.projectsDataAccessObject = projectsDataAccessObject;
         this.unsplashDataAccessObject = unsplashDataAccessObject;
         this.editHistory = editHistory;
         this.importImagePresenter = presenter;
@@ -45,7 +45,7 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
 
         else {
             try {
-                Project currentProject = savedProjectsDataAccessObject.getProject(projectId);
+                Project currentProject = projectsDataAccessObject.getProject(projectId);
 
                 BufferedImage loadedImage = imageDataAccessObject.readImage(selectedFile);
 
@@ -80,7 +80,7 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
             String downloadLocation = photoDetails[1];
             unsplashDataAccessObject.trackDownload(downloadLocation);
 
-            Project currentProject = savedProjectsDataAccessObject.getProject(projectId);
+            Project currentProject = projectsDataAccessObject.getProject(projectId);
 
             BufferedImage loadedImage = unsplashDataAccessObject.downloadImage(imageUrl);
 

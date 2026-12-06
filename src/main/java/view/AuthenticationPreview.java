@@ -9,8 +9,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-import data_access.InMemoryUserDataAccessObject;
-import data_access.InMemoryUserSession;
 import data_access.Pbkdf2PasswordHasher;
 import entity.User;
 import interface_adapter.home.HomeViewModel;
@@ -135,8 +133,8 @@ public class AuthenticationPreview {
             }
         });
 
-        AuthenticationViewManager viewManager =
-                new AuthenticationViewManager(viewManagerModel);
+        ViewManager viewManager =
+                new ViewManager(viewManagerModel);
 
         viewManager.addView(LoginViewModel.VIEW_NAME, loginView);
         viewManager.addView(SignupViewModel.VIEW_NAME, signupView);

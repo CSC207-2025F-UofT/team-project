@@ -4,6 +4,7 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
 public class CreateProjectViewModel {
+    public static final String VIEW_NAME = "create_project";
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
 
@@ -54,5 +55,9 @@ public class CreateProjectViewModel {
     public void addPropertyChangeListener(
             PropertyChangeListener listener) {
         support.addPropertyChangeListener(listener);
+    }
+
+    public void removePropertyChangeListener(PropertyChangeListener listener) {
+        support.removePropertyChangeListener(listener);
     }
 }

@@ -68,6 +68,7 @@ public class CommunitySaveDataAccess
             Request request = baseRequest(SUPABASE_URL + "/rest/v1/" + TABLE_NAME)
                     .post(body)
                     .addHeader("Content-Type", "application/json")
+                    .addHeader("Prefer", "resolution=merge-duplicates")
                     .build();
             try (Response response = client.newCall(request).execute()) {
                 if (!response.isSuccessful()) {

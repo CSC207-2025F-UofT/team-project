@@ -10,21 +10,21 @@ import use_case.undo_redo.ToggleVisibilityCommand;
 import java.util.List;
 
 public class ManageLayersInteractor implements ManageLayersInputBoundary {
-    private final ManageLayersDataAccessInterface dataAccess;
+    private final ManageLayersDataAccessInterface projectDataAccess;
     private final EditHistory editHistory;
     private final ManageLayersOutputBoundary presenter;
 
-    public ManageLayersInteractor(ManageLayersDataAccessInterface dataAccess,
+    public ManageLayersInteractor(ManageLayersDataAccessInterface projectDataAccess,
                                   EditHistory editHistory,
                                   ManageLayersOutputBoundary presenter) {
-        this.dataAccess = dataAccess;
+        this.projectDataAccess = projectDataAccess;
         this.editHistory = editHistory;
         this.presenter = presenter;
     }
 
     @Override
     public void reorderLayer(ReorderLayersInputData inputData) {
-        final Canvas canvas = dataAccess.getProject(inputData.getProjectId()).getCanvas();
+        final Canvas canvas = projectDataAccess.getProject(inputData.getProjectId()).getCanvas();
         final List<Layer> layers = canvas.getLayers();
         final int from = inputData.getFromIndex();
         final int to = inputData.getToIndex();
@@ -46,7 +46,7 @@ public class ManageLayersInteractor implements ManageLayersInputBoundary {
 
     @Override
     public void toggleVisibility(LayerInputData inputData) {
-        final Canvas canvas = dataAccess.getProject(inputData.getProjectId()).getCanvas();
+        final Canvas canvas = projectDataAccess.getProject(inputData.getProjectId()).getCanvas();
         final List<Layer> layers = canvas.getLayers();
         final int index = inputData.getLayerIndex();
 
@@ -62,7 +62,7 @@ public class ManageLayersInteractor implements ManageLayersInputBoundary {
 
     @Override
     public void deleteLayer(LayerInputData inputData) {
-        final Canvas canvas = dataAccess.getProject(inputData.getProjectId()).getCanvas();
+        final Canvas canvas = projectDataAccess.getProject(inputData.getProjectId()).getCanvas();
         final List<Layer> layers = canvas.getLayers();
         final int index = inputData.getLayerIndex();
 
