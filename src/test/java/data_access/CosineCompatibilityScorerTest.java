@@ -1,6 +1,5 @@
-package use_case.suggest_clothing;
+package data_access;
 
-import data_access.CosineCompatibilityScorer;
 import entity.ClothingItem;
 import entity.ClothingType;
 import entity.Embedding;
