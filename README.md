@@ -130,7 +130,7 @@ This API supports the spellcheck feature of the text editor. Requests return sug
 
 ## How to Run
 
-[Instructions for running the program.]
+Configure API_NINJAS_KEY and GOOGLE_FONTS_API_KEY environment variables in the main -> java -> app -> Main run configuration for full functionality. Run Main.
 
 ---
 
