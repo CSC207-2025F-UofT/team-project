@@ -1,15 +1,8 @@
 package org.example.citywatch.use_case.bookmarks;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-
-import org.example.citywatch.entity.Bookmark;
-import org.example.citywatch.entity.IncidentKey;
-import org.example.citywatch.entity.IncidentSource;
-import org.example.citywatch.use_case.gateway.CachedIncident;
 
 public final class BookmarksOutputData {
     public enum Outcome{
@@ -20,46 +13,34 @@ public final class BookmarksOutputData {
     }
 
     public final Outcome outcome;
-    public final List<BookmarkRow> bookmarks;
+    public final List<SavedReportRow> bookmarks;
 
     /**
      * BookmarksOutputData constructor
      * @param outcome outcome of use case, can be one of: LOADED, ADDED, ALREADY_BOOKMARKED, REMOVED
-     * @param bookmarks list of bookmark, already sorted into display order by the interactor
-     * @param details cached report details by key, missing key means details unavailable
+     * @param bookmarks rows already sorted into display order by the interactor
      */
-    public BookmarksOutputData(Outcome outcome,
-                               List<Bookmark> bookmarks,
-                               Map<IncidentKey, CachedIncident> details) {
-        List<BookmarkRow> rows = new ArrayList<>();
-        for (Bookmark bookmark : bookmarks) {
-            rows.add(new BookmarkRow(bookmark, details.get(bookmark.getIncidentKey())));
-        }
+    public BookmarksOutputData(Outcome outcome, List<SavedReportRow> bookmarks) {
         this.outcome = Objects.requireNonNull(outcome);
-        this.bookmarks = List.copyOf(rows);
+        this.bookmarks = List.copyOf(bookmarks);
     }
 
-    public static final class BookmarkRow {
-        public final IncidentSource source;
+    public static final class SavedReportRow {
+        public final String source;
         public final String sourceRecordId;
         public final Instant savedAt;
         public final boolean detailsAvailable;
         public final String title;  //title == "" when details are unavailable
         public final boolean listed;    //only used when detailsAvailable
 
-        private BookmarkRow(Bookmark bookmark, CachedIncident cached) {
-            IncidentKey key = bookmark.getIncidentKey();
-            source = key.getSource();
-            sourceRecordId = key.getSourceRecordId();
-            savedAt = bookmark.getSavedAt();
-            detailsAvailable = (cached != null);
-
-            if (detailsAvailable) {
-                title = cached.getIncident().getTitle();
-            } else {
-                title = "";
-            }
-            listed = detailsAvailable && cached.getListed();
+        public SavedReportRow(String source, String sourceRecordId, Instant savedAt,
+                              boolean detailsAvailable, String title, boolean listed) {
+            this.source = Objects.requireNonNull(source);
+            this.sourceRecordId = Objects.requireNonNull(sourceRecordId);
+            this.savedAt = Objects.requireNonNull(savedAt);
+            this.detailsAvailable = detailsAvailable;
+            this.title = Objects.requireNonNull(title);
+            this.listed = listed;
         }
     }
 }

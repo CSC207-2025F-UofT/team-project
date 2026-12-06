@@ -21,17 +21,16 @@ import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
 
-import org.example.citywatch.entity.IncidentSource;
 import org.example.citywatch.interface_adapter.bookmarks.BookmarksController;
 import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel;
-import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel.BookmarkItem;
+import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel.SavedReportItem;
 
 public final class BookmarksView extends JPanel {
     private final BookmarksController controller;
     private final BookmarksViewModel viewModel;
 
-    private final DefaultListModel<BookmarkItem> listModel = new DefaultListModel<>();
-    private final JList<BookmarkItem> bookmarks = new JList<>(listModel);
+    private final DefaultListModel<SavedReportItem> listModel = new DefaultListModel<>();
+    private final JList<SavedReportItem> bookmarks = new JList<>(listModel);
 
     private final JButton openButton = new JButton("Open");
     private final JButton removeButton = new JButton("Remove bookmark");
@@ -90,13 +89,13 @@ public final class BookmarksView extends JPanel {
         });
 
         openButton.addActionListener(event -> {
-            BookmarkItem selected = bookmarks.getSelectedValue();
+            SavedReportItem selected = bookmarks.getSelectedValue();
             if (selected != null) {
-                onOpen.accept(selected.source.name(), selected.sourceRecordId);
+                onOpen.accept(selected.source, selected.sourceRecordId);
             }
         });
         removeButton.addActionListener(event -> {
-            BookmarkItem selected = bookmarks.getSelectedValue();
+            SavedReportItem selected = bookmarks.getSelectedValue();
             if (selected != null) {
                 runAsync(() -> controller.remove(selected.source, selected.sourceRecordId));
             }
@@ -105,15 +104,15 @@ public final class BookmarksView extends JPanel {
 
         viewModel.addPropertyChangeListener(event -> {
             if (BookmarksViewModel.BOOKMARKS_PROPERTY.equals(event.getPropertyName())) {
-                List<BookmarkItem> before = Collections.list(listModel.elements());
+                List<SavedReportItem> before = Collections.list(listModel.elements());
                 listModel.clear();
-                for (BookmarkItem item : viewModel.getBookmarks()) {
+                for (SavedReportItem item : viewModel.getBookmarks()) {
                     listModel.addElement(item);
                 }
                 //tell listeners about every bookmark that was shown before but is gone now
-                for (BookmarkItem old : before) {
+                for (SavedReportItem old : before) {
                     if (!contains(viewModel.getBookmarks(), old)) {
-                        onRemove.accept(old.source.name(), old.sourceRecordId);
+                        onRemove.accept(old.source, old.sourceRecordId);
                     }
                 }
                 messageLabel.setText(viewModel.getMessage().isEmpty()
@@ -148,14 +147,14 @@ public final class BookmarksView extends JPanel {
         this.onRemove = Objects.requireNonNull(onRemove);
     }
 
-    private static String describe(BookmarkItem item) {
+    private static String describe(SavedReportItem item) {
         String text = item.title + "  |  " + item.savedAtText;
         return item.statusText.isEmpty() ? text : text + "  |  " + item.statusText;
     }
 
-    private static boolean contains(List<BookmarkItem> items, BookmarkItem target) {
-        for (BookmarkItem item : items) {
-            if (item.source == target.source && item.sourceRecordId.equals(target.sourceRecordId)) {
+    private static boolean contains(List<SavedReportItem> items, SavedReportItem target) {
+        for (SavedReportItem item : items) {
+            if (item.source.equals(target.source) && item.sourceRecordId.equals(target.sourceRecordId)) {
                 return true;
             }
         }

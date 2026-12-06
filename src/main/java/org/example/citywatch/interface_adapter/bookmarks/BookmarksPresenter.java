@@ -9,11 +9,10 @@ import java.util.Objects;
 
 import javax.swing.SwingUtilities;
 
-import org.example.citywatch.entity.IncidentSource;
-import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel.BookmarkItem;
+import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel.SavedReportItem;
 import org.example.citywatch.use_case.bookmarks.BookmarksOutputBoundary;
 import org.example.citywatch.use_case.bookmarks.BookmarksOutputData;
-import org.example.citywatch.use_case.bookmarks.BookmarksOutputData.BookmarkRow;
+import org.example.citywatch.use_case.bookmarks.BookmarksOutputData.SavedReportRow;
 
 public final class BookmarksPresenter implements BookmarksOutputBoundary {
     static final String DETAILS_UNAVAILABLE = "Details unavailable";
@@ -35,8 +34,8 @@ public final class BookmarksPresenter implements BookmarksOutputBoundary {
 
     @Override
     public void presentBookmarks(BookmarksOutputData data) {
-        List<BookmarkItem> items = new ArrayList<>();
-        for (BookmarkRow row : data.bookmarks) {
+        List<SavedReportItem> items = new ArrayList<>();
+        for (SavedReportRow row : data.bookmarks) {
             items.add(toItem(row));
         }
         String message = messageFor(data.outcome);
@@ -55,7 +54,7 @@ public final class BookmarksPresenter implements BookmarksOutputBoundary {
     /**
      * Formats one bookmark row to display.
      */
-    private BookmarkItem toItem(BookmarkRow row) {
+    private SavedReportItem toItem(SavedReportRow row) {
         String title;
         String status;
 
@@ -68,7 +67,7 @@ public final class BookmarksPresenter implements BookmarksOutputBoundary {
         }
 
         String savedAt = "Saved " + savedAtFormat.format(row.savedAt);
-        return new BookmarkItem(row.source, row.sourceRecordId, title, savedAt, status);
+        return new SavedReportItem(row.source, row.sourceRecordId, title, savedAt, status);
     }
 
     /**
@@ -91,11 +90,11 @@ public final class BookmarksPresenter implements BookmarksOutputBoundary {
     /**
      * Names a report source.
      */
-    private static String sourceName(IncidentSource source) {
+    private static String sourceName(String source) {
         switch (source) {
-            case TTC:
+            case "TTC":
                 return "TTC";
-            case TORONTO_ROAD:
+            case "TORONTO_ROAD":
             default:
                 return "Road restriction";
         }

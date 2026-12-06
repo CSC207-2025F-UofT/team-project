@@ -1,6 +1,5 @@
 package org.example.citywatch.interface_adapter.bookmarks;
 
-import org.example.citywatch.entity.IncidentSource;
 import org.example.citywatch.use_case.bookmarks.BookmarksInputBoundary;
 import org.example.citywatch.use_case.bookmarks.BookmarksInputData;
 
@@ -15,11 +14,11 @@ public final class BookmarksController {
         interactor.load();
     }
 
-    public void add(IncidentSource source, String sourceRecordId) {
+    public void add(String source, String sourceRecordId) {
         interactor.add(new BookmarksInputData(source, sourceRecordId));
     }
 
-    public void remove(IncidentSource source, String sourceRecordId) {
+    public void remove(String source, String sourceRecordId) {
         interactor.remove(new BookmarksInputData(source, sourceRecordId));
     }
 }
