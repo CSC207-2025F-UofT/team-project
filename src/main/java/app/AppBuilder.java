@@ -1,7 +1,11 @@
 package app;
 
 import data_access.JsonMovieDataAccessObject;
+import data_access.MovieDetailsDataAccessObject;
+import data_access.TmdbExploreDataAccessObject;
 import data_access.TmdbRecommendationsDataAccessObject;
+import entity.Movie;
+import entity.Review;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.recommendations.RecommendationsController;
 import interface_adapter.recommendations.RecommendationsPresenter;
@@ -12,6 +16,14 @@ import interface_adapter.stats.StatsViewModel;
 import interface_adapter.watchlist.WatchlistController;
 import interface_adapter.watchlist.WatchlistPresenter;
 import interface_adapter.watchlist.WatchlistViewModel;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.explore.ExploreController;
+import interface_adapter.explore.ExplorePresenter;
+import interface_adapter.explore.ExploreViewModel;
+import interface_adapter.movie_details.MovieDetailsController;
+import interface_adapter.movie_details.MovieDetailsPresenter;
+import interface_adapter.movie_details.MovieDetailsViewModel;
+import use_case.movie_details.MovieDetailsInteractor;
 import use_case.recommendations.RecommendationsInteractor;
 import use_case.stats.StatsInputBoundary;
 import use_case.stats.StatsInteractor;
@@ -19,6 +31,11 @@ import use_case.stats.StatsOutputBoundary;
 import use_case.watchlist.WatchlistInputBoundary;
 import use_case.watchlist.WatchlistInteractor;
 import use_case.watchlist.WatchlistOutputBoundary;
+import use_case.explore.ExploreInputBoundary;
+import use_case.explore.ExploreInteractor;
+import use_case.explore.ExploreOutputBoundary;
+import view.ExploreView;
+import view.MovieDetailsView;
 import view.RecommendationsView;
 import view.StatsView;
 import view.ViewManager;
@@ -45,14 +62,13 @@ public class AppBuilder {
     private final JsonMovieDataAccessObject movieDataAccessObject =
             new JsonMovieDataAccessObject("data/movies.json");
 
+    private ExploreView exploreView;
+    private ExploreViewModel exploreViewModel;
+
     // private SearchViewModel searchViewModel;
     // private SearchView searchView;
 
-    // private MovieDetailViewModel movieDetailViewModel;
-    // private MovieDetailView movieDetailView;
-
-    // private ExploreViewModel exploreViewModel;
-    // private ExploreView exploreView;
+    private MovieDetailsViewModel movieDetailsViewModel;
 
     private StatsViewModel statsViewModel;
     private StatsView statsView;
@@ -98,33 +114,51 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addMovieDetailView() {
-        // movieDetailViewModel = new MovieDetailViewModel();
-        // movieDetailView = new MovieDetailView(movieDetailViewModel);
-        // cardPanel.add(movieDetailView, MovieDetailViewModel.VIEW_NAME);
+    public AppBuilder addMovieDetailsView() {
+        movieDetailsViewModel = new MovieDetailsViewModel();
+        cardPanel.add(new MovieDetailsView(movieDetailsViewModel), MovieDetailsViewModel.VIEW_NAME);
         return this;
     }
 
-    public AppBuilder addMovieDetailUseCase() {
-        // final MovieDetailOutputBoundary movieDetailOutputBoundary = new MovieDetailPresenter(viewManagerModel, movieDetailViewModel);
-        // final MovieDetailInputBoundary movieDetailInteractor = new MovieDetailInteractor(dataAccessObject, movieDetailOutputBoundary);
-        // final MovieDetailController movieDetailController = new MovieDetailController(movieDetailInteractor);
-        // movieDetailView.setMovieDetailController(movieDetailController);
+    public AppBuilder addMovieDetailsUseCase() {
+        MovieDetailsInteractor interactor = new MovieDetailsInteractor(
+                new MovieDetailsDataAccessObject(movieDataAccessObject), new MovieDetailsPresenter(movieDetailsViewModel));
+        exploreView.connectMovieDetails(new MovieDetailsController(interactor), () -> {
+            viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
         return this;
     }
 
+    /**
+     * Creates and registers the movie-search view.
+     *
+     * @return this builder for chaining
+     */
     public AppBuilder addExploreView() {
-        // exploreViewModel = new ExploreViewModel();
-        // exploreView = new ExploreView(exploreViewModel);
-        // cardPanel.add(exploreView, ExploreViewModel.VIEW_NAME);
+        exploreViewModel = new ExploreViewModel();
+        exploreView = new ExploreView(exploreViewModel);
+        cardPanel.add(exploreView, ExploreViewModel.VIEW_NAME);
+        addGoToMenuItem("Explore", ExploreViewModel.VIEW_NAME);
         return this;
     }
 
+    /**
+     * Connects the explore view to the TMDB-backed movie-search use case.
+     *
+     * @return this builder for chaining
+     * @throws IllegalStateException if {@link #addExploreView()} has not been called
+     */
     public AppBuilder addExploreUseCase() {
-        // final ExploreOutputBoundary exploreOutputBoundary = new ExplorePresenter(viewManagerModel, exploreViewModel);
-        // final ExploreInputBoundary exploreInteractor = new ExploreInteractor(dataAccessObject, exploreOutputBoundary);
-        // final ExploreController exploreController = new ExploreController(exploreInteractor);
-        // exploreView.setExploreController(exploreController);
+        if (exploreView == null || exploreViewModel == null) {
+            throw new IllegalStateException("Call addExploreView() before addExploreUseCase().");
+        }
+
+        final ExploreOutputBoundary presenter = new ExplorePresenter(exploreViewModel);
+        final ExploreInputBoundary interactor = new ExploreInteractor(
+                new TmdbExploreDataAccessObject(), presenter);
+        final ExploreController controller = new ExploreController(interactor);
+        exploreView.setExploreController(controller);
         return this;
     }
 
@@ -180,7 +214,9 @@ public class AppBuilder {
 
         application.add(cardPanel);
 
-        viewManagerModel.setState(WatchlistViewModel.VIEW_NAME);
+        viewManagerModel.setState(exploreView == null
+                ? WatchlistViewModel.VIEW_NAME
+                : ExploreViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
 
         return application;

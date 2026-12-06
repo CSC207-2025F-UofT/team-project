@@ -7,7 +7,9 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import entity.Movie;
 import io.github.cdimascio.dotenv.Dotenv;
+import use_case.explore.ExploreDataAccessInterface;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -16,12 +18,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Sends requests to TMDB's version 3 API.
  */
-public class MovieService {
+public class MovieService implements ExploreDataAccessInterface {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
 
@@ -75,8 +78,7 @@ public class MovieService {
     }
 
     /**
-     * Retrieves a movie's TMDB details. The director is provided separately by
-     * {@link #getMovieCredits(int)} because TMDB returns it from the credits endpoint.
+     * Retrieves a movie's TMDB details with its director and cast.
      *
      * @param movieId the TMDB movie ID
      * @return the movie details
@@ -86,9 +88,14 @@ public class MovieService {
      */
     public Movie getMovieDetails(int movieId) throws IOException, InterruptedException {
         validateMovieId(movieId);
-        JsonObject response = getJsonObject("/movie/" + movieId);
+        JsonObject response = getJsonObject("/movie/" + movieId + "?append_to_response=credits");
+        JsonElement credits = response.get("credits");
         try {
-            return MovieFactory.createMovie(response);
+            if (credits == null || !credits.isJsonObject()) {
+                return MovieFactory.createMovie(response);
+            }
+            JsonObject creditsObject = credits.getAsJsonObject();
+            return MovieFactory.createMovie(response, readDirector(creditsObject), readCast(creditsObject));
         } catch (IllegalArgumentException exception) {
             throw new IOException("TMDB returned invalid movie details for movie ID " + movieId + ".",
                     exception);
@@ -106,7 +113,26 @@ public class MovieService {
      */
     public String getMovieCredits(int movieId) throws IOException, InterruptedException {
         validateMovieId(movieId);
-        JsonObject response = getJsonObject("/movie/" + movieId + "/credits");
+        return readDirector(getJsonObject("/movie/" + movieId + "/credits"));
+    }
+
+    private List<String> readCast(JsonObject credits) {
+        List<String> names = new ArrayList<>();
+        JsonElement cast = credits.get("cast");
+        if (cast != null && cast.isJsonArray()) {
+            for (JsonElement person : cast.getAsJsonArray()) {
+                if (person.isJsonObject()) {
+                    String name = getString(person.getAsJsonObject(), "name");
+                    if (!name.isEmpty()) {
+                        names.add(name);
+                    }
+                }
+            }
+        }
+        return names;
+    }
+
+    private String readDirector(JsonObject response) {
         JsonElement crewElement = response.get("crew");
         if (crewElement == null || crewElement.isJsonNull() || !crewElement.isJsonArray()) {
             return "";
@@ -174,6 +200,9 @@ public class MovieService {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         int statusCode = response.statusCode();
+        if (statusCode == 404) {
+            throw new FileNotFoundException("TMDB resource not found: " + path);
+        }
         if (statusCode < 200 || statusCode >= 300) {
             throw new IOException("TMDB request failed with HTTP status " + statusCode
                     + errorMessage(response.body()));
