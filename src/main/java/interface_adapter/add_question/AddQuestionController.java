@@ -13,7 +13,11 @@ public class AddQuestionController {
     }
 
     /**
-     * Excutes the Add Question use case
+     * Executes the Add Question use case with the provided data
+     * @param questionText the main text of the question
+     * @param primaryAnswers the list of primary answer strings
+     * @param scores the list of point values corresponding to each answer
+     * @param acceptedVariants the list of accepted variants for each answer
      */
     public void execute(String questionText,
                         List<String> primaryAnswers,

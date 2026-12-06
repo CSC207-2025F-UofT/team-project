@@ -3,6 +3,9 @@ package interface_adapter.add_question;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The ViewModel for the add question view
+ */
 public class AddQuestionViewModel {
     public static final String VIEW_NAME = "add question";
 

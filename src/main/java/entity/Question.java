@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A simple entity representing a Trivia Question. Questions have their main text, and a collection of correct Answers.
+ * A simple entity representing a Trivia Question. Questions have their main text and a collection of correct Answers.
  */
 public class Question {
 
@@ -12,7 +12,7 @@ public class Question {
     private final List<Answer> correctAnswers;
 
     /**
-     * Creates a new Question  with the given non-empty questionText, and the given nonempty acceptedVariants.
+     * Creates a new Question with the given non-empty questionText, and the given nonempty acceptedVariants.
      * @param questionText the main text of the question
      * @param correctAnswers the acceptable answers to the question
      * @throws IllegalArgumentException if the questionText or the correctAnswers are empty.
@@ -46,6 +46,11 @@ public class Question {
         return 0;
     }
 
+    /**
+     * Get and return the index in the list of answers that corresponds to the answer that was passed in
+     * @param answerText The text of the answer to get the index of
+     * @return The index associated with the provided answerText, or -1 if the answer is not accepted
+     */
     public int getAnswerIndex(String answerText) {
         // check provided answer against all correct answers
         for (int i = 0; i < this.correctAnswers.size(); i++) {
@@ -70,11 +75,13 @@ public class Question {
     public int getAnswerCount() { return this.correctAnswers.size(); }
 
     /**
-     *
-     * @return the lsit of correct answers
+     * @return the list of correct answers
      */
     public List<Answer> getCorrectAnswers() { return this.correctAnswers; }
 
+    /**
+     * @return The list of points associated with each answer to this Question
+     */
     public ArrayList<Integer> getAnswerPoints() {
         ArrayList<Integer> answerPoints = new ArrayList<>();
         for (Answer answer : this.correctAnswers) {

@@ -31,11 +31,13 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
         final List<List<String>> variants = inputData.getAcceptedVariants();
         final List<Answer> answersList = new ArrayList<>();
 
+        // Enforce maximum number of questions per game
         if (questionsAdded >= MAX_QUESTIONS) {
             presenter.prepareFailView("Maximum limit of " + MAX_QUESTIONS + " questions reached.");
             return;
         }
 
+        // Ensure question text is non-null and non-blank
         if (questionText == null || questionText.trim().isEmpty()) {
             presenter.prepareFailView("Question text cannot be empty.");
             return;
@@ -43,19 +45,25 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
 
         if (primaryAnswers == null || primaryAnswers.size() != REQUIRED_ANSWERS) {
             presenter.prepareFailView("Exactly " + REQUIRED_ANSWERS + " answers must be provided.");
+        // Ensure at least one answer is provided
+        if (primaryAnswers == null || primaryAnswers.isEmpty()) {
+            presenter.prepareFailView("At least one answer must be provided.");
             return;
         }
 
+        // Ensure all input lists align in length
         if (primaryAnswers.size() != scores.size() || primaryAnswers.size() != variants.size()) {
             presenter.prepareFailView("Answer lists, scores, and variants must have matching sizes.");
             return;
         }
 
+        // Prevent duplicate questions from being added to the databse.
         if (dataAccess.questionExists(questionText.trim())) {
             presenter.prepareFailView("This question already exists in the question bank.");
             return;
         }
 
+        // Validate each answer and constrcut Answer entities
         int totalScore = 0;
         final List<String> seenTerms = new ArrayList<>();
 
@@ -99,6 +107,7 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
             answersList.add(new Answer(ansText.trim(), varList, score));
         }
 
+        // Create the Question entity and update the count
         if (totalScore != 100) {
             presenter.prepareFailView("Total points for all answers must equal 100. Current total: " + totalScore);
             return;
