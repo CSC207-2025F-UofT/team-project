@@ -1,12 +1,30 @@
 package view;
 
-import interface_adapter.add_question.*;
+import interface_adapter.add_question.AddQuestionController;
+import interface_adapter.add_question.AddQuestionState;
+import interface_adapter.add_question.AddQuestionViewModel;
+import interface_adapter.add_question.AddQuestionViewModelListener;
 import interface_adapter.main_menu.MainMenuSwitchController;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Image;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 
 /**
  * Swing view panel allowing users to create and save questions along with
@@ -23,8 +41,8 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
     private MainMenuSwitchController mainMenuSwitchController = null;
 
     private final JTextField questionInput = new JTextField(30);
-    private final int MAX_ANSWERS = 8;
-    private final int MAX_QUESTIONS = 8;
+    private static final int MAX_ANSWERS = 8;
+    private static final int MAX_QUESTIONS = 8;
 
     private final JLabel countLabel = new JLabel("Questions Added: 0 / " + MAX_QUESTIONS);
     private final JTextField[] answerFields = new JTextField[MAX_ANSWERS];
@@ -33,6 +51,11 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
     private final JButton saveButton = new JButton("Save Question");
     private final JButton backButton = new JButton("Back");
 
+    /**
+     *Contructs an AddQuestionView with the given ViewModel and initializes the UI components.
+     *
+     * @param addQuestionViewModel the ViewModel managing state and notifications for this view
+     */
     public AddQuestionView(AddQuestionViewModel addQuestionViewModel) {
         this.addQuestionViewModel = addQuestionViewModel;
         this.addQuestionViewModel.addListener(this);
@@ -92,7 +115,8 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
         final JLabel scoreHeader = new JLabel("Score (Points)", SwingConstants.CENTER);
         scoreHeader.setForeground(Color.WHITE);
 
-        final JLabel variantsHeader = new JLabel("Variants (comma-separated)", SwingConstants.CENTER);
+        final JLabel variantsHeader = new JLabel("Variants (comma-separated)",
+                SwingConstants.CENTER);
         variantsHeader.setForeground(Color.WHITE);
 
         answersPanel.add(primaryHeader);
@@ -154,7 +178,7 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
     }
 
     /**
-     * Collects non-empty answers, validates scores, and forwards the input to the controller
+     * Collects non-empty answers, validates scores, and forwards the input to the controller.
      */
     private void handleSubmit() {
         if (addQuestionController == null) {
@@ -223,14 +247,15 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
                     this.mainMenuSwitchController.execute("main menu");
                 }
             } else {
-                JOptionPane.showMessageDialog(this, state.getSuccessMessage(), "Success", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this, state.getSuccessMessage(),
+                        "Success", JOptionPane.INFORMATION_MESSAGE);
             }
             clearFields();
         }
     }
 
     /**
-     * Resets all fields to empty
+     * Resets all fields to empty.
      */
     private void clearFields() {
         questionInput.setText("");
@@ -245,5 +270,7 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
         this.addQuestionController = controller;
     }
 
-    public void setMainMenuSwitchController(MainMenuSwitchController controller) { this.mainMenuSwitchController = controller;}
+    public void setMainMenuSwitchController(MainMenuSwitchController controller) {
+        this.mainMenuSwitchController = controller;
+    }
 }

@@ -11,6 +11,13 @@ public class AddQuestionInputData {
     private final List<Integer> scores;
     private final List<List<String>> acceptedVariants;
 
+    /**
+     * Constructs an AddQuestionInputData object with the provided details.
+     * @param questionText the main text of the question.
+     * @param primaryAnswers the list of primary answer strings.
+     * @param scores the list of point values corresponding to each answer.
+     * @param acceptedVariants the list of accepted variants for each answer.
+     */
     public AddQuestionInputData(String questionText,
                                 List<String> primaryAnswers,
                                 List<Integer> scores,

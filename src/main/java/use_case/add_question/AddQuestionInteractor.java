@@ -2,7 +2,6 @@ package use_case.add_question;
 
 import entity.Answer;
 import entity.Question;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +16,12 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
     private static final int REQUIRED_ANSWERS = 8;
     private int questionsAdded = 0;
 
+    /**
+     * Constructs an AddQuestionInteractor with the given data access and presenter.
+     *
+     * @param dataAccess the data access interface for saving and checking questions.
+     * @param presenter the output boundary for presenting results.
+     */
     public AddQuestionInteractor(AddQuestionDataAccessInterface dataAccess,
                                  AddQuestionOutputBoundary presenter) {
         this.dataAccess = dataAccess;
@@ -67,7 +72,6 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
             for (int i = 0; i < primaryAnswers.size(); i++) {
                 String ansText = primaryAnswers.get(i);
                 int score = scores.get(i);
-                List<String> varList = variants.get(i);
 
                 if (ansText == null || ansText.trim().isEmpty()) {
                     presenter.prepareFailView("Answer text cannot be empty.");
@@ -77,6 +81,8 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
                     presenter.prepareFailView("Each answer must have a positive score.");
                     return;
                 }
+
+                List<String> varList = variants.get(i);
 
                 String normalizedPrimary = ansText.trim().toLowerCase();
                 if (seenTerms.contains(normalizedPrimary)) {
