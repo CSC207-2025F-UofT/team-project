@@ -239,10 +239,12 @@ class NavigateInteractorTest {
     }
 
     @Test
-    void walkingToWhereYouAlreadyAreIsRefused() {
+    void walkingToWhereYouAlreadyAreOpensItAgainForFree() {
         walkTo("residence");
 
-        assertEquals(List.of("You're already at Residence."), presenter.errors);
+        assertTrue(presenter.errors.isEmpty());
+        assertEquals("residence", presenter.success.locationId());
+        assertEquals(0, presenter.success.energySpent());
         assertEquals(100, gameState.getGameState().getPlayer().getEnergy());
     }
 

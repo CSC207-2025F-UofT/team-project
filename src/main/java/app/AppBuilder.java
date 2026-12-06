@@ -5,6 +5,10 @@ import interface_adapter.study_spot.StudySpotController;
 import interface_adapter.study_spot.StudySpotPresenter;
 import interface_adapter.study_spot.StudySpotViewModel;
 import use_case.study_spot.StudySpotInteractor;
+import use_case.study_spot.StudySpotInputBoundary;
+import use_case.study_spot.StudySpotOutputBoundary;
+import interface_adapter.study_spot.StudySpotEntryViewModel;
+import view.StudySpotPanel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.quit_game.QuitGameController;
@@ -122,8 +126,6 @@ import interface_adapter.navigate.MapViewModel;
 import interface_adapter.navigate.NavigateController;
 import interface_adapter.navigate.NavigatePresenter;
 import use_case.navigate.NavigateInteractor;
-import entity.Location;
-import interface_adapter.navigate.LocationState;
 
 import java.awt.CardLayout;
 import java.beans.PropertyChangeEvent;
@@ -177,8 +179,6 @@ public class AppBuilder {
     private ResultViewModel resultViewModel;
     private ResultView resultView;
     private AutoSave autoSave;
-    private StudySpotViewModel studySpotViewModel;
-    private StudySpotView studySpotView;
     private PastRunsDialog pastRunsDialog;
 
     public AppBuilder(SqliteConnectionProvider connections) {
@@ -521,85 +521,55 @@ public class AppBuilder {
         NavigateInteractor interactor = new NavigateInteractor(gameStateDataAccessObject,
                 locationDataAccessObject, presenter, autoSave);
         mapView.setNavigateController(new NavigateController(interactor));
-        mapView.setOpenCurrentLocationAction(locationId -> {
-            Location location = locationDataAccessObject.getLocation(locationId);
-
-            if (location != null) {
-                locationViewModel.setState(new LocationState(
-                        location.getId(),
-                        location.getName(),
-                        location.getDescription(),
-                        "You are already here."
-                ));
-
-                locationViewModel.firePropertyChanged();
-
-                viewManagerModel.setState(locationView.getViewName());
-                viewManagerModel.firePropertyChanged();
-            }
-        });
         return this;
     }
 
-    public AppBuilder addStudySpotView() {
-
-        studySpotViewModel = new StudySpotViewModel();
-        studySpotView = new StudySpotView(studySpotViewModel, hudViewModel);
-
-        cardPanel.add(studySpotView, studySpotView.getViewName());
-        return this;
-    }
-
-
+    /**
+     * Adds the Race for a Robarts Seat (Story 12): its screen, the "Race
+     * for a seat" button and the use case behind them. Requires
+     * addGameView() and addResultView(). Call it after
+     * addPersistenceUseCases(), so a race that ends the day is autosaved,
+     * and after addNavigateUseCase(), so the location screen gets the
+     * button too.
+     */
     public AppBuilder addStudySpotUseCase() {
+        StudySpotViewModel studySpotViewModel = new StudySpotViewModel();
+        StudySpotEntryViewModel studySpotEntryViewModel = new StudySpotEntryViewModel();
+        StudySpotView studySpotView = new StudySpotView(studySpotViewModel, hudViewModel);
+        cardPanel.add(studySpotView, studySpotView.getViewName());
 
-        StudySpotPresenter presenter = new StudySpotPresenter(
-                studySpotViewModel,
-                hudViewModel,
-                resultViewModel,
-                viewManagerModel
-        );
-
-        StudySpotInteractor interactor = new StudySpotInteractor(
-                gameStateDataAccessObject,
-                presenter,
-                autoSave
-        );
-
-        StudySpotController controller = new StudySpotController(interactor);
+        StudySpotOutputBoundary presenter = new StudySpotPresenter(
+                studySpotViewModel, studySpotEntryViewModel, hudViewModel, resultViewModel,
+                viewManagerModel, gameView.getViewName());
+        StudySpotInputBoundary interactor = new StudySpotInteractor(
+                gameStateDataAccessObject, presenter, autoSave);
+        final StudySpotController controller = new StudySpotController(interactor);
 
         studySpotView.setController(controller);
 
-        locationView.addPlayAction(() -> {
+        // The same button goes on two screens, like the Talk buttons, so
+        // each screen gets its own panel.
+        StudySpotPanel gameStudySpotPanel = new StudySpotPanel(studySpotEntryViewModel);
+        gameStudySpotPanel.setStudySpotController(controller);
+        gameView.addStudySpotPanel(gameStudySpotPanel);
+        if (locationView != null) {
+            StudySpotPanel locationStudySpotPanel = new StudySpotPanel(studySpotEntryViewModel);
+            locationStudySpotPanel.setStudySpotController(controller);
+            locationView.addStudySpotPanel(locationStudySpotPanel);
+        }
 
-            studySpotView.resetGame();
-
-            viewManagerModel.setState(
-                    studySpotView.getViewName()
-            );
-
-            viewManagerModel.firePropertyChanged();
-        });
-
-        studySpotView.addBackAction(() -> {
-
-            if (gameStateDataAccessObject.getGameState() != null && "robarts".equals(
-                    gameStateDataAccessObject.getGameState().getCurrentLocationId())) {
-                viewManagerModel.setState(
-                        locationView.getViewName()
-                );
-            } else {
-                viewManagerModel.setState(
-                        gameView.getViewName()
-                );
+        // Whenever the stats panel is refreshed the player may be standing
+        // somewhere else, so check again whether there is a race here.
+        hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (evt.getNewValue() instanceof HudState) {
+                    controller.lookAround();
+                }
             }
-
-            viewManagerModel.firePropertyChanged();
         });
-
         return this;
     }
-
 
     /**
      * Adds picking items up and using them (Story 6): the inventory row,

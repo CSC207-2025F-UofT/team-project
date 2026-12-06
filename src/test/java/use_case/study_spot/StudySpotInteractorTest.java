@@ -2,6 +2,7 @@ package use_case.study_spot;
 
 import entity.Buff;
 import entity.GameState;
+import entity.GameStatus;
 import entity.Player;
 import entity.Weather;
 import entity.WeatherCondition;
@@ -35,6 +36,24 @@ class StudySpotInteractorTest {
 
         private StudySpotOutputData success;
         private String error;
+        private Boolean available;
+        private boolean raceOpened;
+        private boolean backAtGame;
+
+        @Override
+        public void prepareAvailabilityView(boolean atRobarts) {
+            available = atRobarts;
+        }
+
+        @Override
+        public void prepareRaceView() {
+            raceOpened = true;
+        }
+
+        @Override
+        public void prepareGameView() {
+            backAtGame = true;
+        }
 
         @Override
         public void prepareSuccessView(StudySpotOutputData output) {
@@ -231,5 +250,65 @@ class StudySpotInteractorTest {
 
         assertEquals(65, gameState.game.getPlayer().getAcademicSurvival());
         assertEquals(85, gameState.game.getPlayer().getSanity());
+    }
+
+    @Test
+    void theRaceIsOnlyOfferedAtRobarts() {
+        interactor.lookAround();
+        assertTrue(presenter.available);
+
+        gameState.game = new GameState(1, new Player(80, 80, 50, 50), "residence");
+        interactor.lookAround();
+        assertFalse(presenter.available);
+
+        gameState.game = null;
+        interactor.lookAround();
+        assertFalse(presenter.available);
+    }
+
+    @Test
+    void startingOpensTheRaceScreenWithoutChangingTheGame() {
+        interactor.start();
+
+        assertTrue(presenter.raceOpened);
+        assertEquals(3, gameState.game.getRemainingTimeBlocks());
+    }
+
+    @Test
+    void startingIsRefusedAwayFromRobarts() {
+        gameState.game = new GameState(1, new Player(80, 80, 50, 50), "residence");
+
+        interactor.start();
+
+        assertFalse(presenter.raceOpened);
+        assertEquals("You must be at Robarts to play.", presenter.error);
+    }
+
+    @Test
+    void leavingGoesBackToTheGameScreen() {
+        interactor.leave();
+
+        assertTrue(presenter.backAtGame);
+    }
+
+    @Test
+    void theThirdRaceOfTheDayEndsTheDay() {
+        play(250, false);
+        play(250, false);
+        assertFalse(presenter.success.isDayEnded());
+
+        play(250, false);
+
+        assertTrue(presenter.success.isDayEnded());
+        assertEquals(2, presenter.success.getDay());
+    }
+
+    @Test
+    void aMissThatEmptiesSanityLosesTheGame() {
+        gameState.game = new GameState(1, new Player(80, 10, 50, 50), "robarts");
+
+        play(900, false);
+
+        assertEquals(GameStatus.LOST, presenter.success.getStatus());
     }
 }

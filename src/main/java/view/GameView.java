@@ -27,6 +27,8 @@ public class GameView extends JPanel {
     private TalkPanel talkPanel;
     /** The "Sit the midterm" button, shown at the Exam Centre (Story 13). */
     private MidtermPanel midtermPanel;
+    /** The "Race for a seat" button, shown at Robarts (Story 12). */
+    private StudySpotPanel studySpotPanel;
     private final JPanel footer = new JPanel(new BorderLayout());
     private final JPanel actionPanel = new JPanel(new FlowLayout());
     private final JButton quitButton = new JButton("Quit Game");
@@ -59,6 +61,9 @@ public class GameView extends JPanel {
             if (midtermPanel != null) {
                 midtermPanel.setButtonsEnabled(!state.busy());
             }
+            if (studySpotPanel != null) {
+                studySpotPanel.setButtonsEnabled(!state.busy());
+            }
             saveButton.setEnabled(!state.busy());
             loadButton.setEnabled(!state.busy());
             quitButton.setEnabled(!state.busy());
@@ -84,6 +89,15 @@ public class GameView extends JPanel {
     public void addMidtermPanel(MidtermPanel midtermPanel) {
         this.midtermPanel = midtermPanel;
         actionPanel.add(midtermPanel, 0);
+    }
+
+    /**
+     * Puts the "Race for a seat" button at the start of the action row
+     * (Story 12). It only shows up while the player is at Robarts.
+     */
+    public void addStudySpotPanel(StudySpotPanel studySpotPanel) {
+        this.studySpotPanel = studySpotPanel;
+        actionPanel.add(studySpotPanel, 0);
     }
 
     public void addInventory(InventoryPanel inventoryPanel) {

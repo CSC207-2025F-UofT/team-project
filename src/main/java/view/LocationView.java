@@ -18,8 +18,8 @@ import javax.swing.JTextArea;
 /**
  * The screen for the building the player just walked to: its name,
  * description, a Talk button for anyone who is there (Story 7) and a way
- * back to the map. Stories 6 and 12 add more that can be done here (pick
- * up an item, play a challenge).
+ * back to the map. Stories 6, 12 and 13 add more that can be done here
+ * (pick up an item, race for a seat, sit the midterm).
  */
 public class LocationView extends JPanel implements PropertyChangeListener {
 
@@ -29,7 +29,6 @@ public class LocationView extends JPanel implements PropertyChangeListener {
     private final JLabel arrivalLabel = new JLabel(" ");
     private final JPanel actionPanel = new JPanel(new FlowLayout());
     private final JButton backButton = new JButton("Back to map");
-    private final JButton playButton = new JButton("Play");
 
     public LocationView(LocationViewModel locationViewModel, HudViewModel hudViewModel) {
         this.locationViewModel = locationViewModel;
@@ -51,8 +50,6 @@ public class LocationView extends JPanel implements PropertyChangeListener {
         body.add(arrivalLabel, BorderLayout.SOUTH);
         add(body, BorderLayout.CENTER);
 
-        playButton.setVisible(false);
-        actionPanel.add(playButton);
         actionPanel.add(backButton);
         add(actionPanel, BorderLayout.SOUTH);
 
@@ -64,6 +61,7 @@ public class LocationView extends JPanel implements PropertyChangeListener {
         actionPanel.add(talkPanel, 0);
     }
 
+    /** Puts the "Pick up" buttons in front of "Back to map" (Story 6). */
     public void addPickupPanel(PickupPanel pickupPanel) {
         actionPanel.add(pickupPanel, 0);
     }
@@ -73,13 +71,14 @@ public class LocationView extends JPanel implements PropertyChangeListener {
         actionPanel.add(midtermPanel, 0);
     }
 
+    /** Puts the "Race for a seat" button in front of "Back to map" (Story 12). */
+    public void addStudySpotPanel(StudySpotPanel studySpotPanel) {
+        actionPanel.add(studySpotPanel, 0);
+    }
+
     /** Given by AppBuilder: what "Back to map" does. */
     public void addBackAction(Runnable action) {
         backButton.addActionListener(e -> action.run());
-    }
-
-    public void addPlayAction(Runnable action) {
-        playButton.addActionListener(e -> action.run());
     }
 
     @Override
@@ -88,7 +87,6 @@ public class LocationView extends JPanel implements PropertyChangeListener {
         nameLabel.setText(state.name());
         descriptionArea.setText(state.description());
         arrivalLabel.setText(state.arrivalMessage().isEmpty() ? " " : state.arrivalMessage());
-        playButton.setVisible("robarts".equals(state.locationId()));
     }
 
     public String getViewName() {

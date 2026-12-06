@@ -18,12 +18,12 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-import java.util.function.Consumer;
 
 /**
  * The campus map, shown in the centre of the game screen. One button per
  * building. A closed building is greyed out but can still be clicked, so
- * the player is told why it is closed (and nothing is charged).
+ * the player is told why it is closed (and nothing is charged). Clicking
+ * the building the player is already in opens its screen again.
  */
 public class MapView extends JPanel implements PropertyChangeListener {
 
@@ -33,7 +33,6 @@ public class MapView extends JPanel implements PropertyChangeListener {
     private final JLabel header = new JLabel(" ", SwingConstants.CENTER);
     private final JPanel buildingPanel = new JPanel(new GridLayout(0, 3, 8, 8));
     private NavigateController controller;
-    private Consumer<String> openCurrentLocationAction;
 
     public MapView(MapViewModel mapViewModel, HudViewModel hudViewModel) {
         this.mapViewModel = mapViewModel;
@@ -54,10 +53,6 @@ public class MapView extends JPanel implements PropertyChangeListener {
     public void setNavigateController(NavigateController controller) {
         this.controller = controller;
         controller.showMap();
-    }
-
-    public void setOpenCurrentLocationAction(Consumer<String> action) {
-        this.openCurrentLocationAction = action;
     }
 
     @Override
@@ -100,9 +95,7 @@ public class MapView extends JPanel implements PropertyChangeListener {
             button.setText(building.name());
         }
         button.addActionListener(e -> {
-            if (current && openCurrentLocationAction != null) {
-                openCurrentLocationAction.accept(building.id());
-            } else if (controller != null) {
+            if (controller != null) {
                 controller.execute(building.id());
             }
         });

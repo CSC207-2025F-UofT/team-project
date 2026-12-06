@@ -58,8 +58,12 @@ public class NavigatePresenter implements NavigateOutputBoundary {
             return;
         }
 
+        String arrivalMessage = "You walked here (-" + output.energySpent() + " Energy).";
+        if (output.energySpent() == 0) {
+            arrivalMessage = "You are already here.";
+        }
         locationViewModel.setState(new LocationState(output.locationId(), output.locationName(),
-                output.description(), "You walked here (-" + output.energySpent() + " Energy)."));
+                output.description(), arrivalMessage));
         locationViewModel.firePropertyChanged();
         viewManagerModel.setState(locationViewModel.getViewName());
         viewManagerModel.firePropertyChanged();

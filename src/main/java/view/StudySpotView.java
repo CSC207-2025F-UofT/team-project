@@ -21,6 +21,14 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
 
+/**
+ * The Race for a Robarts Seat screen. The player presses Start, waits
+ * for a seat to come up and clicks as fast as they can.
+ *
+ * This view runs the timers, because only the screen knows when the
+ * click happened. It never judges the click: the time goes to the
+ * StudySpotController, and the use case decides how the race went.
+ */
 public class StudySpotView extends JPanel
         implements PropertyChangeListener {
 
@@ -78,6 +86,11 @@ public class StudySpotView extends JPanel
         playButton.setBorderPainted(false);
 
         playButton.addActionListener(e -> handleClick());
+        backButton.addActionListener(e -> {
+            if (controller != null) {
+                controller.leave();
+            }
+        });
 
         studySpotViewModel.addPropertyChangeListener(this);
     }
@@ -86,12 +99,6 @@ public class StudySpotView extends JPanel
         this.controller = controller;
     }
 
-    public void addBackAction(Runnable action) {
-        backButton.addActionListener(e -> {
-            resetGame();
-            action.run();
-        });
-    }
 
     private void handleClick() {
 
@@ -169,7 +176,8 @@ public class StudySpotView extends JPanel
         controller.execute(reactionTime, earlyClick);
     }
 
-    public void resetGame() {
+    /** Puts the screen back to how it looks before a race. */
+    private void resetGame() {
 
         if (timer != null) {
             timer.stop();
@@ -190,14 +198,17 @@ public class StudySpotView extends JPanel
 
         playButton.setEnabled(true);
         backButton.setEnabled(true);
-
-        studySpotViewModel.setState(new StudySpotState());
     }
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
 
         StudySpotState state = studySpotViewModel.getState();
+
+        // A state with nothing in it means a new race is about to start.
+        if (state.getResult().isEmpty() && state.getError().isEmpty()) {
+            resetGame();
+        }
 
         if (!state.getResult().isEmpty()) {
 

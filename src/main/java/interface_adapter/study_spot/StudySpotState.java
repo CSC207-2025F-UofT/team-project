@@ -1,5 +1,12 @@
 package interface_adapter.study_spot;
 
+/**
+ * What the race screen shows once a race has been judged. With an empty
+ * result the screen is waiting for a new race to start.
+ *
+ * Mutable on purpose (like the other state classes): the presenter fills
+ * it in and the view reads it.
+ */
 public class StudySpotState {
 
     private String result = "";

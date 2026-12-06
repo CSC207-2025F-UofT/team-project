@@ -30,7 +30,6 @@ public class Main {
                     .addGameView()
                     .addDialogueView()
                     .addResultView()
-                    .addStudySpotView()
                     .addNewGameUseCase()
                     .addLoginView()
                     .addSignupView()

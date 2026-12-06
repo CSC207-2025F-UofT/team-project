@@ -58,6 +58,15 @@ class NavigatePresenterTest {
     }
 
     @Test
+    void openingTheBuildingYouAreInDoesNotMentionAWalk() {
+        presenter.prepareSuccessView(new NavigateOutputData("bahen", "Bahen Centre", "Labs.",
+                0, 95, 100, 50, 50, GameStatus.IN_PROGRESS));
+
+        assertEquals("You are already here.", location.getState().arrivalMessage());
+        assertEquals(LocationViewModel.VIEW_NAME, views.getState());
+    }
+
+    @Test
     void collapsingOnTheWayShowsTheLoseScreen() {
         presenter.prepareSuccessView(new NavigateOutputData("bahen", "Bahen Centre", "Labs.",
                 5, 0, 100, 50, 50, GameStatus.LOST));
