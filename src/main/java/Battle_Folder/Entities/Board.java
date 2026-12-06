@@ -80,8 +80,9 @@ public class Board {
         else{
             if (prepTurn.getMana() >= cost){
                 boolean blue = row >= ROWS / 2;
-                slots[row][col].setCard(new BoardCard(new PrepCard(name, hp, atk,
-                        cost, blue, abilityCost), canAct, "Prep"));
+                HandCard picked = new HandCard(HandCardFactory.makeCard(name, blue));
+                slots[row][col].setCard(new BoardCard(PrepCardFactory.makeCard((Battle_Folder.Entities.HandCard)
+                        picked.getCard()), canAct, "Prep"));
             }
         }
     }

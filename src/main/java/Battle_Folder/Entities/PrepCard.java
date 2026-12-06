@@ -2,9 +2,9 @@ package Battle_Folder.Entities;
 
 public class PrepCard extends CardAbstract {
 
-    public PrepCard(String name, int hp, int atk, int cost, boolean owner, int abilityCost) {
+    public PrepCard(String name, int hp, int atk, int cost, boolean owner, int abilityCost, boolean ranged) {
 
-        super(name, hp, atk, cost, owner, abilityCost);
+        super(name, hp, atk, cost, owner, abilityCost, ranged);
 
     }
 
