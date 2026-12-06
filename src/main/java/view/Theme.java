@@ -13,6 +13,7 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.UIManager;
+import javax.swing.plaf.FontUIResource;
 
 /**
  * Colours, fonts and ready-styled components taken from {@code docs/wireframes/}. Use these instead
@@ -47,6 +48,9 @@ public final class Theme {
   private static final String STYLE = "FlatLaf.style";
   private static final String NO_FOCUS_RING = "focusWidth: 0; innerFocusWidth: 0; borderWidth: 0;";
 
+  /** The smallest text size the app uses (SCRUM-48). */
+  public static final float MIN_TEXT_SIZE = 13f;
+
   private Theme() {}
 
   /** Installs the Inter font and the dark FlatLaf look. Call once, before building any view. */
@@ -58,12 +62,28 @@ public final class Theme {
             "@background", "#0E1013",
             "@foreground", "#ECEEF1",
             "@accentColor", "#3DD68C",
-            // 13 pt everywhere, so no default text is smaller (Windows' default is 12)
-            "defaultFont", "13",
             "Component.arc", "16",
             "Button.arc", "16",
             "TextComponent.arc", "16"));
     FlatDarkLaf.setup();
+    raiseDefaultFontTo(MIN_TEXT_SIZE);
+  }
+
+  /**
+   * Makes the look's default font at least {@code size}. FlatLaf takes it from the system and
+   * scales it by the system's text size, so it can come out smaller: 12 pt on Windows, and 11
+   * pt on Linux without a desktop's font settings, as on the build server. A larger font is
+   * kept, so people who chose bigger text in their system settings still get it.
+   *
+   * <p>Every component's font follows "defaultFont", so changing it here changes them all.
+   *
+   * @param size the smallest size to allow
+   */
+  static void raiseDefaultFontTo(float size) {
+    Font font = UIManager.getFont("defaultFont");
+    if (font != null && font.getSize2D() < size) {
+      UIManager.put("defaultFont", new FontUIResource(font.deriveFont(size)));
+    }
   }
 
   // ---- Text ----

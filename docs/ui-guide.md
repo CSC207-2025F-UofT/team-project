@@ -43,7 +43,8 @@ Each screen must work without a mouse and be readable for everyone (SCRUM-48). T
 the keyboard shortcuts and the checklist per screen. `app.AccessibilityTest` fails if a new
 screen breaks the first three rules below.
 
-- No text under 13 pt. All the `Theme` label styles are at least 13; don't pass a smaller size.
+- No text under 13 pt. All the `Theme` label styles are at least 13, and `Theme.install()`
+  raises the default font to 13 if the system's is smaller; don't pass a smaller size.
 - Give every control a name a screen reader can read. A button's text counts. For a field, link
   its caption with `caption.setLabelFor(field)`; otherwise call
   `getAccessibleContext().setAccessibleName(...)`.
