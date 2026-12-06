@@ -239,6 +239,33 @@ class GreenhouseJobSourceTest {
   }
 
   @Test
+  void failedRefreshPreservesFinderResultsUntilTheirOriginalExpiry() throws Exception {
+    AtomicLong clock = new AtomicLong();
+    GreenhouseJobSource source =
+        new GreenhouseJobSource(
+            HttpClient.newHttpClient(),
+            base,
+            List.of(new JobBoard("example", "Example")),
+            Duration.ofSeconds(2),
+            clock::get);
+    respond(
+        "example",
+        200,
+        "{\"jobs\":[{\"id\":7,\"title\":\"Software Intern\","
+            + "\"absolute_url\":\"https://example.com/jobs/7\"}]}");
+    final String id = source.fetchCompany("example").getJobs().get(0).getStableId();
+
+    clock.set(Duration.ofMinutes(10).toNanos());
+    server.removeContext("/boards/example/jobs");
+    respond("example", 503, "Unavailable");
+    assertThrows(JobSourceException.class, () -> source.refresh((jobs, done, total) -> {}));
+    assertEquals(id, source.fetchCompany("example").getJobs().get(0).getStableId());
+
+    clock.set(Duration.ofMinutes(15).toNanos());
+    assertThrows(JobSourceException.class, () -> source.fetchCompany("example"));
+  }
+
+  @Test
   void directoryAndSelectedBoardReuseSuccessesAndRetryFailuresUntilExpiry() throws Exception {
     AtomicInteger good = new AtomicInteger();
     AtomicInteger flaky = new AtomicInteger();

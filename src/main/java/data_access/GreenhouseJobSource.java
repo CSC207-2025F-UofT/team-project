@@ -21,6 +21,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongSupplier;
 import org.json.JSONException;
 import use_case.port.BoardProgress;
@@ -168,23 +169,27 @@ public final class GreenhouseJobSource implements CompanyBoardSource {
   }
 
   private BoardResult load(JobBoard board, boolean refresh) {
-    String token = board.getToken();
-    BoardResult result =
-        cache.compute(
-            token,
-            (key, cached) -> {
-              if (!refresh
-                  && cached != null
-                  && cached.failure == null
-                  && nanoTime.getAsLong() - cached.fetchedAt < FRESH_NANOS) {
-                return cached;
-              }
-              return download(board);
-            });
-    if (result.failure != null) {
-      cache.remove(token, result);
-    }
-    return result;
+    // A failed refresh must reach the caller while Finder keeps the original cache expiry.
+    AtomicReference<BoardResult> response = new AtomicReference<>();
+    cache.compute(
+        board.getToken(),
+        (key, cached) -> {
+          if (!refresh && isFresh(cached)) {
+            response.set(cached);
+            return cached;
+          }
+          BoardResult downloaded = download(board);
+          response.set(downloaded);
+          if (downloaded.failure == null) {
+            return downloaded;
+          }
+          return isFresh(cached) ? cached : null;
+        });
+    return response.get();
+  }
+
+  private boolean isFresh(BoardResult cached) {
+    return cached != null && nanoTime.getAsLong() - cached.fetchedAt < FRESH_NANOS;
   }
 
   private BoardResult download(JobBoard board) {

@@ -21,7 +21,7 @@ final class WorkArrangementDetector {
   private static final Pattern NEGATED =
       Pattern.compile(
           "\\b(?:not|no|never|non|cannot|can't|isn't|don't|doesn't)[ -]+"
-              + "(?:(?:be )?(?:allowed|permitted|able|authorized) to )?"
+              + "(?:be )?(?:(?:allowed|permitted|able|authorized) to )?"
               + "(?:(?:offer|support|allow|permit) )?(?:work(?:ing)? )?"
               + "(?:a |an |fully |100% )*$");
   private static final Pattern UNAVAILABLE =
