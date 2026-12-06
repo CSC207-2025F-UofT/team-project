@@ -1,6 +1,5 @@
 package org.example.citywatch.use_case.ttc_disruptions;
 
-import jdk.jfr.Period;
 import org.example.citywatch.entity.*;
 import org.example.citywatch.use_case.gateway.DataAccessException;
 import org.example.citywatch.use_case.gateway.IncidentCache;
@@ -10,7 +9,10 @@ import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsOutputData.A
 import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsOutputData.PeriodRow;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Shows the TTC alerts that affect the user's route and station subscriptions.

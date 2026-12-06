@@ -20,6 +20,13 @@ import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsCon
 import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsViewModel;
 import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsViewModel.AlertItem;
 
+import javax.swing.*;
+import java.awt.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+
 /**
  * Screen that shows TTC alerts affecting the user's subscriptions, general advisories,
  * and the details of the selected alert, which the user can bookmark.

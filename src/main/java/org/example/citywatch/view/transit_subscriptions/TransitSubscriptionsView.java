@@ -1,30 +1,16 @@
 package org.example.citywatch.view.transit_subscriptions;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.GridLayout;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.concurrent.ExecutionException;
-
-import javax.swing.BorderFactory;
-import javax.swing.DefaultListModel;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.SwingWorker;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-
 import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsController;
 import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsViewModel;
 import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsViewModel.ServiceItem;
+
+import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import java.awt.*;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Screen for adding, removing and/or viewing TTC Subscriptions.
