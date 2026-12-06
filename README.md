@@ -1,5 +1,5 @@
 # Team Project
-Last updated: Dec 1st
+Last updated: Dec 6th
 
 # Project Name
 TBD
@@ -34,20 +34,16 @@ As a doctor, I want to be able to search up a patients information so that I can
 As a doctor, I want to log into my account so that I can see my appointments.
 
 ### User Story 4
-As a user, I want to schedule an appointment so that I can recieve care.
+As a patient, I want to schedule an appointment so that I can recieve care.
 
 ### User Story 5
 As a doctor, I want to be able to make an account so that I can track my appointments.
 
 ---
 
-## Use Cases - IPR
+## Use Cases 
 
 ### Use Case 1
-
-### Use Case 2
-
-### Use Case 3
 
 **Use Case: Doctor Login**
 
@@ -76,9 +72,57 @@ As a doctor, I want to be able to make an account so that I can track my appoint
 * **3a.** The password is wrong
     1. The app displays that the password is incorrect and the use case ends.
 
-### Use Case 4
+### Use Case 2
+**Use Case: View Available Appointment Times**
 
-### Use Case 5
+**Primary Actor:** Patient booking an appointment
+
+**Preconditions:**
+
+- The patient has expressed their interest in booking an appointment
+
+**Trigger:** The patient selects a day to book the appointment from a calendar view
+
+**Success Outcome:** The patient can see a list of the available appointment times for that day.
+
+**Main success scenario:**
+1. The user chooses a day from a calendar view
+2. The app checks the database to see what times are available on that day
+3. The app displays the timeslots the user can choose to book for that day.
+
+**Extensions:**
+
+* **2a.** There are no available timeslots.
+  1. The app displays a screen that says that there are no available timeslots.
+
+### Use Case 3
+**Use Case: Book Appointment**
+
+**Primary Actor:** Patient booking an appointment
+
+**Preconditions:**
+
+- The patient chosen a date and available timeslot
+
+**Trigger:** The patient fills in the required information for the appointment and clicks the book appointment button
+
+**Success Outcome:** The patient books an appointment successfully and popup shows up confirming it.
+
+**Main success scenario:**
+1. The patient fills out the info boxes for their appointment (name, email, reason, phone number)
+2. The patient clicks the book appointment button
+3. The app checks to see if the information provided is valid.
+4. The app makes an appointment entity and calls the api to store the appointment info
+5. The app notifies the user that their appointment has been successfully booked
+
+**Extensions:**
+
+* **1a.** The user decides not to book an appointment and returns
+  1. The app returns the user to the timeslot view
+* **3a.** The information the patient provided is invalid in some way
+  1. The app displays an error message letting the patient know what information to change or fill out
+
+### Use Case 4
 
 **Use Case: Doctor Signup**
 
@@ -110,16 +154,15 @@ As a doctor, I want to be able to make an account so that I can track my appoint
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
-| Jinhan | Use Case 1 |
-| Brad | Use Case 2|
-| Steven | Use Case 3|
-| Brianna | Use Case 4|
+| Jinhan | Use Case ___ |
+| Brad | Use Case ___|
+| Steven | Use Case 1, 4|
+| Brianna | Use Case 2, 3|
 
 ---
 
 ## Entities
 
-- Patient
 - Doctor
 - Appointment
 
