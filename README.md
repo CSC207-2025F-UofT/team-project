@@ -21,7 +21,7 @@ Data Analyses Visualizer enables Students to import their lab data, set certain 
 
 ## User Stories
 
-### As a user, I want to import data in .json or .csv files by dragging-and-dropping on to some workspace to begin analysing the data.
+### ~As a user, I want to import data in .json or .csv files by dragging-and-dropping on to some workspace to begin analyzing the data.~
 
 ### As a user, I want to see my imported data as a scatter plot, with a colour and shape I choose for each category, so that I can tell groups apart at a glance.
 
@@ -29,31 +29,41 @@ Data Analyses Visualizer enables Students to import their lab data, set certain 
 
 ### As a user, I want to filter my imported dataset based on specific conditions so that I can focus on relevant subsets of data during my analysis.
 
+### As a user, I want to compare my experimental dataset with my peers who are in the same class and doing the same experiment, so that I know how my data deviates or relates to that of my peers.
+
 
 ---
 
 ## Use Cases
 
-### Use Case 1
-Name: Import .json / .csv data.
-Primary Actor: User importing their data.
-Preconditions: 
-- The user's data format follows our convention.
-- The user's data file is of type .json or .csv.
-Trigger: The user drags the file onto the workspace.
-Success Outcome: The data is successfully parsed into a Map.
-Main Success Scenario:
-1. The user drags the file onto the workspace.
-2. The system checks if the file is a .json or .csv file.
-3. The system checks if the format is in our convention.
-4. The system processes the data and parses them into a Map.
-5. The system notifies the user the data is successfully parsed via a toast notification.
-Extensions:
-- 2a. File is flagged to not be a .json or .csv file.
-i. The system notifies the user the data is in the wrong file type.
-- 3a. File's format is flagged to not be in our convention.
+### Use Case 0 (Required for the app to achieve all other use cases)
+**Name:** Import .csv data.
+
+**Primary Actor:** User importing their data.
+
+**Preconditions:**
+- The user's data format contains one header row and following data rows that are strictly doubles (our convention).
+- The user's data file is of type .csv.
+
+**Trigger:** The user loads the file via JFileChooser.
+
+**Success Outcome:** The data is parsed into a WorkingSet (See Entities).
+
+**Main Success Scenario:**
+1. The user loads the file via JFileChooser.
+2. The system checks if the file is a .csv file.
+3. The system checks if the format is in our convention (See Precondition).
+4. The system processes the data and parses them into a WorkingSet (See Entities.
+5. The system auto charts, a scatter plot (via use case 2), of the uploaded data.
+
+**Extensions:**
+**2a.** File is flagged to not be a .csv file.
+
 i. The system notifies the user the data is in the wrong file type.
 
+**3a.** File's format is flagged to not be in our convention.
+
+i. The system notifies the user the data is in the wrong file type.
 
 ### Use Case 2
 
@@ -172,11 +182,44 @@ Extensions:
 
 ---
 
+### Use Case 5
+**Name:** Collaborative Room Trend Line
+
+**Primary Actor:** User part of a class doing the same experiment.
+
+**Preconditions:**
+- The user has loaded a valid data (See Use Case 0 for a full walkthrough)
+
+**Trigger:** The user inputs a room code and presses [Join Room] / [Sync Room] / [Leave Room]
+
+**Success Outcome:** An up-to-date trend line of the room gets drawn or gets revoked.
+
+**Main Success Scenario:**
+1. The user inputs a room code and presses [Join Room] / [Sync Room] / [Leave Room]
+2. The system checks the validity of the room code (Can only contain lowercase letters and numbers and must begin with a lowercase letter)
+3. The system checks the validity of WorkingSet (Must be non-empty and the DataTable in the WorkingSet is non-empty) (Applies to [Join Room] only)
+4. The system fetches the latest room data (via HttpClient requests from Firebase API)
+5. The system deletes the user's data's local trend line from the room (via HttpClient requests to Firebase API) (Applies to [Leave Room] only)
+6. The system computes the user's data's local trend line (Applies to [Join Room] only)
+7. The system computes the new trend line of the room (Applies to [Join Room] and [Leave Room])
+8. The system uploads the new trend line (via HttpClient requests to Firebase API)
+9. The system uploads the user's data's local trend line to the room (via HttpClient requests to Firebase API) (Applies to [Join Room] only)
+10. The system draws / revokes the up-to-date trend line of the room (via JFreeChart)
+
+**Extensions:**
+**2a.** Room code is invalid
+
+i. The system notifies the user the room code is invalid
+
+**3a.** WorkingSet is invalid
+
+i. The system notifies the user to first load a .csv file with data, first. (Note: This should never reach, as users cannot access this use case before loading a .csv file with data)
+
 ## Minimal Viable Product (MVP)
 
 | Team Member | MVP Use Case |
 |-------------|--------------|
-| Sheng-Chieh Huang | Use Case 1 |
+| Sheng-Chieh Huang | Use Case 0: Import .csv data, Use Case 5: Collaborative Room Trend Line |
 | Shuhan Yuan | Use Case 2: Data Visualization and Customization |
 | Shaorui Wu | Use Case 3 |
 | Alexander Abesteh | Use Case 4 |
