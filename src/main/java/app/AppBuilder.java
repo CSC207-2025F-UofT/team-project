@@ -5,8 +5,6 @@ import javax.swing.*;
 
 import database.InMemoryReviewDataAccessObject;
 import database.InMemoryUserDataAccessObject;
-import entities.Tutor; // TEMPORARY : Test purposes
-import entities.User; // TEMPORARY : Test purposes
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.edit_review.EditReviewController;
@@ -97,31 +95,23 @@ public class AppBuilder {
     }
     
     public AppBuilder addLeaveReviewUseCase() {
-        final LeaveReviewPresenter presenter = new LeaveReviewPresenter(leaveReviewViewModel, editReviewViewModel);
-        final LeaveReviewInteractor interactor = new LeaveReviewInteractor(reviewDataAccessObject, presenter);
+        final LeaveReviewPresenter presenter = new LeaveReviewPresenter(leaveReviewViewModel, 
+                editReviewViewModel);
+        final LeaveReviewInteractor interactor = new LeaveReviewInteractor(reviewDataAccessObject, 
+                presenter);
         final LeaveReviewController controller = new LeaveReviewController(interactor);
         leaveReviewPanel = new LeaveReviewPanel(leaveReviewViewModel, controller);
         
-        // TEMPORARY: test data until integrated with login/profile
-        reviewDataAccessObject.saveUser(new User("testuser", "pw"));
-        reviewDataAccessObject.saveTutor(new Tutor("testtutor", "pw"));
-        leaveReviewPanel.setUsernameReviewer("testuser");
-        leaveReviewPanel.setUsernameTutor("testtutor");
-        //
-
         return this;
     }
     
     public AppBuilder addEditReviewUseCase() {
-        final EditReviewPresenter presenter = new EditReviewPresenter(editReviewViewModel, leaveReviewViewModel);
-        final EditReviewInteractor interactor = new EditReviewInteractor(reviewDataAccessObject, presenter);
+        final EditReviewPresenter presenter = new EditReviewPresenter(editReviewViewModel, 
+                leaveReviewViewModel);
+        final EditReviewInteractor interactor = new EditReviewInteractor(reviewDataAccessObject, 
+                presenter);
         final EditReviewController controller = new EditReviewController(interactor);
         editReviewPanel = new EditReviewPanel(editReviewViewModel, controller);
-        
-        // TEMPORARY: test data until integrated with login/profile
-        editReviewPanel.setUsernameReviewer("testuser");
-        editReviewPanel.setUsernameTutor("testtutor");
-        //
         
         JPanel reviewSection = new JPanel();
         reviewSection.setLayout(new BoxLayout(reviewSection, BoxLayout.Y_AXIS));
@@ -142,9 +132,7 @@ public class AppBuilder {
         // THIS IS TEMPORARY!! pretending someone's logged in until integrated with login system.
         studentLoggedInViewModel.getState().setUsername("testuser");
 
-        // viewManagerModel.setState(studentLoggedInViewModel.getViewName());
-        // TEMPORARY: show leave review panel for testing. Revert before PR!
-        viewManagerModel.setState(leaveReviewViewModel.getViewName());
+        viewManagerModel.setState(studentLoggedInViewModel.getViewName());
         viewManagerModel.notifyViewChanged();
         return frame;
     }
