@@ -34,9 +34,16 @@ public class TitleView extends JPanel {
         add(titleLabel, gbc);
 
         gbc.gridy = 1;
-        newGameButton.addActionListener(
-                e -> newGameController.execute()
-        );
+        // Fetching the weather can take a few seconds, so the game starts in
+        // the background and the button is off until it has.
+        newGameButton.addActionListener(e -> {
+            newGameButton.setEnabled(false);
+            message.setText("Checking today's Toronto weather...");
+            newGameController.executeInBackground(() -> {
+                newGameButton.setEnabled(true);
+                message.setText(" ");
+            });
+        });
         add(newGameButton, gbc);
 
         gbc.gridy = 2;

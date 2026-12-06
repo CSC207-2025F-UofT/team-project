@@ -2,6 +2,7 @@ package use_case.load_game;
 
 import entity.GameState;
 import entity.Player;
+import entity.Weather;
 import use_case.GamePersistenceException;
 import use_case.GameStateDataAccessInterface;
 import use_case.SaveGameDataAccessInterface;
@@ -43,7 +44,8 @@ public final class LoadGameInteractor implements LoadGameInputBoundary {
             activeGame.saveGameState(game);
             Player player = game.getPlayer();
             presenter.prepareLoadSuccessView(new LoadGameOutputData(game.getDay(), GameState.TOTAL_DAYS,
-                    player.getEnergy(), player.getSanity(), player.getAcademicSurvival(), player.getMoney(), game.getRemainingTimeBlocks(), game.getStatus()));
+                    player.getEnergy(), player.getSanity(), player.getAcademicSurvival(), player.getMoney(), game.getRemainingTimeBlocks(), game.getStatus(),
+                    game.getForecast().stream().map(Weather::describe).toList()));
         } catch (GamePersistenceException e) {
             LOGGER.log(Level.WARNING, "Load failed", e);
             presenter.prepareFailView("Couldn't load your game. Please try again.");

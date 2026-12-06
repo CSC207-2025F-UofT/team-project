@@ -8,7 +8,7 @@ import use_case.new_game.NewGameOutputData;
 
 /**
  * Shows a freshly started game: fills the HUD with the starting stats and
- * switches to the game screen.
+ * the week's weather, and switches to the game screen.
  */
 public class NewGamePresenter implements NewGameOutputBoundary {
 
@@ -37,6 +37,8 @@ public class NewGamePresenter implements NewGameOutputBoundary {
         state.setAcademicSurvival(outputData.getAcademicSurvival());
         state.setMoney(outputData.getMoney());
         state.setRemainingTimeBlocks(outputData.getRemainingTimeBlocks());
+        state.setForecast(outputData.getForecast());
+        state.setWeatherNotice(outputData.getWeatherNotice());
         hudViewModel.setState(state);
         hudViewModel.firePropertyChanged();
 

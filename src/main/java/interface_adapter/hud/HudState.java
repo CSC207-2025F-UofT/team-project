@@ -1,11 +1,16 @@
 package interface_adapter.hud;
 
+import java.util.List;
+
 /**
  * What the stats panel shows: the day and the four stats.
  * Mutable on purpose (like the login lab's state classes): presenters build
  * a new one or copy and change it, then set it on the HudViewModel.
  */
 public class HudState {
+
+    /** What the weather line shows when a game has no weather for the day. */
+    public static final String NO_WEATHER = "–";
 
     private int day;
     private int totalDays;
@@ -14,6 +19,10 @@ public class HudState {
     private int academicSurvival;
     private int money;
     private int remainingTimeBlocks;
+    /** The week's weather in words; day N is entry N - 1. Set by New Game and Load. */
+    private List<String> forecast = List.of();
+    /** Shown under the weather when it is made up, or null. */
+    private String weatherNotice;
 
     public HudState() {
     }
@@ -27,6 +36,8 @@ public class HudState {
         this.academicSurvival = copy.academicSurvival;
         this.money = copy.money;
         this.remainingTimeBlocks = copy.remainingTimeBlocks;
+        this.forecast = copy.forecast;
+        this.weatherNotice = copy.weatherNotice;
     }
 
     public int getDay() {
@@ -83,5 +94,29 @@ public class HudState {
 
     public void setRemainingTimeBlocks(int remainingTimeBlocks){
         this.remainingTimeBlocks = remainingTimeBlocks;
+    }
+
+    public List<String> getForecast() {
+        return forecast;
+    }
+
+    public void setForecast(List<String> forecast) {
+        this.forecast = List.copyOf(forecast);
+    }
+
+    /** Today's weather in words, or "–" if this game has none for today. */
+    public String getTodayWeather() {
+        if (day < 1 || day > forecast.size()) {
+            return NO_WEATHER;
+        }
+        return forecast.get(day - 1);
+    }
+
+    public String getWeatherNotice() {
+        return weatherNotice;
+    }
+
+    public void setWeatherNotice(String weatherNotice) {
+        this.weatherNotice = weatherNotice;
     }
 }

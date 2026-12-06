@@ -35,6 +35,9 @@ import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
 import interface_adapter.new_game.NewGameController;
 import interface_adapter.new_game.NewGamePresenter;
+import interface_adapter.new_game.SwingThreadNewGamePresenter;
+import data_access.FallbackWeatherDataAccessObject;
+import data_access.OpenMeteoWeatherDataAccessObject;
 import interface_adapter.persistence.PersistenceController;
 import interface_adapter.persistence.PersistencePresenter;
 import interface_adapter.persistence.PersistenceViewModel;
@@ -105,6 +108,9 @@ import javax.swing.JOptionPane;
  */
 public class AppBuilder {
 
+    /** How long New Game waits for the real forecast before using made-up weather. */
+    private static final java.time.Duration WEATHER_TIMEOUT = java.time.Duration.ofSeconds(4);
+
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
@@ -165,9 +171,13 @@ public class AppBuilder {
 
     /** Adds the New Game use case and its temporary start screen. Requires addGameView(). */
     public AppBuilder addNewGameUseCase() {
-        NewGameOutputBoundary presenter =
-                new NewGamePresenter(hudViewModel, viewManagerModel, gameView.getViewName());
-        NewGameInputBoundary interactor = new NewGameInteractor(gameStateDataAccessObject, presenter);
+        // A new game is started in the background (the weather can be slow),
+        // so the presenter is wrapped to bring its updates onto Swing's thread.
+        NewGameOutputBoundary presenter = new SwingThreadNewGamePresenter(
+                new NewGamePresenter(hudViewModel, viewManagerModel, gameView.getViewName()));
+        NewGameInputBoundary interactor = new NewGameInteractor(gameStateDataAccessObject, presenter,
+                new OpenMeteoWeatherDataAccessObject(WEATHER_TIMEOUT),
+                new FallbackWeatherDataAccessObject());
         NewGameController controller = new NewGameController(interactor);
 
         titleView = new TitleView(controller);
