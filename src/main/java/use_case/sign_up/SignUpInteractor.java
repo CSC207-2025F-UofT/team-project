@@ -23,6 +23,7 @@ public class SignUpInteractor implements SignUpInputBoundary {
     public void execute(SignUpInputData inputData) {
         String username = inputData.getUsername();
         String password = inputData.getPassword();
+        String confirmPassword = inputData.getConfirmPassword()
         String name = inputData.getName();
         String zipCode = inputData.getZipCode();
         String countryCode = inputData.getCountryCode();
@@ -44,6 +45,12 @@ public class SignUpInteractor implements SignUpInputBoundary {
             presenter.prepareFailView("Password must be between 6 and 12 character long.");
             return;
         }
+
+        if (!password.equals(confirmPassword)) {
+            presenter.prepareFailView("Password does not match.");
+            return;
+        }
+
         if (zipCode == null || zipCode.isBlank() || zipCode.codePoints().anyMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c))) {
             presenter.prepareFailView("Zip Code is required and cannot have spaces.");
             return;
