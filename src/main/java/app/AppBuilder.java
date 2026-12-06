@@ -1,10 +1,12 @@
 package app;
 
 import api.HorizonsCall;
+import api.HorizonsSearchGateway;
 import data_access.FilePostDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.HorizonsEphemerisDataAccessObject;
 import entity.UserFactory;
+import interface_adapter.DialogActivationController;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewSwitchController;
 import interface_adapter.explore.ExploreController;
@@ -13,6 +15,11 @@ import interface_adapter.explore.ExploreViewModel;
 import interface_adapter.get_ephemeris.GetEphemerisController;
 import interface_adapter.get_ephemeris.GetEphemerisPresenter;
 import interface_adapter.get_ephemeris.GetEphemerisViewModel;
+import interface_adapter.body_code_search.SearchViewModel;
+import interface_adapter.body_code_search.SearchController;
+import interface_adapter.body_code_search.SearchPresenter;
+import interface_adapter.body_code_search.BodySelectionController;
+import interface_adapter.body_code_search.SearchModeController;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -50,6 +57,7 @@ import use_case.signup.SignupOutputBoundary;
 import use_case.upload.UploadInputBoundary;
 import use_case.upload.UploadInteractor;
 import use_case.upload.UploadOutputBoundary;
+import use_case.body_code_search.SearchInteractor;
 import view.ExploreView;
 import view.LoginView;
 import view.MainView;
@@ -58,6 +66,9 @@ import view.SignupView;
 import view.UploadView;
 import view.UserView;
 import view.ViewManager;
+import view.search_dialog.MajorBodySearchView;
+import view.search_dialog.SearchView;
+import view.search_dialog.SmallBodySearchView;
 
 import interface_adapter.saved_queries.SavedQueriesController;
 import interface_adapter.saved_queries.SavedQueriesPresenter;
@@ -89,6 +100,10 @@ public class AppBuilder {
     private LoginView loginView;
     private LoggedInViewModel loggedInViewModel;
     private MainView mainView;
+    private SearchViewModel searchViewModel;
+    private SearchView searchView;
+    private MajorBodySearchView majorBodySearchView;
+    private SmallBodySearchView smallBodySearchView;
     private UserView userView;
     private SignupViewModel signupViewModel;
     private SignupView signupView;
@@ -186,6 +201,40 @@ public class AppBuilder {
         uploadView.setViewSwitchController(viewSwitchController);
         exploreView.setViewSwitchController(viewSwitchController);
         savedQueriesView.setViewSwitchController(viewSwitchController);
+        return this;
+    }
+
+    public AppBuilder addDialog() {
+        final DialogActivationController dialogActivationController = new DialogActivationController(searchViewModel);
+        mainView.setDialogActivationController(dialogActivationController);
+        searchView.setDialogActivationController(dialogActivationController);
+        return this;
+    }
+
+    public AppBuilder addSearchDialog() {
+        searchViewModel = new SearchViewModel();
+        SearchModeController searchModeController = new SearchModeController(searchViewModel);
+        searchView = new SearchView(searchViewModel, searchModeController, majorBodySearchView, smallBodySearchView);
+        return this;
+    }
+
+    public AppBuilder addSearchUseCase() {
+        SearchPresenter searchPresenter = new SearchPresenter(searchViewModel);
+        SearchController searchController = new SearchController(
+            new SearchInteractor(new HorizonsSearchGateway(new HorizonsCall()), searchPresenter));
+        smallBodySearchView.setSearchController(searchController);
+        majorBodySearchView.setSearchController(searchController);
+        searchView.setBodySelectionController(new BodySelectionController(loggedInViewModel));
+        return this;
+    }
+
+    public AppBuilder addMajorBodySearchView() {
+        majorBodySearchView = new MajorBodySearchView();
+        return this;
+    }
+
+    public AppBuilder addSmallBodySearchView() {
+        smallBodySearchView = new SmallBodySearchView();
         return this;
     }
 

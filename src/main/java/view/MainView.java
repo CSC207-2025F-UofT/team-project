@@ -1,6 +1,7 @@
 package view;
 
 import entity.EphemerisData;
+import interface_adapter.DialogActivationController;
 import interface_adapter.ViewSwitchController;
 import interface_adapter.get_ephemeris.GetEphemerisController;
 import interface_adapter.get_ephemeris.GetEphemerisState;
@@ -9,6 +10,7 @@ import interface_adapter.explore.ExploreController;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
+import interface_adapter.logged_in.SelectedBody;
 import interface_adapter.upload.UploadViewModel;
 
 import javax.swing.*;
@@ -43,10 +45,12 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
     private final JLabel username = new JLabel();
     private final JButton exploreButton = new JButton("Explore");
     private final JButton uploadButton = new JButton("Upload");
+    private final JLabel selectedBody = new JLabel("No body selected");
     private final JButton userButton = new JButton("User");
     private final JPanel contentPanel = new JPanel();
 
     private ViewSwitchController viewSwitchController;
+    private DialogActivationController dialogActivationController;
     private ExploreController exploreController;
 
     private final GetEphemerisViewModel ephemerisViewModel;
@@ -92,6 +96,12 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
         contentPanel.setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
 
+        JButton searchButton = new JButton("Celestial Body Search");
+        searchButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        contentPanel.add(searchButton);
+        selectedBody.setAlignmentX(Component.LEFT_ALIGNMENT);
+        contentPanel.add(selectedBody);
+
         // Get Ephemeris input fields.
         final JPanel inputPanel = new JPanel(new GridLayout(5, 2, 5, 5));
 
@@ -130,6 +140,7 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         exploreButton.addActionListener(evt -> exploreController.execute());
         uploadButton.addActionListener(evt -> viewSwitchController.switchTo(UploadViewModel.VIEW_NAME));
         userButton.addActionListener(evt -> viewSwitchController.switchTo(LoggedInViewModel.USER_VIEW_NAME));
+        searchButton.addActionListener(evt -> dialogActivationController.activateDialog());
 
         // Get Ephemeris search action.
         searchButton.addActionListener(evt -> executeSearch());
@@ -157,6 +168,10 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         this.viewSwitchController = viewSwitchController;
     }
 
+    public void setDialogActivationController(DialogActivationController dialogActivationController) {
+        this.dialogActivationController = dialogActivationController;
+    }
+
     /**
      * The logged-in state was updated.
      */
@@ -164,6 +179,10 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
     public void stateChanged() {
         final LoggedInState state = loggedInViewModel.getState();
         username.setText(state.getUsername());
+        SelectedBody body = state.getSelectedBody();
+        selectedBody.setText(body == null
+            ? "No body selected"
+            : body.nameOrDesignation() + " (ID: " + body.id() + ")");
 
         // Also refresh the selected celestial object.
         if (SwingUtilities.isEventDispatchThread()) {

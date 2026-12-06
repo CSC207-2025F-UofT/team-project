@@ -6,16 +6,16 @@ package interface_adapter.logged_in;
 public class LoggedInState {
 
     private String username = "";
-    private String selectedObjectId = "";
-    private String selectedObjectName = "";
+    private SelectedBody selectedBody;
 
     public LoggedInState(LoggedInState copy) {
         username = copy.username;
-        selectedObjectId = copy.selectedObjectId;
-        selectedObjectName = copy.selectedObjectName;
+        selectedBody = copy.selectedBody;
     }
 
+    // Because of the previous copy constructor, the default constructor must be explicit.
     public LoggedInState() {
+
     }
 
     public String getUsername() {
@@ -26,19 +26,19 @@ public class LoggedInState {
         this.username = username;
     }
 
-    public String getSelectedObjectId() {
-        return selectedObjectId;
+    public SelectedBody getSelectedBody() {
+        return selectedBody;
     }
 
-    public void setSelectedObjectId(String selectedObjectId) {
-        this.selectedObjectId = selectedObjectId;
+    public void setSelectedBody(SelectedBody selectedBody) {
+        this.selectedBody = selectedBody;
+    }
+
+    public String getSelectedObjectId() {
+        return selectedBody.id();
     }
 
     public String getSelectedObjectName() {
-        return selectedObjectName;
-    }
-
-    public void setSelectedObjectName(String selectedObjectName) {
-        this.selectedObjectName = selectedObjectName;
+        return selectedBody.nameOrDesignation();
     }
 }
