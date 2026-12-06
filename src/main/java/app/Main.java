@@ -11,9 +11,11 @@ public class Main {
                 .addDoctorCalendarView()
                 .addStartView()
                 .addPatientCalendarView()
+                .addViewTimesView()
                 .addLoginUseCase()
                 .addSignupUseCase()
                 .addViewDoctorCalendarUseCase()
+                .addViewTimesUseCase()
                 .build();
 
         application.pack();

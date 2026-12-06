@@ -9,11 +9,6 @@ import java.awt.event.MouseEvent;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
-/**
- * A plain date picker for patients. It holds no appointment data: it draws the
- * selected month, and when the patient clicks a day it passes that date to the
- * controller, which loads the times and switches to the view that shows them.
- */
 public class PatientCalendarView extends JPanel {
     public static final String VIEW_NAME = "patient calendar";
     private static final String TITLE = "Choose a Date";
@@ -116,10 +111,6 @@ public class PatientCalendarView extends JPanel {
         if (viewTimesController != null) {
             viewTimesController.execute(date);
         }
-    }
-
-    public String getViewName() {
-        return VIEW_NAME;
     }
 
     public void setViewTimesController(ViewTimesController viewTimesController) {
