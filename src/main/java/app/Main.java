@@ -1,6 +1,26 @@
 
 package app;
 
+import data_access.OpenMeteoWeatherGateway;
+import interface_adapter.weather_forecast.WeatherForecastController;
+import interface_adapter.weather_forecast.WeatherForecastPresenter;
+import interface_adapter.weather_forecast.WeatherForecastViewModel;
+import use_case.weather_forecast.WeatherForecastGateway;
+import use_case.weather_forecast.WeatherForecastInputBoundary;
+import use_case.weather_forecast.WeatherForecastInteractor;
+import use_case.weather_forecast.WeatherForecastOutputBoundary;
+import view.WeatherForecastView;
+
+import data_access.FrankfurterCurrencyGateway;
+import interface_adapter.currency_conversion.CurrencyConversionController;
+import interface_adapter.currency_conversion.CurrencyConversionPresenter;
+import interface_adapter.currency_conversion.CurrencyConversionViewModel;
+import use_case.currency_conversion.CurrencyConversionGateway;
+import use_case.currency_conversion.CurrencyConversionInputBoundary;
+import use_case.currency_conversion.CurrencyConversionInteractor;
+import use_case.currency_conversion.CurrencyConversionOutputBoundary;
+import view.CurrencyConversionView;
+
 import data_access.FileJournalDataAccessObject;
 import data_access.FilePhotoStorage;
 import data_access.FileUserDataAccessObject;
@@ -187,25 +207,90 @@ public class Main {
                 registerViewModel,
                 () -> cardLayout.show(cards, "login"));
 
-        // Personalized dashboard.
 
+        // Currency Conversion use case.
+        CurrencyConversionViewModel currencyViewModel =
+                new CurrencyConversionViewModel();
+
+        CurrencyConversionOutputBoundary currencyPresenter =
+                new CurrencyConversionPresenter(currencyViewModel);
+
+        CurrencyConversionGateway currencyGateway =
+                new FrankfurterCurrencyGateway();
+
+        CurrencyConversionInputBoundary currencyInteractor =
+                new CurrencyConversionInteractor(
+                        currencyGateway, currencyPresenter);
+
+        CurrencyConversionController currencyController =
+                new CurrencyConversionController(currencyInteractor);
+
+        CurrencyConversionView currencyView =
+                new CurrencyConversionView(
+                        currencyController, currencyViewModel);
+
+
+        // Weather Forecast use case.
+        WeatherForecastViewModel weatherViewModel =
+                new WeatherForecastViewModel();
+
+        WeatherForecastOutputBoundary weatherPresenter =
+                new WeatherForecastPresenter(weatherViewModel);
+
+        WeatherForecastGateway weatherGateway =
+                new OpenMeteoWeatherGateway();
+
+        WeatherForecastInputBoundary weatherInteractor =
+                new WeatherForecastInteractor(
+                        weatherGateway, weatherPresenter);
+
+        WeatherForecastController weatherController =
+                new WeatherForecastController(weatherInteractor);
+
+        WeatherForecastView weatherView =
+                new WeatherForecastView(
+                        weatherController, weatherViewModel);
+
+        // Personalized dashboard.
+      
         DashboardView dashboardView = new DashboardView(
+                // Open Journal
                 () -> {
                     if (sessionManager.isLoggedIn()) {
                         cardLayout.show(cards, "journal");
                     }
                 },
+
+                // Open Create Trip (Tommy US1)
                 () -> {
                     if (sessionManager.isLoggedIn()) {
                         cardLayout.show(cards, "createTrip");
                     }
                 },
+
+                // Open My Trips (Tommy US1)
                 () -> {
                     if (sessionManager.isLoggedIn()) {
                         myTripsView.refreshTrips();
                         cardLayout.show(cards, "myTrips");
                     }
                 },
+
+                // Open Currency Conversion (Miki US7)
+                () -> {
+                    if (sessionManager.isLoggedIn()) {
+                        cardLayout.show(cards, "currency");
+                    }
+                },
+
+                // Open Weather Forecast (Miki US6)
+                () -> {
+                    if (sessionManager.isLoggedIn()) {
+                        cardLayout.show(cards, "weather");
+                    }
+                },
+
+                // Logout
                 () -> {
                     sessionManager.logout();
 
@@ -215,6 +300,7 @@ public class Main {
                     loginView.clearFields();
                     registerView.clearFields();
 
+                    // Clear Trip Management state on logout.
                     getTripsViewModel.setTrips(
                             java.util.Collections.emptyList());
                     getTripsViewModel.setError("");
@@ -229,9 +315,11 @@ public class Main {
                     createTripViewModel.firePropertyChanged();
 
                     dashboardViewReset(cards);
-
                     cardLayout.show(cards, "login");
-                });
+                }
+        );
+
+
 
 
         // Navigate to dashboard after successful login.
@@ -298,7 +386,8 @@ public class Main {
         journalPanel.add(journalView, BorderLayout.CENTER);
 
 
-        // Create Trip screen navigation.
+
+        // Create Trip screen navigation (Tommy US1).
         JPanel createTripPanel = new JPanel(new BorderLayout());
 
         JButton createTripBackButton =
@@ -317,7 +406,7 @@ public class Main {
         createTripPanel.add(
                 createTripView, BorderLayout.CENTER);
 
-        // My Trips screen navigation.
+        // My Trips screen navigation (Tommy US1).
         JPanel myTripsPanel = new JPanel(new BorderLayout());
 
         JButton myTripsBackButton =
@@ -336,14 +425,58 @@ public class Main {
         myTripsPanel.add(
                 myTripsView, BorderLayout.CENTER);
 
+        // Currency Conversion navigation (Miki US7).
+        JPanel currencyPanel = new JPanel(new BorderLayout());
+
+        JButton currencyBackButton =
+                new JButton("Back to Dashboard");
+
+        currencyBackButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "dashboard");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+
+        currencyPanel.add(
+                currencyBackButton, BorderLayout.NORTH);
+        currencyPanel.add(
+                currencyView, BorderLayout.CENTER);
+
+        // Weather Forecast navigation (Miki US6).
+        JPanel weatherPanel = new JPanel(new BorderLayout());
+
+        JButton weatherBackButton =
+                new JButton("Back to Dashboard");
+
+        weatherBackButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "dashboard");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+
+        weatherPanel.add(
+                weatherBackButton, BorderLayout.NORTH);
+        weatherPanel.add(
+                weatherView, BorderLayout.CENTER);
 
         // Register all application screens.
         cards.add(loginView, "login");
         cards.add(registerView, "register");
         cards.add(dashboardView, "dashboard");
         cards.add(journalPanel, "journal");
+
+        // Tommy US1
         cards.add(createTripPanel, "createTrip");
         cards.add(myTripsPanel, "myTrips");
+
+        // Miki US6 and US7
+        cards.add(currencyPanel, "currency");
+        cards.add(weatherPanel, "weather");
+
 
         // Create the application window.
         JFrame frame = new JFrame("Roamly - Travel Planner & Journal");
