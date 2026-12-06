@@ -1,13 +1,13 @@
 package use_case.viewGraph;
 
 import entities.CognitiveData;
-import use_case.get_data.get_dataDataAccessInterface;
+import use_case.view_graph.ViewGraphDataAccessInterface;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-public class FauxDB implements get_dataDataAccessInterface {
+public class FauxDB implements ViewGraphDataAccessInterface {
     private List<CognitiveData> data;
     private double[] avgProductivityMood;
     private double[] avgProductivityTest;
@@ -15,25 +15,6 @@ public class FauxDB implements get_dataDataAccessInterface {
     public List<CognitiveData> fetchByUsername(String username) {
         return data;
 
-    }
-
-    public List<CognitiveData> fetchAll(){
-        CognitiveData cog1 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0))
-                .mood("happy")
-                .productivityRating(10.0)
-                .cogTest("mental", 10.0)
-                .build();
-
-        CognitiveData cog2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0))
-                .mood("sad")
-                .productivityRating(9.0)
-                .cogTest("mental", 9.0)
-                .build();
-
-        ArrayList<CognitiveData> done = new ArrayList<CognitiveData>();
-        done.add(cog1);
-        done.add(cog2);
-        return done;
     }
 
     /**

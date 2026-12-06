@@ -9,13 +9,12 @@ import interface_adapter.add_productivity.AddProductivityState;
 import interface_adapter.add_productivity.ProductivityInputViewModel;
 import interface_adapter.view_graph.ViewGraphState;
 import interface_adapter.view_graph.ViewGraphViewModel;
-import use_case.get_data.get_dataOutputBoundary;
-import use_case.get_data.get_dataOutputData;
+import use_case.logged_in.LoggedInOutputBoundary;
 
 /**
- * The Presenter for the get_data Use Case.
+ * The Presenter for the logged-in screen's navigation.
  */
-public class LoggedInPresenter implements get_dataOutputBoundary {
+public class LoggedInPresenter implements LoggedInOutputBoundary {
 
     private final ViewManagerModel viewManagerModel;
 
@@ -40,22 +39,6 @@ public class LoggedInPresenter implements get_dataOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(get_dataOutputData outputData) {
-        final LoggedinState state = loggedinViewModel.getState();
-        state.setEntries(outputData.getEntries());
-        state.setDataLoaded(true);
-        state.setDataError("");
-        loggedinViewModel.notifyStateChanged();
-    }
-
-    @Override
-    public void prepareFailView(String errorMessage) {
-        final LoggedinState state = loggedinViewModel.getState();
-        state.setDataError(errorMessage == null ? "Failed to load data." : errorMessage);
-        loggedinViewModel.notifyStateChanged();
-    }
-
-    @Override
     public void switchToUserViewGraphView() {
         ViewGraphState viewGraphState = viewGraphViewModel.getState();
 
@@ -70,6 +53,7 @@ public class LoggedInPresenter implements get_dataOutputBoundary {
         viewManagerModel.setState(ViewGraphViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
+    @Override
     public void switchToTestSelectionView() {
         TestSelectionState testSelectionState = testSelectionViewModel.getState();
 
@@ -82,6 +66,7 @@ public class LoggedInPresenter implements get_dataOutputBoundary {
         viewManagerModel.setState(TestSelectionViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
+    @Override
     public void switchToProductivityInputView() {
         AddProductivityState addProductivityState = productivityInputViewModel.getState();
 
@@ -94,6 +79,7 @@ public class LoggedInPresenter implements get_dataOutputBoundary {
         viewManagerModel.setState(ProductivityInputViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
+    @Override
     public void switchToMoodInputView() {
         AddMoodState addMoodState = moodInputViewModel.getState();
 

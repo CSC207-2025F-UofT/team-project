@@ -1,36 +1,15 @@
 package use_case.signup;
 
+import data_access.InMemoryUserDataAccessObject;
 import entities.RegularUser;
 import entities.Researcher;
 import entities.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 public class SignupInteractorTest {
-
-    /** In-memory fake DAO so the test never touches Supabase. */
-    private static class FakeDao implements SignupUserDataAccessInterface {
-        final Map<String, User> users = new HashMap<>();
-        final List<User> saved = new ArrayList<>();
-
-        @Override
-        public boolean existsByName(String username) {
-            return users.containsKey(username);
-        }
-
-        @Override
-        public void save(User user) {
-            saved.add(user);
-            users.put(user.getUsername(), user);
-        }
-    }
 
     /** Records which presenter method the interactor called. */
     private static class SpyPresenter implements SignupOutputBoundary {
@@ -38,6 +17,7 @@ public class SignupInteractorTest {
         String error = null;
         int calls = 0;
         boolean switchedToLogin = false;
+        boolean switchedToDataFetch = false;
 
         @Override
         public void prepareSuccessView(SignupOutputData outputData) {
@@ -55,15 +35,20 @@ public class SignupInteractorTest {
         public void switchToLoginView() {
             switchedToLogin = true;
         }
+
+        @Override
+        public void switchToDataFetchView() {
+            switchedToDataFetch = true;
+        }
     }
 
-    private FakeDao dao;
-    private SpyPresenter presenter;
-    private SignupInteractor interactor;
+    private InMemoryUserDataAccessObject dao; //In memory so dao doesn't touch supabase
+    private SpyPresenter presenter; // records if a switchView method is called
+    private SignupInteractor interactor; // real interactor (what we're testing)
 
     @BeforeEach
     void setUp() {
-        dao = new FakeDao();
+        dao = new InMemoryUserDataAccessObject();
         presenter = new SpyPresenter();
         interactor = new SignupInteractor(dao, presenter);
     }
@@ -78,9 +63,9 @@ public class SignupInteractorTest {
         assertEquals("Regular User", presenter.success.getRole());
         assertEquals(1, presenter.calls);
 
-        assertEquals(1, dao.saved.size());
-        assertTrue(dao.saved.get(0) instanceof RegularUser);
-        assertEquals("jonny", dao.saved.get(0).getUsername());
+        assertTrue(dao.existsByName("jonny"));
+        assertTrue(dao.get("jonny") instanceof RegularUser);
+        assertEquals("jonny", dao.get("jonny").getUsername());
     }
 
     @Test
@@ -92,8 +77,8 @@ public class SignupInteractorTest {
         assertEquals("dr_smith", presenter.success.getUsername());
         assertEquals("Researcher", presenter.success.getRole());
 
-        assertEquals(1, dao.saved.size());
-        assertTrue(dao.saved.get(0) instanceof Researcher);
+        assertTrue(dao.existsByName("dr_smith"));
+        assertTrue(dao.get("dr_smith") instanceof Researcher);
     }
 
     @Test
@@ -101,7 +86,8 @@ public class SignupInteractorTest {
         interactor.execute(new SignupInputData("  jonny  ", false));
 
         assertEquals("jonny", presenter.success.getUsername());
-        assertEquals("jonny", dao.saved.get(0).getUsername());
+        assertTrue(dao.existsByName("jonny"));
+        assertFalse(dao.existsByName("  jonny  "));
     }
 
     @Test
@@ -111,7 +97,7 @@ public class SignupInteractorTest {
         assertNull(presenter.success);
         assertEquals("Username cannot be empty.", presenter.error);
         assertEquals(1, presenter.calls);
-        assertTrue(dao.saved.isEmpty());
+        assertFalse(dao.existsByName(""));
     }
 
     @Test
@@ -120,7 +106,8 @@ public class SignupInteractorTest {
 
         assertNull(presenter.success);
         assertEquals("Username cannot be empty.", presenter.error);
-        assertTrue(dao.saved.isEmpty());
+        assertFalse(dao.existsByName(""));
+        assertFalse(dao.existsByName("   "));
     }
 
     @Test
@@ -129,29 +116,33 @@ public class SignupInteractorTest {
 
         assertNull(presenter.success);
         assertEquals("Username cannot be empty.", presenter.error);
-        assertTrue(dao.saved.isEmpty());
+        assertFalse(dao.existsByName(""));
     }
 
     @Test
     void existingUsernameFailsAndDoesNotSave() {
-        dao.users.put("jonny", new RegularUser("jonny"));
+        final User original = new RegularUser("jonny");
+        dao.save(original);
 
         interactor.execute(new SignupInputData("jonny", true));
 
         assertNull(presenter.success);
         assertEquals("Username already exists.", presenter.error);
         assertEquals(1, presenter.calls);
-        assertTrue(dao.saved.isEmpty());
+        // the stored user was not overwritten by a new Researcher
+        assertSame(original, dao.get("jonny"));
     }
 
     @Test
     void existingUsernameWithSurroundingWhitespaceStillFails() {
-        dao.users.put("jonny", new RegularUser("jonny"));
+        final User original = new RegularUser("jonny");
+        dao.save(original);
 
         interactor.execute(new SignupInputData("  jonny ", false));
 
         assertEquals("Username already exists.", presenter.error);
-        assertTrue(dao.saved.isEmpty());
+        assertSame(original, dao.get("jonny"));
+        assertFalse(dao.existsByName("  jonny "));
     }
 
     @Test
@@ -159,6 +150,16 @@ public class SignupInteractorTest {
         interactor.switchToLoginView();
 
         assertTrue(presenter.switchedToLogin);
+        assertFalse(presenter.switchedToDataFetch);
+        assertEquals(0, presenter.calls);
+    }
+
+    @Test
+    void switchToDataFetchViewDelegatesToPresenter() {
+        interactor.switchToDataFetchView();
+
+        assertTrue(presenter.switchedToDataFetch);
+        assertFalse(presenter.switchedToLogin);
         assertEquals(0, presenter.calls);
     }
 }

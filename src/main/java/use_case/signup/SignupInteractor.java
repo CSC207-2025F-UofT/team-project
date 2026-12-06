@@ -2,7 +2,7 @@ package use_case.signup;
 import entities.User;
 import entities.RegularUser;
 import entities.Researcher;
-// import entity.UserFactory; dont have and dont know if we have to have
+
 
 public class SignupInteractor implements SignupInputBoundary {
     private final SignupUserDataAccessInterface dao;

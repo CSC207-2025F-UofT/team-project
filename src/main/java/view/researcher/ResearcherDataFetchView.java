@@ -31,6 +31,8 @@ public class ResearcherDataFetchView extends JPanel implements ResearcherDataFet
 
     private final JTextField txtFin = new JTextField(20);
     private final JLabel lfin = new JLabel("End date:");
+    private final JLabel dateFormatHint =
+            new JLabel("Enter dates in the format yyyy-mm-dd (e.g. 2026-12-06)", SwingConstants.CENTER);
     private final JButton nextMem = new JButton("Next");
 
     LocalDate startDate;
@@ -70,8 +72,12 @@ public class ResearcherDataFetchView extends JPanel implements ResearcherDataFet
         BasicComboBoxRenderer renderer = new BasicComboBoxRenderer();
         renderer.setPreferredSize(new Dimension(200,30));
         dropMenu.setRenderer(renderer);
+        JPanel dateSection = new JPanel(new BorderLayout());
+        dateSection.add(dateFormatHint, BorderLayout.NORTH);
+        dateSection.add(dateF, BorderLayout.CENTER);
+
         JPanel top = new JPanel(new BorderLayout());
-        top.add(dateF, BorderLayout.NORTH);
+        top.add(dateSection, BorderLayout.NORTH);
         top.add(rsr, BorderLayout.CENTER);
 
 

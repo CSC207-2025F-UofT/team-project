@@ -4,7 +4,7 @@ public class TestView {
     // for testing & temporary viewing of view
     public static void main(String[] args) {
 //        // faux app builder
-//        get_dataDataAccessInterface dBAccess = new SupabaseCognitiveDataAccessObject();
+//        ViewGraphDataAccessInterface dBAccess = new SupabaseCognitiveDataAccessObject();
 //        ViewManagerModel VMM = new ViewManagerModel();
 //        ViewGraphViewModel ViewGraphVM = new ViewGraphViewModel();
 //        LoggedinViewModel loggedinViewModel = new LoggedinViewModel();

@@ -1,7 +1,6 @@
 package use_case.resercher_data_fetch;
 
 import entities.CognitiveData;
-import use_case.get_data.get_dataDataAccessInterface;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -10,10 +9,10 @@ import java.util.Hashtable;
 import java.util.List;
 
 public class ResearcherDataFetchInteractor implements ResearcherDataFetchInputBoundary {
-    private final get_dataDataAccessInterface dataAccessObject;
+    private final ResearcherDataFetchDataAccessInterface dataAccessObject;
     private final ResearcherDataFetchOutputBoundary presenter;
 
-    public ResearcherDataFetchInteractor(get_dataDataAccessInterface dataAccessObject,
+    public ResearcherDataFetchInteractor(ResearcherDataFetchDataAccessInterface dataAccessObject,
                                          ResearcherDataFetchOutputBoundary presenter) {
         this.dataAccessObject = dataAccessObject;
         this.presenter = presenter;

@@ -21,12 +21,14 @@ import use_case.MemoryTest.CognitiveTestDataAccessInterface;
 import use_case.TestSelection.TestSelectionDataAccessInterface;
 import use_case.add_mood.MoodDataAccessInterface;
 import use_case.add_productivity.ProductivityDataAccessInterface;
-import use_case.get_data.get_dataDataAccessInterface;
+import use_case.resercher_data_fetch.ResearcherDataFetchDataAccessInterface;
+import use_case.researcher_graph_stats.ResearcherGraphDataAccessInterface;
+import use_case.view_graph.ViewGraphDataAccessInterface;
 
 
-public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInterface,
-        MoodDataAccessInterface, ProductivityDataAccessInterface, CognitiveTestDataAccessInterface,
-        TestSelectionDataAccessInterface {
+public class SupabaseCognitiveDataAccessObject implements MoodDataAccessInterface, ProductivityDataAccessInterface, CognitiveTestDataAccessInterface,
+        TestSelectionDataAccessInterface, ViewGraphDataAccessInterface,
+        ResearcherDataFetchDataAccessInterface, ResearcherGraphDataAccessInterface {
 
     private static final String BASE_URL =
             "https://lycetkmgbgkdgcbxhezw.supabase.co/rest/v1/CogSci";
