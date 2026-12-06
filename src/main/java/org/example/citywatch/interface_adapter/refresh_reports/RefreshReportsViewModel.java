@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.example.citywatch.entity.IncidentSource;
-
 public class RefreshReportsViewModel {
     public static final String REFRESH_PROPERTY = "refresh";
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
@@ -18,8 +16,8 @@ public class RefreshReportsViewModel {
         return statuses;
     }
 
-    public Optional<SourceStatus> getStatus(IncidentSource source) {
-        return statuses.stream().filter(s -> s.source == source).findFirst();
+    public Optional<SourceStatus> getStatus(String source) {
+        return statuses.stream().filter(s -> s.source.equals(source)).findFirst();
     }
 
     public String getSummary() {
@@ -37,12 +35,12 @@ public class RefreshReportsViewModel {
     }
 
     public static final class SourceStatus {
-        public final IncidentSource source;
+        public final String source;
         public final boolean refreshed;
         public final String statusText;
         public final String lastRetrievedText;
 
-        public SourceStatus(IncidentSource source, boolean refreshed,
+        public SourceStatus(String source, boolean refreshed,
                             String statusText, String lastRetrievedText) {
             this.source = Objects.requireNonNull(source);
             this.refreshed = refreshed;

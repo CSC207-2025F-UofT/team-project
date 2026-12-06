@@ -132,7 +132,7 @@ public final class RefreshReportsInteractor implements RefreshReportsInputBounda
             List<IncidentUpdate> updates = markRelisted(detector.detect(previous, current));
             cache.commit(current, updates);
 
-            return new SourceResult(source, Outcome.REFRESHED, Optional.empty(), Optional.of(current.getRetrievedAt()), updates.size());
+            return new SourceResult(source.name(), Outcome.REFRESHED, Optional.empty(), Optional.of(current.getRetrievedAt()), updates.size());
         } catch (DataAccessException e) {
             return skipped(source, Outcome.FAILED, "Could not save reports: " + e.getMessage());
         } catch (RuntimeException e) {
@@ -170,7 +170,7 @@ public final class RefreshReportsInteractor implements RefreshReportsInputBounda
         } catch (DataAccessException e) {
             retained = Optional.empty();
         }
-        return new SourceResult(source, outcome, Optional.of(message), retained, 0);
+        return new SourceResult(source.name(), outcome, Optional.of(message), retained, 0);
     }
 
 }

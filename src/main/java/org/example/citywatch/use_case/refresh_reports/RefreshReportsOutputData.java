@@ -5,8 +5,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.example.citywatch.entity.IncidentSource;
-
 public final class RefreshReportsOutputData {
     public enum Outcome {REFRESHED, INCOMPLETE, FAILED}
 
@@ -17,7 +15,7 @@ public final class RefreshReportsOutputData {
     }
 
     public static final class SourceResult {
-        public final IncidentSource source;
+        public final String source;
         public final Outcome outcome;
         //why the source was not refreshed; empty when REFRESHED
         public final Optional<String> message;
@@ -26,7 +24,7 @@ public final class RefreshReportsOutputData {
         //updates committed this refresh; 0 for baseline or skipped source
         public final int updatesRecorded;
 
-        public SourceResult(IncidentSource source, Outcome outcome, Optional<String> message,
+        public SourceResult(String source, Outcome outcome, Optional<String> message,
                             Optional<Instant> lastSuccessfulRetrieval, int updatesRecorded) {
             if (updatesRecorded < 0) {
                 throw new IllegalArgumentException("updatesRecorded cannot be negative");

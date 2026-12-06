@@ -19,7 +19,6 @@ import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
 
-import org.example.citywatch.entity.IncidentSource;
 import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsController;
 import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsViewModel;
 import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardController;
@@ -218,7 +217,7 @@ public final class RoadDashboardView extends JPanel {
 
         Page page = viewModel.getPage();
         String cachedTime = page == null ? "" : page.lastRetrievedText;
-        String text = refreshViewModel.getStatus(IncidentSource.TORONTO_ROAD)
+        String text = refreshViewModel.getStatus("TORONTO_ROAD")
                 .map(status -> {
                     // If the refresh result lacks a timestamp, use the dashboard snapshot's time.
                     if (!status.refreshed && status.lastRetrievedText.isEmpty() && !cachedTime.isEmpty()) {

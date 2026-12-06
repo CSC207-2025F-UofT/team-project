@@ -194,7 +194,7 @@ public final class TtcDisruptionsView extends JPanel {
 
     /** If the last refresh failed for TTC, say that the list is older data (the refresh line has the time). */
     private void showStaleWarning() {
-        Optional<SourceStatus> status = refreshViewModel.getStatus(IncidentSource.TTC);
+        Optional<SourceStatus> status = refreshViewModel.getStatus("TTC");
         if (status.isPresent() && !status.get().refreshed) {
             staleLabel.setText(status.get().statusText);
         } else {
