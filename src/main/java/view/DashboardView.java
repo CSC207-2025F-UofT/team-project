@@ -13,13 +13,14 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -29,6 +30,7 @@ import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.border.AbstractBorder;
 import view.ui.Formatters;
@@ -43,13 +45,15 @@ import view.ui.Formatters;
  */
 public class DashboardView extends JPanel {
 
+  private static final String REMOVE_FROM_WATCHLIST = "removeFromWatchlist";
+
   private static final String NO_DATA = "—";
 
   /** Shown when the watchlist has no stocks. */
   static final String EMPTY_TEXT = "Your watchlist is empty.";
 
   final JLabel watchlistEmptyLabel = Theme.small(EMPTY_TEXT);
-  final JLabel watchlistMessageLabel = Theme.label(" ", 12, false, Theme.MUTED);
+  final JLabel watchlistMessageLabel = Theme.label(" ", 13, false, Theme.MUTED);
   final JPanel watchlistRows = column();
 
   /** One button per watchlist row, in order, so tests can click them. */
@@ -163,7 +167,7 @@ public class DashboardView extends JPanel {
   private JButton watchlistRow(WatchlistState.Row row) {
     JLabel price = Theme.bodyBold(row.priced() ? Formatters.money(row.priceCents()) : NO_DATA);
     JLabel change = Theme.label(
-        row.priced() ? Formatters.percent(row.changePercent() / 100) : " ", 12, false,
+        row.priced() ? Formatters.percent(row.changePercent() / 100) : " ", 13, false,
         row.changeCents() < 0 ? Theme.DOWN : Theme.UP);
     JPanel right = new JPanel(new BorderLayout());
     right.setOpaque(false);
@@ -183,28 +187,25 @@ public class DashboardView extends JPanel {
     button.setMargin(new Insets(8, 0, 8, 0));
     button.add(content);
     button.getAccessibleContext().setAccessibleName(row.ticker() + ", watchlist");
-    button.setToolTipText("Open " + row.ticker() + ". Right-click to remove it.");
+    button.setToolTipText(
+        "Open " + row.ticker() + ". Press Delete or right-click to remove it.");
     button.addActionListener(e -> openStock.accept(row.ticker()));
 
     JPopupMenu menu = new JPopupMenu();
     JMenuItem remove = new JMenuItem("Remove " + row.ticker() + " from watchlist");
     remove.addActionListener(e -> removeFromWatchlist(row.ticker()));
     menu.add(remove);
-    button.addMouseListener(new MouseAdapter() {
+    // Swing opens it on a right-click, and from the keyboard with Shift+F10 or the menu key
+    button.setComponentPopupMenu(menu);
+    // Delete (or Backspace, the Mac's delete key) removes the stock without the menu
+    for (int key : new int[] {KeyEvent.VK_DELETE, KeyEvent.VK_BACK_SPACE}) {
+      button.getInputMap(JComponent.WHEN_FOCUSED)
+          .put(KeyStroke.getKeyStroke(key, 0), REMOVE_FROM_WATCHLIST);
+    }
+    button.getActionMap().put(REMOVE_FROM_WATCHLIST, new AbstractAction() {
       @Override
-      public void mousePressed(MouseEvent e) {
-        showMenu(e);
-      }
-
-      @Override
-      public void mouseReleased(MouseEvent e) {
-        showMenu(e);
-      }
-
-      private void showMenu(MouseEvent e) {
-        if (e.isPopupTrigger()) {
-          menu.show(e.getComponent(), e.getX(), e.getY());
-        }
+      public void actionPerformed(ActionEvent e) {
+        removeFromWatchlist(row.ticker());
       }
     });
 
@@ -249,6 +250,7 @@ public class DashboardView extends JPanel {
       button.setLayout(new BorderLayout());
       button.setMargin(new Insets(18, 0, 18, 0));
       button.add(content);
+      button.getAccessibleContext().setAccessibleName(label);
       button.addActionListener(e -> navigation.navigateTo(target));
       row = button;
     }
@@ -271,7 +273,7 @@ public class DashboardView extends JPanel {
     watchlistHeader.setOpaque(false);
     watchlistHeader.setAlignmentX(LEFT_ALIGNMENT);
     watchlistHeader.add(Theme.h2("Watchlist"), BorderLayout.WEST);
-    JButton add = Theme.linkButton("+ Add", 12, true, Theme.MUTED);
+    JButton add = Theme.linkButton("+ Add", 13, true, Theme.MUTED);
     add.addActionListener(e -> navigation.navigateTo(ViewNames.SEARCH));
     watchlistHeader.add(add, BorderLayout.EAST);
     watchlistHeader.setMaximumSize(
@@ -286,7 +288,7 @@ public class DashboardView extends JPanel {
     content.add(watchlistRows);
     content.add(Box.createVerticalStrut(24));
 
-    JButton addSymbol = Theme.linkButton("+ Add a symbol", 12, false, Theme.MUTED);
+    JButton addSymbol = Theme.linkButton("+ Add a symbol", 13, false, Theme.MUTED);
     addSymbol.setHorizontalAlignment(JButton.CENTER);
     addSymbol.setBorderPainted(true);
     addSymbol.setBorder(new DashedBorder());

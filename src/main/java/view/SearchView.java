@@ -38,7 +38,7 @@ public class SearchView extends JPanel implements PropertyChangeListener {
   private final JLabel hint = Theme.footnote("Click a result to open Stock detail.");
   private final JLabel messageTitle = Theme.bodyBold("");
   private final JLabel messageBody = Theme.small("");
-  private final JButton retryButton = Theme.linkButton("Retry", 12, true, Theme.TEXT);
+  private final JButton retryButton = Theme.linkButton("Retry", 13, true, Theme.TEXT);
   private final JComponent messageCard;
   private final List<JButton> resultButtons = new ArrayList<>();
   private SearchController controller;
@@ -57,6 +57,8 @@ public class SearchView extends JPanel implements PropertyChangeListener {
     setBorder(BorderFactory.createEmptyBorder(48, 40, 40, 344));
 
     queryField.putClientProperty("JTextField.placeholderText", "Search by ticker or company");
+    // The placeholder disappears once something is typed, so screen readers get a name too
+    queryField.getAccessibleContext().setAccessibleName("Search by ticker or company");
     queryField.putClientProperty("JTextField.leadingIcon", new FlatSearchIcon());
     queryField.putClientProperty("JTextField.showClearButton", true);
     queryField.addActionListener(e -> runSearch(queryField.getText()));

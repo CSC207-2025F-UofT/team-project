@@ -20,6 +20,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
@@ -205,12 +206,17 @@ public class TradeTicketView extends JPanel {
     ButtonGroup sides = new ButtonGroup();
     sides.add(buyToggle);
     sides.add(sellToggle);
+    ArrowKeyGroup.link(List.of(buyToggle, sellToggle));
     buyToggle.setSelected(true);
     buyToggle.addActionListener(e -> setSelling(false));
     sellToggle.addActionListener(e -> setSelling(true));
 
     buyButton.addActionListener(e -> buy());
     sellButton.addActionListener(e -> sell());
+    // Enter in either field presses Buy or Sell. Through the button, so it does nothing while
+    // the button is off waiting for an order, the same as clicking.
+    tickerField.addActionListener(e -> (selling ? sellButton : buyButton).doClick());
+    sharesField.addActionListener(e -> (selling ? sellButton : buyButton).doClick());
     doneButton.addActionListener(e -> navigation.navigateTo(ViewNames.STOCK_DETAIL));
     sellDoneButton.addActionListener(e -> navigation.navigateTo(ViewNames.STOCK_DETAIL));
 
@@ -345,8 +351,13 @@ public class TradeTicketView extends JPanel {
     toggles.add(buyToggle);
     toggles.add(sellToggle);
     card.add(toggles, 24);
-    card.add(row(Theme.body("Stock"), sized(tickerField, SwingConstants.LEFT)), 24);
-    card.add(row(Theme.body("Shares"), sized(sharesField, SwingConstants.RIGHT)), 16);
+    // Each caption is its field's accessible name, for screen readers
+    JLabel stockCaption = Theme.body("Stock");
+    stockCaption.setLabelFor(tickerField);
+    JLabel sharesCaption = Theme.body("Shares");
+    sharesCaption.setLabelFor(sharesField);
+    card.add(row(stockCaption, sized(tickerField, SwingConstants.LEFT)), 24);
+    card.add(row(sharesCaption, sized(sharesField, SwingConstants.RIGHT)), 16);
     card.add(divider(), 28);
     card.add(row(Theme.body("Price per share (est.)"), estimatedPriceValue), 20);
     card.add(row(Theme.body("Commission"), estimatedCommissionValue), 12);

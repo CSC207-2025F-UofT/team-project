@@ -55,7 +55,7 @@ public class RealizedGainsView extends JPanel {
   final JLabel gainCountLabel = Theme.small(" ");
   final JLabel lossesLabel = cardValue();
   final JLabel lossCountLabel = Theme.small(" ");
-  final JLabel messageLabel = Theme.label(" ", 12, false, Theme.DOWN);
+  final JLabel messageLabel = Theme.label(" ", 13, false, Theme.DOWN);
   final JLabel emptyLabel = Theme.small(RealizedGainsState.NO_SALES);
   final AppTable table = new AppTable(COLUMNS, 2, 3, 4);
   final GainBarChart chart = new GainBarChart();
@@ -82,6 +82,7 @@ public class RealizedGainsView extends JPanel {
     super(new BorderLayout(0, 24));
     setBackground(Theme.BACKGROUND);
     setBorder(BorderFactory.createEmptyBorder(48, 40, 24, 40));
+    table.getAccessibleContext().setAccessibleName("Sales");
 
     JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));

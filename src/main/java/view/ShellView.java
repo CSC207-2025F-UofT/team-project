@@ -12,6 +12,8 @@ import javax.swing.JPanel;
  */
 public class ShellView extends JPanel {
 
+  private final JComponent content;
+
   /**
    * Wraps a screen's content.
    *
@@ -20,6 +22,7 @@ public class ShellView extends JPanel {
    * @param navigation used by the sidebar to switch screens
    * @param loggedInViewModel holds the logged-in username, shown in the sidebar
    * @param logOut run when the sidebar's "Log out" is clicked
+   * @param newTrade run when the new-trade shortcut is pressed: opens an empty trade ticket
    * @param content the screen's own view
    */
   public ShellView(
@@ -28,11 +31,23 @@ public class ShellView extends JPanel {
       NavigationController navigation,
       LoggedInViewModel loggedInViewModel,
       Runnable logOut,
+      Runnable newTrade,
       JComponent content) {
     super(new BorderLayout());
     setName(viewName);
     setBackground(Theme.BACKGROUND);
-    add(new Sidebar(selected, navigation, loggedInViewModel, logOut), BorderLayout.WEST);
+    add(new Sidebar(selected, navigation, loggedInViewModel, logOut, newTrade),
+        BorderLayout.WEST);
     add(content, BorderLayout.CENTER);
+    this.content = content;
+  }
+
+  /**
+   * Returns the screen's own view, without the sidebar.
+   *
+   * @return the content passed to the constructor
+   */
+  JComponent content() {
+    return content;
   }
 }

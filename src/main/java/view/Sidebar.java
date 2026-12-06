@@ -1,6 +1,7 @@
 package view;
 
 import interfaceadapter.LoggedInViewModel;
+import interfaceadapter.ViewNames;
 import interfaceadapter.navigation.NavigationController;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -8,8 +9,11 @@ import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.util.Locale;
 import java.util.Objects;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -17,6 +21,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
@@ -30,10 +35,13 @@ public class Sidebar extends JPanel {
   final JLabel usernameLabel = Theme.bodyBold(" ");
 
   /** The "Log out" link. */
-  final JButton logoutButton = Theme.linkButton("Log out", 12, false, Theme.MUTED);
+  final JButton logoutButton = Theme.linkButton("Log out", 13, false, Theme.MUTED);
 
   /** The round badge with the user's initial. */
   private final Avatar avatar = new Avatar();
+
+  /** Opens a new trade ticket, which has no sidebar item of its own: T for "trade". */
+  public static final KeyStroke TRADE_TICKET_SHORTCUT = Shortcuts.of(KeyEvent.VK_T);
 
   /**
    * Builds the sidebar and starts showing whoever is logged in.
@@ -42,16 +50,20 @@ public class Sidebar extends JPanel {
    * @param navigation used to switch screens when an item is clicked
    * @param loggedInViewModel holds the logged-in username, shown at the bottom
    * @param logOut run when "Log out" is clicked, normally the logout controller
-   * @throws NullPointerException if {@code loggedInViewModel} or {@code logOut} is null
+   * @param newTrade run on {@link #TRADE_TICKET_SHORTCUT}: opens an empty trade ticket
+   * @throws NullPointerException if {@code loggedInViewModel}, {@code logOut} or
+   *     {@code newTrade} is null
    */
   public Sidebar(
       SidebarItem selected,
       NavigationController navigation,
       LoggedInViewModel loggedInViewModel,
-      Runnable logOut) {
+      Runnable logOut,
+      Runnable newTrade) {
     super(new BorderLayout());
     Objects.requireNonNull(loggedInViewModel, "loggedInViewModel");
     Objects.requireNonNull(logOut, "logOut");
+    Objects.requireNonNull(newTrade, "newTrade");
     setBackground(Theme.SURFACE);
     setPreferredSize(new Dimension(216, 800));
     setBorder(BorderFactory.createEmptyBorder(28, 16, 24, 16));
@@ -68,6 +80,14 @@ public class Sidebar extends JPanel {
     }
     add(top, BorderLayout.NORTH);
     add(userFooter(), BorderLayout.SOUTH);
+
+    for (SidebarItem item : SidebarItem.values()) {
+      if (item.target() != null) {
+        String target = item.target();
+        bindShortcut(Shortcuts.of(item.shortcutKey()), target, () -> navigation.navigateTo(target));
+      }
+    }
+    bindShortcut(TRADE_TICKET_SHORTCUT, ViewNames.TRADE_TICKET, newTrade);
 
     logoutButton.addActionListener(e -> logOut.run());
     showUser(loggedInViewModel.getState());
@@ -91,6 +111,21 @@ public class Sidebar extends JPanel {
     avatar.setUsername(username);
   }
 
+  /**
+   * Runs an action when its shortcut is pressed anywhere in the window. Every screen has its
+   * own sidebar, but Swing only passes the key to components that are on screen, so only the
+   * sidebar of the screen being shown answers.
+   */
+  private void bindShortcut(KeyStroke shortcut, String name, Runnable action) {
+    getInputMap(WHEN_IN_FOCUSED_WINDOW).put(shortcut, name);
+    getActionMap().put(name, new AbstractAction() {
+      @Override
+      public void actionPerformed(ActionEvent e) {
+        action.run();
+      }
+    });
+  }
+
   private static JButton menuButton(
       SidebarItem item, boolean selected, NavigationController navigation) {
     JButton button = Theme.flatButton(item.label(), selected);
@@ -101,6 +136,8 @@ public class Sidebar extends JPanel {
       button.setToolTipText("Not designed yet");
     } else {
       button.addActionListener(e -> navigation.navigateTo(item.target()));
+      button.setToolTipText(
+          item.label() + " (" + Shortcuts.describe(Shortcuts.of(item.shortcutKey())) + ")");
     }
     return button;
   }
@@ -130,7 +167,7 @@ public class Sidebar extends JPanel {
   /** Round badge with the user's initials. */
   private static final class Avatar extends JComponent {
 
-    private final JLabel initials = Theme.label("?", 12, true, Theme.MUTED);
+    private final JLabel initials = Theme.label("?", 13, true, Theme.MUTED);
 
     Avatar() {
       setPreferredSize(new Dimension(32, 32));

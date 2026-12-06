@@ -13,6 +13,7 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.UIManager;
+import javax.swing.plaf.FontUIResource;
 
 /**
  * Colours, fonts and ready-styled components taken from {@code docs/wireframes/}. Use these instead
@@ -34,8 +35,11 @@ public final class Theme {
   public static final Color TEXT = Color.decode("#ECEEF1");
   /** Secondary text. */
   public static final Color MUTED = Color.decode("#9AA1AB");
-  /** Footnotes and section captions. */
-  public static final Color FAINT = Color.decode("#646B75");
+  /**
+   * Footnotes and section captions. Dimmer than {@link #MUTED}, but still at least 4.5:1
+   * against every background colour here, the usual minimum for readable text.
+   */
+  public static final Color FAINT = Color.decode("#868D97");
   /** Gains, the accent colour and primary buttons. */
   public static final Color UP = Color.decode("#3DD68C");
   /** Losses and errors. */
@@ -43,6 +47,9 @@ public final class Theme {
 
   private static final String STYLE = "FlatLaf.style";
   private static final String NO_FOCUS_RING = "focusWidth: 0; innerFocusWidth: 0; borderWidth: 0;";
+
+  /** The smallest text size the app uses (SCRUM-48). */
+  public static final float MIN_TEXT_SIZE = 13f;
 
   private Theme() {}
 
@@ -59,6 +66,24 @@ public final class Theme {
             "Button.arc", "16",
             "TextComponent.arc", "16"));
     FlatDarkLaf.setup();
+    raiseDefaultFontTo(MIN_TEXT_SIZE);
+  }
+
+  /**
+   * Makes the look's default font at least {@code size}. FlatLaf takes it from the system and
+   * scales it by the system's text size, so it can come out smaller: 12 pt on Windows, and 11
+   * pt on Linux without a desktop's font settings, as on the build server. A larger font is
+   * kept, so people who chose bigger text in their system settings still get it.
+   *
+   * <p>Every component's font follows "defaultFont", so changing it here changes them all.
+   *
+   * @param size the smallest size to allow
+   */
+  static void raiseDefaultFontTo(float size) {
+    Font font = UIManager.getFont("defaultFont");
+    if (font != null && font.getSize2D() < size) {
+      UIManager.put("defaultFont", new FontUIResource(font.deriveFont(size)));
+    }
   }
 
   // ---- Text ----
@@ -97,14 +122,14 @@ public final class Theme {
     return label(text, 14, true, TEXT);
   }
 
-  /** Secondary text (12px grey). */
+  /** Secondary text (13px grey); 13 is the smallest text size the app uses. */
   public static JLabel small(String text) {
-    return label(text, 12, false, MUTED);
+    return label(text, 13, false, MUTED);
   }
 
-  /** Footnote (11px dim grey). */
+  /** Footnote (13px dim grey). */
   public static JLabel footnote(String text) {
-    return label(text, 11, false, FAINT);
+    return label(text, 13, false, FAINT);
   }
 
   /** A label with an exact size, weight and colour. */

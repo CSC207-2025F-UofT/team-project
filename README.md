@@ -66,6 +66,44 @@ The Stock detail screen, shown on its own because it isn't in the app window yet
 
 ![Stock detail screen showing Apple's price, 1M chart and key stats](docs/screenshots/04-stock-detail.png)
 
+## Accessibility
+
+Every screen can be used without a mouse, and no information is shown by colour alone: gains
+and losses always have a + or − sign, and errors are written out. All text is at least 13 pt
+and every text colour has at least 4.5:1 contrast with its background.
+[`AccessibilityTest`](src/test/java/app/AccessibilityTest.java) checks the text sizes, contrast
+and control names on every screen.
+
+### Keyboard
+
+| Keys | What they do |
+|---|---|
+| Tab, Shift+Tab | Move between controls. A screen opens on its own first control, then the sidebar comes after its last one |
+| Enter | Log in, sign up, search, buy or sell, apply the Trade history filters, open the selected holding in Portfolio |
+| Arrow keys | Switch between Buy and Sell, change the chart range, move between table rows |
+| Delete or Backspace | Remove the selected stock from the watchlist |
+| Shift+F10, or the menu key | Open the selected watchlist stock's menu |
+| Esc | Close a menu or message |
+| Ctrl+1 to Ctrl+5 (⌘ on a Mac) | Open Dashboard, Search, Portfolio, History, Realized gains |
+| Ctrl+T (⌘T on a Mac) | Open a new, empty trade ticket on the Buy side |
+
+### Checklist
+
+✅ done, — doesn't apply to the screen.
+
+| Screen | Usable without a mouse | Sensible Tab order | Enter submits | Every control named | Text 13 pt or more | Not colour alone |
+|---|---|---|---|---|---|---|
+| Login and sign up | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Dashboard | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| Search | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Stock detail | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| Trade ticket | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Portfolio | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Trade history | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Realized gains | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+
+The names are checked by `AccessibilityTest`; the app hasn't been tried with a screen reader.
+
 ## Fake and real data
 
 `data.mode` picks where the app keeps its data:

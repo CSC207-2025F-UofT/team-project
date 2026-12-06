@@ -11,12 +11,15 @@ import interfaceadapter.portfolio.PortfolioState;
 import interfaceadapter.portfolio.PortfolioViewModel;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.swing.AbstractButton;
+import javax.swing.JComponent;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -139,6 +142,20 @@ class PortfolioViewTest {
       view.clickRow(1);
       view.clickRow(2);
       view.clickRow(-1);
+    });
+
+    assertEquals(List.of("TSLA"), opened);
+  }
+
+  @Test
+  void enterOnSelectedHolding_opensItsStock() throws Exception {
+    viewModel.setState(sample(null, null));
+    flushSwingThread();
+
+    onSwingThread(() -> {
+      view.table.setRowSelectionInterval(1, 1);
+      Keys.press(view.table, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT,
+          KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0));
     });
 
     assertEquals(List.of("TSLA"), opened);

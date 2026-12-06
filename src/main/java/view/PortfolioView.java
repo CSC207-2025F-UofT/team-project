@@ -13,6 +13,8 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
@@ -21,6 +23,7 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -29,6 +32,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import view.ui.AppTable;
@@ -50,6 +54,7 @@ public class PortfolioView extends JPanel {
   private static final String TABLE_CARD = "table";
   private static final String EMPTY_CARD = "empty";
   private static final String NO_DATA = "—";
+  private static final String OPEN_HOLDING = "openHolding";
 
   final JLabel totalValueLabel = Theme.hero(NO_DATA);
   final JLabel todayLabel = Theme.label(NO_DATA, 14, false, Theme.MUTED);
@@ -60,7 +65,7 @@ public class PortfolioView extends JPanel {
   final JLabel unrealizedLabel = cardValue();
   final JLabel unrealizedPercentLabel = Theme.small(" ");
   final JLabel realizedLabel = cardValue();
-  final JLabel messageLabel = Theme.label(" ", 12, false, Theme.DOWN);
+  final JLabel messageLabel = Theme.label(" ", 13, false, Theme.DOWN);
   final JLabel emptyLabel = Theme.small(PortfolioState.NO_HOLDINGS);
   final AppTable table = new AppTable(COLUMNS, 1, 2, 3, 4);
 
@@ -84,6 +89,7 @@ public class PortfolioView extends JPanel {
     super(new BorderLayout(0, 24));
     setBackground(Theme.BACKGROUND);
     setBorder(BorderFactory.createEmptyBorder(48, 40, 24, 40));
+    table.getAccessibleContext().setAccessibleName("Holdings");
 
     JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
@@ -110,13 +116,24 @@ public class PortfolioView extends JPanel {
     results.add(empty, EMPTY_CARD);
     resultLayout.show(results, EMPTY_CARD);
     add(results, BorderLayout.CENTER);
-    add(Theme.footnote("Click a holding to open its Stock detail."), BorderLayout.SOUTH);
+    add(Theme.footnote("Click a holding, or select it and press Enter, to open its Stock detail."),
+        BorderLayout.SOUTH);
 
     table.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     table.addMouseListener(new MouseAdapter() {
       @Override
       public void mouseClicked(MouseEvent event) {
         clickRow(table.rowAtPoint(event.getPoint()));
+      }
+    });
+    // Enter opens the selected holding, instead of the table's usual move to the next row
+    KeyStroke enter = KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0);
+    table.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(enter, OPEN_HOLDING);
+    table.getInputMap(JComponent.WHEN_FOCUSED).put(enter, OPEN_HOLDING);
+    table.getActionMap().put(OPEN_HOLDING, new AbstractAction() {
+      @Override
+      public void actionPerformed(ActionEvent e) {
+        clickRow(table.getSelectedRow());
       }
     });
     viewModel.addPropertyChangeListener(this::onViewModelChange);
@@ -308,7 +325,7 @@ public class PortfolioView extends JPanel {
     row.add(card("Stocks", stocksLabel, holdingsLabel));
     row.add(card("Cash", cashLabel, Theme.small("Available to buy")));
     row.add(card("Unrealized P/L", unrealizedLabel, unrealizedPercentLabel));
-    JButton seeRealized = Theme.linkButton("See Realized gains ›", 12, false, Theme.MUTED);
+    JButton seeRealized = Theme.linkButton("See Realized gains ›", 13, false, Theme.MUTED);
     seeRealized.addActionListener(e -> navigation.navigateTo(ViewNames.REALIZED_GAINS));
     row.add(card("Realized P/L", realizedLabel, seeRealized));
     row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));

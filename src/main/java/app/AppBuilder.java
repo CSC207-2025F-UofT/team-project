@@ -519,6 +519,20 @@ public class AppBuilder {
   }
 
   /**
+   * Opens an empty trade ticket on the Buy side, for the Ctrl+T (Cmd+T) shortcut, so it never
+   * shows the stock, shares or side left over from an earlier order. Does nothing without a
+   * ticket.
+   */
+  private void openNewTradeTicket() {
+    if (tradeTicketView == null) {
+      return;
+    }
+    tradeTicketView.setTicker("");
+    chooseTicketSide(false);
+    navigation.navigateTo(ViewNames.TRADE_TICKET);
+  }
+
+  /**
    * Puts the trade ticket on its Buy or Sell side before it opens, so each button opens the
    * side it names. Does nothing if the ticket hasn't been added.
    */
@@ -753,7 +767,8 @@ public class AppBuilder {
    */
   private AppBuilder addScreen(String viewName, SidebarItem selected, JComponent content) {
     cardPanel.add(
-        new ShellView(viewName, selected, navigation, loggedInViewModel, this::logOut, content),
+        new ShellView(viewName, selected, navigation, loggedInViewModel, this::logOut,
+            this::openNewTradeTicket, content),
         viewName);
     return this;
   }

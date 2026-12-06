@@ -2,8 +2,13 @@ package view.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
+import java.awt.KeyboardFocusManager;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import javax.swing.KeyStroke;
 import org.junit.jupiter.api.Test;
 
 /** Tests for {@link AppTable}. */
@@ -20,6 +25,18 @@ class AppTableTest {
 
   private static Component cell(AppTable table, int row) {
     return table.prepareRenderer(table.getCellRenderer(row, 0), row, 0);
+  }
+
+  @Test
+  void tab_movesOnToTheNextControlInsteadOfTheNextCell() {
+    // Action
+    AppTable table = new AppTable(new String[] {"Ticker"});
+
+    // Assertion
+    assertTrue(table.getFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS)
+        .contains(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0)));
+    assertTrue(table.getFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS)
+        .contains(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK)));
   }
 
   @Test

@@ -40,7 +40,7 @@ public class TradeHistoryView extends JPanel {
   final JTextField fromField = Theme.textField();
   final JTextField toField = Theme.textField();
   final JButton applyButton = Theme.primaryButton("Apply");
-  final JLabel errorLabel = Theme.label(" ", 12, false, Theme.DOWN);
+  final JLabel errorLabel = Theme.label(" ", 13, false, Theme.DOWN);
   final JLabel emptyLabel = Theme.small(TradeHistoryState.NO_TRADES);
   final AppTable table = new AppTable(COLUMNS, 3, 4, 5);
 
@@ -60,6 +60,7 @@ public class TradeHistoryView extends JPanel {
     super(new BorderLayout(0, 24));
     setBackground(Theme.BACKGROUND);
     setBorder(BorderFactory.createEmptyBorder(48, 40, 40, 40));
+    table.getAccessibleContext().setAccessibleName("Trades");
 
     JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
@@ -216,6 +217,8 @@ public class TradeHistoryView extends JPanel {
     panel.setOpaque(false);
     panel.setAlignmentY(Component.BOTTOM_ALIGNMENT);
     JLabel caption = Theme.small(label);
+    // Gives the field the caption as its accessible name, for screen readers
+    caption.setLabelFor(field);
     caption.setAlignmentX(Component.LEFT_ALIGNMENT);
     panel.add(caption);
     panel.add(Box.createVerticalStrut(4));

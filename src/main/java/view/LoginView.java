@@ -372,7 +372,7 @@ public class LoginView extends JPanel {
     logInPasswordField.addActionListener(e -> logIn());
     form.add(fullWidth(logInButton, 44));
     form.add(Box.createVerticalStrut(20));
-    JButton switchToSignUp = Theme.linkButton("New here? Sign up", 12, true, Theme.MUTED);
+    JButton switchToSignUp = Theme.linkButton("New here? Sign up", 13, true, Theme.MUTED);
     switchToSignUp.addActionListener(e -> showForm(SIGN_UP));
     form.add(switchToSignUp);
     return form;
@@ -387,6 +387,9 @@ public class LoginView extends JPanel {
     form.add(Theme.footnote("At least 8 characters."));
     form.add(Box.createVerticalStrut(16));
     createAccountButton.addActionListener(e -> signUp());
+    // Enter in any of the three fields creates the account, as on the Log in form
+    signUpUsernameField.addActionListener(e -> signUp());
+    signUpPasswordField.addActionListener(e -> signUp());
     signUpRepeatPasswordField.addActionListener(e -> signUp());
     form.add(fullWidth(createAccountButton, 44));
     form.add(Box.createVerticalStrut(20));
@@ -404,7 +407,10 @@ public class LoginView extends JPanel {
    */
   private static void addField(
       JPanel form, String label, JComponent field, JLabel errorLabel) {
-    form.add(Theme.small(label));
+    JLabel caption = Theme.small(label);
+    // Gives the field the caption as its accessible name, for screen readers
+    caption.setLabelFor(field);
+    form.add(caption);
     form.add(Box.createVerticalStrut(6));
     form.add(fullWidth(field, 40));
     if (errorLabel != null) {
@@ -415,7 +421,7 @@ public class LoginView extends JPanel {
   }
 
   private static JLabel errorLabel() {
-    JLabel label = Theme.label(" ", 12, false, Theme.DOWN);
+    JLabel label = Theme.label(" ", 13, false, Theme.DOWN);
     label.setAlignmentX(LEFT_ALIGNMENT);
     return label;
   }

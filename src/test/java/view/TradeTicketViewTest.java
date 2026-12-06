@@ -297,6 +297,35 @@ class TradeTicketViewTest {
 
   // ---- Helpers ----
 
+  @Test
+  void enterInSharesField_buys() throws Exception {
+    // Inputs
+    view.tickerField.setText("AAPL");
+    view.sharesField.setText("10");
+    String orderId = view.currentOrderId();
+
+    // Action
+    onSwingThread(view.sharesField::postActionEvent);
+    view.lastAttempt.get(5, TimeUnit.SECONDS);
+
+    // Assertion
+    assertEquals(List.of(new BuyInputData(orderId, "AAPL", 10)), sent);
+  }
+
+  @Test
+  void enterWhileAnOrderIsSent_sendsNothingMore() throws Exception {
+    // Inputs: the Buy button is off while an order is being sent
+    view.tickerField.setText("AAPL");
+    view.sharesField.setText("10");
+    onSwingThread(() -> view.buyButton.setEnabled(false));
+
+    // Action
+    onSwingThread(view.tickerField::postActionEvent);
+
+    // Assertion
+    assertEquals(List.of(), sent);
+  }
+
   /** Clicks "Buy" and waits for the background buy to finish. */
   private void clickBuy() throws Exception {
     onSwingThread(view.buyButton::doClick);
