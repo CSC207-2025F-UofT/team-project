@@ -10,9 +10,9 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Unit tests for ViewClosetInteractor.
+ * Unit tests for BrowseClosetInteractor.
  */
-class ViewClosetInteractorTest {
+class BrowseClosetInteractorTest {
   private final ClothingItem hoodie = new ClothingItem(
       "1", "Hoodie", Category.TOP, "Hoodie",
       "Grey", "Casual", true, List.of(0), ""
