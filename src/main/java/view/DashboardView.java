@@ -9,10 +9,13 @@ public class DashboardView extends JPanel {
     private final JLabel welcomeLabel =
             new JLabel("Welcome to Roamly!");
 
-    public DashboardView(Runnable openJournal,
-                         Runnable openCurrency,
-                         Runnable openWeather,
-                         Runnable logout) {
+    public DashboardView(
+            Runnable openJournal,
+            Runnable openCreateTrip,
+            Runnable openMyTrips,
+            Runnable openCurrency,
+            Runnable openWeather,
+            Runnable logout) {
 
         setLayout(new BorderLayout());
 
@@ -47,34 +50,84 @@ public class DashboardView extends JPanel {
 
         subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JButton journalButton = new JButton("Write Journal Entry");
-        journalButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        // Tommy - US1 buttons
+        JButton createTripButton =
+                new JButton("Create Trip");
 
-        JButton currencyButton = new JButton("Currency Conversion");
-        currencyButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JButton myTripsButton =
+                new JButton("My Trips");
 
-        JButton weatherButton = new JButton("Weather Forecast");
-        weatherButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        // Existing Journal button
+        JButton journalButton =
+                new JButton("Write Journal Entry");
+
+        // Miki - US6 and US7 buttons
+        JButton currencyButton =
+                new JButton("Currency Conversion");
+
+        JButton weatherButton =
+                new JButton("Weather Forecast");
+
+        createTripButton.setAlignmentX(
+                Component.CENTER_ALIGNMENT);
+
+        myTripsButton.setAlignmentX(
+                Component.CENTER_ALIGNMENT);
+
+        journalButton.setAlignmentX(
+                Component.CENTER_ALIGNMENT);
+
+        currencyButton.setAlignmentX(
+                Component.CENTER_ALIGNMENT);
+
+        weatherButton.setAlignmentX(
+                Component.CENTER_ALIGNMENT);
 
         content.add(welcomeLabel);
         content.add(Box.createVerticalStrut(15));
         content.add(subtitle);
         content.add(Box.createVerticalStrut(30));
+
+        content.add(createTripButton);
+        content.add(Box.createVerticalStrut(15));
+
+        content.add(myTripsButton);
+        content.add(Box.createVerticalStrut(15));
+
         content.add(journalButton);
         content.add(Box.createVerticalStrut(15));
+
         content.add(currencyButton);
         content.add(Box.createVerticalStrut(15));
+
         content.add(weatherButton);
 
         add(content, BorderLayout.CENTER);
 
-        journalButton.addActionListener(e -> openJournal.run());
-        currencyButton.addActionListener(e -> openCurrency.run());
-        weatherButton.addActionListener(e -> openWeather.run());
-        logoutButton.addActionListener(e -> logout.run());
+        // Tommy - US1 navigation
+        createTripButton.addActionListener(
+                e -> openCreateTrip.run());
+
+        myTripsButton.addActionListener(
+                e -> openMyTrips.run());
+
+        // Existing Journal navigation
+        journalButton.addActionListener(
+                e -> openJournal.run());
+
+        // Miki - US6 and US7 navigation
+        currencyButton.addActionListener(
+                e -> openCurrency.run());
+
+        weatherButton.addActionListener(
+                e -> openWeather.run());
+
+        logoutButton.addActionListener(
+                e -> logout.run());
     }
 
     public void setUsername(String username) {
-        welcomeLabel.setText("Welcome, " + username + "!");
+        welcomeLabel.setText(
+                "Welcome, " + username + "!");
     }
 }
