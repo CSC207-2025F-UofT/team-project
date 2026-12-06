@@ -10,7 +10,6 @@ import interface_adapter.meal_planning.AddPlannedMealViewModel.PortionItem;
 import org.junit.jupiter.api.Test;
 import use_case.edit_meal.add.AddPlannedMealInputBoundary;
 import use_case.edit_meal.add.AddPlannedMealInputData;
-import view.AddPlannedMealView;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;

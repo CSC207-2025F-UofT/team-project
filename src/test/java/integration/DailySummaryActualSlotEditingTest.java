@@ -10,11 +10,13 @@ import interface_adapter.daily_summary.DailySummaryViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.actual_meal.slot.RemoveActualMealSlotInputBoundary;
 import use_case.actual_meal.slot.RemoveActualMealSlotInputData;
+import use_case.daily_summary.MealSummaryData;
 import view.DailySummaryView;
 import view.components.MealDisplayPanel;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
@@ -29,6 +31,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Ensures Actual slot editing appears only on today's summary. */
 class DailySummaryActualSlotEditingTest {
+    @Test
+    void rendersDifferentPlannedAndActualSlotsWithTheSameId() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            DailySummaryViewModel model = new DailySummaryViewModel();
+            DailySummaryView view = new DailySummaryView(
+                    new DailySummaryController(input -> { }), model);
+            NutritionTotals zero = new NutritionTotals(0, 0, 0, 0);
+            MealSummaryData planned = new MealSummaryData(
+                    "slot-1", "Lunch", List.of(), List.of(), zero, zero);
+            MealSummaryData actual = new MealSummaryData(
+                    "slot-1", "Dinner", List.of(), List.of(), zero, zero);
+            model.setSuccessResult(LocalDate.now(), List.of(planned),
+                    List.of(actual), zero, zero, true);
+
+            List<MealDisplayPanel> panels = new ArrayList<>();
+            collectPanels(view, panels);
+            assertEquals(2, panels.size());
+            assertTrue(containsLabel(panels.get(0), "Lunch (0 items)"));
+            assertFalse(containsLabel(panels.get(0), "Dinner (0 items)"));
+            assertTrue(containsLabel(panels.get(1), "Dinner (0 items)"));
+            assertFalse(containsLabel(panels.get(1), "Lunch (0 items)"));
+        });
+    }
+
     @Test
     void showsActualSlotControlsTodayAndHidesThemForHistory() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
@@ -57,11 +83,12 @@ class DailySummaryActualSlotEditingTest {
             assertNotNull(remove);
 
             NutritionTotals zero = new NutritionTotals(0, 0, 0, 0);
-            model.setSuccessResult(LocalDate.now(), List.of(), zero, zero, false);
+            model.setSuccessResult(LocalDate.now(), List.of(), List.of(), zero, zero, false);
             assertTrue(add.getParent().isVisible());
             assertTrue(remove.getParent().isVisible());
 
-            model.setSuccessResult(LocalDate.now().minusDays(1), List.of(), zero, zero, false);
+            model.setSuccessResult(LocalDate.now().minusDays(1), List.of(),
+                    List.of(), zero, zero, false);
             assertFalse(add.getParent().isVisible());
             assertFalse(remove.getParent().isVisible());
         });
@@ -90,5 +117,17 @@ class DailySummaryActualSlotEditingTest {
             }
         }
         return null;
+    }
+
+    private static boolean containsLabel(Container root, String text) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof JLabel && text.equals(((JLabel) child).getText())) {
+                return true;
+            }
+            if (child instanceof Container && containsLabel((Container) child, text)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

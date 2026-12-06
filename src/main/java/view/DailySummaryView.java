@@ -200,7 +200,7 @@ public class DailySummaryView extends JPanel {
         if (!selectedDate.equals(LocalDate.now())) {
             return;
         }
-        MealSummaryData meal = viewModel.getMealSummaries().stream()
+        MealSummaryData meal = viewModel.getPlannedMeals().stream()
                 .filter(summary -> summary.getSlotId().equals(slotId))
                 .findFirst().orElse(null);
         if (meal == null || meal.getPlannedPortions().isEmpty()) {
@@ -275,7 +275,7 @@ public class DailySummaryView extends JPanel {
         form.add(new JLabel("Grams:"));
         form.add(gramsField);
 
-        String mealName = viewModel.getMealSummaries().stream()
+        String mealName = viewModel.getPlannedMeals().stream()
                 .filter(meal -> meal.getSlotId().equals(slotId))
                 .map(MealSummaryData::getSlotName)
                 .findFirst().orElse("Planned Meal");
@@ -332,7 +332,7 @@ public class DailySummaryView extends JPanel {
             }
         } else {
             String afterSlotId = null;
-            if (!viewModel.getMealSummaries().isEmpty()) {
+            if (!viewModel.getPlannedMeals().isEmpty()) {
                 SlotChoice choice = chooseSlot("Add after which meal slot?");
                 if (choice == null) {
                     return;
@@ -426,7 +426,7 @@ public class DailySummaryView extends JPanel {
     }
 
     private SlotChoice chooseSlot(String prompt) {
-        SlotChoice[] choices = viewModel.getMealSummaries().stream()
+        SlotChoice[] choices = viewModel.getPlannedMeals().stream()
                 .map(meal -> new SlotChoice(meal.getSlotId(), meal.getSlotName()))
                 .toArray(SlotChoice[]::new);
         if (choices.length == 0) {
@@ -617,7 +617,9 @@ public class DailySummaryView extends JPanel {
 
         List<MealDisplayData> displayData = new ArrayList<>();
 
-        for (MealSummaryData meal : viewModel.getMealSummaries()) {
+        List<MealSummaryData> meals = planned
+                ? viewModel.getPlannedMeals() : viewModel.getActualMeals();
+        for (MealSummaryData meal : meals) {
 
             displayData.add(new MealDisplayData(
                     meal.getSlotId(),

@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import use_case.daily_summary.MealSummaryData;
 import use_case.edit_meal.add.AddPlannedMealInputBoundary;
 import use_case.edit_meal.add.AddPlannedMealInputData;
-import view.DailySummaryView;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -58,11 +57,12 @@ class DailySummarySlotEditingTest {
             JButton add = findButton(view, "Add meal slot");
             assertNotNull(add);
 
-            model.setSuccessResult(LocalDate.now(), meals, zero, zero, true);
+            model.setSuccessResult(LocalDate.now(), meals, List.of(), zero, zero, true);
             assertTrue(add.getParent().isVisible());
             assertNotNull(findButton(view, "Add food to Breakfast"));
             assertNotNull(findButton(view, "Remove food from Breakfast"));
-            model.setSuccessResult(LocalDate.now().minusDays(1), meals, zero, zero, true);
+            model.setSuccessResult(LocalDate.now().minusDays(1), meals,
+                    List.of(), zero, zero, true);
             assertFalse(add.getParent().isVisible());
             assertNull(findButton(view, "Add food to Breakfast"));
             assertNull(findButton(view, "Remove food from Breakfast"));
