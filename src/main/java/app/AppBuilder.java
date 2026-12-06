@@ -10,7 +10,7 @@ import data_access.StoredPetDataAccessObject;
 import data_access.ApiPetImageDataAccessObject;
 import data_access.EarnRewardCoinsDataAccessObject;
 import data_access.InMemoryPetItemDataAccessObject;
-
+import entity.BudgetCategory;
 import entity.UserFactory;
 
 import interface_adapter.ViewManagerModel;
@@ -36,6 +36,7 @@ import interface_adapter.transaction_history.TransactionHistoryViewModel;
 import interface_adapter.view_budget_progress.ViewBudgetProgressController;
 import interface_adapter.view_budget_progress.ViewBudgetProgressPresenter;
 import interface_adapter.view_budget_progress.ViewBudgetProgressViewModel;
+import interface_adapter.set_budget.SetBudgetCategoryRow;
 import interface_adapter.set_budget.SetBudgetController;
 import interface_adapter.set_budget.SetBudgetPresenter;
 import interface_adapter.set_budget.SetBudgetState;
@@ -107,6 +108,7 @@ import view.SetBudgetView;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.concurrent.ExecutionException;
 import java.time.ZoneId;
 
@@ -126,6 +128,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 import data_access.FileTransactionDataAccessObject;
 
@@ -658,7 +661,7 @@ public class AppBuilder {
         return this;
     }
 
-        public AppBuilder addSetBudgetView() {
+    public AppBuilder addSetBudgetView() {
         setBudgetViewModel = new SetBudgetViewModel();
         setBudgetView = new SetBudgetView(setBudgetViewModel);
         cardPanel.add(setBudgetView, SetBudgetViewModel.VIEW_NAME);
@@ -688,6 +691,13 @@ public class AppBuilder {
                 state.setBalance("");
             }
 
+            final List<SetBudgetCategoryRow> rows = new ArrayList<>();
+            for (BudgetCategory category : budgetDataAccessObject.getCategories(username)) {
+                rows.add(new SetBudgetCategoryRow(
+                        category.getName(), category.getAllocation().toPlainString()));
+            }
+            state.setCategories(rows);
+
             setBudgetViewModel.setState(state);
             setBudgetViewModel.notifyStateChanged();
 
@@ -703,6 +713,7 @@ public class AppBuilder {
         });
         return this;
     }
+    
     public AppBuilder addUsePetItemUseCase() {
         UsePetItemPresenter presenter =
                 new UsePetItemPresenter(interactWithPetViewModel);
