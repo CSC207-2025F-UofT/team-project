@@ -25,7 +25,7 @@ public final class RoadRestrictionDetailsController {
     public void bookmark(NearbyRoadRestrictionMatch match) {
         // The shared bookmark flow saves the report and updates the Bookmarks tab.
         IncidentKey key = match.getIncident().getKey();
-        bookmarks.add(key.getSource(), key.getSourceRecordId());
+        bookmarks.add(key.getSource().name(), key.getSourceRecordId());
 
         // Read the profile again so the button reflects what was actually saved.
         open(match);
