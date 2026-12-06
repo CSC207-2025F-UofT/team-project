@@ -169,5 +169,10 @@ class DataToVisualizationInteractorTest
         {
             switchedToCustomize = true;
         }
+
+        @Override
+        public void prepareSwitchToFilterView()
+        {
+        }
     }
 }

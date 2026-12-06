@@ -2,6 +2,7 @@ package data_visualizer_app.interface_adapter.data_to_visualization;
 
 import data_visualizer_app.interface_adapter.ViewManagerModel;
 import data_visualizer_app.interface_adapter.customize_data.CustomizeDataViewModel;
+import data_visualizer_app.interface_adapter.filter.FilterViewModel;
 import data_visualizer_app.use_case.data_to_visualization.ChartSeriesData;
 import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationOutputBoundary;
 import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationOutputData;
@@ -46,6 +47,12 @@ public class DataToVisualizationPresenter implements DataToVisualizationOutputBo
     @Override
     public void prepareSwitchToCustomizeView() {
         viewManagerModel.setState(CustomizeDataViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
+    }
+
+    @Override
+    public void prepareSwitchToFilterView() {
+        viewManagerModel.setState(FilterViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
 }
