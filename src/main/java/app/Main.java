@@ -75,6 +75,9 @@ import interface_adapter.activity_scheduling.*;
 import use_case.activity_scheduling.*;
 import view.ActivitySchedulingView;
 
+import interface_adapter.packing_progress.TogglePackingStatusController;
+import interface_adapter.packing_progress.TogglePackingStatusPresenter;
+import use_case.packing_progress.TogglePackingStatusInteractor;
 
 import data_access.GooglePlacesDataAccessObject;
 import data_access.GooglePlacePhotoService;
@@ -274,6 +277,21 @@ public class Main {
                         userIdSupplier,
                         null
                 );
+
+        // US3 - Packing Progress
+        TogglePackingStatusController togglePackingController =
+            new TogglePackingStatusController(
+                new TogglePackingStatusInteractor(
+                    packingGateway,
+                    tripGateway,
+                    new TogglePackingStatusPresenter(
+                        packingViewModel)
+                )
+            );
+
+        packingChecklistView.setToggleStatusController(
+            togglePackingController);
+
 
 
 // =====================================================

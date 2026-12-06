@@ -2,6 +2,7 @@ package view;
 
 import entity.PackingItem;
 import interface_adapter.packing_checklist.*;
+import interface_adapter.packing_progress.TogglePackingStatusController;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -22,6 +23,7 @@ public class PackingChecklistView extends JPanel
     private final GetPackingItemsController getController;
     private final UpdatePackingItemController updateController;
     private final DeletePackingItemController deleteController;
+    private TogglePackingStatusController toggleStatusController;
 
     private final PackingChecklistViewModel viewModel;
     private final Supplier<String> userIdSupplier;
@@ -34,6 +36,10 @@ public class PackingChecklistView extends JPanel
 
     private final JPanel itemsPanel = new JPanel();
     private final JLabel statusLabel = new JLabel(" ");
+    private final JLabel progressPercentage = new JLabel("0%");
+    private final JLabel progressDescription = new JLabel("0 of 0 items packed");
+    private final ProgressRing progressRing = new ProgressRing();
+
 
     public PackingChecklistView(
             CreatePackingItemController createController,
@@ -100,12 +106,61 @@ public class PackingChecklistView extends JPanel
         scrollPane.setBorder(null);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
+
+        // =====================================
+        // Minimal Dashboard - Packing Progress
+        // =====================================
+
+        JPanel progressPanel = new JPanel(new BorderLayout(20, 10));
+
+        progressPanel.setBackground(Color.WHITE);
+        progressPanel.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    new Color(225, 228, 238)),
+                new EmptyBorder(18, 22, 18, 22)
+            )
+        );
+
+        JPanel progressInfo = new JPanel();
+        progressInfo.setLayout(new BoxLayout(progressInfo, BoxLayout.Y_AXIS));
+        progressInfo.setOpaque(false);
+
+        JLabel progressTitle = new JLabel("Packing Progress");
+
+        progressTitle.setFont(new Font("SansSerif", Font.BOLD, 16));
+
+        progressPercentage.setFont(new Font("SansSerif", Font.BOLD, 32));
+        progressPercentage.setForeground(PURPLE);
+        progressDescription.setForeground(Color.GRAY);
+
+        progressInfo.add(progressTitle);
+        progressInfo.add(Box.createVerticalStrut(10));
+        progressInfo.add(progressPercentage);
+        progressInfo.add(Box.createVerticalStrut(5));
+        progressInfo.add(progressDescription);
+
+        progressPanel.add(progressInfo, BorderLayout.CENTER);
+        progressPanel.add(progressRing, BorderLayout.EAST);
+
+        // Add Item form stays above the item list.
+        JPanel topPanel = new JPanel(new BorderLayout(0, 15));
+
+        topPanel.setOpaque(false);
+
+        topPanel.add(progressPanel, BorderLayout.NORTH);
+
+        topPanel.add(addForm, BorderLayout.SOUTH);
+
+        // Keep the original scrollable item list.
         JPanel center = new JPanel(new BorderLayout(0, 15));
+
         center.setOpaque(false);
-        center.add(addForm, BorderLayout.NORTH);
+        center.add(topPanel, BorderLayout.NORTH);
         center.add(scrollPane, BorderLayout.CENTER);
 
         add(center, BorderLayout.CENTER);
+
 
         statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
         add(statusLabel, BorderLayout.SOUTH);
@@ -117,8 +172,15 @@ public class PackingChecklistView extends JPanel
         }
     }
 
+    public void setToggleStatusController(
+        TogglePackingStatusController controller) {
+        this.toggleStatusController =
+            java.util.Objects.requireNonNull(controller);
+    }
+
     public void setTripId(String tripId) {
         this.tripId = tripId;
+        updateProgress(java.util.Collections.emptyList());
         itemsPanel.removeAll();
         itemsPanel.revalidate();
         itemsPanel.repaint();
@@ -250,6 +312,36 @@ public class PackingChecklistView extends JPanel
         refreshItems();
     }
 
+    private void changePackingStatus(
+        PackingItem item, boolean packed) {
+
+        String userId = userIdSupplier.get();
+
+        if (userId == null || userId.trim().isEmpty()
+            || tripId == null || tripId.trim().isEmpty()) {
+            showError("Please select a trip and log in.");
+            return;
+        }
+
+        if (toggleStatusController == null) {
+            showError("Packing Progress is not configured.");
+            return;
+        }
+
+        toggleStatusController.execute(
+            userId,
+            item.getItemId(),
+            packed
+        );
+
+        if (!viewModel.getError().isEmpty()) {
+            showError(viewModel.getError());
+            refreshItems();
+            return;
+        }
+        refreshItems();
+    }
+
     private JPanel createItemCard(PackingItem item) {
         JPanel card = new JPanel(new BorderLayout(10, 10));
         card.setBackground(Color.WHITE);
@@ -263,18 +355,28 @@ public class PackingChecklistView extends JPanel
         card.setMaximumSize(
                 new Dimension(Integer.MAX_VALUE, 75));
 
-        JLabel nameLabel = new JLabel(item.getName());
-        nameLabel.setFont(
-                new Font("SansSerif", Font.BOLD, 16));
-        nameLabel.setForeground(PURPLE);
 
-        JLabel quantityLabel = new JLabel(
-                "Quantity: " + item.getQuantity());
+        JCheckBox packedCheckbox = new JCheckBox();
+
+        packedCheckbox.setSelected(item.isPacked());
+        packedCheckbox.setOpaque(false);
+        packedCheckbox.setToolTipText("Mark item as packed or unpacked");
+        packedCheckbox.addActionListener(e -> {
+            changePackingStatus(
+                item,
+                packedCheckbox.isSelected());
+        });
+
+        JLabel nameLabel = new JLabel(item.getName());
+
+        nameLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        nameLabel.setForeground(item.isPacked() ? Color.GRAY : PURPLE);
+
+        JLabel quantityLabel = new JLabel("Quantity: " + item.getQuantity());
         quantityLabel.setForeground(Color.GRAY);
 
         JPanel information = new JPanel();
-        information.setLayout(
-                new BoxLayout(information, BoxLayout.Y_AXIS));
+        information.setLayout(new BoxLayout(information, BoxLayout.Y_AXIS));
         information.setOpaque(false);
         information.add(nameLabel);
         information.add(Box.createVerticalStrut(5));
@@ -293,10 +395,31 @@ public class PackingChecklistView extends JPanel
         buttons.add(editButton);
         buttons.add(deleteButton);
 
+        card.add(packedCheckbox, BorderLayout.WEST);
         card.add(information, BorderLayout.CENTER);
         card.add(buttons, BorderLayout.EAST);
 
         return card;
+    }
+
+    private void updateProgress(List<PackingItem> items) {
+        int total = items.size();
+        int packedCount = 0;
+
+        for (PackingItem item : items) {
+            if (item.isPacked()) {
+                packedCount++;
+            }
+        }
+
+        int percentage = total == 0
+            ? 0
+            : (int) Math.round(
+            packedCount * 100.0 / total);
+
+        progressPercentage.setText(percentage + "%");
+        progressDescription.setText(packedCount + " of " + total + " items packed");
+        progressRing.setPercentage(percentage);
     }
 
     private void updateItems() {
@@ -304,14 +427,19 @@ public class PackingChecklistView extends JPanel
 
         if (!viewModel.getError().isEmpty()) {
             showError(viewModel.getError());
+            updateProgress(
+                java.util.Collections.emptyList());
         } else {
             statusLabel.setText(" ");
-
             List<PackingItem> items = viewModel.getItems();
+
+            // Update the progress dashboard.
+            updateProgress(items);
 
             if (items.isEmpty()) {
                 JLabel emptyLabel = new JLabel(
-                        "No packing items yet. Add your first item!");
+                    "No packing items yet. Add your first item!");
+
                 emptyLabel.setForeground(Color.GRAY);
                 itemsPanel.add(emptyLabel);
             } else {
@@ -331,12 +459,84 @@ public class PackingChecklistView extends JPanel
         statusLabel.setText(message);
     }
 
+
     @Override
     public void propertyChange(PropertyChangeEvent event) {
         if (SwingUtilities.isEventDispatchThread()) {
             updateItems();
-        } else {
+        }
+        else {
             SwingUtilities.invokeLater(this::updateItems);
+        }
+    }
+
+    // Circular progress indicator.
+    private static class ProgressRing extends JComponent {
+        private int percentage = 0;
+
+        ProgressRing() {
+            setPreferredSize(new Dimension(105, 105));
+            setMinimumSize(new Dimension(105, 105));
+        }
+
+        void setPercentage(int percentage) {
+            this.percentage = Math.max(0, Math.min(100, percentage));
+
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+
+            Graphics2D g = (Graphics2D) graphics.create();
+
+            try {
+                g.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+
+                int size = Math.min(getWidth(), getHeight());
+                int diameter = size - 18;
+
+                int x = (getWidth() - diameter) / 2;
+                int y = (getHeight() - diameter) / 2;
+
+                g.setStroke(new BasicStroke(
+                    9,
+                    BasicStroke.CAP_ROUND,
+                    BasicStroke.JOIN_ROUND));
+
+                // Light purple background circle.
+                g.setColor(new Color(230, 225, 244));
+                g.drawOval(x, y, diameter, diameter);
+
+                // Filled progress arc.
+                g.setColor(PURPLE);
+                g.drawArc(
+                    x,
+                    y,
+                    diameter,
+                    diameter,
+                    90,
+                    -(int) Math.round(
+                        percentage * 3.6));
+
+                // Checkmark inside the circle.
+                g.setStroke(new BasicStroke(
+                    5,
+                    BasicStroke.CAP_ROUND,
+                    BasicStroke.JOIN_ROUND));
+
+                int cx = getWidth() / 2;
+                int cy = getHeight() / 2;
+
+                g.drawLine(cx - 15, cy, cx - 4, cy + 10);
+                g.drawLine(cx - 4, cy + 10, cx + 18, cy - 13);
+
+            } finally {
+                g.dispose();
+            }
         }
     }
 }
