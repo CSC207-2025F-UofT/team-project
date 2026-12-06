@@ -253,7 +253,6 @@ canHandlePregnantAnimal and preferredSpecies (kept in the entity for the user fi
 
 | Use case | API | What PawPortal uses | Environment variable |
 |----------|-----|---------------------|----------------------|
-| UC2 — Add / Edit / Remove a Pet | [The Cat API](https://docs.thecatapi.com/) | Breed temperament and a reference photo for the admin form | `THE_CAT_API_KEY` |
 | UC3 — Browse and Filter Pets | [RescueGroups.org API v5](https://api.rescuegroups.org/v5/public/docs) | Live cat listings, photos and descriptions supplied by rescues within 50 miles of Toronto | `RESCUEGROUPS_API_KEY` |
 
 RescueGroups cats, with their About text, are saved in `data/rescuegroups-listings.json` and committed, so every
