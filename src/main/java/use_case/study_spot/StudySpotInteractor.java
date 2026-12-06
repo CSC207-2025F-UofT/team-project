@@ -5,6 +5,7 @@ import entity.GameStatus;
 import entity.Outcome;
 import entity.Player;
 import entity.StatEffects;
+import entity.Weather;
 import use_case.AutoSave;
 import use_case.GamePersistenceException;
 import use_case.GameStateDataAccessInterface;
@@ -46,7 +47,15 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
 
         long reactionTime = inputData.getReactionTime();
 
-        double difficulty = Math.max(0.5, 1.0 + game.getBuffModifier("study_spot"));
+        double difficulty = game.effectiveDifficulty("study_spot");
+
+        Weather weather = game.getWeatherToday();
+
+        double energyMultiplier = weather == null
+                ? 1.0
+                : weather.getEnergyLossMultiplier();
+
+        int energyPenalty = (int) Math.round(10 * energyMultiplier);
 
         String result;
         String message;
@@ -55,7 +64,7 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
         if (inputData.isEarlyClick() || reactionTime < 0) {
             result = "Miss";
             message = "You clicked too early!";
-            effects  = new StatEffects(-10, -10, 0, 0);
+            effects = new StatEffects(-energyPenalty, -10, 0, 0);
         } else if (reactionTime <= GREAT_THRESHOLD /difficulty) {
             result = "Great";
             message = "Great! You found an excellent study spot.";
@@ -67,7 +76,7 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
         } else {
             result = "Miss";
             message = "Too slow! Someone else took the seat.";
-            effects = new StatEffects(-10, -10, 0, 0);
+            effects = new StatEffects(-energyPenalty, -10, 0, 0);
         }
 
         game.consumeBuffs("study_spot");

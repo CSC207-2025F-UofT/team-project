@@ -3,6 +3,9 @@ package use_case.study_spot;
 import entity.Buff;
 import entity.GameState;
 import entity.Player;
+import entity.Weather;
+import entity.WeatherCondition;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.GameStateDataAccessInterface;
@@ -169,5 +172,64 @@ class StudySpotInteractorTest {
         assertNotNull(presenter.error);
         assertEquals(before, gameState.game.getRemainingTimeBlocks());
         assertEquals(50, gameState.game.getPlayer().getAcademicSurvival());
+    }
+
+    @Test
+    void rainIncreasesRaceDifficulty() {
+        gameState.game.setForecast(
+                List.of(Weather.of(WeatherCondition.RAIN, 5, 10))
+        );
+
+        play(280, false);
+
+        assertEquals(55, gameState.game.getPlayer().getAcademicSurvival());
+        assertEquals(80, gameState.game.getPlayer().getSanity());
+        assertEquals(80, gameState.game.getPlayer().getEnergy());
+    }
+
+    @Test
+    void rainIncreasesMissEnergyPenalty() {
+        gameState.game.setForecast(
+                List.of(Weather.of(WeatherCondition.RAIN, 5, 10))
+        );
+
+        play(600, false);
+
+        assertEquals(68, gameState.game.getPlayer().getEnergy());
+        assertEquals(70, gameState.game.getPlayer().getSanity());
+        assertEquals(50, gameState.game.getPlayer().getAcademicSurvival());
+    }
+
+    @Test
+    void snowIncreasesEarlyClickEnergyPenalty() {
+        gameState.game.setForecast(
+                List.of(Weather.of(WeatherCondition.SNOW, -5, 0))
+        );
+
+        play(100, true);
+
+        assertEquals(65, gameState.game.getPlayer().getEnergy());
+        assertEquals(70, gameState.game.getPlayer().getSanity());
+        assertEquals(50, gameState.game.getPlayer().getAcademicSurvival());
+    }
+
+    @Test
+    void earplugsReduceWeatherDifficultyForOneRace() {
+        gameState.game.setForecast(
+                List.of(Weather.of(WeatherCondition.RAIN, 5, 10))
+        );
+
+        gameState.game.addBuff(new Buff("study_spot", -0.2));
+
+        play(300, false);
+
+        assertEquals(60, gameState.game.getPlayer().getAcademicSurvival());
+        assertEquals(85, gameState.game.getPlayer().getSanity());
+        assertTrue(gameState.game.getActiveBuffs().isEmpty());
+
+        play(300, false);
+
+        assertEquals(65, gameState.game.getPlayer().getAcademicSurvival());
+        assertEquals(85, gameState.game.getPlayer().getSanity());
     }
 }
