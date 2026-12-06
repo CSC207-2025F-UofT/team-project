@@ -42,3 +42,12 @@ mvn.bat
 
 ### Other ###
 .claude
+
+### Node.js (not used by this project) ###
+node_modules/
+package.json
+package-lock.json
+
+### Secrets: IntelliJ stores run configs (with MONGODB_URI) here ###
+.idea/workspace.xml
+.env
