@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/** Input data for adding a movie to the user's watchlist. */
+/** Input data for adding a watched movie review entry to the user's watchlist. */
 public class AddToWatchlistInputData {
   private final int movieId;
   private final String title;
@@ -15,9 +15,12 @@ public class AddToWatchlistInputData {
   private final String overview;
   private final String posterUrl;
   private final int runtimeMinutes;
+  private final double rating;
+  private final String reviewText;
+  private final String dateWatched;
 
   /**
-   * Creates input data for adding a movie to the watchlist.
+   * Creates input data for adding a movie entry to the watchlist.
    *
    * @param movieId the TMDB movie identifier
    * @param title the movie title
@@ -27,6 +30,9 @@ public class AddToWatchlistInputData {
    * @param overview the movie synopsis
    * @param posterUrl the full poster image URL
    * @param runtimeMinutes the runtime in minutes
+   * @param rating the user's rating between 0.0 and 5.0
+   * @param reviewText optional user review text
+   * @param dateWatched the date watched in YYYY-MM-DD format
    */
   public AddToWatchlistInputData(
       int movieId,
@@ -36,7 +42,10 @@ public class AddToWatchlistInputData {
       String director,
       String overview,
       String posterUrl,
-      int runtimeMinutes) {
+      int runtimeMinutes,
+      double rating,
+      String reviewText,
+      String dateWatched) {
     this.movieId = movieId;
     this.title = title == null ? "" : title.trim();
     this.releaseYear = releaseYear;
@@ -53,6 +62,9 @@ public class AddToWatchlistInputData {
     this.overview = overview == null ? "" : overview.trim();
     this.posterUrl = posterUrl == null ? "" : posterUrl.trim();
     this.runtimeMinutes = Math.max(0, runtimeMinutes);
+    this.rating = rating;
+    this.reviewText = reviewText == null ? "" : reviewText.trim();
+    this.dateWatched = dateWatched == null ? "" : dateWatched.trim();
   }
 
   public int getMovieId() {
@@ -85,5 +97,17 @@ public class AddToWatchlistInputData {
 
   public int getRuntimeMinutes() {
     return runtimeMinutes;
+  }
+
+  public double getRating() {
+    return rating;
+  }
+
+  public String getReviewText() {
+    return reviewText;
+  }
+
+  public String getDateWatched() {
+    return dateWatched;
   }
 }

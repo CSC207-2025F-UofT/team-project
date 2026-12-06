@@ -16,7 +16,7 @@ public class WatchlistController {
     }
 
     /**
-     * Adds a movie to the user's watchlist.
+     * Adds a watched movie review entry to the user's watchlist.
      *
      * @param movieId the TMDB movie identifier
      * @param title the movie title
@@ -26,6 +26,9 @@ public class WatchlistController {
      * @param overview the movie synopsis
      * @param posterUrl the full poster image URL
      * @param runtimeMinutes the runtime in minutes
+     * @param rating the user's rating between 0.0 and 5.0
+     * @param reviewText optional user review text
+     * @param dateWatched the date watched in YYYY-MM-DD format
      */
     public void addToWatchlist(
             int movieId,
@@ -35,9 +38,13 @@ public class WatchlistController {
             String director,
             String overview,
             String posterUrl,
-            int runtimeMinutes) {
+            int runtimeMinutes,
+            double rating,
+            String reviewText,
+            String dateWatched) {
         final AddToWatchlistInputData inputData = new AddToWatchlistInputData(
-                movieId, title, releaseYear, genres, director, overview, posterUrl, runtimeMinutes);
+                movieId, title, releaseYear, genres, director, overview, posterUrl,
+                runtimeMinutes, rating, reviewText, dateWatched);
         watchlistInteractor.addToWatchlist(inputData);
     }
 

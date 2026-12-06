@@ -41,6 +41,26 @@ public class WatchlistInteractor implements WatchlistInputBoundary {
             return;
         }
 
+        final double rating = inputData.getRating();
+        if (Double.isNaN(rating) || rating < 0.0 || rating > 5.0) {
+            presenter.prepareFailView("Rating must be between 0.0 and 5.0.");
+            return;
+        }
+
+        final String dateWatchedText = inputData.getDateWatched();
+        if (dateWatchedText.isEmpty()) {
+            presenter.prepareFailView("Date watched is required (YYYY-MM-DD).");
+            return;
+        }
+
+        final LocalDate parsedDate;
+        try {
+            parsedDate = LocalDate.parse(dateWatchedText);
+        } catch (DateTimeParseException e) {
+            presenter.prepareFailView("Invalid date format. Use YYYY-MM-DD.");
+            return;
+        }
+
         final Movie movie = new Movie(
                 inputData.getMovieId(),
                 inputData.getTitle(),
@@ -51,7 +71,7 @@ public class WatchlistInteractor implements WatchlistInputBoundary {
                 inputData.getPosterUrl(),
                 inputData.getRuntimeMinutes()
         );
-        final Review review = new Review(movie, 0.0, "", null);
+        final Review review = new Review(movie, rating, inputData.getReviewText(), parsedDate);
         dataAccess.saveReview(review);
         presenter.prepareSuccessView(new WatchlistOutputData(
                 toEntryList(dataAccess.getAllReviews()), "Movie added to watchlist."));
