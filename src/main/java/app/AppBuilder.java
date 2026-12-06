@@ -160,6 +160,7 @@ public class AppBuilder {
         exploreViewModel = new ExploreViewModel();
         exploreView = new ExploreView(exploreViewModel);
         cardPanel.add(exploreView, ExploreViewModel.VIEW_NAME);
+        addGoToMenuItem("Explore", ExploreViewModel.VIEW_NAME);
         return this;
     }
 
