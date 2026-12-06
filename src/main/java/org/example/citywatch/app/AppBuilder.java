@@ -32,6 +32,7 @@ import org.example.citywatch.use_case.incident_preferences.IncidentPreferencesIn
 import org.example.citywatch.view.incident_preferences.IncidentPreferencesView;
 import javax.swing.JOptionPane;
 import javax.swing.JTextArea;
+import org.example.citywatch.entity.IncidentSource;
 
 import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardController;
 import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardPresenter;
@@ -263,9 +264,16 @@ public final class AppBuilder {
         RoadRestrictionDetailsInteractor interactor =
                 new RoadRestrictionDetailsInteractor(incidentCache, profileRepository, presenter);
         RoadRestrictionDetailsController controller =
-                new RoadRestrictionDetailsController(interactor, bookmarksController);
+                new RoadRestrictionDetailsController(interactor,
+                        id -> bookmarksController.add(IncidentSource.TORONTO_ROAD.name(), id));
 
-        new RoadRestrictionDetailsView(controller, viewModel).showDialog(window, match);
+        var location = match.getMatchedLocation();
+        new RoadRestrictionDetailsView(controller, viewModel).showDialog(
+                window,
+                match.getIncident().getKey().getSourceRecordId(),
+                location.getId(),
+                location.getLabel(),
+                match.getDistanceMetres());
     }
 
     /**
