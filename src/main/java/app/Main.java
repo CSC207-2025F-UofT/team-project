@@ -25,7 +25,6 @@ public class Main {
                 .addUserView()
                 .addUploadView()
                 .addSavedQueriesView()
-                .addGetEphemerisView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()

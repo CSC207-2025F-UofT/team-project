@@ -44,7 +44,6 @@ import use_case.signup.SignupOutputBoundary;
 import use_case.upload.UploadInputBoundary;
 import use_case.upload.UploadInteractor;
 import use_case.upload.UploadOutputBoundary;
-import view.GetEphemerisView;
 import view.LoginView;
 import view.MainView;
 import view.SavedQueriesView;
@@ -83,7 +82,6 @@ public class AppBuilder {
     private SavedQueriesViewModel savedQueriesViewModel;
     private SavedQueriesView savedQueriesView;
     private GetEphemerisViewModel getEphemerisViewModel;
-    private GetEphemerisView getEphemerisView;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -105,8 +103,10 @@ public class AppBuilder {
 
     public AppBuilder addMainView() {
         loggedInViewModel = new LoggedInViewModel();
-        mainView = new MainView(loggedInViewModel);
-        // The main view fills the whole window, so it is not centered.
+        getEphemerisViewModel = new GetEphemerisViewModel();
+
+        mainView = new MainView(loggedInViewModel, getEphemerisViewModel);
+
         cardPanel.add(mainView, LoggedInViewModel.VIEW_NAME);
         return this;
     }
@@ -142,17 +142,6 @@ public class AppBuilder {
         cardPanel.add(savedQueriesView, SavedQueriesViewModel.VIEW_NAME);
         // Clears the displayed observations when the logged-in state changes.
         loggedInViewModel.addListener(savedQueriesViewModel::clear);
-        return this;
-    }
-
-    /**
-     * Adds the Get Ephemeris view. Must be called after addMainView().
-     * @return this builder
-     */
-    public AppBuilder addGetEphemerisView() {
-        getEphemerisViewModel = new GetEphemerisViewModel();
-        getEphemerisView = new GetEphemerisView(getEphemerisViewModel, loggedInViewModel);
-        mainView.setGetEphemerisView(getEphemerisView);
         return this;
     }
 
@@ -252,7 +241,7 @@ public class AppBuilder {
         final GetEphemerisInputBoundary interactor = new GetEphemerisInteractor(dataAccess, outputBoundary);
         final GetEphemerisController controller = new GetEphemerisController(interactor);
 
-        getEphemerisView.setGetEphemerisController(controller);
+        mainView.setGetEphemerisController(controller);
 
         return this;
     }
