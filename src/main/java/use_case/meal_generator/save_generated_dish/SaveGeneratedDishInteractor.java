@@ -10,6 +10,7 @@ import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.M
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotOption;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.SaveResult;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,13 +19,22 @@ import java.util.stream.Collectors;
 
 /** Adds a generated nutrition snapshot to an existing meal plan. */
 public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInputBoundary {
+    private static final String PAST_DATE_MESSAGE = "Past meal plans are read-only. Select today or a future date.";
+
     private final SaveGeneratedDishDataAccessInterface mealPlanDataAccess;
     private final SaveGeneratedDishOutputBoundary outputBoundary;
+    private final Clock clock;
 
     public SaveGeneratedDishInteractor(SaveGeneratedDishDataAccessInterface mealPlanDataAccess,
                                        SaveGeneratedDishOutputBoundary outputBoundary) {
+        this(mealPlanDataAccess, outputBoundary, Clock.systemDefaultZone());
+    }
+
+    public SaveGeneratedDishInteractor(SaveGeneratedDishDataAccessInterface mealPlanDataAccess,
+                                       SaveGeneratedDishOutputBoundary outputBoundary, Clock clock) {
         this.mealPlanDataAccess = mealPlanDataAccess;
         this.outputBoundary = outputBoundary;
+        this.clock = clock;
     }
 
     @Override
@@ -32,6 +42,11 @@ public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInput
         if (date == null) {
             outputBoundary.prepareMealSlotChoices(
                     new MealSlotChoices(null, List.of(), "Enter a date in YYYY-MM-DD format."));
+            return;
+        }
+
+        if (date.isBefore(LocalDate.now(clock))) {
+            outputBoundary.prepareMealSlotChoices(new MealSlotChoices(date, List.of(), PAST_DATE_MESSAGE));
             return;
         }
 
@@ -62,6 +77,10 @@ public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInput
     public void execute(SaveGeneratedDishInputData input) {
         if (input == null || input.date == null) {
             outputBoundary.prepareSaveResult(new SaveResult(false, "Select a date."));
+            return;
+        }
+        if (input.date.isBefore(LocalDate.now(clock))) {
+            outputBoundary.prepareSaveResult(new SaveResult(false, PAST_DATE_MESSAGE));
             return;
         }
         if (input.mealSlotId == null || input.mealSlotId.isBlank()) {

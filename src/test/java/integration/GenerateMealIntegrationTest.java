@@ -210,7 +210,7 @@ class GenerateMealIntegrationTest {
     void savesGeneratedDishAsOnePortionAndKeepsTheExistingDinner() throws Exception {
         double targetCalories = 501.23456;
         double scale = targetCalories / 400.0;
-        LocalDate date = LocalDate.of(2026, 12, 5);
+        LocalDate date = LocalDate.now().plusDays(1);
         InMemoryFoodDataAccessObject foodBank = new InMemoryFoodDataAccessObject();
         foodBank.addFood(salmon());
         InMemoryMealPlanDataAccessObject plans = new InMemoryMealPlanDataAccessObject(foodBank);

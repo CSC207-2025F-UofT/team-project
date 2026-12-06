@@ -17,6 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import use_case.create_plan.CreatePlanDataAccessInterface;
 import use_case.edit_meal.PlannedMealDataAccessInterface;
 import use_case.edit_meal.change.ChangePlannedPortionInputData;
@@ -37,7 +38,10 @@ import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.S
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -52,7 +56,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 class SaveGeneratedDishIntegrationTest {
-    private static final LocalDate DATE = LocalDate.of(2026, 12, 5);
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-05T12:00:00Z"), ZoneOffset.UTC);
+    private static final LocalDate DATE = LocalDate.now(CLOCK);
     private static final String SLOT = "dinner";
     private static final FoodItem SALMON =
             new FoodItem("salmon", "Salmon", new NutritionTotals(200, 20, 0, 10));
@@ -143,19 +148,43 @@ class SaveGeneratedDishIntegrationTest {
         assertOnlyExistingPortion(new JsonUserHistoryDataAccessObject(backup.resolve("history.json"), foodBank));
     }
 
-    @Test
-    void savesIntoAnExistingSlotWithoutAPlannedMeal() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    void savesTodayOrLaterIntoAnExistingSlotWithoutAPlannedMeal(int daysAhead) throws Exception {
+        LocalDate date = DATE.plusDays(daysAhead);
         var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodDataAccessObject());
-        history.save(new DailyMealPlan("plan", DATE), schedule());
+        history.save(new DailyMealPlan("plan", date), schedule());
 
         SaveGeneratedDishInputBoundary save = saveUseCase(history);
-        save.execute(new SaveGeneratedDishInputData(DATE, SLOT, DISH));
+        save.loadMealSlots(date);
+        assertEquals(SLOT, output.choices.options.get(0).id);
+        save.execute(new SaveGeneratedDishInputData(date, SLOT, DISH));
 
         assertTrue(output.result.success);
-        List<FoodPortion> saved = portions(history);
+        List<FoodPortion> saved = history.findPlanByDate(date).getMealBySlotId(SLOT).getPortions();
         assertEquals(1, saved.size());
         assertDishId(saved.get(0).getFoodId());
         assertPortion(saved.get(0), saved.get(0).getFoodId(), DISH.title, DISH.grams, DISH.nutrition);
+    }
+
+    @Test
+    void rejectsSavingToAnExistingPastPlanAndLeavesItsPortionsIntact() throws Exception {
+        LocalDate pastDate = DATE.minusDays(1);
+        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodDataAccessObject());
+        var meal = new PlannedMeal("dinner-meal", SLOT, List.of(EXISTING));
+        history.save(new DailyMealPlan("plan", pastDate, List.of(meal)), schedule());
+
+        SaveGeneratedDishInputBoundary save = saveUseCase(history);
+        save.loadMealSlots(pastDate);
+        assertEquals(pastDate, output.choices.date);
+        assertTrue(output.choices.options.isEmpty());
+
+        save.execute(new SaveGeneratedDishInputData(pastDate, SLOT, DISH));
+        assertFalse(output.result.success);
+        assertEquals("Past meal plans are read-only. Select today or a future date.", output.result.message);
+        assertEquals(output.choices.message, output.result.message);
+        assertEquals(List.of(EXISTING),
+                history.findPlanByDate(pastDate).getMealBySlotId(SLOT).getPortions());
     }
 
     @Test
@@ -199,7 +228,7 @@ class SaveGeneratedDishIntegrationTest {
     }
 
     private SaveGeneratedDishInputBoundary saveUseCase(PlannedMealDataAccessInterface history) {
-        return new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(history), output);
+        return new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(history), output, CLOCK);
     }
 
     private static Stream<Arguments> invalidRequests() {
