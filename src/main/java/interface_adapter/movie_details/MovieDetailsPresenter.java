@@ -13,12 +13,16 @@ public class MovieDetailsPresenter implements MovieDetailsOutputBoundary {
     @Override
     public void prepareSuccessView(MovieDetailsOutputData outputData) {
         MovieDetailsState state = new MovieDetailsState();
+        state.setMovieId(outputData.getMovieId());
         state.setTitle(outputData.getTitle());
         state.setPosterURL(outputData.getPosterURL());
         state.setYear(outputData.getYear());
         state.setGenres(outputData.getGenres());
         state.setDirector(outputData.getDirector());
         state.setCast(outputData.getCast());
+        state.setOverview(outputData.getOverview());
+        state.setRuntimeMinutes(outputData.getRuntimeMinutes());
+        state.setInWatchlist(outputData.isInWatchlist());
         state.setWatched(outputData.isWatched());
         state.setRating(outputData.getRating());
         viewModel.setState(state);

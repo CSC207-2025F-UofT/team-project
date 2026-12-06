@@ -35,10 +35,12 @@ public class MovieDetailsInteractor implements MovieDetailsInputBoundary {
         }
 
         Review review = dataAccess.getReview(movieId);
-        boolean watched = review != null && review.getDateWatched() != null;
-        Double rating = review == null ? null : review.getRating();
+        boolean inWatchlist = review != null;
+        boolean watched = inWatchlist && review.getDateWatched() != null;
+        Double rating = inWatchlist ? review.getRating() : null;
         presenter.prepareSuccessView(new MovieDetailsOutputData(
-                movie.getTitle(), movie.getReleaseYear(), movie.getGenres(),
-                movie.getDirector(), movie.getCast(), watched, rating, movie.getPosterURL()));
+                movie.getMovieID(), movie.getTitle(), movie.getReleaseYear(), movie.getGenres(),
+                movie.getDirector(), movie.getCast(), movie.getOverview(),
+                movie.getRuntimeMinutes(), inWatchlist, watched, rating, movie.getPosterURL()));
     }
 }
