@@ -4,6 +4,9 @@
 \
 **Project Domain:** *Entertainment* 
 
+## Presentation Slides
+https://docs.google.com/presentation/d/1pBRYZDzFQ3pc4_ptoJqnJzAn9bj4XCNMbbS5PeD2Y68/edit?usp=sharing 
+
 ## Overview
 *"Take turns playing characters, teaching them spells, and equipping them with items. Play on a 6x6 grid where positioning and strategy are key to keeping Characters alive long enough to sacrifice them all to win the game... or to have them dragged into a black hole and destroyed."* \
 — StStW Description
@@ -61,7 +64,7 @@ Andy Li: \
 ### Minimum Viable Product (MVP)
 | Name | Use Cases |
 | --- | --- |
-| Yinghao | Start Game, End Turn |
+| Yinghao | Start Game, End Turn, Load Game, Host Game, Join Game, End Game, Save Game |
 | Shuai Shao | Play Card, Move |
 | Yuhang | Cast |
 | Andy | Cast Response, Resolve Cast |
@@ -184,6 +187,8 @@ Yuhang Zhao —@zhaoyuhang93-sys \
 \
 **LLMs Used (Programming & Development by)** \
 GPT6.2-Sol \
+Deepseek \
+Muse\
 TBA*\
 
 (Please add whatever LLM you used here for any generation of code for this project.
