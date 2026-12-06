@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
-import use_case.view_profile.ViewProfileOutputData;
+import use_case.open_profile.OpenProfileOutputData;
 
 /**
  * Tests for the "Your ratings" section of the Profile: every rated country, with its stamp count.
@@ -20,9 +20,9 @@ class ProfileRatingsPresenterTest {
     private final ProfilePresenter presenter =
             new ProfilePresenter(new ViewManagerModel(), profileViewModel);
 
-    private static ViewProfileOutputData stats(
+    private static OpenProfileOutputData stats(
             Map<String, Double> ratings, Map<String, List<String>> dishes) {
-        return new ViewProfileOutputData(
+        return new OpenProfileOutputData(
                 "arnab",
                 ratings.size(),
                 194,

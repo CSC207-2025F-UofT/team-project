@@ -36,7 +36,7 @@ public class Main {
                         .addChangePasswordUseCase()
                         .addChangeUsernameUseCase()
                         .addDeleteAccountUseCase()
-                        .addViewProfileUseCase()
+                        .addOpenProfileUseCase()
                         .addExportStatsUseCase()
                         .addDeleteStampUseCase()
                         .addDiscoverDishesUseCase()

@@ -1,9 +1,9 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
 import entities.Passport;
 
-/** The passport data access method the View Profile use case needs. */
-public interface ViewProfileDataAccessInterface {
+/** The passport data access method the Open Profile use case needs. */
+public interface OpenProfileDataAccessInterface {
 
     /**
      * Returns the passport of the given user (empty if they have no stamps yet).

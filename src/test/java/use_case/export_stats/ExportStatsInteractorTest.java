@@ -11,8 +11,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import use_case.view_profile.ViewProfileCountryDataAccessInterface;
-import use_case.view_profile.ViewProfileOutputData;
+import use_case.open_profile.OpenProfileCountryDataAccessInterface;
 
 /**
  * Tests for the Export Stats use case. A fake exporter stands in for the PNG code, so no real image
@@ -38,12 +37,12 @@ class ExportStatsInteractorTest {
 
     /** A fake exporter that records what it was asked to save, or fails if told to. */
     private static class FakeExporter implements StatsImageExporter {
-        private ViewProfileOutputData exportedStats;
+        private StatsCardData exportedStats;
         private String exportedPath;
         private boolean fail;
 
         @Override
-        public void export(ViewProfileOutputData stats, String filePath) throws IOException {
+        public void export(StatsCardData stats, String filePath) throws IOException {
             if (fail) {
                 throw new IOException("Can't write here");
             }
@@ -52,7 +51,7 @@ class ExportStatsInteractorTest {
         }
     }
 
-    private static class FakeCountries implements ViewProfileCountryDataAccessInterface {
+    private static class FakeCountries implements OpenProfileCountryDataAccessInterface {
         @Override
         public Map<String, String> getCountryNamesByCode() {
             return Map.of("JPN", "Japan", "ITA", "Italy");

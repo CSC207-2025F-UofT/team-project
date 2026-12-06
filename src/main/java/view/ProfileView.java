@@ -2,10 +2,10 @@ package view;
 
 import interface_adapter.profile.DeleteStampController;
 import interface_adapter.profile.ExportStatsController;
+import interface_adapter.profile.OpenProfileController;
 import interface_adapter.profile.ProfileState;
 import interface_adapter.profile.ProfileViewModel;
 import interface_adapter.profile.ProfileViewModelListener;
-import interface_adapter.profile.ViewProfileController;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -65,7 +65,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     private final JButton back = new JButton("Back");
 
     private ExportStatsController exportStatsController;
-    private ViewProfileController viewProfileController;
+    private OpenProfileController openProfileController;
     private DeleteStampController deleteStampController;
 
     /**
@@ -150,8 +150,8 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         back.addActionListener(evt -> action.run());
     }
 
-    public void setViewProfileController(ViewProfileController viewProfileController) {
-        this.viewProfileController = viewProfileController;
+    public void setOpenProfileController(OpenProfileController openProfileController) {
+        this.openProfileController = openProfileController;
     }
 
     public void setDeleteStampController(DeleteStampController deleteStampController) {
@@ -194,11 +194,11 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         showStats(state.hasStamps());
     }
 
-    /** Reloads the Profile through View Profile when the presenter says it's out of date. */
+    /** Reloads the Profile through Open Profile when the presenter says it's out of date. */
     private void reloadIfNeeded(ProfileState state) {
-        if (state.isRefreshNeeded() && viewProfileController != null) {
+        if (state.isRefreshNeeded() && openProfileController != null) {
             state.setRefreshNeeded(false);
-            viewProfileController.execute(state.getUsername());
+            openProfileController.execute(state.getUsername());
         }
     }
 

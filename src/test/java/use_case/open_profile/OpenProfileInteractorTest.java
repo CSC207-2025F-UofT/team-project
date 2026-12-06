@@ -1,4 +1,4 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -14,16 +14,16 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Tests for the View Profile use case: every stat on the Profile screen, and the empty state. */
-class ViewProfileInteractorTest {
+/** Tests for the Open Profile use case: every stat on the Profile screen, and the empty state. */
+class OpenProfileInteractorTest {
 
     /** A fake presenter that records what the interactor told it. */
-    private static class FakePresenter implements ViewProfileOutputBoundary {
-        private ViewProfileOutputData stats;
+    private static class FakePresenter implements OpenProfileOutputBoundary {
+        private OpenProfileOutputData stats;
         private String error;
 
         @Override
-        public void prepareSuccessView(ViewProfileOutputData outputData) {
+        public void prepareSuccessView(OpenProfileOutputData outputData) {
             stats = outputData;
         }
 
@@ -34,7 +34,7 @@ class ViewProfileInteractorTest {
     }
 
     /** A small set of countries, so the totals are easy to check. */
-    private static class FakeCountries implements ViewProfileCountryDataAccessInterface {
+    private static class FakeCountries implements OpenProfileCountryDataAccessInterface {
         @Override
         public Map<String, String> getCountryNamesByCode() {
             final Map<String, String> names = new LinkedHashMap<>();
@@ -65,8 +65,8 @@ class ViewProfileInteractorTest {
     private final User arnab = new User("user-1", "arnab", "pw");
     private final Passport passport = new Passport("user-1");
     private final FakePresenter presenter = new FakePresenter();
-    private final ViewProfileInteractor interactor =
-            new ViewProfileInteractor(
+    private final OpenProfileInteractor interactor =
+            new OpenProfileInteractor(
                     username -> "arnab".equals(username) ? arnab : null,
                     userId -> passport,
                     new FakeCountries(),
@@ -80,7 +80,7 @@ class ViewProfileInteractorTest {
 
     @Test
     void unknownUserFails() {
-        interactor.execute(new ViewProfileInputData("nobody"));
+        interactor.execute(new OpenProfileInputData("nobody"));
 
         assertEquals("Could not find your account. Please log in again.", presenter.error);
         assertNull(presenter.stats);
@@ -88,7 +88,7 @@ class ViewProfileInteractorTest {
 
     @Test
     void noStampsGivesAnEmptyProfile() {
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         assertEquals("arnab", presenter.stats.getUsername());
         assertFalse(presenter.stats.hasStamps());
@@ -105,7 +105,7 @@ class ViewProfileInteractorTest {
         stamp("Ramen", "JPN", LocalDate.of(2026, 11, 2), 4);
         stamp("Pasta", "ITA", LocalDate.of(2026, 11, 3), 3);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         assertTrue(presenter.stats.hasStamps());
         assertEquals(2, presenter.stats.getCountriesTried());
@@ -117,7 +117,7 @@ class ViewProfileInteractorTest {
         stamp("Pad Thai", "THA", LocalDate.of(2026, 11, 2), 4);
         stamp("Pasta", "ITA", LocalDate.of(2026, 11, 3), 3);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         assertEquals(
                 Map.of("Asia", 2, "Europe", 1, "North America", 0),
@@ -136,7 +136,7 @@ class ViewProfileInteractorTest {
         stamp("Ramen", "JPN", LocalDate.of(2026, 9, 2), 4);
         stamp("Pasta", "ITA", LocalDate.of(2026, 11, 20), 3);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         final Map<YearMonth, Integer> months = presenter.stats.getStampsByMonth();
         assertEquals(
@@ -153,7 +153,7 @@ class ViewProfileInteractorTest {
         stamp("Pasta", "ITA", LocalDate.of(2026, 11, 3), 5);
         stamp("Croissant", "FRA", LocalDate.of(2026, 11, 4), 2);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         final Map<String, Double> topRated = presenter.stats.getTopRatedCountries();
         assertEquals(List.of("Italy", "Japan", "France"), List.copyOf(topRated.keySet()));
@@ -167,7 +167,7 @@ class ViewProfileInteractorTest {
         stamp("Pasta", "ITA", LocalDate.of(2026, 11, 3), 3);
         stamp("Tacos", "MEX", LocalDate.of(2026, 11, 4), 2);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         assertEquals(
                 List.of("Japan", "Thailand", "Italy", "Mexico"),
@@ -180,7 +180,7 @@ class ViewProfileInteractorTest {
         stamp("Sushi", "JPN", LocalDate.of(2026, 11, 2), 4);
         stamp("Ramen", "JPN", LocalDate.of(2026, 11, 3), 4);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         assertEquals(
                 List.of("Japan", "Italy"),
@@ -193,7 +193,7 @@ class ViewProfileInteractorTest {
         stamp("Pasta", "ITA", LocalDate.of(2026, 11, 2), 3);
         stamp("Ramen", "JPN", LocalDate.of(2026, 11, 3), 4);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         final Map<String, List<String>> tree = presenter.stats.getDishesByCountry();
         assertEquals(List.of("Italy", "Japan"), List.copyOf(tree.keySet()));
@@ -206,7 +206,7 @@ class ViewProfileInteractorTest {
         stamp("Sushi", "JPN", LocalDate.of(2026, 11, 1), 4);
         stamp("Pizza", "ITA", LocalDate.of(2026, 11, 2), 4);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         assertEquals(
                 List.of("Italy", "Japan"),
@@ -217,7 +217,7 @@ class ViewProfileInteractorTest {
     void countryMissingFromTheMappingUsesItsCode() {
         stamp("Mystery Stew", "ZZZ", LocalDate.of(2026, 11, 1), 3);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         assertEquals(1, presenter.stats.getCountriesTried());
         assertEquals(List.of("Mystery Stew"), presenter.stats.getDishesByCountry().get("ZZZ"));
@@ -232,7 +232,7 @@ class ViewProfileInteractorTest {
         stamp("Sushi", "JPN", LocalDate.of(2026, 11, 1), 5);
         stamp("Sushi", "JPN", LocalDate.of(2026, 11, 8), 4);
 
-        interactor.execute(new ViewProfileInputData("arnab"));
+        interactor.execute(new OpenProfileInputData("arnab"));
 
         assertEquals(List.of("Sushi", "Sushi"), presenter.stats.getDishesByCountry().get("Japan"));
         assertEquals(1, presenter.stats.getCountriesTried());

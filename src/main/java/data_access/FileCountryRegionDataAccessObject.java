@@ -1,13 +1,13 @@
 package data_access;
 
 import java.util.Map;
-import use_case.view_profile.ViewProfileCountryDataAccessInterface;
+import use_case.open_profile.OpenProfileCountryDataAccessInterface;
 
 /**
- * Gives the View Profile use case the country names and regions from the shared
+ * Gives the Open Profile use case the country names and regions from the shared
  * country_mapping.json, by reading it through {@link CountryMapping}.
  */
-public class FileCountryRegionDataAccessObject implements ViewProfileCountryDataAccessInterface {
+public class FileCountryRegionDataAccessObject implements OpenProfileCountryDataAccessInterface {
 
     private final CountryMapping countryMapping;
 

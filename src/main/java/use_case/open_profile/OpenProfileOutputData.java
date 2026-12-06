@@ -1,11 +1,11 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 
-/** The output data for the View Profile use case: the user's passport stats. */
-public class ViewProfileOutputData {
+/** The output data for the Open Profile use case: the user's passport stats. */
+public class OpenProfileOutputData {
 
     private final String username;
     private final int countriesTried;
@@ -33,7 +33,7 @@ public class ViewProfileOutputData {
      * @param topRatedCountries every tried country's name with its average rating, best first
      * @param dishesByCountry each tried country's name with the dishes stamped there, A to Z
      */
-    public ViewProfileOutputData(
+    public OpenProfileOutputData(
             String username,
             int countriesTried,
             int totalCountries,
@@ -73,7 +73,7 @@ public class ViewProfileOutputData {
      * @param latestNewCountryDish the first dish stamped from that country, or null if none
      * @param stampsByCountry each tried country's name with its stamps, A to Z, oldest stamp first
      */
-    public ViewProfileOutputData(
+    public OpenProfileOutputData(
             String username,
             int countriesTried,
             int totalCountries,

@@ -2,11 +2,11 @@ package use_case.export_stats;
 
 import entities.User;
 import java.io.IOException;
-import use_case.view_profile.ProfileStats;
-import use_case.view_profile.ViewProfileCountryDataAccessInterface;
-import use_case.view_profile.ViewProfileDataAccessInterface;
-import use_case.view_profile.ViewProfileOutputData;
-import use_case.view_profile.ViewProfileUserDataAccessInterface;
+import use_case.open_profile.OpenProfileCountryDataAccessInterface;
+import use_case.open_profile.OpenProfileDataAccessInterface;
+import use_case.open_profile.OpenProfileOutputData;
+import use_case.open_profile.OpenProfileUserDataAccessInterface;
+import use_case.open_profile.ProfileStats;
 
 /**
  * The Export Stats Interactor. Works out the user's stats (the same ones the Profile shows) and
@@ -14,9 +14,9 @@ import use_case.view_profile.ViewProfileUserDataAccessInterface;
  */
 public class ExportStatsInteractor implements ExportStatsInputBoundary {
 
-    private final ViewProfileUserDataAccessInterface userDataAccessObject;
-    private final ViewProfileDataAccessInterface passportDataAccessObject;
-    private final ViewProfileCountryDataAccessInterface countryDataAccessObject;
+    private final OpenProfileUserDataAccessInterface userDataAccessObject;
+    private final OpenProfileDataAccessInterface passportDataAccessObject;
+    private final OpenProfileCountryDataAccessInterface countryDataAccessObject;
     private final StatsImageExporter imageExporter;
     private final ExportStatsOutputBoundary presenter;
 
@@ -30,9 +30,9 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
      * @param presenter shows the result of the export
      */
     public ExportStatsInteractor(
-            ViewProfileUserDataAccessInterface userDataAccessObject,
-            ViewProfileDataAccessInterface passportDataAccessObject,
-            ViewProfileCountryDataAccessInterface countryDataAccessObject,
+            OpenProfileUserDataAccessInterface userDataAccessObject,
+            OpenProfileDataAccessInterface passportDataAccessObject,
+            OpenProfileCountryDataAccessInterface countryDataAccessObject,
             StatsImageExporter imageExporter,
             ExportStatsOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
@@ -50,7 +50,7 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
             return;
         }
 
-        final ViewProfileOutputData stats =
+        final OpenProfileOutputData stats =
                 ProfileStats.compute(
                         user.getUserName(),
                         passportDataAccessObject.getPassport(user.getUserId()),
@@ -67,10 +67,30 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
         }
 
         try {
-            imageExporter.export(stats, filePath);
+            imageExporter.export(toCard(stats), filePath);
             presenter.prepareSuccessView(new ExportStatsOutputData(filePath));
         } catch (IOException ex) {
             presenter.prepareFailView("Couldn't save the image. Try a different folder.");
         }
+    }
+
+    /**
+     * Copies the numbers the stats card shows out of the profile stats.
+     *
+     * @param stats the user's profile stats
+     * @return the data for the stats card
+     */
+    private static StatsCardData toCard(OpenProfileOutputData stats) {
+        return new StatsCardData(
+                stats.getUsername(),
+                stats.getCountriesTried(),
+                stats.getTotalCountries(),
+                stats.getTotalStamps(),
+                stats.getTriedByRegion(),
+                stats.getTotalByRegion(),
+                stats.getTopRatedCountries(),
+                stats.getStampsByMonth(),
+                stats.getLatestNewCountry(),
+                stats.getLatestNewCountryDish());
     }
 }

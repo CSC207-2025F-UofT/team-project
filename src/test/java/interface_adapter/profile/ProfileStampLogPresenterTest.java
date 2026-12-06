@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
-import use_case.view_profile.StampSummary;
-import use_case.view_profile.ViewProfileOutputData;
+import use_case.open_profile.OpenProfileOutputData;
+import use_case.open_profile.StampSummary;
 
 /**
  * Tests for the "Your stamps" section of the Profile: tree labels and the details shown for each
@@ -25,7 +25,7 @@ class ProfileStampLogPresenterTest {
 
     private void show(Map<String, List<StampSummary>> stamps) {
         presenter.prepareSuccessView(
-                new ViewProfileOutputData(
+                new OpenProfileOutputData(
                         "arnab",
                         stamps.size(),
                         194,

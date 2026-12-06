@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
-import use_case.view_profile.ViewProfileOutputData;
+import use_case.export_stats.StatsCardData;
 
 /**
  * Tests for PngStatsExporter: it writes a real PNG image, and reports folders it can't write to.
@@ -20,18 +20,20 @@ import use_case.view_profile.ViewProfileOutputData;
  */
 class PngStatsExporterTest {
 
-    private static ViewProfileOutputData sampleStats() {
+    private static StatsCardData sampleStats() {
         final Map<String, Double> topRated = new LinkedHashMap<>();
         topRated.put("Japan", 5.0);
-        return new ViewProfileOutputData(
+        return new StatsCardData(
                 "arnab",
                 1,
                 194,
+                0,
                 new TreeMap<>(Map.of("Asia", 1, "Europe", 0)),
                 new TreeMap<>(Map.of("Asia", 49, "Europe", 46)),
-                new TreeMap<>(),
                 topRated,
-                Map.of("Japan", List.of("Sushi")));
+                new TreeMap<>(),
+                null,
+                null);
     }
 
     @Test
@@ -65,16 +67,18 @@ class PngStatsExporterTest {
     @Test
     void writesAnImageEvenWithNoTopRatedCountries() throws IOException {
         final Path file = Files.createTempDirectory("food-passport-test").resolve("empty.png");
-        final ViewProfileOutputData stats =
-                new ViewProfileOutputData(
+        final StatsCardData stats =
+                new StatsCardData(
                         "arnab",
                         0,
                         194,
+                        0,
                         new TreeMap<>(Map.of("Asia", 0)),
                         new TreeMap<>(Map.of("Asia", 49)),
-                        new TreeMap<>(),
                         new LinkedHashMap<>(),
-                        Map.of());
+                        new TreeMap<>(),
+                        null,
+                        null);
 
         new PngStatsExporter().export(stats, file.toString());
 

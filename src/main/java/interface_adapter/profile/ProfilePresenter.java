@@ -8,15 +8,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import use_case.view_profile.StampSummary;
-import use_case.view_profile.ViewProfileOutputBoundary;
-import use_case.view_profile.ViewProfileOutputData;
+import use_case.open_profile.OpenProfileOutputBoundary;
+import use_case.open_profile.OpenProfileOutputData;
+import use_case.open_profile.StampSummary;
 
 /**
- * The Presenter for the View Profile Use Case. Turns the stats into the lines shown on the Profile
+ * The Presenter for the Open Profile Use Case. Turns the stats into the lines shown on the Profile
  * screen, then shows that screen.
  */
-public class ProfilePresenter implements ViewProfileOutputBoundary {
+public class ProfilePresenter implements OpenProfileOutputBoundary {
 
     private static final String SEPARATOR = " \u00b7 "; // middle dot (U+00B7)
     private static final DateTimeFormatter SHORT_DATE =
@@ -30,7 +30,7 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
     private final ProfileViewModel profileViewModel;
 
     /**
-     * Creates the presenter for the View Profile use case.
+     * Creates the presenter for the Open Profile use case.
      *
      * @param viewManagerModel switches which screen is shown
      * @param profileViewModel the Profile screen's view model
@@ -41,7 +41,7 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(ViewProfileOutputData outputData) {
+    public void prepareSuccessView(OpenProfileOutputData outputData) {
         final ProfileState state = profileViewModel.getState();
         state.setError(null);
         state.setUsername(outputData.getUsername());

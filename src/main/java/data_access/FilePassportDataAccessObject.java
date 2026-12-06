@@ -22,9 +22,9 @@ import use_case.bucket_list.BucketListDataAccessInterface;
 import use_case.delete_account.DeleteAccountPassportDataAccessInterface;
 import use_case.delete_stamp.DeleteStampDataAccessInterface;
 import use_case.open_add_stamp.OpenAddStampPassportDataAccessInterface;
+import use_case.open_profile.OpenProfileDataAccessInterface;
 import use_case.open_world_map.WorldMapUserPassportDataAccessInterface;
 import use_case.stamp_dish.StampDishDataAccessInterface;
-import use_case.view_profile.ViewProfileDataAccessInterface;
 
 /**
  * DAO for passports, saving each user's passport as its own JSON file: {folder}/{userId}.json. A
@@ -34,7 +34,7 @@ public class FilePassportDataAccessObject
         implements BucketListDataAccessInterface,
                 StampDishDataAccessInterface,
                 DeleteAccountPassportDataAccessInterface,
-                ViewProfileDataAccessInterface,
+                OpenProfileDataAccessInterface,
                 OpenAddStampPassportDataAccessInterface,
                 DeleteStampDataAccessInterface,
                 WorldMapUserPassportDataAccessInterface {
