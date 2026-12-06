@@ -61,6 +61,7 @@ import use_case.save_palette.SavePaletteInputBoundary;
 import use_case.save_palette.SavePaletteInteractor;
 import use_case.save_palette.SavePaletteOutputBoundary;
 import view.CanvasView;
+import use_case.manage_layers.ManageLayersOutputData;
 
 import javax.swing.*;
 import java.awt.*;
@@ -169,6 +170,23 @@ public class CanvasViewPreview {
             // Manage Layers
             ManageLayersOutputBoundary manageLayersPresenter =
                     new ManageLayersPresenter(viewModel);
+            editHistory.addListener(() -> {
+                CanvasState state = viewModel.getState();
+                state.setCanUndo(editHistory.canUndo());
+                state.setCanRedo(editHistory.canRedo());
+
+                String selectedName = state.getSelectedLayerName();
+                boolean selectionExists = project.getCanvas().getLayers()
+                        .stream()
+                        .anyMatch(layer -> layer.getName().equals(selectedName));
+
+                manageLayersPresenter.prepareSuccessView(
+                        new ManageLayersOutputData(
+                                project.getCanvas(),
+                                selectionExists ? selectedName : null
+                        )
+                );
+            });
             ManageLayersInputBoundary manageLayersInteractor =
                     new ManageLayersInteractor(loadedProjects, editHistory, manageLayersPresenter);
             ManageLayersController manageLayersController =

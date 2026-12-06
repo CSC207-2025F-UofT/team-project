@@ -5,6 +5,7 @@ import entity.Layer;
 import use_case.undo_redo.DeleteLayerCommand;
 import use_case.undo_redo.EditHistory;
 import use_case.undo_redo.ReorderLayerCommand;
+import use_case.undo_redo.ToggleVisibilityCommand;
 
 import java.util.List;
 
@@ -54,7 +55,7 @@ public class ManageLayersInteractor implements ManageLayersInputBoundary {
         }
         else {
             final Layer layer = layers.get(index);
-            layer.toggleLayer();
+            editHistory.execute(new ToggleVisibilityCommand(layer));
             presenter.prepareSuccessView(new ManageLayersOutputData(canvas, layer.getName()));
         }
     }

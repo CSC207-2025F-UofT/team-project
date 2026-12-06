@@ -527,6 +527,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     @Override
     public void stateChanged() {
         CanvasState canvasState = canvasViewModel.getState();
+        undoButton.setEnabled(
+                undoRedoController != null && canvasState.getCanUndo());
+        redoButton.setEnabled(
+                undoRedoController != null && canvasState.getCanRedo());
         updateErrorMessage(canvasState);
 //        if (canvasState.getSaveMessage() != null) {
 //            JOptionPane.showMessageDialog(this, canvasState.getSaveMessage(), "Save",
