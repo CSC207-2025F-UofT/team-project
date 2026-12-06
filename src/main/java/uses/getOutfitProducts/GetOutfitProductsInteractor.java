@@ -17,6 +17,7 @@ public class GetOutfitProductsInteractor implements GetOutfitProductsInputBounda
   }
 
   public void execute(GetOutfitProductsInputData input) {
-    presenter.prepareSuccessView(new GetOutfitProductsOutputData(user.getOutfitItemIds(input.getOutfitName())));
+    presenter.prepareSuccessView(new GetOutfitProductsOutputData(
+            user.getOutfitItemIds(input.getOutfitName()), input.getOutfitName()));
   }
 }
