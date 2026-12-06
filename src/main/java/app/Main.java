@@ -34,6 +34,17 @@ import java.awt.*;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+import data_access.FileTripDataAccessObject;
+
+import interface_adapter.trip_management.*;
+
+import use_case.trip_management.*;
+
+import view.CreateTripView;
+import view.MyTripsView;
+
+import java.util.function.Supplier;
+
 public class Main {
 
     private static final Path DATA_DIRECTORY = Paths.get("data");
@@ -53,6 +64,82 @@ public class Main {
 
         PasswordHasher passwordHasher = new PasswordHasher();
         SessionManager sessionManager = new SessionManager();
+
+        // Shared Trip Management storage.
+        TripGateway tripGateway =
+                new FileTripDataAccessObject(
+                        DATA_DIRECTORY.resolve("trips.json"));
+
+        // Use the currently logged-in user's ID.
+        Supplier<String> userIdSupplier =
+                () -> sessionManager.isLoggedIn()
+                        ? sessionManager.getUserId()
+                        : null;
+
+        // Create Trip use case.
+        CreateTripViewModel createTripViewModel =
+                new CreateTripViewModel();
+
+        CreateTripOutputBoundary createTripPresenter =
+                new CreateTripPresenter(createTripViewModel);
+
+        CreateTripInputBoundary createTripInteractor =
+                new CreateTripInteractor(
+                        tripGateway, createTripPresenter);
+
+        CreateTripController createTripController =
+                new CreateTripController(createTripInteractor);
+
+        CreateTripView createTripView =
+                new CreateTripView(
+                        createTripController,
+                        createTripViewModel,
+                        userIdSupplier);
+
+        // Get Trips use case.
+        GetTripsViewModel getTripsViewModel =
+                new GetTripsViewModel();
+
+        GetTripsOutputBoundary getTripsPresenter =
+                new GetTripsPresenter(getTripsViewModel);
+
+        GetTripsInputBoundary getTripsInteractor =
+                new GetTripsInteractor(
+                        tripGateway, getTripsPresenter);
+
+        GetTripsController getTripsController =
+                new GetTripsController(getTripsInteractor);
+
+        // Delete Trip use case.
+        DeleteTripOutputBoundary deleteTripPresenter =
+                new DeleteTripPresenter(getTripsViewModel);
+
+        DeleteTripInputBoundary deleteTripInteractor =
+                new DeleteTripInteractor(
+                        tripGateway, deleteTripPresenter);
+
+        DeleteTripController deleteTripController =
+                new DeleteTripController(deleteTripInteractor);
+
+        // Update Trip use case.
+        UpdateTripOutputBoundary updateTripPresenter =
+                new UpdateTripPresenter(getTripsViewModel);
+
+        UpdateTripInputBoundary updateTripInteractor =
+                new UpdateTripInteractor(
+                        tripGateway, updateTripPresenter);
+
+        UpdateTripController updateTripController =
+                new UpdateTripController(updateTripInteractor);
+
+        // My Trips view.
+        MyTripsView myTripsView =
+                new MyTripsView(
+                        getTripsController,
+                        deleteTripController,
+                        updateTripController,
+                        getTripsViewModel,
+                        userIdSupplier);
 
         // Application navigation.
         CardLayout cardLayout = new CardLayout();
@@ -101,10 +188,22 @@ public class Main {
                 () -> cardLayout.show(cards, "login"));
 
         // Personalized dashboard.
+
         DashboardView dashboardView = new DashboardView(
                 () -> {
                     if (sessionManager.isLoggedIn()) {
                         cardLayout.show(cards, "journal");
+                    }
+                },
+                () -> {
+                    if (sessionManager.isLoggedIn()) {
+                        cardLayout.show(cards, "createTrip");
+                    }
+                },
+                () -> {
+                    if (sessionManager.isLoggedIn()) {
+                        myTripsView.refreshTrips();
+                        cardLayout.show(cards, "myTrips");
                     }
                 },
                 () -> {
@@ -116,10 +215,24 @@ public class Main {
                     loginView.clearFields();
                     registerView.clearFields();
 
+                    getTripsViewModel.setTrips(
+                            java.util.Collections.emptyList());
+                    getTripsViewModel.setError("");
+                    getTripsViewModel.firePropertyChanged();
+
+                    createTripViewModel.setTripId("");
+                    createTripViewModel.setDestination("");
+                    createTripViewModel.setStartDate("");
+                    createTripViewModel.setEndDate("");
+                    createTripViewModel.setSuccessMessage("");
+                    createTripViewModel.setError("");
+                    createTripViewModel.firePropertyChanged();
+
                     dashboardViewReset(cards);
 
                     cardLayout.show(cards, "login");
                 });
+
 
         // Navigate to dashboard after successful login.
         loginViewModel.addPropertyChangeListener(event -> {
@@ -184,11 +297,53 @@ public class Main {
         journalPanel.add(backButton, BorderLayout.NORTH);
         journalPanel.add(journalView, BorderLayout.CENTER);
 
+
+        // Create Trip screen navigation.
+        JPanel createTripPanel = new JPanel(new BorderLayout());
+
+        JButton createTripBackButton =
+                new JButton("Back to Dashboard");
+
+        createTripBackButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "dashboard");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+
+        createTripPanel.add(
+                createTripBackButton, BorderLayout.NORTH);
+        createTripPanel.add(
+                createTripView, BorderLayout.CENTER);
+
+        // My Trips screen navigation.
+        JPanel myTripsPanel = new JPanel(new BorderLayout());
+
+        JButton myTripsBackButton =
+                new JButton("Back to Dashboard");
+
+        myTripsBackButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "dashboard");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+
+        myTripsPanel.add(
+                myTripsBackButton, BorderLayout.NORTH);
+        myTripsPanel.add(
+                myTripsView, BorderLayout.CENTER);
+
+
         // Register all application screens.
         cards.add(loginView, "login");
         cards.add(registerView, "register");
         cards.add(dashboardView, "dashboard");
         cards.add(journalPanel, "journal");
+        cards.add(createTripPanel, "createTrip");
+        cards.add(myTripsPanel, "myTrips");
 
         // Create the application window.
         JFrame frame = new JFrame("Roamly - Travel Planner & Journal");

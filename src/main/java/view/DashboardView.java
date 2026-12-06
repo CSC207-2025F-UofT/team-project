@@ -1,4 +1,3 @@
-
 package view;
 
 import javax.swing.*;
@@ -9,8 +8,11 @@ public class DashboardView extends JPanel {
     private final JLabel welcomeLabel =
             new JLabel("Welcome to Roamly!");
 
-    public DashboardView(Runnable openJournal,
-                         Runnable logout) {
+    public DashboardView(
+            Runnable openJournal,
+            Runnable openCreateTrip,
+            Runnable openMyTrips,
+            Runnable logout) {
 
         setLayout(new BorderLayout());
 
@@ -45,22 +47,54 @@ public class DashboardView extends JPanel {
 
         subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JButton journalButton = new JButton("Write Journal Entry");
-        journalButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JButton createTripButton =
+                new JButton("Create Trip");
+
+        JButton myTripsButton =
+                new JButton("My Trips");
+
+        JButton journalButton =
+                new JButton("Write Journal Entry");
+
+        createTripButton.setAlignmentX(
+                Component.CENTER_ALIGNMENT);
+
+        myTripsButton.setAlignmentX(
+                Component.CENTER_ALIGNMENT);
+
+        journalButton.setAlignmentX(
+                Component.CENTER_ALIGNMENT);
 
         content.add(welcomeLabel);
         content.add(Box.createVerticalStrut(15));
         content.add(subtitle);
         content.add(Box.createVerticalStrut(30));
+
+        content.add(createTripButton);
+        content.add(Box.createVerticalStrut(15));
+
+        content.add(myTripsButton);
+        content.add(Box.createVerticalStrut(15));
+
         content.add(journalButton);
 
         add(content, BorderLayout.CENTER);
 
-        journalButton.addActionListener(e -> openJournal.run());
-        logoutButton.addActionListener(e -> logout.run());
+        createTripButton.addActionListener(
+                e -> openCreateTrip.run());
+
+        myTripsButton.addActionListener(
+                e -> openMyTrips.run());
+
+        journalButton.addActionListener(
+                e -> openJournal.run());
+
+        logoutButton.addActionListener(
+                e -> logout.run());
     }
 
     public void setUsername(String username) {
-        welcomeLabel.setText("Welcome, " + username + "!");
+        welcomeLabel.setText(
+                "Welcome, " + username + "!");
     }
 }
