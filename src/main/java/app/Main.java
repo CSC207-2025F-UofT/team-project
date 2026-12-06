@@ -315,6 +315,15 @@ public class Main {
                 );
 
 
+        createTripView.setOpenMyTrips(() -> {
+            if (sessionManager.isLoggedIn()) {
+                myTripsView.refreshTrips();
+                cardLayout.show(cards, "myTrips");
+            }
+        });
+
+
+
         myTripsView.setOpenActivities(selectedTripId -> {
             if (sessionManager.isLoggedIn()) {
                 activitySchedulingView.setTripId(selectedTripId);
