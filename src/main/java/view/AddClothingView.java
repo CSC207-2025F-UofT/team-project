@@ -28,7 +28,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 /**
  * The Add Clothing form: name, category, type, colour, style, layer (yes/no),
  * the temperatures it can be worn in (a two-handle range slider) and a picture,
- * with Save, Cancel, Draft and Home buttons. Says which fields are required.
+ * with Save, Cancel, and Home buttons. Says which fields are required.
  * Only shows things and passes clicks to the Controller; no logic here.
  */
 public class AddClothingView extends JPanel implements PropertyChangeListener {
@@ -63,7 +63,6 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
 
     private final JButton homeButton = new JButton("Home");
     private final JButton cancelButton = new JButton("Cancel");
-    private final JButton draftButton = new JButton("Draft");
     private final JButton saveButton = new JButton("Save");
 
     public AddClothingView(AddClothingViewModel viewModel) {
@@ -92,7 +91,6 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
 
         homeButton.setForeground(darkest);
         cancelButton.setForeground(darkest);
-        draftButton.setForeground(darkest);
         saveButton.setForeground(darkest);
     }
 
@@ -230,11 +228,8 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
     }
 
     private JPanel buildFooter() {
-        draftButton.setEnabled(false);
-        draftButton.setToolTipText("Coming soon");
         final JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         footer.add(cancelButton);
-        footer.add(draftButton);
         footer.add(saveButton);
         footer.setOpaque(false);
         return footer;
