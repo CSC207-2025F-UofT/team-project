@@ -27,7 +27,7 @@ public class LeaderboardDemo {
             JFrame frame = new JFrame("Cuble Daily Leaderboard");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.setContentPane(
-                    new LeaderboardView(controller, state, "Jiu")
+                    new LeaderboardView(controller, state, () -> "Jiu", frame::dispose)
             );
             frame.setSize(700, 450);
             frame.setLocationRelativeTo(null);

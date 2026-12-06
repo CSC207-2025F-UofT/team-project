@@ -2,6 +2,9 @@ package app;
 
 import data_access.MongoUserDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.leaderboard.LeaderboardController;
+import interface_adapter.leaderboard.LeaderboardPresenter;
+import interface_adapter.leaderboard.LeaderboardState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -11,6 +14,9 @@ import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import use_case.leaderboard.LeaderboardInputBoundary;
+import use_case.leaderboard.LeaderboardInteractor;
+import use_case.leaderboard.LeaderboardOutputBoundary;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
@@ -20,6 +26,7 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import view.LeaderboardView;
 import view.LoggedInView;
 import view.LoginView;
 import view.SignupView;
@@ -27,6 +34,7 @@ import view.ViewManager;
 import data_access.TNoodleScrambleProvider;
 import data_access.MongoDailyScrambleProvider;
 import data_access.MongoSolveDataAccessObject;
+import data_access.MongoLeaderboardDataAccessObject;
 import interface_adapter.daily_scramble.DailyScrambleController;
 import interface_adapter.daily_scramble.DailyScramblePresenter;
 import interface_adapter.daily_scramble.DailyScrambleViewModel;
@@ -50,9 +58,11 @@ public class AppBuilder {
     private final SignupViewModel signupViewModel = new SignupViewModel();
     private final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
     private final DailyScrambleViewModel dailyScrambleViewModel = new DailyScrambleViewModel();
+    private final LeaderboardState leaderboardState = new LeaderboardState();
 
     private final MongoUserDataAccessObject userDataAccess = new MongoUserDataAccessObject();
 
+    private LeaderboardController leaderboardController;
     private LoginController loginController;
     private SignupController signupController;
     private LogoutController logoutController;
@@ -116,7 +126,8 @@ public class AppBuilder {
     }
 
     public AppBuilder addLoggedInView() {
-        views.add(new LoggedInView(loggedInViewModel, logoutController, dailyScrambleController),
+        views.add(new LoggedInView(loggedInViewModel, logoutController, dailyScrambleController,
+                        () -> viewManagerModel.setActiveView(LeaderboardView.VIEW_NAME)),
                 LoggedInViewModel.VIEW_NAME);
         return this;
     }
@@ -124,6 +135,22 @@ public class AppBuilder {
     public AppBuilder addDailyScrambleView() {
         views.add(new DailyScrambleView(dailyScrambleViewModel, dailyScrambleController),
                 DailyScrambleViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addLeaderboardUseCase() {
+        LeaderboardOutputBoundary presenter = new LeaderboardPresenter(leaderboardState);
+        LeaderboardInputBoundary interactor =
+                new LeaderboardInteractor(new MongoLeaderboardDataAccessObject(), presenter);
+        leaderboardController = new LeaderboardController(interactor);
+        return this;
+    }
+
+    public AppBuilder addLeaderboardView() {
+        views.add(new LeaderboardView(leaderboardController, leaderboardState,
+                        userDataAccess::getCurrentUsername,
+                        () -> viewManagerModel.setActiveView(LoggedInViewModel.VIEW_NAME)),
+                LeaderboardView.VIEW_NAME);
         return this;
     }
 
