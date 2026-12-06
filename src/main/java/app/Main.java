@@ -71,6 +71,10 @@ import interface_adapter.packing_checklist.*;
 import use_case.packing_checklist.*;
 
 import view.PackingChecklistView;
+import data_access.FileActivityDataAccessObject;
+import interface_adapter.activity_scheduling.*;
+import use_case.activity_scheduling.*;
+import view.ActivitySchedulingView;
 
 public class Main {
 
@@ -103,6 +107,13 @@ public class Main {
         PackingGateway packingGateway =
                 new FilePackingDataAccessObject(
                         DATA_DIRECTORY.resolve("packing.json"));
+
+
+// Shared Activity Scheduling storage.
+        ActivityGateway activityGateway =
+                new FileActivityDataAccessObject(
+                        DATA_DIRECTORY.resolve("activities.json"));
+
 
 
         // Use the currently logged-in user's ID.
@@ -150,14 +161,17 @@ public class Main {
                 new DeleteTripPresenter(getTripsViewModel);
 
 
+
         DeleteTripInputBoundary deleteTripInteractor =
                 new DeleteTripInteractor(
                         tripGateway,
                         deleteTripPresenter,
-                        packingGateway);
+                        packingGateway,
+                        activityGateway);
 
         DeleteTripController deleteTripController =
                 new DeleteTripController(deleteTripInteractor);
+
 
 
         // Update Trip use case.
@@ -226,6 +240,61 @@ public class Main {
                 );
 
 
+// =====================================================
+// US4 - Activity Scheduling
+// =====================================================
+
+        ActivitySchedulingViewModel activityViewModel =
+                new ActivitySchedulingViewModel();
+
+// Create Activity
+        CreateActivityController createActivityController =
+                new CreateActivityController(
+                        new CreateActivityInteractor(
+                                activityGateway,
+                                tripGateway,
+                                new CreateActivityPresenter(
+                                        activityViewModel)));
+
+// Get Activities
+        GetActivitiesController getActivitiesController =
+                new GetActivitiesController(
+                        new GetActivitiesInteractor(
+                                activityGateway,
+                                tripGateway,
+                                new GetActivitiesPresenter(
+                                        activityViewModel)));
+
+// Update Activity
+        UpdateActivityController updateActivityController =
+                new UpdateActivityController(
+                        new UpdateActivityInteractor(
+                                activityGateway,
+                                tripGateway,
+                                new UpdateActivityPresenter(
+                                        activityViewModel)));
+
+// Delete Activity
+        DeleteActivityController deleteActivityController =
+                new DeleteActivityController(
+                        new DeleteActivityInteractor(
+                                activityGateway,
+                                tripGateway,
+                                new DeleteActivityPresenter(
+                                        activityViewModel)));
+
+// Activity Scheduling Screen
+        ActivitySchedulingView activitySchedulingView =
+                new ActivitySchedulingView(
+                        createActivityController,
+                        getActivitiesController,
+                        updateActivityController,
+                        deleteActivityController,
+                        activityViewModel,
+                        userIdSupplier,
+                        null
+                );
+
 
         MyTripsView myTripsView =
                 new MyTripsView(
@@ -244,6 +313,15 @@ public class Main {
                             }
                         }
                 );
+
+
+        myTripsView.setOpenActivities(selectedTripId -> {
+            if (sessionManager.isLoggedIn()) {
+                activitySchedulingView.setTripId(selectedTripId);
+                cardLayout.show(cards, "activities");
+            }
+        });
+
 
 
         // Login use case.
@@ -573,11 +651,34 @@ public class Main {
         packingPanel.add(
                 packingBackButton, BorderLayout.NORTH);
 
+
         packingPanel.add(
                 packingChecklistView, BorderLayout.CENTER);
 
-        // Register all application screens.
+
+        JPanel activitiesPanel = new JPanel(new BorderLayout());
+
+        JButton activitiesBackButton =
+                new JButton("Back to My Trips");
+
+        activitiesBackButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                myTripsView.refreshTrips();
+                cardLayout.show(cards, "myTrips");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+
+        activitiesPanel.add(
+                activitiesBackButton, BorderLayout.NORTH);
+
+        activitiesPanel.add(
+                activitySchedulingView, BorderLayout.CENTER);
+
+// Register all application screens.
         cards.add(loginView, "login");
+
         cards.add(registerView, "register");
         cards.add(dashboardView, "dashboard");
         cards.add(journalPanel, "journal");
@@ -586,6 +687,7 @@ public class Main {
         cards.add(createTripPanel, "createTrip");
         cards.add(myTripsPanel, "myTrips");
         cards.add(packingPanel, "packingChecklist");
+        cards.add(activitiesPanel, "activities");
 
         // Miki US6 and US7
         cards.add(currencyPanel, "currency");

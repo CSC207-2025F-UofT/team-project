@@ -30,6 +30,7 @@ public class MyTripsView extends JPanel
     private final GetTripsViewModel viewModel;
     private final Supplier<String> userIdSupplier;
     private final Consumer<String> openPackingChecklist;
+    private Consumer<String> openActivities = tripId -> {};
 
     private final JPanel tripsPanel = new JPanel();
     private final JLabel statusLabel = new JLabel(" ");
@@ -86,6 +87,15 @@ public class MyTripsView extends JPanel
 
         refreshTrips();
     }
+
+
+    public void setOpenActivities(
+            Consumer<String> openActivities) {
+
+        this.openActivities =
+                java.util.Objects.requireNonNull(openActivities);
+    }
+
 
     public void refreshTrips() {
 
@@ -197,7 +207,15 @@ public class MyTripsView extends JPanel
             openPackingChecklist.accept(trip.getTripId());
         });
 
+
+        JButton activitiesButton = new JButton("Activities");
+
+        activitiesButton.addActionListener(e -> {
+            openActivities.accept(trip.getTripId());
+        });
+
         buttons.add(packingButton);
+        buttons.add(activitiesButton);
         buttons.add(editButton);
         buttons.add(deleteButton);
 
