@@ -65,6 +65,11 @@ public class LocationView extends JPanel implements PropertyChangeListener {
         actionPanel.add(pickupPanel, 0);
     }
 
+    /** Puts the "Sit the midterm" button in front of "Back to map" (Story 13). */
+    public void addMidtermPanel(MidtermPanel midtermPanel) {
+        actionPanel.add(midtermPanel, 0);
+    }
+
     /** Given by AppBuilder: what "Back to map" does. */
     public void addBackAction(Runnable action) {
         backButton.addActionListener(e -> action.run());

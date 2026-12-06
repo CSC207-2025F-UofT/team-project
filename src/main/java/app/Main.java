@@ -41,6 +41,7 @@ public class Main {
                     .addNavigateUseCase()
                     .addItemUseCase()
                     .addTalkToNpcUseCase()
+                    .addMidtermUseCase()
                     .addEndDayUseCase()
                     .addQuitGameUseCase()
                     .build();

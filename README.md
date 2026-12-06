@@ -43,9 +43,9 @@ These are the rules of the finished game. The roadmap below introduces them grad
 |---|---|---|
 | Residence | Free Coffee pickup | Always open |
 | Robarts Library | Study-spot race; Earplugs pickup | Always open |
-| Bahen Centre | Stressed TA (NPC) | Days 1–6 |
+| Bahen Centre | Stressed TA (NPC); Cheat Sheet pickup (for the midterm) | Days 1–6 |
 | Food Trucks | Shawarma Lady (NPC); item shop | Closed in Snow / Extreme temp |
-| Exam Hall | Midterm from Hell | Only Days 3 and 6 |
+| Exam Centre | Midterm from Hell (memory challenge) | Only Days 3 and 6 |
 
 - Walking costs **5 Energy × weather multiplier**.
 - **Buffs:** items can lower difficulty for one challenge type (Earplugs: race −0.2). Effective difficulty = weather difficulty + active buffs (min 0.5); a buff is consumed when used.
@@ -61,6 +61,7 @@ We build the game in **three phases of four user stories**. Each member owns exa
 | **1** | Fundamentals: a game exists | 1–4 | Sign up, log in, start a new game, see your stats on Day 1, have one conversation that changes your stats, save, load, log out. |
 | **2** | Core loop: a world with rules | 5–8 | Walk between the five buildings, pick up and use an item, talk to whoever is at your building, end days, and win or lose the week. |
 | **3** | Features: what makes it UofTears | 9–12 | Real weather every day, LLM-voiced characters, the Robarts reaction race, and a transcript with past runs. |
+| **4** | Extras: picked from the backlog | 13 | Sit a memory midterm at the Exam Centre on Days 3 and 6. |
 
 | Story | Phase | Owner | Title |
 |---|---|---|---|
@@ -76,6 +77,7 @@ We build the game in **three phases of four user stories**. Each member owns exa
 | 10 | 3 | Member 2 | Review a transcript and past runs |
 | 11 | 3 | Member 3 | Hear characters in their own voice (LLM) |
 | 12 | 3 | Member 4 | Race for a Robarts seat |
+| 13 | 4 | Member 3 | Sit the Midterm from Hell |
 
 ### How we work through the roadmap
 
@@ -98,6 +100,8 @@ Phase 2:  5 (travel) needs 2          6 (items) needs 2, 3, 5
 Phase 3:  9 (weather) needs 2, 3, 5, 8     10 (transcript) needs 3, 8
           11 (LLM) needs 7 (and 9 for weather context)
           12 (Robarts race) needs 5, 6, 8 (and 9 for difficulty)
+
+Phase 4:  13 (midterm) needs 5, 6, 8 and 9
 ```
 
 ---
@@ -206,9 +210,20 @@ Phase 3:  9 (weather) needs 2, 3, 5, 8     10 (transcript) needs 3, 8
 
 **Phase 3 demo:** log in → New Game → see today's real weather → travel to the Food Trucks → LLM-voiced conversation (and the scripted fallback with the network off) → race at Robarts with Earplugs → finish the week → read the transcript → find the run under Past Runs.
 
+### Phase 4: Extras
+
+*Goal: stories picked from the backlog once the first three phases are in. Phase 4 does not have to be four stories.*
+
+#### Story 13: Sit the Midterm from Hell (Member 3)
+**As a player, I want to sit a memory midterm at the Exam Centre, so that how well I remember decides whether my Academic Survival goes up or down.**
+
+- **Done when:** the Exam Centre (open only on Days 3 and 6) has a "Sit the midterm" button; 8 random words show for 15 seconds divided by the effective difficulty (about 17 s on a clear day, 12 s in snow) and then disappear; I type back as many as I can, in any order and any letter case, and submit; 7–8 right: Academic +15, Sanity +5; 4–6 right: Academic +5; 3 or fewer: Academic −10, Sanity −10; it uses one time block and can be sat once per exam day; there is no way to leave once the words are showing; a Cheat Sheet (picked up at Bahen) is used up and keeps 2 of the words on screen while I answer.
+- **Builds:** `Midterm`; `MidtermInteractor` with `start()` and `submit(...)`; `MidtermView` (the view runs the countdown, the interactor judges, the same split as Story 12); the word list in `midterm_words.json`; the day the midterm was sat, saved with the game.
+- **Depends on:** Stories 5, 6 and 8; Story 9 for `effectiveDifficulty`. It does not need Story 12.
+
 ### Backlog (not yet scoped)
 
-Ideas from the original plan that we will revisit once Phase 3 is merged: the three-round fight with the Shawarma Lady, buying from the Food Trucks shop, the "Midterm from Hell" memory challenge that unlocks the Bahen lab, the Duo Owl NPC, free-text haggling scored by the LLM, LLM-written professor's comments, extra content and sound.
+Ideas from the original plan that we will revisit once Phase 3 is merged: the three-round fight with the Shawarma Lady, buying from the Food Trucks shop, unlocking the Bahen lab with a good midterm (the midterm itself is Story 13), the Duo Owl NPC, free-text haggling scored by the LLM, LLM-written professor's comments, extra content and sound.
 
 ---
 
@@ -230,7 +245,8 @@ The use cases below describe the **finished behaviour**. The first version of ea
 | UC1b Start Day | Story 8 | Story 9 |
 | UC10 View Transcript | Story 10 | |
 | UC6 Robarts Study Spot | Story 12 | |
-| UC5 Fight, UC7 Midterm | Backlog | |
+| UC7 Midterm from Hell | Story 13 | |
+| UC5 Fight | Backlog | |
 
 ### Use Case 11: Start New Game (Member 1)
 - **Preconditions:** player is logged in.
@@ -280,6 +296,10 @@ The use cases below describe the **finished behaviour**. The first version of ea
 - **Effects:** *Great:* Academic +10, Sanity +5. *OK:* Academic +5. *Miss:* Sanity −10, Energy −10 (weather-scaled).
 - **Alt:** clicking before green is a false start = miss ("Snooze you lose").
 
+### Use Case 7: Midterm from Hell (Member 3)
+- **Main success scenario:** player at the Exam Centre clicks Sit the midterm → system checks the game (in progress, at the Exam Centre, not sat today, a time block left) → system picks 8 random words and a time to memorise them (15 s ÷ effective difficulty) → the words show, then disappear → player types what they remember and submits → system counts the matches, builds one Outcome (stat effects by score, one time block, the Cheat Sheet lost if carried) and applies it → the result shows; if that was the day's last time block the next day begins.
+- **Alternatives:** already sat today / not at the Exam Centre → refused with a message, nothing changes. Cheat Sheet carried → 2 of the words stay visible while answering. A stat reaches 0 → the lose screen.
+
 ### Use Case 8: Save & Load Game (Member 2)
 Player clicks Save (also automatic at the end of each day) → system writes the game state to the local database in one transaction. Load reads the latest saved run and restores it. On failure the state is unchanged and an error is shown.
 
@@ -291,7 +311,6 @@ After a run ends (or from Past Runs) → system loads the run's day summaries an
 
 ### Backlog use cases
 - **UC5 Fight an NPC:** a three-round Strike / Block / Haggle bout against the Shawarma Lady, won with at least two round wins; difficulty and buffs apply.
-- **UC7 Midterm from Hell:** a memory challenge at the Exam Hall (Days 3 and 6) whose result can unlock the Bahen lab.
 
 Full descriptions: [docs/readme-versions/README_v0.md](docs/readme-versions/README_v0.md).
 
@@ -308,6 +327,8 @@ The MVP is the end of Phase 3: twelve stories merged and the Phase 3 demo runnin
 | Member 3 | S4 First conversation | S7 Talk to whoever is here | S11 LLM voices | Difficulty and buffs (M4) |
 | Member 4 | S1 Sign up, log in, log out | S8 Survive a week | S12 Robarts race | Days and unlocks (M1); user table (M2) |
 
+After the MVP, Phase 4 adds S13 Midterm from Hell (Member 3).
+
 Longer reasoning, risks and the presentation split: [docs/PROJECT_SUMMARY.md](docs/PROJECT_SUMMARY.md).
 
 ---
@@ -321,6 +342,7 @@ Plain Java; no Swing, JSON, SQL or API dependencies. Entities appear in the phas
 | 1 | Player, StatEffects, Outcome, GameState, GameStatus, User, NPC, DialogueNode, DialogueOption |
 | 2 | Location, Item, Inventory |
 | 3 | Weather, WeatherCondition, Buff, EventRecord, DaySummary, RunSummary |
+| 4 | Midterm |
 
 - **Player:** `energy, sanity, academicSurvival` (0–100), `money` (≥ 0); `applyEffects(StatEffects)`, `isOutOfStat()`.
 - **StatEffects:** `energyDelta, sanityDelta, academicDelta, moneyDelta`; `withEnergyLossScaled(double)`.
@@ -489,7 +511,7 @@ Every time the player picks a response, the character's reply is written by a **
 
 ```json
 { "locations": [
-  { "id": "exam_hall", "name": "Exam Hall", "description": "What the player reads on arrival.",
+  { "id": "exam_hall", "name": "Exam Centre", "description": "What the player reads on arrival.",
     "openDays": [3, 6], "closedInBadWeather": false, "npcIds": [], "pickupItemIds": [] }
 ] }
 ```
@@ -528,6 +550,42 @@ Every time the player picks a response, the character's reply is written by a **
 **Saves:** the forecast is stored in `game_saves.forecast_json` (`data_access.ForecastJson`), so a loaded game keeps its week. Older saves, or a forecast that can't be read, load with no weather.
 
 **For other stories:** Story 10 can fill its weather column from `game.getWeatherToday().describe()`; Story 11 can pass the same text where it uses `WEATHER_UNKNOWN`.
+
+### Midterm from Hell (Story 13)
+
+**Entity: `entity.Midterm`** is one sitting: the 8 words on the paper and the rules for marking. `countRecalled(answers)` ignores order, letter case and repeats; `getMissedWords(answers)` lists what was left out. The numbers live here as constants: `WORD_COUNT` 8, `BASE_SECONDS` 15, `GREAT_SCORE` 7, `PASS_SCORE` 4. `Midterm.secondsToMemorize(difficulty)` is 15 ÷ difficulty, rounded and never under 5 (clear 17 s, cloudy 15 s, rain 13 s, snow 12 s). `Midterm.effectsFor(score)` gives the stat changes:
+
+| Score | Result | Effects |
+|---|---|---|
+| 7–8 | Great | Academic +15, Sanity +5 |
+| 4–6 | Pass | Academic +5 |
+| 0–3 | Fail | Academic −10, Sanity −10 |
+
+**`GameState`** remembers the day the midterm was last sat (`markMidtermSat()`, `hasSatMidtermToday()`), so there is one midterm per exam day. It needs no reset at the end of the day: when the day number moves on, the remembered day no longer matches.
+
+**Content: `src/main/resources/midterm_words.json`** is the word list, `{"words": ["recursion", "syllabus", ...]}`. Every word must be a single word (answers are split on spaces and commas). Add as many as you like; a paper is 8 picked at random.
+
+**Use case: `use_case.midterm.MidtermInteractor`**
+
+- `lookAround()`: is the player at the Exam Centre (location id `exam_hall`) in a game that is still going, and has today's midterm been sat? The "Sit the midterm" button is drawn from this.
+- `start()`: refuses with a message if there is no game, the game is over, the player is somewhere else, today's midterm has been sat, or no time block is left. Otherwise it shuffles the word list (with the `Random` it was given, so tests can fix the paper), takes 8 words, and works out the time from `gameState.effectiveDifficulty("midterm")`. With a Cheat Sheet in the inventory, the first 2 words are sent along to stay on screen. Nothing in the game changes yet.
+- `submit(words, answers)`: checks the same things again, marks the paper, and builds **one** `Outcome` (the effects for the score, one time block, source `"midterm"`, the Cheat Sheet lost if it was carried). It marks the midterm as sat and calls `GameState.apply`, then autosaves if that ended the day or the game, the same as a conversation. The words come back in the input data, so the interactor keeps nothing between the two calls.
+- `leave()`: back to the game screen.
+
+**Screens**
+
+- `MidtermPanel` is the "Sit the midterm" button. Like `TalkPanel`, there is one on the game screen and one on the location screen, both listening to `MidtermEntryViewModel`. After the midterm it shows "You have sat today's midterm." instead.
+- `MidtermView` has three steps: the words with a countdown, the answer box with **Hand in**, and the result with **Leave the Exam Centre**. The view runs the clock (a Swing `Timer`) and the interactor does the marking, the same split as Story 12. There is no Back button until the result is up.
+- `MidtermController.submit` cuts the typed text into words (spaces, new lines, commas or semicolons). `MidtermPresenter` updates the HUD, adds "You missed: ..." to the result, and goes to the win or lose screen if the midterm ended the game.
+- `AppBuilder.addMidtermUseCase()` builds all of this; call it after `addPersistenceUseCases()` and `addNavigateUseCase()`.
+
+**Saves:** the day the midterm was sat is stored in `game_saves.midterm_sat_on_day` (0 = never), so loading a save does not hand out a second paper. Older saves load as "never sat".
+
+**Transcript:** the result goes through `GameState.apply` like everything else, so Story 10 logs it with no extra code, e.g. "You sat the Midterm from Hell and remembered 5 of the 8 words. Not pretty, but it is a pass."
+
+**The Cheat Sheet** was taken out of the game for a while because nothing used it. This story brings it back (`items.json`, and as a pickup at Bahen in `locations.json`), since the midterm is its use. `MidtermContentTest` fails if it goes missing again.
+
+**For Story 12:** the Cheat Sheet is handled here as a plain rule (carried means 2 words stay visible, then it is taken away). If buffs land, it could become a buff for the `"midterm"` kind instead; `effectiveDifficulty("midterm")` is already where the time comes from.
 
 ## API Usage
 
@@ -580,7 +638,7 @@ MAP VIEW
 | Rain, 4 °C  Difficulty x1.15 (energy x1.2) | Inventory        |
 |   [Bahen]            [Robarts]             |  Coffee   [Use]  |
 |        [Residence]   [Food Trucks]         |  Earplugs [Use]  |
-|                      [Exam Hall - closed]  |  [Save]          |
+|                      [Exam Centre-closed]  |  [Save]          |
 |  (walking costs 6 Energy today)            |                  |
 +--------------------------------------------+------------------+
 
@@ -614,23 +672,23 @@ PlantUML source will be kept in `docs/class-diagram.puml`. Package layout (depen
 ```
 entity/            Player, StatEffects, Weather, WeatherCondition, Location, Item, Buff, Inventory,
                    NPC, DialogueNode, DialogueOption, Outcome, GameState, GameStatus,
-                   EventRecord, DaySummary, RunSummary, User
+                   EventRecord, DaySummary, RunSummary, Midterm, User
 use_case/
-  new_game/ navigate/ collect_item/ use_item/ talk_to_npc/ end_day/ study_spot/
+  new_game/ navigate/ collect_item/ use_item/ talk_to_npc/ end_day/ study_spot/ midterm/
   save_game/ load_game/ view_transcript/ login/ signup/ logout/
   (each with Input/OutputBoundary, InputData, OutputData, Interactor)
   DAO interfaces: WeatherDataAccessInterface, LocationDataAccessInterface, ItemDataAccessInterface,
-    DialogueDataAccessInterface, NpcDialogueGeneratorInterface,
+    DialogueDataAccessInterface, NpcDialogueGeneratorInterface, MidtermWordDataAccessInterface,
     SaveGameDataAccessInterface, TranscriptDataAccessInterface, UserDataAccessInterface,
     GameStateDataAccessInterface, RandomProvider
 interface_adapter/ per use case: Controller, Presenter, State, ViewModel; ViewManagerModel, HudViewModel, InventoryViewModel
 data_access/       OpenMeteoWeatherDataAccessObject, FallbackWeatherDataAccessObject,
                    LlmNpcDialogueGenerator, ScriptedNpcDialogueGenerator, FallbackNpcDialogueGenerator,
-                   Json{Location,Item,Dialogue}DataAccessObject,
+                   Json{Location,Item,Dialogue,MidtermWord}DataAccessObject,
                    SqliteConnectionProvider, SchemaInitializer, SqliteGameDataAccessObject, SqliteUserDataAccessObject,
                    InMemoryGameStateDataAccessObject
 view/              LoginView, SignupView, TitleView, MapView, LocationView, DialogueView,
-                   StudySpotView, TranscriptView, ResultView, StatsPanel, InventoryPanel
+                   StudySpotView, MidtermView, TranscriptView, ResultView, StatsPanel, InventoryPanel
 app/               Main, AppBuilder (dependency injection)
 ```
 
@@ -650,7 +708,7 @@ Run `app.Main` in VS Code and use the existing Save and Load buttons. Run `mvn c
 |---|---|---|
 | `users` | `username` PK, `password_hash`, `salt` | Story 1 / 3 |
 | `runs` | `run_id` PK, `username`, `status`, `days_survived`, final stats, `grade_letter`, `started_at`, `finished_at` | Story 3 (finished-run fields: Story 10) |
-| `game_saves` | `run_id` PK, `day`, 4 stats, `current_location_id`, `saved_order`, `save_name`, `saved_at`. Later columns include `time_blocks_left`, `forecast_json`, `buffs_json`, `unlocked_json`, `picked_up_today_json`. | Story 3 (more columns in Stories 5, 6, 8, 9, 12) |
+| `game_saves` | `run_id` PK, `day`, 4 stats, `current_location_id`, `saved_order`, `save_name`, `saved_at`. Later columns include `time_blocks_left`, `forecast_json`, `midterm_sat_on_day`, `buffs_json`, `unlocked_json`, `picked_up_today_json`. | Story 3 (more columns in Stories 5, 6, 8, 9, 12) |
 | `inventory_items` | `run_id`, `slot`, `item_id` | Story 6 |
 | `event_log` | `id`, `run_id`, `day`, `source`, `message`, 4 stat deltas | Story 10 |
 | `day_summaries` | `run_id`, `day`, `weather`, end-of-day stats | Story 10 |
