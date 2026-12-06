@@ -1,9 +1,14 @@
 package data_access;
 
-import entity.*;
+import entity.ClothingItem;
+import entity.Outfit;
+import entity.Tag;
 import use_case.wardrobe.WardrobeRepository;
 import use_case.outfit.OutfitRepository;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** Demo adapter only. All data is lost when the process exits. */
 public final class InMemoryOutfitRepository implements OutfitRepository, WardrobeRepository {
