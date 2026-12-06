@@ -59,23 +59,17 @@ class AddPetInteractorTest {
     }
 
     @Test
-    void imageIsOptional() {
-        final boolean[] succeeded = {false};
-        final AddPetOutputBoundary presenter = new AddPetOutputBoundary() {
-            @Override
-            public void prepareSuccessView(AddPetOutputData outputData) {
-                succeeded[0] = true;
-            }
+    void failsWhenImageMissing() {
+        expectFailure(new AddPetInputData("P002", "Mimi", "Siamese", "Female", false, "1", "4", null),
+                "Please choose a picture of the pet.");
+        expectFailure(new AddPetInputData("P002", "Mimi", "Siamese", "Female", false, "1", "4", "  "),
+                "Please choose a picture of the pet.");
+    }
 
-            @Override
-            public void prepareFailView(String errorMessage) {
-                fail("Unexpected failure: " + errorMessage);
-            }
-        };
-        new AddPetInteractor(dao, presenter).execute(
-                new AddPetInputData("P002", "Mimi", "Siamese", "Female", false, "1", "4", null));
-        assertTrue(succeeded[0]);
-        assertEquals("", dao.pets.get("P002").getImagePath());
+    @Test
+    void failsWhenImageIsNotAPicture() {
+        expectFailure(new AddPetInputData("P002", "Mimi", "Siamese", "Female", false, "1", "4", "/pics/notes.txt"),
+                "The picture must be a .jpg, .jpeg, .png or .gif file.");
     }
 
     @Test
@@ -121,7 +115,7 @@ class AddPetInteractorTest {
 
     private static AddPetInputData input(String id, String name, String breed, String gender,
                                          String age, String weight) {
-        return new AddPetInputData(id, name, breed, gender, false, age, weight, "");
+        return new AddPetInputData(id, name, breed, gender, false, age, weight, "/pics/pet.jpg");
     }
 
     private void expectFailure(AddPetInputData inputData, String expectedError) {

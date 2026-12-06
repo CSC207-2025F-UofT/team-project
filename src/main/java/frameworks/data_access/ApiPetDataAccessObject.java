@@ -13,9 +13,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import entity.Pet;
-import use_case.add_pet.AddPetDataAccessInterface;
-import use_case.filter_pets.FilterPetsDataAccessInterface;
-import use_case.remove_pet.RemovePetDataAccessInterface;
+import use_case.PetDataAccessInterface;
 
 /**
  * Stores pets on the AWS backend instead of a CSV file.
@@ -28,10 +26,12 @@ import use_case.remove_pet.RemovePetDataAccessInterface;
  *   POST   /pets          body {pet}
  *   DELETE /pets/{petId}  -> 404 if not found
  *
- * {pet} = {"petId", "name", "breed", "gender", "vaccinated", "age", "weight", "imagePath"}
- * (same fields as the columns in pets.csv)
+ * {pet} = {"petId", "name", "breed", "gender", "vaccinated", "age", "weight", "imageData"}
+ * imageData = the picture itself as Base64 JPEG text (see PetImageCodec). A local file path
+ * would only work on the computer that picked the file, so the picture is uploaded instead.
+ * Older pets that only have "imagePath" are still read as before.
  */
-public class ApiPetDataAccessObject implements AddPetDataAccessInterface, RemovePetDataAccessInterface, FilterPetsDataAccessInterface {
+public class ApiPetDataAccessObject implements PetDataAccessInterface {
     private static final String PETS_PATH = "/pets";
 
     private final ApiClient apiClient;
@@ -86,6 +86,7 @@ public class ApiPetDataAccessObject implements AddPetDataAccessInterface, Remove
     }
 
     /** Returns the pet with this id, or null if the server says it doesn't exist (404). */
+    @Override
     public Pet get(String petId) {
         try {
             return fromJson(JsonParser.parseString(
@@ -107,6 +108,7 @@ public class ApiPetDataAccessObject implements AddPetDataAccessInterface, Remove
     }
 
     /** Returns all pets. The pet gallery can use this. */
+    @Override
     public List<Pet> getAll() {
         try {
             final JsonArray array = JsonParser.parseString(apiClient.get(PETS_PATH)).getAsJsonArray();
@@ -134,7 +136,10 @@ public class ApiPetDataAccessObject implements AddPetDataAccessInterface, Remove
         obj.addProperty("vaccinated", pet.isVaccinated());
         obj.addProperty("age", pet.getAge());
         obj.addProperty("weight", pet.getWeight());
-        obj.addProperty("imagePath", pet.getImagePath());
+        final String imagePath = pet.getImagePath();
+        if (imagePath != null && !imagePath.isBlank() && new java.io.File(imagePath).isFile()) {
+            obj.addProperty("imageData", PetImageCodec.encode(imagePath));
+        }
         return obj;
     }
 
@@ -142,16 +147,23 @@ public class ApiPetDataAccessObject implements AddPetDataAccessInterface, Remove
     // actual AWS backend response
     // otherwise it fails to retrieve pets.
     private static Pet fromJson(JsonObject obj) {
+        final String petId = getStringOrDefault(obj, "petId", "");
+        // New pets: the server sends the picture itself; save it locally so views can show it
+        // from a path. Older pets: fall back to the old "imagePath" field.
+        final String imageData = getStringOrDefault(obj, "imageData", "");
+        final String imagePath = imageData.isEmpty()
+                ? getStringOrDefault(obj, "imagePath", "")
+                : PetImageCodec.decodeToFile(imageData, petId);
         return new Pet(
                 // setting default values (in case the field is missing or null)
-                getStringOrDefault(obj, "petId", ""), // return "" if petId is missing/ null
+                petId, // "" if petId is missing/ null
                 getStringOrDefault(obj, "name", ""),
                 getStringOrDefault(obj, "breed", ""),
                 getStringOrDefault(obj, "gender", ""),
                 getBooleanOrDefault(obj, "vaccinated", false),
                 getIntOrDefault(obj, "age", 0),
                 getDoubleOrDefault(obj, "weight", 0.0),
-                getStringOrDefault(obj, "imagePath", "")
+                imagePath
         );
     }
 

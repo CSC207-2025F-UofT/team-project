@@ -11,6 +11,7 @@ public class AddPetInteractor implements AddPetInputBoundary {
     public static final int MAX_AGE = 30;
     public static final double MAX_WEIGHT = 150;
     private static final String PET_ID_PATTERN = "[A-Za-z0-9_-]{1,20}";
+    private static final String IMAGE_PATTERN = "(?i).+\\.(jpg|jpeg|png|gif)";
 
     private final AddPetDataAccessInterface dataAccess;
     private final AddPetOutputBoundary presenter;
@@ -28,22 +29,23 @@ public class AddPetInteractor implements AddPetInputBoundary {
         final String gender = clean(in.getGender());
         final String ageText = clean(in.getAge());
         final String weightText = clean(in.getWeight());
+        final String imagePath = clean(in.getImagePath());
 
-        final String error = findError(petId, name, breed, gender, ageText, weightText);
+        final String error = findError(petId, name, breed, gender, ageText, weightText, imagePath);
         if (error != null) {
             presenter.prepareFailView(error);
             return;
         }
 
         final Pet pet = new Pet(petId, name, breed, gender, in.isVaccinated(),
-                Integer.parseInt(ageText), Double.parseDouble(weightText), clean(in.getImagePath()));
+                Integer.parseInt(ageText), Double.parseDouble(weightText), imagePath);
         dataAccess.save(pet);
         presenter.prepareSuccessView(new AddPetOutputData(petId, name));
     }
 
     /** Returns the first problem with the input, or null if everything is valid. */
     private String findError(String petId, String name, String breed, String gender,
-                             String ageText, String weightText) {
+                             String ageText, String weightText, String imagePath) {
         if (petId.isEmpty()) {
             return "Pet ID is required.";
         }
@@ -69,6 +71,12 @@ public class AddPetInteractor implements AddPetInputBoundary {
         final Double weight = parseDouble(weightText);
         if (weight == null || weight <= 0 || weight > MAX_WEIGHT) {
             return "Weight must be a number above 0 and at most " + (int) MAX_WEIGHT + " (kg).";
+        }
+        if (imagePath.isEmpty()) {
+            return "Please choose a picture of the pet.";
+        }
+        if (!imagePath.matches(IMAGE_PATTERN)) {
+            return "The picture must be a .jpg, .jpeg, .png or .gif file.";
         }
         return null;
     }
