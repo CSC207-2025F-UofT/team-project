@@ -12,6 +12,8 @@ import javax.swing.JPanel;
  */
 public class ShellView extends JPanel {
 
+  private final JComponent content;
+
   /**
    * Wraps a screen's content.
    *
@@ -34,5 +36,15 @@ public class ShellView extends JPanel {
     setBackground(Theme.BACKGROUND);
     add(new Sidebar(selected, navigation, loggedInViewModel, logOut), BorderLayout.WEST);
     add(content, BorderLayout.CENTER);
+    this.content = content;
+  }
+
+  /**
+   * Returns the screen's own view, without the sidebar.
+   *
+   * @return the content passed to the constructor
+   */
+  JComponent content() {
+    return content;
   }
 }

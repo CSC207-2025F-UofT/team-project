@@ -395,6 +395,7 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
       rangeBar.add(button);
       rangeButtons.put(range, button);
     }
+    ArrowKeyGroup.link(List.copyOf(rangeButtons.values()));
 
     ChartPanel chartPanel = new ChartPanel(chart);
     chartPanel.setPreferredSize(new Dimension(640, 320));

@@ -15,10 +15,13 @@ import interfaceadapter.sell.SellConfirmation;
 import interfaceadapter.sell.SellController;
 import interfaceadapter.sell.SellState;
 import interfaceadapter.sell.SellViewModel;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import javax.swing.JComponent;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -322,6 +325,24 @@ class TradeTicketViewSellTest {
     // Assertion
     assertEquals(List.of(new SellInputData(orderId, "AAPL", 3)), sold);
     assertEquals(List.of(), bought);
+  }
+
+  @Test
+  void arrowKeysOnTheToggle_switchBetweenBuyAndSell() throws Exception {
+    // Action: the ticket starts on Sell; Left picks Buy
+    onSwingThread(() -> Keys.press(view.sellToggle, JComponent.WHEN_FOCUSED,
+        KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0)));
+
+    // Assertion
+    assertFalse(view.isSelling());
+    assertEquals("Buy shares", view.titleLabel.getText());
+
+    // Action: Right picks Sell again
+    onSwingThread(() -> Keys.press(view.buyToggle, JComponent.WHEN_FOCUSED,
+        KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0)));
+
+    // Assertion
+    assertTrue(view.isSelling());
   }
 
   private void clickSell() throws Exception {

@@ -1,6 +1,7 @@
 package view.ui;
 
 import java.awt.Component;
+import java.awt.KeyboardFocusManager;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -26,6 +27,10 @@ public class AppTable extends JTable {
       }
     });
     this.model = (DefaultTableModel) getModel();
+    // Tab moves on to the next control, as everywhere else, instead of from cell to cell; the
+    // table is read-only, and the arrow keys still move between rows
+    setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
+    setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
     setRowHeight(28);
     setFillsViewportHeight(true);
 

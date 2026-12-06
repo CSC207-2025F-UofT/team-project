@@ -20,6 +20,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
@@ -204,6 +205,7 @@ public class TradeTicketView extends JPanel {
     ButtonGroup sides = new ButtonGroup();
     sides.add(buyToggle);
     sides.add(sellToggle);
+    ArrowKeyGroup.link(List.of(buyToggle, sellToggle));
     buyToggle.setSelected(true);
     buyToggle.addActionListener(e -> setSelling(false));
     sellToggle.addActionListener(e -> setSelling(true));
