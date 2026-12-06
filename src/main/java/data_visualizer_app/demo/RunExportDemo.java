@@ -1,5 +1,6 @@
 package data_visualizer_app.demo;
 
+import data_visualizer_app.entity.DataTable;
 import data_visualizer_app.interface_adapter.export.*;
 import data_visualizer_app.use_case.export.*;
 import data_visualizer_app.data_access.FileSaveDataAccessObject;
@@ -17,10 +18,11 @@ public class RunExportDemo {
         SaveDataInputBoundary interactor = new SaveDataInteractor(dao, presenter);
         SaveDataController controller = new SaveDataController(interactor);
 
-        ExportData fakeData = new ExportData(
-                        Arrays.asList("Col1", "Col2"),
-                        Arrays.asList(Arrays.asList(1.0, 2.0))
-                );
+        DataTable fakeTable = new DataTable(
+                Arrays.asList("Col1", "Col2"),
+                Arrays.asList(Arrays.asList(1.0, 2.0))
+        );
+        ExportData fakeData = new ExportData(fakeTable);
 
         ExportView exportView = new ExportView(viewModel);
         exportView.setController(controller);

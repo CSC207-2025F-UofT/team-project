@@ -1,5 +1,7 @@
 package data_visualizer_app.use_case.export;
 
+import data_visualizer_app.entity.DataTable;
+
 /**
  * The Interactor for the Export use case.
  * Handles validation and delegates the actual saving to the Data Access layer.
@@ -36,8 +38,9 @@ public class SaveDataInteractor implements SaveDataInputBoundary {
         // if it is a csv or Pdf, data cannot be empty
         else if ((saveDataInputData.getExportType() == ExportType
                 .CSV_DATA || saveDataInputData.getExportType() == ExportType.PDF_WITH_CHART)
-                && (saveDataInputData.getExportData() == null || saveDataInputData.getExportData().
-                getRows().isEmpty())) {
+                && (saveDataInputData.getExportData() == null || saveDataInputData.getExportData()
+                .getDataTable() == null || saveDataInputData.getExportData().getDataTable()
+                .isEmpty())) {
             userPresenter.prepareFailView("Export failed: No data to export.");
         }
         // if it is a jpg or Pdf, chart can not be empty
@@ -48,23 +51,30 @@ public class SaveDataInteractor implements SaveDataInputBoundary {
         }
         // when all passed, that means we can export
         else {
-            if (saveDataInputData.getExportType() == ExportType.CSV_DATA) {
-                dataAccessObject.saveCsv(saveDataInputData.getExportData().getColumnNames(),
-                        saveDataInputData.getExportData().getRows(),
-                        saveDataInputData.getFilePath());
+            try {
+                DataTable dataTable = null;
+                if (saveDataInputData.getExportData() != null) {
+                    dataTable = saveDataInputData.getExportData().getDataTable();
+                }
+
+
+                if (saveDataInputData.getExportType() == ExportType.CSV_DATA) {
+                dataAccessObject.saveCsv(dataTable, saveDataInputData.getFilePath());
             }
             else if (saveDataInputData.getExportType() == ExportType.JPG_CHART_ONLY) {
                 dataAccessObject.saveJpg(saveDataInputData.getChartImage(),
                         saveDataInputData.getFilePath());
             }
             else if (saveDataInputData.getExportType() == ExportType.PDF_WITH_CHART) {
-                dataAccessObject.savePdf(saveDataInputData.getExportData().getColumnNames(),
-                        saveDataInputData.getExportData().getRows(),
-                        saveDataInputData.getChartImage(),
+                dataAccessObject.savePdf(dataTable, saveDataInputData.getChartImage(),
                         saveDataInputData.getFilePath());
             }
 
-            userPresenter.prepareSuccessView(new SaveDataOutputData("Export successful!"));
+                userPresenter.prepareSuccessView(new SaveDataOutputData("Export successful!"));
+            } catch (Exception e) {
+                // 这里只保留这一句 FailView
+                userPresenter.prepareFailView("Export failed: " + e.getMessage());
+            }
         }
-    }
+}
 }

@@ -25,12 +25,12 @@ import com.lowagie.text.Element;
 public class FileSaveDataAccessObject implements SaveDataAccessInterface {
 
     @Override
-    public void saveCsv(List<String> columnNames, List<List<Double>> rows, String filePath) {
+    public void saveCsv(DataTable dataTable, String filePath) {
         try (BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(filePath), StandardCharsets.UTF_8))) {
-            writer.write(String.join(",", columnNames));
+            writer.write(String.join(",", dataTable.getColumnNames()));
             writer.newLine();
-            for (List<Double> row : rows) {
+            for (List<Double> row : dataTable.getRows()) {
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < row.size(); i++) {
                     sb.append(row.get(i));
@@ -71,16 +71,16 @@ public class FileSaveDataAccessObject implements SaveDataAccessInterface {
     }
 
     @Override
-    public void savePdf(List<String> columnNames, List<List<Double>> rows, BufferedImage chartImage, String filePath) {
+    public void savePdf(DataTable dataTable, BufferedImage chartImage, String filePath) {
         Document document = new Document();
         try {
             PdfWriter writer = PdfWriter.getInstance(document, new FileOutputStream(filePath));
             document.open();
 
             // 1. write the data
-            if (columnNames != null) {
-                document.add(new Paragraph(String.join(" | ", columnNames)));
-                for (List<Double> row : rows) {
+            if (dataTable != null && dataTable.getColumnNames() != null) {
+                document.add(new Paragraph(String.join(" | ", dataTable.getColumnNames())));
+                for (List<Double> row : dataTable.getRows()) {
                     StringBuilder sb = new StringBuilder();
                     for (Double val : row) sb.append(val).append(" | ");
                     document.add(new Paragraph(sb.toString()));

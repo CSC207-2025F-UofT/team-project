@@ -228,8 +228,7 @@ public class AppBuilder
                 data_visualizer_app.entity.DataTable table = this.workingSetDataAccessObject
                         .getWorkingSet().getData();
                 data_visualizer_app.use_case.export.ExportData pureData =
-                        new data_visualizer_app.use_case.export
-                                .ExportData(table.getColumnNames(), table.getRows());
+                        new data_visualizer_app.use_case.export.ExportData(table);
 
                 this.dataToVisualizationView.setExportData(pureData);
             }
