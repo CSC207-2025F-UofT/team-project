@@ -143,7 +143,8 @@ public class BuyInteractor implements BuyInputBoundary {
       presenter.prepareFailView(NOT_LOGGED_IN);
       return;
     }
-    Optional<Account> account = dataAccess.findAccountByUserId(user.get().id());
+    String userId = user.get().id();
+    Optional<Account> account = dataAccess.findAccountByUserId(userId);
     if (account.isEmpty()) {
       presenter.prepareFailView(NO_ACCOUNT);
       return;
@@ -170,7 +171,7 @@ public class BuyInteractor implements BuyInputBoundary {
     try {
       quote = stockData.getQuote(ticker);
     } catch (StockDataUnavailableException e) {
-      presenter.prepareFailView(PRICE_UNAVAILABLE);
+      showIfStillLoggedIn(userId, () -> presenter.prepareFailView(PRICE_UNAVAILABLE));
       return;
     }
 
@@ -188,10 +189,10 @@ public class BuyInteractor implements BuyInputBoundary {
       try {
         dataAccess.saveRejectedOrder(order);
       } catch (DuplicateOrderException e) {
-        presenter.prepareAlreadyProcessedView();
+        showIfStillLoggedIn(userId, presenter::prepareAlreadyProcessedView);
         return;
       }
-      presenter.prepareFailView(NOT_ENOUGH_CASH);
+      showIfStillLoggedIn(userId, () -> presenter.prepareFailView(NOT_ENOUGH_CASH));
       return;
     }
 
@@ -202,13 +203,28 @@ public class BuyInteractor implements BuyInputBoundary {
       dataAccess.executeTrade(order, trade, entry);
     } catch (DuplicateOrderException e) {
       // Another click with the same id was saved between step 1 and here.
-      presenter.prepareAlreadyProcessedView();
+      showIfStillLoggedIn(userId, presenter::prepareAlreadyProcessedView);
       return;
     }
 
-    presenter.prepareSuccessView(new BuyOutputData(
+    BuyOutputData bought = new BuyOutputData(
         ticker, trade.quantity(), trade.pricePerShare(), totalCost, commission,
-        cash.subtract(totalCost)));
+        cash.subtract(totalCost));
+    showIfStillLoggedIn(userId, () -> presenter.prepareSuccessView(bought));
+  }
+
+  /**
+   * Shows a result, unless the user who placed the order has logged out (or someone else has
+   * logged in) while the price was fetched; it would then appear on the next user's screen.
+   * The order is still saved or rejected as usual.
+   *
+   * @param userId the user who placed the order
+   * @param show the presenter call to make
+   */
+  private void showIfStillLoggedIn(String userId, Runnable show) {
+    if (sessionHolder.isCurrentUser(userId)) {
+      show.run();
+    }
   }
 
   /**

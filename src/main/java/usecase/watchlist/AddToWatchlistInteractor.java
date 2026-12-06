@@ -73,8 +73,13 @@ public class AddToWatchlistInteractor implements AddToWatchlistInputBoundary {
       case FULL -> presenter.prepareFailView(FULL);
       case ADDED -> {
         dataAccess.saveWatchlist(userId, watchlist);
-        presenter.prepareSuccessView(
-            new WatchlistOutputData(quotes.fetch(watchlist), String.format(ADDED, ticker)));
+        WatchlistOutputData output =
+            new WatchlistOutputData(quotes.fetch(watchlist), String.format(ADDED, ticker));
+        // The user may have logged out (or someone else logged in) while the prices were
+        // fetched. Showing them now would put the last user's watchlist back on screen.
+        if (sessionHolder.isCurrentUser(userId)) {
+          presenter.prepareSuccessView(output);
+        }
       }
       default -> throw new IllegalStateException("Unknown result");
     }

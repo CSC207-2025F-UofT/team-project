@@ -122,7 +122,7 @@ public class RealizedGainsInteractor implements RealizedGainsInputBoundary {
 
     // The user may have logged out (or someone else logged in) while the report was read in
     // the background. Showing it now would put the last user's sales on screen.
-    if (!isStillLoggedIn(userId)) {
+    if (!sessionHolder.isCurrentUser(userId)) {
       return;
     }
     presenter.prepareSuccessView(output);
@@ -189,9 +189,6 @@ public class RealizedGainsInteractor implements RealizedGainsInputBoundary {
         percentOf(net, cost), gains, gainCount, losses, lossCount, years);
   }
 
-  private boolean isStillLoggedIn(String userId) {
-    return sessionHolder.currentUser().map(User::id).filter(userId::equals).isPresent();
-  }
 
   private static int yearOf(Instant instant) {
     return instant.atZone(ZoneOffset.UTC).getYear();
