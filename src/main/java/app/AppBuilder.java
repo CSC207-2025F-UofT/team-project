@@ -4,7 +4,6 @@ import data_access.CalDataAccessObject;
 import interface_adapter.book_appointment.BookAppointmentController;
 import interface_adapter.book_appointment.BookAppointmentPresenter;
 import interface_adapter.book_appointment.BookAppointmentViewModel;
-import data_access.ViewTimesDataAccessObject;
 import interface_adapter.doctor_calendar.ViewDoctorCalendarController;
 import interface_adapter.doctor_calendar.ViewDoctorCalendarPresenter;
 import interface_adapter.signup.SignupPresenter;
@@ -52,7 +51,6 @@ public class AppBuilder {
 
     final SQLiteDataAccessObject userDataAccessObject = new SQLiteDataAccessObject();
     final CalDataAccessObject calDataAccessObject = new CalDataAccessObject();
-    final ViewTimesDataAccessObject viewTimesDataAccessObject = new ViewTimesDataAccessObject();
 
     private StartView startView;
 
@@ -159,7 +157,7 @@ public class AppBuilder {
         final ViewTimesOutputBoundary viewTimesOutputBoundary =
                 new ViewTimesPresenter(viewTimesViewModel, viewManagerModel);
         final ViewTimesInputBoundary viewTimesInteractor =
-                new ViewTimesInteractor(viewTimesOutputBoundary, viewTimesDataAccessObject);
+                new ViewTimesInteractor(viewTimesOutputBoundary, calDataAccessObject);
 
         ViewTimesController viewTimesController = new ViewTimesController(viewTimesInteractor);
         patientCalendarView.setViewTimesController(viewTimesController);

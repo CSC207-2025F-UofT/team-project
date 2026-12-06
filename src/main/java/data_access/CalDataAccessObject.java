@@ -4,6 +4,7 @@ import entity.Appointment;
 import okhttp3.*;
 import use_case.book_appointment.BookAppointmentDataAccessInterface;
 import use_case.doctor_calendar.ViewDoctorCalendarDataAccessInterface;
+import use_case.view_times.ViewTimesDataAccessInterface;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,8 +21,10 @@ import org.json.JSONObject;
 
 
 public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterface,
-        BookAppointmentDataAccessInterface {
+        BookAppointmentDataAccessInterface, ViewTimesDataAccessInterface {
     private static final String API_URL = "https://api.cal.com/v2/bookings";
+    private static final String SLOTS_URL = "https://api.cal.com/v2/slots";
+    private static final String SLOTS_API_VERSION_PARAMETER = "2024-09-04";
     private static final String STATUS_CODE = "status_code";
     private static final String LIMIT = "limit";
     private static final String LIMIT_PARAMETER = "100";
@@ -195,6 +198,55 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
         }
         catch (JSONException event) {
             return fallback;
+        }
+    }
+
+    @Override
+    public LocalDateTime[] getTimes(LocalDate date) {
+        final OkHttpClient client = new OkHttpClient().newBuilder()
+                .build();
+        final ZoneId zone = ZoneId.systemDefault();
+
+        // Ask for the whole local day; Cal.com takes the range as UTC instants
+        final HttpUrl url = Objects.requireNonNull(HttpUrl.parse(SLOTS_URL)).newBuilder()
+                .addQueryParameter(EVENT_TYPE_ID, String.valueOf(APPOINTMENT_EVENT_TYPE_ID))
+                .addQueryParameter(START, date.atStartOfDay(zone).toInstant().toString())
+                .addQueryParameter(END, date.plusDays(1).atStartOfDay(zone).toInstant().toString())
+                .addQueryParameter(TIME_ZONE, zone.getId())
+                .build();
+        final Request request = new Request.Builder()
+                .url(url)
+                .addHeader(AUTHORIZATION, getAPIToken())
+                .addHeader(API_VERSION, SLOTS_API_VERSION_PARAMETER)
+                .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                throw new RuntimeException(getErrorMessage(response));
+            }
+            // Reply: {"status": "success", "data": {"2026-12-08": [{"start": "2026-12-08T09:00:00.000-05:00"}, ...]}}
+            final JSONObject data = new JSONObject(response.body().string()).getJSONObject(DATA);
+            final LocalDateTime now = LocalDateTime.now();
+            final List<LocalDateTime> times = new ArrayList<>();
+
+            for (String day : data.keySet()) {
+                final JSONArray slots = data.getJSONArray(day);
+                for (int i = 0; i < slots.length(); i++) {
+                    final Object slot = slots.get(i);
+                    final String start = slot instanceof JSONObject
+                            ? ((JSONObject) slot).getString(START) : slot.toString();
+                    final LocalDateTime time = OffsetDateTime.parse(start)
+                            .atZoneSameInstant(zone).toLocalDateTime();
+                    if (time.toLocalDate().equals(date) && time.isAfter(now)) {
+                        times.add(time);
+                    }
+                }
+            }
+            Collections.sort(times);
+            return times.toArray(new LocalDateTime[0]);
+        }
+        catch (IOException | JSONException event) {
+            throw new RuntimeException(event);
         }
     }
 }

@@ -19,6 +19,7 @@ public class ViewTimesPresenter implements ViewTimesOutputBoundary {
     @Override
     public void prepareSuccessView(ViewTimesOutputData viewTimesOutputData) {
         final ViewTimesState state = viewTimesViewModel.getState();
+        state.setDate(viewTimesOutputData.getDate());
         state.setTimes(viewTimesOutputData.getTime());
         viewTimesViewModel.notifyStateChanged();
 
