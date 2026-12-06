@@ -49,7 +49,7 @@ public class DashboardView extends JPanel {
   static final String EMPTY_TEXT = "Your watchlist is empty.";
 
   final JLabel watchlistEmptyLabel = Theme.small(EMPTY_TEXT);
-  final JLabel watchlistMessageLabel = Theme.label(" ", 12, false, Theme.MUTED);
+  final JLabel watchlistMessageLabel = Theme.label(" ", 13, false, Theme.MUTED);
   final JPanel watchlistRows = column();
 
   /** One button per watchlist row, in order, so tests can click them. */
@@ -163,7 +163,7 @@ public class DashboardView extends JPanel {
   private JButton watchlistRow(WatchlistState.Row row) {
     JLabel price = Theme.bodyBold(row.priced() ? Formatters.money(row.priceCents()) : NO_DATA);
     JLabel change = Theme.label(
-        row.priced() ? Formatters.percent(row.changePercent() / 100) : " ", 12, false,
+        row.priced() ? Formatters.percent(row.changePercent() / 100) : " ", 13, false,
         row.changeCents() < 0 ? Theme.DOWN : Theme.UP);
     JPanel right = new JPanel(new BorderLayout());
     right.setOpaque(false);
@@ -271,7 +271,7 @@ public class DashboardView extends JPanel {
     watchlistHeader.setOpaque(false);
     watchlistHeader.setAlignmentX(LEFT_ALIGNMENT);
     watchlistHeader.add(Theme.h2("Watchlist"), BorderLayout.WEST);
-    JButton add = Theme.linkButton("+ Add", 12, true, Theme.MUTED);
+    JButton add = Theme.linkButton("+ Add", 13, true, Theme.MUTED);
     add.addActionListener(e -> navigation.navigateTo(ViewNames.SEARCH));
     watchlistHeader.add(add, BorderLayout.EAST);
     watchlistHeader.setMaximumSize(
@@ -286,7 +286,7 @@ public class DashboardView extends JPanel {
     content.add(watchlistRows);
     content.add(Box.createVerticalStrut(24));
 
-    JButton addSymbol = Theme.linkButton("+ Add a symbol", 12, false, Theme.MUTED);
+    JButton addSymbol = Theme.linkButton("+ Add a symbol", 13, false, Theme.MUTED);
     addSymbol.setHorizontalAlignment(JButton.CENTER);
     addSymbol.setBorderPainted(true);
     addSymbol.setBorder(new DashedBorder());

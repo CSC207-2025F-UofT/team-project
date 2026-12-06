@@ -372,7 +372,7 @@ public class LoginView extends JPanel {
     logInPasswordField.addActionListener(e -> logIn());
     form.add(fullWidth(logInButton, 44));
     form.add(Box.createVerticalStrut(20));
-    JButton switchToSignUp = Theme.linkButton("New here? Sign up", 12, true, Theme.MUTED);
+    JButton switchToSignUp = Theme.linkButton("New here? Sign up", 13, true, Theme.MUTED);
     switchToSignUp.addActionListener(e -> showForm(SIGN_UP));
     form.add(switchToSignUp);
     return form;
@@ -415,7 +415,7 @@ public class LoginView extends JPanel {
   }
 
   private static JLabel errorLabel() {
-    JLabel label = Theme.label(" ", 12, false, Theme.DOWN);
+    JLabel label = Theme.label(" ", 13, false, Theme.DOWN);
     label.setAlignmentX(LEFT_ALIGNMENT);
     return label;
   }

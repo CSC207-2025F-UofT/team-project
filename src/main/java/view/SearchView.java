@@ -38,7 +38,7 @@ public class SearchView extends JPanel implements PropertyChangeListener {
   private final JLabel hint = Theme.footnote("Click a result to open Stock detail.");
   private final JLabel messageTitle = Theme.bodyBold("");
   private final JLabel messageBody = Theme.small("");
-  private final JButton retryButton = Theme.linkButton("Retry", 12, true, Theme.TEXT);
+  private final JButton retryButton = Theme.linkButton("Retry", 13, true, Theme.TEXT);
   private final JComponent messageCard;
   private final List<JButton> resultButtons = new ArrayList<>();
   private SearchController controller;

@@ -60,7 +60,7 @@ public class PortfolioView extends JPanel {
   final JLabel unrealizedLabel = cardValue();
   final JLabel unrealizedPercentLabel = Theme.small(" ");
   final JLabel realizedLabel = cardValue();
-  final JLabel messageLabel = Theme.label(" ", 12, false, Theme.DOWN);
+  final JLabel messageLabel = Theme.label(" ", 13, false, Theme.DOWN);
   final JLabel emptyLabel = Theme.small(PortfolioState.NO_HOLDINGS);
   final AppTable table = new AppTable(COLUMNS, 1, 2, 3, 4);
 
@@ -308,7 +308,7 @@ public class PortfolioView extends JPanel {
     row.add(card("Stocks", stocksLabel, holdingsLabel));
     row.add(card("Cash", cashLabel, Theme.small("Available to buy")));
     row.add(card("Unrealized P/L", unrealizedLabel, unrealizedPercentLabel));
-    JButton seeRealized = Theme.linkButton("See Realized gains ›", 12, false, Theme.MUTED);
+    JButton seeRealized = Theme.linkButton("See Realized gains ›", 13, false, Theme.MUTED);
     seeRealized.addActionListener(e -> navigation.navigateTo(ViewNames.REALIZED_GAINS));
     row.add(card("Realized P/L", realizedLabel, seeRealized));
     row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));

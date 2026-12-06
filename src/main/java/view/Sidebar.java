@@ -30,7 +30,7 @@ public class Sidebar extends JPanel {
   final JLabel usernameLabel = Theme.bodyBold(" ");
 
   /** The "Log out" link. */
-  final JButton logoutButton = Theme.linkButton("Log out", 12, false, Theme.MUTED);
+  final JButton logoutButton = Theme.linkButton("Log out", 13, false, Theme.MUTED);
 
   /** The round badge with the user's initial. */
   private final Avatar avatar = new Avatar();
@@ -130,7 +130,7 @@ public class Sidebar extends JPanel {
   /** Round badge with the user's initials. */
   private static final class Avatar extends JComponent {
 
-    private final JLabel initials = Theme.label("?", 12, true, Theme.MUTED);
+    private final JLabel initials = Theme.label("?", 13, true, Theme.MUTED);
 
     Avatar() {
       setPreferredSize(new Dimension(32, 32));

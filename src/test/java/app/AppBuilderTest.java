@@ -598,7 +598,7 @@ class AppBuilderTest {
 
   // ---- Helpers ----
 
-  private static AppBuilder withEveryFeature(AppBuilder builder) {
+  static AppBuilder withEveryFeature(AppBuilder builder) {
     return builder
         .addLoginView()
         .addDashboardView()

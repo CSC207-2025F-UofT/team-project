@@ -40,7 +40,7 @@ public class TradeHistoryView extends JPanel {
   final JTextField fromField = Theme.textField();
   final JTextField toField = Theme.textField();
   final JButton applyButton = Theme.primaryButton("Apply");
-  final JLabel errorLabel = Theme.label(" ", 12, false, Theme.DOWN);
+  final JLabel errorLabel = Theme.label(" ", 13, false, Theme.DOWN);
   final JLabel emptyLabel = Theme.small(TradeHistoryState.NO_TRADES);
   final AppTable table = new AppTable(COLUMNS, 3, 4, 5);
 
