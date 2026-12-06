@@ -133,7 +133,9 @@ Extensions:
 ### Use Case 4: Search Internship Opportunities
 Owner: Yuheng Liu
 
-MVP: Yes (search the configured Greenhouse company boards).
+**MVP.** Search one employer or all 500 boards in the default Greenhouse directory. Students can start reviewing matches while the remaining boards are still being checked.
+
+**Beyond the MVP.** Search employers outside that directory through Jooble Canada and load more matching internships without repeating the search.
 
 Implementation: [Finder architecture and verification](docs/design/finder.md).
 Shared integration contract: [Job source and Ling compatibility review](docs/design/shared-job-contract.md).
@@ -161,19 +163,23 @@ Primary actor: A user looking for internship opportunities.
 
 - **Empty search.** Finder asks for at least one of keywords, company, or location before requesting postings.
 - **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
-- **Greenhouse directory search.** Matching rows appear as boards finish. The progress indicator shows how many boards Finder has checked.
+- **Greenhouse directory search.** The progress indicator shows how many boards Finder has checked, including boards with no matches.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
 - **Browser fails to open.** The selected listing URL remains available to copy.
 
 **Failure guarantee.** A failed search preserves saved jobs, resumes, and application records.
+
+**Time to first result.** On December 3, 2026, we ran each version once from a fresh start, searching the same 500 boards for `AI`. The sequential version showed the first match after 69.645 s. With up to four boards fetched at a time and results displayed as they arrived, the first match appeared after 0.277 s and the search finished in 29.345 s. Both runs returned 1,225 matches. [Benchmark setup and results](docs/design/finder.md#greenhouse-directory-timing-2026-12-03)
 
 #### Beyond the MVP: Search outside the company directory
 
 Students can also find internships at employers outside the configured Greenhouse directory through **Jooble Canada**. Live searches require a Canada-issued `JOOBLE_API_KEY`.
 
 1. Open **Jooble Canada** and enter at least one keyword, company, or location, then press **Search**. If a company is missing from **Company boards**, choose **Search on Jooble** to run the search with the same criteria. Without a key, **Jooble setup** opens the setup instructions.
-2. Review up to 10 matching internships. Choose **Load more** to see up to 10 additional matches at a time. If a later page fails, the results already shown stay visible and **Load more** retries that page. An initial request failure displays an error.
+2. Review up to 10 distinct matching internships. **Load more** shows up to 10 additional matches, using any already fetched before requesting another page. A posting that appears on several pages is shown once.
 3. Choose **Open application page** to visit the selected listing. The **Source** link opens Jooble’s homepage.
+
+**If a page fails to load.** An initial request failure displays an error. If a later page fails, the displayed results stay visible and **Load more** retries that page.
 
 ### Use Case 5: Create a Qualification Profile
 
@@ -543,7 +549,7 @@ API requests run asynchronously to keep the Swing interface responsive. The appl
 
 ### Greenhouse Job Board API
 
-Finder uses a [default directory of 500 employers](src/main/resources/boards.properties). Selecting a company checks one board. Leaving **Company** blank checks the directory with up to four board requests at a time. The running app reuses each successfully fetched board for 15 minutes, so changing keywords or location can reuse the same postings. It retries unavailable boards on the next search that includes them. Profile recommendations also check all configured boards.
+Finder uses a [default directory of 500 employers](src/main/resources/boards.properties). Selecting a company checks one board. Leaving **Company** blank checks the directory with up to four board requests at a time. Finder and Profile Recommendations share a 15-minute cache of successful board responses. A student can change search criteria or open recommendations while those boards are fresh without downloading the same postings again. An unavailable board is retried on the next search that includes it.
 
 The directory prioritizes employers with evidence of Canadian internships, or both Canadian hiring and internship hiring. Additional international employers had an internship or co-op title on their public board when checked on November 30, 2026. Openings and locations change over time.
 
