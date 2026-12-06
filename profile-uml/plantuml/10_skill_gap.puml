@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam dpi 144
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
+hide footbox
+skinparam participantBackgroundColor #EEF3F7
+skinparam participantBorderColor #47637C
+skinparam sequenceLifeLineBorderColor #A0B1BC
+skinparam sequenceGroupBorderColor #8FA4B2
+skinparam sequenceGroupBackgroundColor #E7F2EE
+skinparam sequenceGroupBodyBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+title UC10 · View skill gaps for a recommendation
+
+participant RecommendationInteractor as I
+participant KeywordInternshipMatcher as M
+participant RecommendationPresenter as P
+participant RecommendationViewModel as VM
+participant RecommendationView as V
+
+group During UC7 ranking
+  I -> M : rank(profile, postings)
+  M -> M : Match profile keywords and aliases
+  M -> M : Find other catalog skills and capture an excerpt
+  M --> I : ranked InternshipMatch objects
+  I -> P : presentResults(data) via output boundary
+  P -> P : Format skill counts, gaps and excerpts
+  P -> VM : publish preview or completed rows
+  VM -> V : notify listeners of updated rows
+end
+group When the student selects an internship
+  V -> V : Read the selected row
+  V -> V : Show matching keywords, possible gaps and excerpt
+  note over VM,V : Selecting a row requires no new search or API request.
+end
+@enduml
