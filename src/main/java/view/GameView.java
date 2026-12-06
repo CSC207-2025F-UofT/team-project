@@ -522,6 +522,14 @@ public final class GameView extends JPanel implements PropertyChangeListener {
             if (spellIndex >= 0) castController.selectSpell(spellIndex);
             return;
         }
+        // The Cast controls are always available for casting selection. A neutral click on
+        // an equipped spell is also a shortcut, but a board selection owns its target clicks.
+        int spellIndex = boardPanel.spellUnderPointer(position).orElse(-1);
+        if (castController != null && mode == InteractionMode.NONE && (moveController == null || spellIndex >= 0)) {
+            castController.selectCharacter(position.x, position.y);
+            if (spellIndex >= 0) castController.selectSpell(spellIndex);
+            return;
+        }
         selectMovementTile(position);
     }
 
