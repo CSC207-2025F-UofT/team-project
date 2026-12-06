@@ -389,6 +389,49 @@ class BuyInteractorTest {
         new ZeroCommission()));
   }
 
+  // ---- Logging out while the price loads ----
+
+  @Test
+  void execute_loggedOutWhilePriceLoads_buysButPresentsNothing() {
+    // Inputs
+    logInWithCash("100000.00");
+    stockData.whileFetching = session::clear;
+
+    // Action
+    interactor.execute(new BuyInputData("order-1", "AAPL", 10));
+
+    // Assertion: the order Alice placed still goes through, but nothing reaches the screen
+    assertEquals(List.of(), presenter.calls);
+    assertEquals(10L, account().getTotalTicketHeld("AAPL"));
+  }
+
+  @Test
+  void execute_otherUserLoggedInWhilePriceLoads_presentsNothing() {
+    // Inputs
+    logInWithCash("100000.00");
+    stockData.whileFetching = () -> session.start(new User("user-2", "bob", "hash"));
+
+    // Action
+    interactor.execute(new BuyInputData("order-1", "AAPL", 10));
+
+    // Assertion: Bob doesn't see Alice's confirmation or cash
+    assertEquals(List.of(), presenter.calls);
+  }
+
+  @Test
+  void execute_notEnoughCashAndLoggedOutWhilePriceLoads_presentsNothing() {
+    // Inputs
+    logInWithCash("10.00");
+    stockData.whileFetching = session::clear;
+
+    // Action
+    interactor.execute(new BuyInputData("order-1", "AAPL", 10));
+
+    // Assertion: still saved as rejected
+    assertEquals(List.of(), presenter.calls);
+    assertTrue(dataAccess.existsByOrderId("order-1"));
+  }
+
   // ---- Helpers ----
 
   private BuyInteractor interactorWith(BuyDataAccessInterface store) {
@@ -449,11 +492,14 @@ class BuyInteractorTest {
 
   /** Quotes every stock at $190.00, or fails when {@code available} is false. */
   private static final class StubStockData implements StockDataGateway {
+    /** Runs during each quote request, to change the session while the price loads. */
+    private Runnable whileFetching = () -> { };
     private boolean available = true;
     private String lastTicker;
 
     @Override
     public Quote getQuote(String ticker) throws StockDataUnavailableException {
+      whileFetching.run();
       lastTicker = ticker;
       if (!available) {
         throw new StockDataUnavailableException("Price service is down");

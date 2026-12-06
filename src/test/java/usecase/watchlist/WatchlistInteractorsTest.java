@@ -205,6 +205,42 @@ class WatchlistInteractorsTest {
     assertTrue(presenter.calls.stream().noneMatch("success"::equals));
   }
 
+  // ---- Logging out while prices load ----
+
+  @Test
+  void add_loggedOutWhilePricesLoad_savesButPresentsNothing() {
+    stockData.whileFetching = session::clear;
+
+    add.execute(new WatchlistInputData("AAPL"));
+
+    assertEquals(List.of("AAPL"), saved());
+    assertEquals(List.of(), presenter.calls);
+  }
+
+  @Test
+  void remove_otherUserLoggedInWhilePricesLoad_presentsNothing() {
+    add.execute(new WatchlistInputData("AAPL"));
+    add.execute(new WatchlistInputData("MSFT"));
+    presenter.calls.clear();
+    stockData.whileFetching = () -> session.start(new User("user-2", "bob", "hash"));
+
+    remove.execute(new WatchlistInputData("AAPL"));
+
+    assertEquals(List.of("MSFT"), saved());
+    assertEquals(List.of(), presenter.calls);
+  }
+
+  @Test
+  void list_otherUserLoggedInWhilePricesLoad_presentsNothing() {
+    add.execute(new WatchlistInputData("AAPL"));
+    presenter.calls.clear();
+    stockData.whileFetching = () -> session.start(new User("user-2", "bob", "hash"));
+
+    list.execute();
+
+    assertEquals(List.of(), presenter.calls);
+  }
+
   // ---- Helpers ----
 
   private List<String> saved() {
@@ -239,9 +275,12 @@ class WatchlistInteractorsTest {
   private static final class StubStockData implements StockDataGateway {
     private final Map<String, String> prices = new HashMap<>();
     private final Set<String> down = new HashSet<>();
+    /** Runs during each quote request, to change the session while prices load. */
+    private Runnable whileFetching = () -> { };
 
     @Override
     public Quote getQuote(String ticker) throws StockDataUnavailableException {
+      whileFetching.run();
       if (down.contains(ticker)) {
         throw new StockDataUnavailableException("down");
       }

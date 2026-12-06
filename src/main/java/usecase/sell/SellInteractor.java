@@ -159,7 +159,8 @@ public class SellInteractor implements SellInputBoundary {
       presenter.prepareFailView(NOT_LOGGED_IN);
       return;
     }
-    Optional<Account> found = dataAccess.findAccountByUserId(user.get().id());
+    String userId = user.get().id();
+    Optional<Account> found = dataAccess.findAccountByUserId(userId);
     if (found.isEmpty()) {
       presenter.prepareFailView(NO_ACCOUNT);
       return;
@@ -187,7 +188,7 @@ public class SellInteractor implements SellInputBoundary {
     try {
       quote = stockData.getQuote(ticker);
     } catch (StockDataUnavailableException e) {
-      presenter.prepareFailView(PRICE_UNAVAILABLE);
+      showIfStillLoggedIn(userId, () -> presenter.prepareFailView(PRICE_UNAVAILABLE));
       return;
     }
 
@@ -196,7 +197,7 @@ public class SellInteractor implements SellInputBoundary {
     Position position = account.getPosition(ticker);
     long held = position == null ? 0 : position.getQuantity();
     if (held < amount) {
-      reject(order, notEnoughShares(held, ticker));
+      reject(userId, order, notEnoughShares(held, ticker));
       return;
     }
 
@@ -216,40 +217,55 @@ public class SellInteractor implements SellInputBoundary {
       dataAccess.executeTrade(order, trade, entry);
     } catch (DuplicateOrderException e) {
       // Another click with the same id was saved between step 1 and here.
-      presenter.prepareAlreadyProcessedView();
+      showIfStillLoggedIn(userId, presenter::prepareAlreadyProcessedView);
       return;
     } catch (TradeException e) {
       // The shares changed between step 5 and here (another sale), so the cost no longer
       // fits; nothing was saved.
-      presenter.prepareFailView(SHARES_CHANGED);
+      showIfStillLoggedIn(userId, () -> presenter.prepareFailView(SHARES_CHANGED));
       return;
     }
 
     // Read back what was saved, which includes anything that happened in the meantime.
     Money cashAfter = LedgerBalance.balanceOf(
         LedgerAccount.CASH, dataAccess.findJournalEntries(accountId));
-    long sharesLeft = dataAccess.findAccountByUserId(user.get().id())
+    long sharesLeft = dataAccess.findAccountByUserId(userId)
         .map(saved -> saved.getTotalTicketHeld(ticker))
         .orElse(0L);
     Money proceeds = trade.total();
-    presenter.prepareSuccessView(new SellOutputData(
+    SellOutputData sold = new SellOutputData(
         ticker, amount, trade.pricePerShare(), proceeds, COMMISSION, costRemoved,
-        proceeds.subtract(costRemoved), cashAfter, sharesLeft));
+        proceeds.subtract(costRemoved), cashAfter, sharesLeft);
+    showIfStillLoggedIn(userId, () -> presenter.prepareSuccessView(sold));
   }
 
   /**
    * Saves the order as rejected, so the order history shows it and its id is used up, then
-   * reports why.
+   * reports why if the user who placed it is still logged in.
    */
-  private void reject(Order order, String reason) {
+  private void reject(String userId, Order order, String reason) {
     order.rejectOrder();
     try {
       dataAccess.saveRejectedOrder(order);
     } catch (DuplicateOrderException e) {
-      presenter.prepareAlreadyProcessedView();
+      showIfStillLoggedIn(userId, presenter::prepareAlreadyProcessedView);
       return;
     }
-    presenter.prepareFailView(reason);
+    showIfStillLoggedIn(userId, () -> presenter.prepareFailView(reason));
+  }
+
+  /**
+   * Shows a result, unless the user who placed the order has logged out (or someone else has
+   * logged in) while the price was fetched; it would then appear on the next user's screen.
+   * The order is still saved or rejected as usual.
+   *
+   * @param userId the user who placed the order
+   * @param show the presenter call to make
+   */
+  private void showIfStillLoggedIn(String userId, Runnable show) {
+    if (sessionHolder.isCurrentUser(userId)) {
+      show.run();
+    }
   }
 
   /**

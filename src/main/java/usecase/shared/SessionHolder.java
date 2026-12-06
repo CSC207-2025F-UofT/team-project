@@ -28,4 +28,16 @@ public interface SessionHolder {
 
   /** Ends the session, so nobody is logged in. Does nothing if nobody was logged in. */
   void clear();
+
+  /**
+   * Says whether a user is the one logged in right now. A use case that waits on the network
+   * or the database checks this before showing its result: if the user logged out, or someone
+   * else logged in, meanwhile, the result would appear on the next user's screen.
+   *
+   * @param userId the id of the user the use case started for
+   * @return true if that user's session is the open one
+   */
+  default boolean isCurrentUser(String userId) {
+    return currentUser().map(User::id).filter(userId::equals).isPresent();
+  }
 }
