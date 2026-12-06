@@ -137,6 +137,11 @@ class DailySummaryActualSlotEditingTest {
             assertNull(findButton(actualPanel, "Add food to Breakfast"));
             assertNull(findButton(actualPanel, "Remove food from Breakfast"));
             assertNull(findButton(actualPanel, "Change grams in Breakfast"));
+
+            model.setSuccessResult(LocalDate.now().plusDays(1), List.of(),
+                    List.of(meal), zero, zero, false);
+            assertFalse(add.getParent().isVisible());
+            assertNull(findButton(actualPanel, "Add food to Breakfast"));
         });
     }
 

@@ -581,6 +581,17 @@ public class AppBuilder {
                 new RemovePlannedPortionInteractor(plannedMealDataAccess,
                         new RemovePlannedPortionPresenter(addFoodViewModel)));
         summaryView.configurePlannedFoodRemoval(removeFoodController, addFoodViewModel);
+
+        ChangePlannedPortionController changeFoodController = new ChangePlannedPortionController(
+                new ChangePlannedPortionInteractor(plannedMealDataAccess,
+                        new ChangePlannedPortionPresenter(addFoodViewModel)));
+        summaryView.configurePlannedFoodChanging(changeFoodController, addFoodViewModel);
+
+        SwapPlannedMealsController swapMealsController = new SwapPlannedMealsController(
+                new SwapPlannedMealsInteractor(plannedMealDataAccess,
+                        new SwapPlannedMealsPresenter(addFoodViewModel)));
+        summaryView.configurePlannedMealSwapping(swapMealsController, addFoodViewModel);
+
         if (actualMealDataAccess != null) {
             AddActualMealSlotViewModel addActualViewModel = new AddActualMealSlotViewModel();
             AddActualMealSlotController addActualController = new AddActualMealSlotController(
