@@ -140,11 +140,25 @@ public final class Main {
         () -> showWindow(source, sourceLabel, offline));
   }
 
-  private static void showWindow(JobSource source, String sourceLabel, boolean offline) {
-    // Keep file operations ordered and independent of slow network requests.
-    ExecutorService worker = Executors.newSingleThreadExecutor(daemonThreads("local-storage"));
-    // Leave room to rematch saved profiles while all three searches are waiting on boards.
-    ExecutorService searches = Executors.newFixedThreadPool(4, daemonThreads("job-search"));
+  private static void showWindow(
+      JobSource source, String sourceLabel, boolean offline) {
+
+    // Keep local operations ordered and independent of network requests.
+    ExecutorService worker = Executors.newSingleThreadExecutor(daemonThreads("local-actions"));
+    // Company board and Jooble searches can run independently.
+    ExecutorService searchWorker = Executors.newFixedThreadPool(2, daemonThreads("finder-search"));
+    // A second thread can rematch a saved profile while a board search is waiting.
+    ExecutorService recommendationWorker =
+        Executors.newFixedThreadPool(2, daemonThreads("recommendation-search"));
+
+    ApplicationExecutors executors =
+        new ApplicationExecutors(
+            worker,
+            searchWorker,
+            recommendationWorker,
+            SwingUtilities::invokeLater);
+
+    // Handles slow OpenAI requests independently.
     ExecutorService aiWorker =
         Executors.newSingleThreadExecutor(daemonThreads("resume-tailoring-ai"));
     JFrame window = new JFrame("Internship Finder and Tracker");
@@ -178,7 +192,6 @@ public final class Main {
     DesktopLinkOpener links = new DesktopLinkOpener();
 
     // Assemble the AI resume tailoring use case.
-    // AI requests use their own executor.
     TailorResumeApplication tailoring =
         new TailorResumeApplication(
             profiles,
@@ -210,8 +223,7 @@ public final class Main {
           ProfileApplication.createTabs(
               source,
               profiles,
-              worker,
-              SwingUtilities::invokeLater,
+              executors,
               links,
               sourceLabel,
               shortlist,
@@ -222,9 +234,7 @@ public final class Main {
           ProfileApplication.createLiveTabs(
               source,
               profiles,
-              worker,
-              searches,
-              SwingUtilities::invokeLater,
+              executors,
               links,
               sourceLabel,
               Optional.ofNullable(
@@ -257,7 +267,8 @@ public final class Main {
         new WindowAdapter() {
           @Override
           public void windowClosed(WindowEvent event) {
-            searches.shutdownNow();
+            searchWorker.shutdownNow();
+            recommendationWorker.shutdownNow();
             aiWorker.shutdownNow();
             worker.shutdown();
           }

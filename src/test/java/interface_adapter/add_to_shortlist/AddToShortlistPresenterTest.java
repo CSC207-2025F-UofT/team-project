@@ -1,6 +1,7 @@
 package interface_adapter.add_to_shortlist;
 
 import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,6 +82,27 @@ class AddToShortlistPresenterTest {
         "Already saved.",
         ((AddToShortlistState) events.get(1).getNewValue())
             .getErrorMessage());
+  }
+
+  @Test
+  void testRemovedListenerReceivesNoFurtherEvents() {
+    AddToShortlistViewModel viewModel = new AddToShortlistViewModel();
+    List<PropertyChangeEvent> events = new ArrayList<>();
+    PropertyChangeListener listener = events::add;
+    viewModel.addPropertyChangeListener(listener);
+
+    AddToShortlistState first = new AddToShortlistState();
+    viewModel.setState(first);
+    Assertions.assertEquals(1, events.size());
+    Assertions.assertSame(first, events.get(0).getNewValue());
+
+    viewModel.removePropertyChangeListener(listener);
+    AddToShortlistState second = new AddToShortlistState();
+    second.setErrorMessage("Already saved.");
+    viewModel.setState(second);
+
+    Assertions.assertEquals(1, events.size());
+    Assertions.assertSame(second, viewModel.getState());
   }
 
   @Test

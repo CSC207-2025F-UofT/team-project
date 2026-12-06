@@ -5,6 +5,7 @@ import entity.Resume;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import use_case.resume.ResumeDataAccessException;
 
 /** Interactor for analyzing a resume against a shortlisted internship. */
 public final class TailorResumeInteractor implements TailorResumeInputBoundary {
@@ -72,7 +73,7 @@ public final class TailorResumeInteractor implements TailorResumeInputBoundary {
     Optional<Resume> savedResume;
     try {
       savedResume = resumes.findById(inputData.getResumeId());
-    } catch (IllegalStateException exception) {
+    } catch (IllegalStateException | ResumeDataAccessException exception) {
       outputBoundary.prepareFailView("Could not load the selected resume.");
       return;
     }

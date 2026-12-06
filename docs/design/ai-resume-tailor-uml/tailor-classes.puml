@@ -1,0 +1,54 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 16
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+skinparam classBorderColor #466273
+skinparam classAttributeIconSize 0
+skinparam nodesep 24
+skinparam ranksep 34
+hide empty members
+hide circle
+top to bottom direction
+title UC13 · Control and Presentation
+
+class TailorResumeView #F6F1E6
+interface "Consumer<String>" #F6F1E6
+class TailorResumeAction #F6F1E6
+class TailorResumeController #EDF3F7
+class TailorResumePresenter #EDF3F7
+class TailorResumeViewModel #EDF3F7
+interface TailorResumeInputBoundary #EAF4EE
+interface TailorResumeOutputBoundary #EAF4EE
+class TailorResumeInteractor #EAF4EE
+
+TailorResumeView -down-> "Consumer<String>" : onAnalyze
+TailorResumeAction .up.|> "Consumer<String>"
+TailorResumeAction -down-> TailorResumeController
+TailorResumeController -down-> TailorResumeInputBoundary
+TailorResumeInteractor .up.|> TailorResumeInputBoundary
+
+TailorResumeView -right-> TailorResumeViewModel : observes
+TailorResumePresenter -up-> TailorResumeViewModel
+TailorResumePresenter .down.|> TailorResumeOutputBoundary
+TailorResumeInteractor -up-> TailorResumeOutputBoundary
+
+TailorResumeAction -[hidden]right-> TailorResumePresenter
+TailorResumeInputBoundary -[hidden]right-> TailorResumeOutputBoundary
+
+legend bottom
+  Beige: Frameworks and Drivers
+  Blue: Interface Adapters
+  Green: Use Cases
+  Solid arrow: reference; dashed triangle: interface realization.
+  The action schedules analysis on the AI worker.
+  The presenter publishes state through the UI executor.
+  Profile lookup, error feedback and composition wiring omitted.
+  See the companion diagram for persistence and service dependencies.
+endlegend
+@enduml

@@ -11,7 +11,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
@@ -19,6 +23,8 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import use_case.port.JobSource;
+import use_case.port.JobSourceException;
 import use_case.profile.ProfileData;
 
 /** Integration tests for the Shortlist tab and persistent storage. */
@@ -54,11 +60,12 @@ class ShortlistIntegrationTest {
               ProfileApplication.createTabs(
                   new DemoJobSource(),
                   profiles,
-                  Runnable::run,
-                  Runnable::run,
+                  ApplicationExecutors.shared(Runnable::run, Runnable::run),
                   opened::add,
                   "Offline test listings",
-                  shortlist);
+                  shortlist,
+                  null,
+                  null);
 
           Assertions.assertEquals(4, tabs.getTabCount());
 
@@ -164,12 +171,12 @@ class ShortlistIntegrationTest {
               ProfileApplication.createTabs(
                   new DemoJobSource(),
                   profiles,
-                  Runnable::run,
-                  Runnable::run,
+                  ApplicationExecutors.shared(Runnable::run, Runnable::run),
                   url -> {},
                   "Offline test listings",
                   shortlist,
-                  shortlist);
+                  shortlist,
+                  null);
 
           Assertions.assertEquals(4, tabs.getTabCount());
 
@@ -231,5 +238,139 @@ class ShortlistIntegrationTest {
 
           return null;
         });
+  }
+
+  @Test
+  void testShortlistLoadsWhileRecommendationsAreRunning() throws Exception {
+    Path profilePath =
+        temporaryDirectory.resolve("concurrent-profile.json");
+
+    Path shortlistPath =
+        temporaryDirectory.resolve("concurrent-shortlist.json");
+
+    FileProfileDataAccess profiles =
+        new FileProfileDataAccess(profilePath);
+
+    profiles.create(
+        new ProfileData("Computer Science", "", "Java", "", "", "ANY")
+            .toProfile(new User("student-1", "", "")));
+
+    FileShortlistDataAccessObject shortlist =
+        new FileShortlistDataAccessObject(shortlistPath);
+
+    Assertions.assertTrue(
+        shortlist.saveIfAbsent(
+            "student-1",
+            createPosting("101", "Software Engineering Intern")));
+
+    CountDownLatch recommendationStarted = new CountDownLatch(1);
+    CountDownLatch releaseRecommendation = new CountDownLatch(1);
+    CountDownLatch recommendationFinished = new CountDownLatch(1);
+
+    ExecutorService worker =
+        Executors.newSingleThreadExecutor();
+
+    ExecutorService searchWorker =
+        Executors.newSingleThreadExecutor();
+
+    ExecutorService recommendationWorker =
+        Executors.newSingleThreadExecutor();
+
+    JobSource jobs =
+        () -> {
+          recommendationStarted.countDown();
+
+          try {
+            if (!releaseRecommendation.await(30, TimeUnit.SECONDS)) {
+              throw new JobSourceException("Test search timed out.");
+            }
+
+            return new DemoJobSource().fetch();
+          } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new JobSourceException("Test search interrupted.");
+          } finally {
+            recommendationFinished.countDown();
+          }
+        };
+
+    try {
+      ApplicationExecutors executors =
+          new ApplicationExecutors(
+              worker,
+              searchWorker,
+              recommendationWorker,
+              SwingUtilities::invokeLater);
+
+      JTabbedPane tabs =
+          onEdt(
+              () ->
+                  ProfileApplication.createTabs(
+                      jobs,
+                      profiles,
+                      executors,
+                      url -> {},
+                      "Test boards",
+                      shortlist,
+                      shortlist,
+                      null));
+
+      // Allow the initial profile-loading operation to finish.
+      worker.submit(() -> {}).get(5, TimeUnit.SECONDS);
+
+      // Start the recommendation search.
+      onEdt(
+          () -> {
+            tabs.setSelectedIndex(
+                tabs.indexOfTab("Recommendations"));
+            return null;
+          });
+
+      Assertions.assertTrue(
+          recommendationStarted.await(5, TimeUnit.SECONDS),
+          "Recommendations should start searching.");
+
+      // Switch to Shortlist while Recommendations is still running.
+      Container view =
+          onEdt(
+              () -> {
+                tabs.setSelectedIndex(tabs.indexOfTab("Shortlist"));
+                return (Container) tabs.getSelectedComponent();
+              });
+
+      // Local operations must finish independently of Recommendations.
+      worker.submit(() -> {}).get(5, TimeUnit.SECONDS);
+
+      onEdt(
+          () -> {
+            JTable table = components(view, JTable.class).get(0);
+
+            Assertions.assertEquals(1, table.getRowCount());
+
+            Assertions.assertEquals(
+                "Software Engineering Intern",
+                table.getValueAt(0, 0));
+
+            Assertions.assertTrue(
+                button(view, "Refresh shortlist").isEnabled());
+
+            Assertions.assertEquals(
+                1L,
+                recommendationFinished.getCount(),
+                "Shortlist must load before Recommendations finishes.");
+
+            return null;
+          });
+    } finally {
+      releaseRecommendation.countDown();
+
+      worker.shutdownNow();
+      searchWorker.shutdownNow();
+      recommendationWorker.shutdownNow();
+
+      worker.awaitTermination(5, TimeUnit.SECONDS);
+      searchWorker.awaitTermination(5, TimeUnit.SECONDS);
+      recommendationWorker.awaitTermination(5, TimeUnit.SECONDS);
+    }
   }
 }

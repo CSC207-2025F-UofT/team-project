@@ -325,7 +325,7 @@ public final class FinderView extends JPanel {
       saveToShortlist.addActionListener(
           event -> {
             int selected = table.getSelectedRow();
-            if (selected < 0 || loading) {
+            if (selected < 0) {
               return;
             }
             int index = table.convertRowIndexToModel(selected);
@@ -430,10 +430,18 @@ public final class FinderView extends JPanel {
 
   private void updateSelection() {
     int selected = table.getSelectedRow();
-    int index = selected < 0 ? -1 : table.convertRowIndexToModel(selected);
+    int index =
+        selected < 0 ? -1 : table.convertRowIndexToModel(selected);
+
     boolean valid = index >= 0 && index < rows.size();
+
     open.setEnabled(valid);
-    link.setText(valid ? rows.get(index).getApplicationUrl() : "");
-    saveToShortlist.setEnabled(onSaveToShortlist != null && valid && !loading);
+
+    link.setText(
+        valid ? rows.get(index).getApplicationUrl() : "");
+
+    // Allow saving any selected posting, even during an active search.
+    saveToShortlist.setEnabled(
+        onSaveToShortlist != null && valid);
   }
 }
