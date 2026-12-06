@@ -177,8 +177,8 @@ class GetOutfitSelectionInteractorTest {
 
   @Test
   void outputDataExposesOutfits() {
-    Map<String, Boolean> outfits = Map.of("Saved", true);
-    assertEquals(outfits, new GetOutfitSelectionOutputData(outfits).getOutfits());
+    Map<String, Boolean> outfits = Map.of(User.SAVED, true);
+    assertEquals(outfits, new GetOutfitSelectionOutputData(outfits, User.SAVED).getOutfits());
   }
 
   private static final class RecordingOutput implements GetOutfitSelectionOutputBoundary {

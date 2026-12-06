@@ -21,7 +21,7 @@ public class GetOutfitSelectionInteractor implements GetOutfitSelectionInputBoun
     for (String outfitName : outfitNames) {
       outfits.put(outfitName, user.outfitContainsProduct(outfitName, productID));
     }
-    presenter.prepareSuccessView(new GetOutfitSelectionOutputData(outfits));
+    presenter.prepareSuccessView(new GetOutfitSelectionOutputData(outfits, productID));
   }
 
 }
