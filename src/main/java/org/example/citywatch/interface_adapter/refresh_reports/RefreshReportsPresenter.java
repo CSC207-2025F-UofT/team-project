@@ -9,7 +9,6 @@ import java.util.Objects;
 
 import javax.swing.SwingUtilities;
 
-import org.example.citywatch.entity.IncidentSource;
 import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsViewModel.SourceStatus;
 import org.example.citywatch.use_case.refresh_reports.RefreshReportsOutputBoundary;
 import org.example.citywatch.use_case.refresh_reports.RefreshReportsOutputData;
@@ -90,11 +89,11 @@ public class RefreshReportsPresenter implements RefreshReportsOutputBoundary{
     /**
      * Names a report source.
      */
-    private static String sourceName(IncidentSource source) {
+    private static String sourceName(String source) {
         switch (source) {
-            case TTC:
+            case "TTC":
                 return "TTC";
-            case TORONTO_ROAD:
+            case "TORONTO_ROAD":
             default:
                 return "Road restrictions";
         }

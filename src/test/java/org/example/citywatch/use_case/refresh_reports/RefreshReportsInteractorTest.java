@@ -307,7 +307,7 @@ public class RefreshReportsInteractorTest {
 
     private SourceResult result(IncidentSource source) {
         return output.data.results.stream()
-                .filter(r -> r.source == source)
+                .filter(r -> r.source.equals(source.name()))
                 .findFirst()
                 .orElseThrow();
     }
@@ -315,7 +315,7 @@ public class RefreshReportsInteractorTest {
     private List<IncidentSource> sourcesInOrder() {
         List<IncidentSource> sources = new ArrayList<>();
         for (SourceResult result : output.data.results) {
-            sources.add(result.source);
+            sources.add(IncidentSource.valueOf(result.source));
         }
         return sources;
     }

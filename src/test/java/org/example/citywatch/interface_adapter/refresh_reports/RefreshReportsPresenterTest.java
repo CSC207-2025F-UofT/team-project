@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public class RefreshReportsPresenterTest {
     private static final Instant TIME = Instant.parse("2026-11-17T14:15:00Z");
     private static final String TIME_TEXT = "17 Nov 2026, 2:15 PM";
+    private static final String TORONTO_ROAD = "TORONTO_ROAD";
+    private static final String TTC = "TTC";
 
     private RefreshReportsViewModel viewModel;
     private RefreshReportsPresenter presenter;
@@ -90,7 +92,7 @@ public class RefreshReportsPresenterTest {
         SwingUtilities.invokeAndWait(() -> { });
     }
 
-    private static SourceResult result(IncidentSource source, Outcome outcome,
+    private static SourceResult result(String source, Outcome outcome,
                                        String message, Instant time, int updates) {
         return new SourceResult(source, outcome, Optional.ofNullable(message),
                 Optional.ofNullable(time), updates);
