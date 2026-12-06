@@ -342,6 +342,7 @@ Plain Java; no Swing, JSON, SQL or API dependencies. Entities appear in the phas
 | 1 | Player, StatEffects, Outcome, GameState, GameStatus, User, NPC, DialogueNode, DialogueOption |
 | 2 | Location, Item, Inventory |
 | 3 | Weather, WeatherCondition, Buff, EventRecord, DaySummary, RunSummary |
+| 4 | Midterm |
 
 - **Player:** `energy, sanity, academicSurvival` (0–100), `money` (≥ 0); `applyEffects(StatEffects)`, `isOutOfStat()`.
 - **StatEffects:** `energyDelta, sanityDelta, academicDelta, moneyDelta`; `withEnergyLossScaled(double)`.
@@ -510,7 +511,7 @@ Every time the player picks a response, the character's reply is written by a **
 
 ```json
 { "locations": [
-  { "id": "exam_hall", "name": "Exam Hall", "description": "What the player reads on arrival.",
+  { "id": "exam_hall", "name": "Exam Centre", "description": "What the player reads on arrival.",
     "openDays": [3, 6], "closedInBadWeather": false, "npcIds": [], "pickupItemIds": [] }
 ] }
 ```
@@ -549,6 +550,40 @@ Every time the player picks a response, the character's reply is written by a **
 **Saves:** the forecast is stored in `game_saves.forecast_json` (`data_access.ForecastJson`), so a loaded game keeps its week. Older saves, or a forecast that can't be read, load with no weather.
 
 **For other stories:** Story 10 can fill its weather column from `game.getWeatherToday().describe()`; Story 11 can pass the same text where it uses `WEATHER_UNKNOWN`.
+
+### Midterm from Hell (Story 13)
+
+**Entity: `entity.Midterm`** is one sitting: the 8 words on the paper and the rules for marking. `countRecalled(answers)` ignores order, letter case and repeats; `getMissedWords(answers)` lists what was left out. The numbers live here as constants: `WORD_COUNT` 8, `BASE_SECONDS` 15, `GREAT_SCORE` 7, `PASS_SCORE` 4. `Midterm.secondsToMemorize(difficulty)` is 15 ÷ difficulty, rounded and never under 5 (clear 17 s, cloudy 15 s, rain 13 s, snow 12 s). `Midterm.effectsFor(score)` gives the stat changes:
+
+| Score | Result | Effects |
+|---|---|---|
+| 7–8 | Great | Academic +15, Sanity +5 |
+| 4–6 | Pass | Academic +5 |
+| 0–3 | Fail | Academic −10, Sanity −10 |
+
+**`GameState`** remembers the day the midterm was last sat (`markMidtermSat()`, `hasSatMidtermToday()`), so there is one midterm per exam day. It needs no reset at the end of the day: when the day number moves on, the remembered day no longer matches.
+
+**Content: `src/main/resources/midterm_words.json`** is the word list, `{"words": ["recursion", "syllabus", ...]}`. Every word must be a single word (answers are split on spaces and commas). Add as many as you like; a paper is 8 picked at random.
+
+**Use case: `use_case.midterm.MidtermInteractor`**
+
+- `lookAround()`: is the player at the Exam Centre (location id `exam_hall`) in a game that is still going, and has today's midterm been sat? The "Sit the midterm" button is drawn from this.
+- `start()`: refuses with a message if there is no game, the game is over, the player is somewhere else, today's midterm has been sat, or no time block is left. Otherwise it shuffles the word list (with the `Random` it was given, so tests can fix the paper), takes 8 words, and works out the time from `gameState.effectiveDifficulty("midterm")`. With a Cheat Sheet in the inventory, the first 2 words are sent along to stay on screen. Nothing in the game changes yet.
+- `submit(words, answers)`: checks the same things again, marks the paper, and builds **one** `Outcome` (the effects for the score, one time block, source `"midterm"`, the Cheat Sheet lost if it was carried). It marks the midterm as sat and calls `GameState.apply`, then autosaves if that ended the day or the game, the same as a conversation. The words come back in the input data, so the interactor keeps nothing between the two calls.
+- `leave()`: back to the game screen.
+
+**Screens**
+
+- `MidtermPanel` is the "Sit the midterm" button. Like `TalkPanel`, there is one on the game screen and one on the location screen, both listening to `MidtermEntryViewModel`. After the midterm it shows "You have sat today's midterm." instead.
+- `MidtermView` has three steps: the words with a countdown, the answer box with **Hand in**, and the result with **Leave the Exam Centre**. The view runs the clock (a Swing `Timer`) and the interactor does the marking, the same split as Story 12. There is no Back button until the result is up.
+- `MidtermController.submit` cuts the typed text into words (spaces, new lines, commas or semicolons). `MidtermPresenter` updates the HUD, adds "You missed: ..." to the result, and goes to the win or lose screen if the midterm ended the game.
+- `AppBuilder.addMidtermUseCase()` builds all of this; call it after `addPersistenceUseCases()` and `addNavigateUseCase()`.
+
+**Saves:** the day the midterm was sat is stored in `game_saves.midterm_sat_on_day` (0 = never), so loading a save does not hand out a second paper. Older saves load as "never sat".
+
+**Transcript:** the result goes through `GameState.apply` like everything else, so Story 10 logs it with no extra code, e.g. "You sat the Midterm from Hell and remembered 5 of the 8 words. Not pretty, but it is a pass."
+
+**For Story 12:** the Cheat Sheet is handled here as a plain rule (carried means 2 words stay visible, then it is taken away). If buffs land, it could become a buff for the `"midterm"` kind instead; `effectiveDifficulty("midterm")` is already where the time comes from.
 
 ## API Usage
 
@@ -635,23 +670,23 @@ PlantUML source will be kept in `docs/class-diagram.puml`. Package layout (depen
 ```
 entity/            Player, StatEffects, Weather, WeatherCondition, Location, Item, Buff, Inventory,
                    NPC, DialogueNode, DialogueOption, Outcome, GameState, GameStatus,
-                   EventRecord, DaySummary, RunSummary, User
+                   EventRecord, DaySummary, RunSummary, Midterm, User
 use_case/
-  new_game/ navigate/ collect_item/ use_item/ talk_to_npc/ end_day/ study_spot/
+  new_game/ navigate/ collect_item/ use_item/ talk_to_npc/ end_day/ study_spot/ midterm/
   save_game/ load_game/ view_transcript/ login/ signup/ logout/
   (each with Input/OutputBoundary, InputData, OutputData, Interactor)
   DAO interfaces: WeatherDataAccessInterface, LocationDataAccessInterface, ItemDataAccessInterface,
-    DialogueDataAccessInterface, NpcDialogueGeneratorInterface,
+    DialogueDataAccessInterface, NpcDialogueGeneratorInterface, MidtermWordDataAccessInterface,
     SaveGameDataAccessInterface, TranscriptDataAccessInterface, UserDataAccessInterface,
     GameStateDataAccessInterface, RandomProvider
 interface_adapter/ per use case: Controller, Presenter, State, ViewModel; ViewManagerModel, HudViewModel, InventoryViewModel
 data_access/       OpenMeteoWeatherDataAccessObject, FallbackWeatherDataAccessObject,
                    LlmNpcDialogueGenerator, ScriptedNpcDialogueGenerator, FallbackNpcDialogueGenerator,
-                   Json{Location,Item,Dialogue}DataAccessObject,
+                   Json{Location,Item,Dialogue,MidtermWord}DataAccessObject,
                    SqliteConnectionProvider, SchemaInitializer, SqliteGameDataAccessObject, SqliteUserDataAccessObject,
                    InMemoryGameStateDataAccessObject
 view/              LoginView, SignupView, TitleView, MapView, LocationView, DialogueView,
-                   StudySpotView, TranscriptView, ResultView, StatsPanel, InventoryPanel
+                   StudySpotView, MidtermView, TranscriptView, ResultView, StatsPanel, InventoryPanel
 app/               Main, AppBuilder (dependency injection)
 ```
 
@@ -671,7 +706,7 @@ Run `app.Main` in VS Code and use the existing Save and Load buttons. Run `mvn c
 |---|---|---|
 | `users` | `username` PK, `password_hash`, `salt` | Story 1 / 3 |
 | `runs` | `run_id` PK, `username`, `status`, `days_survived`, final stats, `grade_letter`, `started_at`, `finished_at` | Story 3 (finished-run fields: Story 10) |
-| `game_saves` | `run_id` PK, `day`, 4 stats, `current_location_id`, `saved_order`, `save_name`, `saved_at`. Later columns include `time_blocks_left`, `forecast_json`, `buffs_json`, `unlocked_json`, `picked_up_today_json`. | Story 3 (more columns in Stories 5, 6, 8, 9, 12) |
+| `game_saves` | `run_id` PK, `day`, 4 stats, `current_location_id`, `saved_order`, `save_name`, `saved_at`. Later columns include `time_blocks_left`, `forecast_json`, `midterm_sat_on_day`, `buffs_json`, `unlocked_json`, `picked_up_today_json`. | Story 3 (more columns in Stories 5, 6, 8, 9, 12) |
 | `inventory_items` | `run_id`, `slot`, `item_id` | Story 6 |
 | `event_log` | `id`, `run_id`, `day`, `source`, `message`, 4 stat deltas | Story 10 |
 | `day_summaries` | `run_id`, `day`, `weather`, end-of-day stats | Story 10 |
