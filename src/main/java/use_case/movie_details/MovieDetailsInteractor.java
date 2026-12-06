@@ -4,7 +4,6 @@ import entity.Movie;
 import entity.Review;
 
 import java.io.IOException;
-import java.util.List;
 
 public class MovieDetailsInteractor implements MovieDetailsInputBoundary {
     private final MovieDetailsDataAccessInterface dataAccess;
@@ -38,9 +37,8 @@ public class MovieDetailsInteractor implements MovieDetailsInputBoundary {
         Review review = dataAccess.getReview(movieId);
         boolean watched = review != null && review.getDateWatched() != null;
         Double rating = review == null ? null : review.getRating();
-        List<String> genres = movie.getGenres() == null ? List.of() : List.copyOf(movie.getGenres());
         presenter.prepareSuccessView(new MovieDetailsOutputData(
-                movie.getTitle(), movie.getReleaseYear(), genres,
-                movie.getDirector(), movie.getCast(), watched, rating));
+                movie.getTitle(), movie.getReleaseYear(), movie.getGenres(),
+                movie.getDirector(), movie.getCast(), watched, rating, movie.getPosterURL()));
     }
 }

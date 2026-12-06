@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MovieDetailsInteractorTest {
     private final Movie movie = new Movie(42, "Arrival", 2016, Set.of("Drama"),
-            "Denis Villeneuve", "First contact", "", List.of("Amy Adams"));
+            "Denis Villeneuve", "First contact", "https://example.com/arrival.jpg", List.of("Amy Adams"));
     private final StubDataAccess dataAccess = new StubDataAccess();
     private final RecordingPresenter presenter = new RecordingPresenter();
     private final MovieDetailsInteractor interactor = new MovieDetailsInteractor(dataAccess, presenter);
@@ -27,6 +27,7 @@ class MovieDetailsInteractorTest {
         MovieDetailsOutputData details = presenter.details;
         assertNull(presenter.error);
         assertEquals("Arrival", details.getTitle());
+        assertEquals("https://example.com/arrival.jpg", details.getPosterURL());
         assertEquals(2016, details.getYear());
         assertEquals(List.of("Drama"), details.getGenres());
         assertEquals("Denis Villeneuve", details.getDirector());

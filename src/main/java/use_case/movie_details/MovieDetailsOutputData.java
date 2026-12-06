@@ -1,5 +1,6 @@
 package use_case.movie_details;
 
+import java.util.Collection;
 import java.util.List;
 
 public class MovieDetailsOutputData {
@@ -10,10 +11,11 @@ public class MovieDetailsOutputData {
     private final List<String> cast;
     private final boolean watched;
     private final Double rating;
+    private final String posterURL;
 
     public MovieDetailsOutputData(String title, int year,
-                                List<String> genres, String director, List<String> cast,
-                                boolean watched, Double rating) {
+                                Collection<String> genres, String director, List<String> cast,
+                                boolean watched, Double rating, String posterURL) {
         this.title = title;
         this.year = year;
         this.genres = genres == null ? List.of() : List.copyOf(genres);
@@ -21,6 +23,11 @@ public class MovieDetailsOutputData {
         this.cast = cast == null ? List.of() : List.copyOf(cast);
         this.watched = watched;
         this.rating = rating;
+        this.posterURL = posterURL == null ? "" : posterURL;
+    }
+
+    public String getPosterURL() {
+        return posterURL;
     }
 
     public String getTitle() {

@@ -4,6 +4,7 @@ import java.util.List;
 
 public class MovieDetailsState {
     private String title = "";
+    private String posterURL = "";
     private int year;
     private List<String> genres = List.of();
     private String director = "";
@@ -22,6 +23,14 @@ public class MovieDetailsState {
 
     public String getTitle() {
         return title;
+    }
+
+    public String getPosterURL() {
+        return posterURL;
+    }
+
+    public void setPosterURL(String posterURL) {
+        this.posterURL = posterURL;
     }
 
     public void setTitle(String title) {

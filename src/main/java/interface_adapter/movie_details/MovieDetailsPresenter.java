@@ -14,6 +14,7 @@ public class MovieDetailsPresenter implements MovieDetailsOutputBoundary {
     public void prepareSuccessView(MovieDetailsOutputData outputData) {
         MovieDetailsState state = new MovieDetailsState();
         state.setTitle(outputData.getTitle());
+        state.setPosterURL(outputData.getPosterURL());
         state.setYear(outputData.getYear());
         state.setGenres(outputData.getGenres());
         state.setDirector(outputData.getDirector());
