@@ -2,6 +2,7 @@ package app;
 
 import data_access.FileDataAccess;
 import data_access.GoogleFontsDataAccess;
+import data_access.SpellcheckDataAccess;
 import entity.Document;
 import entity.User;
 import interface_adapter.ViewManagerModel;
@@ -19,6 +20,9 @@ import interface_adapter.open_document.OpeningViewModel;
 import interface_adapter.save_document.SavingController;
 import interface_adapter.save_document.SavingPresenter;
 import interface_adapter.save_document.SavingViewModel;
+import interface_adapter.spellcheck.SpellcheckController;
+import interface_adapter.spellcheck.SpellcheckPresenter;
+import interface_adapter.spellcheck.SpellcheckViewModel;
 import use_case.create_document.CreationInputBoundary;
 import use_case.create_document.CreationInteractor;
 import use_case.create_document.CreationOutputBoundary;
@@ -31,6 +35,10 @@ import use_case.open_document.OpeningOutputBoundary;
 import use_case.save_document.SavingInputBoundary;
 import use_case.save_document.SavingInteractor;
 import use_case.save_document.SavingOutputBoundary;
+import use_case.spellcheck.SpellcheckDataAccessInterface;
+import use_case.spellcheck.SpellcheckInputBoundary;
+import use_case.spellcheck.SpellcheckInteractor;
+import use_case.spellcheck.SpellcheckOutputBoundary;
 import view.EditorView;
 
 import javax.swing.*;
@@ -46,10 +54,12 @@ public class AppBuilder {
     private final CreationViewModel creationViewModel = new CreationViewModel();
     private final SavingViewModel savingViewModel = new SavingViewModel();
     private final OpeningViewModel openingViewModel = new OpeningViewModel();
+    private final SpellcheckViewModel spellcheckViewModel = new SpellcheckViewModel();
     private final FontDataAccessInterface fontDataAccess = new GoogleFontsDataAccess(System.getenv("GOOGLE_FONTS_API_KEY"));
     private EditorView editorView;
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final FileDataAccess fileDataAccess = new FileDataAccess("docs.csv", "users.csv");
+    private final SpellcheckDataAccessInterface spellcheckDataAccess = new SpellcheckDataAccess(System.getenv("API_NINJAS_KEY"));
     /**/
 
     public AppBuilder() {
@@ -98,6 +108,13 @@ public class AppBuilder {
         OpeningOutputBoundary presenter = new OpeningPresenter(viewManagerModel, openingViewModel);
         final OpeningInputBoundary interactor = new OpeningInteractor(fileDataAccess, presenter);
         editorView.setOpeningController(new OpeningController(interactor));
+        return this;
+    }
+
+    public AppBuilder addSpellcheckUseCase() {
+        SpellcheckOutputBoundary presenter = new SpellcheckPresenter(spellcheckViewModel);
+        final SpellcheckInputBoundary interactor = new SpellcheckInteractor(spellcheckDataAccess, presenter);
+        editorView.setSpellcheckController(new SpellcheckController(interactor), spellcheckViewModel);
         return this;
     }
 
