@@ -14,7 +14,7 @@ public class SaveOutfitSelectionInteractor implements SaveOutfitSelectionInputBo
   }
 
   public void execute(SaveOutfitSelectionInputData input) {
-    Map<String, Boolean> addToOutfits = input.getAddToOutfits();
+    Map<String, Boolean> addToOutfits = input.getOutfitSelection();
     String productID = input.getProductID();
     for (String outfit: addToOutfits.keySet()) {
       if (addToOutfits.get(outfit) == true) {

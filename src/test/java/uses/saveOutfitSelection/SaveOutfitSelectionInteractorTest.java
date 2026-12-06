@@ -192,7 +192,7 @@ class SaveOutfitSelectionInteractorTest {
     Map<String, Boolean> selection = Map.of("Saved", true);
     SaveOutfitSelectionInputData input = new SaveOutfitSelectionInputData(selection, "p1");
 
-    assertEquals(selection, input.getAddToOutfits());
+    assertEquals(selection, input.getOutfitSelection());
     assertEquals("p1", input.getProductID());
   }
 
