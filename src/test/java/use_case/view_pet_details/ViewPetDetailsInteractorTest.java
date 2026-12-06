@@ -100,4 +100,21 @@ class ViewPetDetailsInteractorTest {
         assertEquals("miso.jpg", profile.getPhotoPath());
         assertEquals("AVAILABLE", profile.getStatus());
     }
+
+    @Test
+    void rescueListingSourceIsIncludedInTheProfile() {
+        final entity.ExternalPetListing listing = new entity.ExternalPetListing("Sample Rescue",
+                "https://rescue.example.test", "Sweet girl", "2 years old", true, entity.PetAgeGroup.ADULT,
+                true, false);
+        final Pet rescue = new Pet("rescuegroups:1", "Fern", Species.CAT, "Tabby", 2, PetSex.FEMALE, List.of(), "",
+                false, true, false, null, "", PetStatus.AVAILABLE, new entity.PetProfileDetails("", "", true),
+                listing);
+
+        final PetProfile.Source source = run("rescuegroups:1", rescue).shown.getSource();
+
+        assertEquals("Sample Rescue", source.organization());
+        assertEquals("https://rescue.example.test", source.website());
+        assertEquals("Sweet girl", source.description());
+        assertEquals("2 years old", source.ageLabel());
+    }
 }

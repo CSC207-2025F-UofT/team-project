@@ -60,4 +60,27 @@ class AdopterPreferencesTest {
         assertFalse(noisy.hasQuietHome());
         assertFalse(noisy.equals(new AdopterPreferences(false, false, false, false, false, null, true)));
     }
+
+    @Test
+    void equalsIgnoresOtherTypesAndHashCodeMatchesEqualValues() {
+        final AdopterPreferences a = new AdopterPreferences(true, true, false, false, true, Species.CAT);
+        final AdopterPreferences b = new AdopterPreferences(true, true, false, false, true, Species.CAT);
+
+        assertFalse(a.equals("not preferences"));
+        assertFalse(a.equals(null));
+        assertEquals(a.hashCode(), b.hashCode());
+    }
+
+    @Test
+    void sameInstanceIsEqualAndEachFieldMattersForEquality() {
+        final AdopterPreferences base = new AdopterPreferences(true, true, true, true, true, Species.CAT, true);
+
+        assertTrue(base.equals(base));
+        assertFalse(base.equals(new AdopterPreferences(false, true, true, true, true, Species.CAT, true)));
+        assertFalse(base.equals(new AdopterPreferences(true, false, true, true, true, Species.CAT, true)));
+        assertFalse(base.equals(new AdopterPreferences(true, true, false, true, true, Species.CAT, true)));
+        assertFalse(base.equals(new AdopterPreferences(true, true, true, false, true, Species.CAT, true)));
+        assertFalse(base.equals(new AdopterPreferences(true, true, true, true, false, Species.CAT, true)));
+        assertFalse(base.equals(new AdopterPreferences(true, true, true, true, true, null, true)));
+    }
 }
