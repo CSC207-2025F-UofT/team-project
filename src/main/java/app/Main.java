@@ -27,9 +27,6 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             final AppBuilder appBuilder;
             try {
-                initializeDemoIfRequested(
-                        args, Path.of("demo"), Path.of("data"));
-
                 JsonFoodDataAccessObject foodBank =
                         new JsonFoodDataAccessObject(Path.of("data", "food_bank.json"));
                 JsonUserHistoryDataAccessObject userHistory =
@@ -79,26 +76,5 @@ public class Main {
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
         });
-    }
-
-    /**
-     * Initializes demonstration data only when explicitly requested.
-     *
-     * @param args application command-line arguments
-     * @param demoDirectory directory containing demonstration templates
-     * @param dataDirectory directory containing runtime databases
-     * @throws IOException if demonstration initialization fails
-     */
-    public static void initializeDemoIfRequested(
-            String[] args, Path demoDirectory, Path dataDirectory)
-            throws IOException {
-
-        for (String argument : args) {
-            if ("--demo".equals(argument)) {
-                DemoDataInitializer.initialize(
-                        demoDirectory, dataDirectory);
-                return;
-            }
-        }
     }
 }

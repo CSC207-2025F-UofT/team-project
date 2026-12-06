@@ -335,30 +335,53 @@ Set `SPOONACULAR_API_KEY` to enable Spoonacular recipe search and portion estima
 
 ## Presentation Dataset
 
-NutriTrack includes 50 synthetic food items and 15 days of meal history.
+NutriTrack includes a preloaded presentation dataset containing
+50 synthetic food items and 15 days of planned and recorded meals
+from November 22 to December 6, 2026.
 
-### Normal Startup
+### Running the Application
 
-Run `app.Main` without program arguments. The application uses existing
-personal data or starts with empty repositories when no saved data exists.
-Demonstration files are not required for normal startup.
+Clone the repository, open the project in IntelliJ, and run `app.Main`
+with the project root as the working directory.
 
-### Demo Startup
+The presentation data is loaded directly from:
 
-To enable the presentation dataset in IntelliJ:
+- `data/food_bank.json`
+- `data/user_history.json`
 
-1. Open Run > Edit Configurations.
-2. Select the configuration for `app.Main`.
-3. Set Program arguments to `--demo`.
-4. Set the working directory to the project root.
-5. Run the application.
+No additional program arguments, generators, or initialization
+steps are required.
 
-Demo mode initializes both runtime databases only when neither exists.
-If both already exist, they are preserved. If only one exists,
-initialization is rejected to avoid mixing personal and synthetic data.
+All changes made through the application are saved locally and
+persist across restarts. Do not commit personal runtime data
+to the shared repository.
 
-All subsequent changes are saved locally in the `data/` directory.
-The original demonstration files remain unchanged.
+### Removing the Presentation Dataset
 
-See [Presentation Dataset](demo/README.md) for reset and Java generator
-instructions.
+To start with an empty database:
+
+1. Close the application.
+2. Back up any data you wish to keep.
+3. Delete `data/food_bank.json` and `data/user_history.json`.
+4. Run `app.Main` again.
+
+No Java source code changes are required.
+
+To permanently remove the presentation dataset from the repository,
+remove both JSON files from Git tracking and replace the following
+rules in `.gitignore`:
+
+```gitignore
+/data/*
+!/data/food_bank.json
+!/data/user_history.json
+```
+
+with:
+
+```gitignore
+/data/
+```
+
+The application will continue to operate normally without
+the presentation dataset.
