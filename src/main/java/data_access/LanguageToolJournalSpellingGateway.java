@@ -16,12 +16,12 @@ public final class LanguageToolJournalSpellingGateway implements JournalSpelling
   private JLanguageTool languageTool;
 
   @Override
-    public synchronized List<SpellingSuggestion> check(String reflection) throws IOException {
+  public synchronized List<SpellingSuggestion> check(String reflection) throws IOException {
     if (languageTool == null) {
       JLanguageTool checker = new JLanguageTool(new CanadianEnglish() {
         @Override
-                protected List<AbstractPatternRule> getPatternRules() {
-                    // The dictionary works without loading the XML grammar rules.
+        protected List<AbstractPatternRule> getPatternRules() {
+          // The dictionary works without loading the XML grammar rules.
           return List.of();
         }
       });
@@ -35,7 +35,7 @@ public final class LanguageToolJournalSpellingGateway implements JournalSpelling
     List<SpellingSuggestion> suggestions = new ArrayList<>();
     for (RuleMatch match : languageTool.check(reflection)) {
       suggestions.add(new SpellingSuggestion(
-                    match.getFromPos(), match.getToPos(), match.getSuggestedReplacements()));
+          match.getFromPos(), match.getToPos(), match.getSuggestedReplacements()));
     }
     return suggestions;
   }

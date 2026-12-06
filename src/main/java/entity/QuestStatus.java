@@ -6,7 +6,7 @@ package entity;
  * user when no UserQuest exists for them yet.
  */
 public enum QuestStatus {
-    IN_PROGRESS,
-    COMPLETED,
-    CANCELLED
+  IN_PROGRESS,
+  COMPLETED,
+  CANCELLED
 }

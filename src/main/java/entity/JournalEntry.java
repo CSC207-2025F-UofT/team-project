@@ -6,6 +6,10 @@ public final class JournalEntry {
   private final String entry;
   private final byte[] photo;
 
+  /**
+   * Creates a journal entry; the photo bytes are copied so later changes to the array do not leak
+   * in.
+   */
   public JournalEntry(String questId, String entry, byte[] photo) {
     this.questId = questId;
     this.entry = entry;

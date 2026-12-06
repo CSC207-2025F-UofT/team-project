@@ -22,9 +22,10 @@ public final class JournalPanel extends JPanel {
   private JournalView.Tab selectedTab = JournalView.Tab.COMPLETED;
   private JournalEntryView entryView;
 
-  public JournalPanel(Supplier<List<SideQuest>> questSource, Function<SideQuest, String> questStatus,
-                        JournalEntryController journalController,
-                        Runnable returnToPreviousPage) {
+  /** Builds the journal, which switches between the quest list and one entry. */
+  public JournalPanel(Supplier<List<SideQuest>> questSource,
+      Function<SideQuest, String> questStatus, JournalEntryController journalController,
+      Runnable returnToPreviousPage) {
     this.questSource = questSource;
     this.questStatus = questStatus;
     this.journalController = journalController;
@@ -33,6 +34,7 @@ public final class JournalPanel extends JPanel {
     add(journalView, "list");
   }
 
+  /** Shows the quest list for the selected tab, reloading the quests first. */
   public void showJournal() {
     showQuests(selectedTab);
     screens.show(this, "list");
@@ -41,15 +43,15 @@ public final class JournalPanel extends JPanel {
   private void showQuests(JournalView.Tab tab) {
     selectedTab = tab;
     journalView.showQuests(questSource.get().stream()
-                .filter(quest -> tab.matchesStatus(questStatus.apply(quest)))
-                .map(quest -> new JournalView.QuestRow(quest.getName(), () -> openEntry(quest)))
-                .collect(Collectors.toList()));
+        .filter(quest -> tab.matchesStatus(questStatus.apply(quest)))
+        .map(quest -> new JournalView.QuestRow(quest.getName(), () -> openEntry(quest)))
+        .collect(Collectors.toList()));
   }
 
   private void openEntry(SideQuest quest) {
     try {
       entryView = new JournalEntryView(quest.getName(), journalController.load(quest.getId()),
-                    contents -> saveEntry(quest.getId(), contents), this::closeEntry, journalController);
+          contents -> saveEntry(quest.getId(), contents), this::closeEntry, journalController);
       add(entryView, "entry");
       screens.show(this, "entry");
     } catch (IOException exception) {
@@ -75,6 +77,6 @@ public final class JournalPanel extends JPanel {
 
   private void showError(String message, IOException exception) {
     JOptionPane.showMessageDialog(this, message + "\n" + exception.getMessage(),
-                "Journal", JOptionPane.ERROR_MESSAGE);
+        "Journal", JOptionPane.ERROR_MESSAGE);
   }
 }

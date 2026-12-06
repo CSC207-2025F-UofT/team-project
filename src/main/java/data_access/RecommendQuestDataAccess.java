@@ -18,34 +18,34 @@ import use_case.recommend.QuestDataAccess;
  */
 public class RecommendQuestDataAccess implements QuestDataAccess {
 
-    private final Supplier<List<SideQuest>> questSource;
+  private final Supplier<List<SideQuest>> questSource;
 
-    /**
-     * Creates the data access.
-     *
-     * @param questSource returns all quests, e.g. {@code sampleQuests::getAllQuests}
-     */
-    public RecommendQuestDataAccess(Supplier<List<SideQuest>> questSource) {
-        this.questSource = questSource;
-    }
+  /**
+   * Creates the data access.
+   *
+   * @param questSource returns all quests, e.g. {@code sampleQuests::getAllQuests}
+   */
+  public RecommendQuestDataAccess(Supplier<List<SideQuest>> questSource) {
+    this.questSource = questSource;
+  }
 
-    @Override
-    public List<SideQuest> getAllQuests() {
-        return questSource.get();
-    }
+  @Override
+  public List<SideQuest> getAllQuests() {
+    return questSource.get();
+  }
 
-    /**
-     * Returns every interest used by any quest, without duplicates, sorted alphabetically.
-     * Spellings are kept exactly as stored (the engine matches interests exactly), so
-     * "Food" and "food" would be listed as two different tags.
-     */
-    @Override
-    public List<String> getAllTags() {
-        Set<String> tags = new TreeSet<>(
-                String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()));
-        for (SideQuest quest : questSource.get()) {
-            tags.addAll(quest.getInterests());
-        }
-        return new ArrayList<>(tags);
+  /**
+   * Returns every interest used by any quest, without duplicates, sorted alphabetically.
+   * Spellings are kept exactly as stored (the engine matches interests exactly), so
+   * "Food" and "food" would be listed as two different tags.
+   */
+  @Override
+  public List<String> getAllTags() {
+    Set<String> tags = new TreeSet<>(
+        String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()));
+    for (SideQuest quest : questSource.get()) {
+      tags.addAll(quest.getInterests());
     }
+    return new ArrayList<>(tags);
+  }
 }

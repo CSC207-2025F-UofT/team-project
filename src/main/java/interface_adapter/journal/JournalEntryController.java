@@ -14,10 +14,16 @@ import use_case.journal.SpellingSuggestion;
 public final class JournalEntryController {
   private final JournalEntryInputBoundary journal;
 
+  /** Creates a controller that forwards journal requests to the given use case. */
   public JournalEntryController(JournalEntryInputBoundary journal) {
     this.journal = journal;
   }
 
+  /**
+   * Loads the journal entry for a quest and decodes its photo for the view.
+   *
+   * @throws IOException if the entry or its photo cannot be read
+   */
   public JournalEntryForm load(String questId) throws IOException {
     JournalEntry entry = journal.load(questId);
     byte[] photoBytes = entry.getPhoto();
@@ -31,6 +37,11 @@ public final class JournalEntryController {
     return new JournalEntryForm(entry.getEntry(), photo);
   }
 
+  /**
+   * Saves the text and photo the user entered for a quest.
+   *
+   * @throws IOException if the photo cannot be encoded or the entry cannot be saved
+   */
   public void save(String questId, JournalEntryForm form) throws IOException {
     byte[] photoBytes = null;
     if (form.photo != null) {
@@ -43,6 +54,11 @@ public final class JournalEntryController {
     journal.save(questId, form.entry, photoBytes);
   }
 
+  /**
+   * Returns spelling suggestions for the given reflection text.
+   *
+   * @throws IOException if the spell checker cannot be used
+   */
   public List<SpellingSuggestion> checkSpelling(String reflection) throws IOException {
     return journal.checkSpelling(reflection);
   }

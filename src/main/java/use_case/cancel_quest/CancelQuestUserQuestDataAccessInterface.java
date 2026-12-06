@@ -8,8 +8,9 @@ import entity.UserQuest;
  */
 public interface CancelQuestUserQuestDataAccessInterface {
 
-    /** Returns null if the user never accepted this quest. */
-    UserQuest getUserQuest(String username, String questId);
+  /** Returns null if the user never accepted this quest. */
+  UserQuest getUserQuest(String username, String questId);
 
-    void saveUserQuest(UserQuest userQuest);
+  /** Saves the user's progress on a quest, replacing any earlier record of it. */
+  void saveUserQuest(UserQuest userQuest);
 }

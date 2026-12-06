@@ -1,5 +1,7 @@
 package use_case.recommend;
 
+/** Entry point of the Recommend use case. */
 public interface RecommendInputBoundary {
-    void execute(RecommendInputData inputData);
+  /** Ranks quests for the given answers; the result goes to the output boundary. */
+  void execute(RecommendInputData inputData);
 }

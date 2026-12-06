@@ -1,8 +1,11 @@
 package use_case.accept_quest;
 
+/** Receives the result of accepting a quest. */
 public interface AcceptQuestOutputBoundary {
 
-    void prepareSuccessView(AcceptQuestOutputData outputData);
+  /** Shows that the quest was accepted. */
+  void prepareSuccessView(AcceptQuestOutputData outputData);
 
-    void prepareFailView(String errorMessage);
+  /** Shows why the quest could not be accepted. */
+  void prepareFailView(String errorMessage);
 }
