@@ -69,11 +69,11 @@ public class RoomInteractor implements RoomInputBoundary
 
     private boolean isValidWorkingSet(WorkingSet workingSet)
     {
-        return workingSet == null || workingSet.getData() == null;
+        return workingSet != null && workingSet.getData() != null;
     }
 
     private boolean isDataTableNonEmpty(DataTable currentDataTable)
     {
-        return currentDataTable.isEmpty();
+        return !currentDataTable.isEmpty();
     }
 }

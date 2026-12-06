@@ -1,5 +1,5 @@
 package data_visualizer_app.interface_adapter.export;
-
+import data_visualizer_app.entity.DataTable;
 import data_visualizer_app.use_case.export.ExportType;
 import data_visualizer_app.use_case.export.SaveDataInputBoundary;
 import data_visualizer_app.use_case.export.SaveDataInputData;
@@ -14,8 +14,8 @@ public class SaveDataController {
         this.saveDataUseCaseInteractor = saveDataUseCaseInteractor;
     }
 
-    public void execute(List<List<String>> cleanedData, String filePath, BufferedImage chartImage, ExportType exportType) {
-        final SaveDataInputData saveDataInputData = new SaveDataInputData(cleanedData, filePath,  chartImage, exportType);
+    public void execute(DataTable dataTable, String filePath, BufferedImage chartImage, ExportType exportType) {
+        final SaveDataInputData saveDataInputData = new SaveDataInputData(dataTable, filePath,  chartImage, exportType);
         saveDataUseCaseInteractor.excute(saveDataInputData);
     }
 }

@@ -27,7 +27,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- openpdf for pdf -->
         <dependency>
             <groupId>com.github.librepdf</groupId>
             <artifactId>openpdf</artifactId>

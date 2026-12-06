@@ -23,13 +23,12 @@ Data Analyses Visualizer enables Students to import their lab data, set certain 
 
 ### As a user, I want to import data in .json or .csv files by dragging-and-dropping on to some workspace to begin analysing the data.
 
-### As a user, I want to see the data I imported as a scatter plot with which ever shape and colour I set.
+### As a user, I want to see my imported data as a scatter plot, with a colour and shape I choose for each category, so that I can tell groups apart at a glance.
 
 ### As a user, I want to save my cleaned dataset and charts so I can revisit or share my analysis later
 
 ### As a user, I want to filter my imported dataset based on specific conditions so that I can focus on relevant subsets of data during my analysis.
 
-(Add additional user stories as needed.)
 
 ---
 
@@ -57,19 +56,57 @@ i. The system notifies the user the data is in the wrong file type.
 
 
 ### Use Case 2
-Name: Data Customization
-Primary actor: User customizing data
-Preconditions: data has been imported, data can be analyzed, information of customization has been give
-trigger: the user ask the system to customize the data
-success outcome: the visualization has colour and shapes for each different category like how the user asks
-Main Success Scenario: 
-1. The user has selects colour and shapes for different categories of the data (men(blue) vs women(red))
-2. The system records the input and finds the different category
-3. The system uses Java Swing to update the output visualization of the data
-4. The visualization includes the colour and shapes the user asks for
 
-Extensions:
-None
+**Name:** Data Visualization and Customization
+
+**Primary Actor:** A user analysing an imported dataset.
+
+**Preconditions:**
+- A dataset has been imported (Use Case 1).
+- The dataset has at least two numeric columns.
+- For customization, the dataset has a column whose values identify categories (e.g. `group` = 1, 2).
+
+**Trigger:** The user imports a file, or selects *Compile* on the graph screen.
+
+**Success Outcome:** The data is shown as a scatter plot, with each category drawn in the colour and shape the user chose.
+
+**Main Success Scenario:**
+1. The system displays a scatter plot of the first two columns of the dataset.
+2. The user optionally chooses the X column, Y column and a *Colour by* column, and selects *Compile*.
+3. The system validates the columns and plots the Y column against the X column.
+4. The user selects *Customize colours*.
+5. The user selects a category column; the system lists the category values found in the data.
+6. For each category, the user chooses a colour and a shape and selects *Add category*.
+7. The user selects *Apply*; the system saves the styles and returns to the graph.
+8. The system redraws the scatter plot with each category in its chosen colour and shape, with a legend.
+
+**Extensions:**
+
+**1a.** No dataset is loaded.
+
+   i. The system shows "No dataset loaded. Import a CSV file first."
+
+**1b.** The dataset has fewer than two columns or no rows.
+
+   i. The system shows an error message and does not plot.
+
+**3a.** A chosen column does not exist.
+
+   i. The system shows an error message and keeps the previous chart.
+
+**5a.** No column has 12 or fewer distinct values.
+
+   i. The system shows that no column can be used as categories.
+
+**7a.** No category has been added.
+
+   i. The system shows an error message and nothing is saved.
+
+**8a.** A category has no chosen style.
+
+   i. The system draws it in the chart's default colour and shape.
+
+**Alternative:** The user may select *Back to graph* at any time to return without applying changes.
 
 
 ### Use Case 3
@@ -140,7 +177,7 @@ Extensions:
 | Team Member | MVP Use Case |
 |-------------|--------------|
 | Sheng-Chieh Huang | Use Case 1 |
-| Shuhan Yuan | Use Case 2 |
+| Shuhan Yuan | Use Case 2: Data Visualization and Customization |
 | Shaorui Wu | Use Case 3 |
 | Alexander Abesteh | Use Case 4 |
 
@@ -148,9 +185,14 @@ Extensions:
 
 ## Entities
 
-### Colour
+### Use Case 2: Data Visualization and Customization
 
-### Shapes
+- **StyleMapping**: the colours and shapes chosen for the categories of one column.
+- **CategoryStyle**: the colour (`#RRGGBB`) and shape of one category. Rejects a blank category or an invalid colour.
+- **MarkerShape**: the shapes a category can be drawn with: `CIRCLE`, `SQUARE`, `TRIANGLE`, `DIAMOND`.
+- **CategoryLabel**: turns a category value from the data into the label shown to the user (e.g. `2.0` becomes `2`), so the graph and the customization screen always match.
+
+This use case also reads the shared `DataTable` and `WorkingSet` entities (Use Case 4) to get the imported data.
 
 
 
