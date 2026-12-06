@@ -65,4 +65,18 @@ class GameStateTest {
         assertEquals(0, game.getPlayer().getEnergy());
         assertEquals("residence", game.getCurrentLocationId());
     }
+
+    @Test
+    void lossRecordsTheDaySummaryAndOutcomeEvent() {
+        GameState game = GameState.startNew();
+
+        game.apply(new Outcome.Builder().effects(new StatEffects(-100, 0, 0, 0))
+                .message("You collapsed.").build());
+
+        assertEquals(GameStatus.LOST, game.getStatus());
+        assertEquals(1, game.getDaySummaries().size());
+        assertEquals(1, game.getDaySummaries().get(0).day());
+        assertEquals(1, game.getEventLog().size());
+        assertEquals("You collapsed.", game.getEventLog().get(0).message());
+    }
 }

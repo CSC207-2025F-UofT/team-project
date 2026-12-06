@@ -73,14 +73,22 @@ import view.LocationView;
 import view.MapView;
 import view.InventoryPanel;
 import view.PickupPanel;
+import view.TranscriptView;
+import view.PastRunsDialog;
 import interface_adapter.item.InventoryViewModel;
 import interface_adapter.item.PickupViewModel;
 import interface_adapter.item.ItemController;
 import interface_adapter.item.ItemPresenter;
+import interface_adapter.transcript.TranscriptViewModel;
+import interface_adapter.transcript.PastRunsViewModel;
+import interface_adapter.transcript.ViewTranscriptController;
+import interface_adapter.transcript.ViewTranscriptPresenter;
 import data_access.JsonItemDataAccessObject;
 import use_case.collect_item.CollectItemInteractor;
 import use_case.use_item.UseItemInteractor;
 import use_case.use_item.UseItemInputBoundary;
+import use_case.TranscriptDataAccessInterface;
+import use_case.view_transcript.ViewTranscriptInteractor;
 import data_access.JsonLocationDataAccessObject;
 import interface_adapter.navigate.LocationViewModel;
 import interface_adapter.navigate.MapViewModel;
@@ -138,6 +146,7 @@ public class AppBuilder {
     private PickupPanel pickupPanel;
     private PickupPanel locationPickupPanel;
     private InventoryPanel inventoryPanel;
+    private PastRunsDialog pastRunsDialog;
 
     public AppBuilder(SqliteConnectionProvider connections) {
         userDataAccessObject = new SqliteUserDataAccessObject(connections);
@@ -345,6 +354,29 @@ public class AppBuilder {
         return this;
     }
 
+    /** Adds the transcript screen and the archived past-runs browser. */
+    public AppBuilder addTranscriptUseCase(TranscriptDataAccessInterface transcriptDataAccess) {
+        TranscriptViewModel transcriptViewModel = new TranscriptViewModel();
+        PastRunsViewModel pastRunsViewModel = new PastRunsViewModel();
+        TranscriptView transcriptView = new TranscriptView(transcriptViewModel);
+        cardPanel.add(transcriptView, transcriptView.getViewName());
+
+        ViewTranscriptPresenter presenter = new ViewTranscriptPresenter(
+                transcriptViewModel, pastRunsViewModel, viewManagerModel);
+        ViewTranscriptInteractor interactor = new ViewTranscriptInteractor(
+                gameStateDataAccessObject, transcriptDataAccess, presenter, userSession::getCurrentUsername);
+        ViewTranscriptController controller = new ViewTranscriptController(interactor);
+
+        transcriptView.addBackAction(() -> {
+            viewManagerModel.setState(titleView.getViewName());
+            viewManagerModel.firePropertyChanged();
+        });
+        resultView.addTranscriptAction(controller::viewCurrent);
+        pastRunsDialog = new PastRunsDialog(cardPanel, controller, pastRunsViewModel);
+        titleView.addPastRunsAction(pastRunsDialog::open);
+        return this;
+    }
+
     /**
      * Adds the End Day use case.
      * Requires addGameView().
@@ -400,7 +432,7 @@ public class AppBuilder {
                 viewManagerModel, gameView.getViewName());
         CollectItemInteractor collect = new CollectItemInteractor(gameStateDataAccessObject,
                 itemData, locationDataAccessObject, presenter);
-        UseItemInputBoundary use = new UseItemInteractor(gameStateDataAccessObject, itemData, presenter);
+        UseItemInputBoundary use = new UseItemInteractor(gameStateDataAccessObject, itemData, presenter, autoSave);
         ItemController controller = new ItemController(collect, use);
         inventoryPanel.setController(controller);
         pickupPanel.setController(controller);

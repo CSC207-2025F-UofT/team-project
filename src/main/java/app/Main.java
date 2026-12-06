@@ -24,6 +24,7 @@ public class Main {
                     "Couldn't open the local game database.", "UofTears", JOptionPane.ERROR_MESSAGE));
             return;
         }
+        SqliteGameDataAccessObject saves = new SqliteGameDataAccessObject(connections);
         SwingUtilities.invokeLater(() -> {
             JFrame application = new AppBuilder(connections)
                     .addGameView()
@@ -35,7 +36,8 @@ public class Main {
                     .addLoginUseCase()
                     .addSignupUseCase()
                     .addLogoutUseCase()
-                    .addPersistenceUseCases(new SqliteGameDataAccessObject(connections))
+                    .addPersistenceUseCases(saves)
+                    .addTranscriptUseCase(saves)
                     .addNavigateUseCase()
                     .addItemUseCase()
                     .addTalkToNpcUseCase()
