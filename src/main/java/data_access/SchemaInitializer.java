@@ -63,6 +63,7 @@ public final class SchemaInitializer {
             addSaveColumn(statement, "saved_at", "INTEGER");
             addSaveColumn(statement, "remaining_time_blocks",
                     "INTEGER NOT NULL DEFAULT 3 CHECK (remaining_time_blocks BETWEEN 0 AND 3)");
+            addSaveColumn(statement, "buffs_json", "TEXT NOT NULL DEFAULT '[]'");
             connection.commit();
         }
     }

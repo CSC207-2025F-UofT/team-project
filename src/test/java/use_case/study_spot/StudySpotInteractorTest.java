@@ -1,0 +1,173 @@
+package use_case.study_spot;
+
+import entity.Buff;
+import entity.GameState;
+import entity.Player;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import use_case.GameStateDataAccessInterface;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class StudySpotInteractorTest {
+
+    private static class FakeGameState
+            implements GameStateDataAccessInterface {
+
+        private GameState game;
+
+        @Override
+        public void saveGameState(GameState gameState) {
+            game = gameState;
+        }
+
+        @Override
+        public GameState getGameState() {
+            return game;
+        }
+    }
+
+    private static class FakePresenter
+            implements StudySpotOutputBoundary {
+
+        private StudySpotOutputData success;
+        private String error;
+
+        @Override
+        public void prepareSuccessView(StudySpotOutputData output) {
+            success = output;
+        }
+
+        @Override
+        public void prepareFailView(String message) {
+            error = message;
+        }
+    }
+
+    private FakeGameState gameState;
+    private FakePresenter presenter;
+    private StudySpotInteractor interactor;
+
+    @BeforeEach
+    void setUp() {
+        gameState = new FakeGameState();
+
+        gameState.game = new GameState(
+                1,
+                new Player(80, 80, 50, 50),
+                "robarts"
+        );
+
+        presenter = new FakePresenter();
+
+        interactor = new StudySpotInteractor(
+                gameState, presenter, null
+        );
+    }
+
+    private void play(long reactionTime, boolean earlyClick) {
+        interactor.execute(
+                new StudySpotInputData(reactionTime, earlyClick)
+        );
+    }
+
+    @Test
+    void greatReactionIncreasesAcademicAndSanity() {
+        play(250, false);
+
+        assertEquals(60, gameState.game.getPlayer().getAcademicSurvival());
+        assertEquals(85, gameState.game.getPlayer().getSanity());
+        assertEquals(80, gameState.game.getPlayer().getEnergy());
+        assertNotNull(presenter.success);
+        assertNull(presenter.error);
+    }
+
+    @Test
+    void okReactionIncreasesAcademic() {
+        play(400, false);
+
+        assertEquals(55, gameState.game.getPlayer().getAcademicSurvival());
+        assertEquals(80, gameState.game.getPlayer().getSanity());
+    }
+
+    @Test
+    void slowReactionReducesEnergyAndSanity() {
+        play(600, false);
+
+        assertEquals(70, gameState.game.getPlayer().getEnergy());
+        assertEquals(70, gameState.game.getPlayer().getSanity());
+        assertEquals(50, gameState.game.getPlayer().getAcademicSurvival());
+    }
+
+    @Test
+    void earlyClickIsPenalized() {
+        play(100, true);
+
+        assertEquals(70, gameState.game.getPlayer().getEnergy());
+        assertEquals(70, gameState.game.getPlayer().getSanity());
+        assertEquals(50, gameState.game.getPlayer().getAcademicSurvival());
+    }
+
+    @Test
+    void earplugsIncreaseGreatThreshold() {
+        gameState.game.addBuff(new Buff("study_spot", -0.2));
+
+        play(350, false);
+
+        assertEquals(60, gameState.game.getPlayer().getAcademicSurvival());
+        assertEquals(85, gameState.game.getPlayer().getSanity());
+    }
+
+    @Test
+    void earplugsIncreaseOkThreshold() {
+        gameState.game.addBuff(new Buff("study_spot", -0.2));
+
+        play(600, false);
+
+        assertEquals(55, gameState.game.getPlayer().getAcademicSurvival());
+        assertEquals(80, gameState.game.getPlayer().getEnergy());
+    }
+
+    @Test
+    void earplugsOnlyLastForOneRace() {
+        gameState.game.addBuff(new Buff("study_spot", -0.2));
+
+        play(350, false);
+
+        assertTrue(gameState.game.getActiveBuffs().isEmpty());
+        assertEquals(60, gameState.game.getPlayer().getAcademicSurvival());
+
+        play(350, false);
+
+        assertEquals(65, gameState.game.getPlayer().getAcademicSurvival());
+        assertEquals(85, gameState.game.getPlayer().getSanity());
+    }
+
+    @Test
+    void raceConsumesOneTimeBlock() {
+        int before = gameState.game.getRemainingTimeBlocks();
+
+        play(250, false);
+
+        assertEquals(before - 1,
+                gameState.game.getRemainingTimeBlocks());
+    }
+
+    @Test
+    void raceCannotBePlayedOutsideRobarts() {
+        gameState.game = new GameState(
+                1,
+                new Player(80, 80, 50, 50),
+                "residence"
+        );
+
+        int before = gameState.game.getRemainingTimeBlocks();
+
+        play(250, false);
+
+        assertNull(presenter.success);
+        assertNotNull(presenter.error);
+        assertEquals(before, gameState.game.getRemainingTimeBlocks());
+        assertEquals(50, gameState.game.getPlayer().getAcademicSurvival());
+    }
+}

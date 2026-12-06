@@ -1,5 +1,6 @@
 package data_access;
 
+import entity.Buff;
 import entity.GameState;
 import entity.GameStatus;
 import entity.Outcome;
@@ -177,5 +178,31 @@ class SqliteGameDataAccessObjectTest {
         saves.save("alice", run);
         assertEquals(legacy.name(), saves.list("alice").get(0).name());
         assertNotNull(saves.list("alice").get(0).savedAt());
+    }
+
+    @Test
+    void restoresActiveBuffsAfterReopen() throws Exception {
+        var game = new GameState(1, new Player(80, 80, 50, 50), "robarts");
+        game.addBuff(new Buff("study_spot", -0.2));
+        saves.save("alice", game);
+        var reopened = new SqliteGameDataAccessObject(new SqliteConnectionProvider(file));
+        GameState loaded = reopened.loadLatest("alice").orElseThrow();
+        assertEquals(game.getRunId(), loaded.getRunId());
+        assertEquals(1, loaded.getActiveBuffs().size());
+        assertEquals("study_spot", loaded.getActiveBuffs().get(0).getKind());
+        assertEquals(-0.2, loaded.getBuffModifier("study_spot"), 0.0001);
+    }
+
+    @Test
+    void consumedBuffsDoNotReturnAfterReload() throws Exception {
+        var game = new GameState(1, new Player(80, 80, 50, 50), "robarts");
+        game.addBuff(new Buff("study_spot", -0.2));
+        saves.save("alice", game);
+        game.consumeBuffs("study_spot");
+        saves.save("alice", game);
+        var reopened = new SqliteGameDataAccessObject(new SqliteConnectionProvider(file));
+        GameState loaded = reopened.loadLatest("alice").orElseThrow();
+        assertTrue(loaded.getActiveBuffs().isEmpty());
+        assertEquals(0.0, loaded.getBuffModifier("study_spot"), 0.0001);
     }
 }

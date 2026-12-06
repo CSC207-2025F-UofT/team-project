@@ -92,6 +92,8 @@ import interface_adapter.navigate.MapViewModel;
 import interface_adapter.navigate.NavigateController;
 import interface_adapter.navigate.NavigatePresenter;
 import use_case.navigate.NavigateInteractor;
+import entity.Location;
+import interface_adapter.navigate.LocationState;
 
 import java.awt.CardLayout;
 import java.beans.PropertyChangeEvent;
@@ -386,6 +388,23 @@ public class AppBuilder {
         NavigateInteractor interactor = new NavigateInteractor(gameStateDataAccessObject,
                 locationDataAccessObject, presenter, autoSave);
         mapView.setNavigateController(new NavigateController(interactor));
+        mapView.setOpenCurrentLocationAction(locationId -> {
+            Location location = locationDataAccessObject.getLocation(locationId);
+
+            if (location != null) {
+                locationViewModel.setState(new LocationState(
+                        location.getId(),
+                        location.getName(),
+                        location.getDescription(),
+                        "You are already here."
+                ));
+
+                locationViewModel.firePropertyChanged();
+
+                viewManagerModel.setState(locationView.getViewName());
+                viewManagerModel.firePropertyChanged();
+            }
+        });
         return this;
     }
 

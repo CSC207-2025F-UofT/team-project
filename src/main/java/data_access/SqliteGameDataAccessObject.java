@@ -7,7 +7,10 @@ import entity.Inventory;
 import use_case.GamePersistenceException;
 import use_case.SaveGameDataAccessInterface;
 import use_case.SavedGameSummary;
+import entity.Buff;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -94,13 +97,14 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
         try (var statement = connection.prepareStatement("""
                 INSERT INTO game_saves
                     (run_id, day, energy, sanity, academic_survival, money, current_location_id,
-                     saved_order, save_name, saved_at, remaining_time_blocks)
-                VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(saved_order), 0) + 1 FROM game_saves), ?, ?, ?)
+                     saved_order, save_name, saved_at, remaining_time_blocks, buffs_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(saved_order), 0) + 1 FROM game_saves), ?, ?, ?, ?)
                 ON CONFLICT(run_id) DO UPDATE SET
                     day = excluded.day, energy = excluded.energy, sanity = excluded.sanity,
                     academic_survival = excluded.academic_survival, money = excluded.money,
                     current_location_id = excluded.current_location_id, saved_order = excluded.saved_order,
-                    saved_at = excluded.saved_at, remaining_time_blocks = excluded.remaining_time_blocks
+                    saved_at = excluded.saved_at, remaining_time_blocks = excluded.remaining_time_blocks,
+                    buffs_json = excluded.buffs_json
                 """)) {
             Player player = game.getPlayer();
             statement.setString(1, game.getRunId().toString());
@@ -113,6 +117,7 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
             statement.setString(8, name.isBlank() ? SavedGameSummary.defaultName(game.getRunId()) : name);
             statement.setLong(9, System.currentTimeMillis());
             statement.setInt(10, game.getRemainingTimeBlocks());
+            statement.setString(11, serializeBuffs(game));
             statement.executeUpdate();
         }
     }
@@ -151,11 +156,14 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
                     pickedRows.setString(1, savedRunId.toString());
                     try (var items = pickedRows.executeQuery()) { while (items.next()) pickedUp.add(items.getString("item_id")); }
                 }
-                return Optional.of(new GameState(savedRunId,
-                        row.getInt("day"), player, row.getString("current_location_id"),
-                        GameStatus.valueOf(row.getString("status")), row.getInt("remaining_time_blocks"), inventory, pickedUp));
+                GameState game = new GameState(savedRunId, row.getInt("day"), player, row.getString("current_location_id"),
+                        GameStatus.valueOf(row.getString("status")), row.getInt("remaining_time_blocks"), inventory, pickedUp);
+
+                restoreBuffs(game, row.getString("buffs_json"));
+
+                return Optional.of(game);
             }
-        } catch (SQLException | IllegalArgumentException e) {
+        } catch (SQLException | IllegalArgumentException | org.json.JSONException e) {
             throw new GamePersistenceException("Could not read the saved game", e);
         }
     }
@@ -195,6 +203,36 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
             return statement.executeUpdate() == 1;
         } catch (SQLException e) {
             throw new GamePersistenceException("Could not delete the saved game", e);
+        }
+    }
+    private String serializeBuffs(GameState game) {
+        JSONArray array = new JSONArray();
+
+        for (Buff buff : game.getActiveBuffs()) {
+            JSONObject json = new JSONObject();
+
+            json.put("kind", buff.getKind());
+            json.put("difficultyModifier", buff.getDifficultyModifier());
+
+            array.put(json);
+        }
+
+        return array.toString();
+    }
+
+    private void restoreBuffs(GameState game, String savedBuffs) {
+        if (savedBuffs == null || savedBuffs.isBlank()) {
+            return;
+        }
+
+        JSONArray array = new JSONArray(savedBuffs);
+
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject json = array.getJSONObject(i);
+
+            Buff buff = new Buff(json.getString("kind"), json.getDouble("difficultyModifier"));
+
+            game.addBuff(buff);
         }
     }
 }
