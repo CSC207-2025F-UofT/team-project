@@ -342,8 +342,13 @@ public class TradeTicketView extends JPanel {
     toggles.add(buyToggle);
     toggles.add(sellToggle);
     card.add(toggles, 24);
-    card.add(row(Theme.body("Stock"), sized(tickerField, SwingConstants.LEFT)), 24);
-    card.add(row(Theme.body("Shares"), sized(sharesField, SwingConstants.RIGHT)), 16);
+    // Each caption is its field's accessible name, for screen readers
+    JLabel stockCaption = Theme.body("Stock");
+    stockCaption.setLabelFor(tickerField);
+    JLabel sharesCaption = Theme.body("Shares");
+    sharesCaption.setLabelFor(sharesField);
+    card.add(row(stockCaption, sized(tickerField, SwingConstants.LEFT)), 24);
+    card.add(row(sharesCaption, sized(sharesField, SwingConstants.RIGHT)), 16);
     card.add(divider(), 28);
     card.add(row(Theme.body("Price per share (est.)"), estimatedPriceValue), 20);
     card.add(row(Theme.body("Commission"), estimatedCommissionValue), 12);

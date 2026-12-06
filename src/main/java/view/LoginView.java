@@ -404,7 +404,10 @@ public class LoginView extends JPanel {
    */
   private static void addField(
       JPanel form, String label, JComponent field, JLabel errorLabel) {
-    form.add(Theme.small(label));
+    JLabel caption = Theme.small(label);
+    // Gives the field the caption as its accessible name, for screen readers
+    caption.setLabelFor(field);
+    form.add(caption);
     form.add(Box.createVerticalStrut(6));
     form.add(fullWidth(field, 40));
     if (errorLabel != null) {

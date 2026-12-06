@@ -249,6 +249,7 @@ public class DashboardView extends JPanel {
       button.setLayout(new BorderLayout());
       button.setMargin(new Insets(18, 0, 18, 0));
       button.add(content);
+      button.getAccessibleContext().setAccessibleName(label);
       button.addActionListener(e -> navigation.navigateTo(target));
       row = button;
     }

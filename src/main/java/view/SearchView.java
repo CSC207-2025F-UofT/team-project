@@ -57,6 +57,8 @@ public class SearchView extends JPanel implements PropertyChangeListener {
     setBorder(BorderFactory.createEmptyBorder(48, 40, 40, 344));
 
     queryField.putClientProperty("JTextField.placeholderText", "Search by ticker or company");
+    // The placeholder disappears once something is typed, so screen readers get a name too
+    queryField.getAccessibleContext().setAccessibleName("Search by ticker or company");
     queryField.putClientProperty("JTextField.leadingIcon", new FlatSearchIcon());
     queryField.putClientProperty("JTextField.showClearButton", true);
     queryField.addActionListener(e -> runSearch(queryField.getText()));

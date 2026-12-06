@@ -70,6 +70,25 @@ class AccessibilityTest {
     assertTrue(UIManager.getFont("Label.font").getSize2D() >= MIN_TEXT_SIZE);
   }
 
+  // ---- Accessible names ----
+
+  @Test
+  void everyScreen_namesEveryControl() {
+    // Inputs
+    AppBuilder builder = AppBuilderTest.withEveryFeature(
+        new AppBuilder(new AppConfig(AppConfig.DataMode.FAKE)));
+
+    // Action
+    List<String> unnamed = new ArrayList<>();
+    for (Component screen : builder.getCardPanel().getComponents()) {
+      collectUnnamedControls(screen, screen.getName(), unnamed);
+    }
+
+    // Assertion
+    assertEquals(List.of(), unnamed);
+    builder.close();
+  }
+
   // ---- Contrast ----
 
   @Test
@@ -101,6 +120,32 @@ class AccessibilityTest {
         collectSmallText(child, screen, tooSmall);
       }
     }
+  }
+
+  /** Adds every control under {@code root} that a screen reader would have no name for. */
+  private static void collectUnnamedControls(
+      Component root, String screen, List<String> unnamed) {
+    // Parts the look draws inside a scroll bar, combo box or text field (arrows, the clear
+    // button) can't take keyboard focus, so a screen reader never lands on them.
+    if (isControl(root) && root.isFocusable()) {
+      String name = ((javax.swing.JComponent) root).getAccessibleContext().getAccessibleName();
+      if (name == null || name.isBlank()) {
+        unnamed.add(screen + ": " + describe(root));
+      }
+    }
+    if (root instanceof Container container) {
+      for (Component child : container.getComponents()) {
+        collectUnnamedControls(child, screen, unnamed);
+      }
+    }
+  }
+
+  /** Whether a component is something the user types in, picks from or clicks. */
+  private static boolean isControl(Component c) {
+    return c instanceof javax.swing.AbstractButton
+        || c instanceof javax.swing.text.JTextComponent
+        || c instanceof javax.swing.JComboBox
+        || c instanceof JTable;
   }
 
   /** Whether a component draws text with its own font, rather than only holding others. */

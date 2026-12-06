@@ -84,6 +84,7 @@ public class PortfolioView extends JPanel {
     super(new BorderLayout(0, 24));
     setBackground(Theme.BACKGROUND);
     setBorder(BorderFactory.createEmptyBorder(48, 40, 24, 40));
+    table.getAccessibleContext().setAccessibleName("Holdings");
 
     JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));

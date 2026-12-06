@@ -60,6 +60,7 @@ public class TradeHistoryView extends JPanel {
     super(new BorderLayout(0, 24));
     setBackground(Theme.BACKGROUND);
     setBorder(BorderFactory.createEmptyBorder(48, 40, 40, 40));
+    table.getAccessibleContext().setAccessibleName("Trades");
 
     JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
@@ -216,6 +217,8 @@ public class TradeHistoryView extends JPanel {
     panel.setOpaque(false);
     panel.setAlignmentY(Component.BOTTOM_ALIGNMENT);
     JLabel caption = Theme.small(label);
+    // Gives the field the caption as its accessible name, for screen readers
+    caption.setLabelFor(field);
     caption.setAlignmentX(Component.LEFT_ALIGNMENT);
     panel.add(caption);
     panel.add(Box.createVerticalStrut(4));
