@@ -139,7 +139,7 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
             statement.setString(1, game.getRunId().toString());
             statement.setString(2, username);
             statement.setString(3, game.getStatus().name());
-            statement.setInt(4, game.getDay());
+            statement.setInt(4, RunSummary.daysSurvived(game));
             if (finished) {
                 statement.setInt(5, player.getEnergy());
                 statement.setInt(6, player.getSanity());

@@ -1,9 +1,5 @@
 package view;
 
-import entity.DaySummary;
-import entity.EventRecord;
-import entity.RunSummary;
-import interface_adapter.hud.HudViewModel;
 import interface_adapter.transcript.TranscriptState;
 import interface_adapter.transcript.TranscriptViewModel;
 
@@ -20,8 +16,8 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.util.ArrayList;
-import java.util.List;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 /** Displays the day summaries and event history for one run. */
 public final class TranscriptView extends JPanel implements PropertyChangeListener {
@@ -36,13 +32,30 @@ public final class TranscriptView extends JPanel implements PropertyChangeListen
     private final JTable table = new JTable(rows);
     private final JButton back = new JButton("Back to menu");
 
-    public TranscriptView(TranscriptViewModel viewModel, HudViewModel hudViewModel) {
+    public TranscriptView(TranscriptViewModel viewModel) {
         this.viewModel = viewModel;
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         title.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
         add(title, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] widths = {45, 65, 70, 70, 85, 70, 620};
+        for (int i = 0; i < widths.length; i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2 && event.getButton() == MouseEvent.BUTTON1) {
+                    int row = table.rowAtPoint(event.getPoint());
+                    if (row >= 0 && row < viewModel.getState().dayDetails().size()) {
+                        new DayTranscriptDialog(TranscriptView.this).open(
+                                viewModel.getState().dayDetails().get(row));
+                    }
+                }
+            }
+        });
         JPanel footer = new JPanel(new GridLayout(2, 1));
         footer.add(grade);
         footer.add(error);
@@ -65,29 +78,14 @@ public final class TranscriptView extends JPanel implements PropertyChangeListen
 
     private void refresh(TranscriptState state) {
         rows.setRowCount(0);
-        RunSummary summary = state.summary();
-        title.setText(summary == null ? "Transcript" : "Transcript — " + summary.status());
-        grade.setText(summary == null ? " " : "Academic Survival: " + summary.academicSurvival()
-                + "   Grade: " + summary.gradeLetter());
+        title.setText(state.title());
+        grade.setText(state.grade().isEmpty() ? " " : state.grade());
         error.setText(state.errorMessage().isEmpty() ? " " : state.errorMessage());
         error.setForeground(java.awt.Color.RED);
 
-        for (DaySummary day : state.daySummaries()) {
-            rows.addRow(new Object[]{day.day(), day.weather(), day.energy(), day.sanity(),
-                    day.academicSurvival(), day.money(), eventsForDay(state.events(), day.day())});
+        for (var row : state.rows()) {
+            rows.addRow(new Object[]{row.day(), row.weather(), row.energy(), row.sanity(),
+                    row.academic(), row.money(), row.whatHappened()});
         }
-        if (state.daySummaries().isEmpty()) {
-            for (EventRecord event : state.events()) {
-                rows.addRow(new Object[]{event.day(), "–", "–", "–", "–", "–", event.message()});
-            }
-        }
-    }
-
-    private String eventsForDay(List<EventRecord> events, int day) {
-        List<String> messages = new ArrayList<>();
-        for (EventRecord event : events) {
-            if (event.day() == day && !event.message().isBlank()) messages.add(event.message());
-        }
-        return String.join(" | ", messages);
     }
 }

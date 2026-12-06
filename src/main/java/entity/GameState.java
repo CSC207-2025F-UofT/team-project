@@ -91,6 +91,7 @@ public class GameState {
         }
         if (player.isOutOfStat()) {
             status = GameStatus.LOST;
+            recordDaySummary();
             return status;
         }
         remainingTimeBlocks = Math.max(0, remainingTimeBlocks - outcome.getTimeBlocksUsed());
@@ -174,7 +175,7 @@ public class GameState {
         for (DaySummary summary : daySummaries) {
             if (summary.day() == day) return;
         }
-        daySummaries.add(new DaySummary(day, "–", player.getEnergy(), player.getSanity(),
+        daySummaries.add(new DaySummary(day, DaySummary.UNKNOWN_WEATHER, player.getEnergy(), player.getSanity(),
                 player.getAcademicSurvival(), player.getMoney()));
     }
 

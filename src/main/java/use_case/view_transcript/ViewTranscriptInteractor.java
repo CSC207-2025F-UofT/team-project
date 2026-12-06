@@ -66,13 +66,16 @@ public final class ViewTranscriptInteractor implements ViewTranscriptInputBounda
     public void listPastRuns() {
         String account = username.get();
         if (account == null || account.isBlank()) {
-            presenter.prepareFailView("Sign in to view past runs.");
+            presenter.preparePastRunsFailView("Sign in to view past runs.");
             return;
         }
         try {
-            presenter.preparePastRunsView(transcripts.listFinishedRuns(account));
+            presenter.preparePastRunsView(transcripts.listFinishedRuns(account).stream()
+                    .map(run -> new PastRunOutputData(run.runId(), run.status(), run.daysSurvived(),
+                            run.academicSurvival(), run.gradeLetter(), run.finishedAt()))
+                    .toList());
         } catch (GamePersistenceException e) {
-            presenter.prepareFailView("Couldn't list past runs.");
+            presenter.preparePastRunsFailView("Couldn't list past runs.");
         }
     }
 }

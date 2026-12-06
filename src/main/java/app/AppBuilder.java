@@ -146,7 +146,7 @@ public class AppBuilder {
     private PickupPanel pickupPanel;
     private PickupPanel locationPickupPanel;
     private InventoryPanel inventoryPanel;
-    private SaveGameDataAccessInterface saves;
+    private PastRunsDialog pastRunsDialog;
 
     public AppBuilder(SqliteConnectionProvider connections) {
         userDataAccessObject = new SqliteUserDataAccessObject(connections);
@@ -340,7 +340,6 @@ public class AppBuilder {
 
     /** Requires addGameView() and addNewGameUseCase(). */
     public AppBuilder addPersistenceUseCases(SaveGameDataAccessInterface saves) {
-        this.saves = saves;
         this.autoSave = new AutoSave(saves, userSession::getCurrentUsername);
         PersistenceViewModel feedback = new PersistenceViewModel();
         PersistencePresenter presenter = new PersistencePresenter(
@@ -356,13 +355,10 @@ public class AppBuilder {
     }
 
     /** Adds the transcript screen and the archived past-runs browser. */
-    public AppBuilder addTranscriptUseCase() {
-        if (!(saves instanceof TranscriptDataAccessInterface transcriptDataAccess)) {
-            throw new IllegalStateException("Transcript persistence is required before Story 10 wiring");
-        }
+    public AppBuilder addTranscriptUseCase(TranscriptDataAccessInterface transcriptDataAccess) {
         TranscriptViewModel transcriptViewModel = new TranscriptViewModel();
         PastRunsViewModel pastRunsViewModel = new PastRunsViewModel();
-        TranscriptView transcriptView = new TranscriptView(transcriptViewModel, hudViewModel);
+        TranscriptView transcriptView = new TranscriptView(transcriptViewModel);
         cardPanel.add(transcriptView, transcriptView.getViewName());
 
         ViewTranscriptPresenter presenter = new ViewTranscriptPresenter(
@@ -376,8 +372,8 @@ public class AppBuilder {
             viewManagerModel.firePropertyChanged();
         });
         resultView.addTranscriptAction(controller::viewCurrent);
-        titleView.addPastRunsAction(() -> new PastRunsDialog(
-                cardPanel, controller, pastRunsViewModel).open());
+        pastRunsDialog = new PastRunsDialog(cardPanel, controller, pastRunsViewModel);
+        titleView.addPastRunsAction(pastRunsDialog::open);
         return this;
     }
 
@@ -436,7 +432,7 @@ public class AppBuilder {
                 viewManagerModel, gameView.getViewName());
         CollectItemInteractor collect = new CollectItemInteractor(gameStateDataAccessObject,
                 itemData, locationDataAccessObject, presenter);
-        UseItemInputBoundary use = new UseItemInteractor(gameStateDataAccessObject, itemData, presenter);
+        UseItemInputBoundary use = new UseItemInteractor(gameStateDataAccessObject, itemData, presenter, autoSave);
         ItemController controller = new ItemController(collect, use);
         inventoryPanel.setController(controller);
         pickupPanel.setController(controller);

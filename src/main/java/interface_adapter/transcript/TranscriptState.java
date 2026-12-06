@@ -1,19 +1,15 @@
 package interface_adapter.transcript;
 
-import entity.DaySummary;
-import entity.EventRecord;
-import entity.RunSummary;
-
 import java.util.List;
 
-public record TranscriptState(RunSummary summary, List<DaySummary> daySummaries,
-                              List<EventRecord> events, String errorMessage) {
+public record TranscriptState(String title, String grade, List<TranscriptRow> rows,
+                              List<DayTranscriptRow> dayDetails, String errorMessage) {
     public TranscriptState {
-        daySummaries = List.copyOf(daySummaries);
-        events = List.copyOf(events);
+        rows = List.copyOf(rows);
+        dayDetails = List.copyOf(dayDetails);
     }
 
     public static TranscriptState empty() {
-        return new TranscriptState(null, List.of(), List.of(), "");
+        return new TranscriptState("Transcript", "", List.of(), List.of(), "");
     }
 }

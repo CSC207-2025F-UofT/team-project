@@ -1,6 +1,6 @@
 package view;
 
-import entity.RunSummary;
+import interface_adapter.transcript.PastRunRow;
 import interface_adapter.transcript.PastRunsViewModel;
 import interface_adapter.transcript.ViewTranscriptController;
 
@@ -9,6 +9,7 @@ import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JLabel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -26,8 +27,9 @@ public final class PastRunsDialog {
     };
     private final JTable table = new JTable(rows);
     private final JButton view = new JButton("View transcript");
+    private final JLabel status = new JLabel(" ");
     private JDialog dialog;
-    private List<RunSummary> runs = List.of();
+    private List<PastRunRow> runs = List.of();
 
     public PastRunsDialog(Component owner, ViewTranscriptController controller,
                           PastRunsViewModel viewModel) {
@@ -37,7 +39,7 @@ public final class PastRunsDialog {
         viewModel.addPropertyChangeListener(event -> refresh());
         table.getSelectionModel().addListSelectionListener(event -> refreshControls());
         view.addActionListener(event -> {
-            RunSummary selected = selected();
+            PastRunRow selected = selected();
             if (selected != null) {
                 close();
                 controller.view(selected.runId());
@@ -51,6 +53,7 @@ public final class PastRunsDialog {
                     "Past Runs", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
             JPanel content = new JPanel(new BorderLayout(8, 8));
             content.add(new JScrollPane(table), BorderLayout.CENTER);
+            content.add(status, BorderLayout.NORTH);
             JPanel buttons = new JPanel(new FlowLayout());
             buttons.add(view);
             JButton close = new JButton("Close");
@@ -68,9 +71,11 @@ public final class PastRunsDialog {
 
     private void refresh() {
         rows.setRowCount(0);
-        runs = viewModel.getState();
-        for (RunSummary run : runs) {
-            rows.addRow(new Object[]{run.status(), run.daysSurvived(), run.academicSurvival(), run.gradeLetter()});
+        runs = viewModel.getState().runs();
+        status.setText(viewModel.getState().errorMessage().isEmpty()
+                ? " " : viewModel.getState().errorMessage());
+        for (PastRunRow run : runs) {
+            rows.addRow(new Object[]{run.result(), run.days(), run.academic(), run.grade()});
         }
         refreshControls();
     }
@@ -79,7 +84,7 @@ public final class PastRunsDialog {
         view.setEnabled(selected() != null);
     }
 
-    private RunSummary selected() {
+    private PastRunRow selected() {
         int index = table.getSelectedRow();
         return index >= 0 && index < runs.size() ? runs.get(index) : null;
     }
