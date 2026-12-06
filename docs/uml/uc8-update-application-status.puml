@@ -1,0 +1,111 @@
+@startuml uc8-update-application-status
+title UC8 Update Application Status: Clean Architecture classes
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+hide empty members
+
+package "Interface Adapters" as IA #DDEBFF {
+  class UpdateApplicationController {
+    + execute(applicationId, newStatus, adminNote) : void
+    + switchToReviewApplicationView() : void
+  }
+  class UpdateApplicationPresenter
+  class UpdateApplicationViewModel {
+    + getState() : UpdateApplicationState
+    + notifyStateChanged() : void
+  }
+  class UpdateApplicationState {
+    applicationId, petName, adopterName,
+    newStatus, adminNote, updateError
+  }
+  class ViewManagerModel
+}
+
+package "Application Business Rules" as ABR #FDE2E2 {
+  interface UpdateApplicationInputBoundary {
+    + execute(inputData) : void
+    + switchToReviewApplicationView() : void
+  }
+  class UpdateApplicationInputData {
+    applicationId, newStatus, adminNote
+  }
+  class UpdateApplicationInteractor {
+    - rejectOtherApplications(approved) : void
+    - setPetStatus(petId, petStatus) : void
+  }
+  interface UpdateApplicationOutputBoundary {
+    + prepareSuccessView(outputData) : void
+    + prepareFailView(errorMessage) : void
+    + switchToReviewApplicationView() : void
+  }
+  class UpdateApplicationOutputData {
+    applicationId, applicationStatus, adminNote
+  }
+  interface UpdateApplicationDataAccessInterface {
+    + getApplicationById(id) : Application
+    + getApplicationsByPet(petId) : List<Application>
+    + save(application) : void
+  }
+  interface UpdateApplicationPetDataAccessInterface {
+    + findById(id) : Pet
+    + update(pet) : boolean
+  }
+}
+
+package "Enterprise Business Rules" as EBR #FFF4D6 {
+  class Application {
+    + updateStatus(status, adminNote) : void
+  }
+  class Pet {
+    + updatePetStatus(status) : void
+  }
+  enum ApplicationStatus
+  enum PetStatus
+}
+
+package "Frameworks & Drivers: View" as FDV #E2F4E2 {
+  class UpdateApplicationView
+}
+
+package "Frameworks & Drivers: Data Access" as FDD #E2F4E2 {
+  class FileApplicationDataAccessObject
+  class FilePetDataAccessObject
+}
+
+UpdateApplicationView --> UpdateApplicationController : calls
+UpdateApplicationView ..> UpdateApplicationViewModel : listens
+
+UpdateApplicationController --> UpdateApplicationInputBoundary
+UpdateApplicationController ..> UpdateApplicationInputData : creates
+UpdateApplicationPresenter -|> UpdateApplicationOutputBoundary
+UpdateApplicationPresenter --> UpdateApplicationViewModel : updates
+UpdateApplicationPresenter --> ViewManagerModel : back to Review applications
+UpdateApplicationViewModel --> UpdateApplicationState
+
+UpdateApplicationInteractor -|> UpdateApplicationInputBoundary
+UpdateApplicationInteractor --> UpdateApplicationOutputBoundary
+UpdateApplicationInteractor ..> UpdateApplicationOutputData : creates
+UpdateApplicationInteractor --> UpdateApplicationDataAccessInterface
+UpdateApplicationInteractor --> UpdateApplicationPetDataAccessInterface
+UpdateApplicationInteractor ..> Application : changes status
+UpdateApplicationInteractor ..> Pet : ADOPTED / AVAILABLE
+Application --> ApplicationStatus
+Pet --> PetStatus
+
+FileApplicationDataAccessObject -up-|> UpdateApplicationDataAccessInterface
+FilePetDataAccessObject -up-|> UpdateApplicationPetDataAccessInterface
+
+UpdateApplicationController -[#red,dashed]-> ApplicationStatus : turns the status\ntext into the enum
+
+note bottom of UpdateApplicationInteractor
+  APPROVED: the pet becomes ADOPTED and other active
+  applications for it are rejected.
+  An approved application changed to another status:
+  the pet becomes AVAILABLE again. The pet is never deleted.
+end note
+
+@enduml

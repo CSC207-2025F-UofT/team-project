@@ -1,0 +1,64 @@
+@startuml uc9-log-out
+title UC9 Log Out: Clean Architecture classes
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+hide empty members
+
+package "Interface Adapters" as IA #DDEBFF {
+  class LogoutController {
+    + execute() : void
+  }
+  class LogoutPresenter {
+    + prepareSuccessView(outputData) : void
+  }
+  class LoginViewModel
+  class SubmitApplicationViewModel
+  class TrackApplicationsViewModel
+  class ViewManagerModel
+}
+
+package "Application Business Rules" as ABR #FDE2E2 {
+  interface LogoutInputBoundary {
+    + execute() : void
+  }
+  class LogoutInteractor {
+    + execute() : void
+  }
+  interface LogoutOutputBoundary {
+    + prepareSuccessView(outputData) : void
+  }
+  class LogoutOutputData {
+    wasLoggedIn : boolean
+  }
+  interface LogoutUserDataAccessInterface {
+    + getCurrentUserId() : String
+    + setCurrentUserId(userId) : void
+  }
+}
+
+package "Frameworks & Drivers: View" as FDV #E2F4E2 {
+  class "Sign out button\n(AccountBar, Manage Pets)" as SignOut
+}
+
+package "Frameworks & Drivers: Data Access" as FDD #E2F4E2 {
+  class FileUserDataAccessObject
+}
+
+SignOut --> LogoutController : calls
+LogoutController --> LogoutInputBoundary
+LogoutInteractor -|> LogoutInputBoundary
+LogoutInteractor --> LogoutOutputBoundary
+LogoutInteractor ..> LogoutOutputData : creates
+LogoutInteractor --> LogoutUserDataAccessInterface
+LogoutPresenter -|> LogoutOutputBoundary
+LogoutPresenter --> LoginViewModel : clears
+LogoutPresenter --> SubmitApplicationViewModel : clears the form
+LogoutPresenter --> TrackApplicationsViewModel : clears the list
+LogoutPresenter --> ViewManagerModel : back to the gallery
+FileUserDataAccessObject -up-|> LogoutUserDataAccessInterface
+
+@enduml
