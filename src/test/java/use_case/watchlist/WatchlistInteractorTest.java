@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +53,96 @@ class WatchlistInteractorTest {
         assertEquals(2, presenter.getOutputData().getEntries().size());
         assertEquals("Movie 1", presenter.getOutputData().getEntries().get(0).getTitle());
         assertEquals("", presenter.getOutputData().getMessage());
+    }
+
+    @Test
+    void addToWatchlistSuccess() {
+        final AddToWatchlistInputData inputData = new AddToWatchlistInputData(
+                27205,
+                "Inception",
+                2010,
+                List.of("Sci-Fi", "Action"),
+                "Christopher Nolan",
+                "A thief who steals corporate secrets.",
+                "https://image.tmdb.org/t/p/w500/poster.jpg",
+                148
+        );
+
+        interactor.addToWatchlist(inputData);
+
+        assertTrue(presenter.isSuccessCalled());
+        assertEquals("Movie added to watchlist.", presenter.getOutputData().getMessage());
+        assertEquals(1, presenter.getOutputData().getEntries().size());
+
+        final Review saved = dao.getReview(27205);
+        assertNotNull(saved);
+        assertEquals("Inception", saved.getMovie().getTitle());
+        assertEquals(2010, saved.getMovie().getReleaseYear());
+        assertEquals(Set.of("Sci-Fi", "Action"), saved.getMovie().getGenres());
+        assertEquals("Christopher Nolan", saved.getMovie().getDirector());
+        assertEquals("A thief who steals corporate secrets.", saved.getMovie().getOverview());
+        assertEquals("https://image.tmdb.org/t/p/w500/poster.jpg", saved.getMovie().getPosterURL());
+        assertEquals(148, saved.getMovie().getRuntimeMinutes());
+        assertEquals(0.0, saved.getRating());
+        assertEquals("", saved.getReview());
+        assertNull(saved.getDateWatched());
+    }
+
+    @Test
+    void addToWatchlistDuplicateMovieFails() {
+        dao.saveReview(createSampleReview(10, "Existing Movie", 4.5));
+
+        interactor.addToWatchlist(new AddToWatchlistInputData(
+                10, "Existing Movie", 2020, List.of("Drama"), "Director", "Overview", "url", 120));
+
+        assertFalse(presenter.isSuccessCalled());
+        assertEquals("Movie is already in watchlist.", presenter.getErrorMessage());
+        assertEquals(4.5, dao.getReview(10).getRating());
+    }
+
+    @Test
+    void addToWatchlistNullInputFails() {
+        interactor.addToWatchlist(null);
+
+        assertFalse(presenter.isSuccessCalled());
+        assertEquals("Invalid movie.", presenter.getErrorMessage());
+        assertTrue(dao.getAllReviews().isEmpty());
+    }
+
+    @Test
+    void addToWatchlistInvalidMovieIdFails() {
+        interactor.addToWatchlist(new AddToWatchlistInputData(
+                0, "Movie", 2020, List.of(), "Director", "Overview", "", 100));
+
+        assertFalse(presenter.isSuccessCalled());
+        assertEquals("Invalid movie.", presenter.getErrorMessage());
+        assertTrue(dao.getAllReviews().isEmpty());
+    }
+
+    @Test
+    void addToWatchlistBlankTitleFails() {
+        interactor.addToWatchlist(new AddToWatchlistInputData(
+                42, "   ", 2020, List.of(), "Director", "Overview", "", 100));
+
+        assertFalse(presenter.isSuccessCalled());
+        assertEquals("Movie title is required.", presenter.getErrorMessage());
+        assertTrue(dao.getAllReviews().isEmpty());
+    }
+
+    @Test
+    void addToWatchlistNormalizesNullFieldsAndNegativeRuntime() {
+        interactor.addToWatchlist(new AddToWatchlistInputData(
+                99, "  Test Film  ", 2024, Arrays.asList("Drama", null, "  "), null, null, null, -5));
+
+        assertTrue(presenter.isSuccessCalled());
+        final Review saved = dao.getReview(99);
+        assertNotNull(saved);
+        assertEquals("Test Film", saved.getMovie().getTitle());
+        assertEquals(Set.of("Drama"), saved.getMovie().getGenres());
+        assertEquals("", saved.getMovie().getDirector());
+        assertEquals("", saved.getMovie().getOverview());
+        assertEquals("", saved.getMovie().getPosterURL());
+        assertEquals(0, saved.getMovie().getRuntimeMinutes());
     }
 
     @Test
