@@ -1,5 +1,6 @@
 package app;
 
+import data_access.CachedRecommendationsDataAccessObject;
 import data_access.JsonMovieDataAccessObject;
 import data_access.MovieDetailsDataAccessObject;
 import data_access.TmdbExploreDataAccessObject;
@@ -202,7 +203,7 @@ public class AppBuilder {
     public AppBuilder addRecommendationsUseCase() {
         final RecommendationsInteractor recommendationsInteractor = new RecommendationsInteractor(
                 movieDataAccessObject,
-                new TmdbRecommendationsDataAccessObject(),
+                new CachedRecommendationsDataAccessObject(new TmdbRecommendationsDataAccessObject()),
                 new RecommendationsPresenter(recommendationsViewModel));
         recommendationsView.setRecommendationsController(new RecommendationsController(recommendationsInteractor));
         if (movieDetailsController != null) {
