@@ -34,17 +34,25 @@ import use_case.user.PasswordHasher;
 import use_case.user.UserDataAccessInterface;
 import view.LoginView;
 import data_access.InMemoryGameStateDataAccessObject;
+import data_access.FallbackNpcDialogueGenerator;
 import data_access.JsonDialogueDataAccessObject;
+import data_access.LlmApiKey;
+import data_access.LlmNpcDialogueGenerator;
+import data_access.ScriptedNpcDialogueGenerator;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
 import interface_adapter.new_game.NewGameController;
 import interface_adapter.new_game.NewGamePresenter;
+import interface_adapter.new_game.SwingThreadNewGamePresenter;
+import data_access.FallbackWeatherDataAccessObject;
+import data_access.OpenMeteoWeatherDataAccessObject;
 import interface_adapter.persistence.PersistenceController;
 import interface_adapter.persistence.PersistencePresenter;
 import interface_adapter.persistence.PersistenceViewModel;
 import interface_adapter.talk_to_npc.DialogueViewModel;
 import interface_adapter.talk_to_npc.NpcsHereViewModel;
+import interface_adapter.talk_to_npc.SwingThreadTalkToNpcPresenter;
 import interface_adapter.talk_to_npc.TalkToNpcController;
 import interface_adapter.talk_to_npc.TalkToNpcPresenter;
 import interface_adapter.end_day.EndDayController;
@@ -63,6 +71,7 @@ import use_case.new_game.NewGameInputBoundary;
 import use_case.new_game.NewGameInteractor;
 import use_case.new_game.NewGameOutputBoundary;
 import use_case.talk_to_npc.DialogueDataAccessInterface;
+import use_case.talk_to_npc.NpcDialogueGeneratorInterface;
 import use_case.talk_to_npc.TalkToNpcInputBoundary;
 import use_case.talk_to_npc.TalkToNpcInteractor;
 import use_case.talk_to_npc.TalkToNpcOutputBoundary;
@@ -78,14 +87,22 @@ import view.LocationView;
 import view.MapView;
 import view.InventoryPanel;
 import view.PickupPanel;
+import view.TranscriptView;
+import view.PastRunsDialog;
 import interface_adapter.item.InventoryViewModel;
 import interface_adapter.item.PickupViewModel;
 import interface_adapter.item.ItemController;
 import interface_adapter.item.ItemPresenter;
+import interface_adapter.transcript.TranscriptViewModel;
+import interface_adapter.transcript.PastRunsViewModel;
+import interface_adapter.transcript.ViewTranscriptController;
+import interface_adapter.transcript.ViewTranscriptPresenter;
 import data_access.JsonItemDataAccessObject;
 import use_case.collect_item.CollectItemInteractor;
 import use_case.use_item.UseItemInteractor;
 import use_case.use_item.UseItemInputBoundary;
+import use_case.TranscriptDataAccessInterface;
+import use_case.view_transcript.ViewTranscriptInteractor;
 import data_access.JsonLocationDataAccessObject;
 import interface_adapter.navigate.LocationViewModel;
 import interface_adapter.navigate.MapViewModel;
@@ -111,6 +128,11 @@ import javax.swing.JOptionPane;
  * Call order: add views first, then use cases, then build().
  */
 public class AppBuilder {
+
+    /** How long New Game waits for the real forecast before using made-up weather. */
+    private static final java.time.Duration WEATHER_TIMEOUT = java.time.Duration.ofSeconds(4);
+    /** How long the LLM gets to write a reply before the scripted line is used instead. */
+    private static final long LLM_TIMEOUT_MILLIS = 4000;
 
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
@@ -147,6 +169,7 @@ public class AppBuilder {
     private PickupPanel pickupPanel;
     private PickupPanel locationPickupPanel;
     private InventoryPanel inventoryPanel;
+    private PastRunsDialog pastRunsDialog;
 
     public AppBuilder(SqliteConnectionProvider connections) {
         userDataAccessObject = new SqliteUserDataAccessObject(connections);
@@ -174,9 +197,13 @@ public class AppBuilder {
 
     /** Adds the New Game use case and its temporary start screen. Requires addGameView(). */
     public AppBuilder addNewGameUseCase() {
-        NewGameOutputBoundary presenter =
-                new NewGamePresenter(hudViewModel, viewManagerModel, gameView.getViewName());
-        NewGameInputBoundary interactor = new NewGameInteractor(gameStateDataAccessObject, presenter);
+        // A new game is started in the background (the weather can be slow),
+        // so the presenter is wrapped to bring its updates onto Swing's thread.
+        NewGameOutputBoundary presenter = new SwingThreadNewGamePresenter(
+                new NewGamePresenter(hudViewModel, viewManagerModel, gameView.getViewName()));
+        NewGameInputBoundary interactor = new NewGameInteractor(gameStateDataAccessObject, presenter,
+                new OpenMeteoWeatherDataAccessObject(WEATHER_TIMEOUT),
+                new FallbackWeatherDataAccessObject());
         NewGameController controller = new NewGameController(interactor);
 
         titleView = new TitleView(controller);
@@ -209,12 +236,15 @@ public class AppBuilder {
     public AppBuilder addTalkToNpcUseCase() {
         DialogueDataAccessInterface dialogueDataAccessObject =
                 new JsonDialogueDataAccessObject("dialogues.json");
-        TalkToNpcOutputBoundary presenter = new TalkToNpcPresenter(
+        // Picking a response runs on a background thread (the LLM can be
+        // slow), so the presenter is wrapped to bring its screen updates
+        // back onto Swing's thread.
+        TalkToNpcOutputBoundary presenter = new SwingThreadTalkToNpcPresenter(new TalkToNpcPresenter(
                 dialogueViewModel, npcsHereViewModel, hudViewModel, viewManagerModel,
-                gameView.getViewName(), resultViewModel);
+                gameView.getViewName(), resultViewModel));
         TalkToNpcInputBoundary interactor = new TalkToNpcInteractor(
                 gameStateDataAccessObject, dialogueDataAccessObject, locationDataAccessObject,
-                presenter, autoSave);
+                presenter, autoSave, makeDialogueGenerator());
         TalkToNpcController controller = new TalkToNpcController(interactor);
 
         dialogueView.setTalkToNpcController(controller);
@@ -242,6 +272,26 @@ public class AppBuilder {
             }
         });
         return this;
+    }
+
+    /**
+     * Picks who writes the characters' replies.
+     *
+     * With an API key (see LlmApiKey), the LLM writes them, and the
+     * scripted lines step in whenever it is slow or fails. With no key,
+     * the scripted lines are used from the start and the LLM is never
+     * contacted.
+     */
+    private NpcDialogueGeneratorInterface makeDialogueGenerator() {
+        NpcDialogueGeneratorInterface scripted = new ScriptedNpcDialogueGenerator();
+
+        String apiKey = LlmApiKey.find();
+        if (apiKey == null) {
+            return scripted;
+        }
+
+        NpcDialogueGeneratorInterface llm = new LlmNpcDialogueGenerator(apiKey, LLM_TIMEOUT_MILLIS);
+        return new FallbackNpcDialogueGenerator(llm, scripted, LLM_TIMEOUT_MILLIS);
     }
 
     public AppBuilder addLoginView(){
@@ -351,6 +401,29 @@ public class AppBuilder {
         new SavedGamesDialog(cardPanel, controller, feedback);
         titleView.addLoadGame(controller, feedback);
         gameView.addSaveGame(controller, feedback);
+        return this;
+    }
+
+    /** Adds the transcript screen and the archived past-runs browser. */
+    public AppBuilder addTranscriptUseCase(TranscriptDataAccessInterface transcriptDataAccess) {
+        TranscriptViewModel transcriptViewModel = new TranscriptViewModel();
+        PastRunsViewModel pastRunsViewModel = new PastRunsViewModel();
+        TranscriptView transcriptView = new TranscriptView(transcriptViewModel);
+        cardPanel.add(transcriptView, transcriptView.getViewName());
+
+        ViewTranscriptPresenter presenter = new ViewTranscriptPresenter(
+                transcriptViewModel, pastRunsViewModel, viewManagerModel);
+        ViewTranscriptInteractor interactor = new ViewTranscriptInteractor(
+                gameStateDataAccessObject, transcriptDataAccess, presenter, userSession::getCurrentUsername);
+        ViewTranscriptController controller = new ViewTranscriptController(interactor);
+
+        transcriptView.addBackAction(() -> {
+            viewManagerModel.setState(titleView.getViewName());
+            viewManagerModel.firePropertyChanged();
+        });
+        resultView.addTranscriptAction(controller::viewCurrent);
+        pastRunsDialog = new PastRunsDialog(cardPanel, controller, pastRunsViewModel);
+        titleView.addPastRunsAction(pastRunsDialog::open);
         return this;
     }
 
@@ -486,7 +559,7 @@ public class AppBuilder {
                 viewManagerModel, gameView.getViewName());
         CollectItemInteractor collect = new CollectItemInteractor(gameStateDataAccessObject,
                 itemData, locationDataAccessObject, presenter);
-        UseItemInputBoundary use = new UseItemInteractor(gameStateDataAccessObject, itemData, presenter);
+        UseItemInputBoundary use = new UseItemInteractor(gameStateDataAccessObject, itemData, presenter, autoSave);
         ItemController controller = new ItemController(collect, use);
         inventoryPanel.setController(controller);
         pickupPanel.setController(controller);

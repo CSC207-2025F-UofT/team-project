@@ -6,6 +6,8 @@ import entity.GameStatus;
 import entity.Outcome;
 import entity.Player;
 import entity.StatEffects;
+import entity.Weather;
+import entity.WeatherCondition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -65,6 +67,50 @@ class SqliteGameDataAccessObjectTest {
             assertEquals(1, result.getInt(1));
             assertEquals(1, result.getInt(2));
         }
+    }
+
+    @Test
+    void aLoadedGameKeepsTheForecastItWasSavedWith() throws Exception {
+        var game = GameState.startNew();
+        game.setForecast(List.of(
+                Weather.of(WeatherCondition.RAIN, 3.1, 11.0),
+                Weather.of(WeatherCondition.SNOW, -6.0, -1.5),
+                Weather.of(WeatherCondition.CLEAR, -22.0, -16.0)));
+        saves.save("alice", game);
+
+        var reopened = new SqliteGameDataAccessObject(new SqliteConnectionProvider(file));
+        List<Weather> forecast = reopened.load("alice", game.getRunId()).orElseThrow().getForecast();
+
+        assertEquals(3, forecast.size());
+        assertEquals("Rain, 3 to 11 °C", forecast.get(0).describe());
+        assertEquals(WeatherCondition.SNOW, forecast.get(1).getCondition());
+        assertEquals(-1.5, forecast.get(1).getHighC());
+        assertEquals(WeatherCondition.EXTREME_TEMP, forecast.get(2).getCondition());
+    }
+
+    @Test
+    void aGameSavedBeforeStory9LoadsWithNoWeather() throws Exception {
+        var game = GameState.startNew();
+        saves.save("alice", game);
+        try (var connection = connections.openConnection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("UPDATE game_saves SET forecast_json = NULL");
+        }
+
+        var loaded = saves.load("alice", game.getRunId()).orElseThrow();
+
+        assertTrue(loaded.getForecast().isEmpty());
+        assertEquals(GameState.BASE_TRAVEL_ENERGY, loaded.travelEnergyCost());
+    }
+
+    @Test
+    void aBrokenSavedForecastIsIgnoredAndTheGameStillLoads() throws Exception {
+        var game = GameState.startNew();
+        saves.save("alice", game);
+        try (var connection = connections.openConnection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("UPDATE game_saves SET forecast_json = '[{\"condition\":\"HAIL\"}]'");
+        }
+
+        assertTrue(saves.load("alice", game.getRunId()).orElseThrow().getForecast().isEmpty());
     }
 
     @Test
@@ -185,8 +231,10 @@ class SqliteGameDataAccessObjectTest {
         var game = new GameState(1, new Player(80, 80, 50, 50), "robarts");
         game.addBuff(new Buff("study_spot", -0.2));
         saves.save("alice", game);
+
         var reopened = new SqliteGameDataAccessObject(new SqliteConnectionProvider(file));
         GameState loaded = reopened.loadLatest("alice").orElseThrow();
+
         assertEquals(game.getRunId(), loaded.getRunId());
         assertEquals(1, loaded.getActiveBuffs().size());
         assertEquals("study_spot", loaded.getActiveBuffs().get(0).getKind());
@@ -198,11 +246,35 @@ class SqliteGameDataAccessObjectTest {
         var game = new GameState(1, new Player(80, 80, 50, 50), "robarts");
         game.addBuff(new Buff("study_spot", -0.2));
         saves.save("alice", game);
+
         game.consumeBuffs("study_spot");
         saves.save("alice", game);
+
         var reopened = new SqliteGameDataAccessObject(new SqliteConnectionProvider(file));
         GameState loaded = reopened.loadLatest("alice").orElseThrow();
+
         assertTrue(loaded.getActiveBuffs().isEmpty());
         assertEquals(0.0, loaded.getBuffModifier("study_spot"), 0.0001);
+    }
+
+    @Test
+    void persistsFinishedRunTranscriptAndGrade() throws Exception {
+        var game = new GameState(7, new Player(80, 75, 90, 40), "residence");
+        game.apply(new Outcome.Builder().message("You studied at home.").source("study").build());
+        assertEquals(GameStatus.WON, game.startNextDay());
+
+        saves.save("alice", game);
+
+        var archived = saves.listFinishedRuns("alice");
+        assertEquals(1, archived.size());
+        assertEquals("WON", archived.get(0).status());
+        assertEquals("A", archived.get(0).gradeLetter());
+
+        var transcript = saves.readTranscript("alice", game.getRunId());
+        assertNotNull(transcript);
+        assertEquals("A", transcript.summary().gradeLetter());
+        assertEquals(1, transcript.daySummaries().size());
+        assertTrue(transcript.events().stream().anyMatch(event ->
+                event.message().equals("You studied at home.")));
     }
 }

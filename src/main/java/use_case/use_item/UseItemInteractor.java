@@ -6,16 +6,25 @@ import entity.Item;
 import entity.Outcome;
 import use_case.GameStateDataAccessInterface;
 import use_case.ItemDataAccessInterface;
+import use_case.AutoSave;
+import use_case.GamePersistenceException;
 
 /** Applies an item's data-driven effect and removes it from the inventory. */
 public final class UseItemInteractor implements UseItemInputBoundary {
     private final GameStateDataAccessInterface games;
     private final ItemDataAccessInterface items;
     private final UseItemOutputBoundary presenter;
+    private final AutoSave autoSave;
 
     public UseItemInteractor(GameStateDataAccessInterface games, ItemDataAccessInterface items,
                              UseItemOutputBoundary presenter) {
+        this(games, items, presenter, null);
+    }
+
+    public UseItemInteractor(GameStateDataAccessInterface games, ItemDataAccessInterface items,
+                             UseItemOutputBoundary presenter, AutoSave autoSave) {
         this.games = games; this.items = items; this.presenter = presenter;
+        this.autoSave = autoSave;
     }
 
     @Override public void execute(UseItemInputData input) {
@@ -33,6 +42,13 @@ public final class UseItemInteractor implements UseItemInputBoundary {
             game.addBuff(item.getBuff());
         }
         games.saveGameState(game);
+        if (status != GameStatus.IN_PROGRESS && autoSave != null) {
+            try {
+                autoSave.save(game);
+            } catch (GamePersistenceException e) {
+                presenter.prepareFailView("Autosave failed. Please save manually.");
+            }
+        }
         var player = game.getPlayer();
         presenter.prepareSuccessView(new UseItemOutputData("You used " + item.getName() + ".",
                 player.getEnergy(), player.getSanity(), player.getAcademicSurvival(), player.getMoney(), status,

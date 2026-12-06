@@ -374,7 +374,7 @@ Implemented by `data_access.InMemoryGameStateDataAccessObject`. Interactors get 
 
 ### Talking to characters (Stories 4 and 7)
 
-Story 4 added the first conversation. Story 7 put characters at their buildings and let conversations branch. Story 11 builds on these.
+Story 4 added the first conversation. Story 7 put characters at their buildings and let conversations branch. Story 11 (next section) lets an LLM write the replies.
 
 **Entities (implemented now)**
 
@@ -444,9 +444,46 @@ Anything that goes wrong (no game, game already over, character somewhere else, 
 
 **Item rewards:** an option's `itemsGained` are read into its `Outcome` (the TA's protein bar is the first one), but `GameState.apply` does not store items yet. They will reach the player's inventory when Story 6 adds it; nothing else in the talk use case needs to change.
 
+### LLM-voiced replies (Story 11)
+
+Every time the player picks a response, the character's reply is written by a **dialogue generator**. With an API key that is an LLM; without one, or whenever the LLM fails, it is the scripted line from `dialogues.json`. The greeting is always scripted so a conversation opens instantly.
+
+**The one rule:** the generator only chooses the *words*. Which node comes next, and what the `Outcome` does to the player, were already decided by the dialogue tree before the generator is asked. The LLM cannot change a price, hand out an item or skip a time block.
+
+**Use case layer (`use_case/talk_to_npc/`)**
+
+| Class | What you can rely on |
+|---|---|
+| `NpcDialogueGeneratorInterface` | `String generate(NpcDialogueRequest)`. Returns the line to show, or throws `NpcDialogueException` if it has no usable line. |
+| `NpcDialogueRequest` | What the generator is told: `npcName`, `persona`, `weather`, `playerSummary` (day and the four stats, after the outcome), `playerChoice` (the words on the button) and `scriptedLine`. |
+| `TalkToNpcInteractor` | Takes an optional generator as its last constructor argument. With `null`, or if the generator throws, the scripted line is used. `weather` is `"unknown"` (`TalkToNpcInteractor.WEATHER_UNKNOWN`) until Story 9 adds real weather; **Story 9 only needs to pass the real weather text here.** |
+
+`NPC` now has a `persona` (an optional `"persona"` string per character in `dialogues.json`). The game rules never read it; it is only sent to the LLM.
+
+**Data access (`data_access/`)**
+
+| Class | What it does |
+|---|---|
+| `ScriptedNpcDialogueGenerator` | Returns the scripted line. Cannot fail. |
+| `LlmNpcDialogueGenerator` | Asks Claude for the line (see API Usage). Throws `NpcDialogueException` on any problem: no internet, bad key, rate limit, refusal, a reply that is not `{"reply": "..."}`, or a reply over 40 words (`NpcReplyParser`). |
+| `FallbackNpcDialogueGenerator` | Wraps two generators (Decorator pattern). Tries the first with a time limit and uses the second if the first is slow, throws or returns nothing. It logs why, for whoever is running the game. |
+| `LlmApiKey` | Finds the key: the `LLM_API_KEY` environment variable first, then an `LLM_API_KEY=...` line in a `.env` file. |
+
+`AppBuilder` puts them together: with a key, `Fallback(Llm, Scripted)` with a 4-second limit; with no key, just `Scripted`, and the LLM is never contacted.
+
+**Not freezing the window**
+
+- `view.DialogueView` shows "… is thinking of what to say" and calls `controller.choose(...)` from a `SwingWorker`, so the wait happens on a background thread.
+- `interface_adapter.talk_to_npc.SwingThreadTalkToNpcPresenter` wraps the real `TalkToNpcPresenter` and moves every call back onto Swing's thread, because only that thread may change what is on screen. The real presenter is unchanged.
+
+**Testing**
+
+- `mvn test` needs no key and no internet. `LlmNpcDialogueGeneratorTest` starts a small pretend LLM server on the local machine and checks both what we send and how we cope with good answers, errors, refusals, bad JSON and slow replies.
+- To try the real LLM, set up a key and run `manual.TryTheLlm` (in `src/test/java`) by hand. It is not a JUnit test, so `mvn test` never runs it.
+
 ### Moving around campus (Story 5)
 
-**Entity: `entity.Location`**: `id, name, description, openDays, closedInBadWeather, npcIds, pickupItemIds`. `isOpenOn(day)` is true on the open days (an empty set means every day). `closedReason(day)` returns a message for the player, e.g. "Exam Hall is closed today. It is only open on Days 3 and 6.", or `null` when open. `closedInBadWeather` is read now and used by Story 9; `npcIds` and `pickupItemIds` are there for Stories 7 and 6. `GameState.travelEnergyCost()` is what a walk costs (5, `BASE_TRAVEL_ENERGY`); Story 9 scales it by the weather there, in one place.
+**Entity: `entity.Location`**: `id, name, description, openDays, closedInBadWeather, npcIds, pickupItemIds`. `isOpenOn(day)` is true on the open days (an empty set means every day). `closedReason(day)` returns a message for the player, e.g. "Exam Hall is closed today. It is only open on Days 3 and 6.", or `null` when open. `closedInBadWeather` is used by Story 9 (`GameState.closedReason(location)` adds the weather to the open days); `npcIds` and `pickupItemIds` are there for Stories 7 and 6. `GameState.travelEnergyCost()` is what a walk costs: 5 (`BASE_TRAVEL_ENERGY`), scaled by the weather since Story 9.
 
 **Content: `src/main/resources/locations.json`**: the five buildings, in map order. Location ids for other stories to use: `residence`, `robarts`, `bahen`, `food_trucks`, `exam_hall`.
 
@@ -471,6 +508,27 @@ Anything that goes wrong (no game, game already over, character somewhere else, 
 - `NavigatePresenter` updates `HudViewModel` after a walk, and shows the result screen if the walk lost the game.
 - `AppBuilder.addNavigateUseCase()` builds all of this; call it after `addPersistenceUseCases()` so the autosave is available.
 
+### Real weather (Story 9)
+
+**Entities:** `entity.WeatherCondition` (`CLEAR`, `CLOUDY`, `RAIN`, `SNOW`, `EXTREME_TEMP`, each with the difficulty and energy-loss multiplier from the weather table) and `entity.Weather` (a condition plus the day's low and high in °C). Build one with `Weather.of(sky, lowC, highC)`: a low below −15 °C or a high above 30 °C makes it `EXTREME_TEMP`. `weather.closes(location)` is true in snow or extreme temperatures for buildings with `closedInBadWeather` (the Food Trucks). `describe()` gives the player's text, e.g. "Rain, 3 to 11 °C".
+
+**`GameState`** holds the week's forecast (`setForecast`, `getForecast`; day *N* uses entry *N* − 1) and is the one place the weather rules live:
+
+- `getWeatherToday()`: today's weather, or `null` for a game saved before Story 9. With no weather every rule behaves like a cloudy day.
+- `travelEnergyCost()`: 5 × the energy-loss multiplier, rounded (clear/cloudy 5, rain 6, snow/extreme 8).
+- `closedReason(location)`: the building's open days first, then the weather, e.g. "Food Trucks is closed today because of the weather (snow)." Navigate uses this for walks and the map.
+- `effectiveDifficulty(kind)`: the weather's difficulty (clear 0.9 … snow 1.3), never below 0.5. **Story 12** lowers it with buffs for that `kind`; the race should read difficulty from here.
+
+**Data access:** `use_case.WeatherDataAccessInterface.getForecast(days)` throws `WeatherUnavailableException` when it can't deliver. `data_access.OpenMeteoWeatherDataAccessObject` is the real forecast (Java's built-in `HttpClient` + org.json, 4-second time limit); `data_access.FallbackWeatherDataAccessObject` makes up a believable week, seeded with today's date, and never fails.
+
+**Use case:** `NewGameInteractor` asks for the real forecast, and on any failure (or fewer than 7 days) uses the fallback and adds a notice to `NewGameOutputData`. New Game now runs on a background thread (`NewGameController.executeInBackground`) so the window doesn't freeze while the forecast loads; `SwingThreadNewGamePresenter` moves the presenter's updates back onto Swing's thread.
+
+**Screens:** `HudState` carries the week's forecast as text and shows today's entry, so every presenter that copies the HUD state keeps the right weather as days pass. `StatsPanel` has a **Weather** row; made-up weather is marked "(made up)" with the reason as a tooltip.
+
+**Saves:** the forecast is stored in `game_saves.forecast_json` (`data_access.ForecastJson`), so a loaded game keeps its week. Older saves, or a forecast that can't be read, load with no weather.
+
+**For other stories:** Story 10 can fill its weather column from `game.getWeatherToday().describe()`; Story 11 can pass the same text where it uses `WEATHER_UNKNOWN`.
+
 ## API Usage
 
 **API Name:** Open-Meteo (weather forecast, free, no API key)
@@ -480,18 +538,21 @@ Anything that goes wrong (no game, game already over, character somewhere else, 
 **How it is used in the program:**
 - When a new game starts, one request fetches the 7-day Toronto forecast (St. George campus: lat 43.6629, lon −79.3957): `daily=weather_code,temperature_2m_max,temperature_2m_min`, `timezone=America/Toronto`. Game day *N* uses forecast day *N*; the forecast is stored with the save.
 - WMO weather codes are mapped to our `WeatherCondition` (0–1 clear; 2–3, 45, 48 cloudy; 51–67, 80–82, 95–99 rain; 71–77, 85–86 snow). Extreme temperatures override.
-- Accessed through `WeatherDataAccessInterface` (use case layer) implemented by `OpenMeteoWeatherDataAccessObject` (OkHttp + org.json), with a `FallbackWeatherDataAccessObject` for offline play.
-- **Status:** *not yet called from Java. Built in Story 9 (Member 1).*
+- Accessed through `WeatherDataAccessInterface` (use case layer) implemented by `OpenMeteoWeatherDataAccessObject` (Java's built-in `HttpClient` + org.json, so no new dependency), with a `FallbackWeatherDataAccessObject` for offline play. The request has a 4-second time limit and runs off the UI thread.
+- **Status:** *in use since Story 9. See [Real weather (Story 9)](#real-weather-story-9).*
 
-**API Name:** LLM chat API (provider to be chosen in Phase 0; requires a key, supplied via environment variable or git-ignored `.env`)
+**API Name:** Claude API by Anthropic, used through the official Java SDK (`com.anthropic:anthropic-java`). Requires a key, supplied via the `LLM_API_KEY` environment variable or a git-ignored `.env` file.
 
-**Documentation:** *(link to the chosen provider's docs once decided)*
+**Documentation:** https://platform.claude.com/docs (API) and https://github.com/anthropics/anthropic-sdk-java (Java SDK)
 
 **How it is used in the program:**
-- NPC replies in Talk to an NPC (UC4): the request contains the NPC persona, today's weather, a short stats summary and the option the player chose; the response is JSON `{"reply": "..."}` (≤ 40 words).
-- The LLM never decides outcomes. `NpcDialogueGeneratorInterface` has an LLM implementation and a scripted implementation; a fallback wrapper uses the scripted lines on timeout, error, invalid output or missing key.
-- Calls run off the UI thread (`SwingWorker`).
-- **Status:** *not yet called from Java. Built in Story 11 (Member 3). The game is fully playable with scripted dialogue before then, and without a key afterwards.*
+- NPC replies in Talk to an NPC (UC4). Each time the player picks a response, one request is sent to the Messages API with the character's name and persona, a short summary of the day and the player's stats, the response the player picked, and the scripted line for that moment. Today's weather is added once Story 9 provides it.
+- The model is `claude-haiku-5-5`, the small and fast Claude model, at low effort. The replies are one short line and the player is waiting, so speed matters most. The model name is one constant in `LlmNpcDialogueGenerator`.
+- The response is asked for as JSON `{"reply": "..."}` using the API's structured output option, and `NpcReplyParser` still checks it: a missing, empty or over-40-word reply is rejected.
+- The LLM never decides outcomes. `NpcDialogueGeneratorInterface` has an LLM implementation and a scripted implementation; `FallbackNpcDialogueGenerator` uses the scripted line on a timeout (4 seconds), any error, a refusal, invalid output or a missing key.
+- Calls run off the UI thread (`SwingWorker` in `DialogueView`).
+- Because everything goes through `NpcDialogueGeneratorInterface`, switching to a different provider later means writing one new class.
+- **Status:** *built in Story 11 (Member 3). The automatic tests use a pretend server, so the game and `mvn test` work with no key. The call has not been run against the real API yet; do that with `manual.TryTheLlm` once someone has a key.*
 
 **Persistence:** local SQLite database (`org.xerial:sqlite-jdbc`) in `data/uofteart.db`; see Design Diagrams → Database.
 
@@ -628,11 +689,11 @@ Player -> DialogueView : choose "Haggle"
 DialogueView -> TalkController : choose(optionId)
 TalkController -> TalkInteractor : choose(inputData)
 TalkInteractor -> DialogueDataAccessInterface : getOption(optionId)
-TalkInteractor -> NpcDialogueGeneratorInterface : generate(persona, context, choice)
+TalkInteractor -> NpcDialogueGeneratorInterface : generate(request: persona, stats, choice, scripted line)
 alt LLM answers in time
-  NpcDialogueGeneratorInterface --> TalkInteractor : NpcReply (LLM)
+  NpcDialogueGeneratorInterface --> TalkInteractor : reply written by the LLM
 else timeout / error / invalid
-  NpcDialogueGeneratorInterface --> TalkInteractor : NpcReply (scripted)
+  NpcDialogueGeneratorInterface --> TalkInteractor : the scripted line
 end
 TalkInteractor -> GameState : apply(Outcome)  (if option is final)
 TalkInteractor -> TalkPresenter : presentReply(outputData)
@@ -666,7 +727,7 @@ This README is the single source of truth for scope, stories and ownership. When
 
 1. Requires JDK 17 or newer and Maven. `pom.xml` compiles with `release 17` and uses JUnit 5 (Surefire 3.2.5). Java 17 is still to be confirmed with the TA.
 2. Clone the repository and open it in IntelliJ (or run `mvn compile`).
-3. Weather needs no key. For LLM-written NPC replies (Story 11 onwards), set `LLM_API_KEY` (environment variable or a git-ignored `.env`); without it the game uses scripted dialogue.
+3. Weather needs no key. For LLM-written NPC replies, each of us uses our own Anthropic API key: copy `.env.example` to `.env` and paste the key after `LLM_API_KEY=` (or set an `LLM_API_KEY` environment variable). `.env` is git-ignored. Without a key the game uses the scripted dialogue. To check a key works, run `manual.TryTheLlm`.
 4. Run `app.Main`. Choose **New Game** to see the Day 1 stats, or **Load Game** to resume. The game screen has **Save Game**, **Load Game**, and the conversation button. The database file `data/uofteart.db` is created automatically on first run.
 5. Run tests with `mvn test` (no network or key needed).
 
