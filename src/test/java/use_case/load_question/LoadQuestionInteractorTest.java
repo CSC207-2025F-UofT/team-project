@@ -1,19 +1,20 @@
 package use_case.load_question;
 
 import data_access.InMemoryDataAccessObject;
-import entity.Answer;
 import entity.Question;
 import entity.QuestionBuilder;
 import org.junit.jupiter.api.Test;
-import use_case.add_question.AddQuestionDataAccessInterface;
-
-import java.util.ArrayList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * A class containing tests for the LoadQuestion use case
+ */
 public class LoadQuestionInteractorTest {
 
+    /**
+     * A test of the use case executing as expected, where an available question is successfully loaded
+     */
     @Test
     void successTest() {
         InMemoryDataAccessObject dataAccessObject = new InMemoryDataAccessObject();
@@ -47,6 +48,9 @@ public class LoadQuestionInteractorTest {
         interactor.execute();
     }
 
+    /**
+     * A test of the use case failing when no question is available to load
+     */
     @Test
     void failureNoQuestionTest() {
         InMemoryDataAccessObject dataAccessObject = new InMemoryDataAccessObject();
