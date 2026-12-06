@@ -3,6 +3,7 @@ package app;
 import data_access.JsonFoodDataAccessObject;
 import data_access.JsonUserHistoryDataAccessObject;
 import view.DailySummaryView;
+import view.DietHistoryView;
 import view.GenerateMealView;
 import view.food_bank.FoodBankView;
 
@@ -46,11 +47,13 @@ public class Main {
             FoodBankView foodBankView = appBuilder.buildFoodBankView();
             GenerateMealView generateMealView = appBuilder.buildGenerateMealView();
             DailySummaryView dailySummaryView = appBuilder.buildDailySummaryView();
+            DietHistoryView dietHistoryView = appBuilder.buildDietHistoryView();
 
             JTabbedPane tabs = new JTabbedPane();
             tabs.addTab("Food Bank", foodBankView);
             tabs.addTab("Meal Generator", generateMealView);
             tabs.addTab("Daily Summary", dailySummaryView);
+            tabs.addTab("Diet History", dietHistoryView);
 
             tabs.addChangeListener(event -> {
                 if (tabs.getSelectedComponent() == foodBankView) {
@@ -59,6 +62,8 @@ public class Main {
                     generateMealView.refreshIngredients();
                 } else if (tabs.getSelectedComponent() == dailySummaryView) {
                     dailySummaryView.refreshSummary();
+                } else if (tabs.getSelectedComponent() == dietHistoryView) {
+                    dietHistoryView.refreshHistory();
                 }
             });
 

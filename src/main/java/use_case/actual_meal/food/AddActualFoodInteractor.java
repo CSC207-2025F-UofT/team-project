@@ -75,6 +75,19 @@ public final class AddActualFoodInteractor implements AddActualFoodInputBoundary
             return;
         }
 
+        final FoodItem food;
+        try {
+            food = foodBank.getFoodById(inputData.getFoodId());
+        } catch (RuntimeException exception) {
+            presenter.prepareFailView("Unable to read the selected food.");
+            return;
+        }
+        if (food == null) {
+            presenter.prepareFailView("The selected food does not exist.");
+            return;
+        }
+
+        final String slotName;
         try {
             DailyFoodLog storedLog = dataAccess.findLogByDate(inputData.getDate());
             if (storedLog == null) {
@@ -86,11 +99,6 @@ public final class AddActualFoodInteractor implements AddActualFoodInputBoundary
                 presenter.prepareFailView("The selected actual meal slot does not exist.");
                 return;
             }
-            FoodItem food = foodBank.getFoodById(inputData.getFoodId());
-            if (food == null) {
-                presenter.prepareFailView("The selected food does not exist.");
-                return;
-            }
             FoodPortion portion = FoodPortion.from(food, inputData.getGrams());
             DailyFoodLog updatedLog = copyLog(storedLog);
             RecordedMeal recordedMeal = new RecordedMeal(
@@ -99,15 +107,15 @@ public final class AddActualFoodInteractor implements AddActualFoodInputBoundary
                     List.of(portion));
             updatedLog.addMeal(recordedMeal);
             dataAccess.saveLog(updatedLog);
-            presenter.prepareSuccessView(new AddActualFoodOutputData(
-                    slot.getName(), food.getName()));
+            slotName = slot.getName();
         } catch (ActualMealDataAccessException exception) {
             presenter.prepareFailView("Unable to save the actual food. Please try again.");
+            return;
         } catch (IllegalArgumentException exception) {
             presenter.prepareFailView("The selected food or quantity is invalid.");
-        } catch (RuntimeException exception) {
-            presenter.prepareFailView("Unable to read the selected food.");
+            return;
         }
+        presenter.prepareSuccessView(new AddActualFoodOutputData(slotName, food.getName()));
     }
 
     private static DailyFoodLog copyLog(DailyFoodLog original) {

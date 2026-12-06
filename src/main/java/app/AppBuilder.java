@@ -1,10 +1,12 @@
 package app;
 
 import data_access.DailySummaryDataAccessObject;
+import data_access.GenerateMealDataAccessAdapter;
 import data_access.InMemoryFoodDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
 import data_access.JsonFoodDataAccessObject;
 import data_access.JsonUserHistoryDataAccessObject;
+import data_access.SaveGeneratedDishDataAccessAdapter;
 import data_access.external.SpoonacularRecipeClient;
 import data_access.external.TheMealDbClient;
 import data_access.external.USDAFoodDataAccessObject;
@@ -107,7 +109,7 @@ import use_case.food_bank.edit_food.EditFoodInteractor;
 import use_case.food_bank.edit_food.EditFoodOutputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInteractor;
-import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
 import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
 import use_case.meal_generator.search_recipe.SearchRecipeInteractor;
@@ -149,6 +151,14 @@ import use_case.food_bank.view_food_bank.ViewFoodBankOutputBoundary;
 import view.AddPlannedMealView;
 import view.CreatePlanView;
 import view.DailySummaryView;
+import view.DietHistoryView;
+import interface_adapter.browse_diet_history.BrowseDietHistoryController;
+import interface_adapter.browse_diet_history.BrowseDietHistoryPresenter;
+import interface_adapter.browse_diet_history.BrowseDietHistoryViewModel;
+import use_case.browse_diet_history.BrowseDietHistoryDataAccessInterface;
+import use_case.browse_diet_history.BrowseDietHistoryInputBoundary;
+import use_case.browse_diet_history.BrowseDietHistoryOutputBoundary;
+import use_case.browse_diet_history.BrowseDietHistoryInteractor;
 import view.food_bank.FoodBankView;
 import view.food_bank.ImportFoodDialog;
 import view.GenerateMealView;
@@ -188,6 +198,7 @@ public class AppBuilder {
     private final PlannedMealDataAccessInterface plannedMealDataAccess;
     private final MealSlotDataAccessInterface mealSlotDataAccess;
     private final DailySummaryDataAccessInterface dailySummaryDataAccess;
+    private final BrowseDietHistoryDataAccessInterface dietHistoryDataAccess;
 
     /** Shared by Actual slot edits and Daily Summary reads in production. */
     private final ActualMealDataAccessInterface actualMealDataAccess;
@@ -259,6 +270,19 @@ public class AppBuilder {
         this.plannedMealDataAccess = mealRepository;
         this.mealSlotDataAccess = mealRepository;
         this.dailySummaryDataAccess = summaryRepository;
+
+        // Reuse the same history repository for weekly read operations.
+        this.dietHistoryDataAccess = new BrowseDietHistoryDataAccessInterface() {
+            @Override
+            public entity.DailyMealPlan findPlanByDate(java.time.LocalDate date) {
+                return summaryRepository.findPlanByDate(date);
+            }
+
+            @Override
+            public entity.DailyFoodLog findLogByDate(java.time.LocalDate date) {
+                return summaryRepository.findLogByDate(date);
+            }
+        };
         this.actualMealDataAccess = actualRepository;
     }
 
@@ -424,9 +448,12 @@ public class AppBuilder {
                 SwingUtilities.invokeLater(task);
             }
         };
-        GenerateMealOutputBoundary presenter = new GenerateMealPresenter(viewModel, uiExecutor);
-        GenerateMealInputBoundary interactor = new GenerateMealInteractor(foodBankLookup, presenter, recipeSearch);
-        GenerateMealController controller = new GenerateMealController(interactor);
+        GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, uiExecutor);
+        GenerateMealInputBoundary interactor = new GenerateMealInteractor(
+                new GenerateMealDataAccessAdapter(foodBankLookup), presenter, recipeSearch);
+        SaveGeneratedDishInteractor saveGeneratedDish = new SaveGeneratedDishInteractor(
+                new SaveGeneratedDishDataAccessAdapter(plannedMealDataAccess), presenter);
+        GenerateMealController controller = new GenerateMealController(interactor, saveGeneratedDish);
         return new GenerateMealView(controller, viewModel);
     }
 
@@ -601,4 +628,28 @@ public class AppBuilder {
         }
         return summaryView;
     }
+
+    /**
+     * Builds the Diet History view using the shared history repository.
+     *
+     * @return configured Diet History view
+     */
+    public DietHistoryView buildDietHistoryView() {
+
+        BrowseDietHistoryViewModel viewModel =
+                new BrowseDietHistoryViewModel();
+
+        BrowseDietHistoryOutputBoundary presenter =
+                new BrowseDietHistoryPresenter(viewModel);
+
+        BrowseDietHistoryInputBoundary interactor =
+                new BrowseDietHistoryInteractor(
+                        dietHistoryDataAccess, presenter);
+
+        BrowseDietHistoryController controller =
+                new BrowseDietHistoryController(interactor);
+
+        return new DietHistoryView(controller, viewModel);
+    }
+
 }

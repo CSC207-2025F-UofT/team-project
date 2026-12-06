@@ -1,5 +1,7 @@
 package use_case.meal_generator.generate_meal;
 
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -40,21 +42,74 @@ public final class GenerateMealOutputData {
 
     /** Details for one generated recipe. Calories are null when scaling is unavailable. */
     public static final class Recipe {
+        private static final MainIngredients NO_MAIN_INGREDIENTS =
+                new MainIngredients(List.of(), null, null, null, null, null);
+
         public final String source;
         public final String title;
         public final List<String> missingIngredientNames;
         public final List<Row> rows;
         public final Double calories;
         public final String instructions;
+        public final MainIngredients mainIngredients;
+        public final DishSnapshot dishSnapshot;
+        public final String saveUnavailableReason;
 
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions) {
+            this(source, title, missingIngredientNames, rows, calories, instructions,
+                    NO_MAIN_INGREDIENTS, null, NO_MAIN_INGREDIENTS.saveUnavailableReason());
+        }
+
+        public Recipe(String source, String title, List<String> missingIngredientNames,
+                      List<Row> rows, Double calories, String instructions,
+                      MainIngredients mainIngredients, DishSnapshot dishSnapshot, String saveUnavailableReason) {
             this.source = Objects.requireNonNull(source);
             this.title = Objects.requireNonNull(title);
             this.missingIngredientNames = List.copyOf(missingIngredientNames);
             this.rows = List.copyOf(rows);
             this.calories = calories;
             this.instructions = Objects.requireNonNullElse(instructions, "");
+            this.mainIngredients = Objects.requireNonNull(mainIngredients);
+            this.dishSnapshot = dishSnapshot;
+            this.saveUnavailableReason = Objects.requireNonNull(saveUnavailableReason);
+        }
+    }
+
+    public static final class MainIngredients {
+        public final List<Row> rows;
+        public final Double grams;
+        public final Double calories;
+        public final Double protein;
+        public final Double carbs;
+        public final Double fat;
+
+        public MainIngredients(List<Row> rows, Double grams, Double calories,
+                               Double protein, Double carbs, Double fat) {
+            this.rows = List.copyOf(rows);
+            this.grams = grams;
+            this.calories = calories;
+            this.protein = protein;
+            this.carbs = carbs;
+            this.fat = fat;
+        }
+
+        public String saveUnavailableReason() {
+            if (rows.isEmpty()) {
+                return "No main ingredient data is available.";
+            }
+            if (grams == null || !Double.isFinite(grams) || grams <= 0) {
+                return "Main ingredient weights are incomplete.";
+            }
+            if (!isKnownAmount(calories) || !isKnownAmount(protein)
+                    || !isKnownAmount(carbs) || !isKnownAmount(fat)) {
+                return "Main ingredient nutrition is incomplete.";
+            }
+            return "";
+        }
+
+        private static boolean isKnownAmount(Double value) {
+            return value != null && Double.isFinite(value) && value >= 0;
         }
     }
 

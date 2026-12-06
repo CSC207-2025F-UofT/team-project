@@ -1,9 +1,10 @@
 package use_case.meal_generator.generate_meal;
 
 import entity.FoodItem;
-import use_case.food_bank.FoodBankLookup;
+import entity.NutritionTotals;
 import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary.RecipeFailureReason;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
 import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
 import use_case.meal_generator.search_recipe.SearchRecipeInputData;
 import use_case.meal_generator.search_recipe.SearchRecipeOutputBoundary;
@@ -17,13 +18,13 @@ import java.util.stream.Collectors;
 
 /** Loads ingredient choices, validates generation requests, and delegates recipe search. */
 public final class GenerateMealInteractor implements GenerateMealInputBoundary {
-    private final FoodBankLookup foodBank;
+    private final GenerateMealDataAccessInterface foodBank;
     private final GenerateMealOutputBoundary outputBoundary;
     private final SearchRecipeInputBoundary recipeSearch;
 
-    public GenerateMealInteractor(FoodBankLookup foodBank,
-                                   GenerateMealOutputBoundary outputBoundary,
-                                   SearchRecipeInputBoundary recipeSearch) {
+    public GenerateMealInteractor(GenerateMealDataAccessInterface foodBank,
+                                  GenerateMealOutputBoundary outputBoundary,
+                                  SearchRecipeInputBoundary recipeSearch) {
         this.foodBank = foodBank;
         this.outputBoundary = outputBoundary;
         this.recipeSearch = recipeSearch;
@@ -86,11 +87,37 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
 
     private static GenerateMealOutputData.Recipe toGeneratedRecipe(SearchRecipeOutputData.Recipe recipe) {
         List<GenerateMealOutputData.Row> rows = recipe.rows.stream()
-                .map(row -> new GenerateMealOutputData.Row(
-                        row.ingredient, row.grams, row.calories, row.originalMeasure,
-                        row.macros.protein, row.macros.carbs, row.macros.fat))
+                .map(GenerateMealInteractor::toGeneratedRow)
                 .collect(Collectors.toList());
-        return new GenerateMealOutputData.Recipe(recipe.source, recipe.title,
-                recipe.missingIngredientNames, rows, recipe.calories, recipe.instructions);
+
+        SearchRecipeOutputData.MainIngredients main = recipe.mainIngredients;
+        List<GenerateMealOutputData.Row> mainRows = main.rows.stream()
+                .map(GenerateMealInteractor::toGeneratedRow)
+                .collect(Collectors.toList());
+
+        GenerateMealOutputData.MainIngredients mainIngredients =
+                new GenerateMealOutputData.MainIngredients(
+                        mainRows, main.grams, main.calories,
+                        main.macros.protein, main.macros.carbs, main.macros.fat);
+
+        String saveUnavailableReason = recipe.title == null || recipe.title.isBlank()
+                ? "The recipe title is missing." : mainIngredients.saveUnavailableReason();
+        DishSnapshot dishSnapshot = null;
+        if (saveUnavailableReason.isEmpty()) {
+            NutritionTotals nutrition = new NutritionTotals(mainIngredients.calories,
+                    mainIngredients.protein, mainIngredients.carbs, mainIngredients.fat);
+            dishSnapshot = new DishSnapshot(recipe.title, mainIngredients.grams, nutrition);
+        }
+
+        return new GenerateMealOutputData.Recipe(recipe.source,
+                recipe.title == null ? "" : recipe.title,
+                recipe.missingIngredientNames, rows, recipe.calories,
+                recipe.instructions, mainIngredients, dishSnapshot, saveUnavailableReason);
+    }
+
+    private static GenerateMealOutputData.Row toGeneratedRow(SearchRecipeOutputData.Row row) {
+        return new GenerateMealOutputData.Row(
+                row.ingredient, row.grams, row.calories, row.originalMeasure,
+                row.macros.protein, row.macros.carbs, row.macros.fat);
     }
 }
