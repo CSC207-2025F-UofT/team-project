@@ -11,7 +11,6 @@ import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
 
-import org.example.citywatch.entity.IncidentSource;
 import org.example.citywatch.interface_adapter.bookmarks.BookmarksController;
 import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel;
 import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsController;
