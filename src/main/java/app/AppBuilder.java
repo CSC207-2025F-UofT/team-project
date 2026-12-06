@@ -5,8 +5,6 @@ import data_access.TmdbRecommendationsDataAccessObject;
 import entity.Movie;
 import entity.Review;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.movie_detail.MovieDetailState;
-import interface_adapter.movie_detail.MovieDetailViewModel;
 import interface_adapter.recommendations.RecommendationsController;
 import interface_adapter.recommendations.RecommendationsPresenter;
 import interface_adapter.recommendations.RecommendationsViewModel;
@@ -25,7 +23,6 @@ import use_case.watchlist.WatchlistInteractor;
 import use_case.watchlist.WatchlistOutputBoundary;
 import view.RecommendationsView;
 import view.StatsView;
-import view.MovieDetailView;
 import view.ViewManager;
 import view.WatchlistView;
 
@@ -131,14 +128,9 @@ public class AppBuilder {
     }
 
     public AppBuilder addMovieDetailView() {
-        return addMovieDetailView(new MovieDetailState());
-    }
-
-    public AppBuilder addMovieDetailView(MovieDetailState state) {
-        MovieDetailViewModel viewModel = new MovieDetailViewModel();
-        viewModel.setState(state);
-        MovieDetailView view = new MovieDetailView(viewModel);
-        cardPanel.add(view, MovieDetailViewModel.VIEW_NAME);
+        // movieDetailViewModel = new MovieDetailViewModel();
+        // movieDetailView = new MovieDetailView(movieDetailViewModel);
+        // cardPanel.add(movieDetailView, MovieDetailViewModel.VIEW_NAME);
         return this;
     }
 
@@ -208,10 +200,6 @@ public class AppBuilder {
     }
 
     public JFrame build() {
-        return build(WatchlistViewModel.VIEW_NAME);
-    }
-
-    public JFrame build(String initialView) {
         final JFrame application = new JFrame("Movie Diary");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 
@@ -221,7 +209,7 @@ public class AppBuilder {
 
         application.add(cardPanel);
 
-        viewManagerModel.setState(initialView);
+        viewManagerModel.setState(WatchlistViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
 
         return application;
