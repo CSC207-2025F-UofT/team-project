@@ -1,14 +1,12 @@
 package view.map.waypoints;
 
-import org.jxmapviewer.JXMapViewer;
-import org.jxmapviewer.painter.AbstractPainter;
-
-import org.jxmapviewer.viewer.GeoPosition;
-
 import java.awt.*;
 import java.awt.geom.Point2D;
 import java.util.List;
 
+import org.jxmapviewer.JXMapViewer;
+import org.jxmapviewer.painter.AbstractPainter;
+import org.jxmapviewer.viewer.GeoPosition;
 
 public class RouteTripPainter extends AbstractPainter<JXMapViewer> {
 

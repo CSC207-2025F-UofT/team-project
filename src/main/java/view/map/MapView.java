@@ -33,13 +33,13 @@ import view.SwingThread;
 import view.components.ThumbnailCache;
 import view.map.waypoints.PhotoLocationWaypoint;
 import view.map.waypoints.PhotoLocationWaypointRenderer;
+import view.map.waypoints.RouteTripPainter;
 
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapViewModel;
 import interface_adapter.map.SelectedLocation;
 import interface_adapter.map.TripOption;
 import interface_adapter.map.WaypointData;
-import view.map.waypoints.RouteTripPainter;
 
 public class MapView extends JPanel implements PropertyChangeListener, ActivatableView {
 
@@ -159,7 +159,8 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
         map.addMouseWheelListener(new ZoomMouseWheelListenerCenter(map));
 
         waypointPainter.setRenderer(new PhotoLocationWaypointRenderer());
-        map.setOverlayPainter(new CompoundPainter<JXMapViewer>(List.<Painter<JXMapViewer>>of(routePainter, waypointPainter)));
+        map.setOverlayPainter(
+                new CompoundPainter<JXMapViewer>(List.<Painter<JXMapViewer>>of(routePainter, waypointPainter)));
 
         map.addMouseListener(new MouseAdapter() {
             @Override

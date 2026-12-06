@@ -9,6 +9,7 @@ import use_case.TripAccessInterface;
 import use_case.map.input_data.SelectWaypointInputData;
 import use_case.map.input_data.SelectedTripInputData;
 import use_case.map.output_data.*;
+
 import entity.Photo;
 import entity.Trip;
 
