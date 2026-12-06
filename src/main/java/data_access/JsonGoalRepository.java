@@ -3,7 +3,6 @@ package data_access;
 import com.google.gson.*;
 import entity.Goal;
 import entity.GoalType;
-import entity.Routine;
 import use_case.goal.GoalRepository;
 
 import java.io.IOException;
@@ -146,5 +145,14 @@ public class JsonGoalRepository implements GoalRepository {
     @Override
     public List<Goal> findAll() {
         return readGoals();
+    }
+
+    @Override
+    public void deleteById(String id) {
+        List<Goal> goals = readGoals();
+
+        if(goals.removeIf(goal -> goal.getId().equals(id))) {
+            writeGoals(goals);
+        }
     }
 }
