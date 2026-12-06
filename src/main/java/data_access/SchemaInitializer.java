@@ -97,6 +97,9 @@ public final class SchemaInitializer {
                     "INTEGER NOT NULL DEFAULT 3 CHECK (remaining_time_blocks BETWEEN 0 AND 3)");
             // Story 9: the week's weather, so a loaded game keeps the same forecast.
             addSaveColumn(statement, "forecast_json", "TEXT");
+            // Story 13: the day the midterm was last sat (0 = never), so loading
+            // a save does not let the player sit the same day's midterm again.
+            addSaveColumn(statement, "midterm_sat_on_day", "INTEGER NOT NULL DEFAULT 0");
             connection.commit();
         }
     }
