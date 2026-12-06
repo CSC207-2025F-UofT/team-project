@@ -70,6 +70,8 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
     private int columns = COLUMNS;
     private boolean showingCards;
     private final JScrollPane cardScroll;
+    private int savedScrollY;
+    private boolean restoreScroll;
     private final JPanel sidebar = new JPanel(new BorderLayout());
     private final JLabel feedStatus = new JLabel();
     private final Map<String, MarkButton> markButtons = new LinkedHashMap<>();
@@ -190,7 +192,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         heading.setLabelFor(box);
         box.getAccessibleContext().setAccessibleName(spec.getLabel() + " filter");
         box.setMaximumSize(new Dimension(Integer.MAX_VALUE, box.getPreferredSize().height));
-        box.addActionListener(event -> applyFilters());
+        box.addActionListener(event -> applyFiltersFromTop());
         readers.put(spec.getId(), () -> List.of(((FilterOption) box.getSelectedItem()).getId()));
         resetters.add(() -> box.setSelectedIndex(0));
         panel.add(box);
@@ -204,17 +206,17 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         field.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent event) {
-                applyFilters();
+                applyFiltersFromTop();
             }
 
             @Override
             public void removeUpdate(DocumentEvent event) {
-                applyFilters();
+                applyFiltersFromTop();
             }
 
             @Override
             public void changedUpdate(DocumentEvent event) {
-                applyFilters();
+                applyFiltersFromTop();
             }
         });
         readers.put(spec.getId(), () -> List.of(field.getText()));
@@ -227,7 +229,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         for (FilterOption option : spec.getOptions()) {
             final JCheckBox box = new JCheckBox(option.getLabel());
             box.getAccessibleContext().setAccessibleName(spec.getLabel() + ": " + option.getLabel());
-            box.addActionListener(event -> applyFilters());
+            box.addActionListener(event -> applyFiltersFromTop());
             boxes.put(option.getId(), box);
             panel.add(box);
         }
@@ -254,11 +256,16 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         controller.browse(choices);
     }
 
+    private void applyFiltersFromTop() {
+        restoreScroll = false;
+        applyFilters();
+    }
+
     private void clearFilters() {
         updating = true;
         resetters.forEach(Runnable::run);
         updating = false;
-        applyFilters();
+        applyFiltersFromTop();
     }
 
     @Override
@@ -286,8 +293,19 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         }
         cardGrid.revalidate();
         cardGrid.repaint();
-        // A freshly built list always starts at the first cat, not wherever the scroll bar was left.
-        SwingUtilities.invokeLater(() -> cardScroll.getViewport().setViewPosition(new Point(0, 0)));
+        // A freshly built list starts at the first cat, except when coming back from a cat's detail page.
+        final int target = restoreScroll ? savedScrollY : 0;
+        restoreScroll = false;
+        SwingUtilities.invokeLater(() -> {
+            final int max = Math.max(0, cardGrid.getPreferredSize().height - cardScroll.getViewport().getHeight());
+            cardScroll.getViewport().setViewPosition(new Point(0, Math.min(target, max)));
+        });
+    }
+
+    private void openDetails(String petId) {
+        savedScrollY = cardScroll.getViewport().getViewPosition().y;
+        restoreScroll = true;
+        detailsController.show(petId);
     }
 
     private JPanel buildCard(PetCardData data) {
@@ -321,7 +339,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         }
         final JButton detailsButton = new JButton("View details");
         detailsButton.getAccessibleContext().setAccessibleName("View details for " + data.getName());
-        detailsButton.addActionListener(event -> detailsController.show(data.getPetId()));
+        detailsButton.addActionListener(event -> openDetails(data.getPetId()));
         // One row that never wraps: a wrapped second row would be cut off by the fixed card height.
         final JPanel buttons = new JPanel();
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.X_AXIS));
@@ -343,7 +361,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         card.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
-                detailsController.show(data.getPetId());
+                openDetails(data.getPetId());
             }
         });
         card.getAccessibleContext().setAccessibleName("Pet card: " + data.getName());
