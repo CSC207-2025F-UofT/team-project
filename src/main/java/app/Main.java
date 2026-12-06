@@ -11,10 +11,12 @@ public class Main {
                 .addDoctorCalendarView()
                 .addStartView()
                 .addPatientCalendarView()
+                .addViewTimesView()
                 .addBookAppointmentView()
                 .addLoginUseCase()
                 .addSignupUseCase()
                 .addViewDoctorCalendarUseCase()
+                .addViewTimesUseCase()
                 .build();
 
         application.pack();

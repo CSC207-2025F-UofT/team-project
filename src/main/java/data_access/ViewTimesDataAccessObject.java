@@ -1,39 +1,29 @@
 package data_access;
 
 import use_case.view_times.ViewTimesDataAccessInterface;
-import java.time.LocalDateTime;
+
 import java.time.LocalDate;
-import java.util.HashMap;
-import java.util.Map;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ViewTimesDataAccessObject implements ViewTimesDataAccessInterface {
-    private final Map<LocalDate, LocalDateTime[]> times = new HashMap<>();
-    LocalDateTime now = LocalDateTime.now();
-    LocalDate startDate = now.toLocalDate();
-    public ViewTimesDataAccessObject() {
-        for (int day = 0; day < 7; day++) {
-            int i = 0;
-            LocalDate date = startDate.plusDays(day);
+    private static final LocalTime OPEN = LocalTime.of(9, 0);
+    private static final LocalTime CLOSE = LocalTime.of(17, 0);
+    private static final int SLOT_MINUTES = 30;
 
-            LocalDateTime dayStart = date.atTime(9,0);
-            LocalDateTime dayEnd = date.atTime(17,0);
+    @Override
+    public LocalDateTime[] getTimes(LocalDate date) {
+        final List<LocalDateTime> slots = new ArrayList<>();
+        final LocalDateTime now = LocalDateTime.now();
 
-            LocalDateTime[] intervals = new LocalDateTime[16];
-
-            for (LocalDateTime time = dayStart;
-                 time.isBefore(dayEnd);
-                 time = time.plusMinutes(30)) {
-
-                intervals[i] = time;
-                i++;
+        for (LocalTime time = OPEN; time.isBefore(CLOSE); time = time.plusMinutes(SLOT_MINUTES)) {
+            final LocalDateTime slot = date.atTime(time);
+            if (slot.isAfter(now)) {
+                slots.add(slot);
             }
-
-            times.put(startDate, intervals);
         }
-    }
-
-
-    public LocalDateTime[] getTimes(LocalDate date){
-        return times.get(date);
+        return slots.toArray(new LocalDateTime[0]);
     }
 }
