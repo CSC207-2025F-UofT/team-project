@@ -25,4 +25,9 @@
 
     <suppress id="RightCurlySame"
               files="[/\\]view[/\\]StudyPanel\.java$"/>
+
+    <suppress id="AbbreviationAsWordInName"
+              files="[/\\]view[/\\]ChatbotPanel\.java$"/>
+
+    <suppress checks="AbbreviationAsWordInName"/>
 </suppressions>
