@@ -41,16 +41,32 @@ public class ApplyOperationInteractor implements ApplyOperationInputBoundary {
 
         workingSet.setData(result);
         dataAccessObject.saveWorkingSet(workingSet);
-        presenter.prepareSuccessView(toOutputData(result));
-    }
 
-    private static ApplyOperationOutputData toOutputData(DataTable table) {
         final String message;
-        if (table.isEmpty()) {
+        if (result.isEmpty()) {
             message = "No matching records found.";
         } else {
-            message = "Operation applied: " + table.getRowCount() + " rows.";
+            message = "Operation applied: " + result.getRowCount() + " rows.";
         }
+        presenter.prepareSuccessView(toOutputData(result, message));
+    }
+
+    @Override
+    public void loadCurrentData() {
+        final WorkingSet workingSet = dataAccessObject.getWorkingSet();
+        if (workingSet == null) {
+            presenter.prepareFailView("No dataset loaded. Import a CSV file first.");
+            return;
+        }
+        presenter.prepareSuccessView(toOutputData(workingSet.getData(), ""));
+    }
+
+    @Override
+    public void switchToGraphView() {
+        presenter.prepareSwitchToGraphView();
+    }
+
+    private static ApplyOperationOutputData toOutputData(DataTable table, String message) {
         return new ApplyOperationOutputData(table.getColumnNames(), table.getRows(), message);
     }
 }

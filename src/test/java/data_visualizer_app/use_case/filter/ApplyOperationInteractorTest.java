@@ -228,6 +228,76 @@ class ApplyOperationInteractorTest {
                 Arrays.asList(3.0, 10.0)), dataAccess.getWorkingSet().getData().getRows());
     }
 
+    // ---- Load current data ----
+
+    @Test
+    void loadCurrentDataShowsTheWorkingSetWithNoMessage() {
+        interactor.loadCurrentData();
+
+        assertSuccess();
+        assertEquals(COLUMNS, presenter.successOutput.getColumnNames());
+        assertEquals(original.getRows(), presenter.successOutput.getRows());
+        assertEquals("", presenter.successOutput.getMessage());
+    }
+
+    @Test
+    void loadCurrentDataDoesNotChangeTheWorkingSet() {
+        WorkingSet workingSet = dataAccess.getWorkingSet();
+
+        interactor.loadCurrentData();
+
+        assertSame(workingSet, dataAccess.getWorkingSet());
+        assertEquals(original, workingSet.getData());
+    }
+
+    @Test
+    void loadCurrentDataShowsTheLatestData() {
+        interactor.execute(threshold("x", ">", "1.5"));
+        presenter = new RecordingPresenter();
+        interactor = new ApplyOperationInteractor(dataAccess, new DefaultDataOperationFactory(), presenter);
+
+        interactor.loadCurrentData();
+
+        assertSuccess();
+        assertEquals(Arrays.asList(
+                Arrays.asList(3.0, 10.0),
+                Arrays.asList(2.0, 1000.0)), presenter.successOutput.getRows());
+    }
+
+    @Test
+    void loadCurrentDataOfAnEmptyTableKeepsItsColumns() {
+        dataAccess.saveWorkingSet(new WorkingSet(new DataTable(COLUMNS, Collections.emptyList())));
+
+        interactor.loadCurrentData();
+
+        assertSuccess();
+        assertEquals(COLUMNS, presenter.successOutput.getColumnNames());
+        assertTrue(presenter.successOutput.getRows().isEmpty());
+    }
+
+    @Test
+    void loadCurrentDataWithNoWorkingSetFails() {
+        ApplyOperationInteractor emptyInteractor = new ApplyOperationInteractor(
+                new InMemoryWorkingSetDataAccessObject(), new DefaultDataOperationFactory(), presenter);
+
+        emptyInteractor.loadCurrentData();
+
+        assertFailure();
+        assertEquals("No dataset loaded. Import a CSV file first.", presenter.failMessage);
+    }
+
+    // ---- Navigation ----
+
+    @Test
+    void switchToGraphViewOnlyAsksThePresenterToSwitch() {
+        interactor.switchToGraphView();
+
+        assertEquals(1, presenter.switchCount);
+        assertEquals(0, presenter.successCount);
+        assertEquals(0, presenter.failCount);
+        assertEquals(original, dataAccess.getWorkingSet().getData());
+    }
+
     // ---- Helpers ----
 
     private static ApplyOperationInputData threshold(String column, String operator, String value) {
@@ -246,11 +316,13 @@ class ApplyOperationInteractorTest {
     private void assertSuccess() {
         assertEquals(1, presenter.successCount, "expected exactly one success call");
         assertEquals(0, presenter.failCount, "expected no fail call, got: " + presenter.failMessage);
+        assertEquals(0, presenter.switchCount, "expected no view switch");
     }
 
     private void assertFailure() {
         assertEquals(1, presenter.failCount, "expected exactly one fail call");
         assertEquals(0, presenter.successCount, "expected no success call");
+        assertEquals(0, presenter.switchCount, "expected no view switch");
         assertNotNull(presenter.failMessage);
         assertFalse(presenter.failMessage.isEmpty());
     }
@@ -263,6 +335,7 @@ class ApplyOperationInteractorTest {
     private static class RecordingPresenter implements ApplyOperationOutputBoundary {
         int successCount;
         int failCount;
+        int switchCount;
         ApplyOperationOutputData successOutput;
         String failMessage;
 
@@ -276,6 +349,11 @@ class ApplyOperationInteractorTest {
         public void prepareFailView(String errorMessage) {
             failCount++;
             failMessage = errorMessage;
+        }
+
+        @Override
+        public void prepareSwitchToGraphView() {
+            switchCount++;
         }
     }
 }

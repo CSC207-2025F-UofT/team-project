@@ -1,5 +1,6 @@
 package data_visualizer_app.view.filter;
 
+import data_visualizer_app.interface_adapter.filter.FilterController;
 import data_visualizer_app.interface_adapter.filter.FilterState;
 import data_visualizer_app.interface_adapter.filter.FilterViewModel;
 import data_visualizer_app.interface_adapter.filter.FilterViewModelListener;
@@ -15,6 +16,8 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.List;
 
 /**
@@ -25,6 +28,7 @@ public class FilterView extends JPanel implements FilterViewModelListener {
     private static final Color ERROR_COLOR = new Color(180, 0, 0);
 
     private final FilterViewModel viewModel;
+    private final FilterController controller;
     private final List<OperationPanel> operationPanels;
 
     private final JTable table = new JTable();
@@ -33,11 +37,13 @@ public class FilterView extends JPanel implements FilterViewModelListener {
     private final CardLayout inputLayout = new CardLayout();
     private final JPanel inputPanel = new JPanel(inputLayout);
     private final JButton applyButton = new JButton("Apply");
+    private final JButton backButton = new JButton("Back to graph");
     private final JLabel rowCountLabel = new JLabel();
     private final JLabel messageLabel = new JLabel();
 
-    public FilterView(FilterViewModel viewModel, List<OperationPanel> operationPanels) {
+    public FilterView(FilterViewModel viewModel, FilterController controller, List<OperationPanel> operationPanels) {
         this.viewModel = viewModel;
+        this.controller = controller;
         this.operationPanels = operationPanels;
 
         nameComponents();
@@ -46,8 +52,18 @@ public class FilterView extends JPanel implements FilterViewModelListener {
 
         operationBox.addActionListener(event -> showSelectedInputs());
         applyButton.addActionListener(event -> applySelectedOperation());
+        backButton.addActionListener(event -> controller.switchToGraphView());
         viewModel.addListener(this);
         stateChanged();
+
+        // Each time this screen is shown, ask the use case for the current data,
+        // since another screen (such as import) may have changed it.
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent event) {
+                controller.loadCurrentData();
+            }
+        });
     }
 
     @Override
@@ -64,6 +80,7 @@ public class FilterView extends JPanel implements FilterViewModelListener {
         operationBox.setName("operation");
         columnBox.setName("column");
         applyButton.setName("apply");
+        backButton.setName("back");
         rowCountLabel.setName("rowCount");
         messageLabel.setName("message");
     }
@@ -83,6 +100,7 @@ public class FilterView extends JPanel implements FilterViewModelListener {
         controls.add(columnBox);
         controls.add(inputPanel);
         controls.add(applyButton);
+        controls.add(backButton);
 
         final JPanel status = new JPanel(new BorderLayout(PADDING, 0));
         status.add(messageLabel, BorderLayout.CENTER);
