@@ -9,17 +9,26 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.temporal.ChronoField;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public class HorizonsEphemerisDataAccessObject implements CelestialPositionDataAccessInterface {
 
-    private static final DateTimeFormatter INPUT_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+    private static final DateTimeFormatter INPUT_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
             .withZone(ZoneOffset.UTC);
 
-    private static final DateTimeFormatter RESPONSE_FORMAT = DateTimeFormatter.ofPattern(
-            "uuuu-MMM-dd HH:mm", Locale.ENGLISH);
+        private static final DateTimeFormatter RESPONSE_FORMAT = new DateTimeFormatterBuilder()
+            .appendPattern("uuuu-MMM-dd HH:mm")
+            .optionalStart()
+            .appendPattern(":ss")
+            .optionalStart()
+            .appendFraction(ChronoField.NANO_OF_SECOND, 1, 9, true)
+            .optionalEnd()
+            .optionalEnd()
+            .toFormatter(Locale.ENGLISH);
 
     private final HorizonsCallBoundary horizonsCall;
 
