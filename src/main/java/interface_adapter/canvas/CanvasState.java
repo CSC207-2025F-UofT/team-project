@@ -14,6 +14,9 @@ import java.util.List;
  */
 public class CanvasState {
 
+    private String saveMessage = "";
+    public String getSaveMessage() { return saveMessage; }
+    public void setSaveMessage(String message) { saveMessage = message; }
     private String projectId;
     private String projectTitle;
     private String publishName;
@@ -226,11 +229,17 @@ public class CanvasState {
         private final String layerId;
         private final boolean visible;
         private final List<DrawnStroke> drawing;
+        private final double transparency;
 
         public DrawnDrawing(String layerId, boolean visible, List<DrawnStroke> drawing) {
+            this(layerId, visible, drawing, 1.0);
+        }
+
+        public DrawnDrawing(String layerId, boolean visible, List<DrawnStroke> drawing, double transparency) {
             this.layerId = layerId;
             this.visible = visible;
             this.drawing = drawing;
+            this.transparency = transparency;
         }
 
         @Override
@@ -242,6 +251,9 @@ public class CanvasState {
         public boolean isVisible() {
             return visible;
         }
+
+        @Override
+        public double getTransparency() { return transparency; }
 
         public List<DrawnStroke> getStrokes() {
             return drawing;
@@ -295,6 +307,7 @@ public class CanvasState {
         private final String colour;
         private final double width;
         private final double size;
+        private double transparency = 1.0;
         private double x;
         private double y;
         private final boolean visible;
@@ -320,6 +333,15 @@ public class CanvasState {
         public boolean isVisible() {
             return visible;
         }
+
+        public DrawnShape(String layerId, String shapeType, String colour, double width,
+                          double size, double x, double y, boolean visible, double transparency) {
+            this(layerId, shapeType, colour, width, size, x, y, visible);
+            this.transparency = transparency;
+        }
+
+        @Override
+        public double getTransparency() { return transparency; }
 
         public String getShapeType() {
             return shapeType;

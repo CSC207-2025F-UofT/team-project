@@ -553,6 +553,8 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
             if (!layer.isVisible()) {
                 continue;
             }
+            g2.setComposite(java.awt.AlphaComposite.getInstance(
+                    java.awt.AlphaComposite.SRC_OVER, (float) layer.getTransparency()));
             if (layer instanceof CanvasState.DrawnDrawing) {
                 // Strokes that have been saved by the use case
                 CanvasState.DrawnDrawing drawing = (CanvasState.DrawnDrawing) layer;
@@ -576,6 +578,8 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
                 }
             }
         }
+
+        g2.setComposite(java.awt.AlphaComposite.SrcOver);
 
         // A dashed box around the shape being dragged (select tool)
         if (draggedShape != null) {

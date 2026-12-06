@@ -26,6 +26,21 @@ public class Shape extends Layer {
         this.size = size;
     }
 
+    /** Restores a saved shape without replacing its layer ID. */
+    public Shape(String layerId, String name, int x, int y, ShapeType type,
+                 String colour, double width, double size) {
+        super(layerId, name, x, y);
+        if (type == null || colour == null || !colour.matches("#[0-9A-Fa-f]{6}")
+                || !Double.isFinite(width) || width <= 0
+                || !Double.isFinite(size) || size <= 0) {
+            throw new IllegalArgumentException("Invalid saved shape.");
+        }
+        this.type = type;
+        this.colour = colour.toUpperCase();
+        this.width = width;
+        this.size = size;
+    }
+
     public ShapeType getType() {
         return type;
     }

@@ -31,6 +31,12 @@ import java.util.List;
 
 public class CanvasView extends JPanel implements ActionListener, CanvasViewModelListener {
 
+    private interface_adapter.save_project.SaveProjectController saveProjectController;
+    private Runnable homeAction = () -> {};
+    public void setSaveProjectController(interface_adapter.save_project.SaveProjectController controller) {
+        saveProjectController = controller;
+    }
+    public void setHomeAction(Runnable action) { homeAction = action; }
     /** The sidebar always has this width, so the canvas doesn't jump when layers or colours change. */
     private static final int SIDEBAR_WIDTH = 240;
 
@@ -236,7 +242,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         JPanel layersPanel = new JPanel(new BorderLayout());
         JLabel layersLabel = new JLabel("Layers");
         layerList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        layerList.setDragEnabled(true);
+        if (!GraphicsEnvironment.isHeadless()) { layerList.setDragEnabled(true); }
         layerList.setDropMode(DropMode.INSERT);
 
         JPanel layerButtonsPanel = new JPanel(new GridLayout(1, 2, 5, 0));
@@ -297,7 +303,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public void actionPerformed(ActionEvent e) {
         Object source = e.getSource();
         if (source == homeButton) {
-            // Exit canvas, return to Home view
+            homeAction.run();
         } else if (source == undoButton) {
             // Undo the last edit (only if Undo/Redo is wired up)
             if (undoRedoController != null) {
@@ -363,10 +369,9 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             // Use a saved palette colour for drawing
             selectPaletteColour((ColourSwatchButton) source);
         } else if (source == saveButton) {
-            // Save project (including its colour palette) so it can be reopened later
-//            if (saveProjectController != null) {
-//                saveProjectController.execute(canvasViewModel.getState().getProjectId());
-//            }
+            if (saveProjectController != null) {
+                saveProjectController.execute(canvasViewModel.getState().getProjectId());
+            }
         } else if (source == exportButton) {
             // Export project
         } else if (source == toggleVisibilityButton) {
@@ -533,11 +538,15 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         redoButton.setEnabled(
                 undoRedoController != null && canvasState.getCanRedo());
         updateErrorMessage(canvasState);
-//        if (canvasState.getSaveMessage() != null) {
-//            JOptionPane.showMessageDialog(this, canvasState.getSaveMessage(), "Save",
-//                    JOptionPane.INFORMATION_MESSAGE);
-//            canvasState.setSaveMessage(null);
-//        }
+        String message = canvasState.getSaveMessage();
+        if (message != null && !message.isBlank()) {
+            canvasState.setSaveMessage("");
+            JOptionPane.showMessageDialog(this, message);
+        }
+        titleLabel.setText(canvasState.getTitle());
+        canvasPanel.setBackground(canvasState.getCanvasColour());
+        canvasPanel.setPreferredSize(new Dimension(canvasState.getCanvasWidth(), canvasState.getCanvasHeight()));
+        canvasPanel.revalidate();
         canvasPanel.repaint();
         updateLayerPanel(canvasState);
     }

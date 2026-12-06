@@ -1,6 +1,6 @@
 package app;
 
-import data_access.InMemoryProjectDataAccess;
+import data_access.InMemoryProjectDataAccessObject;
 import interface_adapter.create_project.CreateProjectController;
 import interface_adapter.create_project.CreateProjectPresenter;
 import interface_adapter.create_project.CreateProjectViewModel;
@@ -13,8 +13,8 @@ import javax.swing.*;
 public class CreateProjectMain {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            InMemoryProjectDataAccess dataAccess =
-                    new InMemoryProjectDataAccess();
+            InMemoryProjectDataAccessObject dataAccess =
+                    new InMemoryProjectDataAccessObject();
 
             CreateProjectViewModel viewModel =
                     new CreateProjectViewModel();

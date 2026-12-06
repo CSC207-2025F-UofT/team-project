@@ -15,6 +15,7 @@ import java.util.Map;
  * In-memory implementation of the DAO for storing projects.
  */
 public class InMemoryProjectDataAccessObject implements FreeDrawDataAccessInterface,
+        use_case.create_project.CreateProjectDataAccessInterface,
         SavePaletteDataAccessInterface, DrawShapeDataAccessInterface, MoveShapeDataAccessInterface,
         MoveStrokeDataAccessInterface, InMemoryProjectDataAccessInterface {
 
@@ -26,6 +27,7 @@ public class InMemoryProjectDataAccessObject implements FreeDrawDataAccessInterf
      * Sets the project that is currently open.
      * @param project the project to open
      */
+    @Override
     public void setCurrentProject(Project project) {
         this.currentProject = project;
         if (project != null) {
