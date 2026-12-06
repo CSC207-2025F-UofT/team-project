@@ -5,6 +5,8 @@ import interface_adapter.actual_meal.AddActualMealSlotController;
 import interface_adapter.actual_meal.AddActualMealSlotViewModel;
 import interface_adapter.actual_meal.AddActualFoodController;
 import interface_adapter.actual_meal.AddActualFoodViewModel;
+import interface_adapter.actual_meal.RemoveActualFoodController;
+import interface_adapter.actual_meal.RemoveActualFoodViewModel;
 import interface_adapter.actual_meal.RemoveActualMealSlotController;
 import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
@@ -85,6 +87,8 @@ public class DailySummaryView extends JPanel {
     private RemoveActualMealSlotViewModel removeActualSlotViewModel;
     private AddActualFoodController addActualFoodController;
     private AddActualFoodViewModel addActualFoodViewModel;
+    private RemoveActualFoodController removeActualFoodController;
+    private RemoveActualFoodViewModel removeActualFoodViewModel;
 
     /**
      * Creates the daily summary view.
@@ -187,6 +191,16 @@ public class DailySummaryView extends JPanel {
         addActualFoodController = Objects.requireNonNull(addController);
         addActualFoodViewModel = Objects.requireNonNull(addViewModel);
         actualPanel.setAddFoodAction(this::addActualFood);
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    /** Connects per-meal Actual food removal to its own controller. */
+    public void configureActualFoodRemoval(
+            RemoveActualFoodController removeController,
+            RemoveActualFoodViewModel removeViewModel) {
+        removeActualFoodController = Objects.requireNonNull(removeController);
+        removeActualFoodViewModel = Objects.requireNonNull(removeViewModel);
+        actualPanel.setRemoveFoodAction(this::removeActualFood);
         actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
     }
 
@@ -378,6 +392,49 @@ public class DailySummaryView extends JPanel {
             refreshSummary();
         }
         messageLabel.setText(addActualFoodViewModel.getMessage());
+    }
+
+    private void removeActualFood(String slotId) {
+        if (!selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        removeActualFoodController.loadOptions(selectedDate, slotId);
+        if (!removeActualFoodViewModel.getMessage().isEmpty()) {
+            messageLabel.setText(removeActualFoodViewModel.getMessage());
+            return;
+        }
+        List<RemoveActualFoodViewModel.PortionOption> options =
+                removeActualFoodViewModel.getOptions();
+        if (options.isEmpty()) {
+            messageLabel.setText("This meal has no actual food to remove.");
+            return;
+        }
+
+        String slotName = viewModel.getActualMeals().stream()
+                .filter(meal -> meal.getSlotId().equals(slotId))
+                .map(MealSummaryData::getSlotName)
+                .findFirst().orElse("Actual Meal");
+        RemoveActualFoodViewModel.PortionOption selected =
+                (RemoveActualFoodViewModel.PortionOption) JOptionPane.showInputDialog(
+                        this, "Choose an actual food portion:",
+                        "Remove Food from " + slotName,
+                        JOptionPane.PLAIN_MESSAGE, null, options.toArray(), options.get(0));
+        if (selected == null) {
+            return;
+        }
+        int confirmation = JOptionPane.showConfirmDialog(this,
+                "Remove " + selected + " from " + slotName + "?",
+                "Confirm Removal", JOptionPane.OK_CANCEL_OPTION);
+        if (confirmation != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        removeActualFoodController.execute(selectedDate, slotId,
+                selected.getRecordedMealId(), selected.getPortionIndex());
+        if (removeActualFoodViewModel.isSuccess()) {
+            refreshSummary();
+        }
+        messageLabel.setText(removeActualFoodViewModel.getMessage());
     }
 
     private void addPlannedSlot() {

@@ -5,6 +5,8 @@ import interface_adapter.actual_meal.AddActualMealSlotController;
 import interface_adapter.actual_meal.AddActualMealSlotViewModel;
 import interface_adapter.actual_meal.AddActualFoodController;
 import interface_adapter.actual_meal.AddActualFoodViewModel;
+import interface_adapter.actual_meal.RemoveActualFoodController;
+import interface_adapter.actual_meal.RemoveActualFoodViewModel;
 import interface_adapter.actual_meal.RemoveActualMealSlotController;
 import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
@@ -12,6 +14,8 @@ import interface_adapter.daily_summary.DailySummaryViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.actual_meal.food.AddActualFoodInputBoundary;
 import use_case.actual_meal.food.AddActualFoodInputData;
+import use_case.actual_meal.food.RemoveActualFoodInputBoundary;
+import use_case.actual_meal.food.RemoveActualFoodInputData;
 import use_case.actual_meal.slot.RemoveActualMealSlotInputBoundary;
 import use_case.actual_meal.slot.RemoveActualMealSlotInputData;
 import use_case.daily_summary.MealSummaryData;
@@ -85,6 +89,14 @@ class DailySummaryActualSlotEditingTest {
                         @Override
                         public void execute(AddActualFoodInputData inputData) { }
                     }), new AddActualFoodViewModel());
+            view.configureActualFoodRemoval(new RemoveActualFoodController(
+                    new RemoveActualFoodInputBoundary() {
+                        @Override
+                        public void loadOptions(LocalDate date, String slotId) { }
+
+                        @Override
+                        public void execute(RemoveActualFoodInputData inputData) { }
+                    }), new RemoveActualFoodViewModel());
 
             List<MealDisplayPanel> panels = new ArrayList<>();
             collectPanels(view, panels);
@@ -103,12 +115,14 @@ class DailySummaryActualSlotEditingTest {
             assertTrue(add.getParent().isVisible());
             assertTrue(remove.getParent().isVisible());
             assertNotNull(findButton(actualPanel, "Add food to Breakfast"));
+            assertNotNull(findButton(actualPanel, "Remove food from Breakfast"));
 
             model.setSuccessResult(LocalDate.now().minusDays(1), List.of(),
                     List.of(meal), zero, zero, false);
             assertFalse(add.getParent().isVisible());
             assertFalse(remove.getParent().isVisible());
             assertNull(findButton(actualPanel, "Add food to Breakfast"));
+            assertNull(findButton(actualPanel, "Remove food from Breakfast"));
         });
     }
 
