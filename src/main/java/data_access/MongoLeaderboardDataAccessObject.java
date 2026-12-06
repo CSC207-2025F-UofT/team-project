@@ -27,19 +27,16 @@ public class MongoLeaderboardDataAccessObject
                         .getCollection(MongoConnection.SOLVES);
 
         for (Document document : collection.find(Filters.and(
-                Filters.eq("scramble.puzzleType", puzzleType.name()),
-                Filters.eq("scramble.date", date.toString())
+                Filters.eq("puzzleType", puzzleType.name()),
+                Filters.eq("date", date.toString())
         ))) {
-            Document scrambleDocument =
-                    document.get("scramble", Document.class);
-
             PuzzleType savedPuzzleType = PuzzleType.valueOf(
-                    scrambleDocument.getString("puzzleType")
+                    document.getString("puzzleType")
             );
             LocalDate savedDate = LocalDate.parse(
-                    scrambleDocument.getString("date")
+                    document.getString("date")
             );
-            String moves = scrambleDocument.getString("moves");
+            String moves = document.getString("moves");
             String username = document.getString("username");
             Number savedTime = document.get("solveTime", Number.class);
 
