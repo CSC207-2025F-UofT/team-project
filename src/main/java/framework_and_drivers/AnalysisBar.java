@@ -8,6 +8,10 @@ import java.awt.*;
 
 public class AnalysisBar extends JSplitPane implements GameEvalViewModelListener {
     private GameEvalViewModel viewModel;
+    /**
+     * Represents which player has the advantage during the current game state
+     */
+
 
     public AnalysisBar(GameEvalViewModel viewModel) {
         super(JSplitPane.VERTICAL_SPLIT);
