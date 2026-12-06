@@ -24,6 +24,10 @@ import use_case.login.LoginInteractor;
 import use_case.logout.LogoutInteractor;
 import java.nio.file.Path;
 import data_access.FileUserDataAccessObject;
+import interface_adapter.signup.SignupController;
+import interface_adapter.signup.SignupPresenter;
+import interface_adapter.signup.SignupViewModel;
+import use_case.signup.SignupInteractor;
 
 /**
  * Runs a standalone login/logout demonstration.
@@ -71,6 +75,36 @@ public class AuthenticationPreview {
 
         LoginView loginView =
                 new LoginView(loginViewModel, loginController);
+        SignupViewModel signupViewModel = new SignupViewModel();
+
+        SignupPresenter signupPresenter = new SignupPresenter(
+                signupViewModel,
+                loginViewModel,
+                viewManagerModel
+        );
+
+        SignupInteractor signupInteractor = new SignupInteractor(
+                users,
+                hasher,
+                signupPresenter
+        );
+
+        SignupController signupController =
+                new SignupController(signupInteractor);
+
+        SignupView signupView = new SignupView(
+                signupViewModel,
+                signupController,
+                viewManagerModel
+        );
+
+        loginView.setSignupAction(() -> {
+            signupViewModel.getState().setErrorMessage("");
+            signupViewModel.notifyStateChanged();
+            viewManagerModel.setState(SignupViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+
 
         // A temporary home page for testing, not the team's HomeView.
         JPanel homePanel = new JPanel(new BorderLayout(10, 10));
@@ -105,6 +139,7 @@ public class AuthenticationPreview {
                 new AuthenticationViewManager(viewManagerModel);
 
         viewManager.addView(LoginViewModel.VIEW_NAME, loginView);
+        viewManager.addView(SignupViewModel.VIEW_NAME, signupView);
         viewManager.addView(HomeViewModel.VIEW_NAME, homePanel);
 
         viewManagerModel.setState(LoginViewModel.VIEW_NAME);

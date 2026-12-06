@@ -31,6 +31,8 @@ public class LoginView extends JPanel
             new JPasswordField(25);
     private final JLabel errorLabel = new JLabel(" ");
     private final JButton loginButton = new JButton("Log In");
+    private final JButton signupButton = new JButton("Create Account");
+
 
     public LoginView(LoginViewModel viewModel,
                      LoginController controller) {
@@ -52,7 +54,10 @@ public class LoginView extends JPanel
 
         JPanel bottomPanel = new JPanel(new BorderLayout(10, 10));
         bottomPanel.add(errorLabel, BorderLayout.CENTER);
-        bottomPanel.add(loginButton, BorderLayout.SOUTH);
+        JPanel buttonPanel = new JPanel();
+        buttonPanel.add(loginButton);
+        buttonPanel.add(signupButton);
+        bottomPanel.add(buttonPanel, BorderLayout.SOUTH);
         add(bottomPanel, BorderLayout.SOUTH);
 
         loginButton.addActionListener(event -> submitLogin());
@@ -60,6 +65,18 @@ public class LoginView extends JPanel
 
         viewModel.addListener(this);
         stateChanged();
+    }
+
+    /**
+     * Connects the Create Account button to registration navigation.
+     *
+     * @param action the action that opens the registration page
+     */
+    public void setSignupAction(Runnable action) {
+        signupButton.addActionListener(event -> {
+            passwordField.setText("");
+            action.run();
+        });
     }
 
     private void submitLogin() {
@@ -87,4 +104,6 @@ public class LoginView extends JPanel
                 errorMessage == null || errorMessage.isEmpty()
                         ? " " : errorMessage);
     }
+
+
 }
