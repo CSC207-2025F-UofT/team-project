@@ -1,13 +1,18 @@
 package app;
 
 import data_access.CalDataAccessObject;
-import data_access.ViewTimesDataAccessObject;
+import interface_adapter.book_appointment.BookAppointmentController;
+import interface_adapter.book_appointment.BookAppointmentPresenter;
+import interface_adapter.book_appointment.BookAppointmentViewModel;
 import interface_adapter.doctor_calendar.ViewDoctorCalendarController;
 import interface_adapter.doctor_calendar.ViewDoctorCalendarPresenter;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.view_times.ViewTimesController;
 import interface_adapter.view_times.ViewTimesPresenter;
 import interface_adapter.view_times.ViewTimesViewModel;
+import use_case.book_appointment.BookAppointmentInputBoundary;
+import use_case.book_appointment.BookAppointmentInteractor;
+import use_case.book_appointment.BookAppointmentOutputBoundary;
 import use_case.doctor_calendar.ViewDoctorCalendarInputBoundary;
 import use_case.doctor_calendar.ViewDoctorCalendarInteractor;
 import use_case.doctor_calendar.ViewDoctorCalendarOutputBoundary;
@@ -46,7 +51,6 @@ public class AppBuilder {
 
     final SQLiteDataAccessObject userDataAccessObject = new SQLiteDataAccessObject();
     final CalDataAccessObject calDataAccessObject = new CalDataAccessObject();
-    final ViewTimesDataAccessObject viewTimesDataAccessObject = new ViewTimesDataAccessObject();
 
     private StartView startView;
 
@@ -63,6 +67,10 @@ public class AppBuilder {
 
     private ViewTimesView viewTimesView;
     private ViewTimesViewModel viewTimesViewModel;
+
+    private BookAppointmentView bookAppointmentView;
+    // Created up front because both the view times and book appointment views use it
+    private final BookAppointmentViewModel bookAppointmentViewModel = new BookAppointmentViewModel();
 
     public AppBuilder() {
         mainPanel.setLayout(cardLayout);
@@ -101,9 +109,15 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addBookAppointmentView() {
+        bookAppointmentView = new BookAppointmentView(bookAppointmentViewModel, viewManagerModel);
+        mainPanel.add(bookAppointmentView, BookAppointmentViewModel.VIEW_NAME);
+        return this;
+    }
+
     public AppBuilder addViewTimesView() {
         viewTimesViewModel = new ViewTimesViewModel();
-        viewTimesView = new ViewTimesView(viewTimesViewModel, viewManagerModel);
+        viewTimesView = new ViewTimesView(viewTimesViewModel, viewManagerModel, bookAppointmentViewModel);
         mainPanel.add(viewTimesView, ViewTimesViewModel.VIEW_NAME);
         return this;
     }
@@ -143,10 +157,22 @@ public class AppBuilder {
         final ViewTimesOutputBoundary viewTimesOutputBoundary =
                 new ViewTimesPresenter(viewTimesViewModel, viewManagerModel);
         final ViewTimesInputBoundary viewTimesInteractor =
-                new ViewTimesInteractor(viewTimesOutputBoundary, viewTimesDataAccessObject);
+                new ViewTimesInteractor(viewTimesOutputBoundary, calDataAccessObject);
 
         ViewTimesController viewTimesController = new ViewTimesController(viewTimesInteractor);
         patientCalendarView.setViewTimesController(viewTimesController);
+
+        return this;
+    }
+
+    public AppBuilder addBookAppointmentUseCase() {
+        final BookAppointmentOutputBoundary bookAppointmentOutputBoundary =
+                new BookAppointmentPresenter(bookAppointmentViewModel, viewManagerModel);
+        final BookAppointmentInputBoundary bookAppointmentInteractor =
+                new BookAppointmentInteractor(calDataAccessObject, bookAppointmentOutputBoundary);
+
+        BookAppointmentController bookAppointmentController = new BookAppointmentController(bookAppointmentInteractor);
+        bookAppointmentView.setBookAppointmentController(bookAppointmentController);
 
         return this;
     }

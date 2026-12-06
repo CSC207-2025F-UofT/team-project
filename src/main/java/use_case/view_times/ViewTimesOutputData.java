@@ -12,6 +12,10 @@ public class ViewTimesOutputData {
         this.times = times;
     }
 
+    public LocalDate getDate() {
+        return date;
+    }
+
     public LocalDateTime[] getTime() {
         return times;
     }
