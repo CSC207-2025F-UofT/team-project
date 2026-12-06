@@ -11,16 +11,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import entity.Adopter;
-import use_case.adopter_login.AdopterLoginDataAccessInterface;
-import use_case.adopter_signup.AdopterSignupDataAccessInterface;
+import use_case.AdopterDataAccessInterface;
 
 /**
  * Stores adopter accounts in a CSV file: "username,passwordHash".
  * Accounts are loaded when the program starts and saved every time one is added,
  * so they are still there after the program is restarted.
  */
-public class FileAdopterDataAccessObject implements AdopterSignupDataAccessInterface,
-        AdopterLoginDataAccessInterface {
+public class FileAdopterDataAccessObject implements AdopterDataAccessInterface {
     private static final String HEADER = "username,passwordHash";
 
     private final Path csvPath;

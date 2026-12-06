@@ -9,12 +9,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import entity.Adopter;
-import use_case.adopter_login.AdopterLoginDataAccessInterface;
-import use_case.adopter_signup.AdopterSignupDataAccessInterface;
+import use_case.AdopterDataAccessInterface;
 
 /**
  * Stores adopter accounts on the AWS backend instead of a CSV file.
- * Implements the same interfaces as FileAdopterDataAccessObject,
+ * Implements AdopterDataAccessInterface, just like FileAdopterDataAccessObject,
  * so the signup and login interactors don't change at all.
  *
  * Endpoints (change the paths here if the backend uses different ones):
@@ -23,8 +22,7 @@ import use_case.adopter_signup.AdopterSignupDataAccessInterface;
  *
  * Only the hashed password is ever sent; the raw password never leaves the app.
  */
-public class ApiAdopterDataAccessObject implements AdopterSignupDataAccessInterface,
-        AdopterLoginDataAccessInterface {
+public class ApiAdopterDataAccessObject implements AdopterDataAccessInterface {
     private static final String ADOPTERS_PATH = "/adopters";
 
     private final ApiClient apiClient;

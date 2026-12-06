@@ -47,12 +47,11 @@ import interface_adapter.role_select.RoleSelectViewModel;
 import use_case.filter_pets.FilterPetsDataAccessInterface;
 import use_case.filter_pets.FilterPetsInputBoundary;
 import use_case.filter_pets.FilterPetsInteractor;
+import use_case.AdopterDataAccessInterface;
 import use_case.PasswordHasher;
-import use_case.add_pet.AddPetDataAccessInterface;
+import use_case.PetDataAccessInterface;
 import use_case.add_pet.AddPetInteractor;
-import use_case.adopter_login.AdopterLoginDataAccessInterface;
 import use_case.adopter_login.AdopterLoginInteractor;
-import use_case.adopter_signup.AdopterSignupDataAccessInterface;
 import use_case.adopter_signup.AdopterSignupInteractor;
 import use_case.admin_login.AdminLoginInteractor;
 import use_case.cancel_application.CancelApplicationInteractor;
@@ -109,33 +108,19 @@ public final class Main {
                 new FileAdminDataAccessObject(ADMIN_FILE, DEFAULT_ADMIN_PASSWORD, hasher);
 
         // Adopters and pets: AWS backend when USE_API is true, local CSV files otherwise.
-        final AdopterSignupDataAccessInterface signupDao;
-        final AdopterLoginDataAccessInterface loginDao;
-        final AddPetDataAccessInterface petDao;
-        final RemovePetDataAccessInterface removePetDao;
-        final FilterPetsDataAccessInterface filterPetsDao;
-        final Function<String, Pet> petLookup;
+        final AdopterDataAccessInterface adopterDao;
+        final PetDataAccessInterface petDao;
         final ApiClient apiClient = new ApiClient(API_BASE_URL);
+
         if (USE_API) {
-            final ApiAdopterDataAccessObject apiAdopterDao = new ApiAdopterDataAccessObject(apiClient);
-            final ApiPetDataAccessObject apiPetDao = new ApiPetDataAccessObject(apiClient);
-            signupDao = apiAdopterDao;
-            loginDao = apiAdopterDao;
-            petDao = apiPetDao;
-            removePetDao = apiPetDao;
-            filterPetsDao = apiPetDao;
-            petLookup = apiPetDao::get;
+            adopterDao = new ApiAdopterDataAccessObject(apiClient);
+            petDao = new ApiPetDataAccessObject(apiClient);
+        } else {
+            adopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
+            petDao = new FilePetDataAccessObject(PETS_FILE);
         }
-        else {
-            final FileAdopterDataAccessObject fileAdopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
-            final FilePetDataAccessObject filePetDao = new FilePetDataAccessObject(PETS_FILE);
-            signupDao = fileAdopterDao;
-            loginDao = fileAdopterDao;
-            petDao = filePetDao;
-            removePetDao = filePetDao;
-            filterPetsDao = filePetDao;
-            petLookup = filePetDao::get;
-        }
+        final FilterPetsDataAccessInterface filterPetsDao = petDao;
+        final Function<String, Pet> petLookup = petDao::get;
 
         // Application DAO: Currently only supports API storage
         // TODO: Implement FileApplicationDataAccessObject
@@ -157,11 +142,11 @@ public final class Main {
 
         // Use cases: presenter -> interactor -> controller
         final AdopterSignupController signupController = new AdopterSignupController(
-                new AdopterSignupInteractor(signupDao,
+                new AdopterSignupInteractor(adopterDao,
                         new AdopterSignupPresenter(viewManagerModel, signupViewModel, loginViewModel),
                         hasher));
         final AdopterLoginController loginController = new AdopterLoginController(
-                new AdopterLoginInteractor(loginDao,
+                new AdopterLoginInteractor(adopterDao,
                         new AdopterLoginPresenter(viewManagerModel, loginViewModel, loggedInViewModel,
                                 adopterViewModel), hasher));
         final AdminLoginController adminLoginController = new AdminLoginController(
@@ -203,7 +188,7 @@ public final class Main {
         final PetGalleryView petGalleryView = new PetGalleryView();
         petGalleryView.setFilterPetsController(filterPetsController);
         petGalleryView.setFilterPetsViewModel(filterPetsViewModel);
-        ApplicationInitializer.connectRemovePet(petGalleryView, removePetDao);
+        ApplicationInitializer.connectRemovePet(petGalleryView, petDao);
         petGalleryView.setRole(PetGalleryView.Role.VISITOR);
         // open login screen when clicking login/signup on the visitor gallery.
         petGalleryView.setPortalButtonAction(
