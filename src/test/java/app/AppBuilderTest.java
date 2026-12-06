@@ -233,6 +233,42 @@ class AppBuilderTest {
   }
 
   @Test
+  void signUpThenBuy_dashboardShowsTotalBuyingPowerAndTheHolding() throws Exception {
+    builder.showFirstScreen();
+    signUp("ivan");
+
+    // Right after sign-up the Dashboard shows the $100,000.00 of cash
+    Component dashboard = card(ViewNames.DASHBOARD);
+    waitForLabelStartingWith(dashboard, "$100,000.00");
+    assertTrue(hasLabel(dashboard, "No holdings yet."));
+
+    // Buy 3 AAPL on the trade ticket
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_TICKET));
+    List<JTextField> ticketFields = textFields(card(ViewNames.TRADE_TICKET));
+    onSwingThread(() -> {
+      ticketFields.get(0).setText("AAPL");
+      ticketFields.get(1).setText("3");
+      button(card(ViewNames.TRADE_TICKET), "Buy").doClick();
+    });
+    waitForLabelStartingWith(card(ViewNames.TRADE_TICKET), "Bought 3 AAPL");
+
+    // Back on the Dashboard: the holding is listed, and the fee and shares came out of cash
+    onSwingThread(() -> navigateTo(ViewNames.DASHBOARD));
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+    while (all(dashboard, AbstractButton.class).stream()
+        .noneMatch(b -> "AAPL, 3 shares".equals(b.getAccessibleContext().getAccessibleName()))) {
+      assertTrue(System.nanoTime() < deadline, "the AAPL holding never appeared");
+      Thread.sleep(20);
+      flushSwingThread();
+    }
+    JLabel noHoldings = all(dashboard, JLabel.class).stream()
+        .filter(l -> "No holdings yet.".equals(l.getText())).findFirst().orElseThrow();
+    assertFalse(noHoldings.isVisible());
+    assertFalse(hasLabel(dashboard, "$100,000.00"));
+    assertFalse(hasLabel(dashboard, "—"));
+  }
+
+  @Test
   void signUpThenBuy_thenOpenPortfolio_showsTheHoldingAndCash() throws Exception {
     builder.showFirstScreen();
 
