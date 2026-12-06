@@ -53,6 +53,13 @@ public final class UseItemInteractor implements UseItemInputBoundary {
             return;
         }
 
+        if (item.getBuff() != null && game.getBuffModifier(item.getBuff().getKind()) != 0) {
+            // One at a time, or two pairs of Earplugs would both count in the same race.
+            presenter.prepareFailView("You are already using " + item.getName()
+                    + ". Keep this one for another time.");
+            return;
+        }
+
         String message = "You used " + item.getName() + ".";
         GameStatus status = game.apply(new Outcome.Builder().effects(item.getEffects())
                 .loseItem(input.itemId()).message(message).build());

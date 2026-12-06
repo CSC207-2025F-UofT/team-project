@@ -72,6 +72,23 @@ class UseItemInteractorTest {
         assertTrue(presenter.output.inventory().isEmpty());
     }
 
+    @Test
+    void aSecondPairOfEarplugsIsKeptForLater() {
+        GameState game = GameState.startNew();
+        game.getInventory().add("earplugs");
+        game.getInventory().add("earplugs");
+        FakePresenter presenter = new FakePresenter();
+        UseItemInteractor interactor = new UseItemInteractor(new FakeGameState(game), new FakeItems(),
+                presenter, null);
+
+        interactor.execute(new UseItemInputData("earplugs"));
+        interactor.execute(new UseItemInputData("earplugs"));
+
+        assertEquals("You are already using Earplugs. Keep this one for another time.", presenter.error);
+        assertEquals(-0.2, game.getBuffModifier("study_spot"), 0.0001);
+        assertEquals(1, game.getInventory().size());
+    }
+
     private static final class FakeGameState implements GameStateDataAccessInterface {
         private GameState game;
         private FakeGameState(GameState game) { this.game = game; }
