@@ -25,7 +25,6 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
     private static final String API_URL = "https://api.cal.com/v2/bookings";
     private static final String SLOTS_URL = "https://api.cal.com/v2/slots";
     private static final String SLOTS_API_VERSION_PARAMETER = "2024-09-04";
-    private static final String STATUS_CODE = "status_code";
     private static final String LIMIT = "limit";
     private static final String LIMIT_PARAMETER = "100";
     private static final String AUTHORIZATION = "Authorization";
@@ -35,22 +34,24 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
     private static final String DATA = "data";
     private static final String NAME = "name";
     private static final String EMAIL = "email";
-    private static final String DESCRIPTION = "description";
+    private static final String PHONE_NUMBER = "phoneNumber";
+    private static final String VISIT_REASON = "visitReason";
     private static final String ATTENDEES = "attendees";
     private static final String START = "start";
     private static final String END = "end";
-    private static final int SUCCESS_CODE = 200;
+    private static final String DOCTOR_USERNAME = "doctorUsername";
     private static final String EVENT_TYPE_ID = "eventTypeId";
     private static final int APPOINTMENT_EVENT_TYPE_ID = 8055277;
     private static final String ATTENDEE = "attendee";
     private static final String TIME_ZONE = "timeZone";
     private static final String BOOKING_FIELDS_RESPONSES = "bookingFieldsResponses";
     private static final String NOTES = "notes";
-    private static final String METADATA = "metadata";
-    private static final String PHONE_NUMBER = "phoneNumber";
     private static final String ERROR = "error";
     private static final String MESSAGE = "message";
+    private static final String METADATA = "metadata";
     private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json");
+    private static final String STATUS = "status";
+    private static final String SUCCESS = "success";
 
     public static String getAPIToken() {
         return System.getenv(TOKEN);
@@ -72,32 +73,32 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
         try{
             final Response response = client.newCall(request).execute();
             final JSONObject responseBody = new JSONObject(response.body().string());
-
-            if (responseBody.getInt(STATUS_CODE) == SUCCESS_CODE) {
+            if (response.isSuccessful() && SUCCESS.equals(responseBody.optString(STATUS))) {
                 final JSONArray data = responseBody.getJSONArray(DATA);
                 final Appointment[] allAppointments= new Appointment[data.length()];
                 for (int i = 0; i < data.length(); i++){
                     final JSONObject eachAppointment = data.getJSONObject(i);
                     LocalDateTime start = OffsetDateTime.parse(eachAppointment.getString(START))
                             .atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
-                    LocalDateTime end = OffsetDateTime.parse(eachAppointment.getString(END))
-                            .atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+                    LocalDateTime end = start.plusMinutes(15);
                     final JSONObject patient = eachAppointment.getJSONArray(ATTENDEES).getJSONObject(0);
+                    final JSONObject metadata = eachAppointment.getJSONObject(METADATA);
                     final Appointment appointment = new Appointment(
                             patient.getString(NAME),
-                            doctorUsername,
+                            metadata.getString(DOCTOR_USERNAME),
                             start,
                             end,
                             patient.getString(EMAIL),
-                            eachAppointment.optString(DESCRIPTION, ""));
+                            metadata.getString(VISIT_REASON),
+                            patient.getString(PHONE_NUMBER));
                     allAppointments[i] = appointment;
                 }
 
-                Arrays.sort(allAppointments, Comparator.comparing(Appointment::getDateTime));
+                Arrays.sort(allAppointments, Comparator.comparing(Appointment::getStartTime));
 
                 HashMap<LocalDate, List<String[]>> appointmentMap = new HashMap<>();
                 for (Appointment appointment : allAppointments ){
-                    LocalDate startDate =appointment.getDateTime().toLocalDate();
+                    LocalDate startDate =appointment.getStartTime().toLocalDate();
                     String[] info = {appointment.getTitle(), appointment.getDetail()};
                     if (!appointmentMap.containsKey(startDate)) {
                         List<String[]> dayList = new ArrayList<>();
@@ -135,7 +136,7 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
             final Response response = client.newCall(request).execute();
             final JSONObject responseBody = new JSONObject(response.body().string());
 
-            if (responseBody.getInt(STATUS_CODE) == SUCCESS_CODE) {
+            if (response.isSuccessful() && SUCCESS.equals(responseBody.optString(STATUS))) {
                 final JSONArray data = responseBody.getJSONArray(DATA);
                 return !data.isEmpty();
             }
@@ -156,14 +157,18 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
         final JSONObject attendee = new JSONObject()
                 .put(NAME, appointment.getPatientName())
                 .put(EMAIL, appointment.getPatientEmail())
+                .put(PHONE_NUMBER, appointment.getPhoneNumber())
                 .put(TIME_ZONE, ZoneId.systemDefault().getId());
 
+        final JSONObject metadata = new JSONObject()
+                .put(VISIT_REASON, appointment.getVisitReason())
+                .put(DOCTOR_USERNAME,appointment.getDoctorUsername());
+
         final JSONObject requestBody = new JSONObject()
-                .put(START, appointment.getDateTime().atZone(ZoneId.systemDefault()).toInstant().toString())
+                .put(START, appointment.getStartTime().atZone(ZoneId.systemDefault()).toInstant().toString())
                 .put(EVENT_TYPE_ID, APPOINTMENT_EVENT_TYPE_ID)
                 .put(ATTENDEE, attendee)
-                .put(BOOKING_FIELDS_RESPONSES, new JSONObject().put(NOTES, appointment.getVisitReason()))
-                .put(METADATA, new JSONObject().put(PHONE_NUMBER, appointment.getPhoneNumber()));
+                .put(METADATA, metadata);
 
         final Request request = new Request.Builder()
                 .url(API_URL)
