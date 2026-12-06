@@ -36,6 +36,12 @@ underscore, which the Google pattern does not allow. Fixing it means renaming th
 packages for every use case at once, so it is a team decision, not something to do
 in one person's files.
 
+Caching Proxy (added later)
+---------------------------
+  src/main/java/data_access/CachedRecommendationsDataAccessObject.java       1 warning
+  src/test/java/data_access/CachedRecommendationsDataAccessObjectTest.java   1 warning
+Both are the same PackageName warning for data_access. Nothing else.
+
 Before, main files
 ------------------
 346 warnings in 14 of 14 files
