@@ -56,7 +56,7 @@ The user (player) who wants to solve the Daily Scramble
 Megaminx, Pyraminx, Square-1)
 - The user has not yet attempted the selected Daily Scramble challenge for that day
 #### Trigger
-The user clicks “Solve Daily Scramble”, prompting them to the Daily Scramble view. Then, the user can select the desired challenge (3x3x3 Cube by default) to see the scramble of the day, and hold the space bar for 2 seconds to begin the timer.
+The user clicks “Solve Daily Scramble”, prompting them to the Daily Scramble view. Then, the user can select the desired challenge to see the scramble of the day, and hold the space bar for at least 2 seconds, then release it to begin the timer.
 #### Success Outcome
 When the user ends the timer (by clicking their spacebar while the timer is on), the scramble is deemed “solved”, and the Solve is saved to the user’s account, tracking the scramble and the time taken to solve (i.e. the Solve is recorded as soon as the timer is stopped).
 
@@ -172,6 +172,7 @@ The daily for one puzzle type on one date (puzzle type, date, scramble moves).
 ### PuzzleType
 An enum of the 10 supported WCA events: 2x2x2, 3x3x3, 4x4x4, 5x5x5, 6x6x6, 7x7x7, Skewb, Megaminx, Pyraminx and Square-1.
 ### Timer
+Not a separate entity class: the stopwatch runs in `DailyScrambleView`, and the measured solve time (in milliseconds) is saved on the `Solve`.
 ### Solve
 A user's completed solve of a daily scramble (username, scramble, solve time in milliseconds)
 ### Leaderboard
