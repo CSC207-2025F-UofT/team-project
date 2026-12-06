@@ -12,7 +12,6 @@ import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import use_case.open_profile.OpenProfileCountryDataAccessInterface;
-import use_case.open_profile.OpenProfileOutputData;
 
 /**
  * Tests for the Export Stats use case. A fake exporter stands in for the PNG code, so no real image
@@ -38,12 +37,12 @@ class ExportStatsInteractorTest {
 
     /** A fake exporter that records what it was asked to save, or fails if told to. */
     private static class FakeExporter implements StatsImageExporter {
-        private OpenProfileOutputData exportedStats;
+        private StatsCardData exportedStats;
         private String exportedPath;
         private boolean fail;
 
         @Override
-        public void export(OpenProfileOutputData stats, String filePath) throws IOException {
+        public void export(StatsCardData stats, String filePath) throws IOException {
             if (fail) {
                 throw new IOException("Can't write here");
             }

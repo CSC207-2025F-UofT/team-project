@@ -33,8 +33,8 @@ import javax.imageio.ImageWriter;
 import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.metadata.IIOMetadataNode;
 import javax.imageio.stream.ImageOutputStream;
+import use_case.export_stats.StatsCardData;
 import use_case.export_stats.StatsImageExporter;
-import use_case.open_profile.OpenProfileOutputData;
 
 /**
  * Draws a stats card and saves it as a PNG image. The card shows the user's countries tried,
@@ -79,7 +79,7 @@ public class PngStatsExporter implements StatsImageExporter {
     }
 
     @Override
-    public void export(OpenProfileOutputData stats, String filePath) throws IOException {
+    public void export(StatsCardData stats, String filePath) throws IOException {
         final File file = new File(filePath);
         final File folder = file.getAbsoluteFile().getParentFile();
         if (folder == null || !folder.isDirectory()) {
@@ -171,7 +171,7 @@ public class PngStatsExporter implements StatsImageExporter {
         g.draw(new RoundRectangle2D.Double(8, 8, WIDTH - 16, HEIGHT - 16, 24, 24));
     }
 
-    private static void drawHeader(Graphics2D g, OpenProfileOutputData stats) {
+    private static void drawHeader(Graphics2D g, StatsCardData stats) {
         // "Food Passport" in orange, with the @username underneath
         g.setColor(ACCENT);
         g.setFont(font(Font.BOLD, 24));
@@ -207,7 +207,7 @@ public class PngStatsExporter implements StatsImageExporter {
                 146);
     }
 
-    private static void drawContinents(Graphics2D g, OpenProfileOutputData stats) {
+    private static void drawContinents(Graphics2D g, StatsCardData stats) {
         sectionTitle(g, "Coverage by continent", LEFT, 190);
 
         // Most-tried continents first; ties go to the bigger continent, then A to Z
@@ -254,7 +254,7 @@ public class PngStatsExporter implements StatsImageExporter {
         }
     }
 
-    private static void drawTopRated(Graphics2D g, OpenProfileOutputData stats) {
+    private static void drawTopRated(Graphics2D g, StatsCardData stats) {
         sectionTitle(g, "Top-rated countries", LEFT, 385);
         int y = 411;
         int rank = 1;
@@ -277,7 +277,7 @@ public class PngStatsExporter implements StatsImageExporter {
     }
 
     private static void drawStampsPerMonth(
-            Graphics2D g, OpenProfileOutputData stats, YearMonth thisMonth) {
+            Graphics2D g, StatsCardData stats, YearMonth thisMonth) {
         sectionTitle(g, "Stamps per month", 268, 385);
 
         final int[] counts = new int[MONTHS_SHOWN];
@@ -316,7 +316,7 @@ public class PngStatsExporter implements StatsImageExporter {
         }
     }
 
-    private static void drawFooter(Graphics2D g, OpenProfileOutputData stats, LocalDate today) {
+    private static void drawFooter(Graphics2D g, StatsCardData stats, LocalDate today) {
         g.setColor(BORDER);
         g.setStroke(new BasicStroke(1));
         g.drawLine(LEFT, 508, RIGHT, 508);

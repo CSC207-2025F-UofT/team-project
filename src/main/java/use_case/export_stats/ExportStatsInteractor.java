@@ -67,10 +67,30 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
         }
 
         try {
-            imageExporter.export(stats, filePath);
+            imageExporter.export(toCard(stats), filePath);
             presenter.prepareSuccessView(new ExportStatsOutputData(filePath));
         } catch (IOException ex) {
             presenter.prepareFailView("Couldn't save the image. Try a different folder.");
         }
+    }
+
+    /**
+     * Copies the numbers the stats card shows out of the profile stats.
+     *
+     * @param stats the user's profile stats
+     * @return the data for the stats card
+     */
+    private static StatsCardData toCard(OpenProfileOutputData stats) {
+        return new StatsCardData(
+                stats.getUsername(),
+                stats.getCountriesTried(),
+                stats.getTotalCountries(),
+                stats.getTotalStamps(),
+                stats.getTriedByRegion(),
+                stats.getTotalByRegion(),
+                stats.getTopRatedCountries(),
+                stats.getStampsByMonth(),
+                stats.getLatestNewCountry(),
+                stats.getLatestNewCountryDish());
     }
 }
