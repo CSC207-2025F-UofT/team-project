@@ -8,11 +8,25 @@ Lingnan Meng leads profile creation (UC5), profile updates (UC6), personalized r
 
 From the project root, use JDK 11 and Maven. The following commands use fictional postings and a separate temporary profile so you can try the example without changing your usual profile.
 
+**macOS or Linux**
+
 ```bash
 mvn verify
 demo_dir=$(mktemp -d)
 java -Dinternfinder.profile="$demo_dir/profile.json" -jar target/TeamProject-1.0-SNAPSHOT.jar --demo
 ```
+
+**Windows PowerShell**
+
+```powershell
+mvn verify
+$demoDir = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $demoDir | Out-Null
+$profilePath = Join-Path $demoDir 'profile.json'
+java "-Dinternfinder.profile=$profilePath" -jar target/TeamProject-1.0-SNAPSHOT.jar --demo
+```
+
+**Try the skill comparison**
 
 1. Open **Profile**, enter `Computer Science` and the skill `Python`, leave preferences unrestricted and select **Save profile**.
 2. Choose **View recommendations**. Select **Data Science Co-op**. The posting mentions Python and SQL. Python matches and SQL appears under **Not listed in your profile**.
@@ -47,10 +61,12 @@ A posting needs at least one matching profile skill in its title or description.
 
 [InternshipMatch](../../src/main/java/use_case/recommendation/InternshipMatch.java) uses two different measures.
 
-- **Catalog coverage** counts how many detected catalog skills appear in the profile. The app shows a percentage for three or more detected skills, **Limited info** for one or two, and **Custom match only** when only a keyword outside the catalog matches.
+- **Catalog coverage** counts how many detected catalog skills appear in the profile. The app shows a percentage for three or more detected skills and **Limited info** for one or two. It shows **Custom match only** when a custom profile keyword matches and the app detects no catalog skills in the posting.
 - **Ranking** includes custom profile matches. With `m` distinct matched skills and `g` detected catalog skills absent from the profile, the score is `m / (m + g + 4)`. The matcher multiplies it by 0.8 when fewer than three catalog skills are detected. Ties favour more matches, then title, company and stable ID.
 
-For example, three matches and two gaps score 0.33. Two matches and no gaps with only two detected skills score 0.27. This lets a posting with more evidence rank higher. Neither value measures the chance of getting hired.
+For example, try `Analyze data` as your only profile skill in the offline demo. The phrase matches **Data Science Co-op**. The posting also mentions Python and SQL, so the app displays **0 of 2 · Limited info**.
+
+For ranking, three matches and two gaps score 0.33. Two matches and no gaps with only two detected skills score 0.27. This lets a posting with more evidence rank higher. Neither value measures the chance of getting hired.
 
 ## Diagrams
 
