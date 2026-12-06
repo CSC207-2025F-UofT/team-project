@@ -26,6 +26,16 @@ public class FavoriteController {
      * @param tmdbMovieId TMDB identifier of the selected movie
      */
     public void addFavorite(String username, int tmdbMovieId) {
-        favoriteUseCase.addFavorite(new FavoriteInputData(username, tmdbMovieId));
+        addFavorite(username, tmdbMovieId, null);
+    }
+
+    /**
+     * Adds the movie selected in the search results.
+     * @param username current account
+     * @param tmdbMovieId selected TMDB ID
+     * @param title selected movie title
+     */
+    public void addFavorite(String username, int tmdbMovieId, String title) {
+        favoriteUseCase.addFavorite(new FavoriteInputData(username, tmdbMovieId, title));
     }
 }
