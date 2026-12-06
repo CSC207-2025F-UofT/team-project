@@ -18,6 +18,9 @@ import interfaceadapter.login.LoginViewModel;
 import interfaceadapter.logout.LogoutController;
 import interfaceadapter.logout.LogoutPresenter;
 import interfaceadapter.navigation.NavigationController;
+import interfaceadapter.portfolio.PortfolioController;
+import interfaceadapter.portfolio.PortfolioPresenter;
+import interfaceadapter.portfolio.PortfolioViewModel;
 import interfaceadapter.search.SearchController;
 import interfaceadapter.search.SearchPresenter;
 import interfaceadapter.search.SearchViewModel;
@@ -58,6 +61,8 @@ import usecase.buy.PreviewBuyInteractor;
 import usecase.login.LoginInteractor;
 import usecase.login.LoginUserDataAccessInterface;
 import usecase.logout.LogoutInteractor;
+import usecase.portfolio.PortfolioDataAccessInterface;
+import usecase.portfolio.PortfolioInteractor;
 import usecase.search.SearchInputBoundary;
 import usecase.search.SearchInteractor;
 import usecase.search.SearchOutputBoundary;
@@ -76,8 +81,8 @@ import usecase.watchlist.RemoveFromWatchlistInteractor;
 import usecase.watchlist.WatchlistDataAccessInterface;
 import view.DashboardView;
 import view.LoginView;
-import view.NavLink;
 import view.PlaceholderView;
+import view.PortfolioView;
 import view.SearchView;
 import view.ShellView;
 import view.SidebarItem;
@@ -133,6 +138,7 @@ public class AppBuilder {
   private final BuyDataAccessInterface buyDataAccess;
   private final SellDataAccessInterface sellDataAccess;
   private final TradeHistoryDataAccessInterface tradeHistoryDataAccess;
+  private final PortfolioDataAccessInterface portfolioDataAccess;
   private final WatchlistDataAccessInterface watchlistDataAccess;
 
   /**
@@ -202,6 +208,12 @@ public class AppBuilder {
 
   private TradeHistoryView tradeHistoryView;
 
+  // ---- Portfolio (US-07) ----
+
+  /** The Portfolio screen's state. */
+  private final PortfolioViewModel portfolioViewModel = new PortfolioViewModel();
+
+  private PortfolioView portfolioView;
   // ---- Dashboard + watchlist (US-09) ----
 
   /**
@@ -248,6 +260,7 @@ public class AppBuilder {
       buyDataAccess = trading;
       sellDataAccess = trading;
       tradeHistoryDataAccess = trading;
+      portfolioDataAccess = trading;
       watchlistDataAccess = new SqliteWatchlistDataAccessObject(database);
       stockData = config.hasApiKeys()
           ? RealStockDataGateway.create(config.finnhubKey(), config.twelveDataKey(),
@@ -264,6 +277,7 @@ public class AppBuilder {
       buyDataAccess = memory;
       sellDataAccess = memory;
       tradeHistoryDataAccess = memory;
+      portfolioDataAccess = memory;
       watchlistDataAccess = memory;
       stockData = new FakeStockDataGateway();
       closeData = () -> { };
@@ -327,7 +341,8 @@ public class AppBuilder {
     List<ClearedOnLogout> screensToClear =
         List.of(
             loggedInViewModel, loginViewModel, signupViewModel, buyViewModel, sellViewModel,
-            tradeHistoryViewModel, searchViewModel, viewStockViewModel, watchlistViewModel);
+            tradeHistoryViewModel, searchViewModel, viewStockViewModel, portfolioViewModel,
+            watchlistViewModel);
     LogoutPresenter presenter = new LogoutPresenter(screensToClear, viewManagerModel);
     logoutController = new LogoutController(new LogoutInteractor(sessionHolder, presenter));
     return this;
@@ -557,17 +572,39 @@ public class AppBuilder {
 
   // ---- 07 Portfolio (US-07) ----
 
-  /** Adds the portfolio screen. */
+  /**
+   * Adds the portfolio screen. Each time it's opened it loads the portfolio again, and
+   * clicking a holding opens its Stock detail.
+   */
   public AppBuilder addPortfolioView() {
-    return addScreen(
-        ViewNames.PORTFOLIO,
-        SidebarItem.PORTFOLIO,
-        new PlaceholderView(
-            "Portfolio",
-            "US-07",
-            "07-portfolio.svg",
-            navigation,
-            List.of(new NavLink("Click a holding", ViewNames.STOCK_DETAIL))));
+    portfolioView = new PortfolioView(portfolioViewModel, navigation);
+    portfolioView.setOpenStock(this::openStock);
+    viewManagerModel.addPropertyChangeListener(event -> {
+      if (ViewNames.PORTFOLIO.equals(viewManagerModel.getState())) {
+        portfolioView.open();
+      }
+    });
+    return addScreen(ViewNames.PORTFOLIO, SidebarItem.PORTFOLIO, portfolioView);
+  }
+
+  /**
+   * Connects the Portfolio screen to the view-portfolio use case. It reads the positions and
+   * ledger the buy and sell use cases saved, and a price for each holding. Call after
+   * {@link #addPortfolioView()}.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the portfolio screen hasn't been added
+   */
+  public AppBuilder addPortfolioUseCase() {
+    if (portfolioView == null) {
+      throw new IllegalStateException("Call addPortfolioView() before addPortfolioUseCase()");
+    }
+    PortfolioPresenter presenter = new PortfolioPresenter(portfolioViewModel);
+    PortfolioInteractor interactor = new PortfolioInteractor(
+        portfolioDataAccess, presenter, getStockData(), sessionHolder,
+        Clock.system(MARKET_ZONE));
+    portfolioView.setController(new PortfolioController(interactor));
+    return this;
   }
 
   // ---- 08 Trade history (US-08) ----

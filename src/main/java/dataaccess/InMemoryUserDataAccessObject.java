@@ -18,6 +18,7 @@ import java.util.Optional;
 import usecase.buy.BuyDataAccessInterface;
 import usecase.buy.DuplicateOrderException;
 import usecase.login.LoginUserDataAccessInterface;
+import usecase.portfolio.PortfolioDataAccessInterface;
 import usecase.sell.SellDataAccessInterface;
 import usecase.signup.SignupUserDataAccessInterface;
 import usecase.tradehistory.TradeHistoryDataAccessInterface;
@@ -39,7 +40,8 @@ import usecase.watchlist.WatchlistDataAccessInterface;
  */
 public class InMemoryUserDataAccessObject
     implements SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-    BuyDataAccessInterface, SellDataAccessInterface, TradeHistoryDataAccessInterface, WatchlistDataAccessInterface {
+    BuyDataAccessInterface, SellDataAccessInterface, TradeHistoryDataAccessInterface,
+    PortfolioDataAccessInterface, WatchlistDataAccessInterface {
 
   /** Every saved user, keyed by lowercase username. */
   private final Map<String, User> usersByUsername = new HashMap<>();

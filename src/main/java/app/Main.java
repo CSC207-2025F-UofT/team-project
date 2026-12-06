@@ -44,6 +44,7 @@ public class Main {
               .addBuyUseCase()
               .addSellUseCase()
               .addTradeHistoryUseCase()
+              .addPortfolioUseCase()
               .addWatchlistUseCase()
               .addLogoutUseCase()
               .build();
