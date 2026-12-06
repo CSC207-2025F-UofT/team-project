@@ -44,12 +44,18 @@ public class GetEphemerisInteractor implements GetEphemerisInputBoundary {
             return;
         }
 
-        List<EphemerisData> ephemerisData = dataAccess.getEphemeris(
+        List<EphemerisData> ephemerisData;
+        try {
+            ephemerisData = dataAccess.getEphemeris(
                 inputData.getObjectName(),
                 inputData.getLocation(),
                 inputData.getStartTime(),
                 inputData.getEndTime()
-        );
+            );
+        } catch (RuntimeException exception) {
+            outputBoundary.prepareFailView("Unable to retrieve ephemeris data.");
+            return;
+        }
 
         if (ephemerisData == null || ephemerisData.isEmpty()) {
             outputBoundary.prepareFailView("No ephemeris data found.");

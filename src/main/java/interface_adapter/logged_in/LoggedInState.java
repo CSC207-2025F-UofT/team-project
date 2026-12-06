@@ -35,10 +35,16 @@ public class LoggedInState {
     }
 
     public String getSelectedObjectId() {
+        if (selectedBody == null) {
+            return "";
+        }
         return selectedBody.id();
     }
 
     public String getSelectedObjectName() {
+        if (selectedBody == null) {
+            return "";
+        }
         return selectedBody.nameOrDesignation();
     }
 }
