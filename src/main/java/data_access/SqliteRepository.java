@@ -6,6 +6,7 @@ import entity.Embedding;
 import entity.Outfit;
 import entity.Tag;
 import use_case.add_clothing.WardrobeRepository;
+import use_case.suggest_clothing.SuggestionDataAccess;
 import use_case.outfit.OutfitRepository;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -23,7 +24,7 @@ import java.util.Map;
  * Every write runs in a single transaction, so a failure never leaves half-saved data.
  * Rows come back in the order they were first saved (SQLite rowid).
  */
-public final class SqliteRepository implements WardrobeRepository, OutfitRepository {
+public final class SqliteRepository implements WardrobeRepository, OutfitRepository, SuggestionDataAccess {
     private final SqliteDatabase database;
 
     public SqliteRepository(SqliteDatabase database) {

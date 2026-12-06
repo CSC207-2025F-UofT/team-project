@@ -9,9 +9,10 @@ import java.util.List;
 import java.util.Map;
 import use_case.outfit.OutfitRepository;
 import use_case.add_clothing.WardrobeRepository;
+import use_case.suggest_clothing.SuggestionDataAccess;
 
 /** Demo adapter only. All data is lost when the process exits. */
-public final class InMemoryOutfitRepository implements OutfitRepository, WardrobeRepository {
+public final class InMemoryOutfitRepository implements OutfitRepository, WardrobeRepository, SuggestionDataAccess {
     private final Map<String, ClothingItem> clothing = new LinkedHashMap<>();
     private final Map<String, Outfit> outfits = new LinkedHashMap<>();
     private final Map<String, Tag> tags = new LinkedHashMap<>();
