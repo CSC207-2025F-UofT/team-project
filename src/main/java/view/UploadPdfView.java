@@ -4,7 +4,11 @@ import entity.PdfFile;
 import interface_adapter.upload_pdf.UploadPdfController;
 import interface_adapter.upload_pdf.UploadPdfViewModel;
 import interface_adapter.upload_pdf.UploadPdfViewModelListener;
-
+import java.awt.BorderLayout;
+import java.io.File;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -13,13 +17,10 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.BorderLayout;
-import java.io.File;
-import java.util.List;
-import java.util.function.Supplier;
-import java.util.function.Function;
 
-/** The View for uploading a PDF. Lists the PDFs uploaded so far. */
+/**
+ * The View for uploading a PDF. Lists the PDFs uploaded so far.
+ */
 public class UploadPdfView extends JPanel implements UploadPdfViewModelListener {
     private final DefaultListModel<PdfFile> pdfs = new DefaultListModel<>();
     private final JList<PdfFile> pdfList = new JList<>(pdfs);
@@ -60,7 +61,9 @@ public class UploadPdfView extends JPanel implements UploadPdfViewModelListener 
         JOptionPane.showMessageDialog(this, viewModel.getState().getMessage());
     }
 
-    /** Shows each PDF's paper next to its name, e.g. "attention.pdf  →  https://arxiv.org/...". */
+    /**
+     * Shows each PDF's paper next to its name, e.g. "attention.pdf  →  https://arxiv.org/...".
+     */
     public void showAttachedPapers(Function<String, String> paperUrlForPdf) {
         pdfList.setCellRenderer(new PdfFileCellRenderer(paperUrlForPdf));
     }

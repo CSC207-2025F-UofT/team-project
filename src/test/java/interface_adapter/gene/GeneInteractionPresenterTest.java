@@ -2,16 +2,14 @@ package interface_adapter.gene;
 
 import entity.Gene;
 import entity.GeneInteraction;
-import use_case.gene.GeneInteractionOutputData;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import use_case.gene.GeneInteractionOutputData;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class GeneInteractionPresenterTest {
 

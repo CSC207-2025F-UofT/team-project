@@ -1,15 +1,17 @@
 package view;
 
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.FlowLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
-import java.awt.BorderLayout;
-import java.awt.CardLayout;
-import java.awt.FlowLayout;
 
-/** One "PDF" button with a dropdown menu. Picking an item shows that PDF screen below it. */
+/**
+ * One "PDF" button with a dropdown menu. Picking an item shows that PDF screen below it.
+ */
 public class PdfMenuView extends JPanel {
     public static final String VIEW_NAME = "PDF Tools";
 
@@ -18,7 +20,8 @@ public class PdfMenuView extends JPanel {
     private final CardLayout cards = new CardLayout();
     private final JPanel screens = new JPanel(cards);
     private final JLabel currentScreen = new JLabel();
-    private Runnable refreshCurrent = () -> { };
+    private Runnable refreshCurrent = () -> {
+    };
 
     public PdfMenuView() {
         setLayout(new BorderLayout());
@@ -33,6 +36,7 @@ public class PdfMenuView extends JPanel {
 
     /**
      * Adds a PDF screen and a menu item that shows it.
+     *
      * @param name    the menu item's text, e.g. "upload pdf"
      * @param screen  the view to show
      * @param refresh reloads the screen's lists when it is shown
@@ -47,7 +51,9 @@ public class PdfMenuView extends JPanel {
         }
     }
 
-    /** Reloads the lists on the screen that is showing, e.g. after a paper was saved in another tab. */
+    /**
+     * Reloads the lists on the screen that is showing, e.g. after a paper was saved in another tab.
+     */
     public void refreshCurrentScreen() {
         refreshCurrent.run();
     }

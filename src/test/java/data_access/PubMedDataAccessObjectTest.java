@@ -1,6 +1,10 @@
 package data_access;
 
 import entity.SearchedPaper;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
@@ -10,11 +14,6 @@ import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 import org.junit.jupiter.api.Test;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -53,7 +52,8 @@ class PubMedDataAccessObjectTest {
                         + "    \"source\": \"MED\","
                         + "    \"pmid\": \"28585529\","
                         + "    \"title\": \"EGFR signaling overview\","
-                        + "    \"authorList\": {\"author\": [{\"fullName\": \"Doe Jane\"}, {\"fullName\": \"Lee Kai\"}]},"
+                        +
+                        "    \"authorList\": {\"author\": [{\"fullName\": \"Doe Jane\"}, {\"fullName\": \"Lee Kai\"}]},"
                         + "    \"abstractText\": \"EGFR regulates proliferation.\""
                         + "  }"
                         + "]}"

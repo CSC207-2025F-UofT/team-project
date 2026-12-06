@@ -1,12 +1,11 @@
 package interface_adapter.search_paper;
 
 import entity.SearchedPaper;
-import use_case.search_paper.SearchPaperOutputBoundary;
-import use_case.search_paper.SearchPaperOutputData;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import use_case.search_paper.SearchPaperOutputBoundary;
+import use_case.search_paper.SearchPaperOutputData;
 
 /**
  * Presenter translating SearchPaperOutputData into SearchPaperState updates on SearchPaperViewModel.

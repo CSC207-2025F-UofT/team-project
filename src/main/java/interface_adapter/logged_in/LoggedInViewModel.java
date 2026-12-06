@@ -8,10 +8,21 @@ public class LoggedInViewModel {
     private final List<LoggedInViewModelListener> listeners = new ArrayList<>();
     private LoggedInState state = new LoggedInState();
 
-    public LoggedInState getState() { return state; }
-    public void setState(LoggedInState state) { this.state = state; }
-    public void addListener(LoggedInViewModelListener listener) { listeners.add(listener); }
+    public LoggedInState getState() {
+        return state;
+    }
+
+    public void setState(LoggedInState state) {
+        this.state = state;
+    }
+
+    public void addListener(LoggedInViewModelListener listener) {
+        listeners.add(listener);
+    }
+
     public void notifyStateChanged() {
-        for (LoggedInViewModelListener listener : listeners) { listener.stateChanged(); }
+        for (LoggedInViewModelListener listener : listeners) {
+            listener.stateChanged();
+        }
     }
 }

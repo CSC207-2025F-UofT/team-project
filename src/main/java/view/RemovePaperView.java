@@ -3,20 +3,21 @@ package view;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperViewModel;
 import interface_adapter.remove_paper.RemovePaperViewModelListener;
-import javax.swing.JPanel;
 import java.awt.BorderLayout;
-
-import javax.swing.DefaultListModel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JScrollPane;
-import javax.swing.SwingUtilities;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.function.Supplier;
+import javax.swing.DefaultListModel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 
-/** The View for removing a saved paper from the personal library. */
+/**
+ * The View for removing a saved paper from the personal library.
+ */
 public class RemovePaperView extends JPanel implements RemovePaperViewModelListener {
     private final DefaultListModel<String> papers = new DefaultListModel<>();
     private final JList<String> paperList = new JList<>(papers);
@@ -25,7 +26,7 @@ public class RemovePaperView extends JPanel implements RemovePaperViewModelListe
     private final Supplier<List<String>> loadSavedUrls;
 
     public RemovePaperView(RemovePaperViewModel viewModel,
-                            Supplier<List<String>> loadSavedUrls) {
+                           Supplier<List<String>> loadSavedUrls) {
         this.viewModel = viewModel;
         this.loadSavedUrls = loadSavedUrls;
         viewModel.addListener(this);

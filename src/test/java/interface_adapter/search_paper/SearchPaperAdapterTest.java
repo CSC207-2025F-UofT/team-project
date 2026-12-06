@@ -1,14 +1,13 @@
 package interface_adapter.search_paper;
 
 import entity.SearchedPaper;
-import org.junit.jupiter.api.Test;
-import use_case.search_paper.SearchPaperInputData;
-import use_case.search_paper.SearchPaperOutputData;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import use_case.search_paper.SearchPaperInputData;
+import use_case.search_paper.SearchPaperOutputData;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

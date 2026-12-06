@@ -3,7 +3,9 @@ package interface_adapter.remove_paper;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The View Model for the RemovePaper View. */
+/**
+ * The View Model for the RemovePaper View.
+ */
 public class RemovePaperViewModel {
     public static final String VIEW_NAME = "remove paper";
     private final List<RemovePaperViewModelListener> listeners = new ArrayList<>();

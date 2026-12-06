@@ -15,6 +15,7 @@ public final class EditCommentInteractor extends AbstractCommentInteractor {
     @Override
     protected Result perform(CommentInputData input, String viewer) {
         Comment existing = ownedComment(input, viewer);
-        return new Result(comments.update(existing, validatedText(input.getText()), clock.instant()), existing.getId(), "Changes saved.");
+        return new Result(comments.update(existing, validatedText(input.getText()), clock.instant()), existing.getId(),
+                "Changes saved.");
     }
 }

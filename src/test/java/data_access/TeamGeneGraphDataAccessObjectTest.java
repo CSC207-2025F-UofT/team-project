@@ -3,8 +3,6 @@ package data_access;
 import entity.Gene;
 import entity.GeneGraph;
 import entity.GeneInteraction;
-import org.junit.jupiter.api.Test;
-import use_case.visualize_genes.GeneGraphStorageException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -12,7 +10,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import use_case.visualize_genes.GeneGraphStorageException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TeamGeneGraphDataAccessObjectTest {
     @Test
@@ -149,15 +154,20 @@ class TeamGeneGraphDataAccessObjectTest {
 
         GeneGraphStorageException original = new GeneGraphStorageException("Relationship source unavailable", null);
         TeamGeneGraphDataAccessObject failingInteractions = new TeamGeneGraphDataAccessObject(
-                username -> List.of(gene("first")), username -> { throw original; });
+                username -> List.of(gene("first")), username -> {
+            throw original;
+        });
         assertSame(original, assertThrows(GeneGraphStorageException.class,
                 () -> failingInteractions.loadForUser("Alice")));
     }
 
     private void assertInvalid(List<Gene> genes, List<GeneInteraction> interactions) {
-        TeamGeneGraphDataAccessObject source = new TeamGeneGraphDataAccessObject(username -> genes, username -> interactions);
+        TeamGeneGraphDataAccessObject source =
+                new TeamGeneGraphDataAccessObject(username -> genes, username -> interactions);
         assertThrows(GeneGraphStorageException.class, () -> source.loadForUser("Alice"));
     }
 
-    private static Gene gene(String id) { return new Gene(id, id, Set.of()); }
+    private static Gene gene(String id) {
+        return new Gene(id, id, Set.of());
+    }
 }

@@ -3,7 +3,9 @@ package interface_adapter.save_paper;
 import entity.Paper;
 import java.util.List;
 
-/** The state for the SavePaper View Model. */
+/**
+ * The state for the SavePaper View Model.
+ */
 public class SavePaperState {
     private List<Paper> papers = List.of();
 

@@ -3,7 +3,9 @@ package interface_adapter.associate_pdf_to_paper;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The View Model for the AssociatePdfToPaper View. */
+/**
+ * The View Model for the AssociatePdfToPaper View.
+ */
 public class AssociatePdfToPaperViewModel {
     public static final String VIEW_NAME = "attach pdf";
     private final List<AssociatePdfToPaperViewModelListener> listeners = new ArrayList<>();

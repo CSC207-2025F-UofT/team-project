@@ -8,6 +8,20 @@ import interface_adapter.organize_paper.OrganizePaperController;
 import interface_adapter.organize_paper.OrganizePaperViewModel;
 import interface_adapter.save_paper.SavePaperController;
 import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
+import java.awt.GraphicsEnvironment;
+import java.awt.HeadlessException;
+import java.awt.Window;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import javax.swing.JCheckBox;
+import javax.swing.JDialog;
+import javax.swing.JList;
+import javax.swing.JTabbedPane;
+import javax.swing.ListModel;
+import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import view.GeneManagementView;
@@ -15,26 +29,17 @@ import view.OrganizePaperView;
 import view.SearchPaperView;
 import view.ViewSavedPapersView;
 
-import javax.swing.JDialog;
-import javax.swing.JCheckBox;
-import javax.swing.JList;
-import javax.swing.JTabbedPane;
-import javax.swing.ListModel;
-import javax.swing.SwingUtilities;
-import java.awt.GraphicsEnvironment;
-import java.awt.HeadlessException;
-import java.awt.Window;
-import java.lang.reflect.Field;
-import java.nio.file.Path;
-import java.nio.file.Files;
-import java.util.List;
-import java.util.Set;
-
 import static app.SwingTestComponents.find;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AppBuilderMergeTest {
-    @TempDir Path directory;
+    @TempDir
+    Path directory;
 
     @Test
     void returningToTheOrganizerRefreshesTagsAfterEditingGenes() throws Exception {

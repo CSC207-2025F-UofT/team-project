@@ -10,6 +10,9 @@ import interface_adapter.gene.GeneController;
 import interface_adapter.gene.GeneInteractionController;
 import interface_adapter.gene.GeneInteractionPresenter;
 import interface_adapter.gene.GenePresenter;
+import java.util.Set;
+import javax.swing.JList;
+import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import use_case.gene.GeneFactory;
 import use_case.gene.GeneInteractionFactory;
@@ -17,12 +20,9 @@ import use_case.gene.GeneInteractionInteractor;
 import use_case.gene.GeneInteractor;
 import view.GeneManagementView;
 
-import javax.swing.JList;
-import javax.swing.SwingUtilities;
-import java.util.Set;
-
 import static app.SwingTestComponents.find;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class GeneGraphTabTest {
     @Test

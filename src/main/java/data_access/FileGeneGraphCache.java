@@ -1,12 +1,6 @@
 package data_access;
 
 import entity.GeneGraph;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import use_case.visualize_genes.GeneGraphCacheInterface;
-import use_case.visualize_genes.GeneGraphStorageException;
-
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -15,8 +9,15 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import use_case.visualize_genes.GeneGraphCacheInterface;
+import use_case.visualize_genes.GeneGraphStorageException;
 
-/** Stores the last complete graph next to the account's gene records. */
+/**
+ * Stores the last complete graph next to the account's gene records.
+ */
 public final class FileGeneGraphCache implements GeneGraphCacheInterface {
     private final Path file;
     private final InMemoryGeneGraphCache sessionCache;
@@ -96,7 +97,8 @@ public final class FileGeneGraphCache implements GeneGraphCacheInterface {
         JSONArray edges = new JSONArray();
         for (GeneGraph.Edge edge : graph.getEdges()) {
             edges.put(new JSONObject().put("id", edge.getId()).put("sourceId", edge.getSourceId())
-                    .put("targetId", edge.getTargetId()).put("label", edge.getLabel()).put("directed", edge.isDirected()));
+                    .put("targetId", edge.getTargetId()).put("label", edge.getLabel())
+                    .put("directed", edge.isDirected()));
         }
         return new JSONObject().put("title", graph.getTitle()).put("description", graph.getDescription())
                 .put("sample", graph.isSample()).put("nodes", nodes).put("edges", edges);

@@ -13,7 +13,9 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-/** Displays the signed-in user and their workspace. */
+/**
+ * Displays the signed-in user and their workspace.
+ */
 public class LoggedInView extends JPanel implements LoggedInViewModelListener {
     private final LoggedInViewModel model;
     private final Runnable onSessionChanged;

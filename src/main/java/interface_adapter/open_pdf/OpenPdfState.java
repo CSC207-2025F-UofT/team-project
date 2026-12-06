@@ -1,6 +1,8 @@
 package interface_adapter.open_pdf;
 
-/** The state for the OpenPdf View Model. */
+/**
+ * The state for the OpenPdf View Model.
+ */
 public class OpenPdfState {
     private String message = "";
 
@@ -15,7 +17,9 @@ public class OpenPdfState {
         this.fileName = fileName;
     }
 
-    /** Empty unless the last open succeeded. */
+    /**
+     * Empty unless the last open succeeded.
+     */
     public String getFilePath() {
         return filePath;
     }

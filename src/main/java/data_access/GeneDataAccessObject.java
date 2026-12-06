@@ -1,11 +1,10 @@
 package data_access;
 
 import entity.Gene;
-import use_case.gene.GeneDataAccessInterface;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import use_case.gene.GeneDataAccessInterface;
 
 public class GeneDataAccessObject implements GeneDataAccessInterface {
 

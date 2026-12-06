@@ -1,6 +1,10 @@
 package data_access;
 
 import entity.SearchedPaper;
+import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.List;
+import javax.xml.parsers.DocumentBuilderFactory;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -9,11 +13,6 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
-
-import javax.xml.parsers.DocumentBuilderFactory;
-import java.io.StringReader;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Concrete Template Method subclass that fetches preprints from the arXiv Atom XML API.
@@ -94,7 +93,8 @@ public class ArxivPaperDataAccessObject extends AbstractPaperDataAccessObject {
     }
 
     public static void main(String[] args) throws Exception {
-        ArrayList<SearchedPaper> searchedPapers = new ArxivPaperDataAccessObject().searchPaper("BRCA1 bioinformatics", 2);
+        ArrayList<SearchedPaper> searchedPapers =
+                new ArxivPaperDataAccessObject().searchPaper("BRCA1 bioinformatics", 2);
         for (SearchedPaper searchedPaper : searchedPapers) {
             System.out.println("Title: " + searchedPaper.getTitle());
             System.out.println("Authors: " + searchedPaper.getAuthors());

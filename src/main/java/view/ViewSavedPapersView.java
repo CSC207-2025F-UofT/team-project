@@ -1,22 +1,20 @@
 package view;
 
-import interface_adapter.view_saved_papers.ViewSavedPapersController;
-import interface_adapter.view_saved_papers.ViewSavedPapersState;
-import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
-import interface_adapter.view_saved_papers.ViewSavedPapersViewModelListener;
 import interface_adapter.open_pdf.OpenPdfController;
 import interface_adapter.open_pdf.OpenPdfState;
 import interface_adapter.open_pdf.OpenPdfViewModel;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperViewModel;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import javax.swing.JMenuItem;
-import javax.swing.JPopupMenu;
+import interface_adapter.view_saved_papers.ViewSavedPapersController;
+import interface_adapter.view_saved_papers.ViewSavedPapersState;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModelListener;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Desktop;
 import java.awt.Dimension;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
@@ -26,14 +24,18 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
-import javax.swing.ListCellRenderer;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
+import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
 
 public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewModelListener {
-    /** Width of the PDF column. */
+    /**
+     * Width of the PDF column.
+     */
     private static final int PDF_COLUMN_WIDTH = 220;
     private final ViewSavedPapersViewModel viewModel;
     private final DefaultListModel<String> papers = new DefaultListModel<>();
@@ -164,11 +166,15 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
         countLabel.setText("Saved papers: " + papers.size());
         messageLabel.setText(state.getMessage());
-        if (geneSearchView != null) { geneSearchView.refreshResults(); }
+        if (geneSearchView != null) {
+            geneSearchView.refreshResults();
+        }
         updateButtons();
     }
 
-    /** Open Paper needs a selected paper; Open PDF also needs that paper to have a PDF. */
+    /**
+     * Open Paper needs a selected paper; Open PDF also needs that paper to have a PDF.
+     */
     private void updateButtons() {
         final String url = selectedPaperUrl();
         openButton.setEnabled(url != null);
@@ -178,6 +184,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
 
     /**
      * Shows each paper's attached PDF in the PDF column and lets Open PDF open it (use case 4.3).
+     *
      * @param pdfIdForPaper   gives the id of the PDF attached to a paper, or null
      * @param pdfNameForPaper gives the file name of the PDF attached to a paper, or null
      */
@@ -207,7 +214,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
     }
 
-    /** Opens the PDF in the computer's PDF viewer. */
+    /**
+     * Opens the PDF in the computer's PDF viewer.
+     */
     protected void openPdfFile(String fileName, String filePath) {
         try {
             Desktop.getDesktop().open(new File(filePath));
@@ -216,7 +225,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
     }
 
-    /** The "Paper | PDF" header above the list. */
+    /**
+     * The "Paper | PDF" header above the list.
+     */
     private JPanel columnHeader() {
         final JPanel header = new JPanel(new BorderLayout());
         header.add(new JLabel(" Paper"), BorderLayout.CENTER);
@@ -226,7 +237,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         return header;
     }
 
-    /** Draws one saved paper as two columns: its link, and its attached PDF (or "—"). */
+    /**
+     * Draws one saved paper as two columns: its link, and its attached PDF (or "—").
+     */
     private final class PaperRowRenderer extends JPanel implements ListCellRenderer<String> {
         private final JLabel paperLabel = new JLabel();
         private final JLabel pdfLabel = new JLabel();
@@ -253,7 +266,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
     }
 
-    /** Splits only the content above the existing full-width footer. */
+    /**
+     * Splits only the content above the existing full-width footer.
+     */
     public void connectGeneSearch(ViewPapersByGeneView searchView) {
         this.geneSearchView = searchView;
         final java.awt.BorderLayout layout = (java.awt.BorderLayout) getLayout();
@@ -268,7 +283,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         columns.add(searchView);
         add(columns, BorderLayout.CENTER);
         searchView.setSelectionListener(url -> {
-            if (url != null) { paperList.clearSelection(); }
+            if (url != null) {
+                paperList.clearSelection();
+            }
             updateButtons();
         });
         revalidate();
@@ -298,11 +315,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
                 return;
             }
             Desktop.getDesktop().browse(uri);
-        }
-        catch (URISyntaxException | IllegalArgumentException exception) {
+        } catch (URISyntaxException | IllegalArgumentException exception) {
             showOpenError("This paper's link is invalid.");
-        }
-        catch (IOException | SecurityException exception) {
+        } catch (IOException | SecurityException exception) {
             showOpenError("Could not open the paper. Please try opening its URL manually.");
         }
     }

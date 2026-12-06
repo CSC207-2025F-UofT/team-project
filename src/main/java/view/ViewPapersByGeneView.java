@@ -1,11 +1,22 @@
 package view;
 
-import interface_adapter.view_papers_by_gene.*;
+import interface_adapter.view_papers_by_gene.ViewPapersByGeneController;
+import interface_adapter.view_papers_by_gene.ViewPapersByGeneViewModel;
+import interface_adapter.view_papers_by_gene.ViewPapersByGeneViewModelListener;
 import java.awt.BorderLayout;
 import java.util.function.Consumer;
-import javax.swing.*;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 
-/** Search panel embedded in the right half of My Library. */
+/**
+ * Search panel embedded in the right half of My Library.
+ */
 public class ViewPapersByGeneView extends JPanel implements ViewPapersByGeneViewModelListener {
     private final ViewPapersByGeneViewModel model;
     private final JTextField geneName = new JTextField(16);
@@ -15,7 +26,8 @@ public class ViewPapersByGeneView extends JPanel implements ViewPapersByGeneView
     private final JLabel message = new JLabel();
     private ViewPapersByGeneController controller;
     private boolean searched;
-    private Consumer<String> selectionListener = url -> { };
+    private Consumer<String> selectionListener = url -> {
+    };
 
     public ViewPapersByGeneView(ViewPapersByGeneViewModel model) {
         super(new BorderLayout(8, 8));
@@ -48,10 +60,23 @@ public class ViewPapersByGeneView extends JPanel implements ViewPapersByGeneView
         }
     }
 
-    public void refreshResults() { if (searched) { search(); } }
-    public void setSelectionListener(Consumer<String> listener) { selectionListener = listener; }
-    public String getSelectedUrl() { return results.getSelectedValue(); }
-    public void clearSelection() { results.clearSelection(); }
+    public void refreshResults() {
+        if (searched) {
+            search();
+        }
+    }
+
+    public void setSelectionListener(Consumer<String> listener) {
+        selectionListener = listener;
+    }
+
+    public String getSelectedUrl() {
+        return results.getSelectedValue();
+    }
+
+    public void clearSelection() {
+        results.clearSelection();
+    }
 
     @Override
     public void stateChanged() {

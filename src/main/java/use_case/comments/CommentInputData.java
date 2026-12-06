@@ -2,7 +2,9 @@ package use_case.comments;
 
 import entity.CommentVisibility;
 
-/** Shared request shape for the four comment actions; author is deliberately absent. */
+/**
+ * Shared request shape for the four comment actions; author is deliberately absent.
+ */
 public final class CommentInputData {
     private final String paperId;
     private final CommentVisibility visibility;
@@ -22,9 +24,24 @@ public final class CommentInputData {
         this.commentId = commentId;
         this.text = text;
     }
-    public String getPaperId() { return paperId; }
-    public CommentVisibility getVisibility() { return visibility; }
-    public String getCommentId() { return commentId; }
-    public String getPreviousText() { return previousText; }
-    public String getText() { return text; }
+
+    public String getPaperId() {
+        return paperId;
+    }
+
+    public CommentVisibility getVisibility() {
+        return visibility;
+    }
+
+    public String getCommentId() {
+        return commentId;
+    }
+
+    public String getPreviousText() {
+        return previousText;
+    }
+
+    public String getText() {
+        return text;
+    }
 }

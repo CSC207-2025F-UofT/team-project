@@ -1,6 +1,8 @@
 package interface_adapter.associate_pdf_to_paper;
 
-/** The state for the AssociatePdfToPaper View Model. */
+/**
+ * The state for the AssociatePdfToPaper View Model.
+ */
 public class AssociatePdfToPaperState {
     private String message = "";
 

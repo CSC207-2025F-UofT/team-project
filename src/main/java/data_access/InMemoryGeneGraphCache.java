@@ -1,12 +1,13 @@
 package data_access;
 
 import entity.GeneGraph;
-import use_case.visualize_genes.GeneGraphCacheInterface;
-
 import java.util.HashMap;
 import java.util.Map;
+import use_case.visualize_genes.GeneGraphCacheInterface;
 
-/** Keeps the last graph for each account while the demo is running. */
+/**
+ * Keeps the last graph for each account while the demo is running.
+ */
 public final class InMemoryGeneGraphCache implements GeneGraphCacheInterface {
     private final Map<String, GeneGraph> graphs = new HashMap<>();
 

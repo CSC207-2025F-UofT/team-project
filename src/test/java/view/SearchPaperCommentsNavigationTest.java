@@ -3,15 +3,19 @@ package view;
 import interface_adapter.search_paper.SearchPaperState;
 import interface_adapter.search_paper.SearchPaperState.PaperEntry;
 import interface_adapter.search_paper.SearchPaperViewModel;
-import org.junit.jupiter.api.Test;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
 import java.util.List;
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SearchPaperCommentsNavigationTest {
     private PaperEntry paper(String title, String link, String gene) {
@@ -86,11 +90,15 @@ class SearchPaperCommentsNavigationTest {
     }
 
     private static Component find(Component component, String name) {
-        if (name.equals(component.getName())) { return component; }
+        if (name.equals(component.getName())) {
+            return component;
+        }
         if (component instanceof Container) {
             for (Component child : ((Container) component).getComponents()) {
                 Component found = find(child, name);
-                if (found != null) { return found; }
+                if (found != null) {
+                    return found;
+                }
             }
         }
         return null;

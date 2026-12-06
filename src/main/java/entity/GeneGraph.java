@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/** An immutable display snapshot; the gene-management feature remains the source of truth. */
+/**
+ * An immutable display snapshot; the gene-management feature remains the source of truth.
+ */
 public final class GeneGraph {
     private final String title;
     private final String description;
@@ -43,11 +45,25 @@ public final class GeneGraph {
         return value;
     }
 
-    public String getTitle() { return title; }
-    public String getDescription() { return description; }
-    public boolean isSample() { return sample; }
-    public List<Node> getNodes() { return nodes; }
-    public List<Edge> getEdges() { return edges; }
+    public String getTitle() {
+        return title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public boolean isSample() {
+        return sample;
+    }
+
+    public List<Node> getNodes() {
+        return nodes;
+    }
+
+    public List<Edge> getEdges() {
+        return edges;
+    }
 
     public static final class Node {
         private final String id;
@@ -60,9 +76,17 @@ public final class GeneGraph {
             this.description = Objects.requireNonNull(description, "Description is required.");
         }
 
-        public String getId() { return id; }
-        public String getLabel() { return label; }
-        public String getDescription() { return description; }
+        public String getId() {
+            return id;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public String getDescription() {
+            return description;
+        }
     }
 
     public static final class Edge {
@@ -80,10 +104,24 @@ public final class GeneGraph {
             this.directed = directed;
         }
 
-        public String getId() { return id; }
-        public String getSourceId() { return sourceId; }
-        public String getTargetId() { return targetId; }
-        public String getLabel() { return label; }
-        public boolean isDirected() { return directed; }
+        public String getId() {
+            return id;
+        }
+
+        public String getSourceId() {
+            return sourceId;
+        }
+
+        public String getTargetId() {
+            return targetId;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public boolean isDirected() {
+            return directed;
+        }
     }
 }

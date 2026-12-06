@@ -31,13 +31,13 @@ public class Gene {
         this.orthologNames = new HashSet<>();
 
 
-
         if (orthologNames != null) {
             for (String orthologName : orthologNames) {
                 addOrtholog(orthologName);
             }
         }
     }
+
     public String getId() {
         return id;
     }

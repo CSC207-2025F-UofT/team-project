@@ -1,8 +1,5 @@
 package repository;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -11,8 +8,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
-
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Guards against personal IntelliJ settings being committed.
@@ -25,7 +24,9 @@ import org.junit.jupiter.api.Test;
  */
 class IdeSettingsNotTrackedTest {
 
-    /** The only .idea files that are the same on every machine and may be committed. */
+    /**
+     * The only .idea files that are the same on every machine and may be committed.
+     */
     private static final Set<String> ALLOWED = Set.of(
             ".idea/.gitignore",
             ".idea/vcs.xml",
@@ -49,7 +50,9 @@ class IdeSettingsNotTrackedTest {
                         + "Only " + ALLOWED + " may be committed.");
     }
 
-    /** Returns the paths git tracks under {@code dir}, or null if git can't be run here. */
+    /**
+     * Returns the paths git tracks under {@code dir}, or null if git can't be run here.
+     */
     private static List<String> gitTrackedPaths(String dir) throws InterruptedException {
         try {
             Process process = new ProcessBuilder("git", "ls-files", "--", dir)

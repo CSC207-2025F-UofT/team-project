@@ -1,12 +1,27 @@
 package view;
 
-import javax.swing.*;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import java.util.concurrent.ExecutionException;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingWorker;
 
-/** Shared presentation helpers for the account screens. */
+/**
+ * Shared presentation helpers for the account screens.
+ */
 final class AccountViewSupport {
-    private AccountViewSupport() { }
+    private AccountViewSupport() {
+    }
 
     static JPanel form(String title, String subtitle) {
         JPanel panel = new JPanel();
@@ -47,7 +62,9 @@ final class AccountViewSupport {
         panel.add(Box.createVerticalStrut(10));
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         actions.setAlignmentX(Component.LEFT_ALIGNMENT);
-        for (JButton button : buttons) { actions.add(button); }
+        for (JButton button : buttons) {
+            actions.add(button);
+        }
         panel.add(actions);
         panel.add(Box.createVerticalGlue());
     }
@@ -57,24 +74,30 @@ final class AccountViewSupport {
     }
 
     static void run(JLabel error, Runnable action, JComponent... controls) {
-        for (JComponent control : controls) { control.setEnabled(false); }
+        for (JComponent control : controls) {
+            control.setEnabled(false);
+        }
         showError(error, null);
         new SwingWorker<Void, Void>() {
             @Override
-            protected Void doInBackground() { action.run(); return null; }
+            protected Void doInBackground() {
+                action.run();
+                return null;
+            }
 
             @Override
             protected void done() {
-                try { get(); }
-                catch (InterruptedException exception) {
+                try {
+                    get();
+                } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     showError(error, "The operation was interrupted. Please try again.");
-                }
-                catch (ExecutionException exception) {
+                } catch (ExecutionException exception) {
                     showError(error, "The operation could not be completed. Please try again.");
-                }
-                finally {
-                    for (JComponent control : controls) { control.setEnabled(true); }
+                } finally {
+                    for (JComponent control : controls) {
+                        control.setEnabled(true);
+                    }
                 }
             }
         }.execute();

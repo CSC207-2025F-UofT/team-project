@@ -4,10 +4,17 @@ import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginState;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.login.LoginViewModelListener;
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 
-/** Login form; the controller owns the action and the ViewModel owns its result. */
+/**
+ * Login form; the controller owns the action and the ViewModel owns its result.
+ */
 public class LoginView extends JPanel implements LoginViewModelListener {
     private final LoginViewModel model;
     private final JTextField username = new JTextField(24);
@@ -37,11 +44,17 @@ public class LoginView extends JPanel implements LoginViewModelListener {
             AccountViewSupport.run(error, () -> controller.execute(name, secret),
                     username, password, login, signup);
         });
-        password.addActionListener(event -> { if (login.isEnabled()) { login.doClick(); } });
+        password.addActionListener(event -> {
+            if (login.isEnabled()) {
+                login.doClick();
+            }
+        });
         signup.addActionListener(event -> openSignup.run());
     }
 
-    public void setLoginController(LoginController controller) { this.controller = controller; }
+    public void setLoginController(LoginController controller) {
+        this.controller = controller;
+    }
 
     @Override
     public void stateChanged() {

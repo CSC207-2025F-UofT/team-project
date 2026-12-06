@@ -6,7 +6,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** A safe display snapshot; only authorized comments are put in this output. */
+/**
+ * A safe display snapshot; only authorized comments are put in this output.
+ */
 public final class CommentOutputData {
     private final String viewer;
     private final String paperId;
@@ -26,12 +28,29 @@ public final class CommentOutputData {
         this.message = message;
     }
 
-    public String getViewer() { return viewer; }
-    public String getPaperId() { return paperId; }
-    public CommentVisibility getVisibility() { return visibility; }
-    public List<Entry> getEntries() { return entries; }
-    public String getSelectedId() { return selectedId; }
-    public String getMessage() { return message; }
+    public String getViewer() {
+        return viewer;
+    }
+
+    public String getPaperId() {
+        return paperId;
+    }
+
+    public CommentVisibility getVisibility() {
+        return visibility;
+    }
+
+    public List<Entry> getEntries() {
+        return entries;
+    }
+
+    public String getSelectedId() {
+        return selectedId;
+    }
+
+    public String getMessage() {
+        return message;
+    }
 
     public static final class Entry {
         private final String id;
@@ -49,11 +68,29 @@ public final class CommentOutputData {
             updatedAt = comment.getUpdatedAt();
             editable = author.equals(viewer);
         }
-        public String getId() { return id; }
-        public String getAuthor() { return author; }
-        public String getText() { return text; }
-        public Instant getCreatedAt() { return createdAt; }
-        public Instant getUpdatedAt() { return updatedAt; }
-        public boolean isEditable() { return editable; }
+
+        public String getId() {
+            return id;
+        }
+
+        public String getAuthor() {
+            return author;
+        }
+
+        public String getText() {
+            return text;
+        }
+
+        public Instant getCreatedAt() {
+            return createdAt;
+        }
+
+        public Instant getUpdatedAt() {
+            return updatedAt;
+        }
+
+        public boolean isEditable() {
+            return editable;
+        }
     }
 }

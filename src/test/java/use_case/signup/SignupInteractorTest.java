@@ -3,14 +3,18 @@ package use_case.signup;
 import data_access.FileUserDataAccessObject;
 import entity.User;
 import entity.UserFactory;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import java.nio.file.Path;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import support.AccountTestData;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SignupInteractorTest {
     private final AccountTestData.Users users = new AccountTestData.Users();
@@ -18,9 +22,17 @@ class SignupInteractorTest {
     private String created;
     private boolean switched;
     private final SignupOutputBoundary output = new SignupOutputBoundary() {
-        public void prepareSuccessView(SignupOutputData data) { created = data.getUsername(); }
-        public void prepareFailView(String message) { error = message; }
-        public void switchToLoginView() { switched = true; }
+        public void prepareSuccessView(SignupOutputData data) {
+            created = data.getUsername();
+        }
+
+        public void prepareFailView(String message) {
+            error = message;
+        }
+
+        public void switchToLoginView() {
+            switched = true;
+        }
     };
     private final SignupInteractor interactor =
             new SignupInteractor(users, output, new UserFactory(), AccountTestData.PASSWORDS);
@@ -57,7 +69,8 @@ class SignupInteractorTest {
                 return super.create(name, passwordHash);
             }
         };
-        SignupInteractor firstSignup = new SignupInteractor(first, output, registerInSecondApp, AccountTestData.PASSWORDS);
+        SignupInteractor firstSignup =
+                new SignupInteractor(first, output, registerInSecondApp, AccountTestData.PASSWORDS);
         firstSignup.execute(new SignupInputData("Alice", "new-password", "new-password"));
         assertEquals("That username is already taken.", error);
         assertNull(created);

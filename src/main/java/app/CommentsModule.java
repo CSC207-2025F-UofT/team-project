@@ -4,6 +4,9 @@ import interface_adapter.comments.CommentsController;
 import interface_adapter.comments.CommentsPresenter;
 import interface_adapter.comments.CommentsViewModel;
 import interface_adapter.comments.PaperDetails;
+import java.time.Clock;
+import java.util.Objects;
+import java.util.function.Predicate;
 import use_case.comments.AddCommentInteractor;
 import use_case.comments.CommentDataAccessInterface;
 import use_case.comments.CurrentUserProvider;
@@ -11,13 +14,13 @@ import use_case.comments.DeleteCommentInteractor;
 import use_case.comments.EditCommentInteractor;
 import use_case.comments.ViewCommentsInteractor;
 import view.CommentsView;
-import java.time.Clock;
-import java.util.Objects;
-import java.util.function.Predicate;
 
-/** Opens a paper's discussion for the current login. */
+/**
+ * Opens a paper's discussion for the current login.
+ */
 public final class CommentsModule {
-    private CommentsModule() { }
+    private CommentsModule() {
+    }
 
     public static CommentsView create(CommentDataAccessInterface comments, CurrentUserProvider session,
                                       PaperDetails paper, Predicate<String> confirmation) {

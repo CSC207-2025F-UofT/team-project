@@ -1,11 +1,6 @@
 package data_access;
 
 import entity.User;
-import use_case.AccountStorageException;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.logout.LogoutUserDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
-import use_case.signup.DuplicateUsernameException;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -19,8 +14,15 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.Properties;
+import use_case.AccountStorageException;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.logout.LogoutUserDataAccessInterface;
+import use_case.signup.DuplicateUsernameException;
+import use_case.signup.SignupUserDataAccessInterface;
 
-/** Shares the account file between application instances; each instance owns its login session. */
+/**
+ * Shares the account file between application instances; each instance owns its login session.
+ */
 public final class FileUserDataAccessObject implements LoginUserDataAccessInterface,
         SignupUserDataAccessInterface, LogoutUserDataAccessInterface {
     // Serializes file lock acquisition in this JVM. The file lock also coordinates separate JVMs.
@@ -43,11 +45,9 @@ public final class FileUserDataAccessObject implements LoginUserDataAccessInterf
                 new User(name, accounts.getProperty(name));
             }
             return accounts;
-        }
-        catch (NoSuchFileException exception) {
+        } catch (NoSuchFileException exception) {
             return accounts;
-        }
-        catch (IOException | IllegalArgumentException exception) {
+        } catch (IOException | IllegalArgumentException exception) {
             throw new AccountStorageException("Could not read the account file.", exception);
         }
     }
@@ -73,7 +73,8 @@ public final class FileUserDataAccessObject implements LoginUserDataAccessInterf
                 Files.createDirectories(file.getParent());
                 Path lockFile = file.resolveSibling(file.getFileName() + ".lock");
                 // Hold a separate lock file because writing replaces the account file itself.
-                try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE,
+                        StandardOpenOption.WRITE);
                      FileLock ignored = channel.lock()) {
                     Properties accounts = readAccounts();
                     if (accounts.containsKey(user.getName())) {
@@ -82,8 +83,7 @@ public final class FileUserDataAccessObject implements LoginUserDataAccessInterf
                     accounts.setProperty(user.getName(), user.getPasswordHash());
                     writeAccounts(accounts);
                 }
-            }
-            catch (IOException exception) {
+            } catch (IOException exception) {
                 throw new AccountStorageException("Could not save the account.", exception);
             }
         }
@@ -98,22 +98,25 @@ public final class FileUserDataAccessObject implements LoginUserDataAccessInterf
             }
             try {
                 Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            }
-            catch (AtomicMoveNotSupportedException exception) {
+            } catch (AtomicMoveNotSupportedException exception) {
                 Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
             }
-        }
-        finally {
+        } finally {
             if (temporary != null) {
-                try { Files.deleteIfExists(temporary); }
-                catch (IOException ignored) { /* The original failure is more useful to the caller. */ }
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) { /* The original failure is more useful to the caller. */ }
             }
         }
     }
 
     @Override
-    public synchronized String getCurrentUsername() { return currentUsername; }
+    public synchronized String getCurrentUsername() {
+        return currentUsername;
+    }
 
     @Override
-    public synchronized void setCurrentUsername(String username) { currentUsername = username; }
+    public synchronized void setCurrentUsername(String username) {
+        currentUsername = username;
+    }
 }

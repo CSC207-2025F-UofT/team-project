@@ -1,36 +1,36 @@
 package app;
 
-import interface_adapter.view_saved_papers.ViewSavedPapersController;
-import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
-import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
-import use_case.view_saved_papers.ViewSavedPapersInteractor;
-import view.ViewSavedPapersView;
-
-import data_access.InMemoryPaperLibraryDataAccess;
 import data_access.GeneDataAccessObject;
-import use_case.gene.GeneDataAccessInterface;
-import use_case.organize_paper.OrganizePaperInteractor;
+import data_access.InMemoryPaperLibraryDataAccess;
 import interface_adapter.organize_paper.OrganizePaperController;
 import interface_adapter.organize_paper.OrganizePaperPresenter;
 import interface_adapter.organize_paper.OrganizePaperViewModel;
-import view.OrganizePaperView;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperPresenter;
 import interface_adapter.remove_paper.RemovePaperViewModel;
 import interface_adapter.save_paper.SavePaperController;
 import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
-import use_case.remove_paper.RemovePaperInteractor;
-import use_case.save_paper.SavePaperInteractor;
-import view.FontScaleManager;
-import view.RemovePaperView;
-import view.SavePaperView;
-
+import interface_adapter.view_saved_papers.ViewSavedPapersController;
+import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 import javax.swing.WindowConstants;
+import use_case.gene.GeneDataAccessInterface;
+import use_case.organize_paper.OrganizePaperInteractor;
+import use_case.remove_paper.RemovePaperInteractor;
+import use_case.save_paper.SavePaperInteractor;
+import use_case.view_saved_papers.ViewSavedPapersInteractor;
+import view.FontScaleManager;
+import view.OrganizePaperView;
+import view.RemovePaperView;
+import view.SavePaperView;
+import view.ViewSavedPapersView;
 
-/** Assembles the views and use cases using one personal library. */
+/**
+ * Assembles the views and use cases using one personal library.
+ */
 public class PersonalLibraryAppBuilder {
     private final InMemoryPaperLibraryDataAccess dataAccess = new InMemoryPaperLibraryDataAccess();
     private final String userId;
@@ -108,7 +108,9 @@ public class PersonalLibraryAppBuilder {
         return this;
     }
 
-    /** Supplies user story 1 results; use the Swing event thread for later updates. */
+    /**
+     * Supplies user story 1 results; use the Swing event thread for later updates.
+     */
     public PersonalLibraryAppBuilder setSearchResults(java.util.List<entity.Paper> papers) {
         saveViewModel.setSearchResults(papers);
         return this;

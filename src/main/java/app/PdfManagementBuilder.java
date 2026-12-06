@@ -13,6 +13,7 @@ import interface_adapter.open_pdf.OpenPdfViewModel;
 import interface_adapter.upload_pdf.UploadPdfController;
 import interface_adapter.upload_pdf.UploadPdfPresenter;
 import interface_adapter.upload_pdf.UploadPdfViewModel;
+import java.util.function.Function;
 import use_case.associate_pdf_to_paper.AssociatePdfToPaperInteractor;
 import use_case.delete_pdf.DeletePdfInteractor;
 import use_case.open_pdf.OpenPdfInteractor;
@@ -22,8 +23,6 @@ import view.DeletePdfView;
 import view.OpenPdfView;
 import view.PdfMenuView;
 import view.UploadPdfView;
-
-import java.util.function.Function;
 
 /**
  * Builds the PDF Management screen: one "PDF" dropdown with the upload, attach,

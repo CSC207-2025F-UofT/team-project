@@ -4,7 +4,9 @@ import entity.User;
 import use_case.AccountStorageException;
 import use_case.PasswordService;
 
-/** Checks credentials and starts an in-memory session. */
+/**
+ * Checks credentials and starts an in-memory session.
+ */
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginUserDataAccessInterface users;
     private final LoginOutputBoundary presenter;
@@ -35,8 +37,7 @@ public class LoginInteractor implements LoginInputBoundary {
             }
             users.setCurrentUsername(user.getName());
             presenter.prepareSuccessView(new LoginOutputData(user.getName()));
-        }
-        catch (AccountStorageException exception) {
+        } catch (AccountStorageException exception) {
             presenter.prepareFailView("Accounts could not be loaded. Please try again.");
         }
     }

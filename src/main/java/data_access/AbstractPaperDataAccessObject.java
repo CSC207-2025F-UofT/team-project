@@ -49,7 +49,7 @@ public abstract class AbstractPaperDataAccessObject implements SearchPaperDataAc
     protected final OkHttpClient okHttpClient;
 
     /**
-     *Creates a data access object with default Http client.
+     * Creates a data access object with default Http client.
      */
     protected AbstractPaperDataAccessObject() {
         this(new OkHttpClient());

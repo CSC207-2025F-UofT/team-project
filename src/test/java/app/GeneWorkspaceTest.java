@@ -5,25 +5,29 @@ import data_access.FileGeneInteractionDataAccessObject;
 import entity.Gene;
 import entity.GeneInteraction;
 import interface_adapter.gene.GeneController;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import view.GeneManagementView;
-
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import view.GeneManagementView;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GeneWorkspaceTest {
-    @TempDir Path root;
+    @TempDir
+    Path root;
     private GeneWorkspace workspace;
 
     @Test
@@ -74,7 +78,7 @@ class GeneWorkspaceTest {
     void deletionChecksTheCurrentAccountsPaperReferences() throws Exception {
         Path alice = root.resolve("profiles/41/genes.json");
         Path bob = root.resolve("profiles/42/genes.json");
-        for (Path path : new Path[]{alice, bob}) {
+        for (Path path : new Path[] {alice, bob}) {
             new FileGeneDataAccessObject(path).save(new Gene("g", "Gamma", Set.of()));
         }
         SwingUtilities.invokeAndWait(() -> {

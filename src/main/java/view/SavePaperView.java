@@ -4,7 +4,10 @@ import entity.Paper;
 import interface_adapter.save_paper.SavePaperController;
 import interface_adapter.save_paper.SavePaperViewModel;
 import interface_adapter.save_paper.SavePaperViewModelListener;
-
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JLabel;
@@ -13,12 +16,10 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
-/** Displays the returned papers and asks whether to save the double-clicked paper. */
+/**
+ * Displays the returned papers and asks whether to save the double-clicked paper.
+ */
 public class SavePaperView extends JPanel implements SavePaperViewModelListener {
     private final SavePaperViewModel viewModel;
     private final DefaultListModel<Paper> papers = new DefaultListModel<>();
@@ -34,7 +35,7 @@ public class SavePaperView extends JPanel implements SavePaperViewModelListener 
         paperList.setCellRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value,
-                    int index, boolean selected, boolean focused) {
+                                                          int index, boolean selected, boolean focused) {
                 final Paper paper = (Paper) value;
                 return super.getListCellRendererComponent(list,
                         paper.getTitle() + " — " + paper.getUrl(), index, selected, focused);

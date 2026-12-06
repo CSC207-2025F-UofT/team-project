@@ -1,8 +1,7 @@
 package interface_adapter.gene;
 
-import use_case.gene.GeneOutputData.GeneInfo;
-
 import java.util.List;
+import use_case.gene.GeneOutputData.GeneInfo;
 
 public class GeneState {
 

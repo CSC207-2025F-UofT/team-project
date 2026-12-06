@@ -1,11 +1,10 @@
 package data_access;
 
 import entity.Gene;
-import org.json.JSONArray;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.json.JSONArray;
 
 public class FileGeneDataAccessObject
         extends GeneDataAccessObject {

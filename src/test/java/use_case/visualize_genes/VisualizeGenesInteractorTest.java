@@ -6,12 +6,18 @@ import data_access.TeamGeneGraphDataAccessObject;
 import entity.Gene;
 import entity.GeneGraph;
 import entity.GeneInteraction;
-import org.junit.jupiter.api.Test;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class VisualizeGenesInteractorTest {
     private final MemoryCache cache = new MemoryCache();
@@ -27,7 +33,10 @@ class VisualizeGenesInteractorTest {
 
     @Test
     void missingAccountNeverTouchesSourceOrCache() {
-        VisualizeGenesInteractor useCase = interactor(user -> { fail("No account must not read a graph"); return null; });
+        VisualizeGenesInteractor useCase = interactor(user -> {
+            fail("No account must not read a graph");
+            return null;
+        });
         useCase.execute(null);
         useCase.execute(new VisualizeGenesInputData(null));
         useCase.execute(new VisualizeGenesInputData("  "));
@@ -42,7 +51,10 @@ class VisualizeGenesInteractorTest {
         GeneGraph fresh = graph("Fresh");
         // The account module owns normalization. Even an unfamiliar ID must be used verbatim.
         String account = " Alice ";
-        interactor(user -> { assertEquals(account, user); return fresh; })
+        interactor(user -> {
+            assertEquals(account, user);
+            return fresh;
+        })
                 .execute(new VisualizeGenesInputData(account));
         assertSame(fresh, output.data.getGraph());
         assertSame(fresh, cache.saved.get(account));
@@ -102,7 +114,9 @@ class VisualizeGenesInteractorTest {
         GeneGraph alice = graph("Alice graph");
         cache.saved.put("Alice", alice);
         cache.saved.put("Bob", graph("Bob graph"));
-        interactor(user -> { throw unavailable(); }).execute(new VisualizeGenesInputData("Alice"));
+        interactor(user -> {
+            throw unavailable();
+        }).execute(new VisualizeGenesInputData("Alice"));
         assertSame(alice, output.data.getGraph());
         assertTrue(output.data.isCached());
         assertTrue(output.data.getStatus().contains("out of date"));
@@ -112,7 +126,9 @@ class VisualizeGenesInteractorTest {
     @Test
     void unavailableSourceDoesNotBorrowAnotherAccountsSnapshot() {
         cache.saved.put("Alice", graph("Alice graph"));
-        interactor(user -> { throw unavailable(); }).execute(new VisualizeGenesInputData("Bob"));
+        interactor(user -> {
+            throw unavailable();
+        }).execute(new VisualizeGenesInputData("Bob"));
         assertNull(output.data);
         assertTrue(output.error.contains("no saved snapshot"));
     }
@@ -120,7 +136,9 @@ class VisualizeGenesInteractorTest {
     @Test
     void failedSourceAndUnreadableCacheShowFailure() {
         cache.failRead = true;
-        interactor(user -> { throw unavailable(); }).execute(new VisualizeGenesInputData("Alice"));
+        interactor(user -> {
+            throw unavailable();
+        }).execute(new VisualizeGenesInputData("Alice"));
         assertNull(output.data);
         assertTrue(output.error.contains("could not be loaded"));
     }
@@ -144,14 +162,20 @@ class VisualizeGenesInteractorTest {
         private boolean failWrite;
         private int reads;
         private int writes;
+
         public GeneGraph load(String username) {
             reads++;
-            if (failRead) { throw unavailable(); }
+            if (failRead) {
+                throw unavailable();
+            }
             return saved.get(username);
         }
+
         public void save(String username, GeneGraph graph) {
             writes++;
-            if (failWrite) { throw unavailable(); }
+            if (failWrite) {
+                throw unavailable();
+            }
             saved.put(username, graph);
         }
     }
@@ -160,7 +184,14 @@ class VisualizeGenesInteractorTest {
         private VisualizeGenesOutputData data;
         private String error;
         private int failures;
-        public void prepareSuccessView(VisualizeGenesOutputData result) { data = result; }
-        public void prepareFailView(String message) { error = message; failures++; }
+
+        public void prepareSuccessView(VisualizeGenesOutputData result) {
+            data = result;
+        }
+
+        public void prepareFailView(String message) {
+            error = message;
+            failures++;
+        }
     }
 }

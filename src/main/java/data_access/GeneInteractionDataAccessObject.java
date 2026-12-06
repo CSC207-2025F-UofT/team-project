@@ -1,10 +1,9 @@
 package data_access;
 
 import entity.GeneInteraction;
-import use_case.gene.GeneInteractionDataAccessInterface;
-
 import java.util.ArrayList;
 import java.util.List;
+import use_case.gene.GeneInteractionDataAccessInterface;
 
 public class GeneInteractionDataAccessObject
         implements GeneInteractionDataAccessInterface {

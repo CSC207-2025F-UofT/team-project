@@ -7,6 +7,7 @@ import use_case.visualize_genes.VisualizeGenesOutputData;
 public final class VisualizeGenesPresenter implements VisualizeGenesOutputBoundary {
     public interface View {
         void showGraph(GeneGraph graph, String status);
+
         void showError(String message);
     }
 

@@ -2,11 +2,6 @@ package data_access;
 
 import entity.Comment;
 import entity.CommentVisibility;
-import use_case.comments.CommentDataAccessInterface;
-import use_case.comments.CommentStorageException;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
@@ -24,8 +19,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import use_case.comments.CommentDataAccessInterface;
+import use_case.comments.CommentStorageException;
 
-/** Stores version 1 paper threads. Each write locks and reloads before replacing the JSON file. */
+/**
+ * Stores version 1 paper threads. Each write locks and reloads before replacing the JSON file.
+ */
 public final class FileCommentDataAccessObject implements CommentDataAccessInterface {
     // Java prohibits overlapping OS file locks within a single JVM.
     private static final Object WRITE_LOCK = new Object();
@@ -54,11 +56,9 @@ public final class FileCommentDataAccessObject implements CommentDataAccessInter
                 }
             }
             return loaded;
-        }
-        catch (NoSuchFileException exception) {
+        } catch (NoSuchFileException exception) {
             return new LinkedHashMap<>();
-        }
-        catch (IOException | JSONException | IllegalArgumentException | DateTimeParseException exception) {
+        } catch (IOException | JSONException | IllegalArgumentException | DateTimeParseException exception) {
             throw new CommentStorageException("Could not read comments.", exception);
         }
     }
@@ -119,15 +119,15 @@ public final class FileCommentDataAccessObject implements CommentDataAccessInter
                 Files.createDirectories(file.getParent());
                 Path lockFile = file.resolveSibling(file.getFileName() + ".lock");
                 // A stable sibling lock survives the atomic replacement of the data file.
-                try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE,
+                        StandardOpenOption.WRITE);
                      FileLock ignored = channel.lock()) {
                     Map<String, Comment> all = load();
                     change.accept(all);
                     persist(all);
                     return thread(all, paperId);
                 }
-            }
-            catch (IOException exception) {
+            } catch (IOException exception) {
                 throw new CommentStorageException("Could not save comments.", exception);
             }
         }
@@ -149,15 +149,14 @@ public final class FileCommentDataAccessObject implements CommentDataAccessInter
             Files.writeString(temporary, json, StandardCharsets.UTF_8);
             try {
                 Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            }
-            catch (AtomicMoveNotSupportedException exception) {
+            } catch (AtomicMoveNotSupportedException exception) {
                 Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
             }
-        }
-        finally {
+        } finally {
             if (temporary != null) {
-                try { Files.deleteIfExists(temporary); }
-                catch (IOException ignored) { /* Preserve the original storage error. */ }
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) { /* Preserve the original storage error. */ }
             }
         }
     }

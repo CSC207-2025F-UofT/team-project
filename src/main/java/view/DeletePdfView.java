@@ -4,7 +4,12 @@ import entity.PdfFile;
 import interface_adapter.delete_pdf.DeletePdfController;
 import interface_adapter.delete_pdf.DeletePdfViewModel;
 import interface_adapter.delete_pdf.DeletePdfViewModelListener;
-
+import java.awt.BorderLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import javax.swing.DefaultListModel;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -12,14 +17,10 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
-import java.awt.BorderLayout;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.List;
-import java.util.function.Supplier;
-import java.util.function.Function;
 
-/** The View for deleting an uploaded PDF. Double-click a PDF to delete it. */
+/**
+ * The View for deleting an uploaded PDF. Double-click a PDF to delete it.
+ */
 public class DeletePdfView extends JPanel implements DeletePdfViewModelListener {
     private final DefaultListModel<PdfFile> pdfs = new DefaultListModel<>();
     private final JList<PdfFile> pdfList = new JList<>(pdfs);
@@ -78,7 +79,9 @@ public class DeletePdfView extends JPanel implements DeletePdfViewModelListener 
         JOptionPane.showMessageDialog(this, viewModel.getState().getMessage());
     }
 
-    /** Shows each PDF's paper next to its name, e.g. "attention.pdf  →  https://arxiv.org/...". */
+    /**
+     * Shows each PDF's paper next to its name, e.g. "attention.pdf  →  https://arxiv.org/...".
+     */
     public void showAttachedPapers(Function<String, String> paperUrlForPdf) {
         pdfList.setCellRenderer(new PdfFileCellRenderer(paperUrlForPdf));
     }

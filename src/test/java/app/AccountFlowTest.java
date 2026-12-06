@@ -1,18 +1,19 @@
 package app;
 
-import data_access.FileUserDataAccessObject;
 import data_access.FileCommentDataAccessObject;
+import data_access.FileUserDataAccessObject;
 import data_access.Pbkdf2PasswordService;
 import entity.CommentVisibility;
 import entity.User;
 import interface_adapter.search_paper.SearchPaperState.PaperEntry;
 import interface_adapter.search_paper.SearchPaperViewModel;
-import view.CommentsView;
-import view.SearchPaperView;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import javax.swing.*;
-import java.awt.*;
+import java.awt.AWTEvent;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.GraphicsEnvironment;
+import java.awt.HeadlessException;
+import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.event.AWTEventListener;
 import java.awt.event.ContainerEvent;
 import java.lang.reflect.Field;
@@ -21,11 +22,33 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import view.CommentsView;
+import view.SearchPaperView;
 
-/** Exercises the real buttons, presenters, storage, and password service together. */
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+/**
+ * Exercises the real buttons, presenters, storage, and password service together.
+ */
 class AccountFlowTest {
-    @TempDir Path directory;
+    @TempDir
+    Path directory;
     private JPanel root;
 
     @Test
@@ -254,11 +277,15 @@ class AccountFlowTest {
     }
 
     private Component find(Component component, String name) {
-        if (name.equals(component.getName())) { return component; }
+        if (name.equals(component.getName())) {
+            return component;
+        }
         if (component instanceof Container) {
             for (Component child : ((Container) component).getComponents()) {
                 Component result = find(child, name);
-                if (result != null) { return result; }
+                if (result != null) {
+                    return result;
+                }
             }
         }
         return null;
@@ -273,12 +300,16 @@ class AccountFlowTest {
         while (System.nanoTime() < end) {
             AtomicReference<Boolean> result = new AtomicReference<>();
             onUi(() -> result.set(condition.getAsBoolean()));
-            if (result.get()) { return; }
+            if (result.get()) {
+                return;
+            }
             Thread.sleep(20);
         }
         fail("The screen did not reach the expected state.");
     }
 
-    private void onUi(Runnable action) throws Exception { SwingUtilities.invokeAndWait(action); }
+    private void onUi(Runnable action) throws Exception {
+        SwingUtilities.invokeAndWait(action);
+    }
 
 }

@@ -3,7 +3,9 @@ package interface_adapter.organize_paper;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The View Model for the OrganizePaper View. */
+/**
+ * The View Model for the OrganizePaper View.
+ */
 public class OrganizePaperViewModel {
     public static final String VIEW_NAME = "Organize papers";
     private final List<OrganizePaperViewModelListener> listeners = new ArrayList<>();

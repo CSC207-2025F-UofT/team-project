@@ -4,25 +4,24 @@ import data_access.ArxivPaperDataAccessObject;
 import data_access.InMemoryPaperLibraryDataAccess;
 import data_access.PubMedDataAccessObject;
 import interface_adapter.comments.PaperDetails;
-import use_case.comments.CommentDataAccessInterface;
-import use_case.comments.CurrentUserProvider;
 import interface_adapter.save_paper.SavePaperController;
 import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
 import interface_adapter.search_paper.SearchPaperController;
 import interface_adapter.search_paper.SearchPaperPresenter;
 import interface_adapter.search_paper.SearchPaperViewModel;
+import java.util.Arrays;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
+import use_case.comments.CommentDataAccessInterface;
+import use_case.comments.CurrentUserProvider;
 import use_case.save_paper.SavePaperDataAccessInterface;
 import use_case.save_paper.SavePaperInteractor;
 import use_case.search_paper.SearchPaperInteractor;
 import view.FontScaleManager;
 import view.SearchPaperView;
-
-import javax.swing.JFrame;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import javax.swing.WindowConstants;
-import java.util.Arrays;
 
 /**
  * Application entry point wiring the Clean Architecture layers for the Search Paper use case.

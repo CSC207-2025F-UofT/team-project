@@ -1,8 +1,8 @@
 package interface_adapter.organize_paper;
 
+import java.util.List;
 import use_case.organize_paper.OrganizePaperInputBoundary;
 import use_case.organize_paper.OrganizePaperInputData;
-import java.util.List;
 
 public class OrganizePaperController {
     private final OrganizePaperInputBoundary interactor;

@@ -1,11 +1,10 @@
 package view;
 
 import entity.PdfFile;
-
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.JList;
 import java.awt.Component;
 import java.util.function.Function;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JList;
 
 /**
  * Shows a PDF in a list by its file name, plus the paper it is attached to if it has one:
@@ -14,12 +13,16 @@ import java.util.function.Function;
 public class PdfFileCellRenderer extends DefaultListCellRenderer {
     private final Function<String, String> paperUrlForPdf;
 
-    /** Shows only the file name. */
+    /**
+     * Shows only the file name.
+     */
     public PdfFileCellRenderer() {
         this(pdfId -> null);
     }
 
-    /** @param paperUrlForPdf gives the url of the paper a PDF is attached to, or null */
+    /**
+     * @param paperUrlForPdf gives the url of the paper a PDF is attached to, or null
+     */
     public PdfFileCellRenderer(Function<String, String> paperUrlForPdf) {
         this.paperUrlForPdf = paperUrlForPdf;
     }
