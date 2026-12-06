@@ -38,6 +38,7 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
     private static final String END = "end";
     private static final int SUCCESS_CODE = 200;
     private static final String EVENT_TYPE_ID = "eventTypeId";
+    private static final int APPOINTMENT_EVENT_TYPE_ID = 8055277;
     private static final String ATTENDEE = "attendee";
     private static final String TIME_ZONE = "timeZone";
     private static final String BOOKING_FIELDS_RESPONSES = "bookingFieldsResponses";
@@ -52,18 +53,6 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
         return System.getenv(TOKEN);
     }
 
-    public static int getEventTypeId() {
-        final String eventTypeId = System.getenv(EVENT_TYPE_ID);
-        if (eventTypeId == null || eventTypeId.isBlank()) {
-            throw new RuntimeException("The eventTypeId environment variable is not set.");
-        }
-        try {
-            return Integer.parseInt(eventTypeId.trim());
-        }
-        catch (NumberFormatException event) {
-            throw new RuntimeException("The eventTypeId environment variable must be a number.");
-        }
-    }
 
     @Override
     public HashMap<LocalDate, List<String[]>> getAppointmentMap(String doctorUsername, YearMonth selectedMonth) {
@@ -168,7 +157,7 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
 
         final JSONObject requestBody = new JSONObject()
                 .put(START, appointment.getDateTime().atZone(ZoneId.systemDefault()).toInstant().toString())
-                .put(EVENT_TYPE_ID, getEventTypeId())
+                .put(EVENT_TYPE_ID, APPOINTMENT_EVENT_TYPE_ID)
                 .put(ATTENDEE, attendee)
                 .put(BOOKING_FIELDS_RESPONSES, new JSONObject().put(NOTES, appointment.getVisitReason()))
                 .put(METADATA, new JSONObject().put(PHONE_NUMBER, appointment.getPhoneNumber()));
