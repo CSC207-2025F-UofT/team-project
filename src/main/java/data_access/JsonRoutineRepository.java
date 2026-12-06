@@ -81,6 +81,15 @@ public class JsonRoutineRepository implements RoutineRepository {
         return readRoutines();
     }
 
+    @Override
+    public void deleteById(String id) {
+        List<Routine> routines = readRoutines();
+
+        if(routines.removeIf(routine -> routine.getId().equals(id))) {
+            writeRoutines(routines);
+        }
+    }
+
     private List<Routine> readRoutines() {
         try {
             String json = Files.readString(filePath);

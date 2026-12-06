@@ -46,4 +46,57 @@ public class ExerciseDbApiTest {
                 names
         );
     }
+
+    @Test
+    void testGetResponseInstructions() {
+        ExerciseDbApi api = new ExerciseDbApi();
+
+        String json = "{\n" +
+                "  \"data\": {\n" +
+                "    \"name\": \"Bench Press\",\n" +
+                "    \"instructions\": [\n" +
+                "      \"Lie on the bench\",\n" +
+                "      \"Lower the bar\",\n" +
+                "      \"Press the bar upward\"\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        List<String> instructions =
+                api.getResponseInstructions(json);
+
+        assertEquals(
+                List.of(
+                        "Lie on the bench",
+                        "Lower the bar",
+                        "Press the bar upward"
+                ),
+                instructions
+        );
+    }
+
+    @Test
+    void testInstructionsNotFound() {
+        ExerciseDbApi api = new ExerciseDbApi();
+
+        String json = "{\n" +
+                "  \"data\": {\n" +
+                "    \"name\": \"Bench Press\"\n" +
+                "  }\n" +
+                "}";
+
+        List<String> instructions = api.getResponseInstructions(json);
+
+        assertTrue(instructions.isEmpty());
+    }
+
+    @Test
+    void testGetExerciseInstructions() {
+        ExerciseDbApi api = new ExerciseDbApi();
+
+        List<String> instructions =
+                api.getExerciseInstructions("dumbbell bench squat");
+
+        assertFalse(instructions.isEmpty());
+    }
 }
