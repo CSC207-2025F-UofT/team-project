@@ -2,6 +2,12 @@ package interface_adapter.edit_review;
 
 import java.time.LocalDate;
 
+/**
+ * State of the edit review panel: the user's review as currently displayed
+ * (rating, contents, reviewer, original date, whether it was edited),
+ * the tutor's average rating, and the error message if the last edit failed
+ * (null otherwise).
+ */
 public class EditReviewState {
     private int rating;
     private String contents;

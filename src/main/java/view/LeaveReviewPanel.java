@@ -7,6 +7,12 @@ import interface_adapter.leave_review.LeaveReviewViewModelListener;
 
 import javax.swing.*;
 
+/**
+ * Panel on a tutor's profile that shows the tutor's average rating and
+ * lets the user leave a review. Clicking "+ Add review" opens a form
+ * (rating 1 to 5 and comments); the button stays hidden after a review
+ * is saved.
+ */
 public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelListener {
     private final LeaveReviewViewModel viewModel;
     private final LeaveReviewController controller;
@@ -20,7 +26,14 @@ public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelList
     private final JButton saveButton = new JButton("Save");
     private final JLabel errorLabel = new JLabel();
     
-    public LeaveReviewPanel(LeaveReviewViewModel viewModel, LeaveReviewController controller) {
+    /**
+     * Creates the panel and registers it as a listener of the view model.
+     *
+     * @param viewModel the view model holding the average rating and errors
+     * @param controller the controller called when the user saves their review
+     */
+    public LeaveReviewPanel(LeaveReviewViewModel viewModel,
+                            LeaveReviewController controller) {
         this.viewModel = viewModel;
         this.controller = controller;
         viewModel.addListener(this);
@@ -32,7 +45,7 @@ public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelList
         commentsArea.setLineWrap(true);
         commentsArea.setWrapStyleWord(true);
         formPanel.add(saveButton);
-        formPanel.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 
+        formPanel.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE,
                 formPanel.getPreferredSize().height));
         add(averageLabel);
         add(addReviewButton);
@@ -51,19 +64,35 @@ public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelList
         });
         
         saveButton.addActionListener(e -> {
-            this.controller.execute(usernameReviewer, usernameTutor, (Integer) ratingBox.getSelectedItem(), commentsArea.getText());
+            this.controller.execute(usernameReviewer, usernameTutor,
+                    (Integer) ratingBox.getSelectedItem(),
+                    commentsArea.getText());
         });
     }
     
+    /**
+     * Sets the username of the logged-in user who wrote the review.
+     *
+     * @param usernameReviewer the reviewer's username
+     */
     public void setUsernameReviewer(String usernameReviewer) {
         this.usernameReviewer = usernameReviewer;
     }
     
+    /**
+     * Sets the username of the tutor whose profile is displayed.
+     *
+     * @param usernameTutor the tutor's username
+     */
     public void setUsernameTutor(String usernameTutor) {
         this.usernameTutor = usernameTutor;
     }
     
-    @Override 
+    /**
+     * Shows the error message if the review was not saved, otherwise
+     * updates the average rating and closes the form.
+     */
+    @Override
     public void stateChanged() {
         final LeaveReviewState state = viewModel.getState();
         if (state.getErrorMessage() != null) {

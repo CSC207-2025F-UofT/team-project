@@ -9,6 +9,11 @@ import use_case.leave_review.LeaveReviewDataAccessInterface;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * In-memory implementation of the data access interfaces for the leave
+ * and edit review use cases. Stores users and tutors (with their reviews)
+ * in maps keyed by username. Data is lost when the app closes!!!
+ */
 public class InMemoryReviewDataAccessObject implements LeaveReviewDataAccessInterface, 
         EditReviewDataAccessInterface {
     private final Map<String, User> users = new HashMap<>();
@@ -44,8 +49,11 @@ public class InMemoryReviewDataAccessObject implements LeaveReviewDataAccessInte
     }
     
     /**
-    * For testing. 
-    */
+     * Saves a user so they can leave reviews.
+     * Used to add test data!
+     *
+     * @param user the user to save
+     */
     public void saveUser(User user) {
         users.put(user.getUsername(), user);
     }

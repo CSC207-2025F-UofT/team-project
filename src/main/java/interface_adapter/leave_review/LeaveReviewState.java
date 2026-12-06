@@ -1,9 +1,14 @@
 package interface_adapter.leave_review;
 
+/**
+ * State of the leave review panel: the tutor being reviewed, the review just
+ * submitted (rating, contents), the tutor's average rating, and the error
+ * message if the review was not saved (null otherwise).
+ */
 public class LeaveReviewState {
     private int rating;
     private String contents;
-    private String usernameTutor; 
+    private String usernameTutor;
     private float averageRating;
     private String errorMessage = null;
     

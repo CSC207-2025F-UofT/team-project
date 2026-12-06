@@ -6,6 +6,11 @@ import interface_adapter.edit_review.EditReviewViewModel;
 import interface_adapter.edit_review.EditReviewViewModelListener;
 import javax.swing.*;
 
+/**
+ * Panel that shows the user's own review of a tutor and lets them edit it.
+ * Hidden until the user has left a review. Clicking "Edit review" opens a
+ * form prefilled with the current rating and comments.
+ */
 public class EditReviewPanel extends JPanel implements EditReviewViewModelListener {
     private final EditReviewViewModel viewModel;
     private final EditReviewController controller;
@@ -19,6 +24,12 @@ public class EditReviewPanel extends JPanel implements EditReviewViewModelListen
     private final JButton saveButton = new JButton("Save");
     private final JLabel errorLabel = new JLabel(); 
     
+    /**
+     * Creates the panel and registers it as a listener of the view model.
+     *
+     * @param viewModel the view model holding the review to display
+     * @param controller the controller called when the user saves their edit
+     */
     public EditReviewPanel(EditReviewViewModel viewModel, 
                           EditReviewController controller) {
         this.viewModel = viewModel;
@@ -61,14 +72,28 @@ public class EditReviewPanel extends JPanel implements EditReviewViewModelListen
         setVisible(false);
     }
     
+    /**
+     * Sets the username of the logged-in user who wrote the review.
+     *
+     * @param usernameReviewer the reviewer's username
+     */
     public void setUsernameReviewer(String usernameReviewer) {
         this.usernameReviewer = usernameReviewer;
     }
     
+    /**
+     * Sets the username of the tutor whose profile is displayed.
+     *
+     * @param usernameTutor the tutor's username
+     */
     public void setUsernameTutor(String usernameTutor) {
         this.usernameTutor = usernameTutor;
     }
     
+    /**
+     * Shows the error message if the edit failed, otherwise displays the
+     * updated review and closes the form.
+     */
     @Override 
     public void stateChanged() {
         final EditReviewState state = viewModel.getState();

@@ -5,15 +5,36 @@ import entities.Tutor;
 import entities.Review;
 import java.time.LocalDate;
 
+/**
+ * Interactor for the leave review use case.
+ * Receives the user's input from the controller, executes the use case, and
+ * passes the results to the presenter.
+ */
 public class LeaveReviewInteractor implements LeaveReviewInputBoundary {
     private final LeaveReviewDataAccessInterface dataAccess;
     private final LeaveReviewOutputBoundary outputBoundary;
-    
-    public LeaveReviewInteractor(LeaveReviewDataAccessInterface dataAccess, LeaveReviewOutputBoundary outputBoundary) {
+
+    /**
+     * Creates an interactor for the leave review use case.
+     * 
+     * @param dataAccess the data access object used to load and save users and
+     *                   tutors 
+     * @param outputBoundary the presenter that receives the result
+     */
+    public LeaveReviewInteractor(LeaveReviewDataAccessInterface dataAccess,
+                                 LeaveReviewOutputBoundary outputBoundary) {
         this.dataAccess = dataAccess;
         this.outputBoundary = outputBoundary;
     }
     
+    /**
+     * Validates the input, creates the review with today's date, adds it to
+     * the tutor, recomputes the tutor's average rating and saves the tutor.
+     * Fails if the user or tutor is unknown, the rating is not between 1 and 5,
+     * or the user has already reviewed this tutor.
+     *
+     * @param inputData the review entered by the user
+     */
     @Override
     public void execute(LeaveReviewInputData inputData) {
         User user = dataAccess.getUser(inputData.getUsernameReviewer());
