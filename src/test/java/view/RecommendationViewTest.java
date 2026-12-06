@@ -48,6 +48,9 @@ class RecommendationViewTest {
           Assertions.assertEquals("Alpha Intern", table.getValueAt(0, 0));
           Assertions.assertTrue(save.isEnabled());
 
+          // A later board can change the model order while the table is sorted.
+          model.preview(List.of(second, first), "Loading more internships");
+          Assertions.assertEquals("Alpha Intern", table.getValueAt(table.getSelectedRow(), 0));
           save.doClick();
 
           Assertions.assertEquals(
@@ -57,7 +60,7 @@ class RecommendationViewTest {
   }
 
   @Test
-  void testSaveDisabledDuringLoading() throws Exception {
+  void initialLoadingClearsSelectionAndDisablesSave() throws Exception {
     onEdt(
         () -> {
           RecommendationViewModel model = new RecommendationViewModel();
@@ -119,22 +122,16 @@ class RecommendationViewTest {
   }
 
   private static RecommendationRow createRow(String id, String title) {
+    RecommendationRow.Details details =
+        new RecommendationRow.Details("Not specified", "1 of 1 · Limited info", "Python", "", "");
     return new RecommendationRow(
-        id,
-        title,
-        "Example Company",
-        "Toronto",
-        "Not specified. Check the job posting.",
-        "Python",
-        "https://example.com/101",
-        "1 of 1 (100%)",
-        "");
+        id, title, "Example Company", "Toronto", "https://example.com/101", details);
   }
 
   private static RecommendationController createController(
       RecommendationViewModel model) {
     return new RecommendationController(
-        () -> {},
+        refresh -> {},
         model,
         new UiTasks(Runnable::run, Runnable::run));
   }

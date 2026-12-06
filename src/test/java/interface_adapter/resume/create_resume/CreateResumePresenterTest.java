@@ -2,9 +2,15 @@ package interface_adapter.resume.create_resume;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
+import interface_adapter.ViewManagerModel;
+import interface_adapter.resume.CompletedResumeState;
 import interface_adapter.resume.CompletedResumeViewModel;
+import interface_adapter.resume.ContactInfo;
 import interface_adapter.resume.ResumeBuilderViewModel;
+import interface_adapter.resume.ResumeDraft;
+import interface_adapter.resume.SavedResumeViewModel;
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -12,35 +18,58 @@ import use_case.resume.create_resume.CreateResumeOutputData;
 
 class CreateResumePresenterTest {
   private final ResumeBuilderViewModel builder = new ResumeBuilderViewModel();
-  private final CompletedResumeViewModel completed = new CompletedResumeViewModel();
-  private final CreateResumePresenter presenter = new CreateResumePresenter(builder, completed);
+  private final CompletedResumeViewModel review = new CompletedResumeViewModel();
+  private final ViewManagerModel navigation = new ViewManagerModel();
+  private final CreateResumePresenter presenter =
+      new CreateResumePresenter(builder, review, navigation);
+
+  CreateResumePresenterTest() {
+    builder.getState().setDraft(new ResumeDraft(
+        new ContactInfo("Ann Lee", "", "", "", ""), "", null, null, "", null));
+    CompletedResumeState state = new CompletedResumeState();
+    state.setName("Draft name");
+    state.setPdf(new byte[] {1, 2});
+    review.setState(state);
+    navigation.setState(CompletedResumeViewModel.VIEW_NAME);
+  }
 
   @Test
-  void successPopulatesCompletedStateAndNotifies() {
-    builder.getState().setPdf(new byte[] {1, 2});
-    builder.getState().setError("old");
-    AtomicInteger completedCalls = new AtomicInteger();
-    completed.addListener(completedCalls::incrementAndGet);
+  void successShowsSavedListAndClearsReviewScreen() {
+    AtomicInteger navigations = new AtomicInteger();
+    navigation.addPropertyChangeListener(event -> navigations.incrementAndGet());
+    AtomicInteger reviewCalls = new AtomicInteger();
+    review.addListener(reviewCalls::incrementAndGet);
 
     presenter.prepareSuccessView(
         new CreateResumeOutputData("r1", "Name", LocalDate.of(2026, 1, 1)));
 
-    assertEquals("r1", completed.getState().getId());
-    assertEquals("Name", completed.getState().getName());
-    assertEquals(LocalDate.of(2026, 1, 1), completed.getState().getDate());
-    assertArrayEquals(new byte[] {1, 2}, completed.getState().getPdf());
-    assertEquals("", builder.getState().getError());
-    assertEquals(1, completedCalls.get());
+    assertEquals(SavedResumeViewModel.VIEW_NAME, navigation.getState());
+    assertEquals(1, navigations.get());
+    assertNull(review.getState().getPdf());
+    assertEquals("", review.getState().getError());
+    assertEquals(1, reviewCalls.get());
   }
 
   @Test
-  void failureSetsErrorAndNotifiesBuilder() {
-    AtomicInteger builderCalls = new AtomicInteger();
-    builder.addListener(builderCalls::incrementAndGet);
+  void successClearsTheBuilderDraft() {
+    presenter.prepareSuccessView(
+        new CreateResumeOutputData("r1", "Name", LocalDate.of(2026, 1, 1)));
 
-    presenter.prepareFailView("Bad");
+    assertEquals(ResumeDraft.empty(), builder.getState().getDraft());
+  }
 
-    assertEquals("Bad", builder.getState().getError());
-    assertEquals(1, builderCalls.get());
+  @Test
+  void failureKeepsTheUnsavedResumeOnTheReviewScreen() {
+    AtomicInteger reviewCalls = new AtomicInteger();
+    review.addListener(reviewCalls::incrementAndGet);
+
+    presenter.prepareFailView("Another save is in progress. Try again.");
+
+    assertEquals("Another save is in progress. Try again.", review.getState().getError());
+    assertArrayEquals(new byte[] {1, 2}, review.getState().getPdf());
+    assertEquals("Draft name", review.getState().getName());
+    assertEquals(CompletedResumeViewModel.VIEW_NAME, navigation.getState());
+    assertEquals("Ann Lee", builder.getState().getDraft().getContact().getFullName());
+    assertEquals(1, reviewCalls.get());
   }
 }

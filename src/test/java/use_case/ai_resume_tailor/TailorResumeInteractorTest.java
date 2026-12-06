@@ -371,7 +371,7 @@ class TailorResumeInteractorTest {
     TailorResumeInteractor interactor = new TailorResumeInteractor(
         userId -> List.of(posting),
         resumeId -> {
-          throw new IllegalStateException("Storage unavailable.");
+          throw new use_case.resume.ResumeDataAccessException("Storage unavailable.");
         },
         pdf -> {
           Assertions.fail("PDF extraction should not run.");

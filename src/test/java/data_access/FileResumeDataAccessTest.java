@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.Resume;
 import entity.User;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.file.Files;
@@ -116,6 +118,16 @@ class FileResumeDataAccessTest {
   }
 
   @Test
+  void fileWithUnreadableDateIsReported() throws IOException {
+    Path file = directory.resolve("resumes.json");
+    Files.writeString(file, "[{\"id\":\"r1\",\"ownerId\":\"u1\",\"ownerName\":\"A\","
+        + "\"ownerEmail\":\"a@b.c\",\"name\":\"A\",\"date\":\"yesterday\",\"pdf\":\"JVBERi0=\"}]");
+
+    assertThrows(
+        ResumeStorageException.class, () -> new FileResumeDataAccess(file).findAllByOwner("u1"));
+  }
+
+  @Test
   void saveFailsWhenLockIsHeldElsewhere() throws IOException {
     Path file = directory.resolve("resumes.json");
     Path lockFile = directory.resolve("resumes.json.lock");
@@ -139,5 +151,71 @@ class FileResumeDataAccessTest {
     assertEquals("msg", exception.getMessage());
     assertEquals(cause, exception.getCause());
     assertEquals("only", new ResumeStorageException("only").getMessage());
+  }
+
+  @Test
+  void blankOrDuplicateIdsAreReportedInsteadOfLoaded() throws IOException {
+    String entry = "{\"id\":\"%s\",\"ownerId\":\"u1\",\"ownerName\":\"A\","
+        + "\"ownerEmail\":\"a@b.c\",\"name\":\"A\",\"date\":\"2026-01-01\","
+        + "\"pdf\":\"JVBERi0=\"}";
+    Path blank = directory.resolve("blank.json");
+    Files.writeString(blank, "[" + String.format(entry, " ") + "]");
+    Path duplicate = directory.resolve("duplicate.json");
+    Files.writeString(duplicate,
+        "[" + String.format(entry, "r1") + "," + String.format(entry, "r1") + "]");
+
+    assertThrows(
+        ResumeStorageException.class, () -> new FileResumeDataAccess(blank).findById("r1"));
+    assertThrows(
+        ResumeStorageException.class, () -> new FileResumeDataAccess(duplicate).delete("r1"));
+  }
+
+  @Test
+  void saveFailsWhenTheFolderCannotBeCreated() throws IOException {
+    Path plainFile = directory.resolve("plain-file");
+    Files.writeString(plainFile, "x");
+    FileResumeDataAccess dao = new FileResumeDataAccess(plainFile.resolve("resumes.json"));
+
+    ResumeStorageException error = assertThrows(
+        ResumeStorageException.class,
+        () -> dao.save(new Resume("r1", ANN, "A", DATE, new byte[] {1})));
+    assertEquals("Could not save the resume. Check file access and retry.", error.getMessage());
+  }
+
+  @Test
+  void saveFailsWhileAnotherCopyOfTheAppHoldsTheLock() throws Exception {
+    Path file = directory.resolve("resumes.json");
+    Path lockFile = directory.resolve("resumes.json.lock");
+    Path holder = directory.resolve("HoldLock.java");
+    Files.writeString(holder, String.join("\n",
+        "import java.nio.channels.FileChannel;",
+        "import java.nio.file.Path;",
+        "import java.nio.file.StandardOpenOption;",
+        "public class HoldLock {",
+        "  public static void main(String[] args) throws Exception {",
+        "    try (FileChannel channel = FileChannel.open(Path.of(args[0]),",
+        "        StandardOpenOption.CREATE, StandardOpenOption.WRITE);",
+        "        java.nio.channels.FileLock lock = channel.lock()) {",
+        "      System.out.println(\"locked\");",
+        "      System.out.flush();",
+        "      Thread.sleep(30000);",
+        "    }",
+        "  }",
+        "}"));
+    String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+    Process process = new ProcessBuilder(java, holder.toString(), lockFile.toString())
+        .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+    try (BufferedReader output =
+             new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+      assertEquals("locked", output.readLine());
+
+      ResumeStorageException error = assertThrows(
+          ResumeStorageException.class,
+          () -> new FileResumeDataAccess(file).save(new Resume("r1", ANN, "A", DATE,
+              new byte[] {1})));
+      assertEquals("Another copy of the app is saving. Try again.", error.getMessage());
+    } finally {
+      process.destroyForcibly().waitFor();
+    }
   }
 }

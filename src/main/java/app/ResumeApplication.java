@@ -30,15 +30,17 @@ import view.ViewManager;
 public final class ResumeApplication {
 
   private static final String RESUMES_TAB = "Resumes";
+  private static final String LOGGED_OUT_MESSAGE = "Log in to a profile to use Resumes.";
 
   private final JPanel views = new JPanel();
   private final CardLayout cardLayout = new CardLayout();
   private final ViewManagerModel viewManagerModel = new ViewManagerModel();
+  private ResumeFeatureFactory resumeFeatureFactory;
 
   /** Constructs the builder and prepares the shared CardLayout panel. */
   public ResumeApplication() {
     views.setLayout(cardLayout);
-    views.setPreferredSize(new Dimension(900, 650));
+    views.setPreferredSize(new Dimension(1000, 700));
   }
 
   /**
@@ -55,7 +57,7 @@ public final class ResumeApplication {
       & DeleteResumeDataAccessInterface
       & ViewResumeDataAccessInterface> JPanel buildPanel(T resumeDataAccessObject, User owner) {
 
-    ResumeFeatureFactory resumeFeatureFactory =
+    resumeFeatureFactory =
         new ResumeFeatureFactory(viewManagerModel, resumeDataAccessObject, owner);
 
     views.add(resumeFeatureFactory.getSavedResumeView(), ResumeFeatureFactory.SAVED_VIEW);
@@ -64,12 +66,21 @@ public final class ResumeApplication {
 
     new ViewManager(views, cardLayout, viewManagerModel);
 
+    // Showing the saved list also loads it (see ResumeFeatureFactory).
     viewManagerModel.setState(ResumeFeatureFactory.SAVED_VIEW);
     viewManagerModel.firePropertyChanged();
 
-    resumeFeatureFactory.getViewResumeController().execute();
-
     return views;
+  }
+
+  /**
+   * Reloads the saved resumes list from storage, picking up changes made by another window.
+   * Whatever screen the student is on stays showing.
+   */
+  public void refreshSavedResumes() {
+    if (resumeFeatureFactory != null) {
+      resumeFeatureFactory.getViewResumeController().execute();
+    }
   }
 
   /**
@@ -101,7 +112,11 @@ public final class ResumeApplication {
    * Adds a "Resumes" tab to {@code tabs}. The tab is always clickable: until a profile exists
    * it shows a "log in" message, and the moment one does (checked on startup and every time the
    * student switches tabs, like the Recommendations tab) it is swapped for the real Resume
-   * screens, with no restart needed.
+   * screens, with no restart needed. Each time the student comes back to the tab, the saved
+   * list is read again so resumes saved in another window appear.
+   *
+   * <p>If the saved resumes file cannot be read, the saved list shows the error and the rest of
+   * the app keeps working. The file is read again the next time the student opens the tab.
    *
    * @param tabs the tab pane Main.java already built via ProfileApplication
    * @param profiles repository used to detect whether a profile is saved yet
@@ -109,41 +124,59 @@ public final class ResumeApplication {
    */
   public static void addResumesTab(
       JTabbedPane tabs, ProfileRepository profiles, Path resumesPath) {
-    FileResumeDataAccess resumeDataAccessObject = new FileResumeDataAccess(resumesPath);
-
-    JPanel placeholder = unavailablePanel();
-    tabs.addTab(RESUMES_TAB, placeholder);
-    int resumesIndex = tabs.indexOfTab(RESUMES_TAB);
-
-    checkLoggedIn(tabs, resumesIndex, placeholder, profiles, resumeDataAccessObject);
-    tabs.addChangeListener(event ->
-        checkLoggedIn(tabs, resumesIndex, placeholder, profiles, resumeDataAccessObject));
+    ResumesTab tab = new ResumesTab(tabs, profiles, resumesPath);
+    tab.update();
+    tabs.addChangeListener(event -> tab.update());
   }
 
-  private static void checkLoggedIn(
-      JTabbedPane tabs, int resumesIndex, JPanel placeholder, ProfileRepository profiles,
-      FileResumeDataAccess resumeDataAccessObject) {
-    if (tabs.getComponentAt(resumesIndex) != placeholder) {
-      return;
-    }
-    Optional<QualificationProfile> profile;
-    try {
-      profile = profiles.load();
-    } catch (ProfileStorageException exception) {
-      return;
-    }
-    profile.ifPresent(qualificationProfile ->
-        tabs.setComponentAt(
-            resumesIndex,
-            new ResumeApplication().buildPanel(
-                resumeDataAccessObject, qualificationProfile.getOwner())));
-  }
+  /** Keeps the Resumes tab in step with the saved profile and the resumes file. */
+  private static final class ResumesTab {
+    private final JTabbedPane tabs;
+    private final ProfileRepository profiles;
+    private final FileResumeDataAccess resumeDataAccessObject;
+    private final JLabel message = new JLabel(LOGGED_OUT_MESSAGE, SwingConstants.CENTER);
+    private final JPanel placeholder = new JPanel(new BorderLayout());
+    private final int index;
+    private ResumeApplication application;
+    private boolean wasSelected;
 
-  private static JPanel unavailablePanel() {
-    JPanel panel = new JPanel(new BorderLayout());
-    panel.add(
-        new JLabel("Log in to a profile to use Resumes.", SwingConstants.CENTER),
-        BorderLayout.CENTER);
-    return panel;
+    ResumesTab(JTabbedPane tabs, ProfileRepository profiles, Path resumesPath) {
+      this.tabs = tabs;
+      this.profiles = profiles;
+      this.resumeDataAccessObject = new FileResumeDataAccess(resumesPath);
+      placeholder.add(message, BorderLayout.CENTER);
+      tabs.addTab(RESUMES_TAB, placeholder);
+      this.index = tabs.indexOfTab(RESUMES_TAB);
+    }
+
+    void update() {
+      boolean selected = tabs.getSelectedIndex() == index;
+      boolean returning = selected && !wasSelected;
+      wasSelected = selected;
+
+      if (application != null) {
+        if (returning) {
+          application.refreshSavedResumes();
+        }
+        return;
+      }
+
+      Optional<QualificationProfile> profile;
+      try {
+        profile = profiles.load();
+      } catch (ProfileStorageException exception) {
+        return;
+      }
+      if (profile.isEmpty()) {
+        message.setText(LOGGED_OUT_MESSAGE);
+        return;
+      }
+
+      // Building the panel never throws for an unreadable resumes file: the saved list shows
+      // that error itself, and is read again whenever the student comes back to the tab.
+      application = new ResumeApplication();
+      tabs.setComponentAt(
+          index, application.buildPanel(resumeDataAccessObject, profile.get().getOwner()));
+    }
   }
 }

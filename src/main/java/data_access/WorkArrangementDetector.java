@@ -10,14 +10,20 @@ import java.util.regex.Pattern;
 final class WorkArrangementDetector {
   private static final String LABEL =
       "\\b(remote(?:ly)?|work from home|hybrid|on[ -]?site|in[ -]person|in[ -]office)\\b";
-  private static final Pattern MODE =
+  // Check alternatives in their own context so interview options cannot override the role.
+  private static final Pattern MODE = Pattern.compile(LABEL + "(?: *(?:or|/) *" + LABEL + ")?");
+  private static final Pattern UNRELATED =
+      Pattern.compile("^ (?:sensing|desktop|access|interviews?|parking|cloud)\\b");
+  private static final Pattern INTERVIEW_FORMAT =
       Pattern.compile(
-          LABEL
-              + "(?! (?:sensing|desktop|access|interview|interviews|parking|cloud)\\b)");
+          "\\binterviews?(?: process)?(?: is| are| (?:will|may|can) be)?"
+              + "(?: held| conducted)? *[:-]? *(?:fully |100% )?$");
   private static final Pattern NEGATED =
       Pattern.compile(
-          "\\b(?:not|no|never|non|cannot|isn't|don't|doesn't)[ -]+"
-              + "(?:(?:offer|support|allow|permit) )?(?:a |an |fully |100% )*$");
+          "\\b(?:not|no|never|non|cannot|can't|isn't|don't|doesn't)[ -]+"
+              + "(?:be )?(?:(?:allowed|permitted|able|authorized) to )?"
+              + "(?:(?:offer|support|allow|permit) )?(?:work(?:ing)? )?"
+              + "(?:a |an |fully |100% )*$");
   private static final Pattern UNAVAILABLE =
       Pattern.compile(
           "^(?: work(?:ing)?)?(?: (?:schedules?|arrangements?|options?|models?))?"
@@ -31,7 +37,6 @@ final class WorkArrangementDetector {
       Pattern.compile(
           "^ (?:role|position|internship|job|schedules?|arrangements?"
               + "|work(?:ing)? (?:schedules?|arrangements?|models?|setups?|environments?))\\b");
-  private static final Pattern ALTERNATIVES = Pattern.compile(LABEL + " *(?:or|/) *" + LABEL);
 
   private WorkArrangementDetector() {}
 
@@ -48,16 +53,15 @@ final class WorkArrangementDetector {
 
   private static void collect(String text, boolean description, EnumSet<WorkArrangement> modes) {
     String normalized =
-        text.toLowerCase(Locale.ROOT).replaceAll("[‐‑–—]", "-").replaceAll("\\s+", " ").strip();
-    if (ALTERNATIVES.matcher(normalized).find()) {
-      modes.add(WorkArrangement.UNKNOWN);
-      return;
-    }
+        text.toLowerCase(Locale.ROOT).replace("’", "'")
+            .replaceAll("[‐‑–—]", "-").replaceAll("\\s+", " ").strip();
     Matcher match = MODE.matcher(normalized);
     while (match.find()) {
       String before = normalized.substring(0, match.start());
       String after = normalized.substring(match.end());
-      if (NEGATED.matcher(before).find() || UNAVAILABLE.matcher(after).find()) {
+      if (UNRELATED.matcher(after).find() || INTERVIEW_FORMAT.matcher(before).find()
+          || NEGATED.matcher(before).find()
+          || UNAVAILABLE.matcher(after).find()) {
         continue;
       }
       // A description can mention unrelated benefits, interviews or other teams.
@@ -67,8 +71,10 @@ final class WorkArrangementDetector {
           && !AFTER_MODE.matcher(after).find()) {
         continue;
       }
-      String label = match.group();
-      if (label.equals("hybrid")) {
+      String label = match.group(1);
+      if (match.group(2) != null) {
+        modes.add(WorkArrangement.UNKNOWN);
+      } else if (label.equals("hybrid")) {
         modes.add(WorkArrangement.HYBRID);
       } else if (label.startsWith("remote") || label.equals("work from home")) {
         modes.add(WorkArrangement.REMOTE);

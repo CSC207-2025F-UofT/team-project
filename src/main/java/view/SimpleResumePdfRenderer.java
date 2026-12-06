@@ -1,128 +1,441 @@
 package view;
 
+import interface_adapter.resume.CertificationEntry;
+import interface_adapter.resume.ContactInfo;
+import interface_adapter.resume.EducationEntry;
+import interface_adapter.resume.ExperienceEntry;
+import interface_adapter.resume.ResumeDraft;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 
 /**
- * Builds a one-page resume PDF using Apache PDFBox, with a simple visual
- * hierarchy: a bold name heading, a rule line, then bold section headings
- * with regular-weight body text under each.
+ * Lays out a resume draft as a US Letter PDF in a conventional single-column style: a centred name
+ * and contact line, then Summary, Experience, Education, Skills and Certifications sections. Each
+ * section has a ruled heading; entries put the title on the left and dates on the right. Long
+ * resumes continue onto further pages. Blank sections are left out.
  */
 public final class SimpleResumePdfRenderer {
 
+  /** Shown in place of the student's name while the name field is still empty. */
+  public static final String NAME_PLACEHOLDER = "Your Name";
+
+  private static final PDFont REGULAR = PDType1Font.HELVETICA;
+  private static final PDFont BOLD = PDType1Font.HELVETICA_BOLD;
+  private static final PDFont ITALIC = PDType1Font.HELVETICA_OBLIQUE;
+
+  private static final Color ACCENT = new Color(31, 58, 96);
+  private static final Color TEXT = new Color(33, 33, 33);
+  private static final Color MUTED = new Color(96, 96, 96);
+  private static final Color RULE = new Color(160, 174, 192);
+
   private static final float PAGE_WIDTH = PDRectangle.LETTER.getWidth();
-  private static final float LEFT_MARGIN = 54f;
-  private static final float RIGHT_MARGIN = 54f;
-  private static final float TOP_MARGIN = 740f;
+  private static final float PAGE_HEIGHT = PDRectangle.LETTER.getHeight();
+  private static final float MARGIN = 50f;
+  private static final float CONTENT_WIDTH = PAGE_WIDTH - 2 * MARGIN;
 
-  private static final float NAME_FONT_SIZE = 22f;
-  private static final float HEADING_FONT_SIZE = 12f;
-  private static final float BODY_FONT_SIZE = 11f;
-
-  private static final float NAME_LEADING = 28f;
-  private static final float HEADING_LEADING = 18f;
-  private static final float BODY_LEADING = 15f;
-  private static final float SECTION_GAP = 10f;
-  private static final float RULE_GAP = 10f;
+  private static final float NAME_SIZE = 24f;
+  private static final float CONTACT_SIZE = 9.5f;
+  private static final float HEADING_SIZE = 11f;
+  private static final float TITLE_SIZE = 10.5f;
+  private static final float BODY_SIZE = 10f;
+  private static final float DATE_SIZE = 9.5f;
+  private static final float BODY_LEADING = 13.5f;
+  private static final float BULLET_INDENT = 10f;
+  private static final float BULLET_TEXT_INDENT = 20f;
+  private static final String BULLET = "•";
+  private static final String SEPARATOR = "   |   ";
+  private static final String DATE_DASH = " – ";
 
   private SimpleResumePdfRenderer() {
   }
 
   /**
-   * Renders a one-page resume PDF from the builder's form fields.
+   * Renders the draft as PDF bytes.
    *
-   * @param name resume name, used as the heading
-   * @param experience free-text experience section (may be blank)
-   * @param education free-text education section (may be blank)
-   * @param skills free-text skills section (may be blank)
-   * @return bytes of a valid single-page PDF
+   * @param draft what the student typed into the builder
+   * @return the bytes of a valid PDF with at least one page
    */
-  public static byte[] render(String name, String experience,
-                              String education, String skills) {
+  public static byte[] render(ResumeDraft draft) {
+    ResumeDraft content = draft == null ? ResumeDraft.empty() : draft;
     try (PDDocument document = new PDDocument()) {
-      PDPage page = new PDPage(PDRectangle.LETTER);
-      document.addPage(page);
+      PDDocumentInformation information = new PDDocumentInformation();
+      information.setTitle(nameOf(content.getContact()));
+      document.setDocumentInformation(information);
 
-      try (PDPageContentStream contentStream =
-               new PDPageContentStream(document, page)) {
-
-        float y = TOP_MARGIN;
-
-        contentStream.beginText();
-        contentStream.setFont(PDType1Font.HELVETICA_BOLD, NAME_FONT_SIZE);
-        contentStream.newLineAtOffset(LEFT_MARGIN, y);
-        contentStream.showText(nameOrPlaceholder(name));
-        contentStream.endText();
-
-        y -= NAME_LEADING + RULE_GAP;
-
-        contentStream.setStrokingColor(Color.DARK_GRAY);
-        contentStream.moveTo(LEFT_MARGIN, y);
-        contentStream.lineTo(PAGE_WIDTH - RIGHT_MARGIN, y);
-        contentStream.stroke();
-
-        y -= SECTION_GAP;
-
-        y = drawSection(contentStream, "EXPERIENCE", experience, y);
-        y = drawSection(contentStream, "EDUCATION", education, y);
-        drawSection(contentStream, "SKILLS", skills, y);
+      try (PageWriter writer = new PageWriter(document)) {
+        writeHeader(writer, content.getContact());
+        writeSummary(writer, content.getSummary());
+        writeExperience(writer, content.getFilledExperience());
+        writeEducation(writer, content.getFilledEducation());
+        writeSkills(writer, content.getSkillList());
+        writeCertifications(writer, content.getFilledCertifications());
       }
 
       ByteArrayOutputStream out = new ByteArrayOutputStream();
       document.save(out);
       return out.toByteArray();
     } catch (IOException exception) {
-      throw new IllegalStateException("Could not build PDF.", exception);
+      throw new IllegalStateException("Could not build the resume PDF.", exception);
     }
   }
 
-  private static float drawSection(PDPageContentStream contentStream,
-                                   String heading, String body, float y)
-      throws IOException {
-    if (body == null || body.isBlank()) {
-      return y;
+  /**
+   * Formats a time period such as "Sep 2023 – Apr 2027". A start with no end reads "– Present".
+   *
+   * @param start when it started; may be blank
+   * @param end when it ended; may be blank
+   * @return the formatted period, or an empty string when both are blank
+   */
+  public static String period(String start, String end) {
+    String from = start == null ? "" : start.trim();
+    String to = end == null ? "" : end.trim();
+    if (from.isEmpty()) {
+      return to;
     }
+    return from + DATE_DASH + (to.isEmpty() ? "Present" : to);
+  }
 
-    contentStream.beginText();
-    contentStream.setFont(PDType1Font.HELVETICA_BOLD, HEADING_FONT_SIZE);
-    contentStream.newLineAtOffset(LEFT_MARGIN, y);
-    contentStream.showText(heading);
-    contentStream.endText();
+  private static String nameOf(ContactInfo contact) {
+    return contact.getFullName().isEmpty() ? NAME_PLACEHOLDER : contact.getFullName();
+  }
 
-    y -= HEADING_LEADING;
-
-    List<String> lines = new ArrayList<>();
-    for (String line : body.split("\\r?\\n")) {
-      lines.add(line);
-    }
-
-    contentStream.beginText();
-    contentStream.setFont(PDType1Font.HELVETICA, BODY_FONT_SIZE);
-    contentStream.newLineAtOffset(LEFT_MARGIN, y);
-    contentStream.setLeading(BODY_LEADING);
-    boolean first = true;
+  private static void writeHeader(PageWriter writer, ContactInfo contact) throws IOException {
+    writer.centered(nameOf(contact), BOLD, NAME_SIZE, ACCENT, NAME_SIZE + 4f);
+    List<String> lines = joinToWidth(contact.getContactLines(), SEPARATOR, REGULAR, CONTACT_SIZE);
     for (String line : lines) {
-      if (!first) {
-        contentStream.newLine();
-      }
-      contentStream.showText(line);
-      first = false;
+      writer.centered(line, REGULAR, CONTACT_SIZE, MUTED, CONTACT_SIZE + 4f);
     }
-    contentStream.endText();
-
-    y -= BODY_LEADING * lines.size() + SECTION_GAP;
-    return y;
+    writer.gap(6f);
   }
 
-  private static String nameOrPlaceholder(String name) {
-    return name == null || name.isBlank() ? "Untitled Resume" : name.trim();
+  private static void writeSummary(PageWriter writer, String summary) throws IOException {
+    if (summary.isEmpty()) {
+      return;
+    }
+    writer.heading("Summary");
+    writer.paragraph(summary, REGULAR, BODY_SIZE, TEXT, 0f);
+  }
+
+  private static void writeExperience(PageWriter writer, List<ExperienceEntry> entries)
+      throws IOException {
+    if (entries.isEmpty()) {
+      return;
+    }
+    writer.heading("Experience");
+    for (int index = 0; index < entries.size(); index++) {
+      ExperienceEntry entry = entries.get(index);
+      List<String> highlights = entry.getHighlightList();
+      writer.keepTogether(2 * BODY_LEADING + (highlights.isEmpty() ? 0f : BODY_LEADING));
+      writer.titleRow(firstNonBlank(entry.getPosition(), entry.getCompany()),
+          period(entry.getStartDate(), entry.getEndDate()));
+      if (!entry.getPosition().isEmpty() && !entry.getCompany().isEmpty()) {
+        writer.paragraph(entry.getCompany(), ITALIC, BODY_SIZE, MUTED, 0f);
+      }
+      for (String highlight : highlights) {
+        writer.bullet(highlight);
+      }
+      if (index < entries.size() - 1) {
+        writer.gap(5f);
+      }
+    }
+  }
+
+  private static void writeEducation(PageWriter writer, List<EducationEntry> entries)
+      throws IOException {
+    if (entries.isEmpty()) {
+      return;
+    }
+    writer.heading("Education");
+    for (int index = 0; index < entries.size(); index++) {
+      EducationEntry entry = entries.get(index);
+      writer.keepTogether(2 * BODY_LEADING);
+      writer.titleRow(firstNonBlank(entry.getSchool(), entry.getProgram()),
+          period(entry.getStartDate(), entry.getEndDate()));
+      if (!entry.getSchool().isEmpty() && !entry.getProgram().isEmpty()) {
+        writer.paragraph(entry.getProgram(), ITALIC, BODY_SIZE, MUTED, 0f);
+      }
+      if (index < entries.size() - 1) {
+        writer.gap(5f);
+      }
+    }
+  }
+
+  private static void writeSkills(PageWriter writer, List<String> skills) throws IOException {
+    if (skills.isEmpty()) {
+      return;
+    }
+    writer.heading("Skills");
+    for (String line : joinToWidth(skills, "  " + BULLET + "  ", REGULAR, BODY_SIZE)) {
+      writer.line(line, REGULAR, BODY_SIZE, TEXT, 0f);
+    }
+  }
+
+  private static void writeCertifications(PageWriter writer, List<CertificationEntry> entries)
+      throws IOException {
+    if (entries.isEmpty()) {
+      return;
+    }
+    writer.heading("Certifications");
+    for (int index = 0; index < entries.size(); index++) {
+      CertificationEntry entry = entries.get(index);
+      writer.keepTogether(2 * BODY_LEADING);
+      String earned = entry.getEndDate().isEmpty()
+          ? entry.getStartDate()
+          : period(entry.getStartDate(), entry.getEndDate());
+      writer.titleRow(firstNonBlank(entry.getName(), entry.getDescription()), earned);
+      if (!entry.getName().isEmpty() && !entry.getDescription().isEmpty()) {
+        writer.paragraph(entry.getDescription(), REGULAR, BODY_SIZE, TEXT, 0f);
+      }
+      if (index < entries.size() - 1) {
+        writer.gap(4f);
+      }
+    }
+  }
+
+  private static String firstNonBlank(String preferred, String fallback) {
+    return preferred.isEmpty() ? fallback : preferred;
+  }
+
+  /** Joins items with a separator, starting a new line whenever the next item would not fit. */
+  private static List<String> joinToWidth(
+      List<String> items, String separator, PDFont font, float size) throws IOException {
+    List<String> lines = new ArrayList<>();
+    StringBuilder current = new StringBuilder();
+    for (String item : items) {
+      String candidate = current.length() == 0 ? item : current + separator + item;
+      if (current.length() > 0 && width(candidate, font, size) > CONTENT_WIDTH) {
+        lines.add(current.toString());
+        current = new StringBuilder(item);
+      } else {
+        current = new StringBuilder(candidate);
+      }
+    }
+    if (current.length() > 0) {
+      lines.add(current.toString());
+    }
+    return lines;
+  }
+
+  /** Breaks text into lines no wider than maxWidth, splitting very long words if needed. */
+  static List<String> wrap(String text, PDFont font, float size, float maxWidth)
+      throws IOException {
+    List<String> lines = new ArrayList<>();
+    for (String paragraph : safe(text).split("\\r?\\n")) {
+      StringBuilder current = new StringBuilder();
+      for (String word : paragraph.trim().split("\\s+")) {
+        if (word.isEmpty()) {
+          continue;
+        }
+        String candidate = current.length() == 0 ? word : current + " " + word;
+        if (width(candidate, font, size) <= maxWidth) {
+          current = new StringBuilder(candidate);
+          continue;
+        }
+        if (current.length() > 0) {
+          lines.add(current.toString());
+        }
+        // A word wider than the line (such as a long link) is split letter by letter. Each
+        // letter is measured once, so even a very long word stays fast to lay out.
+        current = new StringBuilder();
+        float currentWidth = 0f;
+        int index = 0;
+        while (index < word.length()) {
+          int codePoint = word.codePointAt(index);
+          String letter = new String(Character.toChars(codePoint));
+          float letterWidth = width(letter, font, size);
+          if (current.length() > 0 && currentWidth + letterWidth > maxWidth) {
+            lines.add(current.toString());
+            current = new StringBuilder();
+            currentWidth = 0f;
+          }
+          current.append(letter);
+          currentWidth += letterWidth;
+          index += letter.length();
+        }
+      }
+      if (current.length() > 0) {
+        lines.add(current.toString());
+      }
+    }
+    return lines;
+  }
+
+  private static float width(String text, PDFont font, float size) throws IOException {
+    return font.getStringWidth(safe(text)) / 1000f * size;
+  }
+
+  /**
+   * Replaces characters the built-in PDF fonts cannot draw (for example emoji or CJK text) with a
+   * question mark, so unusual input never stops a resume from being generated.
+   */
+  static String safe(String text) {
+    if (text == null) {
+      return "";
+    }
+    StringBuilder clean = new StringBuilder(text.length());
+    int index = 0;
+    while (index < text.length()) {
+      int codePoint = text.codePointAt(index);
+      index += Character.charCount(codePoint);
+      if (codePoint == '\t') {
+        clean.append(' ');
+      } else if (codePoint == '\n' || codePoint == '\r') {
+        clean.appendCodePoint(codePoint);
+      } else if (canDraw(codePoint)) {
+        clean.appendCodePoint(codePoint);
+      } else {
+        clean.append('?');
+      }
+    }
+    return clean.toString();
+  }
+
+  private static boolean canDraw(int codePoint) {
+    if (codePoint >= ' ' && codePoint <= '~') {
+      return true;
+    }
+    if (Character.isISOControl(codePoint)) {
+      return false;
+    }
+    try {
+      REGULAR.encode(new String(Character.toChars(codePoint)));
+      return true;
+    } catch (IOException | IllegalArgumentException exception) {
+      return false;
+    }
+  }
+
+  /** Draws text top to bottom and starts a new page whenever the current one is full. */
+  private static final class PageWriter implements AutoCloseable {
+    private final PDDocument document;
+    private PDPageContentStream stream;
+    private float cursorY;
+
+    PageWriter(PDDocument document) throws IOException {
+      this.document = document;
+      newPage();
+    }
+
+    private void newPage() throws IOException {
+      if (stream != null) {
+        stream.close();
+      }
+      PDPage page = new PDPage(PDRectangle.LETTER);
+      document.addPage(page);
+      stream = new PDPageContentStream(document, page);
+      cursorY = PAGE_HEIGHT - MARGIN;
+    }
+
+    /** Starts a new page unless at least the given height is still free. */
+    void keepTogether(float height) throws IOException {
+      if (cursorY - height < MARGIN) {
+        newPage();
+      }
+    }
+
+    void gap(float height) {
+      cursorY -= height;
+    }
+
+    void heading(String title) throws IOException {
+      gap(10f);
+      keepTogether(HEADING_SIZE + 8f + 2 * BODY_LEADING);
+      cursorY -= HEADING_SIZE;
+      stream.beginText();
+      stream.setFont(BOLD, HEADING_SIZE);
+      stream.setNonStrokingColor(ACCENT);
+      stream.setCharacterSpacing(1.2f);
+      stream.newLineAtOffset(MARGIN, cursorY);
+      stream.showText(safe(title.toUpperCase()));
+      stream.setCharacterSpacing(0f);
+      stream.endText();
+      cursorY -= 4f;
+      stream.setStrokingColor(RULE);
+      stream.setLineWidth(0.8f);
+      stream.moveTo(MARGIN, cursorY);
+      stream.lineTo(PAGE_WIDTH - MARGIN, cursorY);
+      stream.stroke();
+      cursorY -= 4f;
+    }
+
+    void centered(String text, PDFont font, float size, Color color, float leading)
+        throws IOException {
+      keepTogether(leading);
+      cursorY -= leading;
+      String clean = safe(text);
+      float x = MARGIN + Math.max(0f, (CONTENT_WIDTH - width(clean, font, size)) / 2f);
+      draw(clean, font, size, color, x);
+    }
+
+    void titleRow(String title, String dates) throws IOException {
+      keepTogether(BODY_LEADING);
+      cursorY -= BODY_LEADING;
+      String cleanDates = safe(dates);
+      float datesWidth = cleanDates.isEmpty() ? 0f : width(cleanDates, REGULAR, DATE_SIZE);
+      float titleWidth = CONTENT_WIDTH - (datesWidth == 0f ? 0f : datesWidth + 12f);
+      List<String> titleLines = wrap(title, BOLD, TITLE_SIZE, titleWidth);
+      if (!cleanDates.isEmpty()) {
+        draw(cleanDates, REGULAR, DATE_SIZE, MUTED, PAGE_WIDTH - MARGIN - datesWidth);
+      }
+      for (int index = 0; index < titleLines.size(); index++) {
+        if (index > 0) {
+          keepTogether(BODY_LEADING);
+          cursorY -= BODY_LEADING;
+        }
+        draw(titleLines.get(index), BOLD, TITLE_SIZE, TEXT, MARGIN);
+      }
+    }
+
+    void paragraph(String text, PDFont font, float size, Color color, float indent)
+        throws IOException {
+      for (String line : wrap(text, font, size, CONTENT_WIDTH - indent)) {
+        line(line, font, size, color, indent);
+      }
+    }
+
+    void line(String text, PDFont font, float size, Color color, float indent)
+        throws IOException {
+      keepTogether(BODY_LEADING);
+      cursorY -= BODY_LEADING;
+      draw(text, font, size, color, MARGIN + indent);
+    }
+
+    void bullet(String text) throws IOException {
+      List<String> lines =
+          wrap(text, REGULAR, BODY_SIZE, CONTENT_WIDTH - BULLET_TEXT_INDENT);
+      for (int index = 0; index < lines.size(); index++) {
+        keepTogether(BODY_LEADING);
+        cursorY -= BODY_LEADING;
+        if (index == 0) {
+          draw(BULLET, REGULAR, BODY_SIZE, TEXT, MARGIN + BULLET_INDENT);
+        }
+        draw(lines.get(index), REGULAR, BODY_SIZE, TEXT, MARGIN + BULLET_TEXT_INDENT);
+      }
+    }
+
+    private void draw(String text, PDFont font, float size, Color color, float x)
+        throws IOException {
+      stream.beginText();
+      stream.setFont(font, size);
+      stream.setNonStrokingColor(color);
+      stream.newLineAtOffset(x, cursorY);
+      stream.showText(safe(text));
+      stream.endText();
+    }
+
+    @Override
+    public void close() throws IOException {
+      stream.close();
+    }
   }
 }

@@ -1,9 +1,11 @@
 package app;
 
+import data_access.PdfBoxPdfValidator;
 import entity.User;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.resume.CompletedResumeViewModel;
 import interface_adapter.resume.ResumeBuilderViewModel;
+import interface_adapter.resume.ResumeReviewPresenter;
 import interface_adapter.resume.SavedResumeViewModel;
 import interface_adapter.resume.create_resume.CreateResumeController;
 import interface_adapter.resume.create_resume.CreateResumePresenter;
@@ -26,17 +28,17 @@ import view.ResumeBuilderView;
 import view.SavedResumeView;
 
 /**
- * Factory for creating and connecting the Resume feature, including the
- * navigation between its three screens.
+ * Factory for creating and connecting the Resume feature, including the navigation between its
+ * three screens: saved resumes, the builder, and the review screen where a resume is saved.
  */
 public class ResumeFeatureFactory {
 
   /** CardLayout name for the saved-resumes (home) screen. */
-  public static final String SAVED_VIEW = "saved resumes";
+  public static final String SAVED_VIEW = SavedResumeViewModel.VIEW_NAME;
   /** CardLayout name for the resume builder screen. */
-  public static final String BUILDER_VIEW = "resume builder";
-  /** CardLayout name for the completed-resume screen. */
-  public static final String COMPLETED_VIEW = "completed resume";
+  public static final String BUILDER_VIEW = ResumeBuilderViewModel.VIEW_NAME;
+  /** CardLayout name for the review screen. */
+  public static final String COMPLETED_VIEW = CompletedResumeViewModel.VIEW_NAME;
 
   private final ResumeBuilderView resumeBuilderView;
   private final CompletedResumeView completedResumeView;
@@ -47,10 +49,11 @@ public class ResumeFeatureFactory {
   /**
    * Builds the Resume feature and wires its navigation.
    *
-   * @param viewManagerModel shared navigation state for the whole app
-   * @param resumeDataAccessObject the DAO to persist resumes with; the caller (AppBuilder)
-   *     owns the concrete type, each interactor below still only sees its own narrow interface
+   * @param viewManagerModel shared navigation state for the resume screens
+   * @param resumeDataAccessObject the DAO to persist resumes with; each interactor below only
+   *     sees its own narrow interface
    * @param owner the profile's user every resume created/imported here belongs to
+   * @param <T> a DAO satisfying all four resume use cases' narrow DAO interfaces
    */
   public <T extends CreateResumeDataAccessInterface
       & ImportResumeDataAccessInterface
@@ -58,84 +61,57 @@ public class ResumeFeatureFactory {
       & ViewResumeDataAccessInterface> ResumeFeatureFactory(
       ViewManagerModel viewManagerModel, T resumeDataAccessObject, User owner) {
 
-    // 2. Create the ViewModels.
-    ResumeBuilderViewModel resumeBuilderViewModel =
-        new ResumeBuilderViewModel();
+    ResumeBuilderViewModel resumeBuilderViewModel = new ResumeBuilderViewModel();
+    CompletedResumeViewModel completedResumeViewModel = new CompletedResumeViewModel();
+    SavedResumeViewModel savedResumeViewModel = new SavedResumeViewModel();
 
-    CompletedResumeViewModel completedResumeViewModel =
-        new CompletedResumeViewModel();
-
-    SavedResumeViewModel savedResumeViewModel =
-        new SavedResumeViewModel();
-
-    // 3-4. Create the View presenter and interactor right away: they are
-    // each used immediately below to build this.viewResumeController.
-    ViewResumePresenter viewResumePresenter =
-        new ViewResumePresenter(savedResumeViewModel);
-
-    ViewResumeInteractor viewResumeInteractor =
+    this.viewResumeController = new ViewResumeController(
         new ViewResumeInteractor(
-            resumeDataAccessObject,
-            viewResumePresenter,
-            owner);
+            resumeDataAccessObject, new ViewResumePresenter(savedResumeViewModel), owner));
 
-    this.viewResumeController =
-        new ViewResumeController(viewResumeInteractor);
+    resumeBuilderView = new ResumeBuilderView(resumeBuilderViewModel);
+    completedResumeView = new CompletedResumeView(completedResumeViewModel);
+    savedResumeView = new SavedResumeView(savedResumeViewModel);
 
-    // 5. Create the views.
-    resumeBuilderView =
-        new ResumeBuilderView(resumeBuilderViewModel);
+    // Generate Resume and Import PDF only move the PDF to the review screen. Nothing is saved
+    // until the student clicks Save Resume there, which runs the Create or Import use case.
+    ResumeReviewPresenter reviewPresenter =
+        new ResumeReviewPresenter(completedResumeViewModel, viewManagerModel);
+    resumeBuilderView.setOnGenerate(reviewPresenter::showGenerated);
+    resumeBuilderView.setOnImport(reviewPresenter::showImported);
 
-    completedResumeView =
-        new CompletedResumeView(completedResumeViewModel);
-
-    savedResumeView =
-        new SavedResumeView(savedResumeViewModel);
-
-    // 6. Create each remaining presenter, interactor and controller
-    // right where they are injected.
-    resumeBuilderView.setCreateResumeController(
+    completedResumeView.setCreateResumeController(
         new CreateResumeController(
             new CreateResumeInteractor(
                 resumeDataAccessObject,
                 new CreateResumePresenter(
-                    resumeBuilderViewModel, completedResumeViewModel),
+                    resumeBuilderViewModel, completedResumeViewModel, viewManagerModel),
                 owner)));
 
-    resumeBuilderView.setImportResumeController(
+    completedResumeView.setImportResumeController(
         new ImportResumeController(
             new ImportResumeInteractor(
                 resumeDataAccessObject,
                 new ImportResumePresenter(
-                    resumeBuilderViewModel, completedResumeViewModel),
-                owner)));
+                    resumeBuilderViewModel, completedResumeViewModel, viewManagerModel),
+                owner,
+                new PdfBoxPdfValidator())));
 
     savedResumeView.setDeleteResumeController(
         new DeleteResumeController(
             new DeleteResumeInteractor(
-                resumeDataAccessObject,
-                new DeleteResumePresenter(savedResumeViewModel))));
+                resumeDataAccessObject, new DeleteResumePresenter(savedResumeViewModel), owner)));
 
-    // 7. Wire navigation.
-    savedResumeView.setOnOpenBuilder(() ->
-        goTo(viewManagerModel, BUILDER_VIEW));
+    savedResumeView.setOnOpenBuilder(() -> goTo(viewManagerModel, BUILDER_VIEW));
+    resumeBuilderView.setOnBack(() -> goTo(viewManagerModel, SAVED_VIEW));
+    completedResumeView.setOnBack(() -> goTo(viewManagerModel, BUILDER_VIEW));
 
-    resumeBuilderView.setOnBack(() ->
-        refreshSavedResumesAndGoTo(viewManagerModel));
-
-    completedResumeView.setOnBack(() ->
-        refreshSavedResumesAndGoTo(viewManagerModel));
-
-    completedResumeView.setOnSave(() ->
-        refreshSavedResumesAndGoTo(viewManagerModel));
-
-    completedResumeViewModel.addListener(() ->
-        goTo(viewManagerModel, COMPLETED_VIEW));
-  }
-
-  private void refreshSavedResumesAndGoTo(ViewManagerModel viewManagerModel) {
-    viewResumeController.execute();
-    goTo(viewManagerModel, SAVED_VIEW);
+    // Re-read the saved list whenever it is shown, so it reflects saves made elsewhere.
+    viewManagerModel.addPropertyChangeListener(event -> {
+      if (SAVED_VIEW.equals(viewManagerModel.getState())) {
+        viewResumeController.execute();
+      }
+    });
   }
 
   private static void goTo(ViewManagerModel viewManagerModel, String viewName) {

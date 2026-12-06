@@ -163,8 +163,12 @@ public final class ProfileApplication {
     UiTasks tasks =
         new UiTasks(executors.getLocalWorker(), ui);
 
-    UiTasks recommendationTasks =
-        new UiTasks(executors.getRecommendationWorker(), ui);
+    Executor worker = executors.getLocalWorker();
+    Executor searches = executors.getRecommendationWorker();
+    // Queue behind pending profile saves without blocking local storage during network waits.
+    Executor recommendations = worker == searches
+        ? worker : task -> worker.execute(() -> searches.execute(task));
+    UiTasks recommendationTasks = new UiTasks(recommendations, ui);
 
     ProfileViewModel profile = new ProfileViewModel();
 
@@ -184,13 +188,13 @@ public final class ProfileApplication {
 
     RecommendationViewModel results = new RecommendationViewModel();
 
-    RecommendationOutputBoundary recommendationOutput =
-        new RecommendationPresenter(results, ui);
+    RecommendationPresenter presenter = new RecommendationPresenter(results, ui);
+    RecommendationOutputBoundary recommendationOutput = presenter;
 
     if (connections != null) {
       recommendationOutput =
           new RecommendationPostingOutputDecorator(
-              connections.recommendationLookup, recommendationOutput);
+              connections.recommendationLookup, presenter);
     }
 
     RecommendationController recommend =
@@ -228,10 +232,11 @@ public final class ProfileApplication {
     tabs.addChangeListener(
         event -> {
           if (tabs.getSelectedComponent() == recommendationView) {
-            recommend.execute();
+            recommend.open();
           }
         });
 
+    profile.onSavedProfileChange(recommend::profileChanged);
     update.loadProfile();
     return tabs;
   }

@@ -16,7 +16,7 @@ Finder (UC4) searches public Greenhouse boards and Jooble Canada. Students can a
 ---
 ## User Stories
 ### User Story 1
-As a user, I want to search for internship opportunities that match my search keywords so that I can find relevant positions and spend less time browsing company websites.
+As a student, I want to search for internships by keyword, company, or location so that I can find relevant openings and go directly to the application page.
 
 ### User Story 2
 As a user, I want to create or upload multiple resume versions and associate them with my saved internship 
@@ -49,7 +49,30 @@ matching and missing skills and receive suggestions to tailor my résumé to the
 
 ---
 ## Use Cases
-### Use Case 1
+### Use Case 1: View Resume
+
+Owner: Emily Kim
+
+MVP: Yes
+
+Primary actor: A user finding internships
+
+Preconditions: User has a profile
+
+Trigger: The user enters the resume tab
+
+Success outcome: User can look through the resumes they have saved
+
+Main success scenario:
+1. User signs in with their profile
+2. User clicks on their list of resumes
+3. User can scroll through the list of resumes
+4. User selects a resume and clicks View PDF, and the system opens it
+
+Extensions:
+- 3a. The user has no saved resumes, so the system shows an empty list.
+- 4b. The computer can't open PDFs, so the system shows an error message.
+
 ### Use Case 2: Import Resume
 
 Owner: Emily Kim
@@ -58,22 +81,28 @@ MVP: Yes
 
 Primary actor: A user finding internships
 
-Preconditions: User should be logged in with a profile
+Preconditions: User has a profile
 
 Trigger: The user clicks the import resume button
 
-Success outcome: Imported resume is saved on the system
+Success outcome: The imported resume is saved and appears in the user's resume list
 
 Main success scenario:  
 1. User signs in with their profile
 2. User clicks on their list of resumes
-3. User clicks on a new resume
-4. User selects how they want to import a new resume
-5. Resume is imported and saved in the list
+3. User clicks on resume builder
+4. User clicks import resume button
+5. User selects a PDF; the review screen previews it and suggests the file name as the resume name
+6. User edits the name if needed and clicks Save Resume
+7. Resume is imported and saved in the list
 
-Extensions:Ask user if they want to add a new resume when they make a new application
+Extensions:
+- 6a. The resume name is empty, so the system shows "Resume name cannot be empty"
+- 6b. The file isn't a valid PDF, so the system shows "Invalid PDF file" and nothing is saved
+- 6c. Saving fails (for example, another copy of the app is saving), so the system shows the reason and keeps the PDF on the review screen for another try
+- 4a. The user cancels the file chooser, so nothing is imported
 
-### Use Case 3: Create a resume in the system
+### Use Case 3: Build resume
 
 Owner: Emily Kim
 
@@ -81,7 +110,7 @@ MVP: No
 
 Primary actor: A user finding internships
 
-Preconditions: User should be logged in with a profile
+Preconditions: User has a profile
 
 Trigger: User clicks the resume builder
 
@@ -89,13 +118,17 @@ Success outcome: A resume is saved on the system
 
 Main success scenario:  
 1. User signs in with their profile
-2. User clicks on the resume builder
-3. Program asks if they want to save an externally made resume or build on the program
-4. Program asks for user’s specifications
-5. Resume is created and program asks for confirmation
-6. Resume is saved in the list of resumes
+2. User clicks on the resume tab
+3. User clicks on the resume builder
+4. Program asks for the user's contact details (full name, email, phone, city, LinkedIn or website), a summary, any number of experience entries (job title, company, time period, what they did), education entries (school, degree and major, time period), skills and certifications (name, description, time period). A live preview shows the formatted resume
+5. User clicks Generate Resume; the review screen shows the PDF and asks for a resume name (for example "Software Intern - Fall 2026"). Nothing is saved yet
+6. User clicks Save Resume, and the resume is saved in the list of resumes
 
-Extensions: Ask user if they would like to build a resume before sending them through the link
+Extensions:
+- 4a. The full name is missing, so the system asks the user to fill it in
+- 5a. The user clicks Back on the review screen, so they return to the builder with their draft intact and nothing is saved
+- 6a. The resume name is empty, so the system shows "Resume name cannot be empty"
+- 6b. Saving fails (for example, another copy of the app is saving), so the system shows the reason and keeps the draft on the review screen for another try
 
 ### Use Case 4: Search Internship Opportunities
 Owner: Yuheng Liu
@@ -118,16 +151,17 @@ Primary actor: A user looking for internship opportunities.
 **Main success scenario**
 
 1. Choose **Company boards** or **Jooble Canada**.
-2. Enter keywords, a company, a location, or any combination of the three. On **Company boards**, select a directory entry to search that employer’s internships.
+2. Enter at least one of **Keywords**, **Company**, or **Location**. On **Company boards**, choose an employer to search just its board, or leave **Company** blank to search the whole directory by keyword or location.
 3. Finder retrieves postings from the selected source and keeps titles containing an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
 4. Finder shows the number of matches displayed, with each posting’s title, company, and location. A missing location appears as **Not specified**. Jooble shows up to 10 matching internships on the first search. **Load more** appends up to 10 more.
-5. Select a row to see its copyable URL. **Open application page** opens that listing in the browser. Applying takes place on the external site. On the Jooble tab, the **Source** link opens Jooble Canada’s homepage.
+5. Select a row to copy its URL or choose **Open application page** to visit the listing. To keep it for later, choose **Save to Shortlist**, which passes the selected posting to [UC8](#use-case-8-add-an-internship-posting-to-the-shortlist). On **Jooble Canada**, the **Source** link opens Jooble’s homepage.
 
 **Extensions**
 
 - **Empty search.** Both tabs ask for at least one of keywords, company, or location before requesting postings.
 - **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
-- **Greenhouse directory search.** Finder shows matches and the number of boards checked while the search runs. It fetches up to four boards at once. Finder and Recommendations share successful board results for 15 minutes within the running app. Changing keywords or location reuses those postings. Failed boards are tried again on the next search.
+- **Company missing from the directory.** Choose **Search on Jooble** to run the same search on Jooble Canada. If Jooble is not configured, **Jooble setup** opens the setup instructions.
+- **Greenhouse directory search.** Matching rows appear as boards finish. The progress indicator shows how many boards Finder has checked.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
 - **Jooble request fails.** An initial failure displays an error. If a later page fails, Finder keeps the rows already found and shows a warning. **Load more** retries that page.
 - **Browser fails to open.** The selected listing URL remains available to copy.
@@ -268,6 +302,29 @@ Extensions:
 5a. The shortlist cannot be saved because of a system or data-storage error.
 - The system informs the user that the internship posting could not be saved.
 - The user's existing shortlist remains unchanged.
+
+### Use Case 9: Delete Resume
+Owner: Emily Kim
+
+MVP: Yes
+
+Primary actor: A user finding internships
+
+Preconditions: User has a profile and have a resume saved.
+
+Trigger: The user clicks on the delete resume button
+
+Success outcome: The saved resume is deleted completely from the system and disappears from the resume list
+
+Main success scenario:
+1. User signs in with their profile
+2. User clicks on their list of resumes
+3. User clicks on a resume
+4. User clicks delete resume and confirms
+5. Resume is deleted from the system
+
+Extensions:
+- 4a. The user clicks Cancel or No in the confirmation dialog, so the resume is not deleted
 
 ### Use Case 11: View Shortlist
 
@@ -447,7 +504,7 @@ and external API/data-access services.
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
-|Emily Kim| Use Case 2: Import Resume |
+|Emily Kim| Use Case 1: View Resume; Use Case 2: Import Resume; Use case 9: Delete Resume|
 |Jerry Zhou| Use Case 8: Add an Internship Posting to the Shortlist, Use Case 11: View Shortlist|
 |Austin Wu|          |
 |Lingnan Meng| UC7 View personalized internship recommendations, supported by UC5 Create profile and UC6 Update profile |
@@ -457,7 +514,6 @@ and external API/data-access services.
 - **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
 - **`User`** represents a student and has fields for their user ID, name, and email.
 - **`Resume`** represents one version of a student's resume, identified by an ID and described by a name and date.
-- **`Application`** represents a student's application to a specific `JobPosting`. Its fields link that posting to the `Resume` version used and hold the application's status and priority.
 - **`QualificationProfile`** stores the student’s program, expected graduation year, skills, and internship preferences for UC5–UC7. [Profile design](docs/design/profile.md)
 - **`Shortlist`** represents a user's collection of saved internship postings for UC8, UC11, and UC12. Its instance variables are `userId: String` and `postings: List<JobPosting>`. Its relevant methods are `getUserId()`, `addPosting(JobPosting)`, `removePosting(String stableId)`, `containsPosting(String stableId)`, and `getPostings()`. Duplicate detection uses each posting's stable ID.
 
@@ -469,13 +525,13 @@ and external API/data-access services.
 | `User` | `userId`, `name`, `email` | `getUserId()`, `getName()`, `getEmail()` |
 | `Resume` | `id`, `owner`, `name`, `date`, `pdf` | `getId()`, `getOwner()`, `getName()`, `getDate()`, `getPdf()` |
 
-A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. A `Shortlist` belongs to one user and stores postings they may apply to later. Adding or removing a posting from the shortlist does not create or modify an `Application`. Finder retrieves listings and allows users to open or save selected postings. Saving a posting does not record a submitted application.
+A `JobPosting` can appear in many searches. A `Shortlist` belongs to one user and stores postings they may apply to later. Finder passes the selected posting’s stable ID to UC8 when the student chooses **Save to Shortlist**.
 
 ---
 ## API Usage
 | Finder tab | Where listings come from | How the search works |
 | --- | --- | --- |
-| **Company boards** | The public Greenhouse boards selected by the student | Finder checks every keyword against the title and description. One- and two-character alphanumeric keywords match whole words. Searching for `AI` also finds `GenAI` and `artificial intelligence`. The optional location matches part of the displayed location. Both searches ignore case. |
+| **Company boards** | One employer’s public Greenhouse board or the full configured directory | Each keyword must appear in the title or description. One- and two-character alphanumeric keywords match whole words. Searching for `AI` also finds `GenAI` and `artificial intelligence`. Location matches any part of the displayed location. Both filters ignore case. |
 | **Jooble Canada** | Employers indexed by Jooble in Canada | Jooble searches by job keywords, employer name, or location. Finder checks the employer name on returned listings when a company is specified. |
 
 ### OpenAI API — UC13 AI Resume Tailoring
@@ -500,7 +556,7 @@ API requests run asynchronously to keep the Swing interface responsive. The appl
 
 ### Greenhouse Job Board API
 
-Finder loads its [directory of 500 employers](src/main/resources/boards.properties) and asks Greenhouse for current openings. Selecting a company requests one board. Searching by keywords or location with the Company field empty checks all configured boards in sequence. Profile recommendations also check all configured boards. Setting the location to Canada filters the returned postings by their location text.
+Finder uses a [default directory of 500 employers](src/main/resources/boards.properties). Selecting a company checks one board. Leaving **Company** blank checks the directory with up to four board requests at a time. The running app reuses each successfully fetched board for 15 minutes, so changing keywords or location can reuse the same postings. It retries unavailable boards on the next search that includes them. Profile recommendations also check all configured boards.
 
 The directory prioritizes employers with evidence of Canadian internships, or both Canadian hiring and internship hiring. Additional international employers had an internship or co-op title on their public board when checked on November 30, 2026. Openings and locations change over time.
 
@@ -559,6 +615,26 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 
 [UC7 personalized recommendations](docs/design/profile.md#sequence-diagram-for-recommendations)
 
+### Resume — Class Diagrams
+
+![UC2 Import Resume class diagram](resume-uml/svg/01_import_resume_classes.svg)
+
+![UC3 Create Resume class diagram](resume-uml/svg/02_create_resume_classes.svg)
+
+![View Saved Resumes class diagram](resume-uml/svg/03_view_resume_classes.svg)
+
+![Delete Resume class diagram](resume-uml/svg/04_delete_resume_classes.svg)
+
+### Resume — Sequence Diagrams
+
+![UC2 Import Resume sequence](resume-uml/svg/05_import_resume_sequence.svg)
+
+![UC3 Create Resume sequence](resume-uml/svg/06_create_resume_sequence.svg)
+
+![View Saved Resumes sequence](resume-uml/svg/07_view_resume_sequence.svg)
+
+![Delete Resume sequence](resume-uml/svg/08_delete_resume_sequence.svg)
+
 ### Shortlist — UC8, UC11 and UC12
 
 The class diagrams show the use-case boundaries, controllers, presenters, data access interfaces, and shared domain entities. The sequence diagrams show user actions, background execution, persistence and UI feedback.
@@ -590,9 +666,9 @@ The class diagrams show the use-case boundaries, controllers, presenters, data a
 
 [Architecture diagram (SVG)](docs/design/application-uml/concurrent-execution.svg) · [PlantUML source](docs/design/application-uml/concurrent-execution.puml)
 
-The application separates Finder searches, recommendation searches, local Profile/Shortlist operations, and AI analysis into four single-threaded background executors. `ApplicationExecutors` groups the local, Finder, recommendation, and UI executors for `ProfileApplication`; AI execution is wired separately in `TailorResumeApplication`. Swing UI updates are dispatched to the Event Dispatch Thread. `Main` creates the executors and shuts them down when the window closes.
+The application separates Finder searches, recommendation searches, local Profile/Shortlist operations, and AI analysis into four background executors (single-threaded local and AI workers, two-thread Finder and recommendation pools). `ApplicationExecutors` groups the local, Finder, recommendation, and UI executors for `ProfileApplication`; AI execution is wired separately in `TailorResumeApplication`. Swing UI updates are dispatched to the Event Dispatch Thread. `Main` creates the executors and shuts them down when the window closes.
 
-This separation prevents long-running search or AI analysis tasks from occupying the local Shortlist executor. Partial Finder results are also registered for saving immediately, without waiting for the full search to finish.
+This separation prevents long-running search or AI analysis tasks from occupying the local Shortlist executor. Recommendation requests queue a handoff behind pending local profile saves, and a second recommendation thread allows rematching during an active search. Partial Finder results are also registered for saving immediately, without waiting for the full search to finish.
 
 ---
 ## Data Persistence
@@ -610,8 +686,9 @@ Shortlist additions and removals are persisted by `FileShortlistDataAccessObject
 ---
 
 ## How to Run
-Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`. 
+Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`.
 It opens with five tabs: **Finder**, **Profile**, **Recommendations**, **Shortlist**, and **Resumes**.
+To search live listings, open **Finder** and choose **Company boards** or **Jooble Canada**.
 
 ```bash
 mvn verify
@@ -620,7 +697,7 @@ java -jar target/TeamProject-1.0-SNAPSHOT.jar
 
 In IntelliJ, import `pom.xml`, select JDK 11 for the project SDK and Maven runner, and run `app.Main`. On macOS with multiple JDKs, run `export JAVA_HOME="$(/usr/libexec/java_home -v 11)"` in the terminal before building. Check the selected JDK with `mvn -version`.
 
-- **Try a company board.** Open **Company boards**, type `tens` under **Company**, leave **Keywords** empty, and press **Search** to see Tenstorrent’s internships. Add `software` to narrow the results. Choose from the matching names when several companies match. For an unlisted company, **Search on Jooble** carries the keywords, company and location into a new Jooble search. Without a key, **Jooble setup** opens the configuration instructions.
+- **Try a company board.** Open **Company boards**, type `tens` in **Company**, choose **Tenstorrent**, and press **Search** to check its current openings. To search across employers instead, clear **Company**, enter `software` in **Keywords**, and press **Search** again. The number of live matches can change.
 - **Try Jooble Canada.** Set `JOOBLE_API_KEY` in the local environment of the `app.Main` run configuration (or the launching shell), then restart Finder. Jooble opens by default when configured. Try `Tenstorrent` under **Company** with both other fields empty, or try `Toronto` under **Location** alone. Press **Search**. Without a key, the Jooble tab displays setup instructions and **Company boards** remains available.
 
 To try Finder offline, launch it with its bundled fictional listings.
@@ -629,7 +706,7 @@ To try Finder offline, launch it with its bundled fictional listings.
 java -jar target/TeamProject-1.0-SNAPSHOT.jar --demo
 ```
 
-Try `python` for two sample matches, `java` for one, or `unmatched` for zero.
+In **Finder**, enter `python` in **Keywords**, leave **Location** blank, and press **Search**. The sample results are **Software Engineering Intern** and **Data Science Co-op**. Replace `python` with `java` and search again. Only **Software Engineering Intern** matches, even though the **Internal Tools Engineer** listing also mentions Java. Try `unmatched` to see the empty result.
 
 For profile-based recommendations, open **Profile**, enter a program and the skills
 `Java, Python`, save, and choose **View recommendations**. The sample Software
@@ -669,6 +746,7 @@ See the [Finder design](docs/design/finder.md) for CA boundaries and acceptance 
 
 - [`FinderShortlistConcurrencyTest`](src/test/java/view/FinderShortlistConcurrencyTest.java) verifies that an already-displayed posting can be saved before an active Finder search finishes, in both offline and live tab configurations.
 - [`ShortlistIntegrationTest`](src/test/java/app/ShortlistIntegrationTest.java) includes a regression test that holds a recommendation search open and verifies that the Shortlist loads independently.
+- [`ProfileWorkflowTest`](src/test/java/view/ProfileWorkflowTest.java) verifies that recommendations wait for pending profile creation and updates without requiring a manual refresh.
 - [`TailorResumeInteractorTest`](src/test/java/use_case/ai_resume_tailor/TailorResumeInteractorTest.java) and [`OpenAiResumeTailoringServiceTest`](src/test/java/data_access/OpenAiResumeTailoringServiceTest.java) cover the AI use-case logic and API integration using injected test dependencies.
 
 Run the full test suite, Checkstyle, packaging, and JaCoCo report with:
@@ -678,6 +756,5 @@ mvn clean verify
 ```
 
 The HTML coverage report is generated at `target/site/jacoco/index.html`.
+
 ---
-## Notes
-[Any additional project information.]

@@ -23,9 +23,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
-import java.util.stream.Collectors;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
@@ -107,11 +107,7 @@ public final class Main {
               boards,
               timeout);
 
-      sourceLabel =
-          "Configured company boards: "
-              + boards.stream()
-                  .map(JobBoard::getCompany)
-                  .collect(Collectors.joining(", "));
+      sourceLabel = "Greenhouse directory: " + boards.size() + " company boards";
     }
 
     if (checkApi) {
@@ -147,31 +143,13 @@ public final class Main {
   private static void showWindow(
       JobSource source, String sourceLabel, boolean offline) {
 
-    // Handles local Profile and Shortlist operations.
-    ExecutorService worker =
-        Executors.newSingleThreadExecutor(
-            task -> {
-              Thread thread = new Thread(task, "local-actions");
-              thread.setDaemon(true);
-              return thread;
-            });
-
-    // Handles Finder searches independently of local operations.
-    ExecutorService searchWorker =
-        Executors.newSingleThreadExecutor(
-            task -> {
-              Thread thread = new Thread(task, "finder-search");
-              thread.setDaemon(true);
-              return thread;
-            });
-    // Handles recommendation searches independently.
+    // Keep local operations ordered and independent of network requests.
+    ExecutorService worker = Executors.newSingleThreadExecutor(daemonThreads("local-actions"));
+    // Company board and Jooble searches can run independently.
+    ExecutorService searchWorker = Executors.newFixedThreadPool(2, daemonThreads("finder-search"));
+    // A second thread can rematch a saved profile while a board search is waiting.
     ExecutorService recommendationWorker =
-        Executors.newSingleThreadExecutor(
-            task -> {
-              Thread thread = new Thread(task, "recommendation-search");
-              thread.setDaemon(true);
-              return thread;
-            });
+        Executors.newFixedThreadPool(2, daemonThreads("recommendation-search"));
 
     ApplicationExecutors executors =
         new ApplicationExecutors(
@@ -182,16 +160,8 @@ public final class Main {
 
     // Handles slow OpenAI requests independently.
     ExecutorService aiWorker =
-        Executors.newSingleThreadExecutor(
-            task -> {
-              Thread thread = new Thread(task, "resume-tailoring-ai");
-              thread.setDaemon(true);
-              return thread;
-            });
-
-    JFrame window =
-        new JFrame("Internship Finder and Tracker");
-
+        Executors.newSingleThreadExecutor(daemonThreads("resume-tailoring-ai"));
+    JFrame window = new JFrame("Internship Finder and Tracker");
     window.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
     Path defaultProfile =
@@ -292,20 +262,28 @@ public final class Main {
 
     window.add(tabs);
 
-    // Shut down all executors when the window closes.
+    // Cancel network requests and allow pending local writes to finish.
     window.addWindowListener(
         new WindowAdapter() {
           @Override
           public void windowClosed(WindowEvent event) {
-            worker.shutdownNow();
             searchWorker.shutdownNow();
             recommendationWorker.shutdownNow();
             aiWorker.shutdownNow();
+            worker.shutdown();
           }
         });
 
     window.pack();
     window.setLocationRelativeTo(null);
     window.setVisible(true);
+  }
+
+  private static ThreadFactory daemonThreads(String name) {
+    return task -> {
+      Thread thread = new Thread(task, name);
+      thread.setDaemon(true);
+      return thread;
+    };
   }
 }
