@@ -138,4 +138,4 @@ Configure API_NINJAS_KEY and GOOGLE_FONTS_API_KEY environment variables in your 
 
 Requests to Api Ninjas' Spell Check API are limited to 50 characters each, for a total of 3,000/month, for users on the free tier. Running SpellcheckDataAccessTest online tests uses up these requests, though negligibly. A cache of misspellings is kept to limit excessive, redundant API calls.
 
-An open spellcheck pane must be **closed** before running spellcheck again.
+An open spellcheck sidebar **must be closed** before running spellcheck again.
