@@ -340,7 +340,9 @@ class WardrobeInteractorTest {
 
     private List<String> shownIds() {
         List<String> ids = new ArrayList<>();
-        for (ClothingData c : output.last.clothing) ids.add(c.id);
+        for (ClothingData c : output.last.clothing) {
+            ids.add(c.id);
+        }
         return ids;
     }
 
@@ -454,16 +456,22 @@ class WardrobeInteractorTest {
         RuntimeException saveFailure;
 
         @Override public List<ClothingItem> getClothing() {
-            if (readFailure != null) throw readFailure;
+            if (readFailure != null) {
+                throw readFailure;
+            }
             return new ArrayList<>(items);
         }
         @Override public void saveClothing(ClothingItem item) {
-            if (saveFailure != null) throw saveFailure;
+            if (saveFailure != null) {
+                throw saveFailure;
+            }
             items.add(item);
         }
         @Override public void updateClothing(ClothingItem item) {
             for (int i = 0; i < items.size(); i++) {
-                if (items.get(i).getId().equals(item.getId())) items.set(i, item);
+                if (items.get(i).getId().equals(item.getId())) {
+                    items.set(i, item);
+                }
             }
         }
         @Override public void deleteClothing(String clothingId) {

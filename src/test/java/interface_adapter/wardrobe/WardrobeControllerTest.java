@@ -111,7 +111,9 @@ class WardrobeControllerTest {
         input.gate.countDown();
         assertTrue(finished.await(5, TimeUnit.SECONDS), "controller never became idle");
         // The remembered filter starts after the first run ends; wait for it to be recorded.
-        for (int i = 0; i < 100 && input.calls.size() < 2; i++) Thread.sleep(50);
+        for (int i = 0; i < 100 && input.calls.size() < 2; i++) {
+            Thread.sleep(50);
+        }
 
         assertEquals(List.of("load", "filter:cap|null|null"), input.calls);
     }
@@ -138,7 +140,9 @@ class WardrobeControllerTest {
         volatile RuntimeException failure;
 
         private void record(String call) {
-            if (failure != null) throw failure;
+            if (failure != null) {
+                throw failure;
+            }
             calls.add(call);
         }
 

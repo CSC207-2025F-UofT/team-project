@@ -41,7 +41,9 @@ public final class WardrobeController {
         submit(action);
     }
     private void submit(Runnable action) {
-        if (busy) return;
+        if (busy) {
+            return;
+        }
         busy = true;
         model.setBusy(true);
         new SwingWorker<Void, Void>() {
@@ -54,7 +56,9 @@ public final class WardrobeController {
                     model.setBusy(false);
                     Runnable next = pendingFilter;
                     pendingFilter = null;
-                    if (next != null) submit(next);
+                    if (next != null) {
+                        submit(next);
+                    }
                 }
             }
         }.execute();

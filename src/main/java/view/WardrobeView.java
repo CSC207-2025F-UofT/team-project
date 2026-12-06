@@ -5,10 +5,25 @@ import interface_adapter.wardrobe.WardrobeViewModel;
 import use_case.wardrobe.WardrobeOutputData;
 import use_case.outfit.OutfitOutputData.ClothingData;
 import use_case.outfit.OutfitOutputData.TagData;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -87,7 +102,9 @@ public final class WardrobeView extends JPanel {
         Component parent = owner;
         if (owner != null) {
             for (Window child : owner.getOwnedWindows()) {
-                if (child.isVisible()) parent = child;
+                if (child.isVisible()) {
+                    parent = child;
+                }
             }
         }
         JOptionPane.showMessageDialog(parent, message,
@@ -97,7 +114,9 @@ public final class WardrobeView extends JPanel {
     /** Sends the current search text, type and tag choices to the use case. */
     private void requestFilter() {
         WardrobeOutputData state = model.getState();
-        if (state == null) return;   // nothing loaded yet
+        if (state == null) {
+            return;   // nothing loaded yet
+        }
         String selectedType = (String) typeFilter.getSelectedItem();
         String type = selectedType == null || selectedType.equals("All types") ? null : selectedType;
         String selectedTag = (String) tagFilter.getSelectedItem();
@@ -115,8 +134,12 @@ public final class WardrobeView extends JPanel {
         try {
             tagFilter.removeAllItems();
             tagFilter.addItem(ALL_TAGS);
-            for (TagData tag : tags) tagFilter.addItem(tag.name);
-            if (previous != null) tagFilter.setSelectedItem(previous);
+            for (TagData tag : tags) {
+                tagFilter.addItem(tag.name);
+            }
+            if (previous != null) {
+                tagFilter.setSelectedItem(previous);
+            }
         } finally {
             updatingTagFilter = false;
         }
@@ -152,7 +175,9 @@ public final class WardrobeView extends JPanel {
 
     private void render() {
         WardrobeOutputData state = model.getState();
-        if (state == null) return;
+        if (state == null) {
+            return;
+        }
         grid.removeAll();
         editButtons.clear();
         if (state.totalClothing == 0) {
@@ -164,9 +189,13 @@ public final class WardrobeView extends JPanel {
         } else {
             grid.setLayout(new GridLayout(0, 4, 10, 10));
             // state.clothing already holds only the items that match the filter.
-            for (ClothingData item : state.clothing) grid.add(buildCard(item, state.tags));
+            for (ClothingData item : state.clothing) {
+                grid.add(buildCard(item, state.tags));
+            }
             // Keep a lone card from stretching across the whole grid.
-            while (grid.getComponentCount() < 4) grid.add(new JPanel());
+            while (grid.getComponentCount() < 4) {
+                grid.add(new JPanel());
+            }
         }
         String count = state.clothing.size() == state.totalClothing
                 ? state.totalClothing + " item(s) in your wardrobe"
