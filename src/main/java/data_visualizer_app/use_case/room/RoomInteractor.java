@@ -22,12 +22,12 @@ public class RoomInteractor implements RoomInputBoundary
     }
 
     @Override
-    public void execute(RoomInputData roomCodePayload)
+    public void executeJoinUpdateRoom(RoomInputData roomCodePayload)
     {
         final String roomCode = roomCodePayload.getRoomCode();
 
         // Check for Invalid Room Code
-        if (!this.isValidRoomCode(roomCode))
+        if (this.isInvalidRoomCode(roomCode))
         {
             this.roomPresenter.prepareFailView("Invalid Room Code: Room codes must start with a lowercase letter " +
                     "and only contain lowercase letters and numbers!");
@@ -52,7 +52,7 @@ public class RoomInteractor implements RoomInputBoundary
 
         // Request newest trend line
         final List<Double> trendLineCoefficients =
-                this.roomTrendLineDAO.askForTrendLine(
+                this.roomTrendLineDAO.computeAndUpdateRoomTrendLine(
                         roomCode,
                         currentDataTable,
                         roomCodePayload.getXAxis(),
@@ -62,9 +62,52 @@ public class RoomInteractor implements RoomInputBoundary
         this.roomPresenter.prepareSuccessView(trendLinePayload);
     }
 
-    private boolean isValidRoomCode(String roomCode)
+    @Override
+    public void executeSyncRoom(RoomInputData roomDataPayload)
     {
-        return roomCode != null && roomCode.matches("^[a-z][a-z0-9]*$");
+        final String roomCode = roomDataPayload.getRoomCode();
+
+        // Check for Invalid Room Code
+        if (this.isInvalidRoomCode(roomCode))
+        {
+            this.roomPresenter.prepareFailView("Invalid Room Code: Room codes must start with a lowercase letter " +
+                    "and only contain lowercase letters and numbers!");
+            return;
+        }
+
+        // Request newest trend line
+        final List<Double> trendLineCoefficients =
+                this.roomTrendLineDAO.syncRoomTrendLine(roomCode);
+
+        final RoomOutputData trendLinePayload = new RoomOutputData(roomCode, trendLineCoefficients);
+        this.roomPresenter.prepareSuccessView(trendLinePayload);
+    }
+
+    @Override
+    public void executeLeaveRoom(RoomInputData roomCodePayload)
+    {
+        // Assume in valid room, as if not, one cannot access the Leave Room feature.
+        // Check added for "extra" safety measure
+
+        final String roomCode = roomCodePayload.getRoomCode();
+        // Check for Invalid Room Code
+        if (this.isInvalidRoomCode(roomCode))
+        {
+            this.roomPresenter.prepareFailView("Invalid Room Code: Room codes must start with a lowercase letter " +
+                    "and only contain lowercase letters and numbers!");
+            return;
+        }
+
+        // Do some DAO magic here
+        this.roomTrendLineDAO.leaveRoom(roomCode);
+
+        final RoomOutputData roomCodeOutboundPayload = new RoomOutputData(roomCode);
+        this.roomPresenter.prepareSuccessView(roomCodeOutboundPayload);
+    }
+
+    private boolean isInvalidRoomCode(String roomCode)
+    {
+        return roomCode == null || !roomCode.matches("^[a-z][a-z0-9]*$");
     }
 
     private boolean isValidWorkingSet(WorkingSet workingSet)

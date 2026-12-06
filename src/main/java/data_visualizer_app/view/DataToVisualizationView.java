@@ -8,7 +8,6 @@ import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisuali
 
 import data_visualizer_app.interface_adapter.export.SaveDataController;
 import data_visualizer_app.interface_adapter.export.SaveDataViewModel;
-import data_visualizer_app.view.ExportView;
 import data_visualizer_app.interface_adapter.room.RoomController;
 import data_visualizer_app.interface_adapter.room.RoomState;
 import data_visualizer_app.interface_adapter.room.RoomViewModel;
@@ -20,6 +19,7 @@ import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.chart.plot.XYPlot;
 import org.jfree.chart.renderer.xy.XYItemRenderer;
 import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
+import org.jfree.data.xy.XYDataset;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 
@@ -59,6 +59,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
     // Room components
     private final JTextField roomCodeField = new JTextField(10);
     private final JButton joinUpdateRoomBtn = new JButton("Join Room");
+    private final JButton leaveRoomBtn = new JButton("Leave Room");
 
     private JFreeChart chart;
 
@@ -86,8 +87,14 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
 
         final JPanel roomPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         roomPanel.add(new JLabel("Room code: "));
+
+        this.roomCodeField.setEditable(true);
         roomPanel.add(this.roomCodeField);
+
         roomPanel.add(this.joinUpdateRoomBtn);
+
+        this.leaveRoomBtn.setVisible(false);
+        roomPanel.add(this.leaveRoomBtn);
 
         final JPanel topBar = new JPanel(new BorderLayout());
         topBar.add(inputs, BorderLayout.NORTH);
@@ -117,9 +124,18 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
             if (this.roomController != null)
             {
                 this.roomController.execute(
+                        this.roomViewModel.getState().isInRoom(),
                         this.roomCodeField.getText(),
                         this.xColumnField.getText(),
                         this.yColumnField.getText());
+            }
+        });
+
+        this.leaveRoomBtn.addActionListener(e ->
+        {
+            if (this.roomController != null)
+            {
+                this.roomController.executeLeaveRoom(this.roomViewModel.getState().getRoomCode());
             }
         });
 
@@ -199,8 +215,45 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
             return;
         }
 
+        if (!state.isInRoom())
+        {
+            this.drawRoomTrendLine(state.getRoomCode(), state.getTrendLine());
+            this.roomCodeField.setEditable(true);
+            this.leaveRoomBtn.setVisible(false);
+            this.joinUpdateRoomBtn.setText("Join Room");
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Successfully left room: " + state.getRoomCode() + "!",
+                    "Left Room: " + state.getRoomCode(),
+                    JOptionPane.PLAIN_MESSAGE
+            );
+            return;
+        }
+
         this.drawRoomTrendLine(state.getRoomCode(), state.getTrendLine());
+        this.roomCodeField.setEditable(false);
+        this.leaveRoomBtn.setVisible(true);
+
+        if (this.joinUpdateRoomBtn.getText().equals("Sync Room"))
+        {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Successfully synced room: " + state.getRoomCode() +
+                            "!\nLeave room by clicking \"Leave Room\"!",
+                    "Synced Room: " + state.getRoomCode(),
+                    JOptionPane.PLAIN_MESSAGE
+            );
+            return;
+        }
+
         this.joinUpdateRoomBtn.setText("Sync Room");
+        JOptionPane.showMessageDialog(
+                this,
+                "Successfully joined room: " + state.getRoomCode() + "!\nLeave room by clicking \"Leave Room\"!",
+                "Joined Room: " + state.getRoomCode(),
+                JOptionPane.PLAIN_MESSAGE
+        );
     }
 
     /**
@@ -248,16 +301,47 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         chartPanel.setChart(chart);
     }
 
+    /**
+     * Draw a trend line from the room roomCode with the coefficients in trendLine
+     * @param roomCode The room code the user is currently in
+     * @param trendLine The coefficients of the trend line
+     */
     private void drawRoomTrendLine(String roomCode, List<Double> trendLine)
     {
-        if (this.chart == null || trendLine == null || trendLine.isEmpty())
+        if (this.chart == null)
         {
             return;
         }
 
         final XYPlot plot = this.chart.getXYPlot();
-        final double minX = plot.getDomainAxis().getLowerBound();
-        final double maxX = plot.getDomainAxis().getUpperBound();
+
+        if (trendLine == null || trendLine.isEmpty())
+        {
+            plot.setDataset(1, null);
+            plot.setRenderer(1, null);
+            return;
+        }
+
+        final XYDataset scatterDataset = plot.getDataset(0);
+        double minX = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+
+        for (int s = 0; s < scatterDataset.getSeriesCount(); s++)
+        {
+            for (int item = 0; item < scatterDataset.getItemCount(s); item++)
+            {
+                final double x = scatterDataset.getXValue(s, item);
+                if (x < minX)
+                {
+                    minX = x;
+                }
+
+                if (x > maxX)
+                {
+                    maxX = x;
+                }
+            }
+        }
 
         // Sample points across the visible X-axis range (works for lines and curves!)
         final XYSeries trendSeries = new XYSeries("Room Trendline - " + roomCode);

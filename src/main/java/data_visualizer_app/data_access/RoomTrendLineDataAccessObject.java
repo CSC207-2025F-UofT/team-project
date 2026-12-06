@@ -6,29 +6,24 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.URL;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterface
 {
     private static final String BASE_URL = "https://dataviz-dac47-default-rtdb.firebaseio.com/";
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private final UUID clientUUID = UUID.randomUUID();
 
     @Override
-    public List<Double> askForTrendLine(String roomCode,
-                                        DataTable dataTable,
-                                        String xAxis,
-                                        String yAxis)
+    public List<Double> computeAndUpdateRoomTrendLine(String roomCode,
+                                                      DataTable dataTable,
+                                                      String xAxis,
+                                                      String yAxis)
     {
         // Ask for current room data
         final String roomDataInJson = this.requestDataFromRoom(roomCode);
@@ -40,15 +35,66 @@ public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterf
 
         // Compute room's new average trend line
         final List<Double> newTrendLine = this.computeNewRoomTrendLine(
-                oldRoomState.getOldTrendLine(),
+                oldRoomState.getTrendLine(),
                 clientTrendLine,
-                oldRoomState.getOldGroupCount());
+                oldRoomState.getGroupCount());
 
-        // Return a copy of the trend line to the room
-        this.uploadDataToRoom(roomCode, newTrendLine, oldRoomState.getOldGroupCount() + 1);
+        // Upload a copy of the trend line to the room
+        this.uploadNewTrendLineToRoom(roomCode, newTrendLine);
+
+        // Upload a copy of the client's trend line to the room
+        this.uploadClientTrendLineToRoom(roomCode, clientTrendLine);
 
         // Return a copy of the trend line to the interactor
         return newTrendLine;
+    }
+
+    @Override
+    public List<Double> syncRoomTrendLine(String roomCode)
+    {
+        // Ask for current room data
+        // Ask for current room data
+        final String roomDataInJson = this.requestDataFromRoom(roomCode);
+
+        RoomState oldRoomState = this.parseRoomDataFromJson(roomDataInJson);
+
+        return oldRoomState.getTrendLine();
+    }
+
+
+    /*
+    Return true if leave room execution is successful, false otherwise.
+     */
+    @Override
+    public void leaveRoom(String roomCode)
+    {
+        // Delete this client from the room
+        this.deleteDataToFirebase("rooms/" + roomCode + "/groups/" + clientUUID);
+
+        // Fetch the rest of the group
+        final String roomDataInJson = this.requestDataFromRoom(roomCode);
+
+        // If room no longer exists
+        if (roomDataInJson == null || roomDataInJson.trim().equals("null") || roomDataInJson.trim().isEmpty())
+        {
+            this.deleteDataToFirebase("rooms/" + roomCode);
+        }
+
+        RoomState roomState = this.parseRoomDataFromJson(roomDataInJson);
+
+        // If no groups left in room
+        if (roomState.getGroups().isEmpty())
+        {
+            this.deleteDataToFirebase("rooms/" + roomCode);
+        }
+
+        // Compute new trend line
+        final List<Double> newTrendLine = this.computeNewRoomTrendLine(
+                roomState.getTrendLine().size(),
+                roomState.getGroups());
+
+        // putDataToFirebase
+        this.uploadNewTrendLineToRoom(roomCode, newTrendLine);
     }
 
     private String requestDataFromRoom(String roomCode)
@@ -63,26 +109,7 @@ public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterf
                 .build();
 
         // Try and make the request
-        try
-        {
-            // Makes the request
-            final HttpResponse<String> response = this.httpClient.send(request,
-                    HttpResponse.BodyHandlers.ofString());
-
-            // Imagine if something went wrong and status code is not 200, i.e., it's not OK
-            if (response.statusCode() != 200)
-            {
-                throw new RuntimeException("Firebase GET failed with HTTP " + response.statusCode());
-            }
-
-            // Returns raw .json text
-            return response.body();
-        } catch (IOException | InterruptedException e)
-        {
-            if (e instanceof InterruptedException)
-                Thread.currentThread().interrupt();
-            throw new RuntimeException("Network error: " + e.getMessage(), e);
-        }
+        return this.makeHttpRequest(request, "GET");
     }
 
     private RoomState parseRoomDataFromJson(String roomDataInJson)
@@ -90,26 +117,45 @@ public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterf
         // If room does not exist
         if (roomDataInJson == null || roomDataInJson.trim().equals("null") || roomDataInJson.trim().isEmpty())
         {
-            return new RoomState(Arrays.asList(0D, 0D), 0);
+            return new RoomState(Arrays.asList(0D, 0D), new HashMap<>());
         }
 
         // Create the JSON object
         final JSONObject jsonObj = new JSONObject(roomDataInJson);
 
         // Read the coefficient array
-        final JSONArray jsonArray = jsonObj.getJSONArray("coefficients");
-
-        // Transfer the items from the array to the Array List
         final List<Double> oldTrendLine = new ArrayList<>();
-        for (int index = 0; index < jsonArray.length(); index++)
+
+        if (jsonObj.has("coefficients") && !jsonObj.isNull("coefficients"))
         {
-            oldTrendLine.add(jsonArray.getDouble(index));
+            final JSONArray jsonArray = jsonObj.getJSONArray("coefficients");
+
+            // Transfer the items from the array to the Array List
+            for (int index = 0; index < jsonArray.length(); index++)
+            {
+                oldTrendLine.add(jsonArray.getDouble(index));
+            }
         }
 
-        // Read the count int
-        final int oldGroupCount = jsonObj.getInt("count");
+        // Read existing groups in the room
+        final Map<String, List<Double>> groups = new HashMap<>();
 
-        return new RoomState(oldTrendLine, oldGroupCount);
+        if (jsonObj.has("groups") && !jsonObj.isNull("groups"))
+        {
+            final JSONObject groupsObj = jsonObj.getJSONObject("groups");
+            for (String groupUUID : groupsObj.keySet())
+            {
+                final JSONArray groupTrendLineObj = groupsObj.getJSONArray(groupUUID);
+                final List<Double> groupTrendLine = new ArrayList<>();
+                for (int i = 0; i < groupTrendLineObj.length(); i++)
+                {
+                    groupTrendLine.add(groupTrendLineObj.getDouble(i));
+                }
+                groups.put(groupUUID, groupTrendLine);
+            }
+        }
+
+        return new RoomState(oldTrendLine, groups);
     }
 
     private List<Double> computeClientTrendLine(DataTable dataTable,
@@ -128,6 +174,8 @@ public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterf
         return Arrays.asList(yInt, slope);
     }
 
+
+    // Computes new trend line after joining the room
     private List<Double> computeNewRoomTrendLine(List<Double> oldTrendLine,
                                                  List<Double> clientTrendLine,
                                                  int oldGroupCount)
@@ -157,46 +205,46 @@ public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterf
         return newTrendLine;
     }
 
-    private void uploadDataToRoom(String roomCode, List<Double> newTrendLine, int newGroupCount)
+    // Computes new trend line after leaving the room
+    private List<Double> computeNewRoomTrendLine(int coefficientCount, Map<String, List<Double>> groups)
     {
-        HttpURLConnection connection = null;
+        // Assumes no polynomial degree mismatch
 
-        try
+        final List<Double> newTrendLine = new ArrayList<>();
+
+        if (groups == null || groups.isEmpty())
         {
-            // Creates a connection with Firebase
-            final URL url = new URL(BASE_URL + "rooms/" + roomCode + ".json");
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("PUT");
-            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
-            connection.setDoOutput(true);
-
-            // Build new room Json
-            final JSONObject toUpload = new JSONObject();
-            toUpload.put("coefficients", new JSONArray(newTrendLine));
-            toUpload.put("count", newGroupCount);
-
-            try (OutputStream os = connection.getOutputStream())
-            {
-                os.write(toUpload.toString().getBytes(StandardCharsets.UTF_8));
-            }
-
-            final int status = connection.getResponseCode();
-            if (status != 200)
-            {
-                throw new RuntimeException("Firebase PUT failed with HTTP " + status);
-            }
-        } catch (IOException e)
-        {
-            throw new RuntimeException("Network error updating room " + roomCode + ": " + e.getMessage(), e);
-        } finally
-        {
-            if (connection != null)
-            {
-                connection.disconnect();
-            }
+            return newTrendLine;
         }
+
+        for (int coefficientIndex = 0; coefficientIndex < coefficientCount; coefficientIndex++)
+        {
+            double coefficient = 0D;
+            for (List<Double> groupTrendLine : groups.values())
+            {
+                coefficient += groupTrendLine.get(coefficientIndex);
+            }
+
+            coefficient /= groups.size();
+            // Use .add(index, item) for "extra" safety measure
+            newTrendLine.add(coefficientIndex, coefficient);
+        }
+
+        return newTrendLine;
+    }
+
+    private void uploadNewTrendLineToRoom(String roomCode, List<Double> newTrendLine)
+    {
+        final String trendLinePayload = new JSONArray(newTrendLine).toString();
+
+        this.putDataToFirebase("rooms/" + roomCode + "/coefficients", trendLinePayload);
+    }
+
+    private void uploadClientTrendLineToRoom(String roomCode, List<Double> clientTrendLine)
+    {
+        final String jsonPayload = new JSONArray(clientTrendLine).toString();
+
+        this.putDataToFirebase("rooms/" + roomCode + "/groups/" + clientUUID, jsonPayload);
     }
 
     private double computeLinearSlope(DataTable dataTable,
@@ -269,25 +317,82 @@ public class RoomTrendLineDataAccessObject implements RoomRemoteDataAccessInterf
         return this.computeDeviationProductSum(dataTable, columnIndex, bar, columnIndex, bar);
     }
 
+    private void putDataToFirebase(String path, String jsonPayload)
+    {
+        final String url = BASE_URL + path + ".json";
+
+        final HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                .build();
+
+        this.makeHttpRequest(request, "PUT");
+    }
+
+    private void deleteDataToFirebase(String path)
+    {
+        final String url = BASE_URL + path + ".json";
+
+        final HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .DELETE()
+                .build();
+
+        this.makeHttpRequest(request, "DELETE");
+    }
+
+    private String makeHttpRequest(HttpRequest request, String type)
+    {
+        try
+        {
+            final HttpResponse<String> response = this.httpClient.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            if (response.statusCode() != 200)
+            {
+                throw new RuntimeException("Firebase " + type + " failed with HTTP " + response.statusCode());
+            }
+
+            return response.body();
+        } catch (IOException | InterruptedException e)
+        {
+            if (e instanceof InterruptedException)
+            {
+                Thread.currentThread().interrupt();
+            }
+            throw new RuntimeException("Network error " + type + "ING: " + e.getMessage(), e);
+        }
+    }
+
     private static class RoomState
     {
-        private final List<Double> oldTrendLine;
-        private final int oldGroupCount;
+        private final List<Double> trendLine;
+        private final int groupCount;
+        private final Map<String, List<Double>> groups;
 
-        public RoomState(List<Double> oldTrendLine, int oldGroupCount)
+        public RoomState(List<Double> trendLine, Map<String, List<Double>> groups)
         {
-            this.oldTrendLine = oldTrendLine;
-            this.oldGroupCount = oldGroupCount;
+            this.trendLine = trendLine;
+            this.groups = groups;
+            this.groupCount = groups.size();
         }
 
-        public List<Double> getOldTrendLine()
+        public List<Double> getTrendLine()
         {
-            return this. oldTrendLine;
+            return this.trendLine;
         }
 
-        public int getOldGroupCount()
+        public int getGroupCount()
         {
-            return this.oldGroupCount;
+            return this.groupCount;
+        }
+
+        public Map<String, List<Double>> getGroups()
+        {
+            return this.groups;
         }
     }
 }

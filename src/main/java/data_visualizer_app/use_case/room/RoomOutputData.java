@@ -1,5 +1,6 @@
 package data_visualizer_app.use_case.room;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class RoomOutputData
@@ -11,6 +12,11 @@ public class RoomOutputData
     {
         this.roomCode = roomCode;
         this.trendLine = trendLine;
+    }
+
+    public RoomOutputData(String roomCode)
+    {
+        this(roomCode, new ArrayList<>());
     }
 
     public String getRoomCode()

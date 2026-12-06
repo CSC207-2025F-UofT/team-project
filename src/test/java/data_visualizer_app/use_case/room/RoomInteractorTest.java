@@ -69,7 +69,7 @@ class RoomInteractorTest
                 "force_N",
                 "extension_cm");
 
-        roomInteractor.execute(testInputPayload);
+        roomInteractor.executeJoinUpdateRoom(testInputPayload);
     }
 
     @Test
@@ -97,7 +97,7 @@ class RoomInteractorTest
                 "force_N",
                 "extension_cm");
 
-        roomInteractor.execute(testInputPayload);
+        roomInteractor.executeJoinUpdateRoom(testInputPayload);
     }
 
     @Test
@@ -125,7 +125,7 @@ class RoomInteractorTest
                 "force_N",
                 "extension_cm");
 
-        roomInteractor.execute(testInputPayload);
+        roomInteractor.executeJoinUpdateRoom(testInputPayload);
     }
 
     @Test
@@ -153,7 +153,7 @@ class RoomInteractorTest
                 "force_N",
                 "extension_cm");
 
-        roomInteractor.execute(testInputPayload);
+        roomInteractor.executeJoinUpdateRoom(testInputPayload);
     }
 
     @Test
@@ -182,7 +182,7 @@ class RoomInteractorTest
                 "force_N",
                 "extension_cm");
 
-        roomInteractor.execute(testInputPayload);
+        roomInteractor.executeJoinUpdateRoom(testInputPayload);
 
         this.roomInteractor = new RoomInteractor(() -> workingSet2,
                 this.roomTrendLineDAO,
@@ -202,7 +202,7 @@ class RoomInteractorTest
                     }
                 });
 
-        roomInteractor.execute(testInputPayload);
+        roomInteractor.executeJoinUpdateRoom(testInputPayload);
 
         this.roomInteractor = new RoomInteractor(() -> workingSet3,
                 this.roomTrendLineDAO,
@@ -222,7 +222,7 @@ class RoomInteractorTest
                     }
                 });
 
-        roomInteractor.execute(testInputPayload);
+        roomInteractor.executeJoinUpdateRoom(testInputPayload);
     }
 
     String roomCodeGenerator(String type)

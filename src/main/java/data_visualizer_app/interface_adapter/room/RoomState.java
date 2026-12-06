@@ -7,6 +7,7 @@ public class RoomState
     private String roomCode;
     private List<Double> trendLine;
     private String errorMsg;
+    private boolean inRoom;
 
     public String getRoomCode()
     {
@@ -36,5 +37,15 @@ public class RoomState
     public void setErrorMsg(String errorMsg)
     {
         this.errorMsg = errorMsg;
+    }
+
+    public boolean isInRoom()
+    {
+        return this.inRoom;
+    }
+
+    public void setInRoom(boolean inRoom)
+    {
+        this.inRoom = inRoom;
     }
 }
