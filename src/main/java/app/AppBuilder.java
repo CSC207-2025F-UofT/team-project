@@ -1,11 +1,20 @@
 package app;
 
-import dataaccess.*;
+import dataaccess.FakeStockDataGateway;
+import dataaccess.InMemorySessionHolder;
+import dataaccess.InMemoryStockDataGateway;
+import dataaccess.InMemoryUserDataAccessObject;
+import dataaccess.Pbkdf2PasswordHasher;
+import dataaccess.RealStockDataGateway;
+import dataaccess.SqliteDatabase;
+import dataaccess.SqliteTradingDataAccessObject;
+import dataaccess.SqliteUserDataAccessObject;
+import dataaccess.SqliteWatchlistDataAccessObject;
 import entity.CommissionPolicy;
 import entity.FlatFeeCommission;
 import entity.Money;
-import entity.ZeroCommission;
 import entity.UuidIdGenerator;
+import entity.ZeroCommission;
 import interfaceadapter.ClearedOnLogout;
 import interfaceadapter.LoggedInViewModel;
 import interfaceadapter.ViewManagerModel;
