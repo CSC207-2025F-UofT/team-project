@@ -19,7 +19,7 @@ public class AskAssistantViewModel {
     private final List<ChatMessage> messages = new ArrayList<>();
     private final List<AssistantDeck> decks = new ArrayList<>();
     private boolean waiting;
-    private int chatGeneration;      // bumped when the conversation is cleared
+    private int chatGeneration; // bumped when the conversation is cleared
     private int version;
 
     public void addMessage(ChatMessage message) {
@@ -68,7 +68,10 @@ public class AskAssistantViewModel {
         return waiting;
     }
 
-    /** Changes each time the conversation is cleared, so the view can tell "new chat" from "new message". */
+    /**
+     * Changes each time the conversation is cleared, so the view can tell "new chat" from "new
+     * message".
+     */
     public synchronized int getChatGeneration() {
         return chatGeneration;
     }
@@ -86,6 +89,6 @@ public class AskAssistantViewModel {
         synchronized (this) {
             newVersion = ++version;
         }
-        support.firePropertyChange(CHAT_CHANGED, null, newVersion);   // old value null: always fires
+        support.firePropertyChange(CHAT_CHANGED, null, newVersion); // old value null: always fires
     }
 }

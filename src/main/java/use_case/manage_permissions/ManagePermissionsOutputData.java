@@ -19,13 +19,18 @@ public class ManagePermissionsOutputData {
     public static class Row {
         private final int deckId;
         private final String deckName;
-        private final String folderName;    // null = the home screen
+        private final String folderName; // null = the home screen
         private final AccessRole role;
         private final boolean isPublic;
-        private final String permission;    // null unless the user owns this private deck
+        private final String permission; // null unless the user owns this private deck
 
-        public Row(int deckId, String deckName, String folderName, AccessRole role,
-                   boolean isPublic, String permission) {
+        public Row(
+                int deckId,
+                String deckName,
+                String folderName,
+                AccessRole role,
+                boolean isPublic,
+                String permission) {
             this.deckId = deckId;
             this.deckName = deckName;
             this.folderName = folderName;
@@ -34,11 +39,28 @@ public class ManagePermissionsOutputData {
             this.permission = permission;
         }
 
-        public int getDeckId() { return deckId; }
-        public String getDeckName() { return deckName; }
-        public String getFolderName() { return folderName; }
-        public AccessRole getRole() { return role; }
-        public boolean isPublic() { return isPublic; }
-        public String getPermission() { return permission; }
+        public int getDeckId() {
+            return deckId;
+        }
+
+        public String getDeckName() {
+            return deckName;
+        }
+
+        public String getFolderName() {
+            return folderName;
+        }
+
+        public AccessRole getRole() {
+            return role;
+        }
+
+        public boolean isPublic() {
+            return isPublic;
+        }
+
+        public String getPermission() {
+            return permission;
+        }
     }
 }

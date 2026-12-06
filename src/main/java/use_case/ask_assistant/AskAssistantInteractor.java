@@ -14,13 +14,15 @@ public class AskAssistantInteractor implements AskAssistantInputBoundary {
     private final AskAssistantOutputBoundary presenter;
 
     private final Object lock = new Object();
-    private String conversationId;      // the assistant's id for the chat so far; null means a fresh chat
-    private int chatNumber;             // bumped by startNewChat(), so a late answer to the old chat is dropped
+    private String
+            conversationId; // the assistant's id for the chat so far; null means a fresh chat
+    private int chatNumber; // bumped by startNewChat(), so a late answer to the old chat is dropped
 
-    public AskAssistantInteractor(AskAssistantDataAccessInterface dataAccess,
-                                  AskAssistantDeckAccess deckAccess,
-                                  CurrentUserAccess currentUserAccess,
-                                  AskAssistantOutputBoundary presenter) {
+    public AskAssistantInteractor(
+            AskAssistantDataAccessInterface dataAccess,
+            AskAssistantDeckAccess deckAccess,
+            CurrentUserAccess currentUserAccess,
+            AskAssistantOutputBoundary presenter) {
         this.dataAccess = dataAccess;
         this.deckAccess = deckAccess;
         this.currentUserAccess = currentUserAccess;
@@ -31,7 +33,7 @@ public class AskAssistantInteractor implements AskAssistantInputBoundary {
     public void execute(AskAssistantInputData inputData) {
         final String prompt = inputData.getPrompt() == null ? "" : inputData.getPrompt().trim();
         if (prompt.isEmpty()) {
-            return;                                   // nothing to ask
+            return; // nothing to ask
         }
 
         final String previousId;
@@ -43,11 +45,12 @@ public class AskAssistantInteractor implements AskAssistantInputBoundary {
 
         presenter.prepareThinkingView(prompt);
         try {
-            final String deckContext = inputData.getDeckId() == null ? null : readDeck(inputData.getDeckId());
+            final String deckContext =
+                    inputData.getDeckId() == null ? null : readDeck(inputData.getDeckId());
             final AssistantReply reply = dataAccess.ask(prompt, previousId, deckContext);
             synchronized (lock) {
                 if (chat != chatNumber) {
-                    return;                           // the user started a new chat meanwhile: drop this answer
+                    return; // the user started a new chat meanwhile: drop this answer
                 }
                 conversationId = reply.getConversationId();
             }
@@ -75,7 +78,8 @@ public class AskAssistantInteractor implements AskAssistantInputBoundary {
         final String username = currentUserAccess.getCurrentUserName();
         if (username != null && !username.isBlank()) {
             for (Deck deck : deckAccess.findDecksVisibleTo(username)) {
-                choices.add(new AssistantDeck(deck.getId(), deck.getName(), deck.getCards().size()));
+                choices.add(
+                        new AssistantDeck(deck.getId(), deck.getName(), deck.getCards().size()));
             }
         }
         presenter.prepareDecksView(choices);
@@ -85,7 +89,8 @@ public class AskAssistantInteractor implements AskAssistantInputBoundary {
     private String readDeck(int deckId) {
         final Optional<Deck> found = deckAccess.findDeck(deckId);
         if (found.isEmpty()) {
-            throw new AskAssistantException("That deck doesn't exist any more. Choose another deck and try again.");
+            throw new AskAssistantException(
+                    "That deck doesn't exist any more. Choose another deck and try again.");
         }
         final Deck deck = found.get();
         if (!deck.isPublic() && !canSee(deckId)) {

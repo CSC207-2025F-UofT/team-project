@@ -4,8 +4,8 @@ import java.awt.Graphics2D;
 import java.awt.font.GraphicAttribute;
 
 /**
- * A formula that sits inside a line of text like a single (large) character. TextLayout asks it how big it is
- * for line breaking and line height, and calls draw() with the text colour already set.
+ * A formula that sits inside a line of text like a single (large) character. TextLayout asks it how
+ * big it is for line breaking and line height, and calls draw() with the text colour already set.
  */
 final class MathGraphic extends GraphicAttribute {
     private final MathRenderer.Box box;

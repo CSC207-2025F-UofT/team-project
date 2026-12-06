@@ -13,14 +13,13 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * DAO for user data implemented using a File to persist the data.
- */
-public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
-                                                 LoginUserDataAccessInterface,
-                                                 ChangePasswordUserDataAccessInterface,
-                                                DeleteAccountUserDataAccessInterface,
-                                                 LogoutUserDataAccessInterface {
+/** DAO for user data implemented using a File to persist the data. */
+public class FileUserDataAccessObject
+        implements SignupUserDataAccessInterface,
+                LoginUserDataAccessInterface,
+                ChangePasswordUserDataAccessInterface,
+                DeleteAccountUserDataAccessInterface,
+                LogoutUserDataAccessInterface {
 
     private static final String HEADER = "username,password";
 
@@ -32,6 +31,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
 
     /**
      * Construct this DAO for saving to and reading from a local file.
+     *
      * @param csvPath the path of the file to save to
      * @param userFactory factory for creating user objects
      * @throws RuntimeException if there is an IOException when accessing the file
@@ -44,14 +44,14 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
 
         if (csvFile.length() == 0) {
             save();
-        }
-        else {
+        } else {
 
             try (BufferedReader reader = new BufferedReader(new FileReader(csvFile))) {
                 final String header = reader.readLine();
 
                 if (!header.equals(HEADER)) {
-                    throw new RuntimeException(String.format("header should be%n: %s%n but was:%n%s", HEADER, header));
+                    throw new RuntimeException(
+                            String.format("header should be%n: %s%n but was:%n%s", HEADER, header));
                 }
 
                 String row;
@@ -62,8 +62,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
                     final User user = userFactory.create(username, password);
                     accounts.put(username, user);
                 }
-            }
-            catch (IOException ex) {
+            } catch (IOException ex) {
                 throw new RuntimeException(ex);
             }
         }
@@ -77,16 +76,14 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
             writer.newLine();
 
             for (User user : accounts.values()) {
-                final String line = String.format("%s,%s",
-                        user.getUsername(), user.getPassword());
+                final String line = String.format("%s,%s", user.getUsername(), user.getPassword());
                 writer.write(line);
                 writer.newLine();
             }
 
             writer.close();
 
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             throw new RuntimeException(ex);
         }
     }

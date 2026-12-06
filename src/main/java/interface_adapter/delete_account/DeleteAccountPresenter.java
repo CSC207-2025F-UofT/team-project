@@ -8,19 +8,18 @@ import interface_adapter.login.LoginViewModel;
 import use_case.delete_account.DeleteAccountOutputBoundary;
 import use_case.delete_account.DeleteAccountOutputData;
 
-/**
- * The Presenter for the Delete Account Use Case.
- */
+/** The Presenter for the Delete Account Use Case. */
 public class DeleteAccountPresenter implements DeleteAccountOutputBoundary {
     private final ViewManagerModel viewManagerModel;
     private final LoggedInViewModel loggedInViewModel;
     private final LoginViewModel loginViewModel;
     private final DeleteAccountViewModel deleteAccountViewModel;
 
-    public DeleteAccountPresenter(ViewManagerModel viewManagerModel,
-                                  LoggedInViewModel loggedInViewModel,
-                                  LoginViewModel loginViewModel,
-                                  DeleteAccountViewModel deleteAccountViewModel) {
+    public DeleteAccountPresenter(
+            ViewManagerModel viewManagerModel,
+            LoggedInViewModel loggedInViewModel,
+            LoginViewModel loginViewModel,
+            DeleteAccountViewModel deleteAccountViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.loggedInViewModel = loggedInViewModel;
         this.loginViewModel = loginViewModel;
@@ -43,7 +42,8 @@ public class DeleteAccountPresenter implements DeleteAccountOutputBoundary {
         viewManagerModel.setState(LoginViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
 
-        deleteAccountViewModel.setSuccess("The account \"" + outputData.getUsername() + "\" was deleted.");
+        deleteAccountViewModel.setSuccess(
+                "The account \"" + outputData.getUsername() + "\" was deleted.");
     }
 
     @Override

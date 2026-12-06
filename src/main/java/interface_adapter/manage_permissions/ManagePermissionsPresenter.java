@@ -18,14 +18,15 @@ public class ManagePermissionsPresenter implements ManagePermissionsOutputBounda
     public void prepareSuccessView(ManagePermissionsOutputData outputData) {
         List<ManagePermissionsViewModel.RowInfo> rows = new ArrayList<>();
         for (ManagePermissionsOutputData.Row row : outputData.getRows()) {
-            rows.add(new ManagePermissionsViewModel.RowInfo(
-                row.getDeckId(),
-                row.isPublic(),
-                row.getRole() == AccessRole.OWNER,
-                row.getDeckName(),
-                row.getFolderName() == null ? "Home" : row.getFolderName(),
-                roleLabel(row.getRole()),
-                permissionLabel(row)));
+            rows.add(
+                    new ManagePermissionsViewModel.RowInfo(
+                            row.getDeckId(),
+                            row.isPublic(),
+                            row.getRole() == AccessRole.OWNER,
+                            row.getDeckName(),
+                            row.getFolderName() == null ? "Home" : row.getFolderName(),
+                            roleLabel(row.getRole()),
+                            permissionLabel(row)));
         }
         viewModel.setRows(rows);
     }
@@ -37,14 +38,21 @@ public class ManagePermissionsPresenter implements ManagePermissionsOutputBounda
 
     private static String roleLabel(AccessRole role) {
         switch (role) {
-            case OWNER:  return "Owner";
-            case EDITOR: return "Editor";
-            default:     return "Member";
+            case OWNER:
+                return "Owner";
+            case EDITOR:
+                return "Editor";
+            default:
+                return "Member";
         }
     }
 
     private static String permissionLabel(ManagePermissionsOutputData.Row row) {
-        if (row.isPublic()) return "Public";
-        return row.getPermission() == null || row.getPermission().isBlank() ? "Private" : row.getPermission();
+        if (row.isPublic()) {
+            return "Public";
+        }
+        return row.getPermission() == null || row.getPermission().isBlank()
+                ? "Private"
+                : row.getPermission();
     }
 }

@@ -10,9 +10,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Turns the little bit of Markdown that chat answers use into styled text:
- * **bold**, *italic*, `code`, "# headings" (shown bold), "- bullets" (shown as a dot) and ``` code blocks,
- * plus LaTeX maths: $x^2$ and \(x^2\) inside a line, $$x^2$$ and \[x^2\] on their own lines (centred).
+ * Turns the little bit of Markdown that chat answers use into styled text: **bold**, *italic*,
+ * `code`, "# headings" (shown bold), "- bullets" (shown as a dot) and ``` code blocks, plus LaTeX
+ * maths: $x^2$ and \(x^2\) inside a line, $$x^2$$ and \[x^2\] on their own lines (centred).
  * Anything fancier (tables, links, images) is left as the plain text it came as.
  */
 public final class MarkdownLite {
@@ -20,6 +20,7 @@ public final class MarkdownLite {
     private static final int ITALIC = 2;
     private static final int CODE = 4;
     private static final int MATH = 8;
+
     /** Stands in for a formula in the text; the formula itself is attached to it as a graphic. */
     static final char FORMULA = '\uFFFC';
 
@@ -44,7 +45,8 @@ public final class MarkdownLite {
     private final Font boldItalic;
     private final Font mono;
     private final float mathSize;
-    private List<GraphicAttribute> graphics = new ArrayList<>();   // the formulas of the text being parsed
+    private List<GraphicAttribute> graphics =
+            new ArrayList<>(); // the formulas of the text being parsed
 
     public MarkdownLite(Font base) {
         this.base = base;
@@ -95,7 +97,7 @@ public final class MarkdownLite {
 
             if (line.trim().isEmpty() || RULE.matcher(line).matches()) {
                 if (!lastWasBlank && out.length() > 0) {
-                    out.append('\n');                         // one blank line between paragraphs
+                    out.append('\n'); // one blank line between paragraphs
                 }
                 lastWasBlank = true;
                 continue;
@@ -126,8 +128,9 @@ public final class MarkdownLite {
     }
 
     /**
-     * If the line at index first starts a display formula ($$...$$ or \[...\], on one line or several),
-     * appends it as a centred formula and returns how many lines it used; otherwise returns 0.
+     * If the line at index first starts a display formula ($$...$$ or \[...\], on one line or
+     * several), appends it as a centred formula and returns how many lines it used; otherwise
+     * returns 0.
      */
     private int displayMath(String[] lines, int first, StringBuilder out, List<int[]> spans) {
         final String t = lines[first].trim();
@@ -156,7 +159,7 @@ public final class MarkdownLite {
             }
             tex.append(rest).append('\n');
             if (first + used >= lines.length) {
-                return 0;                                     // never closed: leave it as ordinary text
+                return 0; // never closed: leave it as ordinary text
             }
             rest = lines[first + used];
             used++;
@@ -177,8 +180,10 @@ public final class MarkdownLite {
         return used;
     }
 
-    private void appendFormula(String latex, boolean display, StringBuilder out, List<int[]> spans) {
-        final MathRenderer.Box box = MathRenderer.render(latex, display, display ? mathSize * 1.12f : mathSize);
+    private void appendFormula(
+            String latex, boolean display, StringBuilder out, List<int[]> spans) {
+        final MathRenderer.Box box =
+                MathRenderer.render(latex, display, display ? mathSize * 1.12f : mathSize);
         graphics.add(new MathGraphic(box, display));
         final int start = out.length();
         out.append(FORMULA);
@@ -196,7 +201,8 @@ public final class MarkdownLite {
                     continue;
                 }
                 if ((span[2] & MATH) != 0) {
-                    attributed.addAttribute(TextAttribute.CHAR_REPLACEMENT, formulas.get(span[3]), start, end);
+                    attributed.addAttribute(
+                            TextAttribute.CHAR_REPLACEMENT, formulas.get(span[3]), start, end);
                 } else {
                     attributed.addAttribute(TextAttribute.FONT, fontFor(span[2]), start, end);
                 }
@@ -218,7 +224,10 @@ public final class MarkdownLite {
         return italic;
     }
 
-    /** Appends one line of text to out, removing the **, * and ` marks and recording which stretches are styled. */
+    /**
+     * Appends one line of text to out, removing the **, * and ` marks and recording which stretches
+     * are styled.
+     */
     private void inline(String s, int mask, StringBuilder out, List<int[]> spans) {
         int runStart = out.length();
         int i = 0;
@@ -226,7 +235,7 @@ public final class MarkdownLite {
         while (i < n) {
             final char c = s.charAt(i);
             if (c == '\\' && i + 1 < n && s.charAt(i + 1) == '$') {
-                out.append('$');                                    // an escaped dollar sign
+                out.append('$'); // an escaped dollar sign
                 i += 2;
                 continue;
             }
@@ -258,9 +267,13 @@ public final class MarkdownLite {
                     runStart = out.length();
                     continue;
                 }
-            } else if (c == '*' && i + 1 < n && !Character.isWhitespace(s.charAt(i + 1)) && s.charAt(i + 1) != '*') {
+            } else if (c == '*'
+                    && i + 1 < n
+                    && !Character.isWhitespace(s.charAt(i + 1))
+                    && s.charAt(i + 1) != '*') {
                 final int close = s.indexOf('*', i + 1);
-                if (close > i + 1 && !Character.isWhitespace(s.charAt(close - 1))
+                if (close > i + 1
+                        && !Character.isWhitespace(s.charAt(close - 1))
                         && (close + 1 >= n || s.charAt(close + 1) != '*')) {
                     flush(out, runStart, mask, spans);
                     inline(s.substring(i + 1, close), mask | ITALIC, out, spans);
@@ -289,7 +302,8 @@ public final class MarkdownLite {
             final int close = s.indexOf("$$", i + 2);
             return close > i + 2 ? close + 2 : -1;
         }
-        // a single $: the formula must not start or end with a space, and the closing $ must not be followed by a
+        // a single $: the formula must not start or end with a space, and the closing $ must not be
+        // followed by a
         // digit, so that prices such as "$5 and $10" are left alone
         if (i + 1 >= n || Character.isWhitespace(s.charAt(i + 1))) {
             return -1;
@@ -297,7 +311,7 @@ public final class MarkdownLite {
         for (int j = i + 1; j < n; j++) {
             final char c = s.charAt(j);
             if (c == '\\') {
-                j++;                                                  // skip an escaped character such as \$
+                j++; // skip an escaped character such as \$
             } else if (c == '$') {
                 final boolean spaceBefore = Character.isWhitespace(s.charAt(j - 1));
                 final boolean digitAfter = j + 1 < n && Character.isDigit(s.charAt(j + 1));

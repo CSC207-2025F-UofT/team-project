@@ -24,12 +24,13 @@ import java.util.Set;
 /**
  * Lays out and draws LaTeX maths with plain Java2D, so no extra library is needed.
  *
- * <p>Supported: letters, numbers, operators and relations with proper spacing; superscripts, subscripts and
- * primes; \frac, \binom, \sqrt (with an index); \left...\right and \big delimiters; Greek letters and the
- * usual symbols; \sum, \prod, \int, \lim and friends (with limits); function names (\sin, \log, ...);
- * accents (\hat, \bar, \vec, \dot, \tilde, \overline, underline); \text, \mathrm, \mathbf, \mathbb;
- * matrices, cases and aligned equations. Anything it does not know is shown as the text it came as, and a
- * formula it cannot read at all is shown as its LaTeX source, so a bad formula never breaks a chat.
+ * <p>Supported: letters, numbers, operators and relations with proper spacing; superscripts,
+ * subscripts and primes; \frac, \binom, \sqrt (with an index); \left...\right and \big delimiters;
+ * Greek letters and the usual symbols; \sum, \prod, \int, \lim and friends (with limits); function
+ * names (\sin, \log, ...); accents (\hat, \bar, \vec, \dot, \tilde, \overline, underline); \text,
+ * \mathrm, \mathbf, \mathbb; matrices, cases and aligned equations. Anything it does not know is
+ * shown as the text it came as, and a formula it cannot read at all is shown as its LaTeX source,
+ * so a bad formula never breaks a chat.
  */
 final class MathRenderer {
     private static final FontRenderContext FRC = new FontRenderContext(null, true, true);
@@ -42,8 +43,8 @@ final class MathRenderer {
     private static final int OPEN = 3;
     private static final int CLOSE = 4;
     private static final int PUNCT = 5;
-    private static final int OP = 6;       // a big operator such as a sum or an integral
-    private static final int FUNC = 7;     // a function name such as sin
+    private static final int OP = 6; // a big operator such as a sum or an integral
+    private static final int FUNC = 7; // a function name such as sin
 
     // font styles (the first three are java.awt.Font styles)
     private static final int ROMAN = Font.PLAIN;
@@ -55,12 +56,18 @@ final class MathRenderer {
     private static final int MAX_DEPTH = 40;
 
     private static final Map<String, Sym> SYMBOLS = new HashMap<>();
-    private static final Set<String> FUNCTIONS = new HashSet<>(Arrays.asList(
-            "sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh",
-            "coth", "log", "ln", "lg", "exp", "det", "dim", "ker", "gcd", "max", "min", "sup", "inf", "arg",
-            "deg", "Pr", "hom", "lim", "limsup", "liminf", "mod"));
-    private static final Set<String> LIMIT_FUNCTIONS = new HashSet<>(Arrays.asList(
-            "lim", "limsup", "liminf", "max", "min", "sup", "inf", "gcd", "det", "Pr"));
+    private static final Set<String> FUNCTIONS =
+            new HashSet<>(
+                    Arrays.asList(
+                            "sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan",
+                            "sinh", "cosh", "tanh", "coth", "log", "ln", "lg", "exp", "det", "dim",
+                            "ker", "gcd", "max", "min", "sup", "inf", "arg", "deg", "Pr", "hom",
+                            "lim", "limsup", "liminf", "mod"));
+    private static final Set<String> LIMIT_FUNCTIONS =
+            new HashSet<>(
+                    Arrays.asList(
+                            "lim", "limsup", "liminf", "max", "min", "sup", "inf", "gcd", "det",
+                            "Pr"));
 
     private static final class Sym {
         final String glyph;
@@ -237,42 +244,49 @@ final class MathRenderer {
         SYMBOLS.put("bigotimes", new Sym("\u2A02", OP, false));
     }
 
-    private MathRenderer() {
-    }
+    private MathRenderer() {}
 
-    // ===================================================================================================
+    // ================================================================================
     // public entry point
-    // ===================================================================================================
-
+    // ================================================================================
     /**
      * Lays out one formula.
      *
-     * @param latex   the LaTeX between the dollar signs
+     * @param latex the LaTeX between the dollar signs
      * @param display true for a formula on its own line (limits go above and below big operators)
-     * @param size    the font size in pixels of the text around it
+     * @param size the font size in pixels of the text around it
      */
     static Box render(String latex, boolean display, float size) {
         try {
             final Parser parser = new Parser(latex, display, size);
             return parser.parseAll();
         } catch (RuntimeException | StackOverflowError exception) {
-            return new TextBox(latex, MONO, size, false);        // show the source rather than nothing
+            return new TextBox(latex, MONO, size, false); // show the source rather than nothing
         }
     }
 
-    // ===================================================================================================
+    // ================================================================================
     // fonts
-    // ===================================================================================================
-
+    // ================================================================================
     private static String family;
 
     private static synchronized String family() {
         if (family == null) {
-            final Set<String> available = new HashSet<>(Arrays.asList(
-                    GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
+            final Set<String> available =
+                    new HashSet<>(
+                            Arrays.asList(
+                                    GraphicsEnvironment.getLocalGraphicsEnvironment()
+                                            .getAvailableFontFamilyNames()));
             family = Font.SERIF;
-            for (String candidate : new String[] {"STIXGeneral", "STIX Two Text", "Cambria Math",
-                    "Times New Roman", "Times", "Latin Modern Roman"}) {
+            for (String candidate :
+                    new String[] {
+                        "STIXGeneral",
+                        "STIX Two Text",
+                        "Cambria Math",
+                        "Times New Roman",
+                        "Times",
+                        "Latin Modern Roman"
+                    }) {
                 if (available.contains(candidate)) {
                     family = candidate;
                     break;
@@ -289,7 +303,10 @@ final class MathRenderer {
         return new Font(family(), style, 12).deriveFont(size);
     }
 
-    /** Looks up the maths font now, in the background, so the first formula on screen does not wait for it. */
+    /**
+     * Looks up the maths font now, in the background, so the first formula on screen does not wait
+     * for it.
+     */
     static void warmUp() {
         final Thread thread = new Thread(MathRenderer::family, "math-font-warmup");
         thread.setDaemon(true);
@@ -297,17 +314,16 @@ final class MathRenderer {
     }
 
     private static float axis(float e) {
-        return 0.25f * e;                      // the height of the minus sign above the baseline
+        return 0.25f * e; // the height of the minus sign above the baseline
     }
 
     private static float ruleThickness(float e) {
         return Math.max(0.9f, 0.065f * e);
     }
 
-    // ===================================================================================================
+    // ================================================================================
     // boxes: every piece of a formula knows its size and how to draw itself
-    // ===================================================================================================
-
+    // ================================================================================
     /** A piece of a formula. y is always the baseline; ascent and descent are measured from it. */
     abstract static class Box {
         float width;
@@ -325,7 +341,9 @@ final class MathRenderer {
             final String safe = text.isEmpty() ? " " : text;
             Font f = font(style, size);
             if (style != MONO && f.canDisplayUpTo(safe) != -1) {
-                f = new Font(Font.SERIF, style, 12).deriveFont(size);   // the logical font falls back per glyph
+                f =
+                        new Font(Font.SERIF, style, 12)
+                                .deriveFont(size); // the logical font falls back per glyph
             }
             layout = new TextLayout(safe, f, FRC);
             bounds = layout.getBounds();
@@ -401,7 +419,8 @@ final class MathRenderer {
             }
             this.supShift = up;
             this.subShift = down;
-            final float scriptWidth = Math.max(sup == null ? 0 : sup.width, sub == null ? 0 : sub.width);
+            final float scriptWidth =
+                    Math.max(sup == null ? 0 : sup.width, sub == null ? 0 : sub.width);
             width = base.width + kern + scriptWidth;
             ascent = Math.max(base.ascent, sup == null ? 0 : up + sup.ascent);
             descent = Math.max(base.descent, sub == null ? 0 : down + sub.descent);
@@ -432,7 +451,12 @@ final class MathRenderer {
             this.upper = upper;
             this.lower = lower;
             this.gap = 0.1f * e;
-            width = Math.max(base.width, Math.max(upper == null ? 0 : upper.width, lower == null ? 0 : lower.width));
+            width =
+                    Math.max(
+                            base.width,
+                            Math.max(
+                                    upper == null ? 0 : upper.width,
+                                    lower == null ? 0 : lower.width));
             ascent = base.ascent + (upper == null ? 0 : gap + upper.ascent + upper.descent);
             descent = base.descent + (lower == null ? 0 : gap + lower.ascent + lower.descent);
         }
@@ -485,8 +509,8 @@ final class MathRenderer {
         final Box inner;
         final Box index;
         final float e;
-        final float lead;          // room taken by the radical sign (and the index) on the left
-        final float top;           // the overbar, measured up from the baseline
+        final float lead; // room taken by the radical sign (and the index) on the left
+        final float top; // the overbar, measured up from the baseline
         final float indexShift;
 
         SqrtBox(Box inner, Box index, float e) {
@@ -569,9 +593,11 @@ final class MathRenderer {
             this.right = right;
             this.e = e;
             final float axis = axis(e);
-            final float half = Math.max(0.5f * e, Math.max(inner.ascent - axis, inner.descent + axis)) + 0.04f * e;
-            top = axis + half;                      // measured up from the baseline
-            bottom = half - axis;                   // measured down from the baseline
+            final float half =
+                    Math.max(0.5f * e, Math.max(inner.ascent - axis, inner.descent + axis))
+                            + 0.04f * e;
+            top = axis + half; // measured up from the baseline
+            bottom = half - axis; // measured down from the baseline
             leftWidth = delimiterWidth(left, e);
             rightWidth = delimiterWidth(right, e);
             width = leftWidth + inner.width + rightWidth + 0.2f * e;
@@ -583,7 +609,8 @@ final class MathRenderer {
         void draw(Graphics2D g, float x, float y) {
             drawDelimiter(g, left, false, x, leftWidth, y - top, y + bottom, e);
             inner.draw(g, x + leftWidth + 0.1f * e, y);
-            drawDelimiter(g, right, true, x + width - rightWidth, rightWidth, y - top, y + bottom, e);
+            drawDelimiter(
+                    g, right, true, x + width - rightWidth, rightWidth, y - top, y + bottom, e);
         }
     }
 
@@ -617,7 +644,10 @@ final class MathRenderer {
             inner.draw(g, x, y);
             final float t = ruleThickness(e);
             final float top = y - inner.ascent;
-            final float cx = x + inner.width / 2 + (kind == HAT || kind == TILDE || kind == VEC ? 0.02f * e : 0f);
+            final float cx =
+                    x
+                            + inner.width / 2
+                            + (kind == HAT || kind == TILDE || kind == VEC ? 0.02f * e : 0f);
             final Stroke old = g.getStroke();
             g.setStroke(new BasicStroke(t, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             switch (kind) {
@@ -625,10 +655,16 @@ final class MathRenderer {
                     g.draw(new Line2D.Float(x, top - 0.12f * e, x + width, top - 0.12f * e));
                     break;
                 case UNDER:
-                    g.draw(new Line2D.Float(x, y + inner.descent + 0.1f * e, x + width, y + inner.descent + 0.1f * e));
+                    g.draw(
+                            new Line2D.Float(
+                                    x,
+                                    y + inner.descent + 0.1f * e,
+                                    x + width,
+                                    y + inner.descent + 0.1f * e));
                     break;
                 case HAT:
-                case CHECK: {
+                case CHECK:
+                {
                     final float sign = kind == HAT ? 1f : -1f;
                     final float base = top - (sign > 0 ? 0.07f : 0.2f) * e;
                     final Path2D hat = new Path2D.Float();
@@ -638,25 +674,44 @@ final class MathRenderer {
                     g.draw(hat);
                     break;
                 }
-                case VEC: {
+                case VEC:
+                {
                     final float ay = top - 0.13f * e;
                     final float half = Math.max(halfWidth, 0.17f * e);
                     g.draw(new Line2D.Float(cx - half, ay, cx + half, ay));
-                    g.draw(new Line2D.Float(cx + half, ay, cx + half - 0.07f * e, ay - 0.05f * e));
-                    g.draw(new Line2D.Float(cx + half, ay, cx + half - 0.07f * e, ay + 0.05f * e));
+                    g.draw(
+                        new Line2D.Float(
+                            cx + half, ay, cx + half - 0.07f * e, ay - 0.05f * e));
+                    g.draw(
+                                new Line2D.Float(
+                                        cx + half, ay, cx + half - 0.07f * e, ay + 0.05f * e));
                     break;
                 }
-                case TILDE: {
+                case TILDE:
+                {
                     final float ty = top - 0.15f * e;
                     final Path2D tilde = new Path2D.Float();
                     tilde.moveTo(cx - halfWidth, ty + 0.03f * e);
-                    tilde.curveTo(cx - halfWidth * 0.5f, ty - 0.1f * e, cx - halfWidth * 0.1f, ty - 0.1f * e, cx, ty);
-                    tilde.curveTo(cx + halfWidth * 0.1f, ty + 0.1f * e, cx + halfWidth * 0.5f, ty + 0.1f * e, cx + halfWidth, ty - 0.03f * e);
+                    tilde.curveTo(
+                            cx - halfWidth * 0.5f,
+                            ty - 0.1f * e,
+                            cx - halfWidth * 0.1f,
+                                ty - 0.1f * e,
+                                cx,
+                                ty);
+                    tilde.curveTo(
+                                cx + halfWidth * 0.1f,
+                                ty + 0.1f * e,
+                            cx + halfWidth * 0.5f,
+                                ty + 0.1f * e,
+                                cx + halfWidth,
+                                ty - 0.03f * e);
                     g.draw(tilde);
                     break;
                 }
                 case DOT:
-                case DDOT: {
+                case DDOT:
+                {
                     final float r = Math.max(0.9f, 0.045f * e);
                     final float dy = top - 0.14f * e;
                     final float spread = kind == DDOT ? 0.075f * e : 0f;
@@ -741,7 +796,7 @@ final class MathRenderer {
                         if (mode == LEFT || (mode == ALIGNED && c % 2 == 1)) {
                             dx = 0;
                         } else if (mode == ALIGNED) {
-                            dx = room;                       // right-aligned
+                            dx = room; // right-aligned
                         } else {
                             dx = room / 2;
                         }
@@ -758,10 +813,9 @@ final class MathRenderer {
         g.fill(new Rectangle2D.Float(x, y, w, h));
     }
 
-    // ===================================================================================================
-    // delimiters: ( ) [ ] { } | ‖ ⟨ ⟩ ⌈ ⌉ ⌊ ⌋, stretched to any height
-    // ===================================================================================================
-
+    // ================================================================================
+    // delimiters: parentheses, brackets, braces, | ‖ ⟨ ⟩ ⌈ ⌉ ⌊ ⌋, stretched to any height
+    // ================================================================================
     private static float delimiterWidth(String d, float e) {
         switch (d) {
             case ".":
@@ -781,19 +835,33 @@ final class MathRenderer {
         }
     }
 
-    private static void drawDelimiter(Graphics2D g, String d, boolean isRight, float x, float w,
-                                      float top, float bottom, float e) {
+    private static void drawDelimiter(
+            Graphics2D g,
+            String d,
+            boolean isRight,
+            float x,
+            float w,
+            float top,
+            float bottom,
+            float e) {
         if (".".equals(d) || d.isEmpty()) {
             return;
         }
         final float h = bottom - top;
         final float mid = (top + bottom) / 2;
-        final Path2D p = new Path2D.Float();       // drawn as a left delimiter in 0..w, mirrored for the right
+        final Path2D p =
+                new Path2D.Float(); // drawn as a left delimiter in 0..w, mirrored for the right
         switch (d) {
             case "(":
             case ")":
                 p.moveTo(w * 0.80f, top);
-                p.curveTo(w * 0.15f, top + h * 0.25f, w * 0.15f, bottom - h * 0.25f, w * 0.80f, bottom);
+                p.curveTo(
+                        w * 0.15f,
+                        top + h * 0.25f,
+                        w * 0.15f,
+                        bottom - h * 0.25f,
+                        w * 0.80f,
+                        bottom);
                 break;
             case "[":
             case "]":
@@ -851,19 +919,22 @@ final class MathRenderer {
             at.translate(x, 0);
         }
         final Stroke old = g.getStroke();
-        g.setStroke(new BasicStroke(ruleThickness(e) * 1.1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+        g.setStroke(
+                new BasicStroke(
+                        ruleThickness(e) * 1.1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
         g.draw(at.createTransformedShape(p));
         g.setStroke(old);
     }
 
-    // ===================================================================================================
+    // ================================================================================
     // the parser
-    // ===================================================================================================
-
+    // ================================================================================
     private static final class Atom {
         Box box;
         int kind;
-        boolean limits;          // a big operator or function that puts its limits above and below in display maths
+        boolean
+                limits; // a big operator or function that puts its limits above and below in
+        // display maths
 
         Atom(Box box, int kind) {
             this.box = box;
@@ -928,7 +999,11 @@ final class MathRenderer {
                     break;
                 }
                 final char c = s.charAt(i);
-                if (c == '}' || c == '&' || s.startsWith("\\\\", i) || startsCommand("right") || startsCommand("end")) {
+                if (c == '}'
+                        || c == '&'
+                        || s.startsWith("\\\\", i)
+                        || startsCommand("right")
+                        || startsCommand("end")) {
                     break;
                 }
                 final int before = i;
@@ -938,14 +1013,17 @@ final class MathRenderer {
                     atoms.add(atom);
                 }
                 if (i == before) {
-                    i++;                                   // never get stuck
+                    i++; // never get stuck
                 }
             }
             depth--;
             return assemble(atoms);
         }
 
-        /** Puts the atoms side by side, with the space TeX would leave around operators and relations. */
+        /**
+         * Puts the atoms side by side, with the space TeX would leave around operators and
+         * relations.
+         */
         private HBox assemble(List<Atom> atoms) {
             final HBox row = new HBox();
             final float e = size;
@@ -954,9 +1032,14 @@ final class MathRenderer {
                 final Atom atom = atoms.get(k);
                 int kind = atom.kind;
                 final boolean last = k == atoms.size() - 1;
-                if (kind == BIN && (prev == NONE || prev == BIN || prev == REL || prev == OPEN || prev == PUNCT
-                        || last)) {
-                    kind = ORD;                            // a minus sign in front of something is not an operator
+                if (kind == BIN
+                        && (prev == NONE
+                                || prev == BIN
+                                || prev == REL
+                                || prev == OPEN
+                                || prev == PUNCT
+                                || last)) {
+                    kind = ORD; // a minus sign in front of something is not an operator
                 }
                 final boolean spaced = scriptLevel == 0;
                 if (spaced && prev != NONE) {
@@ -1015,7 +1098,8 @@ final class MathRenderer {
             } else {
                 result = new ScriptBox(base.box, sup, sub, size);
             }
-            final Atom atom = new Atom(result, base.kind == OP || base.kind == FUNC ? ORD : base.kind);
+            final Atom atom =
+                    new Atom(result, base.kind == OP || base.kind == FUNC ? ORD : base.kind);
             return atom;
         }
 
@@ -1047,7 +1131,9 @@ final class MathRenderer {
 
         // ----- one atom -----
 
-        /** @param single true to take just one character (as TeX does for a script like x^2) */
+        /**
+         * @param single true to take just one character (as TeX does for a script like x^2)
+         */
         private Atom parseAtom(boolean single) {
             skipSpaces();
             if (i >= n) {
@@ -1066,20 +1152,25 @@ final class MathRenderer {
                 return parseCommand();
             }
             if (c == '^' || c == '_') {
-                return new Atom(new SpaceBox(0), ORD);       // a script with nothing in front of it
+                return new Atom(new SpaceBox(0), ORD); // a script with nothing in front of it
             }
             if (c < 128 && Character.isLetter(c)) {
                 i++;
-                final int letterStyle = style == ITALIC || style == BOLD_ITALIC || style == BOLD || style == ROMAN
-                        ? style : ITALIC;
+                final int letterStyle =
+                        style == ITALIC || style == BOLD_ITALIC || style == BOLD || style == ROMAN
+                                ? style
+                                : ITALIC;
                 return new Atom(new TextBox(String.valueOf(c), letterStyle, size, true), ORD);
             }
             if (Character.isDigit(c)) {
                 final int start = i;
                 i++;
                 if (!single) {
-                    while (i < n && (Character.isDigit(s.charAt(i))
-                            || (s.charAt(i) == '.' && i + 1 < n && Character.isDigit(s.charAt(i + 1))))) {
+                    while (i < n
+                            && (Character.isDigit(s.charAt(i))
+                                    || (s.charAt(i) == '.'
+                                            && i + 1 < n
+                                            && Character.isDigit(s.charAt(i + 1))))) {
                         i++;
                     }
                 }
@@ -1128,7 +1219,7 @@ final class MathRenderer {
         // ----- commands -----
 
         private Atom parseCommand() {
-            i++;                                           // the backslash
+            i++; // the backslash
             if (i >= n) {
                 return null;
             }
@@ -1174,21 +1265,28 @@ final class MathRenderer {
                 case "frac":
                 case "dfrac":
                 case "tfrac":
-                case "cfrac": {
-                    final float inner = Math.max(size * (name.equals("dfrac") ? 0.95f : 0.84f), baseSize * 0.5f);
+                case "cfrac":
+                {
+                    final float inner =
+                                Math.max(
+                                        size * (name.equals("dfrac") ? 0.95f : 0.84f),
+                                        baseSize * 0.5f);
                     final Box a = parseSizedArg(inner);
                     final Box b = parseSizedArg(inner);
                     return new Atom(new FracBox(a, b, e, true), ORD);
                 }
                 case "binom":
                 case "dbinom":
-                case "tbinom": {
+                case "tbinom":
+                {
                     final float inner = Math.max(size * 0.84f, baseSize * 0.5f);
                     final Box a = parseSizedArg(inner);
                     final Box b = parseSizedArg(inner);
-                    return new Atom(new DelimBox(new FracBox(a, b, e, false), "(", ")", e), ORD);
+                    return new Atom(
+                                new DelimBox(new FracBox(a, b, e, false), "(", ")", e), ORD);
                 }
-                case "sqrt": {
+                case "sqrt":
+                {
                     Box index = null;
                     skipSpaces();
                     if (i < n && s.charAt(i) == '[') {
@@ -1196,14 +1294,16 @@ final class MathRenderer {
                         if (close > 0) {
                             final String text = s.substring(i + 1, close);
                             i = close + 1;
-                            final Parser sub = subParser(text, Math.max(size * 0.6f, baseSize * 0.4f));
+                            final Parser sub =
+                                    subParser(text, Math.max(size * 0.6f, baseSize * 0.4f));
                             index = sub.parseAll();
                         }
                     }
                     final Box body = parseArg();
                     return new Atom(new SqrtBox(body, index, e), ORD);
                 }
-                case "left": {
+                case "left":
+                {
                     final String open = readDelimiter();
                     final HBox inner = parseList();
                     String close = ".";
@@ -1224,15 +1324,23 @@ final class MathRenderer {
                 case "biggr":
                 case "Bigg":
                 case "Biggl":
-                case "Biggr": {
+                case "Biggr":
+                {
                     final String delim = readDelimiter();
-                    final float factor = name.startsWith("bigg") ? 2.1f : name.startsWith("Bigg") ? 2.6f
-                            : name.startsWith("Big") ? 1.6f : 1.2f;
+                    final float factor =
+                                name.startsWith("bigg")
+                                        ? 2.1f
+                                : name.startsWith("Bigg")
+                                ? 2.6f
+                                : name.startsWith("Big") ? 1.6f : 1.2f;
                     final float half = factor * e * 0.5f;
                     final Box filler = new SpaceBox(0, half + axis(e), half - axis(e));
-                    final boolean closing = ")]}\u27E9\u2309\u230B".contains(delim) && !delim.isEmpty();
-                    final DelimBox box = closing
-                            ? new DelimBox(filler, ".", delim, e) : new DelimBox(filler, delim, ".", e);
+                    final boolean closing =
+                                ")]}\u27E9\u2309\u230B".contains(delim) && !delim.isEmpty();
+                    final DelimBox box =
+                                closing
+                                ? new DelimBox(filler, ".", delim, e)
+                                : new DelimBox(filler, delim, ".", e);
                     return new Atom(box, closing ? CLOSE : OPEN);
                 }
                 case "text":
@@ -1263,7 +1371,8 @@ final class MathRenderer {
                 case "mathcal":
                 case "mathscr":
                     return styled(ITALIC, ORD);
-                case "mathbb": {
+                case "mathbb":
+                {
                     final String raw = readRawGroup().trim();
                     final String blackboard = blackboard(raw);
                     return new Atom(new TextBox(blackboard, ROMAN, size, true), ORD);
@@ -1292,12 +1401,14 @@ final class MathRenderer {
                 case "underline":
                     return accent(AccentBox.UNDER, true);
                 case "overset":
-                case "stackrel": {
+                case "stackrel":
+                {
                     final Box top = parseSizedArg(Math.max(size * 0.7f, baseSize * 0.45f));
                     final Box base = parseArg();
                     return new Atom(new LimitBox(base, top, null, e), REL);
                 }
-                case "underset": {
+                case "underset":
+                {
                     final Box bottom = parseSizedArg(Math.max(size * 0.7f, baseSize * 0.45f));
                     final Box base = parseArg();
                     return new Atom(new LimitBox(base, null, bottom, e), ORD);
@@ -1344,15 +1455,21 @@ final class MathRenderer {
             final Sym sym = SYMBOLS.get(name);
             if (sym != null) {
                 if (sym.kind == OP) {
-                    final Atom atom = new Atom(new BigOpBox(sym.glyph, size, display && scriptLevel == 0), OP);
+                    final Atom atom =
+                            new Atom(
+                                    new BigOpBox(sym.glyph, size, display && scriptLevel == 0), OP);
                     atom.limits = !(name.contains("int"));
                     return atom;
                 }
-                final int symbolStyle = sym.italic && style != ROMAN ? (style == BOLD ? BOLD : ITALIC)
-                        : (style == BOLD || style == BOLD_ITALIC ? BOLD : ROMAN);
+                final int symbolStyle =
+                        sym.italic && style != ROMAN
+                                ? (style == BOLD ? BOLD : ITALIC)
+                                : (style == BOLD || style == BOLD_ITALIC ? BOLD : ROMAN);
                 return new Atom(new TextBox(sym.glyph, symbolStyle, size, true), sym.kind);
             }
-            return new Atom(new TextBox("\\" + name, ROMAN, size, true), ORD);     // unknown: show it as written
+            return new Atom(
+                    new TextBox("\\" + name, ROMAN, size, true),
+                    ORD); // unknown: show it as written
         }
 
         private Atom space(float em) {
@@ -1412,7 +1529,7 @@ final class MathRenderer {
         private Atom parseEnvironment() {
             final String env = readRawGroup().trim();
             if (env.equals("array") || env.equals("tabular")) {
-                readRawGroup();                                  // the column specification, e.g. {cc}
+                readRawGroup(); // the column specification, e.g. {cc}
             }
             final List<List<Box>> rows = new ArrayList<>();
             List<Box> row = new ArrayList<>();
@@ -1427,7 +1544,7 @@ final class MathRenderer {
                 } else if (s.startsWith("\\\\", i)) {
                     i += 2;
                     skipSpaces();
-                    if (i < n && s.charAt(i) == '[') {           // \\[4pt]
+                    if (i < n && s.charAt(i) == '[') { // \\[4pt]
                         final int close = s.indexOf(']', i);
                         if (close > 0) {
                             i = close + 1;
@@ -1441,13 +1558,13 @@ final class MathRenderer {
                     rows.add(row);
                     break;
                 } else {
-                    i++;                                         // a stray closing brace
+                    i++; // a stray closing brace
                 }
             }
             if (!rows.isEmpty()) {
                 final List<Box> lastRow = rows.get(rows.size() - 1);
                 if (lastRow.size() == 1 && lastRow.get(0).width == 0 && rows.size() > 1) {
-                    rows.remove(rows.size() - 1);                // a trailing \\ leaves an empty row
+                    rows.remove(rows.size() - 1); // a trailing \\ leaves an empty row
                 }
             }
             final float e = size;
@@ -1517,7 +1634,10 @@ final class MathRenderer {
             return atom == null ? new SpaceBox(0) : atom.box;
         }
 
-        /** An argument typeset at another size but still with normal spacing (the parts of a fraction). */
+        /**
+         * An argument typeset at another size but still with normal spacing (the parts of a
+         * fraction).
+         */
         private Box parseSizedArg(float newSize) {
             final float old = size;
             size = newSize;
@@ -1563,7 +1683,10 @@ final class MathRenderer {
             return s.substring(start);
         }
 
-        /** After \left, \right or \big: one delimiter, normalised to a single symbol ("." means none). */
+        /**
+         * After \left, \right or \big: one delimiter, normalised to a single symbol ("." means
+         * none).
+         */
         private String readDelimiter() {
             skipSpaces();
             if (i >= n) {
