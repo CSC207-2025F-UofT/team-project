@@ -1,4 +1,4 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
 import java.time.LocalDate;
 

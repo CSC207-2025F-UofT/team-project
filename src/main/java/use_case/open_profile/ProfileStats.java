@@ -1,4 +1,4 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
 import entities.DishStamp;
 import entities.Passport;
@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Works out a user's passport stats. Used by View Profile and by Export Stats, so both show exactly
+ * Works out a user's passport stats. Used by Open Profile and by Export Stats, so both show exactly
  * the same numbers.
  */
 public final class ProfileStats {
@@ -28,13 +28,13 @@ public final class ProfileStats {
      * @param regions every country's region, keyed by ISO code
      * @return the stats
      */
-    public static ViewProfileOutputData compute(
+    public static OpenProfileOutputData compute(
             String username,
             Passport passport,
             Map<String, String> names,
             Map<String, String> regions) {
         final DishStamp latest = latestFirstStamp(passport);
-        return new ViewProfileOutputData(
+        return new OpenProfileOutputData(
                 username,
                 passport.countriesTried().size(),
                 names.size(),

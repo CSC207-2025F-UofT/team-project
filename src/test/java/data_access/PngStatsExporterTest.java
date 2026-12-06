@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
-import use_case.view_profile.ViewProfileOutputData;
+import use_case.open_profile.OpenProfileOutputData;
 
 /**
  * Tests for PngStatsExporter: it writes a real PNG image, and reports folders it can't write to.
@@ -20,10 +20,10 @@ import use_case.view_profile.ViewProfileOutputData;
  */
 class PngStatsExporterTest {
 
-    private static ViewProfileOutputData sampleStats() {
+    private static OpenProfileOutputData sampleStats() {
         final Map<String, Double> topRated = new LinkedHashMap<>();
         topRated.put("Japan", 5.0);
-        return new ViewProfileOutputData(
+        return new OpenProfileOutputData(
                 "arnab",
                 1,
                 194,
@@ -65,8 +65,8 @@ class PngStatsExporterTest {
     @Test
     void writesAnImageEvenWithNoTopRatedCountries() throws IOException {
         final Path file = Files.createTempDirectory("food-passport-test").resolve("empty.png");
-        final ViewProfileOutputData stats =
-                new ViewProfileOutputData(
+        final OpenProfileOutputData stats =
+                new OpenProfileOutputData(
                         "arnab",
                         0,
                         194,

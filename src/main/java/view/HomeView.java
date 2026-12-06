@@ -4,7 +4,7 @@ import interface_adapter.home.HomeState;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.home.HomeViewModelListener;
 import interface_adapter.logout.LogoutController;
-import interface_adapter.profile.ViewProfileController;
+import interface_adapter.profile.OpenProfileController;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -32,7 +32,7 @@ public class HomeView extends JPanel implements HomeViewModelListener {
     private final JButton logOut = new JButton("Log Out");
 
     private LogoutController logoutController;
-    private ViewProfileController viewProfileController;
+    private OpenProfileController openProfileController;
 
     /**
      * Builds the Home screen.
@@ -60,7 +60,7 @@ public class HomeView extends JPanel implements HomeViewModelListener {
         logOut.setAlignmentX(Component.CENTER_ALIGNMENT);
         logOut.addActionListener(evt -> logoutController.execute());
         profile.addActionListener(
-                evt -> viewProfileController.execute(homeViewModel.getState().getUsername()));
+                evt -> openProfileController.execute(homeViewModel.getState().getUsername()));
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
@@ -76,8 +76,8 @@ public class HomeView extends JPanel implements HomeViewModelListener {
         this.logoutController = logoutController;
     }
 
-    public void setViewProfileController(ViewProfileController viewProfileController) {
-        this.viewProfileController = viewProfileController;
+    public void setOpenProfileController(OpenProfileController openProfileController) {
+        this.openProfileController = openProfileController;
     }
 
     /** What happens when Add Stamp is clicked (connected in AppBuilder). */

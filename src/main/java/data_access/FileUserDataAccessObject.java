@@ -18,16 +18,16 @@ import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.open_add_stamp.OpenAddStampUserDataAccessInterface;
 import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
+import use_case.open_profile.OpenProfileUserDataAccessInterface;
 import use_case.open_world_map.WorldMapUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
-import use_case.view_profile.ViewProfileUserDataAccessInterface;
 
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.User and entities.UserFactory; saves users as JSON
  * (userId, username, password) instead of CSV; creates the parent folder (e.g. data/) if it
- * doesn't exist; implements the Change Password, Change Username, Delete Account, View Profile
+ * doesn't exist; implements the Change Password, Change Username, Delete Account, Open Profile
  * and Delete Stamp interfaces.
  */
 
@@ -40,7 +40,7 @@ public class FileUserDataAccessObject
                 ChangePasswordUserDataAccessInterface,
                 ChangeUsernameUserDataAccessInterface,
                 DeleteAccountUserDataAccessInterface,
-                ViewProfileUserDataAccessInterface,
+                OpenProfileUserDataAccessInterface,
                 DeleteStampUserDataAccessInterface,
                 OpenAddStampUserDataAccessInterface,
                 WorldMapUserDataAccessInterface {

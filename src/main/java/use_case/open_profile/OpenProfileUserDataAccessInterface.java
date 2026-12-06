@@ -1,9 +1,9 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
 import entities.User;
 
-/** The user data access method the View Profile use case needs. */
-public interface ViewProfileUserDataAccessInterface {
+/** The user data access method the Open Profile use case needs. */
+public interface OpenProfileUserDataAccessInterface {
 
     /**
      * Returns the user with the given username.

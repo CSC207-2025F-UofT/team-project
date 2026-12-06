@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
-import use_case.view_profile.ViewProfileOutputData;
+import use_case.open_profile.OpenProfileOutputData;
 
 /** Tests for ProfilePresenter: how each stat is written out, and which screen is shown. */
 class ProfilePresenterTest {
@@ -19,7 +19,7 @@ class ProfilePresenterTest {
     private final ProfilePresenter presenter =
             new ProfilePresenter(viewManagerModel, profileViewModel);
 
-    private static ViewProfileOutputData sampleStats() {
+    private static OpenProfileOutputData sampleStats() {
         final Map<String, Integer> tried = new TreeMap<>(Map.of("Asia", 3, "Europe", 0));
         final Map<String, Integer> total = new TreeMap<>(Map.of("Asia", 49, "Europe", 46));
         final Map<YearMonth, Integer> months =
@@ -28,7 +28,7 @@ class ProfilePresenterTest {
         topRated.put("Japan", 4.5);
         topRated.put("Thailand", 4.0);
         final Map<String, List<String>> tree = Map.of("Japan", List.of("Sushi", "Ramen"));
-        return new ViewProfileOutputData("arnab", 3, 194, tried, total, months, topRated, tree);
+        return new OpenProfileOutputData("arnab", 3, 194, tried, total, months, topRated, tree);
     }
 
     @Test

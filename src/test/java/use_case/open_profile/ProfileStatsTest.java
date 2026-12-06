@@ -1,4 +1,4 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,7 +31,7 @@ class ProfileStatsTest {
                 new DishStamp(dishName + date, dish, date, PlaceType.HOME, rating, null, null));
     }
 
-    private ViewProfileOutputData stats() {
+    private OpenProfileOutputData stats() {
         return ProfileStats.compute("arnab", passport, NAMES, REGIONS);
     }
 

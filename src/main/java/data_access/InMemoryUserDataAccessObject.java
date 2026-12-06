@@ -9,14 +9,14 @@ import use_case.delete_account.DeleteAccountUserDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
+import use_case.open_profile.OpenProfileUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
-import use_case.view_profile.ViewProfileUserDataAccessInterface;
 
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.User (getUserName instead of getName);
- * implements the Change Password, Change Username, Delete Account and View Profile interfaces.
+ * implements the Change Password, Change Username, Delete Account and Open Profile interfaces.
  */
 
 /**
@@ -31,7 +31,7 @@ public class InMemoryUserDataAccessObject
                 ChangePasswordUserDataAccessInterface,
                 ChangeUsernameUserDataAccessInterface,
                 DeleteAccountUserDataAccessInterface,
-                ViewProfileUserDataAccessInterface {
+                OpenProfileUserDataAccessInterface {
 
     private final Map<String, User> users = new HashMap<>();
 

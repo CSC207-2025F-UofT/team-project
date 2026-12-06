@@ -1,9 +1,9 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
 import java.util.Map;
 
-/** The country data the View Profile use case needs. */
-public interface ViewProfileCountryDataAccessInterface {
+/** The country data the Open Profile use case needs. */
+public interface OpenProfileCountryDataAccessInterface {
 
     /**
      * Returns every country's name, keyed by ISO alpha-3 code.

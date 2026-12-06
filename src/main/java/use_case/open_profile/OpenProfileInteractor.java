@@ -1,32 +1,32 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
 import entities.Passport;
 import entities.User;
 
 /**
- * The View Profile Interactor. Works out the stats shown on the Profile screen from the user's
+ * The Open Profile Interactor. Works out the stats shown on the Profile screen from the user's
  * passport.
  */
-public class ViewProfileInteractor implements ViewProfileInputBoundary {
+public class OpenProfileInteractor implements OpenProfileInputBoundary {
 
-    private final ViewProfileUserDataAccessInterface userDataAccessObject;
-    private final ViewProfileDataAccessInterface passportDataAccessObject;
-    private final ViewProfileCountryDataAccessInterface countryDataAccessObject;
-    private final ViewProfileOutputBoundary presenter;
+    private final OpenProfileUserDataAccessInterface userDataAccessObject;
+    private final OpenProfileDataAccessInterface passportDataAccessObject;
+    private final OpenProfileCountryDataAccessInterface countryDataAccessObject;
+    private final OpenProfileOutputBoundary presenter;
 
     /**
-     * Creates the View Profile interactor.
+     * Creates the Open Profile interactor.
      *
      * @param userDataAccessObject looks up the user's account
      * @param passportDataAccessObject loads the user's passport
      * @param countryDataAccessObject gives each country's name and region
      * @param presenter shows the profile stats
      */
-    public ViewProfileInteractor(
-            ViewProfileUserDataAccessInterface userDataAccessObject,
-            ViewProfileDataAccessInterface passportDataAccessObject,
-            ViewProfileCountryDataAccessInterface countryDataAccessObject,
-            ViewProfileOutputBoundary presenter) {
+    public OpenProfileInteractor(
+            OpenProfileUserDataAccessInterface userDataAccessObject,
+            OpenProfileDataAccessInterface passportDataAccessObject,
+            OpenProfileCountryDataAccessInterface countryDataAccessObject,
+            OpenProfileOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
         this.passportDataAccessObject = passportDataAccessObject;
         this.countryDataAccessObject = countryDataAccessObject;
@@ -34,7 +34,7 @@ public class ViewProfileInteractor implements ViewProfileInputBoundary {
     }
 
     @Override
-    public void execute(ViewProfileInputData inputData) {
+    public void execute(OpenProfileInputData inputData) {
         final User user = userDataAccessObject.get(inputData.getUsername());
         if (user == null) {
             presenter.prepareFailView("Could not find your account. Please log in again.");

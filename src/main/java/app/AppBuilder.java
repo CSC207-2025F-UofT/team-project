@@ -50,9 +50,9 @@ import interface_adapter.profile.DeleteStampController;
 import interface_adapter.profile.DeleteStampPresenter;
 import interface_adapter.profile.ExportStatsController;
 import interface_adapter.profile.ExportStatsPresenter;
+import interface_adapter.profile.OpenProfileController;
 import interface_adapter.profile.ProfilePresenter;
 import interface_adapter.profile.ProfileViewModel;
-import interface_adapter.profile.ViewProfileController;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
@@ -95,6 +95,9 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.open_add_stamp.OpenAddStampInteractor;
 import use_case.open_discover_dishes.OpenDiscoverDishesInputBoundary;
 import use_case.open_discover_dishes.OpenDiscoverDishesInteractor;
+import use_case.open_profile.OpenProfileInputBoundary;
+import use_case.open_profile.OpenProfileInteractor;
+import use_case.open_profile.OpenProfileOutputBoundary;
 import use_case.open_world_map.OpenWorldMapInteractor;
 import use_case.open_world_map.WorldMapPassportDataAccessInterface;
 import use_case.search_dish.SearchDishInteractor;
@@ -104,9 +107,6 @@ import use_case.signup.SignupOutputBoundary;
 import use_case.stamp_dish.CountryListDataAccessInterface;
 import use_case.stamp_dish.StampDishDataAccessInterface;
 import use_case.stamp_dish.StampDishInteractor;
-import use_case.view_profile.ViewProfileInputBoundary;
-import use_case.view_profile.ViewProfileInteractor;
-import use_case.view_profile.ViewProfileOutputBoundary;
 import view.AccountSettingsView;
 import view.AddStampView;
 import view.DiscoverDishesView;
@@ -425,24 +425,24 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the View Profile Use Case to the application.
+     * Adds the Open Profile Use Case to the application.
      *
      * @return this builder
      */
-    public AppBuilder addViewProfileUseCase() {
-        final ViewProfileOutputBoundary viewProfileOutputBoundary =
+    public AppBuilder addOpenProfileUseCase() {
+        final OpenProfileOutputBoundary openProfileOutputBoundary =
                 new ProfilePresenter(viewManagerModel, profileViewModel);
-        final ViewProfileInputBoundary viewProfileInteractor =
-                new ViewProfileInteractor(
+        final OpenProfileInputBoundary openProfileInteractor =
+                new OpenProfileInteractor(
                         userDataAccessObject,
                         passportDataAccessObject,
                         new FileCountryRegionDataAccessObject(countryMapping),
-                        viewProfileOutputBoundary);
+                        openProfileOutputBoundary);
 
-        final ViewProfileController viewProfileController =
-                new ViewProfileController(viewProfileInteractor);
-        homeView.setViewProfileController(viewProfileController);
-        profileView.setViewProfileController(viewProfileController);
+        final OpenProfileController openProfileController =
+                new OpenProfileController(openProfileInteractor);
+        homeView.setOpenProfileController(openProfileController);
+        profileView.setOpenProfileController(openProfileController);
         return this;
     }
 

@@ -1,7 +1,7 @@
-package use_case.view_profile;
+package use_case.open_profile;
 
-/** The input data for the View Profile use case. */
-public class ViewProfileInputData {
+/** The input data for the Open Profile use case. */
+public class OpenProfileInputData {
 
     private final String username;
 
@@ -10,7 +10,7 @@ public class ViewProfileInputData {
      *
      * @param username the logged-in user
      */
-    public ViewProfileInputData(String username) {
+    public OpenProfileInputData(String username) {
         this.username = username;
     }
 
