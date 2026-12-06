@@ -2,13 +2,28 @@ package view;
 
 import interface_adapter.wardrobe.WardrobeController;
 import interface_adapter.wardrobe.WardrobeViewModel;
-import use_case.add_clothing.WardrobeOutputData;
+import use_case.wardrobe.WardrobeOutputData;
 import use_case.outfit.OutfitOutputData.ClothingData;
 import use_case.outfit.OutfitOutputData.TagData;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -54,12 +69,13 @@ public final class WardrobeView extends JPanel {
 
         add.addActionListener(e -> new AddClothingDialog(
                 SwingUtilities.getWindowAncestor(this), controller, model).setVisible(true));
-        typeFilter.addActionListener(e -> render());
-        tagFilter.addActionListener(e -> { if (!updatingTagFilter) render(); });
+        // The view only reports what the user chose; the use case decides what matches.
+        typeFilter.addActionListener(e -> requestFilter());
+        tagFilter.addActionListener(e -> { if (!updatingTagFilter) requestFilter(); });
         search.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { render(); }
-            public void removeUpdate(DocumentEvent e) { render(); }
-            public void changedUpdate(DocumentEvent e) { render(); }
+            public void insertUpdate(DocumentEvent e) { requestFilter(); }
+            public void removeUpdate(DocumentEvent e) { requestFilter(); }
+            public void changedUpdate(DocumentEvent e) { requestFilter(); }
         });
 
         model.addListener(event -> {
@@ -69,15 +85,7 @@ public final class WardrobeView extends JPanel {
                     render();
                     break;
                 case "error":
-                    Window owner = SwingUtilities.getWindowAncestor(this);
-                    Component parent = owner;
-                    if (owner != null) {
-                        for (Window child : owner.getOwnedWindows()) {
-                            if (child.isVisible()) parent = child;
-                        }
-                    }
-                    JOptionPane.showMessageDialog(parent, event.getNewValue(),
-                            "Unable to complete request", JOptionPane.ERROR_MESSAGE);
+                    showError((String) event.getNewValue());
                     break;
                 case "busy":
                     busy = (Boolean) event.getNewValue();
@@ -89,6 +97,36 @@ public final class WardrobeView extends JPanel {
         });
     }
 
+    private void showError(String message) {
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        Component parent = owner;
+        if (owner != null) {
+            for (Window child : owner.getOwnedWindows()) {
+                if (child.isVisible()) {
+                    parent = child;
+                }
+            }
+        }
+        JOptionPane.showMessageDialog(parent, message,
+                "Unable to complete request", JOptionPane.ERROR_MESSAGE);
+    }
+
+    /** Sends the current search text, type and tag choices to the use case. */
+    private void requestFilter() {
+        WardrobeOutputData state = model.getState();
+        if (state == null) {
+            return;   // nothing loaded yet
+        }
+        String selectedType = (String) typeFilter.getSelectedItem();
+        String type = selectedType == null || selectedType.equals("All types") ? null : selectedType;
+        String selectedTag = (String) tagFilter.getSelectedItem();
+        String tagId = selectedTag == null || selectedTag.equals(ALL_TAGS)
+                ? null
+                : state.tags.stream().filter(t -> t.name.equals(selectedTag))
+                .map(t -> t.id).findFirst().orElse(null);
+        controller.filterClothing(search.getText(), type, tagId);
+    }
+
     /** Rebuilds the tag dropdown from the latest tags, keeping the current choice if it still exists. */
     private void refreshTagFilter(List<TagData> tags) {
         Object previous = tagFilter.getSelectedItem();
@@ -96,8 +134,12 @@ public final class WardrobeView extends JPanel {
         try {
             tagFilter.removeAllItems();
             tagFilter.addItem(ALL_TAGS);
-            for (TagData tag : tags) tagFilter.addItem(tag.name);
-            if (previous != null) tagFilter.setSelectedItem(previous);
+            for (TagData tag : tags) {
+                tagFilter.addItem(tag.name);
+            }
+            if (previous != null) {
+                tagFilter.setSelectedItem(previous);
+            }
         } finally {
             updatingTagFilter = false;
         }
@@ -133,37 +175,32 @@ public final class WardrobeView extends JPanel {
 
     private void render() {
         WardrobeOutputData state = model.getState();
-        if (state == null) return;
-        String query = search.getText().trim().toLowerCase();
-        String selectedType = (String) typeFilter.getSelectedItem();
-        boolean allTypes = selectedType == null || selectedType.equals("All types");
-        String selectedTagName = (String) tagFilter.getSelectedItem();
-        final String tagId = (selectedTagName == null || selectedTagName.equals(ALL_TAGS))
-                ? null
-                : state.tags.stream().filter(t -> t.name.equals(selectedTagName))
-                .map(t -> t.id).findFirst().orElse(null);
-        List<ClothingData> shown = state.clothing.stream()
-                .filter(c -> allTypes || c.category.equals(selectedType))
-                .filter(c -> tagId == null || c.tagIds.contains(tagId))
-                .filter(c -> query.isEmpty() || c.name.toLowerCase().contains(query))
-                .collect(Collectors.toList());
-
+        if (state == null) {
+            return;
+        }
         grid.removeAll();
         editButtons.clear();
-        if (state.clothing.isEmpty()) {
+        if (state.totalClothing == 0) {
             grid.setLayout(new FlowLayout(FlowLayout.LEFT));
             grid.add(new JLabel("Your wardrobe is empty. Click \"Add Clothing\" to add your first item!"));
-        } else if (shown.isEmpty()) {
+        } else if (state.clothing.isEmpty()) {
             grid.setLayout(new FlowLayout(FlowLayout.LEFT));
             grid.add(new JLabel("No matching items"));
         } else {
             grid.setLayout(new GridLayout(0, 4, 10, 10));
-            for (ClothingData item : shown) grid.add(buildCard(item, state.tags));
+            // state.clothing already holds only the items that match the filter.
+            for (ClothingData item : state.clothing) {
+                grid.add(buildCard(item, state.tags));
+            }
             // Keep a lone card from stretching across the whole grid.
-            while (grid.getComponentCount() < 4) grid.add(new JPanel());
+            while (grid.getComponentCount() < 4) {
+                grid.add(new JPanel());
+            }
         }
-        status.setText(state.message.isBlank()
-                ? state.clothing.size() + " item(s) in your wardrobe" : state.message);
+        String count = state.clothing.size() == state.totalClothing
+                ? state.totalClothing + " item(s) in your wardrobe"
+                : state.clothing.size() + " of " + state.totalClothing + " item(s) shown";
+        status.setText(state.message.isBlank() ? count : state.message);
         add.setEnabled(!busy);
         grid.revalidate(); grid.repaint();
     }

@@ -2,9 +2,27 @@ package view;
 
 import interface_adapter.wardrobe.WardrobeController;
 import interface_adapter.wardrobe.WardrobeViewModel;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Image;
+import java.awt.Insets;
+import java.awt.Window;
 import java.beans.PropertyChangeListener;
 import java.io.File;
 
@@ -65,7 +83,9 @@ public final class AddClothingDialog extends JDialog {
         choose.addActionListener(e -> chooseImage());
         newTag.addActionListener(e -> {
             String value = JOptionPane.showInputDialog(this, "New tag name:");
-            if (value != null) controller.createTag(value);
+            if (value != null) {
+                controller.createTag(value);
+            }
         });
         // Validation lives in the use case; the dialog stays open on error so the user can retry.
         save.addActionListener(e -> controller.addClothing(
@@ -81,8 +101,11 @@ public final class AddClothingDialog extends JDialog {
                 cancel.setEnabled(enabled); newTag.setEnabled(enabled);
                 setDefaultCloseOperation(enabled ? DISPOSE_ON_CLOSE : DO_NOTHING_ON_CLOSE);
             } else if (event.getPropertyName().equals("state")) {
-                if (model.getState().itemAdded) dispose();
-                else tagPicker.setAvailable(model.getState().tags);
+                if (model.getState().itemAdded) {
+                    dispose();
+                } else {
+                    tagPicker.setAvailable(model.getState().tags);
+                }
             }
         };
         model.addListener(listener);
@@ -94,7 +117,9 @@ public final class AddClothingDialog extends JDialog {
         JFileChooser chooser = new JFileChooser();
         chooser.setFileFilter(new FileNameExtensionFilter(
                 "Images (png, jpg, jpeg, gif, bmp)", "png", "jpg", "jpeg", "gif", "bmp"));
-        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
         File file = chooser.getSelectedFile();
         imagePath = file.getAbsolutePath();
         imageName.setText(file.getName());
@@ -112,7 +137,9 @@ public final class AddClothingDialog extends JDialog {
     }
 
     @Override public void dispose() {
-        if (listener != null) model.removeListener(listener);
+        if (listener != null) {
+            model.removeListener(listener);
+        }
         super.dispose();
     }
 }
