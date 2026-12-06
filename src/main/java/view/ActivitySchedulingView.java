@@ -29,6 +29,7 @@ public class ActivitySchedulingView extends JPanel
     private final Supplier<String> userIdSupplier;
 
     private String tripId;
+    private Runnable openRecommendations = () -> {};
 
     private final JPanel activitiesPanel = new JPanel();
     private final JLabel statusLabel = new JLabel(" ");
@@ -71,8 +72,19 @@ public class ActivitySchedulingView extends JPanel
         JButton refreshButton = new JButton("Refresh");
         refreshButton.addActionListener(e -> refreshActivities());
 
+
+        JButton discoverButton =
+                new JButton("Discover Activities");
+
+        discoverButton.setForeground(Color.BLACK);
+
+        discoverButton.addActionListener(
+                e -> openRecommendations.run());
+
+        headerButtons.add(discoverButton);
         headerButtons.add(addButton);
         headerButtons.add(refreshButton);
+
 
         header.add(title, BorderLayout.WEST);
         header.add(headerButtons, BorderLayout.EAST);
@@ -102,6 +114,16 @@ public class ActivitySchedulingView extends JPanel
             statusLabel.setText("Select a trip first.");
         }
     }
+
+
+    public void setOpenRecommendations(
+            Runnable openRecommendations) {
+
+        this.openRecommendations =
+                java.util.Objects.requireNonNull(
+                        openRecommendations);
+    }
+
 
     public void setTripId(String tripId) {
         this.tripId = tripId;
