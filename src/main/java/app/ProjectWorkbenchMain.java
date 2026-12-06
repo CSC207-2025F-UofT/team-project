@@ -40,6 +40,8 @@ import java.awt.*;
 import java.awt.event.*;
 import java.nio.file.Paths;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 /** Shared login -> Home -> Create/Open -> Canvas -> Save integration entry point. */
 public class ProjectWorkbenchMain {
@@ -150,27 +152,14 @@ public class ProjectWorkbenchMain {
         canvas.setSavePaletteController(new SavePaletteController(new SavePaletteInteractor(projects,
                 new SavePalettePresenter(paletteModel))));
 
-        BooleanSupplier canLeave = () -> {
-            Project project = projects.getCurrentProject();
-            if (project == null || !saveAccess.needsSaving(project.getId())) { return true; }
-            int answer = JOptionPane.showConfirmDialog(frame,
-                    "This project has unsaved changes. Save before continuing?",
-                    "Unsaved changes", JOptionPane.YES_NO_CANCEL_OPTION);
-            if (answer == JOptionPane.YES_OPTION) {
-                saveController.execute(project.getId());
-                return !saveAccess.needsSaving(project.getId());
-            }
-            return answer == JOptionPane.NO_OPTION;
-        };
+        BooleanSupplier canLeave = () -> canLeaveProject(projects, saveController::execute,
+                () -> JOptionPane.showConfirmDialog(frame,
+                        "This project has unsaved changes. Save before continuing?",
+                        "Unsaved changes", JOptionPane.YES_NO_CANCEL_OPTION));
         home.setOpenProjectAction(id -> {
             if (canLeave.getAsBoolean()) { openController.execute(id); }
         });
-        canvas.setHomeAction(() -> {
-            // Keep the project loaded; the next Open/Create/Logout checks unsaved changes.
-            openController.refreshProjects();
-            views.setState(HomeViewModel.VIEW_NAME);
-            views.notifyViewChanged();
-        });
+        canvas.setHomeAction(() -> showHomeIfAllowed(canLeave, openController, views));
 
         home.setCreateProjectAction(() -> {
             if (users.getCurrentUser() == null || !canLeave.getAsBoolean()) { return; }
@@ -230,4 +219,35 @@ public class ProjectWorkbenchMain {
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
+    /** Checks pending edits before Home, Open, Create, Logout, or closing the window. */
+    static boolean canLeaveProject(SavedProjectsDataAccess projects, Consumer<String> saveProject,
+            IntSupplier confirm) {
+        Project project = projects.getCurrentProject();
+        if (project == null || !projects.needsSaving(project.getId())) {
+            return true;
+        }
+        int answer = confirm.getAsInt();
+        if (answer == JOptionPane.YES_OPTION) {
+            saveProject.accept(project.getId());
+            // A failed Save leaves the project dirty and keeps the user in the editor.
+            return !projects.needsSaving(project.getId());
+        }
+        if (answer == JOptionPane.NO_OPTION) {
+            // Drop cached edits so reopening loads the last saved version from disk.
+            projects.unloadProject(project.getId());
+            return true;
+        }
+        return false;
+    }
+
+    static void showHomeIfAllowed(BooleanSupplier canLeave, OpenProjectController openController,
+            ViewManagerModel views) {
+        if (!canLeave.getAsBoolean()) {
+            return;
+        }
+        openController.refreshProjects();
+        views.setState(HomeViewModel.VIEW_NAME);
+        views.notifyViewChanged();
+    }
+
 }

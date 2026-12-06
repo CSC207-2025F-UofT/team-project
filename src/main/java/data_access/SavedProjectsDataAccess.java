@@ -2,6 +2,14 @@ package data_access;
 
 import entity.*;
 import use_case.LoadedProjectDataAccessInterface;
+import use_case.create_project.CreateProjectDataAccessInterface;
+import use_case.draw_shape.DrawShapeDataAccessInterface;
+import use_case.free_draw.FreeDrawDataAccessInterface;
+import use_case.move_shape.MoveShapeDataAccessInterface;
+import use_case.move_stroke.MoveStrokeDataAccessInterface;
+import use_case.open_project.OpenProjectDataAccessInterface;
+import use_case.save_palette.SavePaletteDataAccessInterface;
+import use_case.save_project.SaveProjectDataAccessInterface;
 import use_case.manage_layers.ManageLayersDataAccessInterface;
 import use_case.publish_project.LocalDataAccessInterface;
 import use_case.open_project.SavedProjectSummary;
@@ -14,14 +22,14 @@ import java.util.*;
 
 public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         LoadedProjectDataAccessInterface, ManageLayersDataAccessInterface,
-        use_case.save_project.SaveProjectDataAccessInterface,
-        use_case.create_project.CreateProjectDataAccessInterface,
-        use_case.free_draw.FreeDrawDataAccessInterface,
-        use_case.open_project.OpenProjectDataAccessInterface,
-        use_case.draw_shape.DrawShapeDataAccessInterface,
-        use_case.move_shape.MoveShapeDataAccessInterface,
-        use_case.move_stroke.MoveStrokeDataAccessInterface,
-        use_case.save_palette.SavePaletteDataAccessInterface {
+        SaveProjectDataAccessInterface,
+        CreateProjectDataAccessInterface,
+        FreeDrawDataAccessInterface,
+        OpenProjectDataAccessInterface,
+        DrawShapeDataAccessInterface,
+        MoveShapeDataAccessInterface,
+        MoveStrokeDataAccessInterface,
+        SavePaletteDataAccessInterface {
     private final Path indexPath;
     private final ProjectFileWriter writer = new ProjectFileWriter();
     private final Set<String> cleanProjectIds = new HashSet<>();
@@ -54,7 +62,9 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
     public List<SavedProjectSummary> listSavedProjects() throws IOException {
         List<SavedProjectSummary> result = new ArrayList<>();
         for (String[] entry : readIndex()) {
-            result.add(new SavedProjectSummary(entry[0], entry[1]));
+            if (Files.isRegularFile(Paths.get(entry[2]))) {
+                result.add(new SavedProjectSummary(entry[0], entry[1]));
+            }
         }
         return result;
     }
@@ -335,9 +345,38 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
                 snapshots, "save-"
         );
 
-        Path projectFile = writer.write(project, directory);
+        try {
+            Path projectFile = writer.write(project, directory);
+            updateIndex(project, projectFile);
+        } catch (IOException | RuntimeException failure) {
+            try {
+                deleteFailedSnapshot(directory);
+            } catch (IOException cleanupFailure) {
+                failure.addSuppressed(cleanupFailure);
+            }
+            throw failure;
+        }
+    }
 
-        updateIndex(project, projectFile);
+    /** Removes only the new snapshot created by a failed save, preserving earlier saves. */
+    private void deleteFailedSnapshot(Path directory) throws IOException {
+        Files.walkFileTree(directory, new SimpleFileVisitor<Path>() {
+            @Override
+            public FileVisitResult visitFile(Path file,
+                    java.nio.file.attribute.BasicFileAttributes attributes) throws IOException {
+                Files.delete(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path current, IOException failure) throws IOException {
+                if (failure != null) {
+                    throw failure;
+                }
+                Files.delete(current);
+                return FileVisitResult.CONTINUE;
+            }
+        });
     }
 
     private void updateIndex(Project project, Path projectFile)

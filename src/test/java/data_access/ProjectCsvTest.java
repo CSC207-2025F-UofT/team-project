@@ -74,10 +74,13 @@ class ProjectCsvTest {
     }
 
     @Test
-    void lineBreaksAreRejectedBeforePublishingAnIndexEntry() {
+    void lineBreaksAreRejectedBeforePublishingAnIndexEntry() throws IOException {
         Path index = directory.resolve("projects.csv");
         SavedProjectsDataAccess writer = new SavedProjectsDataAccess(index);
         assertThrows(IOException.class, () -> writer.writeProject(new Project("Two\nlines")));
         assertFalse(Files.exists(index));
+        try (java.util.stream.Stream<Path> snapshots = Files.list(directory.resolve("snapshots"))) {
+            assertEquals(0, snapshots.count(), "Rejected text must not leave a failed snapshot directory");
+        }
     }
 }
