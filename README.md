@@ -43,7 +43,7 @@ These are the rules of the finished game. The roadmap below introduces them grad
 |---|---|---|
 | Residence | Free Coffee pickup | Always open |
 | Robarts Library | Study-spot race; Earplugs pickup | Always open |
-| Bahen Centre | Stressed TA (NPC); Cheat Sheet pickup | Days 1–6 |
+| Bahen Centre | Stressed TA (NPC) | Days 1–6 |
 | Food Trucks | Shawarma Lady (NPC); item shop | Closed in Snow / Extreme temp |
 | Exam Hall | Midterm from Hell | Only Days 3 and 6 |
 

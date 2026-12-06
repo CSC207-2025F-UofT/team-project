@@ -25,7 +25,7 @@
       "openDays": [1, 2, 3, 4, 5, 6],
       "closedInBadWeather": false,
       "npcIds": ["stressed_ta"],
-      "pickupItemIds": ["cheat_sheet"]
+      "pickupItemIds": []
     },
     {
       "id": "food_trucks",
