@@ -24,7 +24,7 @@ import view.LoggedInView;
 import view.LoginView;
 import view.SignupView;
 import view.ViewManager;
-import data_access.FixedScrambleProvider;
+import data_access.TNoodleScrambleProvider;
 import data_access.MongoDailyScrambleProvider;
 import data_access.MongoSolveDataAccessObject;
 import interface_adapter.daily_scramble.DailyScrambleController;
@@ -96,7 +96,7 @@ public class AppBuilder {
         MongoSolveDataAccessObject solveDataAccess =
                 new MongoSolveDataAccessObject(userDataAccess::getCurrentUsername);
         DailyScrambleProvider scrambleProvider =
-                new MongoDailyScrambleProvider(new FixedScrambleProvider());
+                new MongoDailyScrambleProvider(new TNoodleScrambleProvider());
         Clock clock = Clock.systemDefaultZone();
 
         DailyScramblePresenter presenter =
