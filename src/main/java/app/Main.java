@@ -122,8 +122,6 @@ public final class Main {
         final FilterPetsDataAccessInterface filterPetsDao = petDao;
         final Function<String, Pet> petLookup = petDao::get;
 
-        // Application DAO: Currently only supports API storage
-        // TODO: Implement FileApplicationDataAccessObject
         final ApiApplicationDataAccessObject applicationDao = new ApiApplicationDataAccessObject(apiClient);
 
         // View models
