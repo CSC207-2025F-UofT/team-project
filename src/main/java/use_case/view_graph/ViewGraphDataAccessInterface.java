@@ -1,14 +1,17 @@
 package use_case.view_graph;
+
+import java.util.List;
+
 import entities.CognitiveData;
 
 /**
- * Database access interface for ViewGraph use case.
+ * Data access interface for the ViewGraph use case.
  */
 public interface ViewGraphDataAccessInterface {
     /**
-     * Searches for the cognitivedata of user (username) from the storage.
-     * @param username the username of the current user.
-     * @return an array of the user's cognitivedata.
+     * Returns all cognitive data entries for the given user.
+     * @param username the username of the current user
+     * @return the user's entries
      */
-    CognitiveData[] getData(String username);
+    List<CognitiveData> fetchByUsername(String username);
 }

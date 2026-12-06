@@ -15,7 +15,7 @@ import data_access.SupabaseCognitiveDataAccessObject;
 import data_access.SupabaseUserDataAccessObject;
 import interface_adapter.Loggedin.LoggedInPresenter;
 import interface_adapter.Loggedin.LoggedinViewModel;
-import interface_adapter.Loggedin.get_dataController;
+import interface_adapter.Loggedin.LoggedInController;
 import interface_adapter.Login.LoginController;
 import interface_adapter.Login.LoginPresenter;
 import interface_adapter.Login.LoginViewModel;
@@ -63,9 +63,9 @@ import use_case.view_graph.ViewGraphInputBoundry;
 import use_case.view_graph.ViewGraphInteractor;
 import use_case.view_graph.ViewGraphOutputBoundry;
 import use_case.view_graph.ViewGraphOutputData;
-import use_case.get_data.get_dataInputBoundary;
-import use_case.get_data.get_dataInteractor;
-import use_case.get_data.get_dataOutputBoundary;
+import use_case.logged_in.LoggedInInputBoundary;
+import use_case.logged_in.LoggedInInteractor;
+import use_case.logged_in.LoggedInOutputBoundary;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
@@ -207,11 +207,11 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addGetDataUseCase() {
-        final get_dataOutputBoundary presenter = new LoggedInPresenter(viewManagerModel, loggedinViewModel,
+    public AppBuilder addLoggedInUseCase() {
+        final LoggedInOutputBoundary presenter = new LoggedInPresenter(viewManagerModel, loggedinViewModel,
                 moodInputViewModel, productivityInputViewModel, testSelectionViewModel, viewGraphViewModel);
-        final get_dataInputBoundary interactor = new get_dataInteractor(cognitiveDataAccessObject, presenter);
-        loggedinView.setGetDataController(new get_dataController(interactor));
+        final LoggedInInputBoundary interactor = new LoggedInInteractor(presenter);
+        loggedinView.setLoggedInController(new LoggedInController(interactor));
         return this;
     }
 

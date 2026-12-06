@@ -1,7 +1,6 @@
 package use_case.view_graph;
 import entities.CognitiveData;
 
-import use_case.get_data.get_dataDataAccessInterface;
 
 import java.util.*;
 
@@ -9,10 +8,10 @@ import java.util.*;
  * The ViewGraph use case interactor
  */
 public class ViewGraphInteractor implements ViewGraphInputBoundry {
-    private final get_dataDataAccessInterface dataBaseAccess;
+    private final ViewGraphDataAccessInterface dataBaseAccess;
     private final ViewGraphOutputBoundry presenter;
 
-    public ViewGraphInteractor(get_dataDataAccessInterface dBAccess, ViewGraphOutputBoundry presenter) {
+    public ViewGraphInteractor(ViewGraphDataAccessInterface dBAccess, ViewGraphOutputBoundry presenter) {
         this.dataBaseAccess = dBAccess;
         this.presenter = presenter;
     }
