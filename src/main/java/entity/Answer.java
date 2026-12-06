@@ -21,6 +21,7 @@ public class Answer {
      * @throws IllegalArgumentException if the primaryAnswer is empty or the score is non-positive
      */
     public Answer(String primaryAnswer, List<String> acceptedVariants, int score){
+        // ensure the input to the constructor is valid
         if ("".equals(primaryAnswer)) {
             throw new IllegalArgumentException("Primary Answer cannot be empty");
         }
@@ -28,6 +29,7 @@ public class Answer {
             throw new IllegalArgumentException("Score cannot be non-positive");
         }
 
+        // initialize the fields of this class with the variables that were passed in
         this.primaryAnswer = primaryAnswer;
         this.acceptedVariants = acceptedVariants;
         this.score = score;
