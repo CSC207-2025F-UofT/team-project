@@ -75,6 +75,8 @@ import interface_adapter.review_application.ReviewApplicationPresenter;
 import interface_adapter.review_application.ReviewApplicationViewModel;
 import use_case.view_applications.ViewApplicationsInteractor;
 import use_case.review_application.ReviewApplicationInteractor;
+import frameworks.configuration.ApplicationInitializer;
+import use_case.remove_pet.RemovePetDataAccessInterface;
 
 /**
  * Builds all the objects and connects them. This is the only class that
@@ -106,17 +108,14 @@ public final class Main {
                 new FileAdminDataAccessObject(ADMIN_FILE, DEFAULT_ADMIN_PASSWORD, hasher);
 
         // Adopters and pets: AWS backend when USE_API is true, local CSV files otherwise.
-        // Main only depends on the two interfaces, so switching storage never touches a use case.
-        // One pet DAO is shared by Add Pet, Filter Pets and the admin image lookup, so they all
-        // see the same pets.
         final AdopterDataAccessInterface adopterDao;
         final PetDataAccessInterface petDao;
         final ApiClient apiClient = new ApiClient(API_BASE_URL);
+
         if (USE_API) {
             adopterDao = new ApiAdopterDataAccessObject(apiClient);
             petDao = new ApiPetDataAccessObject(apiClient);
-        }
-        else {
+        } else {
             adopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
             petDao = new FilePetDataAccessObject(PETS_FILE);
         }
@@ -189,6 +188,7 @@ public final class Main {
         final PetGalleryView petGalleryView = new PetGalleryView();
         petGalleryView.setFilterPetsController(filterPetsController);
         petGalleryView.setFilterPetsViewModel(filterPetsViewModel);
+        ApplicationInitializer.connectRemovePet(petGalleryView, petDao);
         petGalleryView.setRole(PetGalleryView.Role.VISITOR);
         // open login screen when clicking login/signup on the visitor gallery.
         petGalleryView.setPortalButtonAction(

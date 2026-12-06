@@ -67,7 +67,8 @@ public class ApiPetDataAccessObject implements PetDataAccessInterface {
     @Override
     public boolean removeById(String petId) {
         try {
-            apiClient.delete(PETS_PATH + "/" + encode(petId));
+
+            apiClient.deleteAsAdmin(PETS_PATH + "/" + encode(petId));
             return true;
         }
         catch (ApiException e) {

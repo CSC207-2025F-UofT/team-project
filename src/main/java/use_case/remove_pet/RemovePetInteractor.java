@@ -11,12 +11,24 @@ public class RemovePetInteractor implements RemovePetInputBoundary {
 
     @Override
     public void execute(String petID) {
-        boolean removed = petDataAccess.removeById(petID);
+        final boolean removed;
 
+        // Handle data access failures, including API and network errors.
+        try {
+            removed = petDataAccess.removeById(petID);
+        } catch (RuntimeException e) {
+            presenter.prepareFailureView(
+                    "Could not confirm the removal of pet " + petID
+                            + ". Please refresh and try again if needed.");
+            return;
+        }
+
+        // Notify the presenter of the removal result.
         if (removed) {
             presenter.prepareSuccessView(petID);
-        } else  {
-            presenter.prepareFailureView("Pet " + petID + " was not found.");
+        } else {
+            presenter.prepareFailureView(
+                    "Pet " + petID + " was not found.");
         }
     }
 }

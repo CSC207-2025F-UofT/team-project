@@ -17,6 +17,8 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
+import java.security.MessageDigest;
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
 
 public class LambdaHandler implements RequestStreamHandler {
 
@@ -269,10 +271,42 @@ public class LambdaHandler implements RequestStreamHandler {
         if (method.equals("DELETE")
                 && path.matches("/pets/[^/]+")) {
 
+            if (!isAdminAuthorized(event)) {
+                return response(403, Map.of(
+                        "message", "Admin authorization required."
+                ));
+            }
+
             String petId = decode(
                     path.substring("/pets/".length()));
 
             return deletePet(petId);
+        }
+
+        if (method.equals("GET")
+                && path.equals("/applications")) {
+
+            if (!isAdminAuthorized(event)) {
+                return response(403, Map.of(
+                        "message", "Admin authorization required."
+                ));
+            }
+
+            return getAllApplications();
+        }
+
+        if (method.equals("PATCH")
+                && path.matches("/applications/[^/]+/status")) {
+
+            if (!isAdminAuthorized(event)) {
+                return response(403, Map.of(
+                        "message", "Admin authorization required."
+                ));
+            }
+
+            String applicationId = decode(path.split("/")[2]);
+
+            return reviewApplication(applicationId, body);
         }
 
         return response(404,
@@ -678,6 +712,109 @@ public class LambdaHandler implements RequestStreamHandler {
         }
 
         return response(200, toSimpleMap(item));
+    }
+
+    /**
+     * Verifies the admin API token before allowing privileged operations.
+     */
+    // ================================================
+// GET ALL APPLICATIONS (ADMIN)
+// GET /applications
+// ================================================
+
+    private Map<String, Object> getAllApplications() {
+        List<Map<String, Object>> applications = new ArrayList<>();
+
+        ScanRequest request = ScanRequest.builder()
+                .tableName(APPLICATIONS_TABLE)
+                .build();
+
+        for (ScanResponse page : DYNAMO.scanPaginator(request)) {
+            for (Map<String, AttributeValue> item : page.items()) {
+                applications.add(toSimpleMap(item));
+            }
+        }
+
+        return response(200, applications);
+    }
+
+    // ================================================
+// REVIEW APPLICATION (ADMIN)
+// PATCH /applications/{id}/status
+// ================================================
+
+    private Map<String, Object> reviewApplication(
+            String applicationId,
+            JsonObject body
+    ) {
+        String status = required(body, "status");
+
+        if (!"APPROVED".equals(status) && !"REJECTED".equals(status)) {
+            return response(400, Map.of(
+                    "message", "Invalid review status."
+            ));
+        }
+
+        try {
+            DYNAMO.updateItem(
+                    UpdateItemRequest.builder()
+                            .tableName(APPLICATIONS_TABLE)
+                            .key(Map.of(
+                                    "applicationId",
+                                    stringValue(applicationId)))
+                            .updateExpression("SET #s = :decision")
+                            .conditionExpression(
+                                    "attribute_exists(applicationId) AND #s = :pending")
+                            .expressionAttributeNames(Map.of(
+                                    "#s", "status"))
+                            .expressionAttributeValues(Map.of(
+                                    ":decision", stringValue(status),
+                                    ":pending", stringValue("PENDING")))
+                            .build()
+            );
+
+            return response(200, Map.of(
+                    "success", true,
+                    "applicationId", applicationId,
+                    "status", status
+            ));
+
+        } catch (ConditionalCheckFailedException e) {
+            return response(409, Map.of(
+                    "message", "Application does not exist or is no longer pending."
+            ));
+        }
+    }
+
+    private boolean isAdminAuthorized(JsonObject event) {
+        String expectedToken = System.getenv("ADMIN_API_TOKEN");
+
+        if (expectedToken == null || expectedToken.isBlank()) {
+            return false;
+        }
+
+        if (!event.has("headers") || !event.get("headers").isJsonObject()) {
+            return false;
+        }
+
+        JsonObject headers = event.getAsJsonObject("headers");
+
+        for (var header : headers.entrySet()) {
+            if ("Authorization".equalsIgnoreCase(header.getKey())
+                    && header.getValue().isJsonPrimitive()
+                    && header.getValue().getAsJsonPrimitive().isString()) {
+
+                String expected = "Bearer " + expectedToken;
+                String received = header.getValue().getAsString();
+
+                return MessageDigest.isEqual(
+                        expected.getBytes(StandardCharsets.UTF_8),
+                        received.getBytes(StandardCharsets.UTF_8)
+                );
+            }
+        }
+
+        return false;
     }
 
 
