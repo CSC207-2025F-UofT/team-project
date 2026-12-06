@@ -9,6 +9,7 @@ import interface_adapter.filter_pets.FilterPetsState;
 import java.awt.event.ActionListener;
 import java.util.List;
 import java.util.ArrayList;
+import interface_adapter.navigation.NavigationController;
 
 public class PetGalleryView extends JPanel {
     public enum Role { VISITOR, ADOPTER, ADMIN }
@@ -55,7 +56,6 @@ public class PetGalleryView extends JPanel {
         add(scrollPane, BorderLayout.CENTER);
 
         // load pet cards inside this panel
-        loadPetCards();
     }
 
     // top bar of the gallery (different components will be shown depending on user role)
@@ -110,23 +110,7 @@ public class PetGalleryView extends JPanel {
         }
 
         // cards should be redesigned depending on user role. if user = admin, remove button should be included.
-        loadPetCards();
-    }
-
-    private void loadPetCards() {
-        petCardsContainer.removeAll();
-        boolean isAdmin = (currentRole == Role.ADMIN);
-
-        // these are sample data. later this should be replaced with data stored in API
-        addCard(new PetCardPanel("001",  "Dog A", "Golden Retriever", "Male","Yes", 2, 28, isAdmin));
-        addCard(new PetCardPanel("002",  "Dog B", "Poodle","Female", "No",1, 6,  isAdmin));
-        addCard(new PetCardPanel("003",  "Dog C", "Mixed", "Male", "No", 4, 12,  isAdmin));
-        addCard(new PetCardPanel("004",  "Dog D", "Husky", "Female", "Yes",3, 11,  isAdmin));
-        addCard(new PetCardPanel("005",  "Dog E", "Husky", "Male", "Yes", 5, 26,  isAdmin));
-
-        // this is for adjusting layout
-        petCardsContainer.revalidate();
-        petCardsContainer.repaint();
+        reloadViewModel();
     }
 
     private void addCard(PetCardPanel card) {
@@ -144,7 +128,25 @@ public class PetGalleryView extends JPanel {
 
     public void setRemovePetHandler(RemovePetHandler removePetHandler) {
         this.removePetHandler = removePetHandler;
-    } // connects the remove pet handler to the gallery
+    }
+
+    public void setPortalButtonAction(ActionListener listener) {
+        for (ActionListener existing : portalButton.getActionListeners()) {
+            portalButton.removeActionListener(existing);
+        }
+        if (listener != null) {
+            portalButton.addActionListener(listener);
+        }
+    }
+
+    public void setAddPetButtonAction(ActionListener listener) {
+        for (ActionListener existing : addPetButton.getActionListeners()) {
+            addPetButton.removeActionListener(existing);
+        }
+        if (listener != null) {
+            addPetButton.addActionListener(listener);
+        }
+    }
 
     // recreate pet cards list
     public void reloadViewModel() {
@@ -249,6 +251,8 @@ public class PetGalleryView extends JPanel {
         petCardsContainer.revalidate();
         petCardsContainer.repaint();
     }
+
+
 
 
     // this method is for clean display. the cards inside JScrollPane resize horizontally to match the area
