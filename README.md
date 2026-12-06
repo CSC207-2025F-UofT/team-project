@@ -27,7 +27,7 @@ Data Analyses Visualizer enables Students to import their lab data, set certain 
 
 ### As a user, I want to compare my experimental dataset with my peers who are in the same class and doing the same experiment, so that I know how my data deviates or relates to that of my peers.
 
-### As a user, I want to save my cleaned dataset and charts as images or pdf so I can reference them later.
+### As a user, I want to save my cleaned dataset and charts as csv, jpg or pdf so I can reference them later.
 
 
 
@@ -138,6 +138,59 @@ Data Analyses Visualizer enables Students to import their lab data, set certain 
 
 **Alternative:** The user may select *Back to graph* at any time to return without applying changes.
 
+
+---
+
+
+### Use Case 4
+
+**Name:** Export Data and Charts
+
+**Primary Actor:** A user who has finished analyzing data and wants to preserve or share their current work.
+
+**Preconditions:**
+- The user has successfully imported a dataset and generated a chart.
+- The working instance contains valid data.
+
+**Trigger:** The user clicks the *Export* button on the visualization screen.
+
+**Success Outcome:** The system saves the dataset and chart to the user's chosen location in the selected format (CSV, JPG, or PDF) and display a success message window.
+
+**Main Success Scenario:**
+1. The user clicks *Export* on the graph screen.
+2. The system opens a export window displaying a preview of the data in a table.
+3. The user selects the desired export format (CSV, JPG, or PDF) from a dropdown menu.
+4. The user optionally checks the *Open file after export* checkbox.
+5. The user clicks *Export* and selects a target location via the file chooser.
+6. The system validates the file path and the presence of data/chart images based on the selected format.
+7. The system generates the file. For JPG and PDF, a watermark is automatically embedded.
+8. The system writes the file to the chosen location and notifies the user by displaying a success message window..
+9. If the *Open file after export* checkbox was selected, the system automatically opens the file using the computer's default application.
+
+**Extensions:**
+
+**5a.** The user cancels the file chooser dialog.
+
+i. The system aborts the export process without displaying an error message.
+
+**6a.** The file path is empty.
+   
+   i. The system shows an error message: "Export failed: File path cannot be empty."
+
+**6b.** The user selects CSV or PDF but the dataset is empty.
+   
+   i. The system shows an error message: "Export failed: No data to export."
+
+**6c.** The user selects JPG or PDF but no chart has been generated.
+   
+   i. The system shows an error message: "Export failed: No chart image to export."
+
+**9a.** The system does not have permission to automatically open the file, or no default application is found.
+
+   i. The system shows a warning message that the file was saved but could not be opened automatically.
+
+
+
 ## Entities
 
 ### Use Case 2: Data Visualization and Customization
@@ -208,7 +261,7 @@ Extensions:
 | Alexander Abesteh | Use Case 1: Filter Data being Plotted |
 | Shuhan Yuan | Use Case 2: Data Visualization and Customization |
 | Sheng-Chieh Huang | Use Case 3: Collaborative Room Trend Line |
-| Shaorui Wu | Use Case 4 Save & Export as PDF and IMG|
+| Shaorui Wu | Use Case 4 Save & Export as CSV, JPG or PDF|
 
 
 ---

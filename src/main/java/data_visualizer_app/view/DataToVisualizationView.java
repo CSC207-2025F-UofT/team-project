@@ -44,6 +44,8 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
 
     private ViewManagerModel viewManagerModel;
     private SaveDataController saveDataController;
+
+    /** The current data prepared for export. */
     private data_visualizer_app.use_case.export.ExportData currentExportData;
 
     // Which columns to plot, and the buttons that act on the chart.
@@ -139,6 +141,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
             }
         });
 
+        // Opens the export window with the current chart and data.
         exportButton.addActionListener(e -> {
             JFrame exportWindow = new JFrame("Export Data");
             exportWindow.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -148,11 +151,12 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
             ExportView exportView = new ExportView(sharedSaveDataViewModel);
             exportView.setController(this.saveDataController);
 
+            // Pass the pure data container using the access interface.
             if (this.currentExportData != null) {
-                exportView.setExportData(this.currentExportData);
+                exportView.setExportDataAccess(() -> this.currentExportData);
             }
 
-
+            // Get the current chart image.
             if (chartPanel.getChart() != null) {
                 exportView.setChartImage(chartPanel.getChart().createBufferedImage(800, 600));
             }
@@ -399,15 +403,34 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
     public void setViewManagerModel(ViewManagerModel viewManagerModel) {
         this.viewManagerModel = viewManagerModel;
     }
+
+    /**
+     * Sets the controller for the export use case.
+     *
+     * @param saveDataController the export controller
+     */
     public void setSaveDataController(SaveDataController saveDataController) {
         this.saveDataController = saveDataController;
     }
+
     private SaveDataViewModel sharedSaveDataViewModel;
 
+    /**
+     * Sets the shared view model for export.
+     *
+     * @param sharedSaveDataViewModel the shared view model
+     */
     public void setSaveDataViewModel(SaveDataViewModel sharedSaveDataViewModel) {
         this.sharedSaveDataViewModel = sharedSaveDataViewModel;
     }
-    public void setExportData(data_visualizer_app.use_case.export.ExportData exportData) {
+
+    /**
+     * Sets the data to be exported.
+     *
+     * @param exportData the current data container
+     */
+    public void setExportData(data_visualizer_app.use_case.export
+                                      .ExportData exportData) {
         this.currentExportData = exportData;
     }
 

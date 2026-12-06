@@ -1,9 +1,5 @@
 package data_visualizer_app.demo;
 
-
-import data_visualizer_app.data_access.InMemoryWorkingSetDataAccessObject;
-import data_visualizer_app.entity.DataTable;
-import data_visualizer_app.entity.WorkingSet;
 import data_visualizer_app.interface_adapter.export.*;
 import data_visualizer_app.use_case.export.*;
 import data_visualizer_app.data_access.FileSaveDataAccessObject;
@@ -28,7 +24,7 @@ public class RunExportDemo {
 
         ExportView exportView = new ExportView(viewModel);
         exportView.setController(controller);
-        exportView.setExportData(fakeData);
+        exportView.setExportDataAccess(() -> fakeData);
 
         JFrame frame = new JFrame("Export Test Window");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
