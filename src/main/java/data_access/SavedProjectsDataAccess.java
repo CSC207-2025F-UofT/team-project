@@ -13,8 +13,27 @@ import java.nio.file.*;
 import java.util.*;
 
 public class SavedProjectsDataAccess implements LocalDataAccessInterface,
-        LoadedProjectDataAccessInterface, ManageLayersDataAccessInterface {
+        LoadedProjectDataAccessInterface, ManageLayersDataAccessInterface,
+        use_case.save_project.SaveProjectDataAccessInterface,
+        use_case.create_project.CreateProjectDataAccessInterface,
+        use_case.free_draw.FreeDrawDataAccessInterface,
+        use_case.open_project.OpenProjectDataAccessInterface {
     private final Path indexPath;
+    private final ProjectFileWriter writer = new ProjectFileWriter();
+    private final Set<String> cleanProjectIds = new HashSet<>();
+    private Project currentProject;
+
+    @Override public Project getCurrentProject() { return currentProject; }
+    @Override public void setCurrentProject(Project project) {
+        currentProject = project;
+        // Selecting a cached project must not change whether it needs saving.
+        if (project != null) { loadedProjects.put(project.getId(), project); }
+    }
+    @Override public void save(Project project) { saveProject(project); }
+    @Override public boolean needsSaving(String projectId) { return !cleanProjectIds.contains(projectId); }
+    @Override public void markSaved(String projectId) { cleanProjectIds.add(projectId); }
+    @Override public void markDirty(String projectId) { cleanProjectIds.remove(projectId); }
+
     private final Map<String, Project> loadedProjects = new HashMap<>();
 
     public SavedProjectsDataAccess() { this(Paths.get("local_data/projects.csv")); }
@@ -45,6 +64,7 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
                     throw new IOException("Project ID does not match its bank entry.");
                 }
                 saveProject(project);
+                markSaved(projectId);
                 return project;
             }
         }
@@ -283,10 +303,85 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
     @Override
     public void saveProject(Project project) {
         loadedProjects.put(project.getId(), project);
+        markDirty(project.getId());
     }
 
     @Override
     public void unloadProject(String projectId) {
         loadedProjects.remove(projectId);
+        cleanProjectIds.remove(projectId);
+        if (currentProject != null && currentProject.getId().equals(projectId)) { currentProject = null; }
+    }
+    @Override
+    public void writeProject(Project project) throws IOException {
+        Path root = indexPath.toAbsolutePath().getParent();
+        Path snapshots = root.resolve("snapshots");
+        Files.createDirectories(snapshots);
+
+        Path directory = Files.createTempDirectory(
+                snapshots, "save-"
+        );
+
+        Path projectFile = writer.write(project, directory);
+
+        updateIndex(project, projectFile);
+    }
+
+    private void updateIndex(Project project, Path projectFile)
+            throws IOException {
+        Path root = indexPath.toAbsolutePath().getParent();
+        Path index = indexPath;
+        List<String> rows = new ArrayList<>();
+
+        if (Files.exists(index)) {
+            for (String line : Files.readAllLines(
+                    index, StandardCharsets.UTF_8)) {
+
+                if (line.isBlank()) {
+                    continue;
+                }
+
+                String[] columns = line.split(",", -1);
+
+                if (columns.length != 3) {
+                    throw new IOException(
+                            "Invalid project bank entry."
+                    );
+                }
+
+                if (!columns[0].equals(project.getId())) {
+                    rows.add(line);
+                }
+            }
+        }
+
+        rows.add(
+                project.getId()
+                        + ","
+                        + project.getName()
+                        + ","
+                        + projectFile
+        );
+
+        Path temporaryIndex = Files.createTempFile(
+                root, "projects-", ".tmp"
+        );
+
+        try {
+            Files.write(
+                    temporaryIndex,
+                    rows,
+                    StandardCharsets.UTF_8
+            );
+
+            Files.move(
+                    temporaryIndex,
+                    index,
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING
+            );
+        } finally {
+            Files.deleteIfExists(temporaryIndex);
+        }
     }
 }

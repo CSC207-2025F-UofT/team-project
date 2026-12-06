@@ -44,8 +44,8 @@ public class ProjectWorkbenchMain {
                     hasher.hash("DemoPassword123")));
         }
 
-        WorkspaceProjectDataAccess projects = new WorkspaceProjectDataAccess();
-        SaveProjectDataAccess saveAccess = projects.getSaveAccess();
+        SavedProjectsDataAccess projects = new SavedProjectsDataAccess();
+        SaveProjectDataAccessInterface saveAccess = projects;
         HomeViewModel homeModel = new HomeViewModel();
         CanvasViewModel canvasModel = new CanvasViewModel();
         canvasModel.getState().setCanvasWidth(800);

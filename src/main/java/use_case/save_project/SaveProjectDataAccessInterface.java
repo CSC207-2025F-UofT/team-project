@@ -8,4 +8,5 @@ public interface SaveProjectDataAccessInterface {
     boolean needsSaving(String projectId);
     void writeProject(Project project) throws IOException;
     void markSaved(String projectId);
+    void markDirty(String projectId);
 }
