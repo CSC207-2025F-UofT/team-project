@@ -313,6 +313,15 @@ class AppBuilderTest {
     waitForLabel(ticket, "! You only own 5 shares of AAPL");
     waitUntilEnabled(button(ticket, "Sell"));
 
+    // Trying the same sell again shows the error again (review on PR for SCRUM-38)
+    onSwingThread(() -> {
+      button(ticket, "Sell").doClick();
+      // The click clears the old error, so the one below must be a new one
+      assertFalse(hasLabel(ticket, "! You only own 5 shares of AAPL"));
+    });
+    waitForLabel(ticket, "! You only own 5 shares of AAPL");
+    waitUntilEnabled(button(ticket, "Sell"));
+
     // Sell 2, which leaves 3
     onSwingThread(() -> {
       ticketFields.get(1).setText("2");

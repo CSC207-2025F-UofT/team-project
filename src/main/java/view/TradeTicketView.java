@@ -531,6 +531,25 @@ public class TradeTicketView extends JPanel {
   }
 
   /**
+   * Shows an error from the use case under the form, or clears it when {@code error} is null.
+   *
+   * <p>A refused order, such as selling more shares than are held, is saved as rejected and
+   * uses up its order id. So the next click gets a new id; with the old one the use case would
+   * treat it as a repeat of the rejected order and show nothing, and the error would disappear
+   * on every click after the first.
+   *
+   * @param error the message to show, or null for none
+   */
+  private void showError(String error) {
+    if (error == null) {
+      errorLabel.setText(" ");
+      return;
+    }
+    orderId = newOrderId();
+    errorLabel.setText("! " + error);
+  }
+
+  /**
    * Shows the form with any error, or the sell success screen once the order is filled. The
    * realized line says "gain" in green or "loss" in red.
    *
@@ -539,7 +558,7 @@ public class TradeTicketView extends JPanel {
   private void showSellState(SellState state) {
     SellConfirmation confirmation = state.confirmation();
     if (confirmation == null) {
-      errorLabel.setText(state.error() == null ? " " : "! " + state.error());
+      showError(state.error());
       cards.show(body, FORM_CARD);
       return;
     }
@@ -567,7 +586,7 @@ public class TradeTicketView extends JPanel {
   private void showState(BuyState state) {
     BuyConfirmation confirmation = state.confirmation();
     if (confirmation == null) {
-      errorLabel.setText(state.error() == null ? " " : "! " + state.error());
+      showError(state.error());
       cards.show(body, FORM_CARD);
       return;
     }
