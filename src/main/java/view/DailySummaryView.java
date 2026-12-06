@@ -7,6 +7,8 @@ import interface_adapter.actual_meal.AddActualFoodController;
 import interface_adapter.actual_meal.AddActualFoodViewModel;
 import interface_adapter.actual_meal.RemoveActualFoodController;
 import interface_adapter.actual_meal.RemoveActualFoodViewModel;
+import interface_adapter.actual_meal.ChangeActualFoodController;
+import interface_adapter.actual_meal.ChangeActualFoodViewModel;
 import interface_adapter.actual_meal.RemoveActualMealSlotController;
 import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
@@ -89,6 +91,8 @@ public class DailySummaryView extends JPanel {
     private AddActualFoodViewModel addActualFoodViewModel;
     private RemoveActualFoodController removeActualFoodController;
     private RemoveActualFoodViewModel removeActualFoodViewModel;
+    private ChangeActualFoodController changeActualFoodController;
+    private ChangeActualFoodViewModel changeActualFoodViewModel;
 
     /**
      * Creates the daily summary view.
@@ -201,6 +205,16 @@ public class DailySummaryView extends JPanel {
         removeActualFoodController = Objects.requireNonNull(removeController);
         removeActualFoodViewModel = Objects.requireNonNull(removeViewModel);
         actualPanel.setRemoveFoodAction(this::removeActualFood);
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    /** Connects the Actual grams editor to its controller. */
+    public void configureActualFoodChanging(
+            ChangeActualFoodController changeController,
+            ChangeActualFoodViewModel changeViewModel) {
+        changeActualFoodController = Objects.requireNonNull(changeController);
+        changeActualFoodViewModel = Objects.requireNonNull(changeViewModel);
+        actualPanel.setChangeFoodAction(this::changeActualFood);
         actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
     }
 
@@ -435,6 +449,71 @@ public class DailySummaryView extends JPanel {
             refreshSummary();
         }
         messageLabel.setText(removeActualFoodViewModel.getMessage());
+    }
+
+    private void changeActualFood(String slotId) {
+        if (!selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        changeActualFoodController.loadOptions(selectedDate, slotId);
+        if (!changeActualFoodViewModel.getMessage().isEmpty()) {
+            messageLabel.setText(changeActualFoodViewModel.getMessage());
+            return;
+        }
+        List<ChangeActualFoodViewModel.PortionOption> options =
+                changeActualFoodViewModel.getOptions();
+        if (options.isEmpty()) {
+            messageLabel.setText("This meal has no actual food to edit.");
+            return;
+        }
+
+        String slotName = viewModel.getActualMeals().stream()
+                .filter(meal -> meal.getSlotId().equals(slotId))
+                .map(MealSummaryData::getSlotName)
+                .findFirst().orElse("Actual Meal");
+        JComboBox<ChangeActualFoodViewModel.PortionOption> portionBox =
+                new JComboBox<>(options.toArray(
+                        new ChangeActualFoodViewModel.PortionOption[0]));
+        JTextField gramsField = new JTextField(
+                Double.toString(options.get(0).getGrams()));
+        portionBox.addActionListener(event -> {
+            ChangeActualFoodViewModel.PortionOption selection =
+                    (ChangeActualFoodViewModel.PortionOption) portionBox.getSelectedItem();
+            if (selection != null) {
+                gramsField.setText(Double.toString(selection.getGrams()));
+            }
+        });
+        JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
+        form.add(new JLabel("Food portion:"));
+        form.add(portionBox);
+        form.add(new JLabel("New grams:"));
+        form.add(gramsField);
+
+        int result = JOptionPane.showConfirmDialog(this, form,
+                "Change Grams in " + slotName, JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+        double newGrams;
+        try {
+            newGrams = Double.parseDouble(gramsField.getText().strip());
+        } catch (NumberFormatException exception) {
+            messageLabel.setText("Enter a positive quantity in grams.");
+            return;
+        }
+        ChangeActualFoodViewModel.PortionOption selected =
+                (ChangeActualFoodViewModel.PortionOption) portionBox.getSelectedItem();
+        if (selected == null) {
+            messageLabel.setText("Please select an actual food portion.");
+            return;
+        }
+        changeActualFoodController.execute(selectedDate, slotId,
+                selected.getRecordedMealId(), selected.getPortionIndex(), newGrams);
+        if (changeActualFoodViewModel.isSuccess()) {
+            refreshSummary();
+        }
+        messageLabel.setText(changeActualFoodViewModel.getMessage());
     }
 
     private void addPlannedSlot() {

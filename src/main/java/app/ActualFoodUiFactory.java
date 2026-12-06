@@ -6,9 +6,13 @@ import interface_adapter.actual_meal.AddActualFoodViewModel;
 import interface_adapter.actual_meal.RemoveActualFoodController;
 import interface_adapter.actual_meal.RemoveActualFoodPresenter;
 import interface_adapter.actual_meal.RemoveActualFoodViewModel;
+import interface_adapter.actual_meal.ChangeActualFoodController;
+import interface_adapter.actual_meal.ChangeActualFoodPresenter;
+import interface_adapter.actual_meal.ChangeActualFoodViewModel;
 import use_case.actual_meal.ActualMealDataAccessInterface;
 import use_case.actual_meal.food.AddActualFoodInteractor;
 import use_case.actual_meal.food.RemoveActualFoodInteractor;
+import use_case.actual_meal.food.ChangeActualFoodInteractor;
 import use_case.food_bank.FoodBankLookup;
 import view.DailySummaryView;
 
@@ -34,5 +38,11 @@ public final class ActualFoodUiFactory {
                 new RemoveActualFoodInteractor(actualMeals,
                         new RemoveActualFoodPresenter(removeViewModel)));
         view.configureActualFoodRemoval(removeController, removeViewModel);
+
+        ChangeActualFoodViewModel changeViewModel = new ChangeActualFoodViewModel();
+        ChangeActualFoodController changeController = new ChangeActualFoodController(
+                new ChangeActualFoodInteractor(actualMeals,
+                        new ChangeActualFoodPresenter(changeViewModel)));
+        view.configureActualFoodChanging(changeController, changeViewModel);
     }
 }
