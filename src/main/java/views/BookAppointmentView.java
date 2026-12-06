@@ -9,8 +9,13 @@ import interface_adapter.view_times.ViewTimesViewModel;
 
 
 import javax.swing.*;
+import java.awt.Dimension;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class BookAppointmentView extends JPanel implements BookAppointmentViewModelListener {
@@ -23,6 +28,7 @@ public class BookAppointmentView extends JPanel implements BookAppointmentViewMo
     private final JLabel selectedTimeLabel = new JLabel();
     private final JLabel errorField = new JLabel();
 
+    private final JComboBox<String> doctorBox = new JComboBox<>();
     private final JTextField nameField = new JTextField(15);
     private final JTextField emailField = new JTextField(15);
     private final JTextField reasonField = new JTextField(15);
@@ -40,6 +46,20 @@ public class BookAppointmentView extends JPanel implements BookAppointmentViewMo
         this.bookAppointmentViewModel = bookAppointmentViewModel;
         this.viewManagerModel = viewManagerModel;
         this.bookAppointmentViewModel.addListener(this);
+
+        doctorBox.setPreferredSize(new Dimension(nameField.getPreferredSize().width,
+                doctorBox.getPreferredSize().height));
+
+        final JPanel doctorPanel = new JPanel();
+        doctorPanel.setLayout(new BoxLayout(doctorPanel, BoxLayout.Y_AXIS));
+        // Left-align the label and box inside the row so the label starts where the box does
+        final JLabel doctorLabel = new JLabel("Doctor");
+        doctorLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+        doctorBox.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+        doctorPanel.add(doctorLabel);
+        doctorPanel.add(doctorBox);
+        doctorPanel.setMaximumSize(doctorPanel.getPreferredSize());
+        doctorPanel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
 
         final JPanel namePanel = createFieldPanel("Full Name", nameField);
         final JPanel emailPanel = createFieldPanel("Email", emailField);
@@ -69,6 +89,8 @@ public class BookAppointmentView extends JPanel implements BookAppointmentViewMo
         this.add(Box.createVerticalStrut(10));
         this.add(phoneNumberPanel);
         this.add(Box.createVerticalStrut(10));
+        this.add(doctorPanel);
+        this.add(Box.createVerticalStrut(10));
         this.add(errorField);
         this.add(Box.createVerticalStrut(20));
         this.add(buttonPanel);
@@ -80,16 +102,27 @@ public class BookAppointmentView extends JPanel implements BookAppointmentViewMo
             state.setEmail(emailField.getText());
             state.setReason(reasonField.getText());
             state.setPhoneNumber(phoneNumberField.getText());
+            final String doctor = (String) doctorBox.getSelectedItem();
+            state.setDoctorUsername(doctor == null ? "" : doctor);
 
             bookAppointmentViewModel.setState(state);
 
             bookAppointmentController.execute(state.getName(), state.getEmail(), state.getReason(),
-                    state.getPhoneNumber(), state.getSelectedTime());
+                    state.getPhoneNumber(), state.getDoctorUsername(), state.getSelectedTime());
         });
 
         backButton.addActionListener(e -> {
             viewManagerModel.setState(ViewTimesViewModel.VIEW_NAME);
             viewManagerModel.notifyViewChanged();
+        });
+
+        this.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                if (bookAppointmentController != null) {
+                    bookAppointmentController.loadDoctors();
+                }
+            }
         });
 
         stateChanged();
@@ -98,7 +131,11 @@ public class BookAppointmentView extends JPanel implements BookAppointmentViewMo
     private static JPanel createFieldPanel(String label, JTextField field) {
         final JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.add(new JLabel(label));
+        // Left-align the label and field inside the row so the label starts where the field does
+        final JLabel fieldLabel = new JLabel(label);
+        fieldLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+        field.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+        panel.add(fieldLabel);
         panel.add(field);
         panel.setMaximumSize(panel.getPreferredSize());
         panel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
@@ -117,6 +154,7 @@ public class BookAppointmentView extends JPanel implements BookAppointmentViewMo
         selectedTimeLabel.setText(selectedTime == null ? ""
                 : "Booking for " + selectedTime.format(SELECTED_TIME_FORMAT));
         errorField.setText(state.getErrorMessage());
+        updateDoctorBox(state.getDoctorUsernames());
 
         if (state.getSuccessMessage() != null) {
             JOptionPane.showMessageDialog(this, state.getSuccessMessage());
@@ -125,6 +163,23 @@ public class BookAppointmentView extends JPanel implements BookAppointmentViewMo
             emailField.setText("");
             reasonField.setText("");
             phoneNumberField.setText("");
+            doctorBox.setSelectedIndex(-1);
         }
+    }
+
+    private void updateDoctorBox(List<String> doctorUsernames) {
+        final List<String> shown = new ArrayList<>();
+        for (int i = 0; i < doctorBox.getItemCount(); i++) {
+            shown.add(doctorBox.getItemAt(i));
+        }
+        if (shown.equals(doctorUsernames)) {
+            return;
+        }
+        final Object selected = doctorBox.getSelectedItem();
+        doctorBox.removeAllItems();
+        for (String doctor : doctorUsernames) {
+            doctorBox.addItem(doctor);
+        }
+        doctorBox.setSelectedItem(doctorUsernames.contains(selected) ? selected : null);
     }
 }

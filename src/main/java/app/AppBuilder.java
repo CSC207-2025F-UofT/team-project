@@ -69,7 +69,6 @@ public class AppBuilder {
     private ViewTimesViewModel viewTimesViewModel;
 
     private BookAppointmentView bookAppointmentView;
-    // Created up front because both the view times and book appointment views use it
     private final BookAppointmentViewModel bookAppointmentViewModel = new BookAppointmentViewModel();
 
     public AppBuilder() {
@@ -169,7 +168,8 @@ public class AppBuilder {
         final BookAppointmentOutputBoundary bookAppointmentOutputBoundary =
                 new BookAppointmentPresenter(bookAppointmentViewModel, viewManagerModel);
         final BookAppointmentInputBoundary bookAppointmentInteractor =
-                new BookAppointmentInteractor(calDataAccessObject, bookAppointmentOutputBoundary);
+                new BookAppointmentInteractor(calDataAccessObject, userDataAccessObject,
+                        bookAppointmentOutputBoundary);
 
         BookAppointmentController bookAppointmentController = new BookAppointmentController(bookAppointmentInteractor);
         bookAppointmentView.setBookAppointmentController(bookAppointmentController);

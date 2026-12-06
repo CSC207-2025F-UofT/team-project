@@ -6,15 +6,28 @@ import java.time.LocalDateTime;
 
 public class BookAppointmentInteractor implements BookAppointmentInputBoundary {
     private static final int APPOINTMENT_MINUTES = 30;
-    private static final String DOCTOR_USERNAME = "";
 
     private final BookAppointmentDataAccessInterface bookAppointmentDataAccessObject;
+    // Users are the doctors: only doctors have accounts
+    private final BookAppointmentUserDataAccessInterface userDataAccessObject;
     private final BookAppointmentOutputBoundary bookAppointmentPresenter;
 
     public BookAppointmentInteractor(BookAppointmentDataAccessInterface bookAppointmentDataAccessObject,
+                                     BookAppointmentUserDataAccessInterface userDataAccessObject,
                                      BookAppointmentOutputBoundary bookAppointmentPresenter) {
         this.bookAppointmentDataAccessObject = bookAppointmentDataAccessObject;
+        this.userDataAccessObject = userDataAccessObject;
         this.bookAppointmentPresenter = bookAppointmentPresenter;
+    }
+
+    @Override
+    public void loadDoctors() {
+        try {
+            bookAppointmentPresenter.prepareDoctorList(userDataAccessObject.getAllUsernames());
+        }
+        catch (RuntimeException e) {
+            bookAppointmentPresenter.prepareFailView("Could not load doctors: " + e.getMessage());
+        }
     }
 
     @Override
@@ -23,6 +36,7 @@ public class BookAppointmentInteractor implements BookAppointmentInputBoundary {
         final String email = trim(bookAppointmentInputData.getEmail());
         final String reason = trim(bookAppointmentInputData.getReason());
         final String phoneNumber = trim(bookAppointmentInputData.getPhoneNumber());
+        final String doctorUsername = trim(bookAppointmentInputData.getDoctorUsername());
         final LocalDateTime startTime = bookAppointmentInputData.getStartTime();
 
         if (startTime == null) {
@@ -30,6 +44,9 @@ public class BookAppointmentInteractor implements BookAppointmentInputBoundary {
         }
         else if (!startTime.isAfter(LocalDateTime.now())) {
             bookAppointmentPresenter.prepareFailView("That time has already passed. Please choose another.");
+        }
+        else if (doctorUsername.isEmpty()) {
+            bookAppointmentPresenter.prepareFailView("Please choose a doctor.");
         }
         else if (name.isEmpty()) {
             bookAppointmentPresenter.prepareFailView("Please enter your full name.");
@@ -41,11 +58,17 @@ public class BookAppointmentInteractor implements BookAppointmentInputBoundary {
             bookAppointmentPresenter.prepareFailView("Please enter a reason for the visit.");
         }
         else {
-            final Appointment appointment = new Appointment(name, DOCTOR_USERNAME, startTime,
-                    startTime.plusMinutes(APPOINTMENT_MINUTES), email, reason, phoneNumber);
             try {
+                // The list on screen may be out of date (e.g. an account was removed since it loaded)
+                if (!userDataAccessObject.getAllUsernames().contains(doctorUsername)) {
+                    bookAppointmentPresenter.prepareFailView("That doctor is no longer available. Please choose another.");
+                    return;
+                }
+                final Appointment appointment = new Appointment(name, doctorUsername, startTime,
+                        startTime.plusMinutes(APPOINTMENT_MINUTES), email, reason, phoneNumber);
                 bookAppointmentDataAccessObject.save(appointment);
-                bookAppointmentPresenter.prepareSuccessView(new BookAppointmentOutputData(name, startTime));
+                bookAppointmentPresenter.prepareSuccessView(
+                        new BookAppointmentOutputData(name, doctorUsername, startTime));
             }
             catch (RuntimeException e) {
                 bookAppointmentPresenter.prepareFailView("Could not book appointment: " + e.getMessage());

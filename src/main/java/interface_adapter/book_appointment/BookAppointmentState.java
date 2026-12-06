@@ -1,12 +1,16 @@
 package interface_adapter.book_appointment;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class BookAppointmentState {
     private String name = "";
     private String email = "";
     private String reason = "";
     private String phoneNumber = "";
+    private String doctorUsername = "";
+    private List<String> doctorUsernames = new ArrayList<>();
     private LocalDateTime selectedTime;
     private String errorMessage;
     private String successMessage;
@@ -41,6 +45,22 @@ public class BookAppointmentState {
 
     public void setPhoneNumber(String phoneNumber) {
         this.phoneNumber = phoneNumber;
+    }
+
+    public String getDoctorUsername() {
+        return doctorUsername;
+    }
+
+    public void setDoctorUsername(String doctorUsername) {
+        this.doctorUsername = doctorUsername;
+    }
+
+    public List<String> getDoctorUsernames() {
+        return doctorUsernames;
+    }
+
+    public void setDoctorUsernames(List<String> doctorUsernames) {
+        this.doctorUsernames = doctorUsernames;
     }
 
     public LocalDateTime getSelectedTime() {

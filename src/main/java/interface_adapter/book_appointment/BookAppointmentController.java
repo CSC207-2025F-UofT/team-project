@@ -12,11 +12,16 @@ public class BookAppointmentController {
         this.patientBookAppointmentUseCaseInteractor = patientBookAppointmentUseCaseInteractor;
     }
 
-    public void execute(String name, String email, String reason, String phoneNumber, LocalDateTime startTime) {
+    public void execute(String name, String email, String reason, String phoneNumber,
+                        String doctorUsername, LocalDateTime startTime) {
         final BookAppointmentInputData bookAppointmentInputData = new BookAppointmentInputData(
-                name, email, reason, phoneNumber, startTime);
+                name, email, reason, phoneNumber, doctorUsername, startTime);
 
         patientBookAppointmentUseCaseInteractor.execute(bookAppointmentInputData);
 
+    }
+
+    public void loadDoctors() {
+        patientBookAppointmentUseCaseInteractor.loadDoctors();
     }
 }
