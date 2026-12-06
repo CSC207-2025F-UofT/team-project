@@ -178,7 +178,7 @@ class GetOutfitProductsInteractorTest {
   @Test
   void outputDataExposesProductIds() {
     Set<String> ids = Set.of("p1", "p2");
-    assertEquals(ids, new GetOutfitProductsOutputData(ids).getProductIDs());
+    assertEquals(ids, new GetOutfitProductsOutputData(ids, "summer").getProductIDs());
   }
 
   private static final class RecordingOutput implements GetOutfitProductsOutputBoundary {
