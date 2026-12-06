@@ -112,7 +112,7 @@ public class AppBuilder {
 
     // ad your use case here >:)
     public AppBuilder addLoadQuestionUseCase() {
-        final LoadQuestionOutputBoundary loadQuestionOutputBoundary = new LoadQuestionPresenter(viewManagerModel, gameRunningViewModel);
+        final LoadQuestionOutputBoundary loadQuestionOutputBoundary = new LoadQuestionPresenter(gameRunningViewModel);
         final LoadQuestionInputBoundary loadQuestionInteractor = new LoadQuestionInteractor(dataAccessObject, loadQuestionOutputBoundary);
 
         LoadQuestionController loadQuestionController = new LoadQuestionController(loadQuestionInteractor);
