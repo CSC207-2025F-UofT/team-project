@@ -292,7 +292,7 @@ The system displays the sidequest that ‘fits’ the user’s preference the mo
 User can view the activity type, budget, and location of the sidequest and decide to accept or decline. <br>
 
 
-### Use Case 6: <Defaults/Adding Quests>
+### Use Case 6: Defaults/Adding Quests
 **Lead:** Isaac Wan <br>
 **Primary actor:** App user <br>
 **Goal:** Allow the user to add Side Quests they have completed to the system, along with the Side Quests' corresponding information such as quest name, description, estimated completion time, xp earned etc. Moreover, users should be allowed to view a catalogue of default side quests to complete.
@@ -303,8 +303,6 @@ User can view the activity type, budget, and location of the sidequest and decid
 **Preconditions:**
 
 1. The user is logged in.
-2. The user fills in all the mandatory fields when adding their quest.
-3. The user is on the "Add Quest" page.
 
 **Trigger:** The user opens the Add Quest tab.
 
@@ -345,7 +343,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 | Lucy | Sign Up, Log In |
 | Joon | **Recommend Quest** <br> **Precondition** <br> The user has completed the questionnaire, and their preference has been logged into the system. <br> **Trigger** <br> The user opens up the quest recommendation page. <br> **Main Scenario** <br> 1. The user opens up the system, and navigates to the quest recommendation page. <br> 2. The system displays a list of sidequests based on the user’s preference, from the sidequest that is closest to a certain limit. <br> 3. The user accepts certain sidequests, and the system logs the quest into the current quests. <br> **Alternate Scenario** <br> The user declines certain sidequests, and the recommendation engine removes the sidequest from the list and the UI. |
 | Serena | [Find a Nearby Side Quest on the Map](#serena) |
-| Isaac | Create Side Quests |
+| Isaac | [Create Side Quests](#isaac) |
 | Daniel | [Use Case 2.1: Accept Quest, Use Case 2.2: Complete Quest, Use Case 2.3: Cancel Quest, Use Case 2.4: View Progress, Use Case 2.5: Star Quest](#daniel) |
 
 ### Pauline
@@ -611,6 +609,48 @@ The user selects **View Entry** for a quest in the Journal.
 **Success postcondition:** The star is saved for this user and is still there after restarting the app.
 
 **Failure postcondition:** Nothing is saved.
+
+</details>
+
+### Isaac
+
+<details>
+<summary><strong>Create Side Quests</strong></summary>
+
+**Lead** — Isaac Wan  
+**Primary actor** — App user  
+**Goal** — Add a custom side quest to the quest catalogue. See [Use Case 6](#use-case-6-defaultsadding-quests) for the full use case.
+
+**Preconditions**
+
+- The user is logged in.
+
+**Trigger**
+
+The user opens the **Add Quest** tab.
+
+**Main success scenario**
+
+1. The user enters a description and picks an activity type (indoor or outdoor), a budget in CAD, an expected time in minutes, a location on the map, and up to 5 interests.
+2. The user clicks **Add Quest**.
+3. The system sorts the budget and expected time into their categories (for example, `less_than_twenty` or `under_30_minutes`).
+4. The system saves the quest as a custom quest worth 20 XP and shows "Added "(quest description)"! It's worth 20 XP."
+
+**Alternative flows and exceptions**
+
+- **2a. A field is missing or invalid** (no description, a negative budget, an expected time of 0 minutes or less, no location, no interests, or more than 5 interests). The system shows a message naming the problem and nothing is saved.
+- **4a. The save fails.** The system shows "Your Side Quest couldn't be saved. Please try again."
+
+**Success postcondition** — The new side quest is stored in the quest catalogue with the next available ID.
+
+**Failure postcondition** — The user stays on the Add Quest tab and no data is changed.
+
+**Implementation and integration**
+
+- `AddSideQuestInteractor` validates the input, sorts the budget and time into categories, and saves the quest through `AddSideQuestDataAccessInterface`.
+- `SideQuestDataAccessObject` stores all side quests, both default and custom, in `add-side-quest.csv`.
+- `AddSideQuestController` and `AddSideQuestPresenter` connect `AddSideQuestView` to the use case. `LocationPicker` lets the user choose the quest's location on the map.
+- The quest catalogue is shared with the rest of the app: the Journal uses it for quest IDs and names, and Progress, Map and Recommendations read quests from it.
 
 </details>
 
