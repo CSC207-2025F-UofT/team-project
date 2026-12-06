@@ -1,4 +1,3 @@
-
 package use_case.submit_application;
 
 public class SubmitApplicationInteractor
@@ -18,21 +17,22 @@ public class SubmitApplicationInteractor
     @Override
     public void execute(SubmitApplicationInputData inputData) {
 
+        // Validate input data
         if (inputData == null) {
-            presenter.prepareFailView(
-                    "Application information is missing.");
+            fail("Application information is missing.");
             return;
         }
 
-        String username = clean(inputData.getAdopterUsername());
-        String petID = clean(inputData.getPetID());
-        String firstName = clean(inputData.getFirstName());
-        String lastName = clean(inputData.getLastName());
-        String address = clean(inputData.getAddress());
-        String email = clean(inputData.getEmail());
-        String phone = clean(inputData.getPhone());
-        String reason = clean(inputData.getReason());
+        final String username = clean(inputData.getAdopterUsername());
+        final String petID = clean(inputData.getPetID());
+        final String firstName = clean(inputData.getFirstName());
+        final String lastName = clean(inputData.getLastName());
+        final String address = clean(inputData.getAddress());
+        final String email = clean(inputData.getEmail());
+        final String phone = clean(inputData.getPhone());
+        final String reason = clean(inputData.getReason());
 
+        // Validate required fields
         if (username.isEmpty()) {
             fail("You must log in before submitting an application.");
             return;
@@ -67,7 +67,7 @@ public class SubmitApplicationInteractor
             fail("Please enter a valid email address.");
             return;
         }
-
+      
         if (phone.isEmpty()) {
             fail("Phone number is required.");
             return;
@@ -78,7 +78,8 @@ public class SubmitApplicationInteractor
             return;
         }
 
-        SubmitApplicationInputData cleanedData =
+        // Create cleaned input data
+        final SubmitApplicationInputData cleanedInputData =
                 new SubmitApplicationInputData(
                         username,
                         petID,
@@ -90,24 +91,22 @@ public class SubmitApplicationInteractor
                         reason
                 );
 
+        // Submit application through API
+        final SubmitApplicationOutputData outputData;
+
         try {
-            SubmitApplicationOutputData outputData =
-                    dataAccess.submit(cleanedData);
+            outputData = dataAccess.submit(cleanedInputData);
 
-            if (outputData == null) {
-                fail("The server returned an empty response.");
-                return;
-            }
-
-            presenter.prepareSuccessView(outputData);
-
-        } catch (RuntimeException e) {
-            presenter.prepareFailView(
-                    e.getMessage() == null
-                            ? "Unable to submit application."
-                            : e.getMessage()
-            );
+        } catch (IllegalStateException e) {
+            fail(e.getMessage());
+            return;
         }
+        catch (RuntimeException e) {
+            fail("Unable to submit application.");
+            return;
+        }
+
+        presenter.prepareSuccessView(outputData);
     }
 
     private static String clean(String value) {
@@ -118,3 +117,4 @@ public class SubmitApplicationInteractor
         presenter.prepareFailView(message);
     }
 }
+

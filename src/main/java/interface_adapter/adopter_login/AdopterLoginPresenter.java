@@ -1,6 +1,8 @@
 package interface_adapter.adopter_login;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.adopter.AdopterState;
+import interface_adapter.adopter.AdopterViewModel;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import use_case.adopter_login.AdopterLoginOutputBoundary;
@@ -14,13 +16,16 @@ public class AdopterLoginPresenter implements AdopterLoginOutputBoundary {
     private final ViewManagerModel viewManagerModel;
     private final AdopterLoginViewModel loginViewModel;
     private final LoggedInViewModel loggedInViewModel;
+    private final AdopterViewModel adopterViewModel;
 
     public AdopterLoginPresenter(ViewManagerModel viewManagerModel,
                                  AdopterLoginViewModel loginViewModel,
-                                 LoggedInViewModel loggedInViewModel) {
+                                 LoggedInViewModel loggedInViewModel,
+                                 AdopterViewModel adopterViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.loginViewModel = loginViewModel;
         this.loggedInViewModel = loggedInViewModel;
+        this.adopterViewModel = adopterViewModel;
     }
 
     @Override
@@ -29,6 +34,12 @@ public class AdopterLoginPresenter implements AdopterLoginOutputBoundary {
         loggedInState.setUsername(outputData.getUsername());
         loggedInState.setRole(LoggedInState.ROLE_ADOPTER);
         loggedInViewModel.firePropertyChanged();
+
+        final AdopterState adopterState = new AdopterState();
+        adopterState.setUsername(outputData.getUsername());
+
+        adopterViewModel.setState(adopterState);
+        adopterViewModel.firePropertyChanged();
 
         final AdopterLoginState loginState = loginViewModel.getState();
         loginState.setUsername("");

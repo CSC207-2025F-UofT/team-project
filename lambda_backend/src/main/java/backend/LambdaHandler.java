@@ -33,16 +33,17 @@ public class LambdaHandler implements RequestStreamHandler {
     private static final String PETS_TABLE =
             System.getenv().getOrDefault("PETS_TABLE", "Pets");
 
+    // DynamoDB items must be under 400 KB; keep the picture well below that.
+    private static final int MAX_IMAGE_CHARS = 300_000;
+
     private static final String APPLICATIONS_TABLE =
             System.getenv().getOrDefault(
                     "APPLICATIONS_TABLE", "Applications");
 
-    // DynamoDB items must be under 400 KB; keep the picture well below that.
-    private static final int MAX_IMAGE_CHARS = 300_000;
-
     private static final String APPLICATIONS_INDEX =
             "AdopterApplicationsIndex";
 
+    // Formating Request
     @Override
     public void handleRequest(
             InputStream input,
@@ -50,79 +51,137 @@ public class LambdaHandler implements RequestStreamHandler {
             Context context
     ) throws IOException {
 
-        JsonObject event = JsonParser.parseString(
-                new String(input.readAllBytes(), StandardCharsets.UTF_8)
-        ).getAsJsonObject();
-
-        String method = event.getAsJsonObject("requestContext")
-                .getAsJsonObject("http")
-                .get("method").getAsString();
-
-        String path = event.get("rawPath").getAsString();
-
-        JsonObject requestContext =
-                event.getAsJsonObject("requestContext");
-
-// Safely read the stage. It might not exist in a test event.
-        String stage = "";
-
-        if (requestContext.has("stage")
-                && !requestContext.get("stage").isJsonNull()) {
-            stage = requestContext.get("stage").getAsString();
-        }
-
-// Normalize the path only when the stage prefix is actually present.
-        if (!stage.isBlank()
-                && !"$default".equals(stage)
-                && path.startsWith("/" + stage + "/")) {
-
-            path = path.substring(stage.length() + 1);
-        }
-
-        String body = event.has("body")
-                && !event.get("body").isJsonNull()
-                ? event.get("body").getAsString()
-                : "{}";
-
-        JsonObject requestBody =
-                JsonParser.parseString(body).getAsJsonObject();
-
         Map<String, Object> result;
 
         try {
+            // 1. Parse incoming event
+            JsonObject event = JsonParser.parseString(
+                    new String(
+                            input.readAllBytes(),
+                            StandardCharsets.UTF_8)
+            ).getAsJsonObject();
+
+            // 2. Validate requestContext
+            if (!event.has("requestContext")
+                    || !event.get("requestContext").isJsonObject()) {
+                throw new IllegalArgumentException(
+                        "Missing or invalid requestContext.");
+            }
+
+            JsonObject requestContext =
+                    event.getAsJsonObject("requestContext");
+
+            // 3. Validate HTTP context
+            if (!requestContext.has("http")
+                    || !requestContext.get("http").isJsonObject()) {
+                throw new IllegalArgumentException(
+                        "Missing requestContext.http. "
+                                + "Expected API Gateway payload version 2.0.");
+            }
+
+            JsonObject http =
+                    requestContext.getAsJsonObject("http");
+
+            // 4. Retrieve HTTP method and path
+            String method = required(http, "method");
+            String path = required(event, "rawPath");
+
+            // 5. Safely retrieve stage
+            String stage = "";
+
+            if (requestContext.has("stage")
+                    && !requestContext.get("stage").isJsonNull()) {
+                stage = requestContext.get("stage").getAsString();
+            }
+
+            // 6. Normalize path
+            if (!stage.isBlank()
+                    && !"$default".equals(stage)
+                    && path.startsWith("/" + stage + "/")) {
+
+                path = path.substring(stage.length() + 1);
+            }
+
+            // 7. Log request information
+            context.getLogger().log(
+                    "Method: " + method + "\n");
+
+            context.getLogger().log(
+                    "Normalized path: " + path + "\n");
+
+            context.getLogger().log(
+                    "Stage: " + stage + "\n");
+
+            // 8. Parse request body safely
+            String body = event.has("body")
+                    && !event.get("body").isJsonNull()
+                    ? event.get("body").getAsString()
+                    : "{}";
+
+            if (body.isBlank()) {
+                body = "{}";
+            }
+
+            if (event.has("isBase64Encoded")
+                    && !event.get("isBase64Encoded").isJsonNull()
+                    && event.get("isBase64Encoded").getAsBoolean()) {
+
+                body = new String(
+                        Base64.getDecoder().decode(body),
+                        StandardCharsets.UTF_8);
+            }
+
+            JsonObject requestBody =
+                    JsonParser.parseString(body).getAsJsonObject();
+
+            // 9. Execute the requested route
             result = route(method, path, requestBody, event);
-        }
-        catch (IllegalArgumentException e) {
+
+        } catch (IllegalArgumentException
+                 | IllegalStateException
+                 | com.google.gson.JsonParseException e) {
+
             result = response(400,
-                    Map.of("message", e.getMessage()));
-        }
-        catch (ResourceNotFoundException e) {
+                    Map.of("message",
+                            e.getMessage() == null
+                                    ? "Invalid request."
+                                    : e.getMessage()));
+
+        } catch (ResourceNotFoundException e) {
+
             result = response(404,
                     Map.of("message", e.getMessage()));
-        }
-        catch (ConflictException e) {
+
+        } catch (ConflictException e) {
+
             result = response(409,
                     Map.of("message", e.getMessage()));
-        }
-        catch (ConditionalCheckFailedException e) {
+
+        } catch (ConditionalCheckFailedException e) {
+
             result = response(409,
                     Map.of("message",
                             "Application cannot be removed. "
-                                    + "It may not belong to you or is no longer pending."));
-        }
-        catch (Exception e) {
+                                    + "It may not belong to you "
+                                    + "or is no longer pending."));
+
+        } catch (Exception e) {
+
             context.getLogger().log(
-                    "Lambda error: " + e.getMessage());
+                    "Lambda error: " + e + "\n");
 
             result = response(500,
-                    Map.of("message", "Internal server error."));
+                    Map.of("message",
+                            "Internal server error."));
         }
 
         output.write(
-                GSON.toJson(result).getBytes(StandardCharsets.UTF_8)
-        );
+                GSON.toJson(result)
+                        .getBytes(StandardCharsets.UTF_8));
     }
 
+
+    // Routes
     private Map<String, Object> route(
             String method,
             String path,
@@ -300,55 +359,6 @@ public class LambdaHandler implements RequestStreamHandler {
     // imageData = the picture as Base64 JPEG text
     // Matches frameworks.data_access.ApiPetDataAccessObject
     // ================================================
-
-    private Map<String, Object> getAllPets() {
-
-        List<Map<String, Object>> pets = new ArrayList<>();
-        Map<String, AttributeValue> startKey = null;
-
-        // A scan returns at most 1 MB per call, so keep going until done.
-        do {
-            ScanRequest.Builder request = ScanRequest.builder()
-                    .tableName(PETS_TABLE);
-
-            if (startKey != null) {
-                request.exclusiveStartKey(startKey);
-            }
-
-            ScanResponse page = DYNAMO.scan(request.build());
-
-            for (Map<String, AttributeValue> item : page.items()) {
-                pets.add(toSimpleMap(item));
-            }
-
-            startKey = page.hasLastEvaluatedKey()
-                    ? page.lastEvaluatedKey()
-                    : null;
-        } while (startKey != null && !startKey.isEmpty());
-
-        // Body is a JSON array, which is what ApiPetDataAccessObject.getAll() expects.
-        return response(200, pets);
-    }
-
-    private Map<String, Object> getPet(
-            String petId
-    ) {
-
-        Map<String, AttributeValue> item = DYNAMO.getItem(
-                GetItemRequest.builder()
-                        .tableName(PETS_TABLE)
-                        .key(Map.of(
-                                "petId", stringValue(petId)))
-                        .build()
-        ).item();
-
-        if (item == null || item.isEmpty()) {
-            throw new ResourceNotFoundException(
-                    "Pet not found.");
-        }
-
-        return response(200, toSimpleMap(item));
-    }
 
     private Map<String, Object> createPet(
             JsonObject body
@@ -625,6 +635,54 @@ public class LambdaHandler implements RequestStreamHandler {
     }
 
     // ================================================
+    // GET ALL PETS INFORMATION
+    // GET /pets
+    // ================================================
+    private Map<String, Object> getAllPets() {
+
+        List<Map<String, Object>> pets = new ArrayList<>();
+
+        ScanRequest request = ScanRequest.builder()
+                .tableName(PETS_TABLE)
+                .build();
+
+        for (ScanResponse page : DYNAMO.scanPaginator(request)) {
+
+            for (Map<String, AttributeValue> item : page.items()) {
+                pets.add(toSimpleMap(item));
+            }
+        }
+
+        return response(200, pets);
+    }
+
+    // ================================================
+    // GET PETS
+    // GET /pets/[^/]+
+    // ================================================
+
+    private Map<String, Object> getPet(String petId) {
+
+        Map<String, AttributeValue> item = DYNAMO.getItem(
+                GetItemRequest.builder()
+                        .tableName(PETS_TABLE)
+                        .key(Map.of(
+                                "petId",
+                                stringValue(petId)))
+                        .build()
+        ).item();
+
+        if (item == null || item.isEmpty()) {
+            throw new ResourceNotFoundException(
+                    "Pet not found.");
+        }
+
+        return response(200, toSimpleMap(item));
+    }
+
+
+
+    // ================================================
     // HELPER METHODS
     // ================================================
 
@@ -665,8 +723,7 @@ public class LambdaHandler implements RequestStreamHandler {
     }
 
     private Map<String, Object> toSimpleMap(
-            Map<String, AttributeValue> item
-    ) {
+            Map<String, AttributeValue> item) {
 
         Map<String, Object> result = new HashMap<>();
 
@@ -674,12 +731,17 @@ public class LambdaHandler implements RequestStreamHandler {
 
             if (value.s() != null) {
                 result.put(key, value.s());
-            }
+            } //accepts Strings
             else if (value.n() != null) {
-                result.put(key, value.n());
-            }
+                result.put(
+                        key,
+                        new java.math.BigDecimal(value.n()));
+            } //accepts numbers
             else if (value.bool() != null) {
                 result.put(key, value.bool());
+            } //accepts booleans
+            else if (Boolean.TRUE.equals(value.nul())) {
+                result.put(key, null);
             }
         });
 

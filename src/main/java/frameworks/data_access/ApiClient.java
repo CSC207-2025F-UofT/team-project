@@ -41,6 +41,21 @@ public class ApiClient {
         return send(request);
     }
 
+    /**
+     * Sends a PATCH request to update an existing resource.
+     */
+    public String patch(String path, String jsonBody)
+            throws IOException, InterruptedException {
+
+        HttpRequest request = newRequest(path)
+                .header("Content-Type", "application/json")
+                .method("PATCH",
+                        HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+        return send(request);
+    }
+
     /** Sends a DELETE, e.g. to remove a pet. */
     public String delete(String path)
             throws IOException, InterruptedException {

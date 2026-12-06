@@ -1,4 +1,3 @@
-
 package interface_adapter.submit_application;
 
 import use_case.submit_application.SubmitApplicationInputBoundary;
@@ -13,19 +12,18 @@ public class SubmitApplicationController {
         this.interactor = interactor;
     }
 
-    public void execute(
-            String username,
-            String petID,
-            String firstName,
-            String lastName,
-            String address,
-            String email,
-            String phone,
-            String reason) {
+    public void execute(String adopterUsername,
+                        String petID,
+                        String firstName,
+                        String lastName,
+                        String address,
+                        String email,
+                        String phone,
+                        String reason) {
 
-        SubmitApplicationInputData inputData =
+        final SubmitApplicationInputData inputData =
                 new SubmitApplicationInputData(
-                        username,
+                        adopterUsername,
                         petID,
                         firstName,
                         lastName,

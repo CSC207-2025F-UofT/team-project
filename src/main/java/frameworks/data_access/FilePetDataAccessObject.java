@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Filter;
 
 import entity.Pet;
 import use_case.PetDataAccessInterface;
@@ -34,6 +35,11 @@ public class FilePetDataAccessObject implements PetDataAccessInterface {
         else {
             writeAll();
         }
+    }
+
+    @Override
+    public List<Pet> getAllPets() {
+        return getAll();
     }
 
     @Override
