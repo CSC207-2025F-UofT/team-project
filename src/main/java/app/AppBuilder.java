@@ -172,6 +172,7 @@ public class AppBuilder {
         mainMenuView.setMainMenuSwitchController(mainMenuSwitchController);
         addQuestionView.setMainMenuSwitchController(mainMenuSwitchController);
         gameRunningView.setMainMenuSwitchController(mainMenuSwitchController);
+        gameSummaryView.setMainMenuSwitchController(mainMenuSwitchController);
 
         return this;
     }
