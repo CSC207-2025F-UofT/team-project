@@ -2,7 +2,7 @@
 package app;
 
 import data_access.FileUserDataAccessObject;
-import data_access.InMemorySpotifyConnectionDataAccessObject;
+import data_access.spotify.FileSpotifyConnectionDataAccessObject;
 import data_access.spotify.SpotifyOAuthService;
 import data_access.spotify.SpotifyTrackSearchDataAccessObject;
 import entity.UserFactory;
@@ -47,6 +47,8 @@ import view.LoginView;
 import view.SignupView;
 import view.SongCollectionView;
 import view.ViewManager;
+import java.io.InputStream;
+import java.util.Properties;
 
 import javax.swing.*;
 import java.awt.*;
@@ -72,8 +74,8 @@ public class AppBuilder {
             new FileUserDataAccessObject("users.csv", userFactory);
 
     // Spotify connection data access
-    final InMemorySpotifyConnectionDataAccessObject spotifyConnectionDataAccessObject =
-            new InMemorySpotifyConnectionDataAccessObject();
+    final FileSpotifyConnectionDataAccessObject
+            spotifyConnectionDataAccessObject = new FileSpotifyConnectionDataAccessObject();
 
     private SignupView signupView;
     private SignupViewModel signupViewModel;
@@ -83,6 +85,37 @@ public class AppBuilder {
     private LoginView loginView;
     private SongCollectionViewModel songCollectionViewModel;
     private SongCollectionView songCollectionView;
+    private String loadSpotifyClientId() {
+        Properties properties = new Properties();
+
+        try (InputStream input = getClass()
+                .getClassLoader()
+                .getResourceAsStream("spotify.properties")) {
+
+            if (input == null) {
+                throw new IllegalStateException(
+                        "spotify.properties was not found.");
+            }
+
+            properties.load(input);
+
+            String clientId = properties.getProperty(
+                    "spotify.client.id");
+
+            if (clientId == null || clientId.trim().isEmpty()
+                    || clientId.equals("YOUR_SPOTIFY_CLIENT_ID")) {
+                throw new IllegalStateException(
+                        "Configure the Spotify Client ID.");
+            }
+
+            return clientId.trim();
+
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException(
+                    "Could not load Spotify configuration.", ex);
+        }
+    }
+
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -148,7 +181,9 @@ public class AppBuilder {
 
         final LoginInputBoundary loginInteractor =
                 new LoginInteractor(
-                        userDataAccessObject, loginOutputBoundary);
+                        userDataAccessObject,
+                        loginOutputBoundary,
+                        spotifyConnectionDataAccessObject);
 
         LoginController loginController =
                 new LoginController(loginInteractor);
@@ -189,8 +224,7 @@ public class AppBuilder {
                 new ConnectSpotifyInteractor(
                         (CurrentUserDataAccessInterface) userDataAccessObject,
                         spotifyConnectionDataAccessObject,
-                        new SpotifyOAuthService(
-                                System.getenv("SPOTIFY_CLIENT_ID")),
+                        new SpotifyOAuthService(loadSpotifyClientId()),
                         connectPresenter);
 
         final ConnectSpotifyController connectController =

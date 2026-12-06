@@ -186,6 +186,48 @@ public class SpotifyOAuthService {
         }
     }
 
+    public SpotifyConnection refresh(SpotifyConnection existing)
+            throws Exception {
+
+        if (existing.getRefreshToken() == null) {
+            throw new IllegalStateException(
+                    "Spotify refresh token is unavailable.");
+        }
+
+        String body =
+                "grant_type=refresh_token" +
+                        "&refresh_token=" + encode(existing.getRefreshToken()) +
+                        "&client_id=" + encode(clientId);
+
+        JsonObject response = postForm(TOKEN_URL, body);
+
+        String accessToken =
+                response.get("access_token").getAsString();
+
+        String refreshToken =
+                response.has("refresh_token")
+                        && !response.get("refresh_token").isJsonNull()
+                        ? response.get("refresh_token").getAsString()
+                        : existing.getRefreshToken();
+
+        long expiresIn =
+                response.get("expires_in").getAsLong();
+
+        String scope = response.has("scope")
+                && !response.get("scope").isJsonNull()
+                ? response.get("scope").getAsString()
+                : existing.getScope();
+
+        return new SpotifyConnection(
+                existing.getSpotifyUserId(),
+                existing.getDisplayName(),
+                accessToken,
+                refreshToken,
+                System.currentTimeMillis() + expiresIn * 1000,
+                scope
+        );
+    }
+
     private JsonObject exchangeCode(
             String code, String verifier) throws Exception {
 

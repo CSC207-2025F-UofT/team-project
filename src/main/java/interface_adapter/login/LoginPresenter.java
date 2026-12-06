@@ -25,16 +25,31 @@ public class LoginPresenter implements LoginOutputBoundary {
 
     @Override
     public void prepareSuccessView(LoginOutputData response) {
-        // On success, update the loggedInViewModel's state
-        final LoggedInState loggedInState = loggedInViewModel.getState();
-        loggedInState.setUsername(response.getUsername());
-        this.loggedInViewModel.notifyStateChanged();
 
-        // and clear everything from the LoginViewModel's state
+        // Update the logged-in user's state.
+        final LoggedInState loggedInState = loggedInViewModel.getState();
+
+        loggedInState.setUsername(response.getUsername());
+
+        // Restore the Spotify connection status.
+        String spotifyDisplayName = response.getSpotifyDisplayName();
+
+        loggedInState.setSpotifyConnected(
+                spotifyDisplayName != null
+        );
+
+        loggedInState.setSpotifyDisplayName(
+                spotifyDisplayName == null ? "" : spotifyDisplayName
+        );
+
+        // Notify the view only after ALL state updates are complete.
+        loggedInViewModel.notifyStateChanged();
+
+        // Clear everything from the LoginViewModel's state.
         this.loginViewModel.setState(new LoginState());
         this.loginViewModel.notifyStateChanged();
 
-        // switch to the logged in view
+        // Switch to the logged-in view.
         this.viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
     }
