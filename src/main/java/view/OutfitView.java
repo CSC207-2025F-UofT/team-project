@@ -25,7 +25,6 @@ import java.awt.Window;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 public final class OutfitView extends JPanel {
@@ -40,6 +39,8 @@ public final class OutfitView extends JPanel {
     private final OutfitController controller;
     private final OutfitViewModel model;
     private boolean busy;
+    private String selectedTagId;
+    private boolean tagSelectionPending;
 
     public OutfitView(OutfitController controller, OutfitViewModel model) {
         this.controller = controller; this.model = model;
@@ -67,21 +68,20 @@ public final class OutfitView extends JPanel {
 
         search.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent event) {
-                render();
+                requestFilter();
             }
             public void removeUpdate(DocumentEvent event) {
-                render();
+                requestFilter();
             }
             public void changedUpdate(DocumentEvent event) {
-                render();
+                requestFilter();
             }
         });
 
         create.addActionListener(e -> new OutfitEditorDialog(
                 SwingUtilities.getWindowAncestor(this), controller, model).setVisible(true));
         filter.addActionListener(e -> showFilters());
-        refresh.addActionListener(e -> controller.load(
-                model.getState() == null ? null : model.getState().selectedTagId));
+        refresh.addActionListener(e -> requestFilter());
         newTag.addActionListener(e -> {
             String name = JOptionPane.showInputDialog(this, "New tag name:");
             if (name != null) {
@@ -90,7 +90,14 @@ public final class OutfitView extends JPanel {
         });
         model.addListener(event -> {
             switch (event.getPropertyName()) {
-                case "state": render(); break;
+                case "state":
+                    String appliedTag = model.getState().selectedTagId;
+                    if (!tagSelectionPending || java.util.Objects.equals(selectedTagId, appliedTag)) {
+                        selectedTagId = appliedTag;
+                        tagSelectionPending = false;
+                    }
+                    render();
+                    break;
                 case "error":
                     Window owner = SwingUtilities.getWindowAncestor(this);
                     Component parent = owner;
@@ -118,13 +125,29 @@ public final class OutfitView extends JPanel {
         newTag.setEnabled(!busy); refresh.setEnabled(!busy);
         rowButtons.forEach(button -> button.setEnabled(!busy));
     }
+    private void requestFilter() {
+        if (model.getState() != null) {
+            controller.filterOutfits(search.getText(), selectedTagId);
+        }
+    }
+
     private void showFilters() {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem all = new JMenuItem("All outfits");
-        all.addActionListener(e -> controller.load(null)); menu.add(all);
+        all.addActionListener(e -> {
+            selectedTagId = null;
+            tagSelectionPending = true;
+            requestFilter();
+        });
+        menu.add(all);
         for (TagData tag : model.getState().tags) {
             JMenuItem item = new JMenuItem(tag.name);
-            item.addActionListener(e -> controller.load(tag.id)); menu.add(item);
+            item.addActionListener(e -> {
+                selectedTagId = tag.id;
+                tagSelectionPending = true;
+                requestFilter();
+            });
+            menu.add(item);
         }
         menu.show(filter, 0, filter.getHeight());
     }
@@ -133,11 +156,8 @@ public final class OutfitView extends JPanel {
         if (state == null) {
             return;
         }
-        String query = search.getText().trim().toLowerCase(Locale.ROOT);
-        // State already contains the selected tag's outfits; name search narrows that result.
-        List<OutfitData> shown = state.outfits.stream()
-                .filter(outfit -> outfit.name.toLowerCase(Locale.ROOT).contains(query))
-                .collect(Collectors.toList());
+        String query = search.getText().trim();
+        List<OutfitData> shown = state.outfits;
         rows.removeAll();
         rowButtons.clear();
         String filterName = state.tags.stream().filter(t -> t.id.equals(state.selectedTagId))
