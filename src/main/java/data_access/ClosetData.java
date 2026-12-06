@@ -7,6 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.add_clothing.AddClothingDataAccessInterface;
 import use_case.algorithm.AlgorithmDataAccessInterface;
+import use_case.browse_closet.BrowseClosetDataAccessInterface;
 import use_case.questionnaire.QuestionnaireDataAccessInterface;
 
 import java.io.IOException;
@@ -27,7 +28,7 @@ import java.util.Map;
  * Also remembers who is logged in, so screens know whose closet to use.
  */
 public class ClosetData implements AddClothingDataAccessInterface,
-    QuestionnaireDataAccessInterface, AlgorithmDataAccessInterface {
+    QuestionnaireDataAccessInterface, AlgorithmDataAccessInterface, BrowseClosetDataAccessInterface {
   private static final String DEFAULT_FILE = "data/closet.json";
   private final UserSession userSession;
 
@@ -68,6 +69,11 @@ public class ClosetData implements AddClothingDataAccessInterface,
   public void saveItem(String username, ClothingItem item) {
     closets.computeIfAbsent(username, key -> new ArrayList<>()).add(item);
     save();
+  }
+
+  @Override
+  public List<ClothingItem> getAllItems() {
+    return getAllItems(getCurrentUsername());
   }
 
 

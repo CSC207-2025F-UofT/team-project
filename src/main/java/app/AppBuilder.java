@@ -278,7 +278,9 @@ public class AppBuilder {
     final BrowseClosetViewModel viewModel = new BrowseClosetViewModel();
     final ClosetView view = new ClosetView(viewModel);
     final BrowseClosetPresenter presenter = new BrowseClosetPresenter(viewModel);
-    final BrowseClosetInteractor interactor = new BrowseClosetInteractor(() -> closetData.getAllItems(closetData.getCurrentUsername()), presenter);
+    final BrowseClosetInteractor interactor = new BrowseClosetInteractor(
+            closetData,
+            presenter);
     final BrowseClosetController controller = new BrowseClosetController(interactor);
 
     view.setViewClosetController(controller);
