@@ -118,8 +118,12 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
     try {
       signUpController.execute(
           usernameField.getText(),
-          new String(password), nameField.getText(), zipCodeField.getText(),
-          countryCodeField.getText(), new String(confirmPassword));
+          new String(password),
+          new String(confirmPassword),
+          nameField.getText(),
+          zipCodeField.getText(),
+          countryCodeField.getText()
+      );
     } finally {
       Arrays.fill(password, '\0');
       Arrays.fill(confirmPassword, '\0');
