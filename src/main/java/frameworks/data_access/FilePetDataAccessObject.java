@@ -11,17 +11,19 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Filter;
 
 import entity.Pet;
 import use_case.add_pet.AddPetDataAccessInterface;
 import use_case.remove_pet.RemovePetDataAccessInterface;
+import use_case.filter_pets.FilterPetsDataAccessInterface;
 
 /**
  * Stores pets in a CSV file. Pets are loaded when the program starts and
  * the file is rewritten every time a pet is added or removed.
  * Used by both the Add Pet and the Remove Pet use cases, so they share the same pets.
  */
-public class FilePetDataAccessObject implements AddPetDataAccessInterface, RemovePetDataAccessInterface {
+public class FilePetDataAccessObject implements AddPetDataAccessInterface, RemovePetDataAccessInterface, FilterPetsDataAccessInterface {
     private static final String HEADER = "petId,name,breed,gender,vaccinated,age,weight,imagePath";
 
     private final Path csvPath;
@@ -35,6 +37,11 @@ public class FilePetDataAccessObject implements AddPetDataAccessInterface, Remov
         else {
             writeAll();
         }
+    }
+
+    @Override
+    public List<Pet> getAllPets() {
+        return getAll();
     }
 
     @Override
