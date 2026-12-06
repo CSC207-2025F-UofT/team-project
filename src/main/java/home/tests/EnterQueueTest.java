@@ -26,7 +26,7 @@ public class EnterQueueTest {
 
     private static EnterQueueController createGame() throws IOException{
         Socket socket = new Socket("localhost", 5000);
-        Client client = new Client(socket, "michael");
+        Client client = new Client(socket);
 
         client.listenForMessages();
 

@@ -6,6 +6,8 @@ import java.util.List;
 /** Subject: holds what the view needs to draw, and notifies observers when it changes. */
 public class BattleViewModel {
 
+    public static String VIEW_NAME = "battle";
+
     public static class CardState {
         public final String name;
         public final String detail; // cost in hand, charges on the board

@@ -38,7 +38,9 @@ public class LoginPresenter implements LoginOutputBoundary {
         loginState.setAction(LoginState.LoginViewActions.CLEAR_FIELDS);
         loginViewModel.notifyStateChanged();
 
-        viewManagerModel.setState("after main");
+        System.out.println("kinda worked");
+
+        viewManagerModel.setState("home");
         viewManagerModel.notifyViewChanged();
     }
 

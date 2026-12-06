@@ -11,7 +11,7 @@ public class ClientHandler implements Runnable {
     private String username;
     ClientHandler opponent;
 
-    // Possible statuses: HOME, GAME
+    // Possible statuses: HOME, GAME, QUEUE
     String status;
 
     void sendMessage(Message message) {
