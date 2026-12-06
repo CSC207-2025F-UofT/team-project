@@ -17,18 +17,21 @@ public final class JournalPanel extends JPanel {
   private final CardLayout screens = new CardLayout();
   private final Supplier<List<SideQuest>> questSource;
   private final Function<SideQuest, String> questStatus;
-  private final JournalEntryController journalController;
+  private final Supplier<String> journalOwner;
+  private final Function<String, JournalEntryController> journalControllerFactory;
   private final JournalView journalView;
   private JournalView.Tab selectedTab = JournalView.Tab.COMPLETED;
   private JournalEntryView entryView;
 
   /** Builds the journal, which switches between the quest list and one entry. */
   public JournalPanel(Supplier<List<SideQuest>> questSource,
-      Function<SideQuest, String> questStatus, JournalEntryController journalController,
+      Function<SideQuest, String> questStatus, Supplier<String> journalOwner,
+      Function<String, JournalEntryController> journalControllerFactory,
       Runnable returnToPreviousPage) {
     this.questSource = questSource;
     this.questStatus = questStatus;
-    this.journalController = journalController;
+    this.journalOwner = journalOwner;
+    this.journalControllerFactory = journalControllerFactory;
     journalView = new JournalView(returnToPreviousPage, this::showQuests);
     setLayout(screens);
     add(journalView, "list");
@@ -36,6 +39,9 @@ public final class JournalPanel extends JPanel {
 
   /** Shows the quest list for the selected tab, reloading the quests first. */
   public void showJournal() {
+    if (entryView != null) {
+      closeEntry();
+    }
     showQuests(selectedTab);
     screens.show(this, "list");
   }
@@ -50,8 +56,15 @@ public final class JournalPanel extends JPanel {
 
   private void openEntry(SideQuest quest) {
     try {
-      entryView = new JournalEntryView(quest.getName(), journalController.load(quest.getId()),
-          contents -> saveEntry(quest.getId(), contents), this::closeEntry, journalController);
+      String owner = journalOwner.get();
+      if (owner == null) {
+        throw new IOException("Sign in to open a journal entry.");
+      }
+      JournalEntryController controller = journalControllerFactory.apply(owner);
+      String questId = quest.getId();
+      entryView = new JournalEntryView(quest.getName(), controller.load(questId),
+          contents -> saveEntry(owner, controller, questId, contents),
+          this::closeEntry, controller);
       add(entryView, "entry");
       screens.show(this, "entry");
     } catch (IOException exception) {
@@ -65,9 +78,13 @@ public final class JournalPanel extends JPanel {
     entryView = null;
   }
 
-  private boolean saveEntry(String questId, JournalEntryForm contents) {
+  private boolean saveEntry(String owner, JournalEntryController controller, String questId,
+      JournalEntryForm contents) {
     try {
-      journalController.save(questId, contents);
+      if (!owner.equals(journalOwner.get())) {
+        throw new IOException("Sign back in to the account that opened this entry.");
+      }
+      controller.save(questId, contents);
       return true;
     } catch (IOException exception) {
       showError("Couldn't save this journal entry.", exception);

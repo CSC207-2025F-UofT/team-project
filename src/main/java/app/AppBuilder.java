@@ -54,10 +54,12 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
@@ -377,13 +379,31 @@ public class AppBuilder {
 
   private JournalPanel createJournal(Runnable goBack) {
     Path directory = Path.of(System.getProperty("user.home"), ".linkedout", "journal");
-    JournalEntryInteractor interactor = new JournalEntryInteractor(
-        new JournalEntryStorage(directory), new LanguageToolJournalSpellingGateway());
+    LanguageToolJournalSpellingGateway spelling = new LanguageToolJournalSpellingGateway();
     return new JournalPanel(sideQuestDataAccess::getAllQuests, quest -> {
       UserQuest progress = userQuestDataAccess.getUserQuest(currentUsername(), quest.getId());
       return progress == null
           ? quest.getProgressLevel() : progress.getStatus().name().replace('_', ' ');
-    }, new JournalEntryController(interactor), goBack);
+    }, this::journalOwner, owner -> new JournalEntryController(new JournalEntryInteractor(
+        new JournalEntryStorage(directory.resolve(owner)), spelling)), goBack);
+  }
+
+  private String journalOwner() {
+    if (userDataAccess == null) {
+      return "guest";
+    }
+    String username = userDataAccess.getCurrentUsername();
+    if (username == null) {
+      return null;
+    }
+    try {
+      // Use a fixed-length, filesystem-safe name even for long or case-sensitive usernames.
+      byte[] hash = MessageDigest.getInstance("SHA-256")
+          .digest(username.getBytes(StandardCharsets.UTF_8));
+      return String.format("account-%064x", new BigInteger(1, hash));
+    } catch (NoSuchAlgorithmException exception) {
+      throw new IllegalStateException("SHA-256 is unavailable.", exception);
+    }
   }
 
   private JPanel buildHomePages() {
@@ -411,12 +431,7 @@ public class AppBuilder {
     }
     if (journalEnabled) {
       JournalPanel journal = createJournal(showHome);
-      journal.addComponentListener(new ComponentAdapter() {
-        @Override
-        public void componentShown(ComponentEvent event) {
-          journal.showJournal();
-        }
-      });
+      refreshWhenShown(journal, journal::showJournal);
       pages.add(journal, Tab.JOURNAL.name());
     } else {
       pages.add(unavailablePage("Journal", showHome), Tab.JOURNAL.name());
