@@ -24,11 +24,13 @@ public class Main {
                 .addMainView()
                 .addUserView()
                 .addUploadView()
+                .addExploreView()
                 .addSavedQueriesView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()
                 .addUploadUseCase()
+                .addExploreUseCase()
                 .addSavedQueriesUseCase()
                 .addNavigation()
                 .build();
@@ -45,9 +47,9 @@ public class Main {
      */
     private static void setDefaultFont(FontUIResource font) {
         final String[] keys = {
-                "Label.font", "Button.font", "TextField.font", "PasswordField.font",
-                "TextArea.font", "ComboBox.font", "List.font", "Table.font",
-                "OptionPane.messageFont", "OptionPane.buttonFont",
+            "Label.font", "Button.font", "TextField.font", "PasswordField.font",
+            "TextArea.font", "ComboBox.font", "List.font", "Table.font",
+            "OptionPane.messageFont", "OptionPane.buttonFont",
         };
         for (String key : keys) {
             UIManager.put(key, font);
