@@ -114,7 +114,8 @@ public class AppBuilder {
 
   public AppBuilder addSignUpUseCase() {
     final SignUpOutputBoundary presenter = new SignUpPresenter(signUpViewModel, viewManagerModel);
-    final SignUpInputBoundary interactor = new SignUpInteractor(userDatabase, presenter, passwordHasher);
+    final SignUpInputBoundary interactor = new SignUpInteractor(userDatabase, presenter, passwordHasher, new OpenWeatherData()
+    );
     final SignUpController controller = new SignUpController(interactor);
 
     signUpView.setSignUpController(controller);
