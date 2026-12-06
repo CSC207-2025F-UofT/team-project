@@ -1,6 +1,26 @@
 
 package app;
 
+import data_access.OpenMeteoWeatherGateway;
+import interface_adapter.weather_forecast.WeatherForecastController;
+import interface_adapter.weather_forecast.WeatherForecastPresenter;
+import interface_adapter.weather_forecast.WeatherForecastViewModel;
+import use_case.weather_forecast.WeatherForecastGateway;
+import use_case.weather_forecast.WeatherForecastInputBoundary;
+import use_case.weather_forecast.WeatherForecastInteractor;
+import use_case.weather_forecast.WeatherForecastOutputBoundary;
+import view.WeatherForecastView;
+
+import data_access.FrankfurterCurrencyGateway;
+import interface_adapter.currency_conversion.CurrencyConversionController;
+import interface_adapter.currency_conversion.CurrencyConversionPresenter;
+import interface_adapter.currency_conversion.CurrencyConversionViewModel;
+import use_case.currency_conversion.CurrencyConversionGateway;
+import use_case.currency_conversion.CurrencyConversionInputBoundary;
+import use_case.currency_conversion.CurrencyConversionInteractor;
+import use_case.currency_conversion.CurrencyConversionOutputBoundary;
+import view.CurrencyConversionView;
+
 import data_access.FileJournalDataAccessObject;
 import data_access.FilePhotoStorage;
 import data_access.FileUserDataAccessObject;
@@ -100,15 +120,74 @@ public class Main {
                 registerViewModel,
                 () -> cardLayout.show(cards, "login"));
 
+
+        // Currency Conversion use case.
+        CurrencyConversionViewModel currencyViewModel =
+                new CurrencyConversionViewModel();
+
+        CurrencyConversionOutputBoundary currencyPresenter =
+                new CurrencyConversionPresenter(currencyViewModel);
+
+        CurrencyConversionGateway currencyGateway =
+                new FrankfurterCurrencyGateway();
+
+        CurrencyConversionInputBoundary currencyInteractor =
+                new CurrencyConversionInteractor(
+                        currencyGateway, currencyPresenter);
+
+        CurrencyConversionController currencyController =
+                new CurrencyConversionController(currencyInteractor);
+
+        CurrencyConversionView currencyView =
+                new CurrencyConversionView(
+                        currencyController, currencyViewModel);
+
+
+        // Weather Forecast use case.
+        WeatherForecastViewModel weatherViewModel =
+                new WeatherForecastViewModel();
+
+        WeatherForecastOutputBoundary weatherPresenter =
+                new WeatherForecastPresenter(weatherViewModel);
+
+        WeatherForecastGateway weatherGateway =
+                new OpenMeteoWeatherGateway();
+
+        WeatherForecastInputBoundary weatherInteractor =
+                new WeatherForecastInteractor(
+                        weatherGateway, weatherPresenter);
+
+        WeatherForecastController weatherController =
+                new WeatherForecastController(weatherInteractor);
+
+        WeatherForecastView weatherView =
+                new WeatherForecastView(
+                        weatherController, weatherViewModel);
+
         // Personalized dashboard.
+
         DashboardView dashboardView = new DashboardView(
-                () -> {
-                    if (sessionManager.isLoggedIn()) {
+                // Open Journal
+                () -> {if (sessionManager.isLoggedIn()) {
                         cardLayout.show(cards, "journal");
                     }
                 },
-                () -> {
-                    sessionManager.logout();
+
+                // Open Currency Conversion
+                () -> {if (sessionManager.isLoggedIn()) {
+                        cardLayout.show(cards, "currency");
+                    }
+                },
+
+                // Open Weather Forecast
+                () -> {if (sessionManager.isLoggedIn()) {
+                        cardLayout.show(cards, "weather");
+                    }
+                },
+
+
+                // Logout
+                () -> {sessionManager.logout();
 
                     loginViewModel.setState(new LoginState());
                     registerViewModel.setState(new RegisterState());
@@ -117,9 +196,10 @@ public class Main {
                     registerView.clearFields();
 
                     dashboardViewReset(cards);
-
                     cardLayout.show(cards, "login");
-                });
+                }
+        );
+
 
         // Navigate to dashboard after successful login.
         loginViewModel.addPropertyChangeListener(event -> {
@@ -184,11 +264,50 @@ public class Main {
         journalPanel.add(backButton, BorderLayout.NORTH);
         journalPanel.add(journalView, BorderLayout.CENTER);
 
+
+        // Currency Conversion screen with dashboard navigation.
+        JPanel currencyPanel = new JPanel(new BorderLayout());
+
+        JButton currencyBackButton =
+                new JButton("Back to Dashboard");
+
+        currencyBackButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "dashboard");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+
+        currencyPanel.add(currencyBackButton, BorderLayout.NORTH);
+        currencyPanel.add(currencyView, BorderLayout.CENTER);
+
+
+        // Weather screen with dashboard navigation.
+        JPanel weatherPanel = new JPanel(new BorderLayout());
+
+        JButton weatherBackButton =
+                new JButton("Back to Dashboard");
+
+        weatherBackButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "dashboard");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+
+        weatherPanel.add(weatherBackButton, BorderLayout.NORTH);
+        weatherPanel.add(weatherView, BorderLayout.CENTER);
+
+
         // Register all application screens.
         cards.add(loginView, "login");
         cards.add(registerView, "register");
         cards.add(dashboardView, "dashboard");
         cards.add(journalPanel, "journal");
+        cards.add(currencyPanel, "currency");
+        cards.add(weatherPanel, "weather");
 
         // Create the application window.
         JFrame frame = new JFrame("Roamly - Travel Planner & Journal");
