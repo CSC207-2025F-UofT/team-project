@@ -8,6 +8,7 @@ import interface_adapter.filter_pets.FilterPetsViewModel;
 import interface_adapter.filter_pets.FilterPetsState;
 import java.awt.event.ActionListener;
 import java.util.List;
+import java.util.ArrayList;
 import interface_adapter.navigation.NavigationController;
 
 public class PetGalleryView extends JPanel {
@@ -29,6 +30,7 @@ public class PetGalleryView extends JPanel {
 
     private FilterPetsController filterPetsController;
     private FilterPetsViewModel filterPetsViewModel;
+    private RemovePetHandler removePetHandler; // handles removal requests from admin pet card
 
     // the main panel that contains the pets cards, and it is scrollable.
     private final ScrollablePanel petCardsContainer = new ScrollablePanel();
@@ -124,6 +126,10 @@ public class PetGalleryView extends JPanel {
         this.filterPetsViewModel = viewModel;
     }
 
+    public void setRemovePetHandler(RemovePetHandler removePetHandler) {
+        this.removePetHandler = removePetHandler;
+    }
+
     public void setPortalButtonAction(ActionListener listener) {
         for (ActionListener existing : portalButton.getActionListeners()) {
             portalButton.removeActionListener(existing);
@@ -198,6 +204,23 @@ public class PetGalleryView extends JPanel {
         }
     }
 
+    public void removePetFromGallery(String petID) {
+        if (filterPetsViewModel == null || filterPetsViewModel.getState() == null) {
+            return;
+        }
+        FilterPetsState state = filterPetsViewModel.getState();
+
+        // Create a mutable copy of the currently displaced pets.
+        List<entity.Pet> remainingPets = new ArrayList<>(state.getPets());
+
+        // remove teh pet with the matching ID.
+        remainingPets.removeIf(pet -> petID.equals(pet.getPetId()));
+
+        //upadate the state and refresh the displayed pet cards.
+        state.setPets(remainingPets);
+        newPetCards(remainingPets);
+    }
+
     // based on pets from FilterPetsState, remove previous pet cards and create a new
     // pet card panel and show it on the view
     private void newPetCards(List<entity.Pet> pets) {
@@ -206,7 +229,7 @@ public class PetGalleryView extends JPanel {
 
         if (pets != null) {
             for (entity.Pet pet : pets) {
-                addCard(new PetCardPanel(
+                PetCardPanel card = new PetCardPanel(
                         pet.getPetID(),
                         pet.getName(),
                         pet.getBreed(),
@@ -215,7 +238,13 @@ public class PetGalleryView extends JPanel {
                         pet.getAge(),
                         (int) pet.getWeight(),
                         isAdmin
-                ));
+                );
+                // enable pet removal only for admins when the handler is available
+                if (isAdmin && removePetHandler != null) {
+                    card.setRemovePetAction(removePetHandler::removePet);
+                }
+
+                addCard(card);
             }
         }
 

@@ -32,7 +32,6 @@ public class ApiApplicationDataAccessObject
         CancelApplicationDataAccessInterface,
         ViewApplicationsDataAccessInterface,
         ReviewApplicationDataAccessInterface {
-    private static final String ADMIN_APPLICATIONS_PATH = "/admin/applications";
 
     private static final String APPLICATIONS_PATH = "/applications";
 
@@ -109,10 +108,10 @@ public class ApiApplicationDataAccessObject
             String username) {
 
         try {
-            String path = APPLICATIONS_PATH
-                    + "?adopterUsername="
-                    + URLEncoder.encode(
-                    username, StandardCharsets.UTF_8);
+            String path = "/adopters/"
+                    + URLEncoder.encode(username, StandardCharsets.UTF_8)
+                    .replace("+", "%20")
+                    + "/applications";
 
             String response = apiClient.get(path);
 
@@ -210,7 +209,7 @@ public class ApiApplicationDataAccessObject
     @Override
     public List<AdminApplicationDetails> getAllApplications() {
         try {
-            String response = apiClient.get(ADMIN_APPLICATIONS_PATH);
+            String response = apiClient.getAsAdmin(APPLICATIONS_PATH);
             JsonArray results = JsonParser.parseString(response)
                     .getAsJsonArray();
 
@@ -259,12 +258,13 @@ public class ApiApplicationDataAccessObject
         body.addProperty("status", decision.name());
 
         try {
-            String path = ADMIN_APPLICATIONS_PATH + "/"
+            String path = APPLICATIONS_PATH + "/"
                     + URLEncoder.encode(
                             applicationID, StandardCharsets.UTF_8)
-                    .replace("+", "%20");
+                    .replace("+", "%20")
+                    + "/status";
 
-            apiClient.patch(path, body.toString());
+            apiClient.patchAsAdmin(path, body.toString());
             return true;
 
         } catch (ApiException e) {
