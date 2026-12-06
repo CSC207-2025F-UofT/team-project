@@ -9,6 +9,9 @@ import entities.Tutor; // TEMPORARY : Test purposes
 import entities.User; // TEMPORARY : Test purposes
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.edit_review.EditReviewController;
+import interface_adapter.edit_review.EditReviewPresenter;
+import interface_adapter.edit_review.EditReviewViewModel;
 import interface_adapter.leave_review.LeaveReviewController;
 import interface_adapter.leave_review.LeaveReviewPresenter;
 import interface_adapter.leave_review.LeaveReviewViewModel;
@@ -16,6 +19,7 @@ import interface_adapter.logged_in.*;
 import interface_adapter.profile_creation.ProfileCreationController;
 import interface_adapter.profile_creation.ProfileCreationPresenter;
 import interface_adapter.profile_creation.ProfileCreationViewModel;
+import use_case.edit_review.EditReviewInteractor;
 import use_case.leave_review.LeaveReviewInteractor;
 import use_case.logged_in.LoggedInInteractor;
 import use_case.profile_creation.ProfileCreationInteractor;
@@ -31,6 +35,7 @@ public class AppBuilder {
     private final ProfileCreationViewModel profileCreationViewModel = new ProfileCreationViewModel();
     
     private final LeaveReviewViewModel leaveReviewViewModel = new LeaveReviewViewModel();
+    private final EditReviewViewModel editReviewViewModel = new EditReviewViewModel();
 
     private final InMemoryUserDataAccessObject profileDataAccessObject =
             new InMemoryUserDataAccessObject();
@@ -41,6 +46,7 @@ public class AppBuilder {
     private MakeProfileView profileCreationView;
     
     private LeaveReviewPanel leaveReviewPanel;
+    private EditReviewPanel editReviewPanel;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -91,11 +97,10 @@ public class AppBuilder {
     }
     
     public AppBuilder addLeaveReviewUseCase() {
-        final LeaveReviewPresenter presenter = new LeaveReviewPresenter(leaveReviewViewModel);
+        final LeaveReviewPresenter presenter = new LeaveReviewPresenter(leaveReviewViewModel, editReviewViewModel);
         final LeaveReviewInteractor interactor = new LeaveReviewInteractor(reviewDataAccessObject, presenter);
         final LeaveReviewController controller = new LeaveReviewController(interactor);
         leaveReviewPanel = new LeaveReviewPanel(leaveReviewViewModel, controller);
-        cardPanel.add(leaveReviewPanel, leaveReviewViewModel.getViewName());
         
         // TEMPORARY: test data until integrated with login/profile
         reviewDataAccessObject.saveUser(new User("testuser", "pw"));
@@ -104,6 +109,26 @@ public class AppBuilder {
         leaveReviewPanel.setUsernameTutor("testtutor");
         //
 
+        return this;
+    }
+    
+    public AppBuilder addEditReviewUseCase() {
+        final EditReviewPresenter presenter = new EditReviewPresenter(editReviewViewModel, leaveReviewViewModel);
+        final EditReviewInteractor interactor = new EditReviewInteractor(reviewDataAccessObject, presenter);
+        final EditReviewController controller = new EditReviewController(interactor);
+        editReviewPanel = new EditReviewPanel(editReviewViewModel, controller);
+        
+        // TEMPORARY: test data until integrated with login/profile
+        editReviewPanel.setUsernameReviewer("testuser");
+        editReviewPanel.setUsernameTutor("testtutor");
+        //
+        
+        JPanel reviewSection = new JPanel();
+        reviewSection.setLayout(new BoxLayout(reviewSection, BoxLayout.Y_AXIS));
+        reviewSection.add(leaveReviewPanel);
+        reviewSection.add(editReviewPanel);
+        cardPanel.add(reviewSection, leaveReviewViewModel.getViewName());
+        
         return this;
     }
 
@@ -115,7 +140,7 @@ public class AppBuilder {
         frame.add(cardPanel);
 
         // THIS IS TEMPORARY!! pretending someone's logged in until integrated with login system.
-        studentLoggedInViewModel.getState().setUsername("testtutor");
+        studentLoggedInViewModel.getState().setUsername("testuser");
 
         // viewManagerModel.setState(studentLoggedInViewModel.getViewName());
         // TEMPORARY: show leave review panel for testing. Revert before PR!
