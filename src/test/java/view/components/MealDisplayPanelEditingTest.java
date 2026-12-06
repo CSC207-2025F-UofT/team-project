@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
@@ -119,6 +120,46 @@ class MealDisplayPanelEditingTest {
             disclosure.doClick();
             assertEquals("▶", disclosure.getText());
         });
+    }
+
+    @Test
+    void showsTheNutritionEstimateNoteOnlyUnderTheGeneratedDish() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            MealDisplayPanel panel = new MealDisplayPanel("Planned");
+            NutritionTotals dishNutrition = new NutritionTotals(400, 20, 40, 12);
+            FoodPortion dish = new FoodPortion("dish-4cb7cdb7-a7fd-4c86-8e29-058d60f943dc",
+                    "Salmon Bowl", 250, dishNutrition);
+            FoodPortion rice = new FoodPortion("rice", "Rice", 80, new NutritionTotals(100, 2, 20, 0));
+            NutritionTotals total = dishNutrition.add(rice.getNutrition());
+            panel.updateData(List.of(new MealDisplayData("dinner", "Dinner", List.of(dish, rice), total)), total);
+
+            JButton disclosure = findButtonWithText(panel, "▶");
+            assertNotNull(disclosure);
+            disclosure.doClick();
+
+            JLabel dishName = findLabel(panel, "Salmon Bowl — 250.0 g");
+            JLabel foodName = findLabel(panel, "Rice — 80.0 g");
+            assertNotNull(dishName);
+            assertNotNull(foodName);
+            String note = "Nutrition estimate includes main ingredients only.";
+            assertNotNull(findLabel(dishName.getParent(), note));
+            assertNull(findLabel(foodName.getParent(), note));
+        });
+    }
+
+    private static JLabel findLabel(Container root, String text) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof JLabel && text.equals(((JLabel) child).getText())) {
+                return (JLabel) child;
+            }
+            if (child instanceof Container) {
+                JLabel found = findLabel((Container) child, text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static JButton findButton(Container root, String tooltip) {

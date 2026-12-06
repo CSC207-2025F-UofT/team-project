@@ -1,20 +1,21 @@
 package entity;
 
 /**
- * Represents a specific quantity of a food item used in a meal.
+ * Represents a specific quantity of food used in a meal.
  *
  * A FoodPortion stores the food's ID, name, serving quantity,
  * and calculated nutritional information.
  *
  * The nutritional values are stored as a snapshot so that
  * changes to the original FoodItem do not affect previously
- * created portions or recorded meals.
+ * created portions or recorded meals. Generated dishes use a
+ * standalone snapshot with a synthetic ID, title, and nutrition.
  *
  * This class is immutable.
  */
 public class FoodPortion {
 
-    // ID of the original food item in the food bank.
+    // Identifier of the source food or standalone dish.
     private final String foodId;
 
     // Name of the food when this portion was created.
@@ -29,7 +30,7 @@ public class FoodPortion {
     /**
      * Constructs a FoodPortion with the specified values.
      *
-     * @param foodId unique identifier of the original food
+     * @param foodId identifier of the source food or standalone dish
      * @param foodName name of the original food
      * @param quantityGrams quantity of food in grams
      * @param nutrition nutritional values for the given quantity
@@ -96,7 +97,7 @@ public class FoodPortion {
     }
 
     /**
-     * Returns the ID of the original food item.
+     * Returns the stored ID of the source food or standalone dish.
      *
      * @return food ID
      */

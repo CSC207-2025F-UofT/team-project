@@ -1,10 +1,12 @@
 package app;
 
 import data_access.DailySummaryDataAccessObject;
+import data_access.GenerateMealDataAccessAdapter;
 import data_access.InMemoryFoodDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
 import data_access.JsonFoodDataAccessObject;
 import data_access.JsonUserHistoryDataAccessObject;
+import data_access.SaveGeneratedDishDataAccessAdapter;
 import data_access.external.SpoonacularRecipeClient;
 import data_access.external.TheMealDbClient;
 import data_access.external.USDAFoodDataAccessObject;
@@ -95,7 +97,7 @@ import use_case.food_bank.edit_food.EditFoodInteractor;
 import use_case.food_bank.edit_food.EditFoodOutputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInteractor;
-import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
 import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
 import use_case.meal_generator.search_recipe.SearchRecipeInteractor;
@@ -434,9 +436,12 @@ public class AppBuilder {
                 SwingUtilities.invokeLater(task);
             }
         };
-        GenerateMealOutputBoundary presenter = new GenerateMealPresenter(viewModel, uiExecutor);
-        GenerateMealInputBoundary interactor = new GenerateMealInteractor(foodBankLookup, presenter, recipeSearch);
-        GenerateMealController controller = new GenerateMealController(interactor);
+        GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, uiExecutor);
+        GenerateMealInputBoundary interactor = new GenerateMealInteractor(
+                new GenerateMealDataAccessAdapter(foodBankLookup), presenter, recipeSearch);
+        SaveGeneratedDishInteractor saveGeneratedDish = new SaveGeneratedDishInteractor(
+                new SaveGeneratedDishDataAccessAdapter(plannedMealDataAccess), presenter);
+        GenerateMealController controller = new GenerateMealController(interactor, saveGeneratedDish);
         return new GenerateMealView(controller, viewModel);
     }
 

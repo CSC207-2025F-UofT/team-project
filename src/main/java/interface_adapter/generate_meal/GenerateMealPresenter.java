@@ -2,6 +2,8 @@ package interface_adapter.generate_meal;
 
 import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputBoundary;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -13,7 +15,7 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /** Converts meal generator output into text and rows for the Swing view. */
-public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
+public final class GenerateMealPresenter implements GenerateMealOutputBoundary, SaveGeneratedDishOutputBoundary {
     private final GenerateMealViewModel viewModel;
     private final Executor uiExecutor;
 
@@ -31,6 +33,16 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
                 .collect(Collectors.toList());
 
         uiExecutor.execute(() -> viewModel.setIngredients(ingredients));
+    }
+
+    @Override
+    public void prepareMealSlotChoices(SaveGeneratedDishOutputData.MealSlotChoices choices) {
+        uiExecutor.execute(() -> viewModel.publishMealSlotChoices(choices));
+    }
+
+    @Override
+    public void prepareSaveResult(SaveGeneratedDishOutputData.SaveResult result) {
+        uiExecutor.execute(() -> viewModel.publishSaveResult(result));
     }
 
     @Override
@@ -101,8 +113,23 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
                     formatNutrient(row.protein), formatNutrient(row.carbs), formatNutrient(row.fat)));
         }
 
+        GenerateMealOutputData.MainIngredients main = result.mainIngredients;
+        List<String> dishPreview = new ArrayList<>();
+
+        if (result.dishSnapshot != null) {
+            for (GenerateMealOutputData.Row row : main.rows) {
+                dishPreview.add(row.ingredient + " — " + format(row.grams) + " g");
+            }
+            dishPreview.add("Main ingredients: " + format(main.grams) + " g · "
+                    + format(main.calories) + " kcal");
+            dishPreview.add("Protein " + format(main.protein) + " g · "
+                    + "Carbs " + format(main.carbs) + " g · "
+                    + "Fat " + format(main.fat) + " g");
+        }
+
         return new GenerateMealViewModel.Recipe(result.title, recipeTitle, tableTitle,
-                summary, missingIngredients, rows, result.instructions);
+                summary, missingIngredients, rows, result.instructions,
+                dishPreview, result.dishSnapshot, result.saveUnavailableReason);
     }
 
     private void publishResult(List<GenerateMealViewModel.Recipe> recipes, String searchMessage,
