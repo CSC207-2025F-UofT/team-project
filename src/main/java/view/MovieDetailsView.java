@@ -3,23 +3,18 @@ package view;
 import interface_adapter.movie_details.MovieDetailsState;
 import interface_adapter.movie_details.MovieDetailsViewModel;
 import interface_adapter.movie_details.MovieDetailsViewModelListener;
-
-import javax.imageio.ImageIO;
-import javax.swing.BorderFactory;
-import javax.swing.ImageIcon;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JSeparator;
-import javax.swing.JTextArea;
-import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
+import interface_adapter.watchlist.WatchlistController;
+import interface_adapter.watchlist.WatchlistEntryState;
+import interface_adapter.watchlist.WatchlistState;
+import interface_adapter.watchlist.WatchlistViewModel;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.awt.Image;
+import java.awt.Insets;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,6 +22,18 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JSeparator;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 
 public class MovieDetailsView extends JPanel implements MovieDetailsViewModelListener {
     private final MovieDetailsViewModel viewModel;
@@ -39,6 +46,11 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     private final JTextArea cast = new JTextArea();
     private final JLabel watched = new JLabel();
     private final JLabel rating = new JLabel();
+    private final JButton addToWatchlistButton = new JButton("Add to Watchlist");
+    private final JLabel watchlistStatusLabel = new JLabel(" ");
+
+    private WatchlistController watchlistController;
+    private WatchlistViewModel watchlistViewModel;
 
     public MovieDetailsView(MovieDetailsViewModel viewModel) {
         super(new BorderLayout());
@@ -70,6 +82,18 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
         content.add(new JSeparator(), header);
         addDetailRow(5, "Watched", watched, 20);
         addDetailRow(6, "Your rating", rating, 8);
+
+        final JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        addToWatchlistButton.setVisible(false);
+        addToWatchlistButton.addActionListener(event -> handleAddToWatchlist());
+        watchlistStatusLabel.setFont(metadata.getFont().deriveFont(Font.ITALIC));
+        actionPanel.add(addToWatchlistButton);
+        actionPanel.add(Box.createHorizontalStrut(12));
+        actionPanel.add(watchlistStatusLabel);
+        header.gridy = 7;
+        header.insets = new Insets(16, 0, 0, 0);
+        content.add(actionPanel, header);
+
         JPanel details = new JPanel(new BorderLayout(20, 0));
         poster.setVerticalAlignment(JLabel.TOP);
         details.add(poster, BorderLayout.WEST);
@@ -77,6 +101,23 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
         add(details, BorderLayout.NORTH);
         add(errorLabel, BorderLayout.CENTER);
         stateChanged();
+    }
+
+    /**
+     * Connects this view to the watchlist controller and view model so users can add movies
+     * directly from the details page and see live watchlist status updates.
+     *
+     * @param controller controller handling watchlist additions
+     * @param watchlistModel view model supplying current watchlist entries
+     */
+    public void connectWatchlist(WatchlistController controller, WatchlistViewModel watchlistModel) {
+        this.watchlistController = controller;
+        this.watchlistViewModel = watchlistModel;
+        addToWatchlistButton.setVisible(controller != null);
+        if (watchlistModel != null) {
+            watchlistModel.addListener(this::onWatchlistChanged);
+        }
+        refreshWatchlistSection(viewModel.getState(), false);
     }
 
     private void addDetailRow(int row, String label, JComponent value, int topGap) {
@@ -94,6 +135,84 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
         content.add(value, cell);
     }
 
+    private void handleAddToWatchlist() {
+        if (watchlistController == null) {
+            return;
+        }
+        final MovieDetailsState state = viewModel.getState();
+        if (state.getMovieId() <= 0) {
+            return;
+        }
+        WatchlistEntryDialog.showAddDialog(this, state.getTitle()).ifPresent(entry ->
+                watchlistController.addToWatchlist(
+                        state.getMovieId(),
+                        state.getTitle(),
+                        state.getYear(),
+                        state.getGenres(),
+                        state.getDirector(),
+                        state.getOverview(),
+                        state.getPosterURL(),
+                        state.getRuntimeMinutes(),
+                        entry.getRating(),
+                        entry.getReviewText(),
+                        entry.getDateWatched()));
+    }
+
+    private void onWatchlistChanged() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::onWatchlistChanged);
+            return;
+        }
+        refreshWatchlistSection(viewModel.getState(), true);
+    }
+
+    private void refreshWatchlistSection(MovieDetailsState state, boolean showStatusMessage) {
+        if (watchlistViewModel == null) {
+            watched.setText(state.isWatched() ? "Yes" : "No");
+            rating.setText(state.getRating() == null ? "Unrated" : state.getRating() + " / 5");
+            return;
+        }
+
+        final WatchlistState watchlistState = watchlistViewModel.getState();
+        WatchlistEntryState matchingEntry = null;
+        if (state.getMovieId() > 0 && watchlistState.getEntries() != null) {
+            for (WatchlistEntryState entry : watchlistState.getEntries()) {
+                if (entry.getMovieId() == state.getMovieId()) {
+                    matchingEntry = entry;
+                    break;
+                }
+            }
+        }
+
+        if (matchingEntry != null) {
+            final boolean isWatched = matchingEntry.getDateWatched() != null
+                    && !matchingEntry.getDateWatched().isBlank();
+            watched.setText(isWatched ? "Yes" : "No");
+            rating.setText(matchingEntry.getRating() + " / 5");
+            addToWatchlistButton.setText("In Watchlist");
+            addToWatchlistButton.setEnabled(false);
+        } else {
+            watched.setText("No");
+            rating.setText("Unrated");
+            addToWatchlistButton.setText("Add to Watchlist");
+            addToWatchlistButton.setEnabled(state.getMovieId() > 0);
+        }
+
+        if (showStatusMessage) {
+            final String error = watchlistState.getErrorMessage();
+            final String success = watchlistState.getSuccessMessage();
+            if (error != null && !error.isBlank()) {
+                watchlistStatusLabel.setText(error);
+                watchlistStatusLabel.setForeground(Color.RED);
+            } else if (success != null && !success.isBlank() && matchingEntry != null) {
+                watchlistStatusLabel.setText(success);
+                watchlistStatusLabel.setForeground(new Color(0, 128, 0));
+            } else {
+                watchlistStatusLabel.setText(" ");
+            }
+        }
+    }
+
     @Override
     public void stateChanged() {
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -108,6 +227,7 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
         content.setVisible(!hasError);
         poster.setIcon(null);
         poster.setVisible(false);
+        watchlistStatusLabel.setText(" ");
         if (hasError) {
             return;
         }
@@ -117,9 +237,8 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
         director.setText(state.getDirector());
         List<String> castNames = state.getCast();
         cast.setText(String.join(", ", castNames.subList(0, Math.min(5, castNames.size()))));
-        watched.setText(state.isWatched() ? "Yes" : "No");
-        rating.setText(state.getRating() == null ? "Unrated" : state.getRating() + " / 5");
-        if (!state.getPosterURL().isBlank()) {
+        refreshWatchlistSection(state, false);
+        if (state.getPosterURL() != null && !state.getPosterURL().isBlank()) {
             loadPoster(state);
         }
     }

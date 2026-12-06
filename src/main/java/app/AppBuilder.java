@@ -4,9 +4,13 @@ import data_access.JsonMovieDataAccessObject;
 import data_access.MovieDetailsDataAccessObject;
 import data_access.TmdbExploreDataAccessObject;
 import data_access.TmdbRecommendationsDataAccessObject;
-import entity.Movie;
-import entity.Review;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.explore.ExploreController;
+import interface_adapter.explore.ExplorePresenter;
+import interface_adapter.explore.ExploreViewModel;
+import interface_adapter.movie_details.MovieDetailsController;
+import interface_adapter.movie_details.MovieDetailsPresenter;
+import interface_adapter.movie_details.MovieDetailsViewModel;
 import interface_adapter.recommendations.RecommendationsController;
 import interface_adapter.recommendations.RecommendationsPresenter;
 import interface_adapter.recommendations.RecommendationsViewModel;
@@ -16,14 +20,19 @@ import interface_adapter.stats.StatsViewModel;
 import interface_adapter.watchlist.WatchlistController;
 import interface_adapter.watchlist.WatchlistPresenter;
 import interface_adapter.watchlist.WatchlistViewModel;
-import interface_adapter.ViewManagerModel;
-import interface_adapter.explore.ExploreController;
-import interface_adapter.explore.ExplorePresenter;
-import interface_adapter.explore.ExploreViewModel;
-import interface_adapter.movie_details.MovieDetailsController;
-import interface_adapter.movie_details.MovieDetailsPresenter;
-import interface_adapter.movie_details.MovieDetailsViewModel;
+import java.awt.CardLayout;
+import javax.swing.JFrame;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
+import use_case.explore.ExploreInputBoundary;
+import use_case.explore.ExploreInteractor;
+import use_case.explore.ExploreOutputBoundary;
+import use_case.movie_details.MovieDetailsInputBoundary;
 import use_case.movie_details.MovieDetailsInteractor;
+import use_case.movie_details.MovieDetailsOutputBoundary;
 import use_case.recommendations.RecommendationsInteractor;
 import use_case.stats.StatsInputBoundary;
 import use_case.stats.StatsInteractor;
@@ -31,23 +40,12 @@ import use_case.stats.StatsOutputBoundary;
 import use_case.watchlist.WatchlistInputBoundary;
 import use_case.watchlist.WatchlistInteractor;
 import use_case.watchlist.WatchlistOutputBoundary;
-import use_case.explore.ExploreInputBoundary;
-import use_case.explore.ExploreInteractor;
-import use_case.explore.ExploreOutputBoundary;
 import view.ExploreView;
 import view.MovieDetailsView;
 import view.RecommendationsView;
 import view.StatsView;
 import view.ViewManager;
 import view.WatchlistView;
-
-import javax.swing.JFrame;
-import javax.swing.JMenu;
-import javax.swing.JMenuBar;
-import javax.swing.JMenuItem;
-import javax.swing.JPanel;
-import javax.swing.WindowConstants;
-import java.awt.CardLayout;
 
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
@@ -68,6 +66,7 @@ public class AppBuilder {
     // private SearchViewModel searchViewModel;
     // private SearchView searchView;
 
+    private MovieDetailsView movieDetailsView;
     private MovieDetailsViewModel movieDetailsViewModel;
 
     private StatsViewModel statsViewModel;
@@ -116,17 +115,29 @@ public class AppBuilder {
 
     public AppBuilder addMovieDetailsView() {
         movieDetailsViewModel = new MovieDetailsViewModel();
-        cardPanel.add(new MovieDetailsView(movieDetailsViewModel), MovieDetailsViewModel.VIEW_NAME);
+        movieDetailsView = new MovieDetailsView(movieDetailsViewModel);
+        cardPanel.add(movieDetailsView, MovieDetailsViewModel.VIEW_NAME);
         return this;
     }
 
     public AppBuilder addMovieDetailsUseCase() {
-        MovieDetailsInteractor interactor = new MovieDetailsInteractor(
-                new MovieDetailsDataAccessObject(movieDataAccessObject), new MovieDetailsPresenter(movieDetailsViewModel));
-        exploreView.connectMovieDetails(new MovieDetailsController(interactor), () -> {
-            viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
-        });
+        if (movieDetailsView == null || movieDetailsViewModel == null) {
+            throw new IllegalStateException(
+                    "Call addMovieDetailsView() before addMovieDetailsUseCase().");
+        }
+        final MovieDetailsOutputBoundary presenter =
+                new MovieDetailsPresenter(movieDetailsViewModel);
+        final MovieDetailsInputBoundary interactor = new MovieDetailsInteractor(
+                new MovieDetailsDataAccessObject(movieDataAccessObject), presenter);
+        if (exploreView != null) {
+            exploreView.connectMovieDetails(new MovieDetailsController(interactor), () -> {
+                viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+            });
+        }
+        if (watchlistController != null && watchlistViewModel != null) {
+            movieDetailsView.connectWatchlist(watchlistController, watchlistViewModel);
+        }
         return this;
     }
 
