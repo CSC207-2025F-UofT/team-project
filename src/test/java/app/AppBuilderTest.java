@@ -35,6 +35,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import view.Sidebar;
+import view.ui.Formatters;
 
 /** Checks the app shell without opening a window, so it also runs on headless CI. */
 class AppBuilderTest {
@@ -379,6 +380,10 @@ class AppBuilderTest {
     waitForRows(table, 2);
     assertEquals("AAPL", table.getValueAt(0, 1));
     assertEquals(2L, table.getValueAt(0, 2));
+    // Bought and sold at the same recorded price, so the loss is the commissions: the sale's
+    // $4.95 plus 2/5 of the purchase's $4.95
+    assertEquals("$6.93", table.getValueAt(0, 5));
+    assertEquals(Formatters.MINUS + "$6.93", table.getValueAt(0, 6));
     assertEquals("Total", table.getValueAt(1, 0));
     waitForLabel(card(ViewNames.REALIZED_GAINS), "1 sale");
 
