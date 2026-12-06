@@ -99,7 +99,7 @@ public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeath
   }
 
   @Override
-  public boolean IsValidCode(String zipCode, String countryCode) {
+  public boolean isValidCode(String zipCode, String countryCode) {
     this.isValidCode = false;
     getWeather(zipCode, countryCode);
     return this.isValidCode;
@@ -107,13 +107,12 @@ public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeath
 
 //    public static void main(String[] args) {
 //        OpenWeatherData weather = new OpenWeatherData();
-//        System.out.println(weather.IsValidCode("M5S1A1", "ca"));
+//        System.out.println(weather.isValidCode("M5S1A1", "ca"));
 //        WeatherData today = weather.getWeather("M5S1A1", "CA");
 //        System.out.println(today.getCondition());
 //        System.out.println(today.getTemperature());
 //        System.out.println(today.getWarmthLevels());
 //        System.out.println(today.getAllConditions());
 //
-//    } this is just for me to quick test; uncomment if u want to check weather ;p
 //    }
 }

@@ -236,7 +236,7 @@ public class AppBuilder {
     questionnaireView = new QuestionnaireView(viewModel);
     questionnaireView.setController(controller);
 //        generateOutfitView.setAlgorithmController(algorithmController);
-    cardPanel.add(questionnaireView.GeneratePage(), ViewNames.QUESTIONNAIRE);
+    cardPanel.add(questionnaireView.generatePage(), ViewNames.QUESTIONNAIRE);
     windowSizes.put(ViewNames.QUESTIONNAIRE, new Dimension(465, 610));
     return this;
   }

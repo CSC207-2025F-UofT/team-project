@@ -14,8 +14,7 @@ public class SignUpController {
   public void execute(String username, String password, String name, String zipCode, String countryCode,
                       String confirmPassword) {
     SignUpInputData inputData = new SignUpInputData(
-        username, password, confirmPassword, name, zipCode, countryCode
-    );
+        username, password, name, zipCode, countryCode, confirmPassword);
     signUpInteractor.execute(inputData);
   }
 
