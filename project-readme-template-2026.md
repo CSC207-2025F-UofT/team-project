@@ -48,6 +48,9 @@ As a bioinformatics student, I want to organize papers based on different genes,
 ### User Story 2.4  View Saved Papers
 As a researcher, I want to view all my saved papers, so that I can easily access and review my research collection.
 
+### User Story 2.5  View Saved Papers by Gene
+As a researcher, I want to view my saved papers by gene, so that I can easily find and review literature related to a specific gene of interest.
+
 ## 3. Gene Interaction Management
 
 ### User Story 3.1  Add Genes
@@ -118,6 +121,9 @@ As a user, I want to log into my account, so that I can access my saved papers, 
 ### User Story 6.3 Log Out
 As a user, I want to log out of my account, so that the next person opening the application cannot access or modify my personal research records.
 
+### User Story 7
+As a researcher with visual preferences or accessibility needs, I want to adjust the font size of the interface, so that I can comfortably read paper titles, abstracts, and gene tags.
+
 ---
 
 ## Use Cases
@@ -125,7 +131,7 @@ As a user, I want to log out of my account, so that the next person opening the 
 Search by keywords(PubMed API) , Adjust result count, View paper details
 
 ### Build Personal Paper Library
-Save papers, Remove papers, Organize saved papers by gene categories, View Saved Papers
+Save papers, Remove papers, Organize saved papers by gene categories, View Saved Papers，View Saved Papers by Gene
 
 ### Manage Gene Interaction
 Add Gene, Remove Gene, Open Gene in Genome Browser (UCSC), Create gene relationships, Edit gene relationships, Remove gene relationships, Visualize gene relationship graph
@@ -147,7 +153,7 @@ create account, login account, logout account
 
 | Team Member | MVP Use Case |
 |-------------|--------------|
-| Name | Use Case |
+| William Chen | Account signup, login, and logout (6.1–6.3), paper comments (5.1–5.4), and gene relationship visualization (3.7) |
 | Name | Use Case |
 | Name | Use Case |
 
@@ -172,24 +178,34 @@ mind map: an generated graph illustrating link between research
 
 **API Name:**
 arXiv API
-**Documentation:** [Link]
-https://info.arxiv.org/help/api/user-manual.html
+
+**Documentation:** [arXiv API User's Manual](https://info.arxiv.org/help/api/user-manual.html)
+
+**Endpoint:** `https://export.arxiv.org/api/query`
+
 **How it is used in the program:**
-Search for academic papers.
+Searches academic preprints by keyword, gene symbol, or title and parses Atom XML responses for titles, authors, abstracts, DOIs, and paper links (`ArxivPaperDataAccessObject`). Results are combined, deduplicated, and relevance-ranked alongside Europe PMC results in `SearchPaperInteractor`, with gene symbols extracted locally from titles and abstracts in `AbstractPaperDataAccessObject`.
 
 **API Name:**
-Europe PMC REST API
-**Documentation:** [Link]
-https://europepmc.org/restfulwebservice
+Europe PMC REST API (Search)
+
+**Documentation:** [Europe PMC RESTful Web Service](https://europepmc.org/restfulwebservice)
+
+**Endpoint:** `https://www.ebi.ac.uk/europepmc/webservices/rest/search`
+
 **How it is used in the program:**
-Search and categorize academic papers.
+Performs cursor-paginated JSON searches (`resultType=core`) across PubMed and Europe PMC biomedical literature to retrieve paper titles, authors, abstracts, DOIs, and canonical PubMed/Europe PMC links (`PubMedDataAccessObject`).
 
 **API Name:**
-NCBI E-utilities
-**Documentation:** [Link]
-https://www.ncbi.nlm.nih.gov/home/develop/api/
+Europe PMC Annotations API
+
+**Documentation:** [Europe PMC Annotations API](https://europepmc.org/AnnotationsApi)
+
+**Endpoint:** `https://www.ebi.ac.uk/europepmc/annotations_api/annotationsByArticleIds`
+
 **How it is used in the program:**
-gene normalization
+Enriches retrieved Europe PMC / PubMed articles with text-mined `Gene_Proteins` annotations (fetched in batches by article ID), which are deduplicated and merged with local regex-based gene extraction in `AbstractPaperDataAccessObject`.
+
 ---
 
 ## Design Diagrams

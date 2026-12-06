@@ -25,6 +25,7 @@ import use_case.PasswordService;
 import use_case.login.LoginInteractor;
 import use_case.logout.LogoutInteractor;
 import use_case.signup.SignupInteractor;
+import view.FontScaleManager;
 import view.LoggedInView;
 import view.LoginView;
 import view.SignupView;
@@ -38,6 +39,7 @@ import view.ViewManager;
  */
 public final class AccountAppBuilder {
   private final JPanel screens = new JPanel(new CardLayout());
+  private final FontScaleManager fontScaleManager = new FontScaleManager();
 
   public AccountAppBuilder(FileUserDataAccessObject users, PasswordService passwords) {
     this(users, passwords, null, username -> { });
@@ -63,8 +65,10 @@ public final class AccountAppBuilder {
               navigation.notifyViewChanged();
             });
     SignupView signup = new SignupView(signupModel);
-    LoggedInView signedIn = new LoggedInView(signedInModel, workspace,
-        () -> onSessionChanged.accept(users.getCurrentUsername()));
+    LoggedInView signedIn = new LoggedInView(signedInModel, workspace, () -> {
+      onSessionChanged.accept(users.getCurrentUsername());
+      fontScaleManager.applyCurrentScale(screens);
+    });
 
     login.setLoginController(
         new LoginController(
@@ -98,9 +102,15 @@ public final class AccountAppBuilder {
     return screens;
   }
 
+  /** Attaches the accessibility Settings menu bar to the application frame. */
+  public void attachMenuBar(JFrame frame) {
+    frame.setJMenuBar(fontScaleManager.createMenuBar(frame));
+  }
+
   public JFrame build() {
     JFrame frame = new JFrame("Research Paper Manager");
     frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+    attachMenuBar(frame);
     frame.setContentPane(screens);
     frame.pack();
     frame.setMinimumSize(frame.getSize());

@@ -1,13 +1,24 @@
 package app;
 
 import data_access.FileUserDataAccessObject;
+import data_access.FileCommentDataAccessObject;
 import data_access.Pbkdf2PasswordService;
+import entity.CommentVisibility;
+import entity.User;
+import interface_adapter.search_paper.SearchPaperState.PaperEntry;
+import interface_adapter.search_paper.SearchPaperViewModel;
+import view.CommentsView;
+import view.SearchPaperView;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.AWTEventListener;
+import java.awt.event.ContainerEvent;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import static org.junit.jupiter.api.Assertions.*;
@@ -16,6 +27,110 @@ import static org.junit.jupiter.api.Assertions.*;
 class AccountFlowTest {
     @TempDir Path directory;
     private JPanel root;
+
+    @Test
+    void searchCommentsFollowTheRealLoginAndSurviveAnAccountSwitch() throws Exception {
+        String password = "test-password";
+        String hash = new Pbkdf2PasswordService().hash(password);
+        FileUserDataAccessObject users = new FileUserDataAccessObject(directory.resolve("accounts.properties"));
+        for (String username : List.of("Alice", "Bob")) {
+            users.save(new User(username, hash));
+        }
+        String link = "https://example.org/one-paper";
+        onUi(() -> {
+            root = TeamIntegrationMain.createWorkspace(directory).buildPanel();
+            assertNull(find(root, "search.comments"));
+        });
+
+        loginToWorkspace("Alice", password);
+        AtomicReference<JButton> firstButton = new AtomicReference<>();
+        onUi(() -> {
+            JButton button = selectSearchResult(link);
+            firstButton.set(button);
+            CommentsView comments = openComments(button);
+            assertEquals("Test publication", ((JTextArea) find(comments, "comments.paper")).getText());
+            ((JTextArea) find(comments, "comments.text")).setText("Alice's private note");
+            ((JButton) find(comments, "comments.add")).doClick(0);
+            ((JComboBox<?>) find(comments, "comments.visibility")).setSelectedItem(CommentVisibility.SHARED);
+            ((JTextArea) find(comments, "comments.text")).setText("A shared observation");
+            ((JButton) find(comments, "comments.add")).doClick(0);
+        });
+        click("session.logout");
+        onUi(() -> assertNull(openComments(firstButton.get())));
+
+        loginToWorkspace("Bob", password);
+        onUi(() -> {
+            assertNull(openComments(firstButton.get()));
+            CommentsView comments = openComments(selectSearchResult(link));
+            JList<?> list = (JList<?>) find(comments, "comments.list");
+            assertEquals(0, list.getModel().getSize());
+            ((JComboBox<?>) find(comments, "comments.visibility")).setSelectedItem(CommentVisibility.SHARED);
+            assertEquals(1, list.getModel().getSize());
+            list.setSelectedIndex(0);
+            assertEquals("A shared observation", ((JTextArea) find(comments, "comments.text")).getText());
+            assertFalse(find(comments, "comments.edit").isEnabled());
+            assertFalse(find(comments, "comments.delete").isEnabled());
+        });
+        FileCommentDataAccessObject saved = new FileCommentDataAccessObject(directory.resolve("comments.json"));
+        assertEquals(2, saved.findByPaper(link).size());
+        assertTrue(saved.findByPaper(link).stream().allMatch(comment -> "Alice".equals(comment.getAuthor())));
+    }
+
+    private void loginToWorkspace(String username, String password) throws Exception {
+        fill("login.username", username);
+        fill("login.password", password);
+        click("login.submit");
+        await(() -> find("screen.session").isVisible());
+    }
+
+    private JButton selectSearchResult(String link) {
+        SearchPaperView search = SwingTestComponents.find(root, SearchPaperView.class, view -> true);
+        JButton button = (JButton) find("search.comments");
+        assertTrue(button.isVisible());
+        assertFalse(button.isEnabled());
+        // Publish a deterministic result through the installed model, without making an external search.
+        try {
+            Field field = SearchPaperView.class.getDeclaredField("viewModel");
+            field.setAccessible(true);
+            SearchPaperViewModel model = (SearchPaperViewModel) field.get(search);
+            model.getState().setResults(List.of(new PaperEntry("", "Test publication", "", "",
+                    List.of(), link, "Test source")));
+            model.firePropertyChanged();
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
+        }
+        assertTrue(button.isEnabled());
+        return button;
+    }
+
+    // Capture the actual option pane's content. Swing builds it before creating its native window,
+    // so the same test can exercise the real comment controls on a desktop and in headless CI.
+    private static CommentsView openComments(JButton button) {
+        AtomicReference<CommentsView> shown = new AtomicReference<>();
+        AWTEventListener observer = event -> {
+            ContainerEvent added = (ContainerEvent) event;
+            if (added.getID() == ContainerEvent.COMPONENT_ADDED && added.getChild() instanceof CommentsView) {
+                CommentsView panel = (CommentsView) added.getChild();
+                shown.set(panel);
+                SwingUtilities.invokeLater(() -> {
+                    Window window = SwingUtilities.getWindowAncestor(panel);
+                    if (window instanceof JDialog) {
+                        window.dispose();
+                    }
+                });
+            }
+        };
+        Toolkit toolkit = Toolkit.getDefaultToolkit();
+        toolkit.addAWTEventListener(observer, AWTEvent.CONTAINER_EVENT_MASK);
+        try {
+            button.doClick(0);
+        } catch (HeadlessException noWindow) {
+            assertTrue(GraphicsEnvironment.isHeadless());
+        } finally {
+            toolkit.removeAWTEventListener(observer);
+        }
+        return shown.get();
+    }
 
     @Test
     void signupLoginLogoutAndRestartWorkThroughTheActualScreens() throws Exception {

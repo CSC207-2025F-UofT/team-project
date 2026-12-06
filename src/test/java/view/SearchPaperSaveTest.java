@@ -92,6 +92,58 @@ class SearchPaperSaveTest {
         });
     }
 
+    @Test void saveButtonSavesSelectedPaperAndReportsDuplicate() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            SearchPaperViewModel search = new SearchPaperViewModel();
+            search.getState().setResults(List.of(paper("https://example.org/a"), paper("https://example.org/b")));
+            TestView view = new TestView(search);
+            JButton button = view.getSavePaperButton();
+            assertEquals(SearchPaperViewModel.SAVE_PAPER_BUTTON_LABEL, button.getText());
+            assertFalse(button.isEnabled(), "disabled until saving is connected");
+
+            InMemoryPaperLibraryDataAccess libraries = new InMemoryPaperLibraryDataAccess();
+            SavePaperViewModel save = new SavePaperViewModel();
+            view.connectSavePaper(new SavePaperController(new SavePaperInteractor(
+                    libraries, new SavePaperPresenter(save), "alice")), save);
+            assertTrue(button.isEnabled());
+
+            view.getResultsTable().setRowSelectionInterval(1, 1);
+            button.doClick(0);
+            assertEquals(List.of("https://example.org/b"), libraries.loadLibrary("alice").getSavedUrls());
+            assertTrue(view.message.contains("saved"));
+
+            button.doClick(0);
+            assertTrue(view.message.contains("already in your library"));
+            assertEquals(1, libraries.loadLibrary("alice").getSavedUrls().size());
+        });
+    }
+
+    @Test void saveButtonIsDisabledWithoutSelectionLinkOrWhileLoading() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            SearchPaperViewModel search = new SearchPaperViewModel();
+            search.getState().setResults(List.of(paper("https://example.org/a"), paper("")));
+            TestView view = new TestView(search);
+            SavePaperViewModel save = new SavePaperViewModel();
+            view.connectSavePaper(new SavePaperController(new SavePaperInteractor(
+                    new InMemoryPaperLibraryDataAccess(), new SavePaperPresenter(save), "alice")), save);
+            JButton button = view.getSavePaperButton();
+
+            view.getResultsTable().setRowSelectionInterval(1, 1);
+            assertFalse(button.isEnabled(), "paper without a link");
+            view.getResultsTable().clearSelection();
+            assertFalse(button.isEnabled(), "nothing selected");
+            view.getResultsTable().setRowSelectionInterval(0, 0);
+            assertTrue(button.isEnabled());
+
+            search.getState().setLoading(true);
+            search.firePropertyChanged();
+            assertFalse(button.isEnabled(), "search in progress");
+            search.getState().setLoading(false);
+            search.firePropertyChanged();
+            assertTrue(button.isEnabled());
+        });
+    }
+
     @Test void rightClickAndControlClickWorkWithoutNativePopupFlag() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             SearchPaperViewModel search = new SearchPaperViewModel();

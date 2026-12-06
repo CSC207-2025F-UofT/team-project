@@ -1,5 +1,6 @@
 package app;
 
+import data_access.FileCommentDataAccessObject;
 import data_access.FilePaperLibraryDataAccess;
 import data_access.FilePdfLibraryDataAccess;
 import data_access.FileUserDataAccessObject;
@@ -15,12 +16,15 @@ public final class TeamIntegrationMain {
         Main.main(args);
     }
 
+    /** @throws data_access.LibraryStorageException if data/papers or data/pdfs can't be used */
     static AccountAppBuilder createWorkspace(Path directory) {
         FileUserDataAccessObject users = new FileUserDataAccessObject(directory.resolve("accounts.properties"));
         // Saved papers (data/papers) and PDFs (data/pdfs) are kept after the app closes.
         FilePaperLibraryDataAccess papers = new FilePaperLibraryDataAccess(directory.resolve("papers"));
         FilePdfLibraryDataAccess pdfs = new FilePdfLibraryDataAccess(directory.resolve("pdfs"), papers);
         SignedInWorkspace workspace = createWorkspace(directory, papers, pdfs);
+        Path commentsFile = Path.of(System.getProperty("csc207.comments.file", directory.resolve("comments.json").toString()));
+        workspace.connectComments(new FileCommentDataAccessObject(commentsFile), users::getCurrentUsername);
         return new AccountAppBuilder(users, new Pbkdf2PasswordService(), workspace, workspace::sessionChanged);
     }
 

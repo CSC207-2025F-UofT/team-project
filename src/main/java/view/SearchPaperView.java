@@ -48,6 +48,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Java Swing View for searching academic papers across multiple biomedical/preprint sources.
@@ -62,6 +63,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
     private SearchPaperController controller;
     private boolean asyncExecution = true;
     private SavePaperController saveController;
+    private Consumer<PaperEntry> commentsNavigator;
 
     private final JTextField queryField = new JTextField(26);
     private final JSpinner maxCountSpinner = new JSpinner(new SpinnerNumberModel(10, 1, 100, 1));
@@ -82,6 +84,8 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
     private final JTextArea detailAbstractArea = createReadOnlyArea(10, false);
     private final JButton openLinkButton = new JButton(SearchPaperViewModel.OPEN_LINK_BUTTON_LABEL);
     private final JButton copyLinkButton = new JButton("Copy Link");
+    private final JButton savePaperButton = new JButton(SearchPaperViewModel.SAVE_PAPER_BUTTON_LABEL);
+    private final JButton commentsButton = new JButton("Comments");
 
     private List<PaperEntry> allCurrentResults = new ArrayList<>();
     private boolean updatingGeneCombo = false;
@@ -107,6 +111,12 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         this.controller = controller;
     }
 
+    public void setCommentsNavigator(Consumer<PaperEntry> navigator) {
+        commentsNavigator = navigator;
+        commentsButton.setVisible(navigator != null);
+        updateCommentsButton();
+    }
+
     public void connectSavePaper(SavePaperController controller, SavePaperViewModel saveModel) {
         this.saveController = controller;
         saveModel.addListener(() -> {
@@ -115,6 +125,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
                 showSaveMessage(message);
             }
         });
+        updateSavePaperButton();
     }
 
     protected void showSaveMessage(String message) {
@@ -140,17 +151,40 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         // Capture the clicked paper so later selection/filter changes cannot save another row.
         final PaperEntry paper = tableModel.getEntryAt(resultsTable.convertRowIndexToModel(row));
         JPopupMenu menu = new JPopupMenu();
-        JMenuItem saveItem = new JMenuItem("Save Paper");
+        JMenuItem saveItem = new JMenuItem(SearchPaperViewModel.SAVE_PAPER_BUTTON_LABEL);
         saveItem.setEnabled(saveController != null);
-        saveItem.addActionListener(action -> {
-            try {
-                saveController.execute(paper.getLink());
-            } catch (RuntimeException exception) {
-                showSaveMessage("Save failed. Please try again.");
-            }
-        });
+        saveItem.addActionListener(action -> savePaper(paper));
         menu.add(saveItem);
         showPaperMenu(menu, event.getX(), event.getY());
+    }
+
+    /** Saves the given paper; shared by the right-click menu and the Save Paper button. */
+    private void savePaper(PaperEntry paper) {
+        if (saveController == null || paper == null) {
+            return;
+        }
+        try {
+            saveController.execute(paper.getLink());
+        } catch (RuntimeException exception) {
+            showSaveMessage("Save failed. Please try again.");
+        }
+    }
+
+    private void saveSelectedPaper() {
+        savePaper(getSelectedEntry());
+    }
+
+    private PaperEntry getSelectedEntry() {
+        int row = resultsTable.getSelectedRow();
+        return row < 0 ? null : tableModel.getEntryAt(resultsTable.convertRowIndexToModel(row));
+    }
+
+    /** Enabled only when a paper with a link is selected, saving is wired, and no search is running. */
+    private void updateSavePaperButton() {
+        PaperEntry entry = getSelectedEntry();
+        boolean loading = viewModel.getState() != null && viewModel.getState().isLoading();
+        savePaperButton.setEnabled(saveController != null && !loading
+                && entry != null && !entry.getLink().isEmpty());
     }
 
     public void setAsyncExecution(boolean asyncExecution) {
@@ -162,6 +196,9 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         setBorder(new EmptyBorder(14, 16, 14, 16));
         setPreferredSize(new Dimension(1020, 660));
 
+        commentsButton.setName("search.comments");
+        geneFilterCombo.setName("search.genes");
+        commentsButton.setVisible(false);
         add(buildTopPanel(), BorderLayout.NORTH);
         add(buildCenterSplitPane(), BorderLayout.CENTER);
 
@@ -202,6 +239,14 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
 
         openLinkButton.addActionListener(e -> openSelectedPaperLink());
         copyLinkButton.addActionListener(e -> copySelectedPaperLink());
+        savePaperButton.addActionListener(e -> saveSelectedPaper());
+        commentsButton.addActionListener(e -> {
+            PaperEntry paper = selectedPaper();
+            if (commentsNavigator != null && paper != null && !paper.getLink().isBlank()
+                    && !viewModel.getState().isLoading()) {
+                commentsNavigator.accept(paper);
+            }
+        });
     }
 
     private JPanel buildTopPanel() {
@@ -261,6 +306,12 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
 
         JPanel detailPanel = buildDetailPanel();
 
+        // JSplitPane never shrinks a side below its minimum size. Without these, the minimum
+        // width follows the longest unwrapped text (e.g. a long author list), so resizing the
+        // window shoves the divider instead of keeping the column ratio.
+        tableScroll.setMinimumSize(new Dimension(160, 0));
+        detailPanel.setMinimumSize(new Dimension(240, 0));
+
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tableScroll, detailPanel);
         splitPane.setResizeWeight(0.54);
         splitPane.setDividerLocation(540);
@@ -291,8 +342,11 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         openLinkButton.setEnabled(false);
         copyLinkButton.setEnabled(false);
+        savePaperButton.setEnabled(false);
         actionRow.add(openLinkButton);
         actionRow.add(copyLinkButton);
+        actionRow.add(savePaperButton);
+        actionRow.add(commentsButton);
 
         detailPanel.add(metadataBox, BorderLayout.NORTH);
         detailPanel.add(abstractScroll, BorderLayout.CENTER);
@@ -305,7 +359,9 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         row.setAlignmentX(LEFT_ALIGNMENT);
         row.setBorder(new EmptyBorder(2, 0, 2, 0));
         JLabel keyLabel = new JLabel(labelText);
-        keyLabel.setFont(keyLabel.getFont().deriveFont(Font.BOLD));
+        // Keep the exact (possibly fractional) size: deriveFont(int) would round it, and
+        // FontScaleManager relies on the size to tell default-derived fonts from explicit ones.
+        keyLabel.setFont(keyLabel.getFont().deriveFont(Font.BOLD, keyLabel.getFont().getSize2D()));
         row.add(keyLabel, BorderLayout.WEST);
         row.add(valueLabel, BorderLayout.CENTER);
         return row;
@@ -373,6 +429,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
 
         boolean loading = state.isLoading();
         searchButton.setEnabled(!loading);
+        updateCommentsButton();
         queryField.setEnabled(!loading);
         maxCountSpinner.setEnabled(!loading);
         loadingBar.setVisible(loading);
@@ -394,6 +451,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
             refreshGeneFilterOptions(allCurrentResults);
             applyGeneFilter();
         }
+        updateSavePaperButton();
     }
 
     private void refreshGeneFilterOptions(List<PaperEntry> entries) {
@@ -450,9 +508,19 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         }
     }
 
+    private PaperEntry selectedPaper() {
+        int row = resultsTable.getSelectedRow();
+        return row < 0 ? null : tableModel.getEntryAt(resultsTable.convertRowIndexToModel(row));
+    }
+
+    private void updateCommentsButton() {
+        PaperEntry paper = selectedPaper();
+        commentsButton.setEnabled(commentsNavigator != null && paper != null
+                && !paper.getLink().isBlank() && !viewModel.getState().isLoading());
+    }
+
     private void updateDetailPaneFromSelection() {
-        int selectedRow = resultsTable.getSelectedRow();
-        PaperEntry entry = tableModel.getEntryAt(selectedRow);
+        PaperEntry entry = selectedPaper();
         if (entry == null) {
             clearDetailPane();
             return;
@@ -476,9 +544,12 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         boolean hasLink = !entry.getLink().isEmpty();
         openLinkButton.setEnabled(hasLink);
         copyLinkButton.setEnabled(hasLink);
+        updateSavePaperButton();
+        updateCommentsButton();
     }
 
     private void clearDetailPane() {
+        commentsButton.setEnabled(false);
         detailTitleArea.setText("Select a paper to view its details");
         detailSourceValue.setText("-");
         detailAuthorsValue.setText("-");
@@ -488,6 +559,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         detailAbstractArea.setText("");
         openLinkButton.setEnabled(false);
         copyLinkButton.setEnabled(false);
+        savePaperButton.setEnabled(false);
     }
 
     private void openSelectedPaperLink() {
@@ -522,6 +594,10 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
     // Package-private accessors for UI/integration testing
     JTable getResultsTable() {
         return resultsTable;
+    }
+
+    JButton getSavePaperButton() {
+        return savePaperButton;
     }
 
     JLabel getStatusLabel() {

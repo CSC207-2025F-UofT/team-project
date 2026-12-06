@@ -3,25 +3,27 @@ package data_access;
 import entity.PaperLibrary;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.URLDecoder;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
- * Keeps each user's saved papers, and their gene tags, after the app closes.
+ * Keeps each user's saved papers, and their gene tags, in {@code <directory>/paper-library.txt}.
  *
- * <p>It works exactly like {@link InMemoryPaperLibraryDataAccess}, so every screen and use case
- * that uses that class keeps working unchanged. The only difference: every {@code saveLibrary}
- * call is also written to {@code <directory>/paper-library.txt}, and that file is read back when
- * the app starts.
+ * <p>It can be used anywhere {@link InMemoryPaperLibraryDataAccess} is, but it keeps nothing in
+ * memory between calls:
+ * <ul>
+ *   <li>{@code loadLibrary} reads the file each time and returns a new copy, so editing that copy
+ *       changes nothing until {@code saveLibrary} succeeds.</li>
+ *   <li>{@code saveLibrary} works out what the caller changed since loading (papers added or
+ *       removed, tags added) and applies only those changes to what is on disk right now. So when
+ *       two copies of the app are open, neither one erases what the other saved, even for the same
+ *       account.</li>
+ *   <li>If writing fails, the file keeps its last saved state, and the same save can be retried.</li>
+ * </ul>
  *
  * <p>Each line of the file is one record, with tab-separated, URL-encoded fields:
  * <pre>
@@ -30,101 +32,128 @@ import java.util.Map;
  * </pre>
  */
 public class FilePaperLibraryDataAccess extends InMemoryPaperLibraryDataAccess {
-    private static final String LIBRARY_FILE = "paper-library.txt";
+    static final String LIBRARY_FILE = "paper-library.txt";
 
-    private final Path libraryFile;
-    // Every library that has been saved, so the whole file can be rewritten on each save.
-    private final Map<String, PaperLibrary> savedLibraries = new LinkedHashMap<>();
+    private final LockedTextFile libraryFile;
+    // For each library handed out by loadLibrary: what it looked like then (or when last saved).
+    // Comparing against this tells saveLibrary what the caller changed.
+    private final Map<PaperLibrary, PaperLibrary> handedOut = new WeakHashMap<>();
 
-    /** @param directory where to keep the saved papers, e.g. data/papers (created if missing) */
+    /**
+     * @param directory where to keep the saved papers, e.g. data/papers (created if missing)
+     * @throws LibraryStorageException naming the folder, if it can't be used
+     */
     public FilePaperLibraryDataAccess(Path directory) {
-        this.libraryFile = directory.resolve(LIBRARY_FILE);
-        try {
-            Files.createDirectories(directory);
-            readLibraryFile();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not open the paper library in " + directory, e);
-        }
+        this(new LockedTextFile(LockedTextFile.prepareFolder(directory, "saved papers").resolve(LIBRARY_FILE)));
+    }
+
+    /** Lets tests give a file that fails on purpose. */
+    FilePaperLibraryDataAccess(LockedTextFile libraryFile) {
+        this.libraryFile = libraryFile;
+        readAll(); // Fails now, at startup, if the file can't be read.
     }
 
     @Override
-    public void saveLibrary(String userId, PaperLibrary library) {
-        super.saveLibrary(userId, library);
-        savedLibraries.put(userId, library);
-        writeLibraryFile();
+    public synchronized PaperLibrary loadLibrary(String userId) {
+        final PaperLibrary library = readAll().getOrDefault(userId, new PaperLibrary());
+        handedOut.put(library, copyOf(library));
+        return library;
+    }
+
+    @Override
+    public synchronized void saveLibrary(String userId, PaperLibrary library) {
+        // A library that didn't come from loadLibrary counts as edits to an empty library.
+        final PaperLibrary before = handedOut.getOrDefault(library, new PaperLibrary());
+        try {
+            libraryFile.update(lines -> {
+                final Map<String, PaperLibrary> all = parse(lines);
+                applyChanges(before, library, all.computeIfAbsent(userId, id -> new PaperLibrary()));
+                return format(all);
+            });
+        } catch (IOException e) {
+            throw new LibraryStorageException("Could not save your papers to:\n" + libraryFile.getPath(), e);
+        }
+        // Only now that the file is written does this become the starting point for the next save.
+        handedOut.put(library, copyOf(library));
+    }
+
+    /** Applies what changed from {@code before} to {@code after} onto {@code onDisk}. */
+    private static void applyChanges(PaperLibrary before, PaperLibrary after, PaperLibrary onDisk) {
+        for (String url : before.getSavedUrls()) {
+            if (!after.containsPaper(url)) {
+                onDisk.removePaper(url);
+            }
+        }
+        for (String url : after.getSavedUrls()) {
+            if (!before.containsPaper(url)) {
+                onDisk.savePaper(url);
+            }
+            for (String geneId : after.getGeneTags(url)) {
+                // Skip tags on a paper another copy of the app has removed since.
+                if (!before.getGeneTags(url).contains(geneId) && onDisk.containsPaper(url)) {
+                    onDisk.addGeneTag(url, geneId);
+                }
+            }
+        }
+    }
+
+    private static PaperLibrary copyOf(PaperLibrary library) {
+        final PaperLibrary copy = new PaperLibrary();
+        for (String url : library.getSavedUrls()) {
+            copy.savePaper(url);
+            for (String geneId : library.getGeneTags(url)) {
+                copy.addGeneTag(url, geneId);
+            }
+        }
+        return copy;
     }
 
     // ---------- reading and writing paper-library.txt ----------
 
-    private void readLibraryFile() throws IOException {
-        if (!Files.exists(libraryFile)) {
-            return;
+    private Map<String, PaperLibrary> readAll() {
+        try {
+            return parse(libraryFile.read());
+        } catch (IOException e) {
+            throw new LibraryStorageException("Could not read your saved papers from:\n" + libraryFile.getPath(), e);
         }
-        final Map<String, PaperLibrary> loaded = new LinkedHashMap<>();
+    }
+
+    private static Map<String, PaperLibrary> parse(List<String> lines) {
+        final Map<String, PaperLibrary> libraries = new LinkedHashMap<>();
         final List<String[]> tags = new ArrayList<>();
-        for (String line : Files.readAllLines(libraryFile, StandardCharsets.UTF_8)) {
+        for (String line : lines) {
             if (line.isBlank()) {
                 continue;
             }
-            final String[] fields = decode(line.split("\t", -1));
+            final String[] fields = LockedTextFile.decodeLine(line);
             if ("PAPER".equals(fields[0]) && fields.length == 3) {
-                loaded.computeIfAbsent(fields[1], user -> new PaperLibrary()).savePaper(fields[2]);
+                libraries.computeIfAbsent(fields[1], user -> new PaperLibrary()).savePaper(fields[2]);
             } else if ("TAG".equals(fields[0]) && fields.length == 4) {
                 tags.add(fields);
             }
         }
         // Tags are applied after every paper is loaded, since a tag needs its paper to be saved.
         for (String[] tag : tags) {
-            final PaperLibrary library = loaded.get(tag[1]);
-            try {
-                if (library != null) {
-                    library.addGeneTag(tag[2], tag[3]);
-                }
-            } catch (IllegalArgumentException badLine) {
-                // A tag for a paper that isn't saved, or an empty gene id, is skipped.
+            final PaperLibrary library = libraries.get(tag[1]);
+            if (library != null && library.containsPaper(tag[2]) && !tag[3].isBlank()) {
+                library.addGeneTag(tag[2], tag[3]);
             }
         }
-        for (Map.Entry<String, PaperLibrary> entry : loaded.entrySet()) {
-            super.saveLibrary(entry.getKey(), entry.getValue());
-            savedLibraries.put(entry.getKey(), entry.getValue());
-        }
+        return libraries;
     }
 
-    private void writeLibraryFile() {
+    private static List<String> format(Map<String, PaperLibrary> libraries) {
         final List<String> lines = new ArrayList<>();
-        for (Map.Entry<String, PaperLibrary> entry : savedLibraries.entrySet()) {
+        for (Map.Entry<String, PaperLibrary> entry : libraries.entrySet()) {
             final String userId = entry.getKey();
             final PaperLibrary library = entry.getValue();
             for (String url : library.getSavedUrls()) {
-                lines.add(encode("PAPER", userId, url));
+                lines.add(LockedTextFile.encodeLine("PAPER", userId, url));
                 for (String geneId : library.getGeneTags(url)) {
-                    lines.add(encode("TAG", userId, url, geneId));
+                    lines.add(LockedTextFile.encodeLine("TAG", userId, url, geneId));
                 }
             }
         }
-        try {
-            // Write to a temporary file first, so a crash mid-write can't leave a half-written library.
-            final Path temporary = libraryFile.resolveSibling(LIBRARY_FILE + ".tmp");
-            Files.write(temporary, lines, StandardCharsets.UTF_8);
-            Files.move(temporary, libraryFile, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not save the paper library", e);
-        }
-    }
-
-    private static String encode(String... fields) {
-        final List<String> encoded = new ArrayList<>();
-        for (String field : fields) {
-            encoded.add(URLEncoder.encode(field, StandardCharsets.UTF_8));
-        }
-        return String.join("\t", encoded);
-    }
-
-    private static String[] decode(String[] fields) {
-        final String[] decoded = new String[fields.length];
-        for (int i = 0; i < fields.length; i++) {
-            decoded[i] = URLDecoder.decode(fields[i], StandardCharsets.UTF_8);
-        }
-        return decoded;
+        return lines;
     }
 }
