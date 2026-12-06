@@ -104,7 +104,19 @@ public class AddClothingInteractor implements AddClothingInputBoundary {
    * just like the slider produces.
    */
   private static boolean isValidRange(List<Integer> warmthLevels) {
-    return warmthLevels != null && !warmthLevels.isEmpty();
+    if (warmthLevels == null || warmthLevels.isEmpty()) {
+      return false;
+    }
+    for (int i = 0; i < warmthLevels.size(); i++) {
+      final Integer level = warmthLevels.get(i);
+      if (level == null || level < -10 || level > 10) {
+        return false;                       // catches [9, 10, 11]
+      }
+      if (i > 0 && level != warmthLevels.get(i - 1) + 1) {
+        return false;                       // catches [0, 6, 7] and [5, 1]
+      }
+    }
+    return true;
   }
 
   private static boolean isBlank(String text) {
