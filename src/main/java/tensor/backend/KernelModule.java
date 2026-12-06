@@ -1,8 +1,8 @@
 package tensor.backend;
 
 public enum KernelModule {
-    ELEMENTWISE("src/main/resources/ptx/elementwise.ptx"),
-    MATMUL("src/main/resources/ptx/matmul.ptx");
+    ELEMENTWISE("/ptx/elementwise.ptx"),
+    MATMUL("/ptx/matmul.ptx");
 
     private final String path;
 

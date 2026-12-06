@@ -13,6 +13,11 @@ import jcuda.driver.CUfunction;
 import jcuda.driver.CUmodule;
 import tensor.storage.CudaStorage;
 
+import java.io.InputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Arrays;
+
 public class CudaBackend implements TensorBackend {
 
 
@@ -22,9 +27,19 @@ public class CudaBackend implements TensorBackend {
     private CUmodule module(KernelModule module) {
         return modules.computeIfAbsent(module, key -> {
             CUmodule currModule = new CUmodule();
-            JCudaDriver.cuModuleLoad(currModule, module.path());
-            return currModule;
+            try (InputStream in = KernelModule.class.getResourceAsStream(module.path())) {
+                if (in == null) {
+                    throw new IllegalStateException("Missing kernel: " + module.path());
+                }
+                byte[] ptx = in.readAllBytes();
+                byte[] terminated = Arrays.copyOf(ptx, ptx.length + 1);
+                JCudaDriver.cuModuleLoadData(currModule, terminated);
+                return currModule;
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         });
+    
     }
 
     private CUfunction function(KernelModule module, String kernelName) {
