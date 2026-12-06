@@ -1,0 +1,127 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+title Use Case 1: Solve the daily scramble
+
+package "Frameworks & Drivers" {
+  class DailyScrambleView {
+    +onStateChanged(state : DailyScrambleState) : void
+  }
+  class MongoSolveDataAccessObject {
+    -solves : MongoCollection<Document>
+    -currentUsername : Supplier<String>
+  }
+  class MongoDailyScrambleProvider {
+    -dailyScrambles : MongoCollection<Document>
+    -generator : DailyScrambleProvider
+  }
+  class TNoodleScrambleProvider
+}
+
+package "Interface Adapters" {
+  class DailyScrambleController {
+    +selectPuzzle(puzzleType : PuzzleType) : void
+    +submitSolve(puzzleType : PuzzleType, solveTimeMillis : long) : void
+    +switchToDailyScrambleView() : void
+    +switchToLoggedInView() : void
+  }
+  class DailyScramblePresenter {
+    -viewModel : DailyScrambleViewModel
+    -viewManagerModel : ViewManagerModel
+  }
+  class DailyScrambleViewModel {
+    +getState() : DailyScrambleState
+    +setState(state : DailyScrambleState) : void
+    +addListener(listener : DailyScrambleViewModelListener) : void
+    +firePropertyChanged() : void
+  }
+  interface DailyScrambleViewModelListener {
+    +onStateChanged(state : DailyScrambleState) : void
+  }
+}
+
+package "Application Business Rules" {
+  interface LoadScrambleInputBoundary {
+    +execute(inputData : LoadScrambleInputData) : void
+    +switchToDailyScrambleView() : void
+    +switchToLoggedInView() : void
+  }
+  class LoadScrambleInteractor {
+    -clock : Clock
+  }
+  interface LoadScrambleOutputBoundary {
+    +prepareScrambleView(outputData : LoadScrambleOutputData) : void
+    +prepareAlreadySolvedView(outputData : LoadScrambleOutputData) : void
+    +prepareFailView(errorMessage : String) : void
+    +switchToDailyScrambleView() : void
+    +switchToLoggedInView() : void
+  }
+  interface LoadScrambleDataAccessInterface {
+    +getCurrentUsername() : String
+    +getSolve(username : String, puzzleType : PuzzleType, date : LocalDate) : Solve
+  }
+  interface SubmitSolveInputBoundary {
+    +execute(inputData : SubmitSolveInputData) : void
+  }
+  class SubmitSolveInteractor {
+    -clock : Clock
+  }
+  interface SubmitSolveOutputBoundary {
+    +prepareSuccessView(outputData : SubmitSolveOutputData) : void
+    +prepareFailView(errorMessage : String) : void
+  }
+  interface SubmitSolveDataAccessInterface {
+    +getCurrentUsername() : String
+    +getSolve(username : String, puzzleType : PuzzleType, date : LocalDate) : Solve
+    +save(solve : Solve) : void
+  }
+  interface DailyScrambleProvider {
+    +getDailyScramble(puzzleType : PuzzleType, date : LocalDate) : Scramble
+  }
+}
+
+
+package "Enterprise Business Rules" {
+  class Scramble {
+    -puzzleType : PuzzleType
+    -date : LocalDate
+    -moves : String
+  }
+  class Solve {
+    -username : String
+    -scramble : Scramble
+    -solveTime : long
+  }
+  enum PuzzleType
+}
+
+DailyScrambleView ..|> DailyScrambleViewModelListener
+DailyScrambleView --> DailyScrambleController
+DailyScrambleView ..> DailyScrambleViewModel
+DailyScrambleController --> LoadScrambleInputBoundary
+DailyScrambleController --> SubmitSolveInputBoundary
+
+LoadScrambleInteractor ..|> LoadScrambleInputBoundary
+LoadScrambleInteractor --> LoadScrambleOutputBoundary
+LoadScrambleInteractor --> LoadScrambleDataAccessInterface
+LoadScrambleInteractor --> DailyScrambleProvider
+
+SubmitSolveInteractor ..|> SubmitSolveInputBoundary
+SubmitSolveInteractor --> SubmitSolveOutputBoundary
+SubmitSolveInteractor --> SubmitSolveDataAccessInterface
+SubmitSolveInteractor --> DailyScrambleProvider
+
+DailyScramblePresenter ..|> LoadScrambleOutputBoundary
+DailyScramblePresenter ..|> SubmitSolveOutputBoundary
+DailyScramblePresenter --> DailyScrambleViewModel
+
+MongoSolveDataAccessObject ..|> LoadScrambleDataAccessInterface
+MongoSolveDataAccessObject ..|> SubmitSolveDataAccessInterface
+MongoDailyScrambleProvider ..|> DailyScrambleProvider
+TNoodleScrambleProvider ..|> DailyScrambleProvider
+MongoDailyScrambleProvider o-- DailyScrambleProvider : generator
+DailyScrambleViewModel o-- DailyScrambleViewModelListener : listeners
+Solve *-- Scramble
+Scramble --> PuzzleType
+@enduml

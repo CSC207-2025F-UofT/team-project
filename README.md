@@ -199,7 +199,18 @@ so all users solve the same scramble.
 ---
 ## Design Diagrams
 ### UML Class Diagram
+
+#### Use Case 1: Solve the daily scramble
+![Use Case 1 class diagram](docs/diagrams/uc1-class-diagram.png)
+
 ### Sequence Diagrams
+
+#### Use Case 1a: Load today's scramble
+![Load scramble sequence diagram](docs/diagrams/uc1-sequence-load-scramble.png)
+
+#### Use Case 1b: Time and submit a Solve
+![Submit solve sequence diagram](docs/diagrams/uc1-sequence-submit-solve.png)
+
 ---
 ## How to Run
 [Instructions for running the program.]
