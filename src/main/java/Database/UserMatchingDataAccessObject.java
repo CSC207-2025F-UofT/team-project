@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.HashSet;
 import java.util.Optional;
 
@@ -84,9 +85,9 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
                 matchingData.setCollisions(readValues(results, "collisions"));
                 matchingData.setOutgoings(readValues(results, "outgoing"));
                 matchingData.setIncomings(readValues(results, "incoming"));
-                matchingData.setPreferredAge(readPreference(results, "preferred_age"));
-                matchingData.setPreferredDepartment(readPreference(results, "preferred_department"));
-                matchingData.setPreferredGender(readPreference(results, "preferred_gender"));
+                matchingData.setPreferredAge(results.getString("preferred_age"));
+                matchingData.setPreferredDepartment(results.getString("preferred_department"));
+                matchingData.setPreferredGender(results.getString("preferred_gender"));
                 return Optional.of(matchingData);
             }
         }
@@ -112,17 +113,18 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
     private static void bindPreferences(
             PreparedStatement statement, UserMatchingData matchingData, int firstIndex)
             throws SQLException {
-        statement.setString(firstIndex, matchingData.getPreferredAge());
-        statement.setString(firstIndex + 1, matchingData.getPreferredDepartment());
-        statement.setString(firstIndex + 2, matchingData.getPreferredGender());
+        bindNullableText(statement, firstIndex, matchingData.getPreferredAge());
+        bindNullableText(statement, firstIndex + 1, matchingData.getPreferredDepartment());
+        bindNullableText(statement, firstIndex + 2, matchingData.getPreferredGender());
     }
 
-    private static String readPreference(ResultSet results, String column) throws SQLException {
-        String preference = results.getString(column);
-        if (preference == null || preference.trim().isEmpty()) {
-            throw new SQLException("Matching data preference is missing: " + column);
+    private static void bindNullableText(PreparedStatement statement, int index, String value)
+            throws SQLException {
+        if (value == null) {
+            statement.setNull(index, Types.VARCHAR);
+        } else {
+            statement.setString(index, value);
         }
-        return preference;
     }
 
     private static HashSet<String> readValues(ResultSet results, String column) throws SQLException {
@@ -153,11 +155,8 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
         if (matchingData.getSeenOthers() == null
                 || matchingData.getCollisions() == null
                 || matchingData.getOutgoings() == null
-                || matchingData.getIncomings() == null
-                || matchingData.getPreferredAge() == null
-                || matchingData.getPreferredDepartment() == null
-                || matchingData.getPreferredGender() == null) {
-            throw new IllegalArgumentException("Matching data collections and preferences are required.");
+                || matchingData.getIncomings() == null) {
+            throw new IllegalArgumentException("Matching data collections are required.");
         }
     }
 
@@ -166,14 +165,6 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
             throw new IllegalArgumentException("User matching data is required.");
         }
         validateUsername(matchingData.getUsername());
-        if (matchingData.getPreferredAge() == null
-                || matchingData.getPreferredAge().trim().isEmpty()
-                || matchingData.getPreferredDepartment() == null
-                || matchingData.getPreferredDepartment().trim().isEmpty()
-                || matchingData.getPreferredGender() == null
-                || matchingData.getPreferredGender().trim().isEmpty()) {
-            throw new IllegalArgumentException("Matching data preferences are required.");
-        }
     }
 
     private static void validateUsername(String username) {
