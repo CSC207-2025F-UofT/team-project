@@ -28,13 +28,13 @@ public final class ProfileStats {
      * @param regions every country's region, keyed by ISO code
      * @return the stats
      */
-    public static OpenProfileOutputData compute(
+    public static ComputedStats compute(
             String username,
             Passport passport,
             Map<String, String> names,
             Map<String, String> regions) {
         final DishStamp latest = latestFirstStamp(passport);
-        return new OpenProfileOutputData(
+        return new ComputedStats(
                 username,
                 passport.countriesTried().size(),
                 names.size(),

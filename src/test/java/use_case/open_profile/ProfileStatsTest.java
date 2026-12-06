@@ -31,7 +31,7 @@ class ProfileStatsTest {
                 new DishStamp(dishName + date, dish, date, PlaceType.HOME, rating, null, null));
     }
 
-    private OpenProfileOutputData stats() {
+    private ComputedStats stats() {
         return ProfileStats.compute("arnab", passport, NAMES, REGIONS);
     }
 

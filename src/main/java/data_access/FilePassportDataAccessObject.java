@@ -21,6 +21,7 @@ import org.json.JSONObject;
 import use_case.bucket_list.BucketListDataAccessInterface;
 import use_case.delete_account.DeleteAccountPassportDataAccessInterface;
 import use_case.delete_stamp.DeleteStampDataAccessInterface;
+import use_case.export_stats.ExportStatsPassportDataAccessInterface;
 import use_case.open_add_stamp.OpenAddStampPassportDataAccessInterface;
 import use_case.open_profile.OpenProfileDataAccessInterface;
 import use_case.open_world_map.WorldMapUserPassportDataAccessInterface;
@@ -35,6 +36,7 @@ public class FilePassportDataAccessObject
                 StampDishDataAccessInterface,
                 DeleteAccountPassportDataAccessInterface,
                 OpenProfileDataAccessInterface,
+                ExportStatsPassportDataAccessInterface,
                 OpenAddStampPassportDataAccessInterface,
                 DeleteStampDataAccessInterface,
                 WorldMapUserPassportDataAccessInterface {

@@ -6,6 +6,7 @@ import java.util.Map;
 import use_case.change_password.ChangePasswordUserDataAccessInterface;
 import use_case.change_username.ChangeUsernameUserDataAccessInterface;
 import use_case.delete_account.DeleteAccountUserDataAccessInterface;
+import use_case.export_stats.ExportStatsUserDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
@@ -16,7 +17,8 @@ import use_case.signup.SignupUserDataAccessInterface;
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.User (getUserName instead of getName);
- * implements the Change Password, Change Username, Delete Account and Open Profile interfaces.
+ * implements the Change Password, Change Username, Delete Account, Open Profile and Export Stats
+ * interfaces.
  */
 
 /**
@@ -31,7 +33,8 @@ public class InMemoryUserDataAccessObject
                 ChangePasswordUserDataAccessInterface,
                 ChangeUsernameUserDataAccessInterface,
                 DeleteAccountUserDataAccessInterface,
-                OpenProfileUserDataAccessInterface {
+                OpenProfileUserDataAccessInterface,
+                ExportStatsUserDataAccessInterface {
 
     private final Map<String, User> users = new HashMap<>();
 

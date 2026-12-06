@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import use_case.open_profile.OpenProfileCountryDataAccessInterface;
 
 /**
  * Tests for the Export Stats use case. A fake exporter stands in for the PNG code, so no real image
@@ -51,7 +50,7 @@ class ExportStatsInteractorTest {
         }
     }
 
-    private static class FakeCountries implements OpenProfileCountryDataAccessInterface {
+    private static class FakeCountries implements ExportStatsCountryDataAccessInterface {
         @Override
         public Map<String, String> getCountryNamesByCode() {
             return Map.of("JPN", "Japan", "ITA", "Italy");

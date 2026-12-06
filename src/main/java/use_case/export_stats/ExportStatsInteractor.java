@@ -2,10 +2,7 @@ package use_case.export_stats;
 
 import entities.User;
 import java.io.IOException;
-import use_case.open_profile.OpenProfileCountryDataAccessInterface;
-import use_case.open_profile.OpenProfileDataAccessInterface;
-import use_case.open_profile.OpenProfileOutputData;
-import use_case.open_profile.OpenProfileUserDataAccessInterface;
+import use_case.open_profile.ComputedStats;
 import use_case.open_profile.ProfileStats;
 
 /**
@@ -14,9 +11,9 @@ import use_case.open_profile.ProfileStats;
  */
 public class ExportStatsInteractor implements ExportStatsInputBoundary {
 
-    private final OpenProfileUserDataAccessInterface userDataAccessObject;
-    private final OpenProfileDataAccessInterface passportDataAccessObject;
-    private final OpenProfileCountryDataAccessInterface countryDataAccessObject;
+    private final ExportStatsUserDataAccessInterface userDataAccessObject;
+    private final ExportStatsPassportDataAccessInterface passportDataAccessObject;
+    private final ExportStatsCountryDataAccessInterface countryDataAccessObject;
     private final StatsImageExporter imageExporter;
     private final ExportStatsOutputBoundary presenter;
 
@@ -30,9 +27,9 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
      * @param presenter shows the result of the export
      */
     public ExportStatsInteractor(
-            OpenProfileUserDataAccessInterface userDataAccessObject,
-            OpenProfileDataAccessInterface passportDataAccessObject,
-            OpenProfileCountryDataAccessInterface countryDataAccessObject,
+            ExportStatsUserDataAccessInterface userDataAccessObject,
+            ExportStatsPassportDataAccessInterface passportDataAccessObject,
+            ExportStatsCountryDataAccessInterface countryDataAccessObject,
             StatsImageExporter imageExporter,
             ExportStatsOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
@@ -50,7 +47,7 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
             return;
         }
 
-        final OpenProfileOutputData stats =
+        final ComputedStats stats =
                 ProfileStats.compute(
                         user.getUserName(),
                         passportDataAccessObject.getPassport(user.getUserId()),
@@ -80,7 +77,7 @@ public class ExportStatsInteractor implements ExportStatsInputBoundary {
      * @param stats the user's profile stats
      * @return the data for the stats card
      */
-    private static StatsCardData toCard(OpenProfileOutputData stats) {
+    private static StatsCardData toCard(ComputedStats stats) {
         return new StatsCardData(
                 stats.getUsername(),
                 stats.getCountriesTried(),

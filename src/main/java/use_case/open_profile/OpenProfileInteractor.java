@@ -42,11 +42,12 @@ public class OpenProfileInteractor implements OpenProfileInputBoundary {
         }
 
         final Passport passport = passportDataAccessObject.getPassport(user.getUserId());
-        presenter.prepareSuccessView(
+        final ComputedStats stats =
                 ProfileStats.compute(
                         user.getUserName(),
                         passport,
                         countryDataAccessObject.getCountryNamesByCode(),
-                        countryDataAccessObject.getRegionByCode()));
+                        countryDataAccessObject.getRegionByCode());
+        presenter.prepareSuccessView(new OpenProfileOutputData(stats));
     }
 }
