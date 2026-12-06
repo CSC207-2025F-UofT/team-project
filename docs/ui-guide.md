@@ -36,3 +36,22 @@ shared UI kit. No screen uses them; new screens should use `view.Theme` instead.
   and `TradeTicketView` show the pattern.
 - Disable a submit button while its request is running, so it can't be sent twice.
 - Screens only call controllers and read view models. No business logic in `view/`.
+
+## Accessibility
+
+Each screen must work without a mouse and be readable for everyone (SCRUM-48). The README has
+the keyboard shortcuts and the checklist per screen. `app.AccessibilityTest` fails if a new
+screen breaks the first three rules below.
+
+- No text under 13 pt. All the `Theme` label styles are at least 13; don't pass a smaller size.
+- Give every control a name a screen reader can read. A button's text counts. For a field, link
+  its caption with `caption.setLabelFor(field)`; otherwise call
+  `getAccessibleContext().setAccessibleName(...)`.
+- Use the `Theme` text colours, which all have at least 4.5:1 contrast with the backgrounds.
+- Never show information by colour alone: signs on gains and losses, words for errors.
+- Make Enter submit the form, through the button (`button.doClick()`), so it does nothing while
+  the button is off.
+- For toggle buttons that work as one choice, call `ArrowKeyGroup.link(...)`: Swing only lets
+  Tab reach the first button in a group.
+- Anything done with the mouse needs a key too: a key binding, or `setComponentPopupMenu` for a
+  right-click menu, which Swing also opens with Shift+F10.
