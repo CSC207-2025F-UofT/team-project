@@ -109,7 +109,6 @@ import use_case.food_bank.edit_food.EditFoodInteractor;
 import use_case.food_bank.edit_food.EditFoodOutputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInteractor;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishDataAccessInterface.GeneratedIngredientStore;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
 import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
@@ -193,7 +192,6 @@ public class AppBuilder {
     private final EditFoodDataAccessInterface editFoodDataAccess;
     private final DeleteFoodDataAccessInterface deleteFoodDataAccess;
     private final FoodBankLookup foodBankLookup;
-    private final GeneratedIngredientStore generatedIngredientStore;
 
     /** Meal-planning ports, backed by the same shared history instance. */
     private final CreatePlanDataAccessInterface createPlanDataAccess;
@@ -256,14 +254,13 @@ public class AppBuilder {
      */
     private <F extends FoodBankLookup & AddFoodDataAccessInterface
             & ViewFoodBankDataAccessInterface & SearchFoodDataAccessInterface
-            & EditFoodDataAccessInterface & DeleteFoodDataAccessInterface & GeneratedIngredientStore,
+            & EditFoodDataAccessInterface & DeleteFoodDataAccessInterface,
             M extends CreatePlanDataAccessInterface & PlannedMealDataAccessInterface
                     & MealSlotDataAccessInterface>
     AppBuilder(F foodRepository, M mealRepository,
                DailySummaryDataAccessInterface summaryRepository,
                ActualMealDataAccessInterface actualRepository) {
         this.foodBankLookup = foodRepository;
-        this.generatedIngredientStore = foodRepository;
         this.addFoodDataAccess = foodRepository;
         this.viewFoodDataAccess = foodRepository;
         this.searchFoodDataAccess = foodRepository;
@@ -439,7 +436,7 @@ public class AppBuilder {
             gateways.add(spoonacular);
         }
         String usdaKey = System.getenv("USDA_API_KEY");
-        ExternalFoodDataAccessInterface nutritionLookup = new USDAFoodDataAccessObject(
+        USDAFoodDataAccessObject nutritionLookup = new USDAFoodDataAccessObject(
                 usdaKey == null || usdaKey.isBlank() ? "DEMO_KEY" : usdaKey);
         return buildGenerateMealView(new SearchRecipeInteractor(gateways, spoonacular, nutritionLookup));
     }
@@ -458,7 +455,7 @@ public class AppBuilder {
         GenerateMealInputBoundary interactor = new GenerateMealInteractor(
                 new GenerateMealDataAccessAdapter(foodBankLookup), presenter, recipeSearch);
         SaveGeneratedDishInteractor saveGeneratedDish = new SaveGeneratedDishInteractor(
-                new SaveGeneratedDishDataAccessAdapter(plannedMealDataAccess), presenter, generatedIngredientStore);
+                new SaveGeneratedDishDataAccessAdapter(plannedMealDataAccess), presenter);
         GenerateMealController controller = new GenerateMealController(interactor, saveGeneratedDish);
         return new GenerateMealView(controller, viewModel);
     }

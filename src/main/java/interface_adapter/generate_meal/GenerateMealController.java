@@ -2,9 +2,10 @@ package interface_adapter.generate_meal;
 
 import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInputData;
+import use_case.meal_generator.generate_meal.GenerateMealOutputData.GeneratedDish;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputBoundary;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -29,8 +30,11 @@ public final class GenerateMealController {
         saveGeneratedDish.loadMealSlots(date);
     }
 
-    public void saveDish(LocalDate date, String mealSlotId, DishSnapshot dish) {
-        saveGeneratedDish.execute(new SaveGeneratedDishInputData(date, mealSlotId, dish));
+    public void saveDish(LocalDate date, String mealSlotId, GenerateMealViewModel.Recipe recipe) {
+        GeneratedDish generated = recipe.generatedDish;
+        DishSnapshot snapshot = generated == null ? null
+                : new DishSnapshot(generated.title, generated.grams, generated.nutrition);
+        saveGeneratedDish.execute(new SaveGeneratedDishInputData(date, mealSlotId, snapshot));
     }
 
     public void searchRecipes(List<String> foodIds, double targetCalories)

@@ -17,17 +17,29 @@ public final class SaveGeneratedDishDataAccessAdapter implements SaveGeneratedDi
     }
 
     @Override
-    public DailyMealPlan findPlanByDate(LocalDate date) throws PlannedMealDataAccessException {
-        return mealPlans.findPlanByDate(date);
+    public DailyMealPlan findPlanByDate(LocalDate date) throws PersistenceException {
+        try {
+            return mealPlans.findPlanByDate(date);
+        } catch (PlannedMealDataAccessException exception) {
+            throw new PersistenceException(exception);
+        }
     }
 
     @Override
-    public MealSchedule findScheduleByPlanId(String planId) throws PlannedMealDataAccessException {
-        return mealPlans.findScheduleByPlanId(planId);
+    public MealSchedule findScheduleByPlanId(String planId) throws PersistenceException {
+        try {
+            return mealPlans.findScheduleByPlanId(planId);
+        } catch (PlannedMealDataAccessException exception) {
+            throw new PersistenceException(exception);
+        }
     }
 
     @Override
-    public void saveUpdatedPlan(DailyMealPlan plan) throws PlannedMealDataAccessException {
-        mealPlans.saveUpdatedPlan(plan);
+    public void saveUpdatedPlan(DailyMealPlan plan) throws PersistenceException {
+        try {
+            mealPlans.saveUpdatedPlan(plan);
+        } catch (PlannedMealDataAccessException exception) {
+            throw new PersistenceException(exception);
+        }
     }
 }

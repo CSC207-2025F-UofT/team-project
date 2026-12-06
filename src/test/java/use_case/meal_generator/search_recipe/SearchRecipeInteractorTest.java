@@ -7,19 +7,58 @@ import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.Mac
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
 
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.spi.ToolProvider;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Verifies recipe matching, scaling, and fallback behavior with stub providers. */
 class SearchRecipeInteractorTest {
+    @Test
+    void compiledMealGeneratorUseCasesOnlyDependInward() throws Exception {
+        Path classes = Path.of(SearchRecipeInteractor.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        var analyzer = ToolProvider.findFirst("jdeps").orElseThrow();
+        StringWriter report = new StringWriter();
+        PrintWriter output = new PrintWriter(report);
+        String useCases = "use_case.meal_generator.";
+        int exitCode = analyzer.run(output, output, "-verbose:class", "-filter:none", "-include",
+                "use_case[.]meal_generator[.].*", classes.toString());
+        assertEquals(0, exitCode, report::toString);
+
+        List<String> dependencies = report.toString().lines().map(String::strip)
+                .filter(line -> line.startsWith(useCases) && line.contains(" -> "))
+                .map(line -> line.split("\\s+")[2])
+                .collect(Collectors.toList());
+        assertTrue(dependencies.contains("entity.FoodItem"), report::toString);
+        List<String> outward = dependencies.stream()
+                .filter(target -> !(target.startsWith(useCases) || target.startsWith("entity.")
+                        || target.startsWith("java.") && !target.startsWith("java.awt.")))
+                .distinct()
+                .collect(Collectors.toList());
+        assertEquals(List.of(), outward);
+
+        String savePackage = useCases + "save_generated_dish.";
+        List<String> crossUseCase = report.toString().lines().map(String::strip)
+                .filter(line -> line.startsWith(useCases) && line.contains(" -> "))
+                .filter(line -> {
+                    String[] edge = line.split("\\s+");
+                    return edge[2].startsWith(useCases)
+                            && edge[0].startsWith(savePackage) != edge[2].startsWith(savePackage);
+                })
+                .collect(Collectors.toList());
+        assertEquals(List.of(), crossUseCase);
+    }
+
     @Test
     void usesRecipeCaloriesForUnselectedMainIngredientAndScalesTheWholeMeal() throws Exception {
         SearchRecipeDataAccessInterface source = gateway("Spoonacular", terms ->
@@ -45,11 +84,10 @@ class SearchRecipeInteractorTest {
 
     @Test
     void reportsNoMatchesWhenProviderReturnsAnEmptyList() throws Exception {
-        RecordingOutput output = new RecordingOutput();
-        service(terms -> List.of()).execute(new SearchRecipeInputData(List.of(salmon()), 200), output);
+        var request = new SearchRecipeInputData(List.of(salmon()), 200);
+        IOException failure = assertThrows(IOException.class, () -> service(terms -> List.of()).search(request));
 
-        assertNull(output.result);
-        assertTrue(output.failure.contains("No recipes found"));
+        assertTrue(failure.getMessage().contains("No recipes found"));
     }
 
     @Test
@@ -194,36 +232,17 @@ class SearchRecipeInteractorTest {
     void reportsSearchFailureWhenNoProviderIsAvailable() throws Exception {
         SearchRecipeInputBoundary service = new SearchRecipeInteractor(List.of(unavailableGateway()), null);
 
-        RecordingOutput output = new RecordingOutput();
-        service.execute(new SearchRecipeInputData(List.of(salmon()), 200), output);
+        var request = new SearchRecipeInputData(List.of(salmon()), 200);
+        IOException failure = assertThrows(IOException.class, () -> service.search(request));
 
-        assertNull(output.result);
-        assertTrue(output.failure.contains("No recipes found"));
-        assertTrue(output.failure.contains("Unavailable provider search failed"));
+        assertTrue(failure.getMessage().contains("No recipes found"));
+        assertTrue(failure.getMessage().contains("Unavailable provider search failed"));
     }
 
     private static SearchRecipeOutputData successfulSearch(
-            SearchRecipeInputBoundary search, List<FoodItem> foods, double target) throws InterruptedException {
-        RecordingOutput output = new RecordingOutput();
-        search.execute(new SearchRecipeInputData(foods, target), output);
-        assertNull(output.failure);
-        assertNotNull(output.result);
-        return output.result;
-    }
-
-    private static final class RecordingOutput implements SearchRecipeOutputBoundary {
-        private SearchRecipeOutputData result;
-        private String failure;
-
-        @Override
-        public void prepareSuccessView(SearchRecipeOutputData outputData) {
-            result = outputData;
-        }
-
-        @Override
-        public void prepareFailView(String errorMessage) {
-            failure = errorMessage;
-        }
+            SearchRecipeInputBoundary search, List<FoodItem> foods, double target)
+            throws IOException, InterruptedException {
+        return search.search(new SearchRecipeInputData(foods, target));
     }
 
     private static SearchRecipeDataAccessInterface unavailableGateway() {

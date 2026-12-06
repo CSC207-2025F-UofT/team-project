@@ -1,10 +1,10 @@
 package use_case.meal_generator.search_recipe;
 
-import entity.FoodItem;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.Macros;
 
 import java.util.List;
 import java.util.Objects;
+import use_case.meal_generator.search_recipe.SearchRecipeOutputData.MainIngredients;
 
 /** Carries the ranked recipe candidates returned by a successful search. */
 public final class SearchRecipeOutputData {
@@ -49,7 +49,6 @@ public final class SearchRecipeOutputData {
         public final Double calories;
         public final String instructions;
         public final MainIngredients mainIngredients;
-        public final List<FoodItem> newIngredients;
 
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions) {
@@ -60,12 +59,6 @@ public final class SearchRecipeOutputData {
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions,
                       MainIngredients mainIngredients) {
-            this(source, title, missingIngredientNames, rows, calories, instructions, mainIngredients, List.of());
-        }
-
-        public Recipe(String source, String title, List<String> missingIngredientNames,
-                      List<Row> rows, Double calories, String instructions,
-                      MainIngredients mainIngredients, List<FoodItem> newIngredients) {
             this.source = source;
             this.title = title;
             this.missingIngredientNames = List.copyOf(missingIngredientNames);
@@ -73,7 +66,6 @@ public final class SearchRecipeOutputData {
             this.calories = calories;
             this.instructions = Objects.requireNonNullElse(instructions, "");
             this.mainIngredients = Objects.requireNonNull(mainIngredients);
-            this.newIngredients = List.copyOf(newIngredients);
         }
     }
 

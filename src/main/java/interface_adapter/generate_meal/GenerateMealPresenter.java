@@ -37,12 +37,18 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
 
     @Override
     public void prepareMealSlotChoices(SaveGeneratedDishOutputData.MealSlotChoices choices) {
-        uiExecutor.execute(() -> viewModel.publishMealSlotChoices(choices));
+        List<GenerateMealViewModel.MealSlotOption> options = choices.options.stream()
+                .map(option -> new GenerateMealViewModel.MealSlotOption(option.id, option.name))
+                .collect(Collectors.toList());
+        GenerateMealViewModel.MealSlotChoices selection =
+                new GenerateMealViewModel.MealSlotChoices(choices.date, options, choices.message);
+        uiExecutor.execute(() -> viewModel.publishMealSlotChoices(selection));
     }
 
     @Override
     public void prepareSaveResult(SaveGeneratedDishOutputData.SaveResult result) {
-        uiExecutor.execute(() -> viewModel.publishSaveResult(result));
+        GenerateMealViewModel.SaveResult feedback = new GenerateMealViewModel.SaveResult(result.success, result.message);
+        uiExecutor.execute(() -> viewModel.publishSaveResult(feedback));
     }
 
     @Override
@@ -116,7 +122,7 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
         GenerateMealOutputData.MainIngredients main = result.mainIngredients;
         List<String> dishPreview = new ArrayList<>();
 
-        if (result.dishSnapshot != null) {
+        if (result.generatedDish != null) {
             for (GenerateMealOutputData.Row row : main.rows) {
                 dishPreview.add(row.ingredient + " — " + format(row.grams) + " g");
             }
@@ -129,7 +135,7 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
 
         return new GenerateMealViewModel.Recipe(result.title, recipeTitle, tableTitle,
                 summary, missingIngredients, rows, result.instructions,
-                dishPreview, result.dishSnapshot, result.saveUnavailableReason);
+                dishPreview, result.generatedDish, result.saveUnavailableReason);
     }
 
     private void publishResult(List<GenerateMealViewModel.Recipe> recipes, String searchMessage,

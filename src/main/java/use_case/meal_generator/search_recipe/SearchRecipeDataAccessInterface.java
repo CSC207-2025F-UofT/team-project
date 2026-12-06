@@ -153,6 +153,25 @@ public interface SearchRecipeDataAccessInterface {
         }
     }
 
+    /** Looks up temporary per-100-gram nutrition for a recipe ingredient. */
+    @FunctionalInterface
+    interface NutritionLookup {
+        List<IngredientNutrition> searchNutrition(String ingredient) throws IOException, InterruptedException;
+    }
+
+    /** A provider lookup result kept only for the current recipe search. */
+    final class IngredientNutrition {
+        public final String name;
+        public final Double calories;
+        public final Macros macros;
+
+        public IngredientNutrition(String name, double calories, Macros macros) {
+            this.name = Objects.requireNonNull(name);
+            this.calories = Macros.validAmount(calories);
+            this.macros = Objects.requireNonNull(macros);
+        }
+    }
+
     /** Supplies conversions and estimates for recipe amounts that cannot be resolved locally. */
     interface PortionDataAccess {
         /**

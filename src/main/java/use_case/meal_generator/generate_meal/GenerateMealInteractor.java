@@ -4,12 +4,12 @@ import entity.FoodItem;
 import entity.NutritionTotals;
 import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary.RecipeFailureReason;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
+import use_case.meal_generator.generate_meal.GenerateMealOutputData.GeneratedDish;
 import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
 import use_case.meal_generator.search_recipe.SearchRecipeInputData;
-import use_case.meal_generator.search_recipe.SearchRecipeOutputBoundary;
 import use_case.meal_generator.search_recipe.SearchRecipeOutputData;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -69,20 +69,18 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
             ingredients.add(food);
         }
 
-        recipeSearch.execute(new SearchRecipeInputData(ingredients, target, foodBank.getAllFoods()), new SearchRecipeOutputBoundary() {
-            @Override
-            public void prepareSuccessView(SearchRecipeOutputData result) {
-                List<GenerateMealOutputData.Recipe> recipes = result.recipes.stream()
-                        .map(GenerateMealInteractor::toGeneratedRecipe)
-                        .collect(Collectors.toList());
-                outputBoundary.prepareSuccessView(GenerateMealOutputData.forRecipes(recipes), isCurrent);
-            }
-
-            @Override
-            public void prepareFailView(String errorMessage) {
-                outputBoundary.prepareFailView(RecipeFailureReason.SEARCH_FAILED, isCurrent);
-            }
-        });
+        SearchRecipeInputData request = new SearchRecipeInputData(ingredients, target, foodBank.getAllFoods());
+        SearchRecipeOutputData result;
+        try {
+            result = recipeSearch.search(request);
+        } catch (IOException exception) {
+            outputBoundary.prepareFailView(RecipeFailureReason.SEARCH_FAILED, isCurrent);
+            return;
+        }
+        List<GenerateMealOutputData.Recipe> recipes = result.recipes.stream()
+                .map(GenerateMealInteractor::toGeneratedRecipe)
+                .collect(Collectors.toList());
+        outputBoundary.prepareSuccessView(GenerateMealOutputData.forRecipes(recipes), isCurrent);
     }
 
     private static GenerateMealOutputData.Recipe toGeneratedRecipe(SearchRecipeOutputData.Recipe recipe) {
@@ -102,17 +100,17 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
 
         String saveUnavailableReason = recipe.title == null || recipe.title.isBlank()
                 ? "The recipe title is missing." : mainIngredients.saveUnavailableReason();
-        DishSnapshot dishSnapshot = null;
+        GeneratedDish generatedDish = null;
         if (saveUnavailableReason.isEmpty()) {
             NutritionTotals nutrition = new NutritionTotals(mainIngredients.calories,
                     mainIngredients.protein, mainIngredients.carbs, mainIngredients.fat);
-            dishSnapshot = new DishSnapshot(recipe.title, mainIngredients.grams, nutrition, recipe.newIngredients);
+            generatedDish = new GeneratedDish(recipe.title, mainIngredients.grams, nutrition);
         }
 
         return new GenerateMealOutputData.Recipe(recipe.source,
                 recipe.title == null ? "" : recipe.title,
                 recipe.missingIngredientNames, rows, recipe.calories,
-                recipe.instructions, mainIngredients, dishSnapshot, saveUnavailableReason);
+                recipe.instructions, mainIngredients, generatedDish, saveUnavailableReason);
     }
 
     private static GenerateMealOutputData.Row toGeneratedRow(SearchRecipeOutputData.Row row) {

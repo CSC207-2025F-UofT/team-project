@@ -7,6 +7,9 @@ import com.google.gson.JsonParser;
 
 import use_case.food_bank.import_food.ExternalFoodDataAccessInterface;
 import use_case.food_bank.import_food.ExternalFoodSearchResult;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.IngredientNutrition;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.Macros;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.NutritionLookup;
 
 import java.io.IOException;
 import java.net.URI;
@@ -18,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * USDA FoodData Central implementation of the external
@@ -39,7 +43,7 @@ import java.util.List;
  * following the Dependency Inversion Principle.</p>
  */
 public final class USDAFoodDataAccessObject
-        implements ExternalFoodDataAccessInterface {
+        implements ExternalFoodDataAccessInterface, NutritionLookup {
 
     /** USDA FoodData Central search endpoint. */
     private static final String SEARCH_ENDPOINT =
@@ -122,6 +126,14 @@ public final class USDAFoodDataAccessObject
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(REQUEST_TIMEOUT)
                 .build();
+    }
+
+    @Override
+    public List<IngredientNutrition> searchNutrition(String ingredient) throws IOException, InterruptedException {
+        return searchFoods(ingredient).stream()
+                .map(food -> new IngredientNutrition(food.getName(), food.getCalories(),
+                        new Macros(food.getProtein(), food.getCarbs(), food.getFat())))
+                .collect(Collectors.toList());
     }
 
     /**

@@ -1,14 +1,17 @@
 package view;
 
-import entity.FoodItem;
-import entity.NutritionTotals;
 import interface_adapter.generate_meal.GenerateMealController;
 import interface_adapter.generate_meal.GenerateMealViewModel;
+import interface_adapter.generate_meal.GenerateMealViewModel.MealSlotChoices;
+import interface_adapter.generate_meal.GenerateMealViewModel.MealSlotOption;
+import interface_adapter.generate_meal.GenerateMealViewModel.SaveResult;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -16,6 +19,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.border.TitledBorder;
 import javax.swing.event.DocumentEvent;
@@ -23,9 +27,13 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -35,19 +43,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
-import java.util.stream.Collectors;
 import java.util.concurrent.ExecutionException;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotChoices;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotOption;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.SaveResult;
-import javax.swing.JComboBox;
-import javax.swing.JDialog;
-import javax.swing.SwingUtilities;
-import java.awt.Dialog;
-import java.awt.GridLayout;
-import java.text.NumberFormat;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 
 /** Collects recipe preferences and displays generated ingredient portions in Swing. */
 public final class GenerateMealView extends JPanel {
@@ -384,16 +380,8 @@ public final class GenerateMealView extends JPanel {
     }
 
     private void renderRecipe(GenerateMealViewModel.Recipe recipe) {
-        boolean canSave = recipe != null && recipe.dishSnapshot != null;
-        boolean hasNewIngredients = canSave && !recipe.dishSnapshot.newIngredients.isEmpty();
-        addDish.setEnabled(canSave);
-        addDish.setText(hasNewIngredients ? "Review Meal Plan & Food Bank" : "Add Dish to Meal Plan");
-        String message = recipe == null ? "" : recipe.saveUnavailableReason;
-        if (hasNewIngredients) {
-            message = recipe.dishSnapshot.newIngredients.stream().map(FoodItem::getName)
-                    .collect(Collectors.joining(", ", "Nutrition found via API: ", ""));
-        }
-        dishMessage.setText(message);
+        addDish.setEnabled(recipe != null && recipe.canSave());
+        dishMessage.setText(recipe == null ? "" : recipe.saveUnavailableReason);
         portions.setRowCount(0);
         recipeTitle.setText(recipe == null ? "" : recipe.title);
         recipeTitle.setVisible(recipe != null);
@@ -428,7 +416,7 @@ public final class GenerateMealView extends JPanel {
         }
 
         GenerateMealViewModel.Recipe recipe = viewModel.getRecipes().get(selected);
-        if (recipe.dishSnapshot == null) {
+        if (!recipe.canSave()) {
             return;
         }
 
@@ -455,11 +443,6 @@ public final class GenerateMealView extends JPanel {
             super(SwingUtilities.getWindowAncestor(GenerateMealView.this),
                     "Add Dish to Meal Plan", Dialog.ModalityType.APPLICATION_MODAL);
             setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-            List<FoodItem> newIngredients = recipe.dishSnapshot.newIngredients;
-            if (!newIngredients.isEmpty()) {
-                setTitle("Save to Meal Plan & Food Bank");
-                saveButton.setText("Save to Meal Plan & Food Bank");
-            }
 
             JLabel dateLabel = new JLabel("Date (YYYY-MM-DD)");
             dateLabel.setLabelFor(dateField);
@@ -472,7 +455,7 @@ public final class GenerateMealView extends JPanel {
             fields.add(slotSelector);
 
             JTextArea preview = new JTextArea(
-                    recipe.dishSnapshot.title + "\n\n"
+                    recipe.tabTitle + "\n\n"
                             + String.join("\n", recipe.dishPreview)
                             + "\n\nSeasonings are excluded from the total.", 9, 36);
             preview.setEditable(false);
@@ -486,7 +469,7 @@ public final class GenerateMealView extends JPanel {
                     return;
                 }
                 saveButton.setEnabled(false);
-                controller.saveDish(requestedDate, slots.get(selectedSlot).id, recipe.dishSnapshot);
+                controller.saveDish(requestedDate, slots.get(selectedSlot).id, recipe);
             });
 
             JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
@@ -498,16 +481,8 @@ public final class GenerateMealView extends JPanel {
 
             JPanel content = new JPanel(new BorderLayout(0, 8));
             content.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-            JPanel mealPlan = new JPanel(new BorderLayout(0, 8));
-            mealPlan.setBorder(BorderFactory.createTitledBorder("Meal Plan"));
-            mealPlan.add(fields, BorderLayout.NORTH);
-            mealPlan.add(new JScrollPane(preview), BorderLayout.CENTER);
-            JPanel destinations = new JPanel(new GridLayout(1, 0, 8, 0));
-            destinations.add(mealPlan);
-            if (!newIngredients.isEmpty()) {
-                destinations.add(foodBankPreview(newIngredients));
-            }
-            content.add(destinations, BorderLayout.CENTER);
+            content.add(fields, BorderLayout.NORTH);
+            content.add(new JScrollPane(preview), BorderLayout.CENTER);
             content.add(footer, BorderLayout.SOUTH);
             setContentPane(content);
 
@@ -530,32 +505,6 @@ public final class GenerateMealView extends JPanel {
 
             pack();
             setLocationRelativeTo(GenerateMealView.this);
-        }
-
-        private JPanel foodBankPreview(List<FoodItem> ingredients) {
-            DefaultTableModel model = new DefaultTableModel(
-                    new Object[]{"Ingredient", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)"}, 0) {
-                @Override
-                public boolean isCellEditable(int row, int column) {
-                    return false;
-                }
-            };
-            NumberFormat format = NumberFormat.getNumberInstance();
-            format.setMaximumFractionDigits(2);
-            for (FoodItem ingredient : ingredients) {
-                NutritionTotals nutrition = ingredient.getNutritionPer100g();
-                model.addRow(new Object[]{ingredient.getName(), format.format(nutrition.getCalories()),
-                        format.format(nutrition.getProtein()), format.format(nutrition.getCarbs()),
-                        format.format(nutrition.getFat())});
-            }
-            JTable table = new JTable(model);
-            table.setPreferredScrollableViewportSize(new Dimension(370, 140));
-            table.getColumnModel().getColumn(0).setPreferredWidth(110);
-
-            JPanel panel = new JPanel(new BorderLayout());
-            panel.setBorder(BorderFactory.createTitledBorder("New Food Bank ingredients per 100 g"));
-            panel.add(new JScrollPane(table), BorderLayout.CENTER);
-            return panel;
         }
 
         private void loadSlotsForDate() {
@@ -594,7 +543,6 @@ public final class GenerateMealView extends JPanel {
         private void showSaveResult(SaveResult result) {
             if (result.success) {
                 dishMessage.setText(result.message);
-                refreshIngredients();
                 dispose();
             } else {
                 message.setText(result.message);
