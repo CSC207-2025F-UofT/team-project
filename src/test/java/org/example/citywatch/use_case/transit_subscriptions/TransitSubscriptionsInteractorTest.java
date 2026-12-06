@@ -35,8 +35,16 @@ public class TransitSubscriptionsInteractorTest {
 
     // ---------- helpers ----------
 
+    // The controller sends the type as text ("ROUTE" / "STATION"), so turn the enum into its name
     private static TransitSubscriptionsInputData input(TransitSubscription.Type type, String serviceId) {
-        return new TransitSubscriptionsInputData(type, serviceId);
+        String typeText;
+        if (type == null) {
+            typeText = null;
+        } else {
+            typeText = type.name();
+        }
+
+        return new TransitSubscriptionsInputData(typeText, serviceId);
     }
 
     // The subscriptions currently saved in the profile (empty if nothing was saved)
@@ -138,6 +146,16 @@ public class TransitSubscriptionsInteractorTest {
     @Test
     void testAddNothingSelected() {
         interactor.add(input(null, ""));
+
+        assertEquals("Select a route or station.", output.error);
+        assertTrue(savedSubscriptions().isEmpty());
+    }
+
+    // Atypical behaviour: a type text the interactor does not know is rejected and nothing is saved
+    //      text type should be either ROUTE or STATION.
+    @Test
+    void testAddUnknownType() {
+        interactor.add(new TransitSubscriptionsInputData("BUS", "1"));
 
         assertEquals("Select a route or station.", output.error);
         assertTrue(savedSubscriptions().isEmpty());

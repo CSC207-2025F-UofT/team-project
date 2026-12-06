@@ -5,8 +5,6 @@ import java.beans.PropertyChangeSupport;
 import java.util.List;
 import java.util.Objects;
 
-import org.example.citywatch.entity.TransitSubscription;
-
 /**
  * What the TTC subscriptions screen shows. The view listens for changes and redraws.
  */
@@ -57,11 +55,11 @@ public final class TransitSubscriptionsViewModel {
 
     /** One route or station. */
     public static final class ServiceItem {
-        public final TransitSubscription.Type type;   // sent back to the controller on add/remove
+        public final String type;   // sent back to the controller on add/remove
         public final String serviceId;                // sent back to the controller on add/remove
         public final String label;                    // text shown to the user, e.g. "Station: Finch West Station"
 
-        public ServiceItem(TransitSubscription.Type type, String serviceId, String label) {
+        public ServiceItem(String type, String serviceId, String label) {
             this.type = Objects.requireNonNull(type);
             this.serviceId = Objects.requireNonNull(serviceId);
             this.label = Objects.requireNonNull(label);

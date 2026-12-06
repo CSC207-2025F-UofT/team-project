@@ -1,16 +1,14 @@
 package org.example.citywatch.interface_adapter.transit_subscriptions;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-
-import javax.swing.SwingUtilities;
-
-import org.example.citywatch.entity.TransitSubscription;
 import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsViewModel.ServiceItem;
 import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsOutputBoundary;
 import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsOutputData;
 import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsOutputData.ServiceRow;
+
+import javax.swing.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Turns interactor results into text for the TTC subscriptions screen.
@@ -35,9 +33,7 @@ public final class TransitSubscriptionsPresenter implements TransitSubscriptions
         onEventThread(() -> viewModel.showError(message));
     }
 
-    /*
-    HELPERS
-     */
+    // ---------- helpers ----------
 
     /** Formats each row with a "Route: " or "Station: " label. */
     private static List<ServiceItem> toItems(List<ServiceRow> rows) {
@@ -50,7 +46,7 @@ public final class TransitSubscriptionsPresenter implements TransitSubscriptions
 
     /** e.g. "Route: 29 Dufferin" or "Station: Finch West Station". */
     private static String labelFor(ServiceRow row) {
-        if (row.type == TransitSubscription.Type.ROUTE) {
+        if (TransitSubscriptionsOutputData.ROUTE.equals(row.type)) {
             return "Route: " + row.displayName;
         }
         return "Station: " + row.displayName;

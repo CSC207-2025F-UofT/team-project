@@ -1,18 +1,16 @@
 package org.example.citywatch.use_case.ttc_disruptions;
 
-import org.example.citywatch.entity.Incident;
-import org.example.citywatch.entity.IncidentSource;
-import org.example.citywatch.entity.TransitSubscription;
-import org.example.citywatch.entity.UserProfile;
+import jdk.jfr.Period;
+import org.example.citywatch.entity.*;
 import org.example.citywatch.use_case.gateway.DataAccessException;
 import org.example.citywatch.use_case.gateway.IncidentCache;
 import org.example.citywatch.use_case.gateway.IncidentSnapshot;
 import org.example.citywatch.use_case.gateway.ProfileRepository;
+import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsOutputData.AlertRow;
+import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsOutputData.PeriodRow;
 
 import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Shows the TTC alerts that affect the user's route and station subscriptions.
@@ -45,11 +43,39 @@ public class TtcDisruptionsInteractor implements TtcDisruptionsInputBoundary {
                     .orElse(Set.of());
 
             TtcAlertMatcher.Result result = matcher.match(alerts, subscriptionSet);
-            data = new TtcDisruptionsOutputData(retrievedAt, !subscriptionSet.isEmpty(), result);
+            data = toOutputData(retrievedAt, !subscriptionSet.isEmpty(), result);
         } catch (DataAccessException e) {
             output.presentError(e.getMessage());
             return;
         }
         output.presentDisruptions(data);
+    }
+
+    private static TtcDisruptionsOutputData toOutputData(Optional<Instant> retrievedAt, boolean hasSubscriptions,
+                                                         TtcAlertMatcher.Result result){
+        List<AlertRow> matchRows = new ArrayList<>();
+        for(TtcAlertMatcher.Match match : result.matches) {
+            matchRows.add(toAlertRow(match.alert, match.affected));
+        }
+        List<AlertRow> advisoryRows = new ArrayList<>();
+        for (Incident alert : result.generalAdvisories) {
+            advisoryRows.add(toAlertRow(alert, Set.of()));
+        }
+        return new TtcDisruptionsOutputData(retrievedAt, hasSubscriptions, matchRows, advisoryRows);
+    }
+
+    private static AlertRow toAlertRow(Incident alert, Set<TransitSubscription> affected){
+        List<String> names = new ArrayList<>();
+        for (TransitSubscription subscription : affected){
+            names.add(subscription.getDisplayName());
+        }
+        names.sort(null);
+
+        List<PeriodRow> periods = new ArrayList<>();
+        for (EffectivePeriod period : alert.getEffectivePeriods()) {
+            periods.add(new PeriodRow(period.getStart(), period.getEnd()));
+        }
+        return new AlertRow(alert.getKey().getSourceRecordId(), alert.getTitle(), alert.getDescription(),
+                names, periods, alert.getSourceUrl());
     }
 }
