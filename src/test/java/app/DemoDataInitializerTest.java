@@ -7,21 +7,14 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests automatic demo initialization and preservation of runtime data.
+ * Tests safe initialization of the complete demonstration dataset.
  */
 class DemoDataInitializerTest {
-
-    @TempDir
-    Path directory;
-
-    private Path demoDirectory;
-    private Path dataDirectory;
 
     private static final String SAMPLE_FOODS =
             "{\"schemaVersion\":1,\"foods\":[]}";
@@ -29,10 +22,21 @@ class DemoDataInitializerTest {
     private static final String SAMPLE_HISTORY =
             "{\"schemaVersion\":1,\"days\":[]}";
 
+    @TempDir
+    Path directory;
+
+    private Path demoDirectory;
+    private Path dataDirectory;
+    private Path foodTarget;
+    private Path historyTarget;
+
     @BeforeEach
     void setUp() throws IOException {
         demoDirectory = directory.resolve("demo");
         dataDirectory = directory.resolve("data");
+
+        foodTarget = dataDirectory.resolve("food_bank.json");
+        historyTarget = dataDirectory.resolve("user_history.json");
 
         Files.createDirectories(demoDirectory);
 
@@ -49,66 +53,56 @@ class DemoDataInitializerTest {
     void initializesBothMissingDatabases() throws IOException {
         DemoDataInitializer.initialize(demoDirectory, dataDirectory);
 
-        assertEquals(SAMPLE_FOODS, Files.readString(
-                dataDirectory.resolve("food_bank.json")));
-
-        assertEquals(SAMPLE_HISTORY, Files.readString(
-                dataDirectory.resolve("user_history.json")));
+        assertEquals(SAMPLE_FOODS, Files.readString(foodTarget));
+        assertEquals(SAMPLE_HISTORY, Files.readString(historyTarget));
     }
 
     @Test
-    void preservesExistingDatabases() throws IOException {
+    void preservesBothExistingDatabases() throws IOException {
         Files.createDirectories(dataDirectory);
-
-        Files.writeString(
-                dataDirectory.resolve("food_bank.json"), "existing food");
-
-        Files.writeString(
-                dataDirectory.resolve("user_history.json"), "existing history");
+        Files.writeString(foodTarget, "existing food");
+        Files.writeString(historyTarget, "existing history");
 
         DemoDataInitializer.initialize(demoDirectory, dataDirectory);
 
-        assertEquals("existing food", Files.readString(
-                dataDirectory.resolve("food_bank.json")));
-
-        assertEquals("existing history", Files.readString(
-                dataDirectory.resolve("user_history.json")));
+        assertEquals("existing food", Files.readString(foodTarget));
+        assertEquals("existing history", Files.readString(historyTarget));
     }
 
     @Test
-    void initializesMissingHistoryWithoutReplacingFoodBank()
+    void rejectsMissingHistoryWithoutChangingFoodBank()
             throws IOException {
 
         Files.createDirectories(dataDirectory);
+        Files.writeString(foodTarget, "existing food");
 
-        Files.writeString(
-                dataDirectory.resolve("food_bank.json"), "existing food");
+        IOException exception = assertThrows(IOException.class,
+                () -> DemoDataInitializer.initialize(
+                        demoDirectory, dataDirectory));
 
-        DemoDataInitializer.initialize(demoDirectory, dataDirectory);
+        assertTrue(exception.getMessage().contains(
+                "only one runtime database exists"));
 
-        assertEquals("existing food", Files.readString(
-                dataDirectory.resolve("food_bank.json")));
-
-        assertEquals(SAMPLE_HISTORY, Files.readString(
-                dataDirectory.resolve("user_history.json")));
+        assertEquals("existing food", Files.readString(foodTarget));
+        assertFalse(Files.exists(historyTarget));
     }
 
     @Test
-    void initializesMissingFoodBankWithoutReplacingHistory()
+    void rejectsMissingFoodBankWithoutChangingHistory()
             throws IOException {
 
         Files.createDirectories(dataDirectory);
+        Files.writeString(historyTarget, "existing history");
 
-        Files.writeString(
-                dataDirectory.resolve("user_history.json"), "existing history");
+        IOException exception = assertThrows(IOException.class,
+                () -> DemoDataInitializer.initialize(
+                        demoDirectory, dataDirectory));
 
-        DemoDataInitializer.initialize(demoDirectory, dataDirectory);
+        assertTrue(exception.getMessage().contains(
+                "only one runtime database exists"));
 
-        assertEquals(SAMPLE_FOODS, Files.readString(
-                dataDirectory.resolve("food_bank.json")));
-
-        assertEquals("existing history", Files.readString(
-                dataDirectory.resolve("user_history.json")));
+        assertEquals("existing history", Files.readString(historyTarget));
+        assertFalse(Files.exists(foodTarget));
     }
 
     @Test
@@ -117,22 +111,21 @@ class DemoDataInitializerTest {
 
         DemoDataInitializer.initialize(demoDirectory, dataDirectory);
 
-        Files.writeString(
-                dataDirectory.resolve("user_history.json"),
-                "updated history");
+        Files.writeString(foodTarget, "updated food");
+        Files.writeString(historyTarget, "updated history");
 
         DemoDataInitializer.initialize(demoDirectory, dataDirectory);
 
-        assertEquals("updated history", Files.readString(
-                dataDirectory.resolve("user_history.json")));
+        assertEquals("updated food", Files.readString(foodTarget));
+        assertEquals("updated history", Files.readString(historyTarget));
     }
 
     @Test
     void doesNotModifyDemoTemplates() throws IOException {
         DemoDataInitializer.initialize(demoDirectory, dataDirectory);
 
-        Files.writeString(
-                dataDirectory.resolve("food_bank.json"), "updated food");
+        Files.writeString(foodTarget, "updated food");
+        Files.writeString(historyTarget, "updated history");
 
         assertEquals(SAMPLE_FOODS, Files.readString(
                 demoDirectory.resolve("food_bank_sample.json")));
@@ -142,16 +135,107 @@ class DemoDataInitializerTest {
     }
 
     @Test
-    void reportsMissingSampleWithoutCreatingInvalidDatabase()
+    void missingFoodTemplateDoesNotCreateEitherDatabase()
             throws IOException {
 
         Files.delete(demoDirectory.resolve("food_bank_sample.json"));
 
-        assertThrows(IOException.class, () ->
-                DemoDataInitializer.initialize(
+        assertThrows(IOException.class,
+                () -> DemoDataInitializer.initialize(
                         demoDirectory, dataDirectory));
 
-        assertFalse(Files.exists(
-                dataDirectory.resolve("food_bank.json")));
+        assertFalse(Files.exists(foodTarget));
+        assertFalse(Files.exists(historyTarget));
+    }
+
+    @Test
+    void missingHistoryTemplateDoesNotCreateEitherDatabase()
+            throws IOException {
+
+        Files.delete(demoDirectory.resolve("user_history_sample.json"));
+
+        assertThrows(IOException.class,
+                () -> DemoDataInitializer.initialize(
+                        demoDirectory, dataDirectory));
+
+        assertFalse(Files.exists(foodTarget));
+        assertFalse(Files.exists(historyTarget));
+    }
+
+    @Test
+    void existingDatabasesDoNotRequireDemoTemplates()
+            throws IOException {
+
+        Files.createDirectories(dataDirectory);
+        Files.writeString(foodTarget, "existing food");
+        Files.writeString(historyTarget, "existing history");
+
+        Files.delete(demoDirectory.resolve("food_bank_sample.json"));
+        Files.delete(demoDirectory.resolve("user_history_sample.json"));
+        Files.delete(demoDirectory);
+
+        DemoDataInitializer.initialize(demoDirectory, dataDirectory);
+
+        assertEquals("existing food", Files.readString(foodTarget));
+        assertEquals("existing history", Files.readString(historyTarget));
+    }
+
+    @Test
+    void successfulInitializationLeavesNoTemporaryFiles()
+            throws IOException {
+
+        DemoDataInitializer.initialize(demoDirectory, dataDirectory);
+
+        try (Stream<Path> files = Files.list(dataDirectory)) {
+            assertEquals(2L, files.count());
+        }
+    }
+
+    @Test
+    void normalStartupDoesNotAccessDemoDirectory()
+            throws IOException {
+
+        Path missingDemo = directory.resolve("missing-demo");
+
+        Main.initializeDemoIfRequested(
+                new String[0], missingDemo, dataDirectory);
+
+        assertFalse(Files.exists(dataDirectory));
+        assertFalse(Files.exists(missingDemo));
+    }
+
+    @Test
+    void unrelatedArgumentsDoNotEnableDemoMode()
+            throws IOException {
+
+        Main.initializeDemoIfRequested(
+                new String[]{"--other"}, demoDirectory, dataDirectory);
+
+        assertFalse(Files.exists(foodTarget));
+        assertFalse(Files.exists(historyTarget));
+    }
+
+    @Test
+    void explicitDemoArgumentInitializesDataset()
+            throws IOException {
+
+        Main.initializeDemoIfRequested(
+                new String[]{"--demo"}, demoDirectory, dataDirectory);
+
+        assertEquals(SAMPLE_FOODS, Files.readString(foodTarget));
+        assertEquals(SAMPLE_HISTORY, Files.readString(historyTarget));
+    }
+
+    @Test
+    void invalidDataDirectoryDoesNotOverwriteExistingFile()
+            throws IOException {
+
+        Files.writeString(dataDirectory, "existing file");
+
+        assertThrows(IOException.class,
+                () -> DemoDataInitializer.initialize(
+                        demoDirectory, dataDirectory));
+
+        assertEquals("existing file", Files.readString(dataDirectory));
     }
 }

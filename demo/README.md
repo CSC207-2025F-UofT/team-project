@@ -13,21 +13,49 @@ project presentation.
 
 All records are fictional and intended for software demonstration only.
 
-## Automatic Initialization
+## Normal Startup
 
-Run `app.Main` in IntelliJ from the project root.
+Run `app.Main` without program arguments.
 
-On startup, the application automatically copies missing runtime
-databases from the sample JSON files into the `data/` directory.
+The application uses existing local databases or starts with empty
+repositories when no saved data exists.
 
-Existing runtime databases are never overwritten.
+Normal startup does not require the `demo/` directory.
 
-All subsequent changes are saved to the runtime databases.
-The original sample files remain unchanged.
+## Demo Startup
+
+To enable the presentation dataset in IntelliJ:
+
+1. Open Run > Edit Configurations.
+2. Select the configuration for `app.Main`.
+3. Set Program arguments to `--demo`.
+4. Set the working directory to the project root.
+5. Run the application.
+
+Demo initialization follows these rules:
+
+| Food Bank | User History | Behavior |
+| --- | --- | --- |
+| Missing | Missing | Initialize both databases |
+| Exists | Exists | Preserve both databases |
+| Exists | Missing | Reject demo initialization |
+| Missing | Exists | Reject demo initialization |
+
+Existing runtime databases are not overwritten during initialization.
+
+Both templates are staged before installation. If installation fails,
+best-effort cleanup is performed. The two file moves are not a single
+atomic transaction.
+
+All subsequent changes are saved to the runtime databases in `data/`.
+The original demonstration templates remain unchanged.
 
 ## Resetting Demo Data
 
-Close NutriTrack and back up any existing runtime data before running:
+Warning: the following commands overwrite existing runtime databases.
+Close NutriTrack and back up all personal data before proceeding.
+
+### macOS / Linux
 
 ```bash
 mkdir -p data
@@ -35,7 +63,15 @@ cp demo/food_bank_sample.json data/food_bank.json
 cp demo/user_history_sample.json data/user_history.json
 ```
 
-Restart the application.
+### Windows PowerShell
+
+```powershell
+New-Item -ItemType Directory -Force data
+Copy-Item demo/food_bank_sample.json data/food_bank.json
+Copy-Item demo/user_history_sample.json data/user_history.json
+```
+
+Restart the application after resetting the databases.
 
 ## Regenerating the Dataset
 
@@ -54,8 +90,6 @@ The generator uses deterministic UUIDs and a fixed random seed.
 It refuses to overwrite existing output files.
 
 Regenerated data may differ from the original sample files.
-
-No Python installation is required.
 
 ## Data Persistence
 

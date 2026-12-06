@@ -337,12 +337,28 @@ Set `SPOONACULAR_API_KEY` to enable Spoonacular recipe search and portion estima
 
 NutriTrack includes 50 synthetic food items and 15 days of meal history.
 
-Run `app.Main` directly in IntelliJ from the project root.
-Missing runtime databases are automatically initialized from the
-sample JSON files in `demo/`.
+### Normal Startup
 
-Existing user data is never overwritten during initialization.
+Run `app.Main` without program arguments. The application uses existing
+personal data or starts with empty repositories when no saved data exists.
+Demonstration files are not required for normal startup.
+
+### Demo Startup
+
+To enable the presentation dataset in IntelliJ:
+
+1. Open Run > Edit Configurations.
+2. Select the configuration for `app.Main`.
+3. Set Program arguments to `--demo`.
+4. Set the working directory to the project root.
+5. Run the application.
+
+Demo mode initializes both runtime databases only when neither exists.
+If both already exist, they are preserved. If only one exists,
+initialization is rejected to avoid mixing personal and synthetic data.
+
 All subsequent changes are saved locally in the `data/` directory.
+The original demonstration files remain unchanged.
 
-See [Presentation Dataset](demo/README.md) for reset and regeneration
+See [Presentation Dataset](demo/README.md) for reset and Java generator
 instructions.
