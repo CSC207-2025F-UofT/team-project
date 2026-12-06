@@ -9,12 +9,23 @@ public final class OutfitController {
     private final OutfitInputBoundary input;
     private final OutfitViewModel model;
     private boolean busy;
+    private Runnable pendingFilter;
     public OutfitController(OutfitInputBoundary input, OutfitViewModel model) {
         this.input = input; this.model = model;
     }
     public void load(String tagId) {
         submit(() -> input.load(tagId));
     }
+    /** Keeps the latest filter request when another operation is running. */
+    public void filterOutfits(String query, String tagId) {
+        Runnable action = () -> input.filterOutfits(query, tagId);
+        if (busy) {
+            pendingFilter = action;
+            return;
+        }
+        submit(action);
+    }
+
     public void createTag(String name) {
         submit(() -> input.createTag(name));
     }
@@ -47,7 +58,13 @@ public final class OutfitController {
                 } catch (Exception ex) {
                     model.showError("Unexpected error. Please retry.");
                 } finally {
-                    busy = false; model.setBusy(false);
+                    busy = false;
+                    model.setBusy(false);
+                    Runnable next = pendingFilter;
+                    pendingFilter = null;
+                    if (next != null) {
+                        submit(next);
+                    }
                 }
             }
         }.execute();
