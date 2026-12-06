@@ -1,0 +1,112 @@
+package views;
+
+import interface_adapter.route_planner.AddWaypointController;
+import interface_adapter.route_planner.FindPathController;
+import interface_adapter.route_planner.LookUpPlaceNameController;
+import interface_adapter.route_planner.MoveWaypointController;
+import interface_adapter.route_planner.RoutePlannerState;
+import interface_adapter.route_planner.RoutePlannerViewModel;
+import interface_adapter.route_planner.RoutePlannerViewModelListener;
+import interface_adapter.route_planner.WaypointItem;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Collectors;
+
+// The route planner screen: the map on the left, the draggable waypoint list on the right.
+// Network work (paths and place names) runs on background threads so the screen never freezes.
+public class MapView extends JPanel implements RoutePlannerViewModelListener {
+
+    private final RoutePlannerViewModel viewModel;
+    private final RouteMap map = new RouteMap(this::addWaypoint);
+    private final WaypointListPanel waypointList = new WaypointListPanel(this::moveWaypoint);
+    private final ExecutorService pathFinding = backgroundThread("path-finding");
+    private final ExecutorService placeNameLookups = backgroundThread("place-name-lookups");
+    private Future<?> pendingPath;
+    private AddWaypointController addWaypointController;
+    private MoveWaypointController moveWaypointController;
+    private FindPathController findPathController;
+    private LookUpPlaceNameController lookUpPlaceNameController;
+
+    public MapView(RoutePlannerViewModel viewModel) {
+        super(new BorderLayout());
+        this.viewModel = viewModel;
+        viewModel.addListener(this);
+
+        add(map, BorderLayout.CENTER);
+        add(waypointList, BorderLayout.EAST);
+        setPreferredSize(new Dimension(1060, 600));
+    }
+
+    public void setAddWaypointController(AddWaypointController addWaypointController) {
+        this.addWaypointController = addWaypointController;
+    }
+
+    public void setMoveWaypointController(MoveWaypointController moveWaypointController) {
+        this.moveWaypointController = moveWaypointController;
+    }
+
+    public void setFindPathController(FindPathController findPathController) {
+        this.findPathController = findPathController;
+    }
+
+    public void setLookUpPlaceNameController(LookUpPlaceNameController lookUpPlaceNameController) {
+        this.lookUpPlaceNameController = lookUpPlaceNameController;
+    }
+
+    // Updates can come from background threads, so redrawing is always handed to the Swing thread.
+    @Override
+    public void stateChanged() {
+        if (SwingUtilities.isEventDispatchThread()) {
+            redraw();
+        }
+        else {
+            SwingUtilities.invokeLater(this::redraw);
+        }
+    }
+
+    private void redraw() {
+        final RoutePlannerState state = viewModel.getState();
+        map.showWaypoints(state.getWaypoints());
+        map.showPath(state.getPath());
+        map.showSummary(state.getRouteSummary());
+        waypointList.display(state.getWaypoints().stream().map(state::labelOf).collect(Collectors.toList()),
+                state.getError());
+
+        for (WaypointItem waypoint : state.getWaypoints()) {
+            if (state.startPlaceNameLookup(waypoint.getLatitude(), waypoint.getLongitude())) {
+                placeNameLookups.submit(() ->
+                        lookUpPlaceNameController.execute(waypoint.getLatitude(), waypoint.getLongitude()));
+            }
+        }
+    }
+
+    private void addWaypoint(double latitude, double longitude) {
+        addWaypointController.execute(latitude, longitude);
+        findPathInBackground();
+    }
+
+    private void moveWaypoint(int fromIndex, int toIndex) {
+        moveWaypointController.execute(fromIndex, toIndex);
+        findPathInBackground();
+    }
+
+    // Drops a path request still waiting in the queue, so only the latest waypoints get routed.
+    private void findPathInBackground() {
+        if (pendingPath != null) {
+            pendingPath.cancel(false);
+        }
+        pendingPath = pathFinding.submit(findPathController::execute);
+    }
+
+    private static ExecutorService backgroundThread(String name) {
+        return Executors.newSingleThreadExecutor(task -> {
+            final Thread thread = new Thread(task, name);
+            thread.setDaemon(true);
+            return thread;
+        });
+    }
+}
