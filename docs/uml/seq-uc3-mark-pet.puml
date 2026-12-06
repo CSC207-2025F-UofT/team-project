@@ -1,0 +1,37 @@
+@startuml seq-uc3-mark-pet
+title UC3 Mark a cat: sequence
+
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Adopter
+participant "GalleryView /\nPetDetailView" as View
+participant "AppBuilder\n(mark handler)" as App
+participant "ToggleMarkController" as Controller
+participant "ToggleMarkInteractor" as Interactor
+participant "FileMarkedPetsDataAccessObject\n<<MarkedPetsDataAccessInterface>>" as DAO
+participant "ToggleMarkPresenter" as Presenter
+participant "MarkedViewModel" as VM
+
+Adopter -> View : presses Mark on a cat
+View -> App : handler(petId)
+alt nobody is signed in
+  App -> App : show the login screen
+else signed in
+  App -> Controller : toggle(adopterId, petId)
+  Controller -> Interactor : execute(new ToggleMarkInputData(adopterId, petId))
+  Interactor -> DAO : findMarkedPetIds(adopterId)
+  DAO --> Interactor : marked ids
+  alt the cat was marked
+    Interactor -> DAO : unmark(adopterId, petId)
+  else not marked yet
+    Interactor -> DAO : mark(adopterId, petId)
+  end
+  Interactor -> Presenter : presentMarkChanged(petId, marked)
+  Presenter -> VM : setState(markedIds, cards)
+  Presenter -> VM : notifyStateChanged()
+  VM -> View : stateChanged()
+  View --> Adopter : button reads "Mark" or "Marked"
+end
+
+@enduml

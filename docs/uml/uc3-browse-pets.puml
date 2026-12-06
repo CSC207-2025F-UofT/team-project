@@ -1,0 +1,114 @@
+@startuml uc3-browse-pets
+!pragma layout smetana
+title UC3 Browse and Filter Pets: Clean Architecture classes
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 30
+skinparam ranksep 50
+hide empty members
+
+package "Interface Adapters" as IA #DDEBFF {
+  class BrowsePetsController {
+    + browse(choices : Map<String, List<String>>) : void
+  }
+  interface FilterSpec {
+    + getId() : String
+    + getLabel() : String
+    + getControl() : Control
+    + getOptions() : List<FilterOption>
+    + toFilters(chosen : List<String>) : List<PetFilter>
+  }
+  class "AgeFilterSpec, BreedFilterSpec,\nSexFilterSpec, ColorFilterSpec,\nHairLengthFilterSpec,\nTemperamentFilterSpec,\nHealthFilterSpec" as Specs
+  class FilterSpecs {
+    + loadRegistered() : List<FilterSpec>
+  }
+  class BrowsePetsPresenter {
+    + presentPets(outputData) : void
+  }
+  class GalleryViewModel {
+    + getState() : GalleryState
+    + notifyStateChanged() : void
+  }
+  class GalleryState {
+    cards : List<PetCardData>
+    emptyMessage : String
+  }
+  class PetCardData {
+    petId, name, summary, status, photoPath
+  }
+}
+
+package "Application Business Rules" as ABR #FDE2E2 {
+  interface BrowsePetsInputBoundary
+  interface BrowsePetsOutputBoundary
+  class BrowsePetsInputData {
+    filters : List<PetFilter>
+  }
+  class BrowsePetsOutputData {
+    pets : List<PetSummary>
+    availableCount : int
+  }
+  class PetSummary {
+    petId, name, species, breed,\nageYears, status, photoPath, sex
+  }
+  class BrowsePetsInteractor {
+    + execute(inputData) : void
+  }
+  interface PetFilter {
+    + matches(pet : Pet) : boolean
+  }
+  class "AgeRangeFilter, BreedFilter, SexFilter,\nColorFilter, HairLengthFilter,\nTemperamentFilter, HealthNeedsFilter,\nVaccinatedFilter, SpayedNeuteredFilter" as Filters
+  interface BrowsePetsDataAccessInterface {
+    + getAvailablePets() : List<Pet>
+  }
+}
+
+package "Enterprise Business Rules" as EBR #FFF4D6 {
+  class Pet
+}
+
+package "Frameworks & Drivers" as FD #E2F4E2 {
+  class GalleryView {
+    + loadAll() : void
+  }
+  class FilePetDataAccessObject
+}
+
+GalleryView --> BrowsePetsController : calls
+GalleryView ..> FilterSpec : builds one control\nfor each spec
+GalleryView --> GalleryViewModel : listens
+FilterSpecs ..> FilterSpec : ServiceLoader\n(META-INF/services)
+Specs ..|> FilterSpec
+BrowsePetsController --> FilterSpec : toFilters(...)
+BrowsePetsController --> BrowsePetsInputBoundary
+BrowsePetsController ..> BrowsePetsInputData : creates
+
+BrowsePetsInteractor ..|> BrowsePetsInputBoundary
+BrowsePetsInteractor --> BrowsePetsOutputBoundary
+BrowsePetsInteractor --> BrowsePetsDataAccessInterface
+BrowsePetsInteractor --> PetFilter : applies every filter
+BrowsePetsInteractor ..> PetSummary : maps each Pet to
+BrowsePetsInteractor ..> BrowsePetsOutputData : creates
+BrowsePetsOutputData --> "0..*" PetSummary
+Filters ..|> PetFilter
+PetFilter ..> Pet
+
+BrowsePetsPresenter ..|> BrowsePetsOutputBoundary
+BrowsePetsPresenter ..> BrowsePetsOutputData : reads
+BrowsePetsPresenter --> GalleryViewModel : updates
+GalleryViewModel --> GalleryState
+GalleryState --> "0..*" PetCardData
+
+FilePetDataAccessObject ..|> BrowsePetsDataAccessInterface
+FilePetDataAccessObject ..> Pet : saves / loads
+
+note bottom of FilterSpec
+  A new filter is a new FilterSpec and PetFilter
+  plus one line in META-INF/services. The
+  controller and GalleryView do not change.
+  Only plain data (PetSummary) crosses
+  the output boundary, not Pet.
+end note
+
+@enduml

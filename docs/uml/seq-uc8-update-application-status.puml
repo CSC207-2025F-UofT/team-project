@@ -1,0 +1,42 @@
+@startuml seq-uc8-update-application-status
+title UC8 Update Application Status: sequence (approve)
+
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Admin
+participant "UpdateApplicationView" as View
+participant "UpdateApplicationController" as Controller
+participant "UpdateApplicationInteractor\n<<UpdateApplicationInputBoundary>>" as Interactor
+participant "FileApplicationDataAccessObject\n<<UpdateApplicationDataAccessInterface>>" as AppDAO
+participant "FilePetDataAccessObject\n<<UpdateApplicationPetDataAccessInterface>>" as PetDAO
+participant "UpdateApplicationPresenter\n<<UpdateApplicationOutputBoundary>>" as Presenter
+participant "ViewManagerModel" as VMM
+
+Admin -> View : chooses APPROVED, writes a note, Save
+View -> Controller : execute(applicationId, "APPROVED", note)
+Controller -> Interactor : execute(new UpdateApplicationInputData(\napplicationId, APPROVED, note))
+Interactor -> AppDAO : getApplicationById(applicationId)
+AppDAO --> Interactor : Application
+Interactor -> Interactor : application.updateStatus(APPROVED, note)
+Interactor -> AppDAO : save(application)
+Interactor -> AppDAO : getApplicationsByPet(petId)
+AppDAO --> Interactor : other applications
+loop for each other active application
+  Interactor -> AppDAO : save(other rejected:\n"adopted by another applicant")
+end
+Interactor -> PetDAO : findById(petId)
+PetDAO --> Interactor : Pet
+Interactor -> PetDAO : update(pet with status ADOPTED)
+Interactor -> Presenter : prepareSuccessView(new UpdateApplicationOutputData(...))
+Presenter -> VMM : setActiveView("review applications")
+VMM --> Admin : Review applications, list refreshed
+
+note over Interactor, Presenter
+  Status not APPROVED / INTERVIEW / REJECTED, application
+  not found, or saving fails: prepareFailView(message).
+  Changing an approved application to another status sets
+  the pet back to AVAILABLE instead.
+end note
+
+@enduml

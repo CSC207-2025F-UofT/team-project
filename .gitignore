@@ -3,6 +3,12 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Application data (contains contact info) ###
+applications.json
+applications-demo.json
+applications-*.tmp
+data/rescuegroups-*.tmp
+
 ### IntelliJ IDEA ###
 .idea/modules.xml
 .idea/jarRepositories.xml
@@ -36,3 +42,5 @@ build/
 
 ### Mac OS ###
 .DS_Store
+### Secrets ###
+config.properties

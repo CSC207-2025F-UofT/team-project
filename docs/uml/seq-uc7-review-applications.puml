@@ -1,0 +1,46 @@
+@startuml seq-uc7-review-applications
+title UC7 Review Applications: sequence (list, then open one)
+
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Admin
+participant "ReviewApplicationsView" as View
+participant "ReviewApplicationsController" as Controller
+participant "ReviewApplicationsInteractor\n<<ReviewApplicationsInputBoundary>>" as Interactor
+participant "FileApplicationDataAccessObject\n<<ReviewApplicationsDataAccessInterface>>" as AppDAO
+participant "FilePetDataAccessObject /\nFileUserDataAccessObject" as NameDAO
+participant "ReviewApplicationsPresenter\n<<ReviewApplicationsOutputBoundary>>" as Presenter
+participant "ReviewApplicationsViewModel" as VM
+
+Admin -> View : opens Review applications\n(optionally filters by pet id and status)
+View -> Controller : execute(petId, status)
+Controller -> Interactor : execute(new ReviewApplicationsInputData(status, petId))
+Interactor -> AppDAO : getAllApplications()
+AppDAO --> Interactor : List<Application>
+loop for each application that matches the filter
+  Interactor -> NameDAO : getPetName(petId), getUserName(adopterId)
+  NameDAO --> Interactor : names
+end
+Interactor -> Presenter : prepareSuccessView(new ReviewApplicationsOutputData(...))
+Presenter -> VM : fill the rows, notifyStateChanged()
+VM -> View : stateChanged()
+View --> Admin : table of applications
+
+Admin -> View : selects a row
+View -> Controller : viewApplication(applicationId)
+Controller -> Interactor : viewApplication(applicationId)
+Interactor -> AppDAO : getApplicationById(applicationId)
+AppDAO --> Interactor : Application
+Interactor -> Presenter : prepareDetailView(new ApplicationDetailsOutputData(...))
+Presenter -> VM : fill the details, notifyStateChanged()
+VM -> View : stateChanged()
+View --> Admin : the adopter's answers and notes
+
+note over Interactor, Presenter
+  No applications, none match the filter, or loading fails:
+  prepareFailView(message). Application not found when opened:
+  prepareDetailFailView(message).
+end note
+
+@enduml
