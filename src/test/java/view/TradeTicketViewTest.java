@@ -269,7 +269,6 @@ class TradeTicketViewTest {
 
   // ---- Helpers ----
 
-  /** Clicks "Buy" and waits for the background buy to finish. */
   @Test
   void enterInSharesField_buys() throws Exception {
     // Inputs
@@ -299,6 +298,7 @@ class TradeTicketViewTest {
     assertEquals(List.of(), sent);
   }
 
+  /** Clicks "Buy" and waits for the background buy to finish. */
   private void clickBuy() throws Exception {
     onSwingThread(view.buyButton::doClick);
     view.lastAttempt.get(5, TimeUnit.SECONDS);

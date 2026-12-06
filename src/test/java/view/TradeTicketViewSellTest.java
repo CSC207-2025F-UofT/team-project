@@ -309,7 +309,6 @@ class TradeTicketViewSellTest {
 
   // ---- Helpers ----
 
-  /** Clicks "Sell" and waits for the background sell to finish. */
   @Test
   void enterInSharesFieldOnSellSide_sells() throws Exception {
     // Inputs
@@ -345,6 +344,7 @@ class TradeTicketViewSellTest {
     assertTrue(view.isSelling());
   }
 
+  /** Clicks "Sell" and waits for the background sell to finish. */
   private void clickSell() throws Exception {
     onSwingThread(view.sellButton::doClick);
     view.lastAttempt.get(5, TimeUnit.SECONDS);
