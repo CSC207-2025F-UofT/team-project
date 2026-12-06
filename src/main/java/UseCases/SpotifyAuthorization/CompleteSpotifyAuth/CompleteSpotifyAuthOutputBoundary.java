@@ -4,6 +4,6 @@ import Boundary.OutputBoundary;
 
 public interface CompleteSpotifyAuthOutputBoundary extends OutputBoundary{
 
-    void PrepareSuccessView(CompleteSpotifyAuthOutputData completeSpotifyAuthOutputData);
+    void prepareSuccessView(CompleteSpotifyAuthOutputData completeSpotifyAuthOutputData);
 
 }
