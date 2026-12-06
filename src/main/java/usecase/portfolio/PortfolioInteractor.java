@@ -136,7 +136,7 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
 
     // The user may have logged out (or someone else logged in) while the prices were
     // fetched in the background. Showing them now would put the last user's money on screen.
-    if (!isStillLoggedIn(userId)) {
+    if (!sessionHolder.isCurrentUser(userId)) {
       return;
     }
     presenter.prepareSuccessView(output);
@@ -202,9 +202,6 @@ public class PortfolioInteractor implements PortfolioInputBoundary {
     }
   }
 
-  private boolean isStillLoggedIn(String userId) {
-    return sessionHolder.currentUser().map(User::id).filter(userId::equals).isPresent();
-  }
 
   /** An amount times a number of shares. Throws rather than overflow. */
   private static Money times(Money amount, long quantity) {
