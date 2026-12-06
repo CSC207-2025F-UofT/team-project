@@ -12,6 +12,7 @@ import data_visualizer_app.interface_adapter.room.RoomController;
 import data_visualizer_app.interface_adapter.room.RoomState;
 import data_visualizer_app.interface_adapter.room.RoomViewModel;
 import data_visualizer_app.interface_adapter.room.RoomViewModelListener;
+import data_visualizer_app.use_case.export.ExportDataProvider;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -153,7 +154,12 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
 
             // Pass the pure data container using the access interface.
             if (this.currentExportData != null) {
-                exportView.setExportDataAccess(() -> this.currentExportData);
+                exportView.setExportDataAccess(new ExportDataProvider() {
+                    @Override
+                    public data_visualizer_app.use_case.export.ExportData getExportData() {
+                        return currentExportData;
+                    }
+                });
             }
 
             // Get the current chart image.

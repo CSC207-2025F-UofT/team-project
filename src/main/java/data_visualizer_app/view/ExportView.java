@@ -2,6 +2,7 @@ package data_visualizer_app.view;
 
 import data_visualizer_app.interface_adapter.export.*;
 import data_visualizer_app.use_case.export.ExportData;
+import data_visualizer_app.use_case.export.ExportDataProvider;
 import data_visualizer_app.use_case.export.ExportType;
 
 import javax.swing.*;
@@ -10,8 +11,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.util.Arrays;
-import java.util.List;
 import java.awt.Desktop;
 
 /**
@@ -27,7 +26,7 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
     private ExportData currentData;
 
     /** The interface to fetch the latest export data. */
-    private data_visualizer_app.use_case.export.ExportDataAccess dataAccess;
+    private ExportDataProvider dataAccess;
 
     private final JComboBox<ExportType> formatDropdown;
     private final JButton exportButton;
@@ -99,8 +98,7 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
      *
      * @param dataAccess the export data access
      */
-    public void setExportDataAccess(data_visualizer_app.use_case.export
-                                            .ExportDataAccess dataAccess) {
+    public void setExportDataAccess(ExportDataProvider dataAccess) {
         this.dataAccess = dataAccess;
         if (this.dataAccess != null) {
             this.currentData = this.dataAccess.getExportData();

@@ -5,7 +5,7 @@ package data_visualizer_app.use_case.export;
  * Acts as a boundary to keep View/Controller away from Entity and Data Access implementations.
  */
 
-public interface ExportDataAccess {
+public interface ExportDataProvider {
 
     /**
      * Retrieves the exportable data.
