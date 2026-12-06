@@ -256,7 +256,7 @@ public final class NutritionBarChartPanel extends JPanel {
             double maximum,
             Color color) {
 
-        if (value == null) {
+        if (value == null || value <= 0) {
             return;
         }
 
