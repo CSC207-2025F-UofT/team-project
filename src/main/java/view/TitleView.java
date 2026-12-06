@@ -20,6 +20,7 @@ public class TitleView extends JPanel {
 
     private final JButton newGameButton = new JButton("New Game");
     private final JButton loadGameButton = new JButton("Load Game");
+    private final JButton pastRunsButton = new JButton("Past Runs");
     private final JLabel message = new JLabel(" ");
 
     public TitleView(NewGameController newGameController) {
@@ -54,6 +55,10 @@ public class TitleView extends JPanel {
         add(loadGameButton, gbc);
 
         gbc.gridy = 3;
+        pastRunsButton.setEnabled(false);
+        add(pastRunsButton, gbc);
+
+        gbc.gridy = 4;
         JButton logoutButton = new JButton("Log out");
         logoutButton.addActionListener(e -> {
             if (logoutController != null) {
@@ -62,7 +67,7 @@ public class TitleView extends JPanel {
         });
         add(logoutButton, gbc);
 
-        gbc.gridy = 4;
+        gbc.gridy = 5;
         add(message, gbc);
     }
 
@@ -76,8 +81,14 @@ public class TitleView extends JPanel {
             var state = feedback.getState();
             newGameButton.setEnabled(!state.busy());
             loadGameButton.setEnabled(!state.busy());
+            pastRunsButton.setEnabled(!state.busy());
             message.setText(state.message());
         });
+    }
+
+    public void addPastRunsAction(Runnable action) {
+        pastRunsButton.setEnabled(true);
+        pastRunsButton.addActionListener(event -> action.run());
     }
 
     public void setLogoutController(

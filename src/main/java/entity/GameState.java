@@ -30,6 +30,8 @@ public class GameState {
     private int remainingTimeBlocks;
     private final Inventory inventory;
     private final Set<String> pickedUpToday;
+    private final List<EventRecord> eventLog;
+    private final List<DaySummary> daySummaries;
     /** The week's weather; day N uses entry N - 1. Empty for games saved before Story 9. */
     private final List<Weather> forecast = new ArrayList<Weather>();
 
@@ -43,11 +45,19 @@ public class GameState {
 
     public GameState(UUID runId, int day, Player player, String currentLocationId, GameStatus status, int remainingTimeBlocks) {
         this(runId, day, player, currentLocationId, status, remainingTimeBlocks,
-                new Inventory(), new HashSet<String>());
+                new Inventory(), new HashSet<String>(), new ArrayList<EventRecord>(),
+                new ArrayList<DaySummary>());
     }
 
     public GameState(UUID runId, int day, Player player, String currentLocationId, GameStatus status,
                      int remainingTimeBlocks, Inventory inventory, Set<String> pickedUpToday) {
+        this(runId, day, player, currentLocationId, status, remainingTimeBlocks, inventory,
+                pickedUpToday, new ArrayList<EventRecord>(), new ArrayList<DaySummary>());
+    }
+
+    public GameState(UUID runId, int day, Player player, String currentLocationId, GameStatus status,
+                     int remainingTimeBlocks, Inventory inventory, Set<String> pickedUpToday,
+                     List<EventRecord> eventLog, List<DaySummary> daySummaries) {
         this.runId = runId;
         this.day = day;
         this.player = player;
@@ -56,6 +66,8 @@ public class GameState {
         this.remainingTimeBlocks = remainingTimeBlocks;
         this.inventory = inventory == null ? new Inventory() : inventory;
         this.pickedUpToday = pickedUpToday == null ? new HashSet<String>() : new HashSet<>(pickedUpToday);
+        this.eventLog = eventLog == null ? new ArrayList<EventRecord>() : new ArrayList<>(eventLog);
+        this.daySummaries = daySummaries == null ? new ArrayList<DaySummary>() : new ArrayList<>(daySummaries);
     }
 
     /** A new game: Day 1, starting stats, at the Residence. */
@@ -73,6 +85,7 @@ public class GameState {
             return status;
         }
         player.applyEffects(outcome.getEffects());
+        eventLog.add(new EventRecord(day, outcome.getSource(), outcome.getMessage(), outcome.getEffects()));
         inventory.addAll(outcome.getItemsGained());
         for (String itemId : outcome.getItemsLost()) {
             inventory.remove(itemId);
@@ -82,6 +95,7 @@ public class GameState {
         }
         if (player.isOutOfStat()) {
             status = GameStatus.LOST;
+            recordDaySummary();
             return status;
         }
         remainingTimeBlocks = Math.max(0, remainingTimeBlocks - outcome.getTimeBlocksUsed());
@@ -102,6 +116,9 @@ public class GameState {
         }
 
         player.applyEffects(new StatEffects(20, 0, 0 , 0));
+        recordDaySummary();
+        eventLog.add(new EventRecord(day, "end_day", "You ended the day and recovered 20 Energy.",
+                new StatEffects(20, 0, 0, 0)));
 
         if (day >= TOTAL_DAYS){
             if (player.getAcademicSurvival() >= 60){
@@ -149,6 +166,22 @@ public class GameState {
     }
 
     public void markPickedUpToday(String itemId) { pickedUpToday.add(itemId); }
+
+    public List<EventRecord> getEventLog() {
+        return Collections.unmodifiableList(eventLog);
+    }
+
+    public List<DaySummary> getDaySummaries() {
+        return Collections.unmodifiableList(daySummaries);
+    }
+
+    private void recordDaySummary() {
+        for (DaySummary summary : daySummaries) {
+            if (summary.day() == day) return;
+        }
+        daySummaries.add(new DaySummary(day, DaySummary.UNKNOWN_WEATHER, player.getEnergy(), player.getSanity(),
+                player.getAcademicSurvival(), player.getMoney()));
+    }
 
     /**
      * Sets the week's weather. Called once when a game starts (with the
