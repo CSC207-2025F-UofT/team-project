@@ -788,7 +788,6 @@ The app ships with trained weights, so this is only needed to change the model. 
 | `src/main/java/model` | DJL inference for the handwriting model; `checkpoints/` holds the weights |
 | `src/neutral network` | Python training, data preparation, export and tests |
 | `tex-engine` | Bundled pdfTeX binaries and a minimal `texmf` tree |
-| `docs` | Team audit documents (2026-11-25). They predate the 11-27 refactor and the 12-01 pdfTeX work, so some class names in them are out of date. |
 
 Architecture, SOLID and design patterns are covered in [their own section](#clean-architecture-solid-and-design-patterns).
 
