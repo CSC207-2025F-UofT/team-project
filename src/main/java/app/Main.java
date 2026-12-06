@@ -16,6 +16,7 @@ public class Main {
                 .addRecordTransactionView()
                 .addViewBudgetProgressView()
                 .addTransactionHistoryView()
+                .addGambleView()
                 .addSetBudgetView()
                 .addSignupUseCase()
                 .addLoginUseCase()
@@ -25,17 +26,19 @@ public class Main {
                 .addRecordTransactionUseCase()
                 .addViewBudgetProgressUseCase()
                 .addTransactionHistoryUseCase()
+                .addGambleUseCase()
                 .addSetBudgetUseCase()
                 .addAdoptPetView()
                 .addInteractWithPetView()
+                .addFrisbeeGameView()
                 .addInteractWithPetUseCase()
                 .addGetPetPictureUseCase()
                 .addAdoptPetUseCase()
-                .addPlayWithPetUseCase()
                 .addPetShopView()
                 .addPurchasePetItemUseCase()
                 .addOpenPetShopUseCase()
                 .addUsePetItemUseCase()
+                .addChatWithPetUseCase()
                 .build();
 
         application.pack();

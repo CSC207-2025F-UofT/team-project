@@ -69,6 +69,9 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
                 }
         );
 
+        usernameInputField.addActionListener(event -> logIn.doClick());
+        passwordInputField.addActionListener(event -> logIn.doClick());
+
         signUp.addActionListener(this);
 
         usernameInputField.getDocument().addDocumentListener(new DocumentListener() {
@@ -126,6 +129,8 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
         this.add(loginErrorField);
         this.add(passwordInfo);
         this.add(buttons);
+
+        KeyShortcuts.bindEnter(this, logIn);
     }
 
     /**

@@ -6,6 +6,7 @@ import interface_adapter.adopt_pet.AdoptPetViewModelListener;
 import interface_adapter.get_pet_picture.GetPetPictureController;
 import interface_adapter.adopt_pet.AdoptPetController;
 
+import java.awt.event.KeyEvent;
 import java.util.concurrent.ExecutionException;
 import javax.swing.*;
 import java.awt.*;
@@ -37,6 +38,8 @@ public class AdoptPetView extends JPanel
     private GetPetPictureController getPetPictureController;
     private AdoptPetController adoptPetController;
     private String displayedImageUrl = "";
+    private final JButton backButton =
+            new JButton("Back to Main Menu");
 
     public void setGetPetPictureController(
             GetPetPictureController getPetPictureController) {
@@ -116,6 +119,7 @@ public class AdoptPetView extends JPanel
         JPanel buttons = new JPanel();
         buttons.add(anotherPictureButton);
         buttons.add(adoptButton);
+        buttons.add(backButton);
 
         add(title);
         add(speciesPanel);
@@ -123,7 +127,6 @@ public class AdoptPetView extends JPanel
         add(namePanel);
         add(errorLabel);
         add(buttons);
-
 
         speciesInput.addActionListener(evt -> {
             if (!updatingFields) {
@@ -178,6 +181,10 @@ public class AdoptPetView extends JPanel
         });
 
         stateChanged();
+    }
+
+    public void setBackAction(Runnable action) {
+        backButton.addActionListener(event -> action.run());
     }
 
     private void loadPicture(String imageUrl) {

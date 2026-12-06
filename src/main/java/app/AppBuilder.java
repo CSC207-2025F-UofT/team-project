@@ -3,14 +3,12 @@ package app;
 import data_access.FileUserDataAccessObject;
 import data_access.FilePetDataAccessObject;
 import data_access.GoogleDesktopIdentityGateway;
-import data_access.InMemoryTransactionDataAccessObject;
-import data_access.InMemoryBudgetDataAccessObject;
 import data_access.FileBudgetDataAccessObject;
 import data_access.StoredPetDataAccessObject;
 import data_access.ApiPetImageDataAccessObject;
 import data_access.EarnRewardCoinsDataAccessObject;
 import data_access.InMemoryPetItemDataAccessObject;
-import entity.BudgetCategory;
+
 import entity.UserFactory;
 
 import interface_adapter.ViewManagerModel;
@@ -36,11 +34,11 @@ import interface_adapter.transaction_history.TransactionHistoryViewModel;
 import interface_adapter.view_budget_progress.ViewBudgetProgressController;
 import interface_adapter.view_budget_progress.ViewBudgetProgressPresenter;
 import interface_adapter.view_budget_progress.ViewBudgetProgressViewModel;
-import interface_adapter.set_budget.SetBudgetCategoryRow;
 import interface_adapter.set_budget.SetBudgetController;
 import interface_adapter.set_budget.SetBudgetPresenter;
 import interface_adapter.set_budget.SetBudgetState;
 import interface_adapter.set_budget.SetBudgetViewModel;
+import interface_adapter.set_budget.SetBudgetCategoryRow;
 
 import interface_adapter.adopt_pet.AdoptPetViewModel;
 import interface_adapter.interact_with_pet.InteractWithPetController;
@@ -49,8 +47,6 @@ import interface_adapter.interact_with_pet.InteractWithPetViewModel;
 import interface_adapter.get_pet_picture.GetPetPictureController;
 import interface_adapter.get_pet_picture.GetPetPicturePresenter;
 import interface_adapter.adopt_pet.AdoptPetController;
-import interface_adapter.play_with_pet.PlayWithPetController;
-import interface_adapter.play_with_pet.PlayWithPetPresenter;
 import interface_adapter.adopt_pet.AdoptPetPresenter;
 import interface_adapter.pet_shop.PetShopViewModel;
 import interface_adapter.purchase_pet_item.PurchasePetItemController;
@@ -60,6 +56,9 @@ import interface_adapter.open_pet_shop.OpenPetShopPresenter;
 import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.use_pet_item.UsePetItemController;
 import interface_adapter.use_pet_item.UsePetItemPresenter;
+import interface_adapter.frisbee_game.FrisbeeGameViewModel;
+import interface_adapter.frisbee_game.FrisbeeGameController;
+import interface_adapter.frisbee_game.FrisbeeGamePresenter;
 
 import use_case.change_password.ChangePasswordInputBoundary;
 import use_case.change_password.ChangePasswordInteractor;
@@ -88,10 +87,10 @@ import use_case.interact_with_pet.InteractWithPetInteractor;
 import use_case.get_pet_picture.GetPetPictureInteractor;
 import use_case.get_pet_picture.GetPetPictureOutputBoundary;
 import use_case.adopt_pet.AdoptPetInteractor;
-import use_case.play_with_pet.PlayWithPetInteractor;
 import use_case.purchase_pet_item.PurchasePetItemInteractor;
 import use_case.open_pet_shop.OpenPetShopInteractor;
 import use_case.use_pet_item.UsePetItemInteractor;
+import use_case.frisbee_game.FrisbeeGameInteractor;
 
 import view.LoggedInView;
 import view.LoginView;
@@ -104,16 +103,19 @@ import view.AdoptPetView;
 import view.InteractWithPetView;
 import view.PetShopView;
 import view.SetBudgetView;
+import view.FrisbeeGameView;
 
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.ArrayList;
 import java.util.concurrent.ExecutionException;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 
 import data_access.EarnRewardCoinsDataAccessObject;
 import entity.Wallet;
+import entity.BudgetCategory;
 
 import interface_adapter.earn_reward_coins.EarnRewardCoinsController;
 import interface_adapter.earn_reward_coins.EarnRewardCoinsPresenter;
@@ -127,10 +129,16 @@ import view.EarnRewardCoinsView;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.List;
 
 import data_access.FileTransactionDataAccessObject;
+import data_access.FileGambleCoinDataAccessObject;
+import data_access.DefaultGambleOutcomeGateway;
+import interface_adapter.gamble.GambleController;
+import interface_adapter.gamble.GamblePresenter;
+import interface_adapter.gamble.GambleViewModel;
+import use_case.gamble.GambleInteractor;
+import view.GambleView;
+import view.GambleRulesetView;
 
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
@@ -177,6 +185,9 @@ public class AppBuilder {
     private ViewBudgetProgressController budgetProgressController;
     private TransactionHistoryViewModel transactionHistoryViewModel;
     private TransactionHistoryView transactionHistoryView;
+    private GambleViewModel gambleViewModel;
+    private GambleView gambleView;
+    private GambleRulesetView gambleRulesetView;
 
 //    private final EarnRewardCoinsDataAccessObject rewardDataAccessObject =
 //            new EarnRewardCoinsDataAccessObject();
@@ -185,6 +196,11 @@ public class AppBuilder {
     private PetShopView petShopView;
     private SetBudgetViewModel setBudgetViewModel;
     private SetBudgetView setBudgetView;
+
+    private FrisbeeGameView frisbeeGameView;
+    private Rectangle windowBoundsBeforeFrisbee;
+    private FrisbeeGameViewModel frisbeeGameViewModel;
+    private Runnable refreshPetView;
 
     private final InMemoryPetItemDataAccessObject petItemDataAccessObject =
             new InMemoryPetItemDataAccessObject();
@@ -320,6 +336,10 @@ public class AppBuilder {
 
         InteractWithPetController controller =
                 new InteractWithPetController(interactor);
+
+        refreshPetView = () -> controller.execute(
+                loggedInViewModel.getState().getUsername()
+        );
 
         loggedInView.setInteractWithPetController(controller);
         return this;
@@ -591,25 +611,9 @@ public class AppBuilder {
         AdoptPetController controller = new AdoptPetController(interactor);
         adoptPetView.setAdoptPetController(controller);
 
-        return this;
-    }
-
-    public AppBuilder addPlayWithPetUseCase() {
-        PlayWithPetPresenter presenter =
-                new PlayWithPetPresenter(interactWithPetViewModel);
-
-        PlayWithPetInteractor interactor =
-                new PlayWithPetInteractor(
-                        petDataAccessObject,
-                        presenter
-                );
-
-        PlayWithPetController controller =
-                new PlayWithPetController(interactor);
-
-        interactWithPetView.setPlayAction(() -> {
-            String username = loggedInViewModel.getState().getUsername();
-            controller.execute(username);
+        adoptPetView.setBackAction(() -> {
+            viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
         });
 
         return this;
@@ -661,7 +665,7 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addSetBudgetView() {
+        public AppBuilder addSetBudgetView() {
         setBudgetViewModel = new SetBudgetViewModel();
         setBudgetView = new SetBudgetView(setBudgetViewModel);
         cardPanel.add(setBudgetView, SetBudgetViewModel.VIEW_NAME);
@@ -696,6 +700,7 @@ public class AppBuilder {
                 rows.add(new SetBudgetCategoryRow(
                         category.getName(), category.getAllocation().toPlainString()));
             }
+            
             state.setCategories(rows);
 
             setBudgetViewModel.setState(state);
@@ -713,7 +718,6 @@ public class AppBuilder {
         });
         return this;
     }
-    
     public AppBuilder addUsePetItemUseCase() {
         UsePetItemPresenter presenter =
                 new UsePetItemPresenter(interactWithPetViewModel);
@@ -737,6 +741,136 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addFrisbeeGameView() {
+        frisbeeGameViewModel = new FrisbeeGameViewModel();
+        frisbeeGameView = new FrisbeeGameView(frisbeeGameViewModel);
+        FrisbeeGamePresenter presenter =
+                new FrisbeeGamePresenter(
+                        frisbeeGameViewModel,
+                        message -> SwingUtilities.invokeLater(() ->
+                                JOptionPane.showMessageDialog(
+                                        frisbeeGameView,
+                                        message,
+                                        "Round finished",
+                                        JOptionPane.INFORMATION_MESSAGE
+                                )
+                        )
+                );
+
+        FrisbeeGameInteractor interactor =
+                new FrisbeeGameInteractor(
+                        petDataAccessObject,
+                        presenter
+                );
+
+        FrisbeeGameController controller =
+                new FrisbeeGameController(interactor);
+
+        frisbeeGameView.setController(controller);
+        cardPanel.add(frisbeeGameView, FrisbeeGameView.VIEW_NAME);
+
+        interactWithPetView.setFrisbeeAction(() -> {
+
+            frisbeeGameView.setUsername(
+                    loggedInViewModel.getState().getUsername()
+            );
+
+            JFrame window = (JFrame)
+                    SwingUtilities.getWindowAncestor(cardPanel);
+
+            // Remember the window before entering the game.
+            windowBoundsBeforeFrisbee = new Rectangle(window.getBounds());
+
+            // Find the usable area of this window's monitor.
+            GraphicsConfiguration configuration =
+                    window.getGraphicsConfiguration();
+
+            Rectangle screen = new Rectangle(configuration.getBounds());
+            Insets insets = Toolkit.getDefaultToolkit()
+                    .getScreenInsets(configuration);
+
+            screen.x += insets.left;
+            screen.y += insets.top;
+            screen.width -= insets.left + insets.right;
+            screen.height -= insets.top + insets.bottom;
+
+            viewManagerModel.setState(FrisbeeGameView.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+
+            frisbeeGameView.setPetImage(
+                    interactWithPetView.getPetImage()
+            );
+
+            window.setBounds(screen);
+        });
+
+        frisbeeGameView.setExitAction(() -> {
+            frisbeeGameView.stopGame();
+
+            JFrame window =
+                    (JFrame) SwingUtilities.getWindowAncestor(cardPanel);
+
+            if (windowBoundsBeforeFrisbee != null) {
+                window.setBounds(windowBoundsBeforeFrisbee);
+            }
+
+            refreshPetView.run();
+        });
+
+        return this;
+    }
+
+    public AppBuilder addChatWithPetUseCase() {
+        PetChatWiring.install(
+                interactWithPetView,
+                interactWithPetViewModel,
+                () -> loggedInViewModel.getState().getUsername());
+        return this;
+    }
+
+    public AppBuilder addGambleView() {
+        gambleViewModel = new GambleViewModel();
+        gambleView = new GambleView(gambleViewModel);
+        cardPanel.add(gambleView, GambleViewModel.VIEW_NAME);
+        gambleRulesetView = new GambleRulesetView(() -> {
+            viewManagerModel.setState(GambleViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        cardPanel.add(gambleRulesetView, GambleRulesetView.VIEW_NAME);
+        gambleView.setRulesAction(() -> {
+            viewManagerModel.setState(GambleRulesetView.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        return this;
+    }
+
+    public AppBuilder addGambleUseCase() {
+        GamblePresenter presenter = new GamblePresenter(gambleViewModel, action -> {
+            if (SwingUtilities.isEventDispatchThread()) { action.run(); }
+            else { SwingUtilities.invokeLater(action); }
+        });
+        GambleController controller = new GambleController(new GambleInteractor(
+                new FileGambleCoinDataAccessObject(userDataAccessObject, budgetDataAccessObject),
+                new DefaultGambleOutcomeGateway(), presenter));
+        gambleView.setController(controller);
+        loggedInView.setShowGamble(() -> {
+            gambleView.resetForm();
+            controller.load();
+            viewManagerModel.setState(GambleViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        gambleView.setBackAction(() -> {
+            String username = userDataAccessObject.getCurrentUsername();
+            if (username != null && !username.isBlank()) {
+                Wallet wallet = budgetDataAccessObject.getWallet(username);
+                loggedInView.updateBankSummary(wallet == null ? null : wallet.getBalance(),
+                        budgetDataAccessObject.getCoinBalance(username));
+            }
+            viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        return this;
+    }
 
     public JFrame build() {
         final JFrame application = new JFrame("My Virtual Pet");
