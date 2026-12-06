@@ -13,14 +13,19 @@ import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.upload.UploadViewModel;
 
 import javax.swing.*;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
 import java.awt.*;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
+import java.time.YearMonth;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -35,10 +40,6 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
 
     private static final float TITLE_FONT_SCALE = 1.5f;
     private static final int PADDING = 16;
-
-    private static final DateTimeFormatter TIME_FORMAT =
-            DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm")
-                    .withResolverStyle(ResolverStyle.STRICT);
 
     private final LoggedInViewModel loggedInViewModel;
     private final JLabel username = new JLabel();
@@ -57,10 +58,12 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
     private final JLabel selectedObjectLabel =
             new JLabel("No object selected");
 
-    private final JTextField longitudeInputField = new JTextField(15);
-    private final JTextField latitudeInputField = new JTextField(15);
-    private final JTextField startTimeInputField = new JTextField(20);
-    private final JTextField endTimeInputField = new JTextField(20);
+    private final CoordinateInput longitudeInput = new CoordinateInput(180, "E", "W");
+    private final CoordinateInput latitudeInput = new CoordinateInput(90, "N", "S");
+    private final DateTimeSelector startTimeInput =
+            new DateTimeSelector(ZonedDateTime.now(ZoneOffset.UTC));
+    private final DateTimeSelector endTimeInput =
+            new DateTimeSelector(ZonedDateTime.now(ZoneOffset.UTC).plusDays(1));
 
     private final JTextArea resultsArea = new JTextArea(12, 50);
     private final JButton searchButton = new JButton("Get Ephemeris");
@@ -104,17 +107,17 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         selectedBodyPanel.add(bodyCodeSearchButton, BorderLayout.EAST);
         inputPanel.add(selectedBodyPanel);
 
-        inputPanel.add(new JLabel("Longitude:"));
-        inputPanel.add(longitudeInputField);
-
         inputPanel.add(new JLabel("Latitude:"));
-        inputPanel.add(latitudeInputField);
+        inputPanel.add(latitudeInput);
 
-        inputPanel.add(new JLabel("Start Time (UTC):"));
-        inputPanel.add(startTimeInputField);
+        inputPanel.add(new JLabel("Longitude:"));
+        inputPanel.add(longitudeInput);
 
-        inputPanel.add(new JLabel("End Time (UTC):"));
-        inputPanel.add(endTimeInputField);
+        inputPanel.add(new JLabel("Start Time:"));
+        inputPanel.add(startTimeInput);
+
+        inputPanel.add(new JLabel("End Time:"));
+        inputPanel.add(endTimeInput);
 
         final JPanel ephemerisInputPanel = new JPanel(new BorderLayout(5, 5));
 
@@ -223,19 +226,10 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
                 return;
             }
 
-            final double longitude =
-                    Double.parseDouble(longitudeInputField.getText().trim());
-
-            final double latitude =
-                    Double.parseDouble(latitudeInputField.getText().trim());
-
-            final Instant startTime =
-                    LocalDateTime.parse(startTimeInputField.getText().trim(), TIME_FORMAT)
-                            .toInstant(ZoneOffset.UTC);
-
-            final Instant endTime =
-                    LocalDateTime.parse(endTimeInputField.getText().trim(), TIME_FORMAT)
-                            .toInstant(ZoneOffset.UTC);
+            final double longitude = longitudeInput.getDecimalDegrees();
+            final double latitude = latitudeInput.getDecimalDegrees();
+            final ZonedDateTime startTime = startTimeInput.getDateTime();
+            final ZonedDateTime endTime = endTimeInput.getDateTime();
 
             searchButton.setEnabled(false);
             resultsArea.setText("Retrieving ephemeris data...");
@@ -267,10 +261,10 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
                 }
             }.execute();
         }
-        catch (NumberFormatException | DateTimeParseException ex) {
+        catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Enter valid coordinates and times (yyyy-MM-dd HH:mm, UTC).");
+                    "Enter valid coordinates and times.");
         }
     }
 
@@ -305,5 +299,212 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         }
 
         resultsArea.setText(results.toString());
+    }
+
+    private static final class CoordinateInput extends JPanel {
+        private final int maximumDegrees;
+        private final ClampedNumberField degrees;
+        private final ClampedNumberField minutes = new ClampedNumberField(0, 0, 59, 2);
+        private final ClampedNumberField seconds = new ClampedNumberField(0, 0, 59, 2);
+        private final JComboBox<String> hemisphere;
+
+        private CoordinateInput(int maximumDegrees, String positiveHemisphere,
+                                String negativeHemisphere) {
+            this.maximumDegrees = maximumDegrees;
+            this.degrees = new ClampedNumberField(0, 0, maximumDegrees, 3);
+            this.hemisphere = new JComboBox<>(new String[]{positiveHemisphere, negativeHemisphere});
+
+            setLayout(new FlowLayout(FlowLayout.LEFT, 4, 0));
+            add(degrees);
+            add(new JLabel("deg"));
+            add(minutes);
+            add(new JLabel("min"));
+            add(seconds);
+            add(new JLabel("sec"));
+            add(hemisphere);
+
+            degrees.addActionListener(event -> clampSubdegreesAtLimit());
+            degrees.addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override
+                public void focusLost(java.awt.event.FocusEvent event) {
+                    clampSubdegreesAtLimit();
+                }
+            });
+        }
+
+        private double getDecimalDegrees() {
+            final int degreeValue = degrees.getValue();
+            clampSubdegreesAtLimit();
+            final int minuteValue = minutes.getValue();
+            final int secondValue = seconds.getValue();
+
+            final double magnitude = degreeValue + minuteValue / 60.0 + secondValue / 3600.0;
+            return hemisphere.getSelectedIndex() == 0 ? magnitude : -magnitude;
+        }
+
+        private void clampSubdegreesAtLimit() {
+            if (degrees.getValue() == maximumDegrees) {
+                minutes.setValue(0);
+                seconds.setValue(0);
+            }
+        }
+    }
+
+    private static final class DateTimeSelector extends JPanel {
+        private static final int FIRST_YEAR = 1900;
+        private static final int LAST_YEAR = 2100;
+
+        private final ClampedNumberField year =
+                new ClampedNumberField(ZonedDateTime.now(ZoneOffset.UTC).getYear(), FIRST_YEAR, LAST_YEAR, 4);
+        private final ClampedNumberField month = new ClampedNumberField(1, 1, 12, 2);
+        private final ClampedNumberField day = new ClampedNumberField(1, 1, 31, 2);
+        private final ClampedNumberField hour = new ClampedNumberField(0, 0, 23, 2);
+        private final ClampedNumberField minute = new ClampedNumberField(0, 0, 59, 2);
+        private final ClampedNumberField second = new ClampedNumberField(0, 0, 59, 2);
+        private final JComboBox<ZoneId> zone = new JComboBox<>();
+
+        private DateTimeSelector(ZonedDateTime initialValue) {
+            setLayout(new BoxLayout(this, BoxLayout.X_AXIS));
+            year.setValue(initialValue.getYear());
+            month.setValue(initialValue.getMonthValue());
+            day.setValue(initialValue.getDayOfMonth());
+            hour.setValue(initialValue.getHour());
+            minute.setValue(initialValue.getMinute());
+            second.setValue(initialValue.getSecond());
+
+            zone.addItem(ZoneId.of("UTC"));
+            ZoneId.getAvailableZoneIds().stream()
+                    .filter(id -> !"UTC".equals(id))
+                    .sorted()
+                    .map(ZoneId::of)
+                    .forEach(zone::addItem);
+            zone.setSelectedItem(ZoneId.of("UTC"));
+            zone.setMaximumRowCount(12);
+
+            year.addActionListener(event -> updateDayRange());
+            month.addActionListener(event -> updateDayRange());
+            year.addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override
+                public void focusLost(java.awt.event.FocusEvent event) {
+                    updateDayRange();
+                }
+            });
+            month.addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override
+                public void focusLost(java.awt.event.FocusEvent event) {
+                    updateDayRange();
+                }
+            });
+            updateDayRange();
+
+            addChoice("Year", year, 76);
+            addChoice("Month", month, 58);
+            addChoice("Day", day, 52);
+            addChoice("Hour", hour, 52);
+            addChoice("Minute", minute, 58);
+            addChoice("Second", second, 58);
+            addChoice("Zone", zone, 132);
+        }
+
+        private void updateDayRange() {
+            final int selectedYear = year.getValue();
+            final int selectedMonth = month.getValue();
+            final int lastDay = YearMonth.of(selectedYear, selectedMonth).lengthOfMonth();
+            day.setRange(1, lastDay);
+        }
+
+        private void addChoice(String label, JComponent selector, int width) {
+            final JPanel choice = new JPanel(new BorderLayout(0, 2));
+            final JLabel title = new JLabel(label);
+            title.setFont(title.getFont().deriveFont(10f));
+            choice.add(title, BorderLayout.NORTH);
+            selector.setPreferredSize(new Dimension(width, selector.getPreferredSize().height));
+            choice.add(selector, BorderLayout.CENTER);
+            add(choice);
+        }
+
+        private ZonedDateTime getDateTime() {
+            updateDayRange();
+            final LocalDate date = LocalDate.of(
+                    year.getValue(), month.getValue(), day.getValue());
+            final LocalDateTime dateTime = date.atTime(
+                    hour.getValue(), minute.getValue(), second.getValue());
+            return dateTime.atZone((ZoneId) zone.getSelectedItem());
+        }
+    }
+
+    private static final class ClampedNumberField extends JTextField {
+        private int minimum;
+        private int maximum;
+
+        private ClampedNumberField(int initialValue, int minimum, int maximum, int columns) {
+            super(columns);
+            this.minimum = minimum;
+            this.maximum = maximum;
+            setHorizontalAlignment(JTextField.RIGHT);
+            setText(Integer.toString(initialValue));
+            ((AbstractDocument) getDocument()).setDocumentFilter(new DigitsOnlyFilter());
+            addActionListener(event -> clampValue());
+            addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override
+                public void focusLost(java.awt.event.FocusEvent event) {
+                    clampValue();
+                }
+            });
+        }
+
+        private int getValue() {
+            return clampValue();
+        }
+
+        private void setValue(int value) {
+            setText(Integer.toString(Math.max(minimum, Math.min(maximum, value))));
+        }
+
+        private void setRange(int minimum, int maximum) {
+            this.minimum = minimum;
+            this.maximum = maximum;
+            clampValue();
+        }
+
+        private int clampValue() {
+            final String entered = getText().trim();
+            final int value;
+            if (entered.isEmpty()) {
+                value = minimum;
+            }
+            else {
+                try {
+                    value = (int) Math.max(minimum, Math.min(maximum, Long.parseLong(entered)));
+                }
+                catch (NumberFormatException exception) {
+                    return setClampedText(maximum);
+                }
+            }
+            return setClampedText(value);
+        }
+
+        private int setClampedText(int value) {
+            setText(Integer.toString(value));
+            return value;
+        }
+    }
+
+    private static final class DigitsOnlyFilter extends DocumentFilter {
+        @Override
+        public void insertString(FilterBypass bypass, int offset, String text, AttributeSet attributes)
+                throws BadLocationException {
+            if (text == null || text.matches("\\d*")) {
+                super.insertString(bypass, offset, text, attributes);
+            }
+        }
+
+        @Override
+        public void replace(FilterBypass bypass, int offset, int length, String text, AttributeSet attributes)
+                throws BadLocationException {
+            if (text == null || text.matches("\\d*")) {
+                super.replace(bypass, offset, length, text, attributes);
+            }
+        }
     }
 }
