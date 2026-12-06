@@ -13,6 +13,4 @@ public class OutfitState {
   private String selectedOutfit;                        // which outfit is being shown, null if the list is showing
   private Set<String> productIDs = new HashSet<>();     // for getOutfitProducts use case
   private String error;                                 // addOutfit / removeOutfit failures
-
-
 }

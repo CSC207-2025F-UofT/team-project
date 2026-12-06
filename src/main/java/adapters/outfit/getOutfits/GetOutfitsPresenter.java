@@ -17,6 +17,7 @@ public class GetOutfitsPresenter implements GetOutfitsOutputBoundary {
     OutfitState state = viewModel.getState();
     state.setError(null);
     state.setOutfitNames(output.getOutfits());
+    state.setSelectedOutfit(null);
     viewModel.setState(state);
     viewModel.firePropertyChanged();
   }
