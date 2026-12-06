@@ -89,4 +89,16 @@ class GameStateWeatherTest {
         assertEquals(0.9, gameWith(week(WeatherCondition.CLEAR)).effectiveDifficulty("race"));
         assertEquals(1.3, gameWith(week(WeatherCondition.SNOW)).effectiveDifficulty("race"));
     }
+
+    @Test
+    void theTranscriptRemembersEachDaysWeather() {
+        GameState game = gameWith(week(WeatherCondition.RAIN));
+        game.startNextDay();
+        assertEquals("Rain, 0 to 5 °C", game.getDaySummaries().get(0).weather());
+
+        // A game from before Story 9 has no forecast, so the day gets a dash.
+        GameState oldGame = GameState.startNew();
+        oldGame.startNextDay();
+        assertEquals(DaySummary.UNKNOWN_WEATHER, oldGame.getDaySummaries().get(0).weather());
+    }
 }

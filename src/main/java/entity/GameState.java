@@ -178,11 +178,17 @@ public class GameState {
         return Collections.unmodifiableList(daySummaries);
     }
 
+    /** Remembers how today ended, for the transcript. A day is only recorded once. */
     private void recordDaySummary() {
         for (DaySummary summary : daySummaries) {
-            if (summary.day() == day) return;
+            if (summary.day() == day) {
+                return;
+            }
         }
-        daySummaries.add(new DaySummary(day, DaySummary.UNKNOWN_WEATHER, player.getEnergy(), player.getSanity(),
+        // With no forecast for today, DaySummary writes a dash instead.
+        Weather weather = getWeatherToday();
+        String weatherText = weather == null ? null : weather.describe();
+        daySummaries.add(new DaySummary(day, weatherText, player.getEnergy(), player.getSanity(),
                 player.getAcademicSurvival(), player.getMoney()));
     }
 
