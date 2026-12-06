@@ -60,8 +60,10 @@ public class SpinningIconButton extends JButton {
                 RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        int w = getWidth(), h = getHeight();
-        int iw = icon.getWidth(null), ih = icon.getHeight(null);
+        int w = getWidth();
+        int h = getHeight();
+        int iw = icon.getWidth(null);
+        int ih = icon.getHeight(null);
 
         g2.rotate(angle, w / 2.0, h / 2.0);
         g2.drawImage(icon, (w - iw) / 2, (h - ih) / 2, null);

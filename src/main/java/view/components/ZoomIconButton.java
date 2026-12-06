@@ -9,8 +9,8 @@ public class ZoomIconButton extends JButton {
     private static final double EASE = 0.2; // 0-1: higher = snappier
 
     private final Image icon;
-    private final int baseW, baseH; // normal (unhovered) size of the image
-    private final double hoverScale; // e.g. 1.12 = 12% larger on hover
+    private final int baseW; // normal (unhovered) size of the image
+    private final int baseH;
     private double scale = 1.0;
     private double target = 1.0;
     private final Timer timer;
@@ -19,9 +19,9 @@ public class ZoomIconButton extends JButton {
         this.icon = icon;
         this.baseW = baseW;
         this.baseH = baseH;
-        this.hoverScale = hoverScale;
+      // e.g. 1.12 = 12% larger on hover
 
-        // the button is sized for the biggest state so the enlarged image is never clipped
+      // the button is sized for the biggest state so the enlarged image is never clipped
         setSize((int) Math.ceil(baseW * hoverScale) + 2, (int) Math.ceil(baseH * hoverScale) + 2);
 
         setBorderPainted(false);

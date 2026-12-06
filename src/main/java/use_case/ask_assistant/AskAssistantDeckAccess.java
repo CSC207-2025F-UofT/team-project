@@ -10,8 +10,8 @@ import java.util.Optional;
  * cards.
  */
 public interface AskAssistantDeckAccess {
-    /** The decks this user owns, edits or has joined. */
-    List<Deck> findDecksVisibleTo(String username);
+  /** The decks this user owns, edits or has joined. */
+  List<Deck> findDecksVisibleTo(String username);
 
-    Optional<Deck> findDeck(int deckId);
+  Optional<Deck> findDeck(int deckId);
 }

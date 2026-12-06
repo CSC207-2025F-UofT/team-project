@@ -5,11 +5,11 @@ package use_case.ask_assistant;
  * the user.
  */
 public class AskAssistantException extends RuntimeException {
-    public AskAssistantException(String message) {
-        super(message);
-    }
+  public AskAssistantException(String message) {
+    super(message);
+  }
 
-    public AskAssistantException(String message, Throwable cause) {
-        super(message, cause);
-    }
+  public AskAssistantException(String message, Throwable cause) {
+    super(message, cause);
+  }
 }
