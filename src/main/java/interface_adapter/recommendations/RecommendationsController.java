@@ -2,14 +2,21 @@ package interface_adapter.recommendations;
 
 import use_case.recommendations.RecommendationsInputBoundary;
 
+/** Passes the "Get recommendations" request from the view to the use case. */
 public class RecommendationsController {
-    private final RecommendationsInputBoundary recommendationsInteractor;
+  private final RecommendationsInputBoundary recommendationsInteractor;
 
-    public RecommendationsController(RecommendationsInputBoundary recommendationsInteractor) {
-        this.recommendationsInteractor = recommendationsInteractor;
-    }
+  /**
+   * Creates the controller.
+   *
+   * @param recommendationsInteractor the use case to run
+   */
+  public RecommendationsController(RecommendationsInputBoundary recommendationsInteractor) {
+    this.recommendationsInteractor = recommendationsInteractor;
+  }
 
-    public void execute() {
-        recommendationsInteractor.execute();
-    }
+  /** Asks the use case for recommendations. */
+  public void execute() {
+    recommendationsInteractor.execute();
+  }
 }

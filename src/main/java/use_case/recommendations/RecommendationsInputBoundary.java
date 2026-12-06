@@ -1,9 +1,8 @@
 package use_case.recommendations;
 
-/**
- * Entry point of the recommendations use case. It takes no input: the user's
- * saved ratings decide what gets recommended.
- */
+/** Starts the recommendations use case. */
 public interface RecommendationsInputBoundary {
-    void execute();
+
+  /** Recommends movies based on the user's highly rated movies. */
+  void execute();
 }
