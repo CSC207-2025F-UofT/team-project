@@ -11,20 +11,23 @@ import java.util.List;
 public class DailySummaryOutputData {
 
     private final LocalDate date;
-    private final List<MealSummaryData> mealSummaries;
+    private final List<MealSummaryData> plannedMeals;
+    private final List<MealSummaryData> actualMeals;
     private final NutritionTotals plannedTotal;
     private final NutritionTotals actualTotal;
     private final boolean planExists;
 
     public DailySummaryOutputData(
             LocalDate date,
-            List<MealSummaryData> mealSummaries,
+            List<MealSummaryData> plannedMeals,
+            List<MealSummaryData> actualMeals,
             NutritionTotals plannedTotal,
             NutritionTotals actualTotal,
             boolean planExists) {
 
         this.date = date;
-        this.mealSummaries = List.copyOf(mealSummaries);
+        this.plannedMeals = List.copyOf(plannedMeals);
+        this.actualMeals = List.copyOf(actualMeals);
         this.plannedTotal = plannedTotal;
         this.actualTotal = actualTotal;
         this.planExists = planExists;
@@ -34,8 +37,12 @@ public class DailySummaryOutputData {
         return date;
     }
 
-    public List<MealSummaryData> getMealSummaries() {
-        return mealSummaries;
+    public List<MealSummaryData> getPlannedMeals() {
+        return plannedMeals;
+    }
+
+    public List<MealSummaryData> getActualMeals() {
+        return actualMeals;
     }
 
     public NutritionTotals getPlannedTotal() {
