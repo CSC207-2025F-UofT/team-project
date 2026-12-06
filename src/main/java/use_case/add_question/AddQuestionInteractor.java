@@ -45,84 +45,81 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
 
         if (primaryAnswers == null || primaryAnswers.size() != REQUIRED_ANSWERS) {
             presenter.prepareFailView("Exactly " + REQUIRED_ANSWERS + " answers must be provided.");
-        // Ensure at least one answer is provided
-        if (primaryAnswers == null || primaryAnswers.isEmpty()) {
-            presenter.prepareFailView("At least one answer must be provided.");
             return;
-        }
-
-        // Ensure all input lists align in length
-        if (primaryAnswers.size() != scores.size() || primaryAnswers.size() != variants.size()) {
-            presenter.prepareFailView("Answer lists, scores, and variants must have matching sizes.");
-            return;
-        }
-
-        // Prevent duplicate questions from being added to the databse.
-        if (dataAccess.questionExists(questionText.trim())) {
-            presenter.prepareFailView("This question already exists in the question bank.");
-            return;
-        }
-
-        // Validate each answer and constrcut Answer entities
-        int totalScore = 0;
-        final List<String> seenTerms = new ArrayList<>();
-
-        for (int i = 0; i < primaryAnswers.size(); i++) {
-            String ansText = primaryAnswers.get(i);
-            int score = scores.get(i);
-            List<String> varList = variants.get(i);
-
-            if (ansText == null || ansText.trim().isEmpty()) {
-                presenter.prepareFailView("Answer text cannot be empty.");
-                return;
             }
-            if (score <= 0) {
-                presenter.prepareFailView("Each answer must have a positive score.");
+
+            // Ensure all input lists align in length
+            if (primaryAnswers.size() != scores.size() || primaryAnswers.size() != variants.size()) {
+                presenter.prepareFailView("Answer lists, scores, and variants must have matching sizes.");
                 return;
             }
 
-            String normalizedPrimary = ansText.trim().toLowerCase();
-            if (seenTerms.contains(normalizedPrimary)) {
-                presenter.prepareFailView("Duplicate answer or variant conflict: \""
-                        + ansText.trim() + "\" is already used.");
+            // Prevent duplicate questions from being added to the databse.
+            if (dataAccess.questionExists(questionText.trim())) {
+                presenter.prepareFailView("This question already exists in the question bank.");
                 return;
             }
-            seenTerms.add(normalizedPrimary);
 
-            if (varList != null) {
-                for (String var : varList) {
-                    if (var != null && !var.trim().isEmpty()){
-                        String normalizedVar = var.trim().toLowerCase();
-                        if (seenTerms.contains(normalizedVar)) {
-                            presenter.prepareFailView("Duplicate answer or variant conflict: \""
-                                    + var.trim() + "\" is already used.");
-                            return;
+            // Validate each answer and construct Answer entities
+            int totalScore = 0;
+            final List<String> seenTerms = new ArrayList<>();
+
+            for (int i = 0; i < primaryAnswers.size(); i++) {
+                String ansText = primaryAnswers.get(i);
+                int score = scores.get(i);
+                List<String> varList = variants.get(i);
+
+                if (ansText == null || ansText.trim().isEmpty()) {
+                    presenter.prepareFailView("Answer text cannot be empty.");
+                    return;
+                }
+                if (score <= 0) {
+                    presenter.prepareFailView("Each answer must have a positive score.");
+                    return;
+                }
+
+                String normalizedPrimary = ansText.trim().toLowerCase();
+                if (seenTerms.contains(normalizedPrimary)) {
+                    presenter.prepareFailView("Duplicate answer or variant conflict: \""
+                            + ansText.trim() + "\" is already used.");
+                    return;
+                }
+                seenTerms.add(normalizedPrimary);
+
+                if (varList != null) {
+                    for (String var : varList) {
+                        if (var != null && !var.trim().isEmpty()) {
+                            String normalizedVar = var.trim().toLowerCase();
+                            if (seenTerms.contains(normalizedVar)) {
+                                presenter.prepareFailView("Duplicate answer or variant conflict: \""
+                                        + var.trim() + "\" is already used.");
+                                return;
+                            }
+                            seenTerms.add(normalizedVar);
                         }
-                        seenTerms.add(normalizedVar);
                     }
                 }
+
+                totalScore += score;
+                answersList.add(new Answer(ansText.trim(), varList, score));
             }
 
-            totalScore += score;
-            answersList.add(new Answer(ansText.trim(), varList, score));
-        }
+            // Create the Question entity and update the count
+            if (totalScore != 100) {
+                presenter.prepareFailView("Total points for all answers must equal 100. Current total: " + totalScore);
+                return;
+            }
 
-        // Create the Question entity and update the count
-        if (totalScore != 100) {
-            presenter.prepareFailView("Total points for all answers must equal 100. Current total: " + totalScore);
-            return;
-        }
+            final Question newQuestion = new Question(questionText.trim(), answersList);
+            dataAccess.saveQuestion(newQuestion);
+            questionsAdded++;
 
-        final Question newQuestion = new Question(questionText.trim(), answersList);
-        dataAccess.saveQuestion(newQuestion);
-        questionsAdded++;
-
-        final AddQuestionOutputData outputData = new AddQuestionOutputData(
-                newQuestion.getQuestionText(),
-                answersList.size(),
-                "Question successfully added and saved!",
-                questionsAdded
-        );
-        presenter.prepareSuccessView(outputData);
+            final AddQuestionOutputData outputData = new AddQuestionOutputData(
+                    newQuestion.getQuestionText(),
+                    answersList.size(),
+                    "Question successfully added and saved!",
+                    questionsAdded
+            );
+            presenter.prepareSuccessView(outputData);
     }
 }
