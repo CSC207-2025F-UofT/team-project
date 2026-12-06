@@ -7,4 +7,6 @@ public interface DataToVisualizationOutputBoundary {
     void prepareFailView(String errorMessage);
 
     void prepareSwitchToCustomizeView();
+
+    void prepareSwitchToFilterView();
 }

@@ -29,6 +29,14 @@ public class FilterController {
         interactor.execute(new ApplyOperationInputData(OperationType.LOG_TRANSFORM, column, new HashMap<>()));
     }
 
+    public void loadCurrentData() {
+        interactor.loadCurrentData();
+    }
+
+    public void switchToGraphView() {
+        interactor.switchToGraphView();
+    }
+
     public void sort(String column, String direction) {
         final Map<String, String> parameters = new HashMap<>();
         parameters.put(ApplyOperationInputData.DIRECTION, direction);

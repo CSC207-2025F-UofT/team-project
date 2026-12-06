@@ -43,6 +43,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
     private final JTextField categoryColumnField = new JTextField(10);
     private final JButton compileButton = new JButton("Compile");
     private final JButton customizeButton = new JButton("Customize colours");
+    private final JButton filterButton = new JButton("Filter data");
     private final JLabel columnsLabel = new JLabel(" ");
 
     // Room components
@@ -70,6 +71,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         inputs.add(categoryColumnField);
         inputs.add(compileButton);
         inputs.add(customizeButton);
+        inputs.add(filterButton);
 
         final JPanel roomPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         roomPanel.add(new JLabel("Room code: "));
@@ -91,6 +93,11 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         customizeButton.addActionListener(e -> {
             if (controller != null) {
                 controller.switchToCustomizeView();
+            }
+        });
+        filterButton.addActionListener(e -> {
+            if (controller != null) {
+                controller.switchToFilterView();
             }
         });
 

@@ -15,6 +15,7 @@ public class Main
                 .addCustomizeDataView()
                 .addCustomizeDataUseCase()
                 .addRoomUseCase()
+                .addFilterView()
                 .build();
 
         frame.pack();
