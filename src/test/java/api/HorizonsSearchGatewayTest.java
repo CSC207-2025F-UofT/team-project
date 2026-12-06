@@ -5,6 +5,7 @@ import use_case.body_code_search.SearchInputData;
 import use_case.body_code_search.SearchOutputData;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class HorizonsSearchGatewayTest {
 
@@ -33,7 +34,7 @@ class HorizonsSearchGatewayTest {
                         SearchInputData.ComparisonTypes.EQUAL, 2.0f)
                 .build();
 
-        SearchOutputData outputData = gateway.search(inputData);
+        gateway.search(inputData);
 
         assertEquals("A < 2.5; EC > 0.1; IN <> 12.0; QR = 0.5; ADIST < 4.0; PER > 1.25; A = 2.0",
             horizonsCall.command);
@@ -68,6 +69,22 @@ class HorizonsSearchGatewayTest {
         new HorizonsSearchGateway(horizonsCall).search(new SearchInputData());
 
         assertEquals("MB", horizonsCall.command);
+    }
+
+    /**
+     * Tests to ensure empty responses from a Horizons API call are handled properly.
+     */
+    @Test
+    void testEmptyResponseIsNotReportedAsNoMatches() {
+        HorizonsCallBoundary horizonsCall = new RecordingHorizonsCall() {
+            @Override
+            public String getBodySearch(String command) {
+                return " ";
+            }
+        };
+
+        assertThrows(IllegalStateException.class,
+                () -> new HorizonsSearchGateway(horizonsCall).search(new SearchInputData()));
     }
 
     /**

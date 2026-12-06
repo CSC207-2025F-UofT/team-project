@@ -8,8 +8,21 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class BodySelectionControllerTest {
+
+    /**
+     * Tests to ensure getting state parameters on a blank selected body returns empty strings.
+     */
+    @Test
+    void testSelectedBodyAccessorsBeforeSelection() {
+        LoggedInState state = new LoggedInState();
+
+        assertNull(state.getSelectedBody());
+        assertEquals("", state.getSelectedObjectId());
+        assertEquals("", state.getSelectedObjectName());
+    }
 
     /**
      * Tests to ensure selecting a body saves it to the main view model.

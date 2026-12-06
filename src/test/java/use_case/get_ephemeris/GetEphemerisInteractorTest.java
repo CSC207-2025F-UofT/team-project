@@ -99,6 +99,23 @@ class GetEphemerisInteractorTest {
     }
 
     /**
+     * Tests to ensure data retrieval errors are handled and present an error message.
+     */
+    @Test
+    void failureDataAccessExceptionTest() {
+        CelestialPositionDataAccessInterface dataAccess = (objectName, location, startTime, endTime) -> {
+            throw new IllegalStateException("API unavailable");
+        };
+        RecordingPresenter presenter = new RecordingPresenter();
+
+        new GetEphemerisInteractor(dataAccess, presenter).execute(
+                createInput("499", -79.3832, 43.6532, START, END));
+
+        assertNull(presenter.successData);
+        assertEquals("Unable to retrieve ephemeris data.", presenter.errorMessage);
+    }
+
+    /**
      * Checks that invalid input triggers the failure view.
      */
     private void assertFailure(GetEphemerisInputData inputData, String expectedError) {
