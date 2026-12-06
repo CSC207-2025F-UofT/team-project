@@ -18,6 +18,7 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
     private final JTextField nameField = new JTextField(20);
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
+    private final JPasswordField confirmPasswordField = new JPasswordField(20);
     private final JTextField zipCodeField = new JTextField(20);
     private final JTextField countryCodeField = new JTextField(20);
 
@@ -57,6 +58,8 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
         main.add(createField("Username", usernameField));
         main.add(Box.createVerticalStrut(5));
         main.add(createField("Password", passwordField));
+        main.add(Box.createVerticalStrut(5));
+        main.add(createField("Confirm Password", confirmPasswordField));
         main.add(Box.createVerticalStrut(5));
         main.add(createField("Zip / Postal Code", zipCodeField));
         main.add(Box.createVerticalStrut(5));
@@ -110,18 +113,22 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
 
     private void submit() {
         char[] password = passwordField.getPassword();
+        char[] confirmPassword = confirmPasswordField.getPassword();
 
         try {
             signUpController.execute(
                     usernameField.getText(),
                     new String(password),
+                    new String(confirmPassword),
                     nameField.getText(),
                     zipCodeField.getText(),
                     countryCodeField.getText()
             );
         } finally {
             Arrays.fill(password, '\0');
+            Arrays.fill(confirmPassword, '\0');
             passwordField.setText("");
+            confirmPasswordField.setText("");
         }
     }
 

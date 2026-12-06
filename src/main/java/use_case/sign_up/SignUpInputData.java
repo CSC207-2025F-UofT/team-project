@@ -6,13 +6,16 @@ public class SignUpInputData {
     private final String name;
     private final String zipCode;
     private final String countryCode;
+    private final String confirmPassword;
 
-    public SignUpInputData (String username, String password, String name, String zipCode, String countryCode){
+    public SignUpInputData (String username, String password, String name, String zipCode, String countryCode,
+                            String confirmPassword){
         this.username = username;
         this.password = password;
         this.name = name;
         this.zipCode = zipCode;
         this.countryCode = countryCode;
+        this.confirmPassword = confirmPassword;
     }
 
     public String getUsername(){
@@ -35,5 +38,7 @@ public class SignUpInputData {
         return countryCode;
     }
 
-
+    public String getConfirmPassword() {
+        return confirmPassword;
+    }
 }

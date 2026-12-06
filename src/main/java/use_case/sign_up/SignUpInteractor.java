@@ -9,23 +9,32 @@ public class SignUpInteractor implements SignUpInputBoundary {
     private final SignUpAccessInterface userDatabase;
     private final SignUpOutputBoundary presenter;
     private final PasswordHasher passwordHasher;
+    private final LocationValidator locationValidator;
 
-    public SignUpInteractor(SignUpAccessInterface userDatabase, SignUpOutputBoundary presenter, PasswordHasher passwordHasher) {
+    public SignUpInteractor(SignUpAccessInterface userDatabase, SignUpOutputBoundary presenter, PasswordHasher passwordHasher,
+                            LocationValidator locationValidator) {
         this.userDatabase = userDatabase;
         this.presenter = presenter;
         this.passwordHasher = passwordHasher;
+        this.locationValidator = locationValidator;
     }
 
     @Override
     public void execute(SignUpInputData inputData) {
         String username = inputData.getUsername();
         String password = inputData.getPassword();
+        String confirmPassword = inputData.getConfirmPassword();
         String name = inputData.getName();
         String zipCode = inputData.getZipCode();
         String countryCode = inputData.getCountryCode();
 
         if (username == null || username.isBlank()) {
             presenter.prepareFailView("Username is required.");
+            return;
+        }
+
+        if (!locationValidator.IsValidCode(zipCode, countryCode)) {
+            presenter.prepareFailView("Invalid postal code or country code" + "or location is not verifiable.");
             return;
         }
         if (name == null || name.isBlank()) {
@@ -36,6 +45,12 @@ public class SignUpInteractor implements SignUpInputBoundary {
             presenter.prepareFailView("Password must be between 6 and 12 character long.");
             return;
         }
+
+        if (!password.equals(confirmPassword)) {
+            presenter.prepareFailView("Password does not match.");
+            return;
+        }
+
         if (zipCode == null || zipCode.isBlank() || zipCode.codePoints().anyMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c))) {
             presenter.prepareFailView("Zip Code is required and cannot have spaces.");
             return;
@@ -67,7 +82,13 @@ public class SignUpInteractor implements SignUpInputBoundary {
                 zipCode,
                 countryCode
         );
-        userDatabase.save(user);
+
+        try{
+            userDatabase.save(user);
+        } catch(IllegalStateException e){
+            presenter.prepareFailView("Unable to create account. Please try again.");
+            return;
+        }
 
         SignUpOutputData outputData = new SignUpOutputData(userId, username);
 

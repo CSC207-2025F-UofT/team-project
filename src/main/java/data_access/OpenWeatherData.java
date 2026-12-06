@@ -10,7 +10,10 @@ import org.json.JSONObject;
 import use_case.algorithm.AlgorithmDataAccessInterface;
 import use_case.algorithm.WeatherDataAccessInterface;
 import use_case.welcome.WelcomeWeatherDataAccessInterface;
-public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeatherDataAccessInterface {    private static final String API_KEY =
+import use_case.sign_up.LocationValidator;
+
+public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeatherDataAccessInterface, LocationValidator {
+    private static final String API_KEY =
             System.getenv("OPENWEATHER_API_KEY");
     public static String[] weatherCall = {"https://api.openweathermap.org/data/2.5/weather?lat=",
             "&lon=", "&appid=", "&units=metric"};
@@ -95,7 +98,9 @@ public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeath
         return null;
     }
 
+    @Override
     public boolean IsValidCode(String zipCode, String countryCode) {
+        this.isValidCode = false;
         getWeather(zipCode, countryCode);
         return this.isValidCode;
     }
