@@ -1,68 +1,69 @@
 package app;
 
+import data_access.JsonFoodDataAccessObject;
+import data_access.JsonUserHistoryDataAccessObject;
 import view.DailySummaryView;
 import view.GenerateMealView;
 import view.food_bank.FoodBankView;
 
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
+import java.io.IOException;
+import java.nio.file.Path;
 
 /**
- * Entry point for the NutriTrack desktop application.
+ * Entry point for NutriTrack's persistent desktop application.
  *
- * <p>Initializes the application views and configures
- * navigation between them.</p>
- *
- * <p>Food management is handled through the unified
- * Food Bank tab. Add Food and Edit Food are accessed
- * through modal dialogs instead of separate tabs.</p>
+ * <p>Loads the shared Food Bank and User History JSON repositories at startup.
+ * If either existing file cannot be read, startup stops rather than silently
+ * replacing the user's data.</p>
  */
 public class Main {
 
-    /**
-     * Starts the NutriTrack application.
-     *
-     * @param args command-line arguments
-     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            AppBuilder appBuilder = new AppBuilder();
+            final AppBuilder appBuilder;
+            try {
+                JsonFoodDataAccessObject foodBank =
+                        new JsonFoodDataAccessObject(Path.of("data", "food_bank.json"));
+                JsonUserHistoryDataAccessObject userHistory =
+                        new JsonUserHistoryDataAccessObject(
+                                Path.of("data", "user_history.json"), foodBank);
+                appBuilder = new AppBuilder(foodBank, userHistory);
+            } catch (IOException | RuntimeException exception) {
+                JOptionPane.showMessageDialog(
+                        null,
+                        "NutriTrack could not load its saved data.\n"
+                                + "The existing files have not been replaced.\n\n"
+                                + exception.getMessage(),
+                        "Unable to start NutriTrack",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
 
-            FoodBankView foodBankView =
-                    appBuilder.buildFoodBankView();
+            FoodBankView foodBankView = appBuilder.buildFoodBankView();
             GenerateMealView generateMealView = appBuilder.buildGenerateMealView();
-
-            DailySummaryView dailySummaryView =
-                    appBuilder.buildDailySummaryView();
+            DailySummaryView dailySummaryView = appBuilder.buildDailySummaryView();
 
             JTabbedPane tabs = new JTabbedPane();
-
-            // Food management is handled in one tab.
             tabs.addTab("Food Bank", foodBankView);
-
-            tabs.addTab("Create Plan",
-                    appBuilder.buildCreatePlanView());
-
-            tabs.addTab("Add Planned Meal",
-                    appBuilder.buildAddPlannedMealView());
+            tabs.addTab("Create Plan", appBuilder.buildCreatePlanView());
+            tabs.addTab("Add Planned Meal", appBuilder.buildAddPlannedMealView());
             tabs.addTab("Meal Generator", generateMealView);
-
             tabs.addTab("Daily Summary", dailySummaryView);
 
-            // Refresh data when the corresponding tab is selected.
             tabs.addChangeListener(event -> {
                 if (tabs.getSelectedComponent() == foodBankView) {
                     foodBankView.refreshFoodBank();
                 } else if (tabs.getSelectedComponent() == generateMealView) {
                     generateMealView.refreshIngredients();
-                }
-                else if (tabs.getSelectedComponent() == dailySummaryView) {
+                } else if (tabs.getSelectedComponent() == dailySummaryView) {
                     dailySummaryView.refreshSummary();
                 }
             });
 
-            // Display today's daily summary on startup.
             tabs.setSelectedComponent(dailySummaryView);
 
             JFrame frame = new JFrame("NutriTrack");
