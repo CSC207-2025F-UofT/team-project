@@ -38,8 +38,8 @@
     },
     {
       "id": "exam_hall",
-      "name": "Exam Hall",
-      "description": "Rows of tiny desks under a ceiling that seems higher than it should be. Somebody is already sharpening a pencil.",
+      "name": "Exam Centre",
+      "description": "The Exam Centre on McCaul Street. Rows of tiny desks under a ceiling that seems higher than it should be. Somebody is already sharpening a pencil.",
       "openDays": [3, 6],
       "closedInBadWeather": false,
       "npcIds": [],
