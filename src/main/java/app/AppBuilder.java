@@ -1,9 +1,20 @@
 package app;
 
-import dataaccess.*;
+import dataaccess.FakeStockDataGateway;
+import dataaccess.InMemorySessionHolder;
+import dataaccess.InMemoryStockDataGateway;
+import dataaccess.InMemoryUserDataAccessObject;
+import dataaccess.Pbkdf2PasswordHasher;
+import dataaccess.RealStockDataGateway;
+import dataaccess.SqliteDatabase;
+import dataaccess.SqliteTradingDataAccessObject;
+import dataaccess.SqliteUserDataAccessObject;
+import dataaccess.SqliteWatchlistDataAccessObject;
 import entity.CommissionPolicy;
 import entity.FlatFeeCommission;
+import entity.Money;
 import entity.UuidIdGenerator;
+import entity.ZeroCommission;
 import interfaceadapter.ClearedOnLogout;
 import interfaceadapter.LoggedInViewModel;
 import interfaceadapter.ViewManagerModel;
@@ -175,10 +186,10 @@ public class AppBuilder {
   // ---- Commission (SCRUM-32) ----
 
   /**
-   * The fee rule for every trade: buys, sells and order fills. Switch to
-   * {@code new ZeroCommission()} for free trades.
+   * The fee rule for every trade: buys, sells and order fills. The constructor picks it from
+   * {@code commission.fee} in {@code config.properties}; see {@link #commissionPolicyFor}.
    */
-  private final CommissionPolicy commissionPolicy = new FlatFeeCommission();
+  private final CommissionPolicy commissionPolicy;
 
   // ---- Buy (US-05) ----
 
@@ -265,6 +276,7 @@ public class AppBuilder {
    */
   AppBuilder(AppConfig config, Path databaseFile) {
     this.config = config;
+    this.commissionPolicy = commissionPolicyFor(config.commissionFee());
     if (config.dataMode() == AppConfig.DataMode.REAL) {
       SqliteDatabase database = SqliteDatabase.openFile(databaseFile);
       SqliteUserDataAccessObject users = new SqliteUserDataAccessObject(database);
@@ -302,6 +314,16 @@ public class AppBuilder {
     cardPanel.setLayout(cardLayout);
     cardPanel.setBackground(Theme.BACKGROUND);
     new ViewManager(cardPanel, cardLayout, viewManagerModel);
+  }
+
+  /**
+   * Picks the fee rule for a fee per trade: no commission for zero, else that flat fee.
+   *
+   * @param fee the fee per trade, from {@link AppConfig#commissionFee()}; zero or more
+   * @return the policy every buy and sell uses
+   */
+  static CommissionPolicy commissionPolicyFor(Money fee) {
+    return fee.isZero() ? new ZeroCommission() : new FlatFeeCommission(fee);
   }
 
   // ---- 01 Login / Sign up (US-01, US-02) ----
@@ -754,6 +776,10 @@ public class AppBuilder {
 
   ViewManagerModel getViewManagerModel() {
     return viewManagerModel;
+  }
+
+  CommissionPolicy getCommissionPolicy() {
+    return commissionPolicy;
   }
 
   StockDataGateway getStockData() {
