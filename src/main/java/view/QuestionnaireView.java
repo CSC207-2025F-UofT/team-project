@@ -37,7 +37,7 @@ public class QuestionnaireView {
 
         JPanel titlePanel = new JPanel();
         titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
-        JLabel titleLabel = new JLabel("~ Outfit Questionnaire ~");
+        JLabel titleLabel = new JLabel("Outfit Questionnaire");
         titleLabel.setFont(new Font("Apple Chancery", Font.BOLD, 30));
         titleLabel.setForeground(darkest);
         titleLabel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
