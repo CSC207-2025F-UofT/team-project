@@ -308,6 +308,7 @@ public class AppBuilder {
         userDatabase
     );
     this.algorithmController = new AlgorithmController(interactor);
+    welcomeView.setAlgorithmController(this.algorithmController);
     // the questionnaire's Generate button calls the algorithm
     questionnaireView.setAlgorithmController(this.algorithmController);
     return this;
