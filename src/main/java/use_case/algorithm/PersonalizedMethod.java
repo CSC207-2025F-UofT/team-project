@@ -3,7 +3,9 @@ package use_case.algorithm;
 import entity.ClothingItem;
 import entity.Outfit;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * {@link OutfitSelectionMethod} implementation that selects an outfit tailored
@@ -12,6 +14,17 @@ import java.util.List;
 
 
 public class PersonalizedMethod implements OutfitSelectionMethod {
+
+  private final Random random;
+
+  public PersonalizedMethod() {
+    this(new Random());
+  }
+
+  PersonalizedMethod(Random random) {
+    this.random = (random != null) ? random : new Random();
+  }
+
   /**
    * Selects an outfit matching the user's preferences from the provided candidates.
    *
@@ -31,19 +44,21 @@ public class PersonalizedMethod implements OutfitSelectionMethod {
     String targetTopColor = normalizeColor(inputData.getTopColor());
     String targetBottomColor = normalizeColor(inputData.getBottomColor());
 
-    Outfit bestMatch = candidates.get(0);
-    int bestScore = computeScore(bestMatch, targetTopColor, targetBottomColor);
+    int bestScore = Integer.MIN_VALUE;
+    List<Outfit> bestMatches = new ArrayList<>();
 
-    for (int i = 1; i < candidates.size(); i++) {
-      Outfit current = candidates.get(i);
-      int score = computeScore(current, targetTopColor, targetBottomColor);
+    for (Outfit candidate : candidates) {
+      int score = computeScore(candidate, targetTopColor, targetBottomColor);
       if (score > bestScore) {
         bestScore = score;
-        bestMatch = current;
+        bestMatches.clear();
+        bestMatches.add(candidate);
+      } else if (score == bestScore) {
+        bestMatches.add(candidate);
       }
     }
 
-    return bestMatch;
+    return bestMatches.get(random.nextInt(bestMatches.size()));
   }
 
   /**
@@ -62,9 +77,11 @@ public class PersonalizedMethod implements OutfitSelectionMethod {
       if (outfit.getTop() != null && targetTopColor.equalsIgnoreCase(outfit.getTop().getColor())) {
         score += 2;
       }
-      for (ClothingItem layer : outfit.getLayers()) {
-        if (targetTopColor.equalsIgnoreCase(layer.getColor())) {
-          score += 1;
+      if (outfit.getLayers() != null) {
+        for (ClothingItem layer : outfit.getLayers()) {
+          if (layer != null && targetTopColor.equalsIgnoreCase(layer.getColor())) {
+            score += 1;
+          }
         }
       }
     }
