@@ -23,7 +23,7 @@ public class SignUpInteractor implements SignUpInputBoundary {
     public void execute(SignUpInputData inputData) {
         String username = inputData.getUsername();
         String password = inputData.getPassword();
-        String confirmPassword = inputData.getConfirmPassword()
+        String confirmPassword = inputData.getConfirmPassword();
         String name = inputData.getName();
         String zipCode = inputData.getZipCode();
         String countryCode = inputData.getCountryCode();
@@ -82,7 +82,13 @@ public class SignUpInteractor implements SignUpInputBoundary {
                 zipCode,
                 countryCode
         );
-        userDatabase.save(user);
+
+        try{
+            userDatabase.save(user);
+        } catch(IllegalStateException e){
+            presenter.prepareFailView("Unable to create account. Please try again.");
+            return;
+        }
 
         SignUpOutputData outputData = new SignUpOutputData(userId, username);
 
