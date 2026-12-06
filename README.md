@@ -167,7 +167,7 @@ Primary actor: A user looking for internship opportunities.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
 - **Browser fails to open.** The selected listing URL remains available to copy.
 
-**Failure guarantee.** A failed search preserves saved jobs, resumes, and application records.
+**Failure guarantee.** A failed search preserves saved jobs and resumes.
 
 **Time to first result.** On December 3, 2026, we ran each version once from a fresh start, searching the same 500 boards for `AI`. The sequential version showed the first match after 69.645 s. With up to four boards fetched at a time and results displayed as they arrived, the first match appeared after 0.277 s and the search finished in 29.345 s. Both runs returned 1,225 matches. [Benchmark setup and results](docs/design/finder.md#greenhouse-directory-timing-2026-12-03)
 
