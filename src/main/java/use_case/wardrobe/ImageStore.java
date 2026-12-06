@@ -1,10 +1,11 @@
 package use_case.wardrobe;
 
-/** Port for keeping a private copy of the user's chosen image. */
+/** Port for keeping the app's own copy of each clothing picture. */
 public interface ImageStore {
     /**
-     * Copies the image at sourcePath into app storage and returns the stored path.
-     * @throws IllegalArgumentException if the image cannot be read
+     * Saves a PNG (already background-free) into app storage.
+     * @return the stored file's path
+     * @throws IllegalArgumentException if the bytes are not a PNG
      */
-    String store(String sourcePath);
+    String storePng(byte[] png);
 }

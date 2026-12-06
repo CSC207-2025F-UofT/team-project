@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 
 public final class WardrobeInteractor implements WardrobeInputBoundary {
     private final WardrobeRepository repository;
+    private final BackgroundRemover backgroundRemover;
     private final ImageStore imageStore;
     private final ClothingEmbedder embedder;
     private final WardrobeOutputBoundary output;
@@ -27,9 +28,11 @@ public final class WardrobeInteractor implements WardrobeInputBoundary {
     private String filterType = "";
     private String filterTagId = "";
 
-    public WardrobeInteractor(WardrobeRepository repository, ImageStore imageStore,
-                              ClothingEmbedder embedder, WardrobeOutputBoundary output) {
+    public WardrobeInteractor(WardrobeRepository repository, BackgroundRemover backgroundRemover,
+                              ImageStore imageStore, ClothingEmbedder embedder,
+                              WardrobeOutputBoundary output) {
         this.repository = repository;
+        this.backgroundRemover = backgroundRemover;
         this.imageStore = imageStore;
         this.embedder = embedder;
         this.output = output;
@@ -62,7 +65,7 @@ public final class WardrobeInteractor implements WardrobeInputBoundary {
             }
             // Validate everything before copying the image so a failure leaves no stray file.
             List<String> tags = validTagIds(tagIds);
-            String storedPath = imageStore.store(sourceImagePath);
+            String storedPath = storeWithoutBackground(sourceImagePath);
             Embedding embedding = embedder.embed(storedPath);
             ClothingItem item = new ClothingItem(UUID.randomUUID().toString(), cleanName,
                     clothingType, storedPath, List.of(), embedding, tags);
@@ -81,7 +84,7 @@ public final class WardrobeInteractor implements WardrobeInputBoundary {
             String imagePath = existing.getImagePath();
             Embedding embedding = existing.getEmbedding();
             if (newImagePath != null && !newImagePath.isBlank()) {
-                imagePath = imageStore.store(newImagePath);
+                imagePath = storeWithoutBackground(newImagePath);
                 embedding = embedder.embed(imagePath);   // a new picture needs a new style vector
             }
             ClothingItem updated = new ClothingItem(existing.getId(), cleanName, clothingType,
@@ -89,6 +92,12 @@ public final class WardrobeInteractor implements WardrobeInputBoundary {
             repository.updateClothing(updated);
             publish("Updated \"" + updated.getName() + "\".", false, true);
         });
+    }
+
+    /** Every saved clothing picture has its background removed; only that version is kept. */
+    private String storeWithoutBackground(String sourceImagePath) {
+        byte[] cutout = backgroundRemover.removeBackground(sourceImagePath);
+        return imageStore.storePng(cutout);
     }
 
     @Override public void deleteClothing(String clothingId) {

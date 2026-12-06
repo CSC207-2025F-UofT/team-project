@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.outfit.OutfitOutputData.ClothingData;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,7 +36,7 @@ class WardrobeInteractorTest {
         imageStore = new FakeImageStore();
         embedder = new FakeEmbedder();
         output = new CapturingOutput();
-        interactor = new WardrobeInteractor(repository, imageStore, embedder, output);
+        interactor = new WardrobeInteractor(repository, new FakeBackgroundRemover(), imageStore, embedder, output);
     }
 
     private void assertError(String message) {
@@ -481,14 +482,22 @@ class WardrobeInteractorTest {
         @Override public void saveTag(Tag tag) { tags.add(tag); }
     }
 
-    private static final class FakeImageStore implements ImageStore {
-        final List<String> stored = new ArrayList<>();
-
-        @Override public String store(String sourcePath) {
+    /** Pretends to cut out the photo: the "PNG" is just the source path's bytes. */
+    private static final class FakeBackgroundRemover implements BackgroundRemover {
+        @Override public byte[] removeBackground(String sourcePath) {
             if (sourcePath.equals("bad")) {
                 throw new IllegalArgumentException(
                         "The image could not be read. Please choose another image.");
             }
+            return sourcePath.getBytes(StandardCharsets.UTF_8);
+        }
+    }
+
+    private static final class FakeImageStore implements ImageStore {
+        final List<String> stored = new ArrayList<>();
+
+        @Override public String storePng(byte[] png) {
+            String sourcePath = new String(png, StandardCharsets.UTF_8);
             stored.add(sourcePath);
             return "stored/" + sourcePath;
         }
