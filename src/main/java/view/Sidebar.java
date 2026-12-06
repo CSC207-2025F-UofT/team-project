@@ -1,6 +1,7 @@
 package view;
 
 import interfaceadapter.LoggedInViewModel;
+import interfaceadapter.ViewNames;
 import interfaceadapter.navigation.NavigationController;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -8,8 +9,11 @@ import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.util.Locale;
 import java.util.Objects;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -17,6 +21,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
@@ -34,6 +39,9 @@ public class Sidebar extends JPanel {
 
   /** The round badge with the user's initial. */
   private final Avatar avatar = new Avatar();
+
+  /** Opens the trade ticket, which has no sidebar item of its own: T for "trade". */
+  static final KeyStroke TRADE_TICKET_SHORTCUT = Shortcuts.of(KeyEvent.VK_T);
 
   /**
    * Builds the sidebar and starts showing whoever is logged in.
@@ -69,6 +77,13 @@ public class Sidebar extends JPanel {
     add(top, BorderLayout.NORTH);
     add(userFooter(), BorderLayout.SOUTH);
 
+    for (SidebarItem item : SidebarItem.values()) {
+      if (item.target() != null) {
+        bindShortcut(Shortcuts.of(item.shortcutKey()), item.target(), navigation);
+      }
+    }
+    bindShortcut(TRADE_TICKET_SHORTCUT, ViewNames.TRADE_TICKET, navigation);
+
     logoutButton.addActionListener(e -> logOut.run());
     showUser(loggedInViewModel.getState());
     loggedInViewModel.addPropertyChangeListener(event -> {
@@ -91,6 +106,21 @@ public class Sidebar extends JPanel {
     avatar.setUsername(username);
   }
 
+  /**
+   * Opens a screen when its shortcut is pressed anywhere in the window. Every screen has its
+   * own sidebar, but Swing only passes the key to components that are on screen, so only the
+   * sidebar of the screen being shown answers.
+   */
+  private void bindShortcut(KeyStroke shortcut, String target, NavigationController navigation) {
+    getInputMap(WHEN_IN_FOCUSED_WINDOW).put(shortcut, target);
+    getActionMap().put(target, new AbstractAction() {
+      @Override
+      public void actionPerformed(ActionEvent e) {
+        navigation.navigateTo(target);
+      }
+    });
+  }
+
   private static JButton menuButton(
       SidebarItem item, boolean selected, NavigationController navigation) {
     JButton button = Theme.flatButton(item.label(), selected);
@@ -101,6 +131,8 @@ public class Sidebar extends JPanel {
       button.setToolTipText("Not designed yet");
     } else {
       button.addActionListener(e -> navigation.navigateTo(item.target()));
+      button.setToolTipText(
+          item.label() + " (" + Shortcuts.describe(Shortcuts.of(item.shortcutKey())) + ")");
     }
     return button;
   }

@@ -197,6 +197,21 @@ class LoginViewTest {
   }
 
   @Test
+  void createAccount_enterInUsernameField_sendsTypedValues() throws Exception {
+    // Inputs
+    view.signUpUsernameField.setText("alice");
+    view.signUpPasswordField.setText("hunter222");
+    view.signUpRepeatPasswordField.setText("hunter222");
+
+    // Action
+    onSwingThread(view.signUpUsernameField::postActionEvent);
+    waitForAttempt(view.createAccountButton);
+
+    // Assertion
+    assertEquals(List.of(new SignupInputData("alice", "hunter222", "hunter222")), signups);
+  }
+
+  @Test
   void createAccount_failsAfterEarlierAttempt_keepsNewlyTypedUsername() throws Exception {
     // Inputs: a use case that always fails, reported through the real presenter
     SignupPresenter presenter = new SignupPresenter(

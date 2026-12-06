@@ -210,6 +210,10 @@ public class TradeTicketView extends JPanel {
 
     buyButton.addActionListener(e -> buy());
     sellButton.addActionListener(e -> sell());
+    // Enter in either field presses Buy or Sell. Through the button, so it does nothing while
+    // the button is off waiting for an order, the same as clicking.
+    tickerField.addActionListener(e -> (selling ? sellButton : buyButton).doClick());
+    sharesField.addActionListener(e -> (selling ? sellButton : buyButton).doClick());
     doneButton.addActionListener(e -> navigation.navigateTo(ViewNames.STOCK_DETAIL));
     sellDoneButton.addActionListener(e -> navigation.navigateTo(ViewNames.STOCK_DETAIL));
 

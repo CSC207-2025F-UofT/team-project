@@ -307,6 +307,23 @@ class TradeTicketViewSellTest {
   // ---- Helpers ----
 
   /** Clicks "Sell" and waits for the background sell to finish. */
+  @Test
+  void enterInSharesFieldOnSellSide_sells() throws Exception {
+    // Inputs
+    onSwingThread(() -> view.setSelling(true));
+    view.tickerField.setText("AAPL");
+    view.sharesField.setText("3");
+    String orderId = view.currentOrderId();
+
+    // Action
+    onSwingThread(view.sharesField::postActionEvent);
+    view.lastAttempt.get(5, TimeUnit.SECONDS);
+
+    // Assertion
+    assertEquals(List.of(new SellInputData(orderId, "AAPL", 3)), sold);
+    assertEquals(List.of(), bought);
+  }
+
   private void clickSell() throws Exception {
     onSwingThread(view.sellButton::doClick);
     view.lastAttempt.get(5, TimeUnit.SECONDS);

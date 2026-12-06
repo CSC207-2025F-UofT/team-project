@@ -13,13 +13,14 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -29,6 +30,7 @@ import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.border.AbstractBorder;
 import view.ui.Formatters;
@@ -42,6 +44,8 @@ import view.ui.Formatters;
  * list is loaded each time the Dashboard opens and again on every price refresh.
  */
 public class DashboardView extends JPanel {
+
+  private static final String REMOVE_FROM_WATCHLIST = "removeFromWatchlist";
 
   private static final String NO_DATA = "—";
 
@@ -183,28 +187,25 @@ public class DashboardView extends JPanel {
     button.setMargin(new Insets(8, 0, 8, 0));
     button.add(content);
     button.getAccessibleContext().setAccessibleName(row.ticker() + ", watchlist");
-    button.setToolTipText("Open " + row.ticker() + ". Right-click to remove it.");
+    button.setToolTipText(
+        "Open " + row.ticker() + ". Press Delete or right-click to remove it.");
     button.addActionListener(e -> openStock.accept(row.ticker()));
 
     JPopupMenu menu = new JPopupMenu();
     JMenuItem remove = new JMenuItem("Remove " + row.ticker() + " from watchlist");
     remove.addActionListener(e -> removeFromWatchlist(row.ticker()));
     menu.add(remove);
-    button.addMouseListener(new MouseAdapter() {
+    // Swing opens it on a right-click, and from the keyboard with Shift+F10 or the menu key
+    button.setComponentPopupMenu(menu);
+    // Delete (or Backspace, the Mac's delete key) removes the stock without the menu
+    for (int key : new int[] {KeyEvent.VK_DELETE, KeyEvent.VK_BACK_SPACE}) {
+      button.getInputMap(JComponent.WHEN_FOCUSED)
+          .put(KeyStroke.getKeyStroke(key, 0), REMOVE_FROM_WATCHLIST);
+    }
+    button.getActionMap().put(REMOVE_FROM_WATCHLIST, new AbstractAction() {
       @Override
-      public void mousePressed(MouseEvent e) {
-        showMenu(e);
-      }
-
-      @Override
-      public void mouseReleased(MouseEvent e) {
-        showMenu(e);
-      }
-
-      private void showMenu(MouseEvent e) {
-        if (e.isPopupTrigger()) {
-          menu.show(e.getComponent(), e.getX(), e.getY());
-        }
+      public void actionPerformed(ActionEvent e) {
+        removeFromWatchlist(row.ticker());
       }
     });
 

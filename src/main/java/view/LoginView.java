@@ -387,6 +387,9 @@ public class LoginView extends JPanel {
     form.add(Theme.footnote("At least 8 characters."));
     form.add(Box.createVerticalStrut(16));
     createAccountButton.addActionListener(e -> signUp());
+    // Enter in any of the three fields creates the account, as on the Log in form
+    signUpUsernameField.addActionListener(e -> signUp());
+    signUpPasswordField.addActionListener(e -> signUp());
     signUpRepeatPasswordField.addActionListener(e -> signUp());
     form.add(fullWidth(createAccountButton, 44));
     form.add(Box.createVerticalStrut(20));

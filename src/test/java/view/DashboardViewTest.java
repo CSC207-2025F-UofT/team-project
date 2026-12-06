@@ -11,9 +11,15 @@ import interfaceadapter.watchlist.WatchlistState;
 import interfaceadapter.watchlist.WatchlistViewModel;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
@@ -71,6 +77,32 @@ class DashboardViewTest {
     view.removeFromWatchlist("AAPL");
 
     assertEquals(List.of("remove AAPL"), calls);
+  }
+
+  @Test
+  void deleteOnRow_removesThatStock() throws Exception {
+    view.setWatchlistController(controller());
+    setState(new WatchlistState(
+        List.of(new WatchlistState.Row("AAPL", true, 19_000, 0, 0)), null, null));
+
+    SwingUtilities.invokeAndWait(() -> {
+      JButton row = view.watchlistRowButtons.get(0);
+      Keys.press(row, JComponent.WHEN_FOCUSED, KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0));
+      Keys.press(row, JComponent.WHEN_FOCUSED,
+          KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0));
+    });
+
+    assertEquals(List.of("remove AAPL", "remove AAPL"), calls);
+  }
+
+  @Test
+  void eachRow_hasItsRemoveMenu_soShiftF10OpensIt() throws Exception {
+    setState(new WatchlistState(
+        List.of(new WatchlistState.Row("AAPL", true, 19_000, 0, 0)), null, null));
+
+    JPopupMenu menu = view.watchlistRowButtons.get(0).getComponentPopupMenu();
+
+    assertEquals("Remove AAPL from watchlist", ((JMenuItem) menu.getComponent(0)).getText());
   }
 
   @Test
