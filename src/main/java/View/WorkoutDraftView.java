@@ -116,6 +116,7 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
     /**
      * Renders the current workout draft and its exercises.
      */
+/*
     public void renderWorkout() {
         exerciseContainer.removeAll();
 
@@ -165,6 +166,7 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
      * Each result is displayed as a button that allows the user to add
      * the selected exercise to the current workout draft.
      */
+/*
     private void renderSearchResults() {
         searchResultsContainer.removeAll();
 
@@ -209,6 +211,7 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
      * @param routineId the ID of the selected routine
      * @param routineName the name of the selected routine
      */
+/*
     public void useRoutine(String routineId, String routineName) {
         boolean changeWorkoutName = false;
 

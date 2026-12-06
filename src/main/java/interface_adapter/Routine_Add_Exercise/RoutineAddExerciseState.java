@@ -4,13 +4,13 @@ public class RoutineAddExerciseState {
     private String exerciseName = "";
     private String exerciseDescription = "";
     private int sets = 0;
-    private double repsOrTime = 0.0;
-    private double weightOrPace = 0.0;
+    private double repsOrDistance = 0.0;
+    private double weightOrTime = 0.0;
     private String errorMessage;
 
-    private String REPS_OR_TIME_LABEL = "Reps";
+    private String REPS_OR_DISTANCE_LABEL = "Reps";
 
-    private String WEIGHT_OR_PACE_LABEL = "Weight";
+    private String WEIGHT_OR_TIME_LABEL = "Weight";
 
     public String getExerciseName() {return exerciseName;}
 
@@ -20,13 +20,13 @@ public class RoutineAddExerciseState {
 
     public int getSets() {return sets;}
 
-    public double getRepsOrTime() {return repsOrTime;}
+    public double getRepsOrDistance() {return repsOrDistance;}
 
-    public double getWeightOrPace() {return weightOrPace;}
+    public double getWeightOrTime() {return weightOrTime;}
 
-    public String getRepsOrTimeLabel() {return REPS_OR_TIME_LABEL;}
+    public String getRepsOrDistanceLabel() {return REPS_OR_DISTANCE_LABEL;}
 
-    public String getWeightOrPaceLabel() {return WEIGHT_OR_PACE_LABEL;}
+    public String getWeightOrTimeLabel() {return WEIGHT_OR_TIME_LABEL;}
 
     public void setExerciseName(String exerciseName) {this.exerciseName = exerciseName;}
 
@@ -34,24 +34,25 @@ public class RoutineAddExerciseState {
 
     public void setSets(int sets) {this.sets = sets;}
 
-    public void setRepsOrTime(double repsOrTime) {this.repsOrTime = repsOrTime;}
+    public void setRepsOrDistance(double repsOrDistance) {this.repsOrDistance = repsOrDistance;}
 
-    public void setWeightOrPace(double weightOrPace) {this.weightOrPace = weightOrPace;}
+    public void setWeightOrTime(double weightOrTime) {this.weightOrTime = weightOrTime;}
 
-    public void setRepsOrTime(String repsOrTime) {
-        if (repsOrTime.toLowerCase().contains("t")) {
-            this.REPS_OR_TIME_LABEL = "Time";
+    public void setRepsOrDistance(String repsOrDistance) {
+        if ("Distance".equalsIgnoreCase(repsOrDistance)) {
+            this.REPS_OR_DISTANCE_LABEL = "Distance";
         } else {
-            this.REPS_OR_TIME_LABEL = "Reps";
+            this.REPS_OR_DISTANCE_LABEL = "Reps";
         }
     }
 
-    public void setWeightOrPace(String weightOrPace) {
-        if (weightOrPace.toLowerCase().contains("p")) {
-            this.WEIGHT_OR_PACE_LABEL = "Pace";
+    public void setWeightOrTime(String weightOrTime) {
+        if ("Time".equalsIgnoreCase(weightOrTime)) {
+            this.WEIGHT_OR_TIME_LABEL = "Time";
         } else {
-            this.WEIGHT_OR_PACE_LABEL = "Weight";
+            this.WEIGHT_OR_TIME_LABEL = "Weight";
         }
     }
     public void setErrorMessage(String errorMessage) {this.errorMessage = errorMessage;}
 }
+

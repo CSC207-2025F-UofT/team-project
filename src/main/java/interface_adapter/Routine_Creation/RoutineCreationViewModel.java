@@ -2,7 +2,6 @@ package interface_adapter.Routine_Creation;
 
 import java.util.ArrayList;
 import java.util.List;
-import interface_adapter.Routine_Creation.RoutineCreationState;
 /**
  * The ViewModel for the Routine Creation View
  */

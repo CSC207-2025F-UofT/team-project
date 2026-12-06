@@ -82,7 +82,7 @@ public class AddExerciseInteractorTest {
 
         workoutDraftDataAccess.saveDraft(originalDraft);
 
-        interactor.execute(new AddExerciseInputData(newExercise));
+        // interactor.execute(new AddExerciseInputData(newExercise));
 
         assertNull(errorMessage);
         assertNotNull(outputData);

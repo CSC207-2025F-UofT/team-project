@@ -1,19 +1,13 @@
 package app;
 
 import View.MasterView;
-import View.RoutineEditingView;
-import View.RoutinesAccessView;
-import View.RoutineAddExerciseView;
+import View.Routine_Views.RoutineEditingView;
+import View.Routine_Views.RoutinesAccessView;
 // import View.WorkoutDraftView;
 import data_access.JsonRoutineRepository;
-import data_access.InMemoryWorkoutDraftDataAccess;
 import data_access.WorkoutDraftDataAccessInterface;
-import data_access.ExerciseDbApi;
-import data_access.SearchExerciseDataAccessInterface;
-import data_access.SearchExerciseDataAccessObject;
-import interface_adapter.Log_Workout.UseRoutineController;
-import interface_adapter.Log_Workout.UseRoutinePresenter;
-import interface_adapter.Log_Workout.WorkoutDraftViewModel;
+import interface_adapter.Workout.Workout_Use_Routine.UseRoutineController;
+import interface_adapter.Workout.WorkoutDraftViewModel;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseController;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExercisePresenter;
@@ -27,13 +21,8 @@ import interface_adapter.Routine_Creation.RoutineCreationController;
 import interface_adapter.Routine_Creation.RoutineCreationPresenter;
 import interface_adapter.Routine_Creation.RoutineCreationViewModel;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseViewModel;
-import interface_adapter.Log_Workout.AddExerciseController;
-import interface_adapter.Log_Workout.AddExercisePresenter;
-import interface_adapter.Log_Workout.SearchExerciseController;
-import interface_adapter.Log_Workout.SearchExercisePresenter;
-import use_case.log_workout.use_routine.UseRoutineInputBoundary;
-import use_case.log_workout.use_routine.UseRoutineInteractor;
-import use_case.log_workout.use_routine.UseRoutineOutputBoundary;
+import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseController;
+import interface_adapter.Search_exercise.SearchExerciseController;
 import use_case.routine.RoutineRepository;
 import use_case.routine.add_exercise.RoutineAddExerciseInputBoundary;
 import use_case.routine.add_exercise.RoutineAddExerciseInteractor;
@@ -47,13 +36,6 @@ import use_case.routine.get.GetRoutinesOutputBoundary;
 import use_case.routine.get_single.GetRoutineInputBoundary;
 import use_case.routine.get_single.GetRoutineInteractor;
 import use_case.routine.get_single.GetRoutineOutputBoundary;
-import use_case.exercise.ExerciseCatalogGateway;
-import use_case.log_workout.add_exercise.AddExerciseInputBoundary;
-import use_case.log_workout.add_exercise.AddExerciseInteractor;
-import use_case.log_workout.add_exercise.AddExerciseOutputBoundary;
-import use_case.log_workout.search_exercise.SearchExerciseInputBoundary;
-import use_case.log_workout.search_exercise.SearchExerciseInteractor;
-import use_case.log_workout.search_exercise.SearchExerciseOutputBoundary;
 
 import javax.swing.*;
 import java.awt.CardLayout;
@@ -87,7 +69,7 @@ public class AppBuilder {
     private boolean useRoutineUseCaseAdded;
 
     private SearchExerciseController searchExerciseController;
-    private AddExerciseController addExerciseController;
+    private WorkoutDraftAddExerciseController workoutDraftAddExerciseController;
 
     private boolean searchExerciseUseCaseAdded;
     private boolean addExerciseUseCaseAdded;

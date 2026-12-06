@@ -1,0 +1,251 @@
+package View.Workout_Views;
+
+import View.GlobalNavigationBar;
+import interface_adapter.MasterViewListener;
+import interface_adapter.MasterViewManager;
+import interface_adapter.Workout.Workout_HomePage.WorkoutHomepageState;
+import interface_adapter.Workout.Workout_HomePage.WorkoutHomepageViewModel;
+import interface_adapter.Workout.Workout_HomePage.WorkoutHomepageViewModelListener;
+import use_case.goal.GoalData;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/** Workout landing page; use cases are connected after construction by AppBuilder. */
+public final class WorkoutHomepageView extends JPanel
+        implements MasterViewListener, WorkoutHomepageViewModelListener {
+    public static final String VIEW_NAME = WorkoutHomepageViewModel.VIEW_NAME;
+    public static final String GOAL_ACCESS_VIEW_NAME = "goal access";
+    public static final String GOAL_EDITING_VIEW_NAME = "goal editing";
+    private static final Color ACCENT = new Color(252, 82, 0);
+    private static final Color PAGE_BACKGROUND = new Color(248, 248, 248);
+    private static final Color INK = new Color(35, 35, 35);
+
+    private final MasterViewManager masterViewManager;
+    private final WorkoutHomepageViewModel viewModel;
+    private final JPanel goalContainer = new ScrollableGoalPanel();
+    private final JLabel feedbackLabel = new JLabel(" ");
+    private final JButton startRoutineButton = new JButton(WorkoutHomepageViewModel.WORKOUT_START_ROUTINE_LABEL);
+    private final JButton newWorkoutButton = new JButton(WorkoutHomepageViewModel.WORKOUT_START_NEW_LABEL);
+
+    // TODO: Method references to the real controllers can be injected once their APIs are known.
+    private Runnable getGoalsAction;
+    private Runnable startRoutineAction;
+    private Runnable startNewWorkoutAction;
+    private Consumer<GoalData> goalAccessAction;
+    private Runnable changeGoalsAction;
+    private boolean refreshingGoals;
+
+    public WorkoutHomepageView(MasterViewManager masterViewManager, WorkoutHomepageViewModel viewModel) {
+        this.masterViewManager = Objects.requireNonNull(masterViewManager);
+        this.viewModel = Objects.requireNonNull(viewModel);
+        goalAccessAction = goal -> navigateTo(GOAL_ACCESS_VIEW_NAME);
+        changeGoalsAction = () -> navigateTo(GOAL_EDITING_VIEW_NAME);
+        setLayout(new BorderLayout());
+        setBackground(PAGE_BACKGROUND);
+        add(buildMainContent(), BorderLayout.CENTER);
+        add(new GlobalNavigationBar(masterViewManager, VIEW_NAME), BorderLayout.SOUTH);
+        masterViewManager.addListener(this);
+        viewModel.addListener(this);
+        stateChanged();
+    }
+
+    private JPanel buildMainContent() {
+        JPanel content = new JPanel(new BorderLayout(0, 18));
+        content.setBackground(PAGE_BACKGROUND);
+        content.setBorder(BorderFactory.createEmptyBorder(24, 24, 18, 24));
+        JLabel heading = new JLabel(WorkoutHomepageViewModel.WORKOUT_HOMEPAGE_HEADER);
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 28f));
+        heading.setForeground(INK);
+        content.add(heading, BorderLayout.NORTH);
+
+        JPanel goals = new JPanel(new BorderLayout(0, 12));
+        goals.setOpaque(false);
+        JLabel goalsHeading = new JLabel(WorkoutHomepageViewModel.WORKOUT_GOALS_HEADER);
+        goalsHeading.setFont(goalsHeading.getFont().deriveFont(Font.BOLD, 21f));
+        goalsHeading.setForeground(INK);
+        goals.add(goalsHeading, BorderLayout.NORTH);
+        goalContainer.setLayout(new BoxLayout(goalContainer, BoxLayout.Y_AXIS));
+        goalContainer.setBackground(PAGE_BACKGROUND);
+        JScrollPane goalScroll = new JScrollPane(goalContainer);
+        goalScroll.setBorder(BorderFactory.createEmptyBorder());
+        goalScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        goalScroll.getVerticalScrollBar().setUnitIncrement(16);
+        goalScroll.getViewport().setBackground(PAGE_BACKGROUND);
+        goalScroll.setPreferredSize(new Dimension(320, 250));
+        goals.add(goalScroll, BorderLayout.CENTER);
+
+        JButton changeGoalsButton = new JButton(WorkoutHomepageViewModel.WORKOUT_CHANGE_GOALS_LABEL);
+        changeGoalsButton.setForeground(ACCENT);
+        changeGoalsButton.setBackground(Color.WHITE);
+        changeGoalsButton.setPreferredSize(new Dimension(160, 38));
+        changeGoalsButton.putClientProperty("JButton.buttonType", "roundRect");
+        changeGoalsButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        changeGoalsButton.addActionListener(event -> changeGoalsAction.run());
+        JPanel changeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        changeRow.setOpaque(false);
+        changeRow.add(changeGoalsButton);
+        goals.add(changeRow, BorderLayout.SOUTH);
+        content.add(goals, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel();
+        footer.setOpaque(false);
+        footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
+        feedbackLabel.setForeground(new Color(100, 100, 100));
+        feedbackLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        footer.add(feedbackLabel);
+        footer.add(Box.createVerticalStrut(6));
+        JPanel actions = new JPanel(new GridLayout(1, 2, 1, 0)) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D copy = (Graphics2D) g.create();
+                copy.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                copy.setColor(ACCENT);
+                copy.fillRoundRect(0, 0, getWidth(), getHeight(), 22, 22);
+                copy.setColor(new Color(255, 255, 255, 150));
+                copy.drawLine(getWidth() / 2, 8, getWidth() / 2, getHeight() - 8);
+                copy.dispose();
+                super.paintComponent(g);
+            }
+        };
+        actions.setOpaque(false);
+        actions.setAlignmentX(Component.LEFT_ALIGNMENT);
+        actions.setPreferredSize(new Dimension(320, 58));
+        actions.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+        configureActionButton(startRoutineButton);
+        configureActionButton(newWorkoutButton);
+        startRoutineButton.addActionListener(event -> runWorkoutAction(startRoutineAction, "Start Routine is not connected yet."));
+        newWorkoutButton.addActionListener(event -> runWorkoutAction(startNewWorkoutAction, "New Workout is not connected yet."));
+        actions.add(startRoutineButton);
+        actions.add(newWorkoutButton);
+        footer.add(actions);
+        content.add(footer, BorderLayout.SOUTH);
+        return content;
+    }
+
+    private void configureActionButton(JButton button) {
+        button.setForeground(Color.WHITE);
+        button.setFont(button.getFont().deriveFont(Font.BOLD, 14f));
+        button.setContentAreaFilled(false);
+        button.setBorder(BorderFactory.createEmptyBorder(8, 5, 8, 5));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    }
+
+    /** Invoke a different controller action for each of the two workout buttons. */
+    private void runWorkoutAction(Runnable action, String notConnectedMessage) {
+        feedbackLabel.setText(action == null ? notConnectedMessage : " ");
+        if (action != null) action.run();
+    }
+
+    /** Rebuild only the goal cards, not the screen or bottom navigation. */
+    public void renderGoals(List<GoalData> goals) {
+        goalContainer.removeAll();
+        if (goals != null) {
+            for (GoalData goal : goals) {
+                if (goal == null) continue;
+                JButton card = createGoalCard(goal);
+                card.addActionListener(event -> goalAccessAction.accept(goal));
+                goalContainer.add(card);
+                goalContainer.add(Box.createVerticalStrut(10));
+            }
+        }
+        if (goalContainer.getComponentCount() == 0) {
+            JLabel empty = new JLabel("No goals yet. Change Goals to add one.");
+            empty.setForeground(new Color(110, 110, 110));
+            empty.setAlignmentX(Component.LEFT_ALIGNMENT);
+            goalContainer.add(empty);
+        }
+        goalContainer.revalidate();
+        goalContainer.repaint();
+    }
+
+    private JButton createGoalCard(GoalData goal) {
+        String name = Objects.toString(goal.getExerciseName(), "");
+        String type = Objects.toString(goal.getType(), "Not specified");
+        String repsOrTime = Double.toString(goal.getTargetRepsOrTime());
+        String weightOrPace = Double.toString(goal.getTargetWeightOrPace());
+
+        // HTML is used only to style the multiple lines inside a single clickable button.
+        // Escape dynamic data so exercise names cannot be interpreted as HTML.
+        String text = "<html><b>" + escapeHtml(name) + "</b><br>"
+                + "<span style='color:#666666'>Type: " + escapeHtml(type) + "<br>"
+                + "Reps/Time: " + repsOrTime + "<br>"
+                + "Weight/Pace: " + weightOrPace + "</span></html>";
+        JButton card = new JButton(text) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D copy = (Graphics2D) g.create();
+                copy.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                copy.setColor(getModel().isPressed() ? new Color(255, 237, 227) : Color.WHITE);
+                copy.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+                copy.setColor(new Color(230, 230, 230));
+                copy.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+                copy.dispose();
+                super.paintComponent(g);
+                Graphics2D arrow = (Graphics2D) g.create();
+                arrow.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                arrow.setColor(new Color(140, 140, 140));
+                arrow.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                int x = getWidth() - 20;
+                int y = getHeight() / 2;
+                arrow.drawLine(x - 3, y - 5, x + 2, y);
+                arrow.drawLine(x + 2, y, x - 3, y + 5);
+                arrow.dispose();
+            }
+        };
+        card.setContentAreaFilled(false);
+        card.setOpaque(false);
+        card.setForeground(INK);
+        card.setHorizontalAlignment(SwingConstants.LEFT);
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 32));
+        int height = Math.max(104, card.getPreferredSize().height);
+        card.setPreferredSize(new Dimension(240, height));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
+        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        card.getAccessibleContext().setAccessibleName(name + ", Type: " + type
+                + ", Reps/Time: " + repsOrTime + ", Weight/Pace: " + weightOrPace);
+        return card;
+    }
+
+    private static String escapeHtml(String text) {
+        return text.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+    }
+
+    private void navigateTo(String viewName) {
+        masterViewManager.setState(viewName);
+        masterViewManager.notifyViewChanged();
+    }
+
+    @Override public void viewChanged() {
+        if (!VIEW_NAME.equals(masterViewManager.getCurrentViewName())) return;
+        feedbackLabel.setText(" ");
+        if (getGoalsAction != null && !refreshingGoals) {
+            refreshingGoals = true;
+            try { getGoalsAction.run(); }
+            finally { refreshingGoals = false; }
+        }
+    }
+
+    @Override public void stateChanged() {
+        WorkoutHomepageState state = viewModel.getWorkoutHomepageState();
+        renderGoals(state == null ? null : state.getGoals());
+        revalidate();
+        repaint();
+    }
+
+    /** Keep cards as wide as the viewport; only the vertical axis scrolls. */
+    private static final class ScrollableGoalPanel extends JPanel implements Scrollable {
+        public Dimension getPreferredScrollableViewportSize() { return new Dimension(320, 250); }
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) { return 16; }
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return Math.max(16, visibleRect.height - 16);
+        }
+        public boolean getScrollableTracksViewportWidth() { return true; }
+        public boolean getScrollableTracksViewportHeight() { return false; }
+    }
+}
