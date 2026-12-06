@@ -12,6 +12,7 @@ import java.util.Optional;
 import usecase.buy.BuyDataAccessInterface;
 import usecase.buy.DuplicateOrderException;
 import usecase.portfolio.PortfolioDataAccessInterface;
+import usecase.realizedgains.RealizedGainsDataAccessInterface;
 import usecase.sell.SellDataAccessInterface;
 import usecase.tradehistory.TradeHistoryDataAccessInterface;
 import usecase.tradehistory.TradeHistoryFilter;
@@ -22,7 +23,7 @@ import usecase.tradehistory.TradeHistoryFilter;
  */
 public class SqliteTradingDataAccessObject
     implements BuyDataAccessInterface, SellDataAccessInterface, TradeHistoryDataAccessInterface,
-    PortfolioDataAccessInterface {
+    PortfolioDataAccessInterface, RealizedGainsDataAccessInterface {
 
   private final SqliteDatabase database;
   private final AccountsTable accounts = new AccountsTable();
