@@ -15,6 +15,8 @@ at the end of the term.
 
 # Project Name
 
+Text Editor
+
 ## Team Information
 
 ### Team Members
@@ -31,9 +33,11 @@ at the end of the term.
 
 ## Project Description
 
+A simple JSwing text editor with user profiles, document saving and sharing, and API-supported font families and spellcheck.
+
 ### Project Domain
 
-[Project description]
+Text and code editors
 
 ---
 
@@ -105,7 +109,7 @@ Attributes: username, documents created, documents shared with them
 
 ## API Usage
 
-**API Name:**
+**API 1:**
 
 Spell Check API
 
@@ -113,10 +117,23 @@ Spell Check API
 
 https://api-ninjas.com/api/spellcheck
 
-How it is used in the program:
+**How it is used in the program:**
 
 
 This API supports the spellcheck feature of the text editor. Requests return suggested corrections for potentially misspelled words in a document.
+
+**API 2:**
+
+Google Fonts Developer API
+
+**Documentation:** 
+
+https://developers.google.com/fonts/docs/developer_api
+
+**How it is used in the program:**
+
+
+This API supports the dynamic font family offerings of the text editor. Requests return font specifications.
 
 ---
 
@@ -130,11 +147,12 @@ This API supports the spellcheck feature of the text editor. Requests return sug
 
 ## How to Run
 
-[Instructions for running the program.]
+Configure API_NINJAS_KEY and GOOGLE_FONTS_API_KEY environment variables in your IDE's run configuration for full functionality. Run main -> java -> app -> Main.
 
 ---
 
 ## Notes
 
-[Any additional project information.]
-Annotations
+Requests to Api Ninjas' Spell Check API are limited to 50 characters each, for a total of 3,000/month, for users on the free tier. Running SpellcheckDataAccessTest online tests uses up these requests, though negligibly. A cache of misspellings is kept to limit excessive, redundant API calls.
+
+An open spellcheck sidebar **must be closed** before running spellcheck again.

@@ -12,7 +12,7 @@ public class NewDocumentViewModel {
 
     private final List<CreationViewModelListener> listeners = new ArrayList<>();
 
-    public static final String VIEW_NAME = "new document";
+    public static final String VIEW_NAME = "create new document";
 
     private NewDocumentState state = new NewDocumentState();
 

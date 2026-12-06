@@ -14,6 +14,10 @@ import interface_adapter.format_text.FormatTextController;
 import interface_adapter.format_text.FormatTextPresenter;
 import interface_adapter.load_fonts.LoadFontsController;
 import interface_adapter.load_fonts.LoadFontsPresenter;
+import interface_adapter.logged_in.LoggedInViewModel;
+import interface_adapter.login.LoginController;
+import interface_adapter.login.LoginPresenter;
+import interface_adapter.login.LoginViewModel;
 import interface_adapter.open_document.OpeningController;
 import interface_adapter.open_document.OpeningPresenter;
 import interface_adapter.open_document.OpeningViewModel;
@@ -23,12 +27,18 @@ import interface_adapter.save_document.SavingViewModel;
 import interface_adapter.spellcheck.SpellcheckController;
 import interface_adapter.spellcheck.SpellcheckPresenter;
 import interface_adapter.spellcheck.SpellcheckViewModel;
+import interface_adapter.signup.SignupController;
+import interface_adapter.signup.SignupPresenter;
+import interface_adapter.signup.SignupViewModel;
 import use_case.create_document.CreationInputBoundary;
 import use_case.create_document.CreationInteractor;
 import use_case.create_document.CreationOutputBoundary;
 import use_case.format_text.FormatTextInteractor;
 import use_case.load_fonts.FontDataAccessInterface;
 import use_case.load_fonts.LoadFontsInteractor;
+import use_case.login.LoginInputBoundary;
+import use_case.login.LoginInteractor;
+import use_case.login.LoginOutputBoundary;
 import use_case.open_document.OpeningInputBoundary;
 import use_case.open_document.OpeningInteractor;
 import use_case.open_document.OpeningOutputBoundary;
@@ -39,7 +49,13 @@ import use_case.spellcheck.SpellcheckDataAccessInterface;
 import use_case.spellcheck.SpellcheckInputBoundary;
 import use_case.spellcheck.SpellcheckInteractor;
 import use_case.spellcheck.SpellcheckOutputBoundary;
+import use_case.signup.SignupInputBoundary;
+import use_case.signup.SignupInteractor;
+import use_case.signup.SignupOutputBoundary;
 import view.EditorView;
+import view.LoginView;
+import view.SignupView;
+import view.ViewManager;
 
 import javax.swing.*;
 import java.awt.*;
@@ -62,8 +78,48 @@ public class AppBuilder {
     private final SpellcheckDataAccessInterface spellcheckDataAccess = new SpellcheckDataAccess(System.getenv("API_NINJAS_KEY"));
     /**/
 
+    private final SignupViewModel signupViewModel = new SignupViewModel();
+    private final LoginViewModel loginViewModel = new LoginViewModel();
+    private final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
+    private SignupView signupView;
+    private LoginView loginView;
+
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
+        new ViewManager(cardPanel, cardLayout, viewManagerModel);
+        fileDataAccess.load();
+    }
+
+    public AppBuilder addSignupView() {
+        signupView = new SignupView(signupViewModel);
+        cardPanel.add(signupView, SignupViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addLoginView() {
+        loginView = new LoginView(loginViewModel);
+        cardPanel.add(loginView, LoginViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addSignupUseCase() {
+        final SignupOutputBoundary presenter = new SignupPresenter(viewManagerModel,
+                signupViewModel, loginViewModel);
+        final SignupInputBoundary interactor = new SignupInteractor(fileDataAccess, presenter);
+        signupView.setSignupController(new SignupController(interactor));
+        return this;
+    }
+
+    public AppBuilder addLoginUseCase() {
+        final LoginOutputBoundary presenter = new LoginPresenter(viewManagerModel,
+                loginViewModel, loggedInViewModel, EditorViewModel.VIEW_NAME);
+        final LoginInputBoundary interactor = new LoginInteractor(fileDataAccess, presenter);
+        loginView.setLoginController(new LoginController(interactor));
+
+        // Tell the editor who logged in.
+        loggedInViewModel.addListener(
+                () -> editorView.setCurrentUser(loggedInViewModel.getState().getUsername()));
+        return this;
     }
 
     /*Added*/
@@ -125,22 +181,10 @@ public class AppBuilder {
         application.add(cardPanel);
         editorView.loadFonts(); //add font list in the background;
 
-        //Change to sign-up/log-in view once that is set up!!!
-        viewManagerModel.setState(EditorViewModel.VIEW_NAME);
+        viewManagerModel.setState(SignupViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
 
         return application;
-    }
-
-    // Steps to make the data persistence use cases work until the User accounts use cases are set up. Delete later.
-    public AppBuilder setUp() {
-        User user = new User("New User");
-        Document doc = new Document("Untitled Document", user);
-        fileDataAccess.save(user);
-        fileDataAccess.save(doc);
-        editorView.setCurrentDocumentName("Untitled Document");
-        editorView.setCurrentUser("New User");
-        return this;
     }
 
 }
