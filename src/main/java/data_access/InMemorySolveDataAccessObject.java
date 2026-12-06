@@ -4,34 +4,45 @@ import entity.PuzzleType;
 import entity.Solve;
 import use_case.load_scramble.LoadScrambleDataAccessInterface;
 import use_case.submit_solve.SubmitSolveDataAccessInterface;
-import use_case.leaderboard.LeaderboardDataAccessInterface;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-public class InMemorySolveDataAccessObject implements
-        LoadScrambleDataAccessInterface,
-        SubmitSolveDataAccessInterface,
-        LeaderboardDataAccessInterface {
+/**
+ * Stores solves in memory for the lifetime of the program.
+ * (used until we set up the DB)
+ */
+public class InMemorySolveDataAccessObject
+        implements LoadScrambleDataAccessInterface, SubmitSolveDataAccessInterface {
 
     private final List<Solve> solves = new ArrayList<>();
+    private String currentUsername;
 
-    @Override
-    public List<Solve> getSolvesForLeaderboard(PuzzleType puzzleType, LocalDate date) {
-        List<Solve> matchingSolves = new ArrayList<>();
-
-        for (Solve solve : solves) {
-            if (solve.getScramble().getPuzzleType() == puzzleType
-                    && solve.getScramble().getDate().equals(date)) {
-                matchingSolves.add(solve);
-            }
-        }
-
-        return matchingSolves;
+    /** Set the logged-in user */
+    public void setCurrentUsername(String username) {
+        this.currentUsername = username;
     }
 
-    public void saveSolve(Solve solve) {
+    @Override
+    public String getCurrentUsername() {
+        return currentUsername;
+    }
+
+    @Override
+    public Solve getSolve(String username, PuzzleType puzzleType, LocalDate date) {
+        for (Solve solve : solves) {
+            if (solve.getUsername().equals(username)
+                    && solve.getScramble().getPuzzleType() == puzzleType
+                    && solve.getScramble().getDate().equals(date)) {
+                return solve;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void save(Solve solve) {
         solves.add(solve);
     }
 }
