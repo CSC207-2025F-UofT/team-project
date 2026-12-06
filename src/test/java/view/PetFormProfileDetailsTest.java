@@ -12,8 +12,9 @@ import javax.swing.JLabel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import data_access.FilePetDataAccessObject;
 import interface_adapter.manage_pet.ManagePetController;
@@ -22,15 +23,17 @@ import interface_adapter.manage_pet.ManagePetViewModel;
 import use_case.manage_pet.ManagePetInteractor;
 
 class PetFormProfileDetailsTest {
-    @Test
-    void editFormShowsCoatAndChipValuesFromTheSavedListing(@TempDir Path folder) throws Exception {
+    @ParameterizedTest
+    @CsvSource({"true, Yes", "false, No", ", Not listed"})
+    void editFormShowsCoatAndChipValuesFromTheSavedListing(Boolean microchipped, String expectedChoice,
+                                                           @TempDir Path folder) throws Exception {
         final Path file = folder.resolve("pets.json");
         final ManagePetViewModel model = new ManagePetViewModel();
         final var presenter = new ManagePetPresenter(model);
         final var writer = new ManagePetController(new ManagePetInteractor(new FilePetDataAccessObject(file),
                 presenter));
         writer.add("Mochi", "CAT", "Tabby", "2", "FEMALE", List.of(), "", false, true, false,
-                "75", "", "Gray", "Medium", false);
+                "75", "", "Gray", "Medium", microchipped);
 
         SwingUtilities.invokeAndWait(() -> {
             final var reader = new ManagePetController(new ManagePetInteractor(new FilePetDataAccessObject(file),
@@ -43,7 +46,7 @@ class PetFormProfileDetailsTest {
             assertEquals(List.of("", "Short", "Medium", "Long", "Hairless"), items(coat));
             assertEquals(List.of("Yes", "No", "Not listed"), items(chip));
             assertEquals("Medium", coat.getSelectedItem());
-            assertEquals("No", chip.getSelectedItem());
+            assertEquals(expectedChoice, chip.getSelectedItem());
         });
     }
 

@@ -13,6 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import entity.Pet;
+import entity.PetProfileDetails;
 import entity.PetSex;
 import entity.PetStatus;
 import entity.Species;
@@ -53,6 +54,21 @@ class ManagePetInteractorTest {
         assertEquals(PetStatus.PENDING, saved.getStatus());
         assertFalse(presenter.output.getPets().get(0).isAvailable());
         assertEquals(1, pets.getPets().size());
+    }
+
+    @Test
+    void editsAListingWithoutForcingItToHaveAnAdoptionFee() {
+        final Pet original = new Pet("pet-1", "Mochi", Species.CAT, "Tabby", 2, PetSex.FEMALE, List.of(),
+                "", false, false, false, null, "", PetStatus.AVAILABLE, PetProfileDetails.UNLISTED);
+        pets.add(original);
+
+        interactor.edit(original.getId(), form("Maple", "2", ""));
+
+        final Pet saved = pets.findById(original.getId());
+        assertEquals("Maple", saved.getName());
+        assertNull(saved.getAdoptionFee());
+        assertEquals("", presenter.output.getPets().get(0).getAdoptionFee());
+        assertNull(presenter.error);
     }
 
     @Test
