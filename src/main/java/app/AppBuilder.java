@@ -1,13 +1,18 @@
 package app;
 
+import api.HorizonsCall;
 import data_access.FilePostDataAccessObject;
 import data_access.FileUserDataAccessObject;
+import data_access.HorizonsEphemerisDataAccessObject;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewSwitchController;
 import interface_adapter.explore.ExploreController;
 import interface_adapter.explore.ExplorePresenter;
 import interface_adapter.explore.ExploreViewModel;
+import interface_adapter.get_ephemeris.GetEphemerisController;
+import interface_adapter.get_ephemeris.GetEphemerisPresenter;
+import interface_adapter.get_ephemeris.GetEphemerisViewModel;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -23,6 +28,10 @@ import interface_adapter.signup.SignupViewModel;
 import interface_adapter.upload.UploadController;
 import interface_adapter.upload.UploadPresenter;
 import interface_adapter.upload.UploadViewModel;
+import use_case.get_ephemeris.CelestialPositionDataAccessInterface;
+import use_case.get_ephemeris.GetEphemerisInputBoundary;
+import use_case.get_ephemeris.GetEphemerisInteractor;
+import use_case.get_ephemeris.GetEphemerisOutputBoundary;
 import use_case.explore.ExploreInputBoundary;
 import use_case.explore.ExploreInteractor;
 import use_case.explore.ExploreOutputBoundary;
@@ -49,6 +58,14 @@ import view.SignupView;
 import view.UploadView;
 import view.UserView;
 import view.ViewManager;
+
+import interface_adapter.saved_queries.SavedQueriesController;
+import interface_adapter.saved_queries.SavedQueriesPresenter;
+import interface_adapter.saved_queries.SavedQueriesViewModel;
+import use_case.saved_queries.SavedQueriesInputBoundary;
+import use_case.saved_queries.SavedQueriesOutputBoundary;
+import use_case.saved_queries.SavedQueriesInteractor;
+import view.SavedQueriesView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -81,6 +98,7 @@ public class AppBuilder {
     private ExploreView exploreView;
     private SavedQueriesViewModel savedQueriesViewModel;
     private SavedQueriesView savedQueriesView;
+    private GetEphemerisViewModel getEphemerisViewModel;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -102,8 +120,10 @@ public class AppBuilder {
 
     public AppBuilder addMainView() {
         loggedInViewModel = new LoggedInViewModel();
-        mainView = new MainView(loggedInViewModel);
-        // The main view fills the whole window, so it is not centered.
+        getEphemerisViewModel = new GetEphemerisViewModel();
+
+        mainView = new MainView(loggedInViewModel, getEphemerisViewModel);
+
         cardPanel.add(mainView, LoggedInViewModel.VIEW_NAME);
         return this;
     }
@@ -251,6 +271,23 @@ public class AppBuilder {
 
         savedQueriesView.setSavedQueriesController(savedQueriesController);
         userView.setSavedQueriesController(savedQueriesController);
+
+        return this;
+    }
+
+    /**
+     * Adds the Get Ephemeris use case. Must be called after addGetEphemerisView().
+     * @return this builder
+     */
+    public AppBuilder addGetEphemerisUseCase() {
+        final HorizonsCall horizonsCall = new HorizonsCall();
+        final CelestialPositionDataAccessInterface dataAccess = new HorizonsEphemerisDataAccessObject(horizonsCall);
+        final GetEphemerisOutputBoundary outputBoundary = new GetEphemerisPresenter(getEphemerisViewModel);
+        final GetEphemerisInputBoundary interactor = new GetEphemerisInteractor(dataAccess, outputBoundary);
+        final GetEphemerisController controller = new GetEphemerisController(interactor);
+
+        mainView.setGetEphemerisController(controller);
+
         return this;
     }
 

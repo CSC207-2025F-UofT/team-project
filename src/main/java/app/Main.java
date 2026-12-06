@@ -32,6 +32,7 @@ public class Main {
                 .addUploadUseCase()
                 .addExploreUseCase()
                 .addSavedQueriesUseCase()
+                .addGetEphemerisUseCase()
                 .addNavigation()
                 .build();
 
