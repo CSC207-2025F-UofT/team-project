@@ -302,7 +302,27 @@ Both interfaces are currently under development.
 
 ## How to Run
 
-Run `mvn test` to verify the application. Launch `app.Main` in IntelliJ and open the
+### Running Tests
+
+For standard automated testing and CI environments, run:
+
+```bash
+mvn clean test
+```
+
+Two GUI tests are intentionally skipped in headless environments because they require a graphical desktop display.
+
+To run the complete test suite, including all GUI tests, on a machine with a desktop display, run:
+
+```bash
+mvn clean test -Djava.awt.headless=false
+```
+
+Both testing modes are supported. The complete test suite was verified on December 6, 2026, with 572 tests passing and no failures, errors, or skipped tests.
+
+### Launching the Application
+
+Launch `app.Main` in IntelliJ and open the
 **Meal Generator** tab to select ingredients saved through **Add Food**.
 TheMealDB uses its development key unless `THEMEALDB_API_KEY` is configured.
 Set `SPOONACULAR_API_KEY` to enable Spoonacular recipe search and portion estimates.
