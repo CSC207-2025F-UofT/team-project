@@ -3,6 +3,7 @@ package app;
 import data_access.DailySummaryDataAccessObject;
 import data_access.InMemoryFoodDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
+import data_access.JsonUserHistoryDataAccessObject;
 import data_access.external.SpoonacularRecipeClient;
 import data_access.external.TheMealDbClient;
 import data_access.external.USDAFoodDataAccessObject;
@@ -64,6 +65,7 @@ import use_case.daily_summary.DailySummaryDataAccessInterface;
 import use_case.daily_summary.DailySummaryInputBoundary;
 import use_case.daily_summary.DailySummaryInteractor;
 import use_case.daily_summary.DailySummaryOutputBoundary;
+import use_case.actual_meal.ActualMealDataAccessInterface;
 
 import use_case.food_bank.delete_food.DeleteFoodInputBoundary;
 import use_case.food_bank.delete_food.DeleteFoodInteractor;
@@ -122,6 +124,8 @@ import view.GenerateMealView;
 
 import javax.swing.SwingUtilities;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -148,6 +152,12 @@ public class AppBuilder {
     /** Shared repository for meal-planning use cases. */
     private final InMemoryMealPlanDataAccessObject mealPlanDataAccess;
 
+    /** Location of the shared actual meal history file. */
+    private final Path userHistoryPath;
+
+    /** Shared by Actual slot edits and Daily Summary reads. */
+    private ActualMealDataAccessInterface actualMealDataAccess;
+
     /**
      * Constructs the application builder and repositories.
      */
@@ -157,8 +167,29 @@ public class AppBuilder {
 
     /** Constructs the application builder with the supplied shared food repository. */
     public AppBuilder(InMemoryFoodDataAccessObject foodDataAccess) {
+        this(foodDataAccess, Path.of(System.getProperty("user.home"),
+                ".nutritrack", "user-history.json"));
+    }
+
+    /** Constructs the builder with a specific user history file. */
+    public AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
+                      Path userHistoryPath) {
         this.foodDataAccess = foodDataAccess;
         this.mealPlanDataAccess = new InMemoryMealPlanDataAccessObject(foodDataAccess);
+        this.userHistoryPath = userHistoryPath;
+    }
+
+    private ActualMealDataAccessInterface actualMealDataAccess() {
+        if (actualMealDataAccess == null) {
+            try {
+                actualMealDataAccess = new JsonUserHistoryDataAccessObject(
+                        userHistoryPath, foodDataAccess);
+            } catch (IOException exception) {
+                throw new UncheckedIOException(
+                        "Unable to load actual meal history.", exception);
+            }
+        }
+        return actualMealDataAccess;
     }
 
     /**
@@ -414,6 +445,8 @@ public class AppBuilder {
      */
     public DailySummaryView buildDailySummaryView() {
 
+        ActualMealDataAccessInterface actualMeals = actualMealDataAccess();
+
         DailySummaryViewModel viewModel =
                 new DailySummaryViewModel();
 
@@ -421,7 +454,7 @@ public class AppBuilder {
                 new DailySummaryPresenter(viewModel);
 
         DailySummaryDataAccessInterface dataAccess =
-                new DailySummaryDataAccessObject(mealPlanDataAccess);
+                new DailySummaryDataAccessObject(mealPlanDataAccess, actualMeals);
 
         DailySummaryInputBoundary interactor =
                 new DailySummaryInteractor(dataAccess, presenter);
@@ -456,6 +489,7 @@ public class AppBuilder {
                 new RemovePlannedPortionInteractor(mealPlanDataAccess,
                         new RemovePlannedPortionPresenter(addFoodViewModel)));
         summaryView.configurePlannedFoodRemoval(removeFoodController, addFoodViewModel);
+        ActualMealSlotUiFactory.configure(summaryView, actualMeals);
         return summaryView;
     }
 }
