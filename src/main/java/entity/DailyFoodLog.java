@@ -26,6 +26,9 @@ public class DailyFoodLog {
     // Collection of meals actually consumed on this date.
     private final List<RecordedMeal> recordedMeals;
 
+    // Actual meal slots retain their names independently of the meal plan.
+    private final List<MealSlot> actualSlots;
+
     /**
      * Constructs an empty daily food log.
      *
@@ -48,6 +51,7 @@ public class DailyFoodLog {
         this.id = id;
         this.date = date;
         this.recordedMeals = new ArrayList<>();
+        this.actualSlots = new ArrayList<>();
     }
 
     /**
@@ -80,6 +84,44 @@ public class DailyFoodLog {
     }
 
     /**
+     * Constructs a log with an explicit Actual meal slot catalog.
+     *
+     * <p>Every recorded meal must refer to a slot in the supplied catalog.
+     * This constructor is intended for loading logs that contain an
+     * explicit {@code actualSlots} field.</p>
+     *
+     * @param id unique identifier of the food log
+     * @param date calendar date of the food log
+     * @param initialSlots actual slots with stable IDs and display names
+     * @param initialMeals recorded meals to include
+     * @throws IllegalArgumentException if either list is null, a slot ID or
+     *                                  meal ID is duplicated, or a meal has
+     *                                  no matching slot or the wrong date
+     */
+    public DailyFoodLog(String id, LocalDate date,
+                        List<MealSlot> initialSlots,
+                        List<RecordedMeal> initialMeals) {
+        this(id, date);
+
+        if (initialSlots == null || initialMeals == null) {
+            throw new IllegalArgumentException(
+                    "Actual slots and recorded meals cannot be null.");
+        }
+
+        for (MealSlot slot : initialSlots) {
+            addActualSlot(slot);
+        }
+
+        for (RecordedMeal meal : initialMeals) {
+            if (meal == null || getActualSlotById(meal.getMealSlotId()) == null) {
+                throw new IllegalArgumentException(
+                        "Recorded meal must have a matching actual slot.");
+            }
+            addMeal(meal);
+        }
+    }
+
+    /**
      * Returns the unique identifier of this food log.
      *
      * @return food log ID
@@ -104,6 +146,62 @@ public class DailyFoodLog {
      */
     public List<RecordedMeal> getRecordedMeals() {
         return Collections.unmodifiableList(recordedMeals);
+    }
+
+    /**
+     * Returns the Actual meal slots in display order.
+     *
+     * @return unmodifiable list of actual slots
+     */
+    public List<MealSlot> getActualSlots() {
+        return Collections.unmodifiableList(actualSlots);
+    }
+
+    /**
+     * Finds an Actual slot by its stable identifier.
+     *
+     * @param slotId actual slot identifier
+     * @return the matching slot, or null if absent
+     */
+    public MealSlot getActualSlotById(String slotId) {
+        for (MealSlot slot : actualSlots) {
+            if (slot.getId().equals(slotId)) {
+                return slot;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Adds a named Actual slot without changing the meal plan.
+     *
+     * @param slot actual slot to add
+     * @throws IllegalArgumentException if the slot is null or its ID exists
+     */
+    public void addActualSlot(MealSlot slot) {
+        if (slot == null || getActualSlotById(slot.getId()) != null) {
+            throw new IllegalArgumentException(
+                    "Actual slot is null or its ID already exists.");
+        }
+        actualSlots.add(slot);
+    }
+
+    /**
+     * Removes an Actual slot and every recorded meal assigned to it.
+     *
+     * <p>The caller must save the updated log atomically to make this
+     * deletion permanent. Planned slots and meals are unaffected.</p>
+     *
+     * @param slotId actual slot identifier
+     * @return true if the slot existed and was removed
+     */
+    public boolean removeActualSlot(String slotId) {
+        if (getActualSlotById(slotId) == null) {
+            return false;
+        }
+        recordedMeals.removeIf(meal -> meal.getMealSlotId().equals(slotId));
+        actualSlots.removeIf(slot -> slot.getId().equals(slotId));
+        return true;
     }
 
     /**
@@ -155,6 +253,14 @@ public class DailyFoodLog {
         if (!date.equals(consumptionDate)) {
             throw new IllegalArgumentException(
                     "Recorded meal date does not match food log date.");
+        }
+
+        // Preserve compatibility with callers that create a log before
+        // creating named slots. The Actual Meal use case should add a
+        // named slot first; older logs fall back to the stable slot ID.
+        if (getActualSlotById(meal.getMealSlotId()) == null) {
+            addActualSlot(new MealSlot(
+                    meal.getMealSlotId(), meal.getMealSlotId()));
         }
 
         recordedMeals.add(meal);
