@@ -19,6 +19,13 @@ public class DailySummaryDataAccessObject
     private final InMemoryMealPlanDataAccessObject mealPlanDataAccess;
     private final ActualMealDataAccessInterface actualMealDataAccess;
 
+    /** Constructs an in-memory summary without an Actual repository. */
+    public DailySummaryDataAccessObject(
+            InMemoryMealPlanDataAccessObject mealPlanDataAccess) {
+        this.mealPlanDataAccess = Objects.requireNonNull(mealPlanDataAccess);
+        this.actualMealDataAccess = null;
+    }
+
     /**
      * Creates a daily summary data access adapter.
      *
@@ -47,6 +54,9 @@ public class DailySummaryDataAccessObject
 
     @Override
     public DailyFoodLog findLogByDate(LocalDate date) {
+        if (actualMealDataAccess == null) {
+            return null;
+        }
         try {
             return actualMealDataAccess.findLogByDate(date);
         } catch (ActualMealDataAccessException exception) {

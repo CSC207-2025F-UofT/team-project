@@ -1,6 +1,6 @@
 package app;
 
-import data_access.InMemoryFoodDataAccessObject;
+import data_access.JsonFoodDataAccessObject;
 import data_access.JsonUserHistoryDataAccessObject;
 import entity.DailyFoodLog;
 import entity.MealSlot;
@@ -30,7 +30,8 @@ class AppBuilderActualMealSlotWiringTest {
     void showsActualSlotControlsAndReadsTheSameHistory(@TempDir Path directory)
             throws Exception {
         Path historyPath = directory.resolve("user-history.json");
-        InMemoryFoodDataAccessObject foodBank = new InMemoryFoodDataAccessObject();
+        JsonFoodDataAccessObject foodBank =
+                new JsonFoodDataAccessObject(directory.resolve("food_bank.json"));
         JsonUserHistoryDataAccessObject history =
                 new JsonUserHistoryDataAccessObject(historyPath, foodBank);
         DailyFoodLog log = new DailyFoodLog("log-1", LocalDate.now());
@@ -38,7 +39,7 @@ class AppBuilderActualMealSlotWiringTest {
         history.saveLog(log);
 
         SwingUtilities.invokeAndWait(() -> {
-            DailySummaryView view = new AppBuilder(foodBank, historyPath)
+            DailySummaryView view = new AppBuilder(foodBank, history)
                     .buildDailySummaryView();
             view.refreshSummary();
 
