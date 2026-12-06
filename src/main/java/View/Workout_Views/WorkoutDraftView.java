@@ -88,8 +88,11 @@ public class WorkoutDraftView extends JPanel implements MasterViewListener, Work
         JPanel content = new JPanel(new BorderLayout(0, 20));
         content.setBackground(PAGE_BACKGROUND);
         content.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-
-        heading.setText(workoutDraftViewModel.getState().getWorkoutDraft().getWorkout().getName());
+        String headerString = " ";
+        if (workoutDraftViewModel.getState().getWorkoutDraft() != null) {
+            headerString =  workoutDraftViewModel.getState().getWorkoutDraft().getWorkout().getName();
+        }
+        heading.setText(headerString);
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 28f));
         // Stack the navigation row above the routine title.
         JPanel header = new JPanel(new BorderLayout(0, 10));
@@ -187,9 +190,12 @@ public class WorkoutDraftView extends JPanel implements MasterViewListener, Work
     @Override
     public void stateChanged() {
         // Update the persistent heading and exercise cards from the new state.
-        final WorkoutDraftState state = workoutDraftViewModel.getState();
-        heading.setText(state.getWorkoutDraft().getWorkout().getName());
-        renderExercises(state.getWorkoutDraft().getWorkout().getExercises() == null ? List.of() : state.getWorkoutDraft().getWorkout().getExercises());
+        // Edgecase: on first app build the workoutDraft state will be null, so do nothing.
+        if (workoutDraftViewModel.getState().getWorkoutDraft() != null) {
+            final WorkoutDraftState state = workoutDraftViewModel.getState();
+            heading.setText(state.getWorkoutDraft().getWorkout().getName());
+            renderExercises(state.getWorkoutDraft().getWorkout().getExercises() == null ? List.of() : state.getWorkoutDraft().getWorkout().getExercises());
+        }
     }
 }
 

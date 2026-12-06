@@ -12,10 +12,6 @@ public class GoalsAccessPresenter implements GetGoalsOutputBoundary {
 
     private final GoalsChangeViewModel goalsChangeViewModel;
 
-    public GoalsAccessPresenter(WorkoutHomepageViewModel workoutHomepageViewModel) {
-        this(workoutHomepageViewModel, null);
-    }
-
     public GoalsAccessPresenter(WorkoutHomepageViewModel workoutHomepageViewModel,
                                 GoalsChangeViewModel goalsChangeViewModel) {
         this.workoutHomepageViewModel = workoutHomepageViewModel;

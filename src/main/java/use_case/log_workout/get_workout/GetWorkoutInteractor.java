@@ -11,7 +11,7 @@ import use_case.log_workout.WorkoutDraftData;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GetWorkoutInteractor {
+public class GetWorkoutInteractor implements GetWorkoutInputBoundary {
 
     private final WorkoutDraftDataAccessInterface workoutDraftDataAccess;
 

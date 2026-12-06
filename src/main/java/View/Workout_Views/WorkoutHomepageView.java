@@ -3,6 +3,11 @@ package View.Workout_Views;
 import View.GlobalNavigationBar;
 import interface_adapter.MasterViewListener;
 import interface_adapter.MasterViewManager;
+import interface_adapter.Workout.Workout_Create_New.WorkoutCreateNewController;
+import interface_adapter.Workout.Workout_HomePage.Goal_Access.GoalAccessController;
+import interface_adapter.Workout.Workout_HomePage.Goals_Access.GoalsAccessController;
+import interface_adapter.Workout.Workout_HomePage.Goals_Change.GoalsChangeState;
+import interface_adapter.Workout.Workout_HomePage.Goals_Change.GoalsChangeViewModel;
 import interface_adapter.Workout.Workout_HomePage.WorkoutHomepageState;
 import interface_adapter.Workout.Workout_HomePage.WorkoutHomepageViewModel;
 import interface_adapter.Workout.Workout_HomePage.WorkoutHomepageViewModelListener;
@@ -12,8 +17,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
-import java.util.function.Function;
 
 /** Workout landing page; use cases are connected after construction by AppBuilder. */
 public final class WorkoutHomepageView extends JPanel
@@ -27,24 +30,21 @@ public final class WorkoutHomepageView extends JPanel
 
     private final MasterViewManager masterViewManager;
     private final WorkoutHomepageViewModel viewModel;
+    private final GoalsChangeViewModel goalsChangeViewModel;
     private final JPanel goalContainer = new ScrollableGoalPanel();
     private final JLabel feedbackLabel = new JLabel(" ");
     private final JButton startRoutineButton = new JButton(WorkoutHomepageViewModel.WORKOUT_START_ROUTINE_LABEL);
     private final JButton newWorkoutButton = new JButton(WorkoutHomepageViewModel.WORKOUT_START_NEW_LABEL);
 
-    // TODO: Method references to the real controllers can be injected once their APIs are known.
-    private Runnable getGoalsAction;
-    private Runnable startRoutineAction;
-    private Runnable startNewWorkoutAction;
-    private Consumer<GoalData> goalAccessAction;
-    private Runnable changeGoalsAction;
+    private GoalsAccessController goalsAccessController;
+    private WorkoutCreateNewController workoutCreateNewController;
+    private GoalAccessController goalAccessController;
     private boolean refreshingGoals;
 
-    public WorkoutHomepageView(MasterViewManager masterViewManager, WorkoutHomepageViewModel viewModel) {
+    public WorkoutHomepageView(MasterViewManager masterViewManager, WorkoutHomepageViewModel viewModel, GoalsChangeViewModel goalsChangeViewModel) {
         this.masterViewManager = Objects.requireNonNull(masterViewManager);
         this.viewModel = Objects.requireNonNull(viewModel);
-        goalAccessAction = goal -> navigateTo(GOAL_ACCESS_VIEW_NAME);
-        changeGoalsAction = () -> navigateTo(GOAL_EDITING_VIEW_NAME);
+        this.goalsChangeViewModel = Objects.requireNonNull(goalsChangeViewModel);
         setLayout(new BorderLayout());
         setBackground(PAGE_BACKGROUND);
         add(buildMainContent(), BorderLayout.CENTER);
@@ -85,7 +85,11 @@ public final class WorkoutHomepageView extends JPanel
         changeGoalsButton.setPreferredSize(new Dimension(160, 38));
         changeGoalsButton.putClientProperty("JButton.buttonType", "roundRect");
         changeGoalsButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        changeGoalsButton.addActionListener(event -> changeGoalsAction.run());
+        changeGoalsButton.addActionListener(event -> {
+            // TODO: MAKE SURE MASTERVIEW HAS THIS VIEW IN CART EVEN IF IT IS NOT A MAIN VIEW
+            masterViewManager.setState(goalsChangeViewModel.VIEW_NAME);
+            masterViewManager.notifyViewChanged();
+        });
         JPanel changeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         changeRow.setOpaque(false);
         changeRow.add(changeGoalsButton);
@@ -117,14 +121,36 @@ public final class WorkoutHomepageView extends JPanel
         actions.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
         configureActionButton(startRoutineButton);
         configureActionButton(newWorkoutButton);
-        startRoutineButton.addActionListener(event -> runWorkoutAction(startRoutineAction, "Start Routine is not connected yet."));
-        newWorkoutButton.addActionListener(event -> runWorkoutAction(startNewWorkoutAction, "New Workout is not connected yet."));
+        startRoutineButton.addActionListener(event -> {
+            // Notify MasterviewManager to change state to routine access view
+            masterViewManager.setState("routine access");
+            masterViewManager.notifyViewChanged();
+        });
+        newWorkoutButton.addActionListener(event -> {
+                if (workoutCreateNewController == null) {
+                    throw new RuntimeException("WorkoutCreateNewController has not been injected!");
+        }
+                workoutCreateNewController.execute();});
         actions.add(startRoutineButton);
         actions.add(newWorkoutButton);
         footer.add(actions);
         content.add(footer, BorderLayout.SOUTH);
         return content;
     }
+
+    // Injections
+    public void setGoalsAccessController(GoalsAccessController goalsAccessController) {
+        this.goalsAccessController = goalsAccessController;
+    }
+
+    public void setWorkoutCreateNewController(WorkoutCreateNewController workoutCreateNewController) {
+        this.workoutCreateNewController = workoutCreateNewController;
+    }
+
+    public void setGoalAccessController(GoalAccessController goalAccessController) {
+        this.goalAccessController = goalAccessController;
+    }
+
 
     private void configureActionButton(JButton button) {
         button.setForeground(Color.WHITE);
@@ -134,12 +160,6 @@ public final class WorkoutHomepageView extends JPanel
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
 
-    /** Invoke a different controller action for each of the two workout buttons. */
-    private void runWorkoutAction(Runnable action, String notConnectedMessage) {
-        feedbackLabel.setText(action == null ? notConnectedMessage : " ");
-        if (action != null) action.run();
-    }
-
     /** Rebuild only the goal cards, not the screen or bottom navigation. */
     public void renderGoals(List<GoalData> goals) {
         goalContainer.removeAll();
@@ -147,7 +167,7 @@ public final class WorkoutHomepageView extends JPanel
             for (GoalData goal : goals) {
                 if (goal == null) continue;
                 JButton card = createGoalCard(goal);
-                card.addActionListener(event -> goalAccessAction.accept(goal));
+                card.addActionListener(event -> goalAccessController.execute(goal.getId()));
                 goalContainer.add(card);
                 goalContainer.add(Box.createVerticalStrut(10));
             }
@@ -216,17 +236,12 @@ public final class WorkoutHomepageView extends JPanel
                 .replace(">", "&gt;");
     }
 
-    private void navigateTo(String viewName) {
-        masterViewManager.setState(viewName);
-        masterViewManager.notifyViewChanged();
-    }
-
     @Override public void viewChanged() {
         if (!VIEW_NAME.equals(masterViewManager.getCurrentViewName())) return;
         feedbackLabel.setText(" ");
-        if (getGoalsAction != null && !refreshingGoals) {
+        if (goalsAccessController != null && !refreshingGoals) {
             refreshingGoals = true;
-            try { getGoalsAction.run(); }
+            try { goalsAccessController.execute(); }
             finally { refreshingGoals = false; }
         }
     }

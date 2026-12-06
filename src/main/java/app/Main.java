@@ -24,11 +24,24 @@ public class Main {
 
             JFrame application = new AppBuilder()
                     .addRoutineAccessView()
+                    .addWorkoutHomepageView()
                     .addRoutineEditingView()
+                    .addWorkoutDraftView()
+                    .addGoalsChangeView()
+                    .addGoalAccessView()
+                    .addGoalCompleteView()
                     .addRoutineAccessUseCase()
                     .addRoutineEditingUseCase()
                     .addRoutineCreationUseCase()
                     .addRoutineAddExerciseUseCase()
+                    .addWorkoutDraftAccessUseCase()
+                    .addWorkoutDraftDiscardUseCase()
+                    .addWorkoutDraftAddExerciseUseCase()
+                    .addWorkoutCreateNewUseCase()
+                    .addGoalsAccessUseCase()
+                    .addGoalAccessUseCase()
+                    .addGoalCreationUseCase()
+                    .addGoalCompleteUseCase()
                     .build();
 
             application.setVisible(true);

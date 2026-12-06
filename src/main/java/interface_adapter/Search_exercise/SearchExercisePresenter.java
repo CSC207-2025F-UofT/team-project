@@ -27,8 +27,8 @@ public class SearchExercisePresenter implements SearchExerciseOutputBoundary {
      */
     @Override
     public void prepareSuccessView(SearchExerciseOutputData outputData) {
-        workoutDraftViewModel.setExerciseSearchResults(outputData.getExercises());
-        workoutDraftViewModel.setErrorMessage(null);
+        //workoutDraftViewModel.setExerciseSearchResults(outputData.getExercises());
+        //workoutDraftViewModel.setErrorMessage(null);
         workoutDraftViewModel.notifyStateChanged();
     }
 
@@ -39,7 +39,7 @@ public class SearchExercisePresenter implements SearchExerciseOutputBoundary {
      */
     @Override
     public void prepareFailView(String errorMessage) {
-        workoutDraftViewModel.setErrorMessage(errorMessage);
+        //workoutDraftViewModel.setErrorMessage(errorMessage);
         workoutDraftViewModel.notifyStateChanged();
     }
 }
