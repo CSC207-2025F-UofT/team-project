@@ -8,6 +8,9 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import dataaccess.FakeStockDataGateway;
 import dataaccess.InMemoryStockDataGateway;
+import entity.FlatFeeCommission;
+import entity.Money;
+import entity.ZeroCommission;
 import interfaceadapter.ViewNames;
 import java.awt.Component;
 import java.awt.Container;
@@ -632,6 +635,38 @@ class AppBuilderTest {
         new AppConfig(AppConfig.DataMode.FAKE, "fh", "td"), folder.resolve("papertrade.db"));
 
     assertInstanceOf(FakeStockDataGateway.class, app.getStockData());
+    app.close();
+  }
+
+  // ---- Commission ----
+
+  @Test
+  void defaultConfig_chargesTheDefaultFlatFee(@TempDir Path folder) {
+    AppBuilder app = new AppBuilder(
+        new AppConfig(AppConfig.DataMode.FAKE), folder.resolve("papertrade.db"));
+
+    assertInstanceOf(FlatFeeCommission.class, app.getCommissionPolicy());
+    assertEquals(Money.of("4.95"), app.getCommissionPolicy().commissionFor(1, Money.of("100")));
+    app.close();
+  }
+
+  @Test
+  void configuredFee_chargesThatFee(@TempDir Path folder) {
+    AppBuilder app = new AppBuilder(
+        new AppConfig(AppConfig.DataMode.FAKE, "", "", Money.of("9.99")),
+        folder.resolve("papertrade.db"));
+
+    assertEquals(Money.of("9.99"), app.getCommissionPolicy().commissionFor(1, Money.of("100")));
+    app.close();
+  }
+
+  @Test
+  void zeroFee_usesNoCommission(@TempDir Path folder) {
+    AppBuilder app = new AppBuilder(
+        new AppConfig(AppConfig.DataMode.FAKE, "", "", Money.ZERO),
+        folder.resolve("papertrade.db"));
+
+    assertInstanceOf(ZeroCommission.class, app.getCommissionPolicy());
     app.close();
   }
 
