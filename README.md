@@ -465,7 +465,7 @@ Every time the player picks a response, the character's reply is written by a **
 | Class | What it does |
 |---|---|
 | `ScriptedNpcDialogueGenerator` | Returns the scripted line. Cannot fail. |
-| `LlmNpcDialogueGenerator` | Asks Claude for the line (see API Usage). Throws `NpcDialogueException` on any problem: no internet, bad key, rate limit, refusal, a reply that is not `{"reply": "..."}`, or a reply over 40 words (`NpcReplyParser`). |
+| `LlmNpcDialogueGenerator` | Asks an OpenAI GPT model for the line (see API Usage). Throws `NpcDialogueException` on any problem: no internet, bad key, rate limit, refusal, a reply that is not `{"reply": "..."}`, or a reply over 40 words (`NpcReplyParser`). |
 | `FallbackNpcDialogueGenerator` | Wraps two generators (Decorator pattern). Tries the first with a time limit and uses the second if the first is slow, throws or returns nothing. It logs why, for whoever is running the game. |
 | `LlmApiKey` | Finds the key: the `LLM_API_KEY` environment variable first, then an `LLM_API_KEY=...` line in a `.env` file. |
 
@@ -541,18 +541,18 @@ Every time the player picks a response, the character's reply is written by a **
 - Accessed through `WeatherDataAccessInterface` (use case layer) implemented by `OpenMeteoWeatherDataAccessObject` (Java's built-in `HttpClient` + org.json, so no new dependency), with a `FallbackWeatherDataAccessObject` for offline play. The request has a 4-second time limit and runs off the UI thread.
 - **Status:** *in use since Story 9. See [Real weather (Story 9)](#real-weather-story-9).*
 
-**API Name:** Claude API by Anthropic, used through the official Java SDK (`com.anthropic:anthropic-java`). Requires a key, supplied via the `LLM_API_KEY` environment variable or a git-ignored `.env` file.
+**API Name:** OpenAI API (Chat Completions), called with Java's built-in `HttpClient` + org.json like the weather API, so no extra dependency. Requires a key, supplied via the `LLM_API_KEY` environment variable or a git-ignored `.env` file.
 
-**Documentation:** https://platform.claude.com/docs (API) and https://github.com/anthropics/anthropic-sdk-java (Java SDK)
+**Documentation:** https://platform.openai.com/docs/api-reference/chat
 
 **How it is used in the program:**
-- NPC replies in Talk to an NPC (UC4). Each time the player picks a response, one request is sent to the Messages API with the character's name and persona, a short summary of the day and the player's stats, the response the player picked, and the scripted line for that moment. Today's weather is added once Story 9 provides it.
-- The model is `claude-haiku-5-5`, the small and fast Claude model, at low effort. The replies are one short line and the player is waiting, so speed matters most. The model name is one constant in `LlmNpcDialogueGenerator`.
-- The response is asked for as JSON `{"reply": "..."}` using the API's structured output option, and `NpcReplyParser` still checks it: a missing, empty or over-40-word reply is rejected.
+- NPC replies in Talk to an NPC (UC4). Each time the player picks a response, one request is sent to the Chat Completions API (`POST /v1/chat/completions`) with the character's name and persona, a short summary of the day and the player's stats, the response the player picked, and the scripted line for that moment. Today's weather is added once Story 9 provides it.
+- The model is `gpt-6-luna`, the smallest and cheapest model in OpenAI's current GPT-6 family. The replies are one short line and the player is waiting, so speed matters most. The model name is one constant in `LlmNpcDialogueGenerator`.
+- The response is asked for as JSON `{"reply": "..."}` using the API's structured output option (`response_format` with a strict JSON schema), and `NpcReplyParser` still checks it: a missing, empty or over-40-word reply is rejected.
 - The LLM never decides outcomes. `NpcDialogueGeneratorInterface` has an LLM implementation and a scripted implementation; `FallbackNpcDialogueGenerator` uses the scripted line on a timeout (4 seconds), any error, a refusal, invalid output or a missing key.
 - Calls run off the UI thread (`SwingWorker` in `DialogueView`).
 - Because everything goes through `NpcDialogueGeneratorInterface`, switching to a different provider later means writing one new class.
-- **Status:** *built in Story 11 (Member 3). The automatic tests use a pretend server, so the game and `mvn test` work with no key. The call has not been run against the real API yet; do that with `manual.TryTheLlm` once someone has a key.*
+- **Status:** *built in Story 11 (Member 3). The automatic tests use a pretend server, so the game and `mvn test` work with no key. The real API has been tried with `manual.TryTheLlm` and answers in about one to two seconds. It first used the Claude API and was switched to OpenAI, which only changed `LlmNpcDialogueGenerator` and its test.*
 
 **Persistence:** local SQLite database (`org.xerial:sqlite-jdbc`) in `data/uofteart.db`; see Design Diagrams → Database.
 
@@ -727,7 +727,7 @@ This README is the single source of truth for scope, stories and ownership. When
 
 1. Requires JDK 17 or newer and Maven. `pom.xml` compiles with `release 17` and uses JUnit 5 (Surefire 3.2.5). Java 17 is still to be confirmed with the TA.
 2. Clone the repository and open it in IntelliJ (or run `mvn compile`).
-3. Weather needs no key. For LLM-written NPC replies, each of us uses our own Anthropic API key: copy `.env.example` to `.env` and paste the key after `LLM_API_KEY=` (or set an `LLM_API_KEY` environment variable). `.env` is git-ignored. Without a key the game uses the scripted dialogue. To check a key works, run `manual.TryTheLlm`.
+3. Weather needs no key. For LLM-written NPC replies, each of us uses our own OpenAI API key: copy `.env.example` to `.env` and paste the key after `LLM_API_KEY=` (or set an `LLM_API_KEY` environment variable). `.env` is git-ignored. Without a key the game uses the scripted dialogue. To check a key works, run `manual.TryTheLlm`.
 4. Run `app.Main`. Choose **New Game** to see the Day 1 stats, or **Load Game** to resume. The game screen has **Save Game**, **Load Game**, and the conversation button. The database file `data/uofteart.db` is created automatically on first run.
 5. Run tests with `mvn test` (no network or key needed).
 
