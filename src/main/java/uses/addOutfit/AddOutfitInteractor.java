@@ -1,17 +1,19 @@
 package uses.addOutfit;
 
 import entity.User;
+import uses.session.UserSession;
 
 public class AddOutfitInteractor implements  AddOutfitInputBoundary{
-  private final User user;
+  private final UserSession session;
   private final AddOutfitOutputBoundary presenter;
 
-  public AddOutfitInteractor(User user, AddOutfitOutputBoundary presenter) {
-    this.user = user;
+  public AddOutfitInteractor(UserSession session, AddOutfitOutputBoundary presenter) {
+    this.session = session;
     this.presenter = presenter;
   }
 
   public void execute(AddOutfitInputData input) {
+    User user = session.getCurrentUser();
     String outfitName = input.getOutfitName();
     try {
       user.addOutfit(outfitName);

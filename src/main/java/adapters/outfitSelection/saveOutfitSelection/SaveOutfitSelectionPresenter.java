@@ -14,6 +14,16 @@ public class SaveOutfitSelectionPresenter implements SaveOutfitSelectionOutputBo
   public void prepareSuccessView() {
     OutfitSelectionState state = viewModel.getState();
     state.setSaved(true);
+    state.setError(null);
+    viewModel.setState(state);
+    viewModel.firePropertyChanged();
+  }
+
+  @Override
+  public void prepareFailView(String failMessage) {
+    OutfitSelectionState state = viewModel.getState();
+    state.setSaved(false);
+    state.setError(failMessage);
     viewModel.setState(state);
     viewModel.firePropertyChanged();
   }

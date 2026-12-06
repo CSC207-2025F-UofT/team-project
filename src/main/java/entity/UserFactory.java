@@ -1,7 +1,7 @@
 package entity;
 
+import java.util.Collection;
 import java.util.Map;
-import java.util.Set;
 
 /** Simple factory: the single place outside this package where users are created. */
 public final class UserFactory {
@@ -21,11 +21,11 @@ public final class UserFactory {
      *
      * @param username the stored username
      * @param password the stored password
-     * @param outfits a map from outfit name to product IDs; it is copied
+     * @param outfits a map from outfit name to the products in that outfit; it is copied
      * @return the rebuilt user
      */
     public User reconstitute(String username, String password,
-                             Map<String, ? extends Set<String>> outfits) {
+                             Map<String, ? extends Collection<Product>> outfits) {
         return new User(username, password, outfits);
     }
 }

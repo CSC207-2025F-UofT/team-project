@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.Set;
 
+import static uses.session.TestSessions.loggedIn;
+import static entity.TestProducts.product;
+import static entity.TestProducts.products;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -20,7 +23,7 @@ class GetOutfitSelectionInteractorTest {
   void newUserHasOnlySavedMarkedFalse() {
     User user = new UserFactory().register("alice", "abc");
 
-    new GetOutfitSelectionInteractor(user, output).execute(new GetOutfitSelectionInputData("p1"));
+    new GetOutfitSelectionInteractor(loggedIn(user), output).execute(new GetOutfitSelectionInputData("p1"));
 
     assertNotNull(output.data);
     assertEquals(Map.of("Saved", false), output.data.getOutfits());
@@ -29,9 +32,9 @@ class GetOutfitSelectionInteractorTest {
   @Test
   void savedProductIsMarkedTrueInSaved() {
     User user = new UserFactory().register("alice", "abc");
-    user.saveProduct("p1");
+    user.saveProduct(product("p1"));
 
-    new GetOutfitSelectionInteractor(user, output).execute(new GetOutfitSelectionInputData("p1"));
+    new GetOutfitSelectionInteractor(loggedIn(user), output).execute(new GetOutfitSelectionInputData("p1"));
 
     assertEquals(Map.of("Saved", true), output.data.getOutfits());
   }
@@ -41,9 +44,9 @@ class GetOutfitSelectionInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
     user.addOutfit("Winter");
-    user.addProductToOutfit("Summer", "p1");
+    user.addProductToOutfit("Summer", product("p1"));
 
-    new GetOutfitSelectionInteractor(user, output).execute(new GetOutfitSelectionInputData("p1"));
+    new GetOutfitSelectionInteractor(loggedIn(user), output).execute(new GetOutfitSelectionInputData("p1"));
 
     assertEquals(Map.of("Saved", false, "Summer", true, "Winter", false),
             output.data.getOutfits());
@@ -54,10 +57,10 @@ class GetOutfitSelectionInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
     user.addOutfit("Winter");
-    user.saveProduct("p1");
-    user.addProductToOutfit("Summer", "p1");
+    user.saveProduct(product("p1"));
+    user.addProductToOutfit("Summer", product("p1"));
 
-    new GetOutfitSelectionInteractor(user, output).execute(new GetOutfitSelectionInputData("p1"));
+    new GetOutfitSelectionInteractor(loggedIn(user), output).execute(new GetOutfitSelectionInputData("p1"));
 
     assertEquals(Map.of("Saved", true, "Summer", true, "Winter", false),
             output.data.getOutfits());
@@ -67,10 +70,10 @@ class GetOutfitSelectionInteractorTest {
   void productInNoOutfitIsMarkedFalseEverywhere() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    user.addProductToOutfit("Summer", "other");
-    user.saveProduct("other2");
+    user.addProductToOutfit("Summer", product("other"));
+    user.saveProduct(product("other2"));
 
-    new GetOutfitSelectionInteractor(user, output).execute(new GetOutfitSelectionInputData("p1"));
+    new GetOutfitSelectionInteractor(loggedIn(user), output).execute(new GetOutfitSelectionInputData("p1"));
 
     assertEquals(Map.of("Saved", false, "Summer", false), output.data.getOutfits());
   }
@@ -81,7 +84,7 @@ class GetOutfitSelectionInteractorTest {
     user.addOutfit("Summer");
     user.addOutfit("Work");
 
-    new GetOutfitSelectionInteractor(user, output).execute(new GetOutfitSelectionInputData("p1"));
+    new GetOutfitSelectionInteractor(loggedIn(user), output).execute(new GetOutfitSelectionInputData("p1"));
 
     assertEquals(Set.of("Saved", "Summer", "Work"), output.data.getOutfits().keySet());
   }
@@ -89,9 +92,9 @@ class GetOutfitSelectionInteractorTest {
   @Test
   void worksForUserReconstitutedFromStoredData() {
     User user = new UserFactory().reconstitute("bob", "pw",
-            Map.of("Party", Set.of("a", "b"), "Saved", Set.of("c")));
+            Map.of("Party", products("a", "b"), "Saved", products("c")));
 
-    new GetOutfitSelectionInteractor(user, output).execute(new GetOutfitSelectionInputData("a"));
+    new GetOutfitSelectionInteractor(loggedIn(user), output).execute(new GetOutfitSelectionInputData("a"));
 
     assertEquals(Map.of("Party", true, "Saved", false), output.data.getOutfits());
   }
@@ -100,9 +103,9 @@ class GetOutfitSelectionInteractorTest {
   void differentProductsGiveDifferentSelections() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    user.addProductToOutfit("Summer", "p1");
-    user.saveProduct("p2");
-    GetOutfitSelectionInteractor interactor = new GetOutfitSelectionInteractor(user, output);
+    user.addProductToOutfit("Summer", product("p1"));
+    user.saveProduct(product("p2"));
+    GetOutfitSelectionInteractor interactor = new GetOutfitSelectionInteractor(loggedIn(user), output);
 
     interactor.execute(new GetOutfitSelectionInputData("p1"));
     assertEquals(Map.of("Saved", false, "Summer", true), output.data.getOutfits());
@@ -115,13 +118,13 @@ class GetOutfitSelectionInteractorTest {
   void reflectsChangesMadeBetweenCalls() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    GetOutfitSelectionInteractor interactor = new GetOutfitSelectionInteractor(user, output);
+    GetOutfitSelectionInteractor interactor = new GetOutfitSelectionInteractor(loggedIn(user), output);
     GetOutfitSelectionInputData input = new GetOutfitSelectionInputData("p1");
 
     interactor.execute(input);
     assertFalse(output.data.getOutfits().get("Summer"));
 
-    user.addProductToOutfit("Summer", "p1");
+    user.addProductToOutfit("Summer", product("p1"));
     interactor.execute(input);
     assertTrue(output.data.getOutfits().get("Summer"));
 
@@ -133,7 +136,7 @@ class GetOutfitSelectionInteractorTest {
   @Test
   void reflectsOutfitsAddedAndRemovedBetweenCalls() {
     User user = new UserFactory().register("alice", "abc");
-    GetOutfitSelectionInteractor interactor = new GetOutfitSelectionInteractor(user, output);
+    GetOutfitSelectionInteractor interactor = new GetOutfitSelectionInteractor(loggedIn(user), output);
     GetOutfitSelectionInputData input = new GetOutfitSelectionInputData("p1");
 
     interactor.execute(input);
@@ -152,7 +155,7 @@ class GetOutfitSelectionInteractorTest {
   void presenterIsCalledExactlyOncePerExecute() {
     User user = new UserFactory().register("alice", "abc");
 
-    new GetOutfitSelectionInteractor(user, output).execute(new GetOutfitSelectionInputData("p1"));
+    new GetOutfitSelectionInteractor(loggedIn(user), output).execute(new GetOutfitSelectionInputData("p1"));
 
     assertEquals(1, output.calls);
   }
@@ -162,7 +165,7 @@ class GetOutfitSelectionInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
 
-    new GetOutfitSelectionInteractor(user, output).execute(new GetOutfitSelectionInputData("p1"));
+    new GetOutfitSelectionInteractor(loggedIn(user), output).execute(new GetOutfitSelectionInputData("p1"));
     output.data.getOutfits().put("Hacked", true);
     output.data.getOutfits().put("Summer", true);
 

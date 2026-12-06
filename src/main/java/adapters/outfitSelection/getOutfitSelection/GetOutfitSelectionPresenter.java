@@ -30,6 +30,7 @@ public class GetOutfitSelectionPresenter implements GetOutfitSelectionOutputBoun
     state.setSelection(ordered);
     state.setProductID(productID);
     state.setSaved(false);
+    state.setError(null);
     viewModel.setState(state);
     viewModel.firePropertyChanged();
   }

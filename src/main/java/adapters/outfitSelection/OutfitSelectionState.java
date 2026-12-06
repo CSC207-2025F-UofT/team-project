@@ -12,4 +12,5 @@ public class OutfitSelectionState {
   private String productID = null;
   private Map<String, Boolean> selection = new LinkedHashMap<>();
   private boolean saved = false;
+  private String error = null;                  // saveOutfitSelection failure, null if none
 }

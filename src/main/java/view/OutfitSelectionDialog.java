@@ -61,6 +61,10 @@ public class OutfitSelectionDialog extends JDialog implements PropertyChangeList
     Runnable update = () -> {
       if (state.isSaved()) {
         setVisible(false);
+      } else if (state.getError() != null) {
+        // Keep the user's checkbox edits so they can try again.
+        JOptionPane.showMessageDialog(this, state.getError(),
+                OutfitSelectionViewModel.TITLE_LABEL, JOptionPane.WARNING_MESSAGE);
       } else {
         productID = state.getProductID();
         working.clear();

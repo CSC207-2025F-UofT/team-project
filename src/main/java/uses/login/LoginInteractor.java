@@ -1,17 +1,22 @@
 package uses.login;
 
 import entity.User;
+import uses.session.UserSession;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Optional;
 
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginDataAccessInterface userRepository;
     private final LoginOutputBoundary loginPresenter;
+    private final UserSession session;
 
     public LoginInteractor(LoginDataAccessInterface userRepository,
-                           LoginOutputBoundary loginOutputBoundary) {
+                           LoginOutputBoundary loginOutputBoundary, UserSession session) {
         this.userRepository = userRepository;
         this.loginPresenter = loginOutputBoundary;
+        this.session = session;
     }
 
     @Override
@@ -31,7 +36,12 @@ public class LoginInteractor implements LoginInputBoundary {
                 return;
             }
             User user = maybeUser.get();
-            loginOutputData = new LoginOutputData(user.getUsername(), user.getOutfitList());
+            HashMap<String, HashSet<String>> outfitProductIds = new HashMap<>();
+            for (String outfitName : user.getOutfitNames()) {
+                outfitProductIds.put(outfitName, user.getOutfitItemIds(outfitName));
+            }
+            loginOutputData = new LoginOutputData(user.getUsername(), outfitProductIds);
+            session.logIn(user);
         } catch (RuntimeException exception) {
             loginPresenter.prepareFailView("Could not log in. Please try again.");
             return;

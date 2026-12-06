@@ -1,11 +1,14 @@
 package adapters.outfit.getOutfitProducts;
 
+import adapters.browse.ProductCard;
 import adapters.outfit.OutfitState;
 import adapters.outfit.OutfitViewModel;
+import uses.browse.ProductSummary;
 import uses.getOutfitProducts.GetOutfitProductsOutputBoundary;
 import uses.getOutfitProducts.GetOutfitProductsOutputData;
 
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 public class GetOutfitProductsPresenter implements GetOutfitProductsOutputBoundary {
   private final OutfitViewModel viewModel;
@@ -16,10 +19,14 @@ public class GetOutfitProductsPresenter implements GetOutfitProductsOutputBounda
 
   @Override
   public void prepareSuccessView(GetOutfitProductsOutputData output) {
+    List<ProductCard> cards = new ArrayList<>();
+    for (ProductSummary product : output.getProducts()) {
+      cards.add(new ProductCard(product.getId(), product.getTitle(), product.getImageUrl(),
+              product.getImageUrls()));
+    }
     OutfitState state = viewModel.getState();
     state.setError(null);
-    Set<String> productIDs = output.getProductIDs();
-    state.setProductIDs(productIDs);
+    state.setProducts(cards);
     state.setSelectedOutfit(output.getSelectedOutfitName());
     viewModel.setState(state);
     viewModel.firePropertyChanged();

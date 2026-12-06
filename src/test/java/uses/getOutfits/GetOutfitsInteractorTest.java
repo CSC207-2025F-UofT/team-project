@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Set;
 
+import static uses.session.TestSessions.loggedIn;
+import static entity.TestProducts.product;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -19,7 +21,7 @@ class GetOutfitsInteractorTest {
   void newUserHasOnlySavedOutfit() {
     User user = new UserFactory().register("alice", "abc");
 
-    new GetOutfitsInteractor(user, output).execute();
+    new GetOutfitsInteractor(loggedIn(user), output).execute();
 
     assertNotNull(output.data);
     assertEquals(Set.of("Saved"), output.data.getOutfits());
@@ -31,7 +33,7 @@ class GetOutfitsInteractorTest {
     user.addOutfit("Summer");
     user.addOutfit("Work");
 
-    new GetOutfitsInteractor(user, output).execute();
+    new GetOutfitsInteractor(loggedIn(user), output).execute();
 
     assertEquals(Set.of("Saved", "Summer", "Work"), output.data.getOutfits());
   }
@@ -42,7 +44,7 @@ class GetOutfitsInteractorTest {
     user.addOutfit("Summer");
     user.removeOutfit("Summer");
 
-    new GetOutfitsInteractor(user, output).execute();
+    new GetOutfitsInteractor(loggedIn(user), output).execute();
 
     assertEquals(Set.of("Saved"), output.data.getOutfits());
   }
@@ -50,7 +52,7 @@ class GetOutfitsInteractorTest {
   @Test
   void reflectsOutfitsAddedBetweenCalls() {
     User user = new UserFactory().register("alice", "abc");
-    GetOutfitsInteractor interactor = new GetOutfitsInteractor(user, output);
+    GetOutfitsInteractor interactor = new GetOutfitsInteractor(loggedIn(user), output);
 
     interactor.execute();
     assertEquals(Set.of("Saved"), output.data.getOutfits());
@@ -65,7 +67,7 @@ class GetOutfitsInteractorTest {
   void presenterIsCalledExactlyOncePerExecute() {
     User user = new UserFactory().register("alice", "abc");
 
-    new GetOutfitsInteractor(user, output).execute();
+    new GetOutfitsInteractor(loggedIn(user), output).execute();
 
     assertEquals(1, output.calls);
   }
@@ -75,7 +77,7 @@ class GetOutfitsInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
 
-    new GetOutfitsInteractor(user, output).execute();
+    new GetOutfitsInteractor(loggedIn(user), output).execute();
     output.data.getOutfits().add("Hacked");
 
     assertTrue(user.getOutfitNames().contains("Summer"));
@@ -86,17 +88,17 @@ class GetOutfitsInteractorTest {
   void outfitContentsDoNotAffectNames() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    user.addProductToOutfit("Summer", "p1");
-    user.saveProduct("p2");
+    user.addProductToOutfit("Summer", product("p1"));
+    user.saveProduct(product("p2"));
 
-    new GetOutfitsInteractor(user, output).execute();
+    new GetOutfitsInteractor(loggedIn(user), output).execute();
 
     assertEquals(Set.of("Saved", "Summer"), output.data.getOutfits());
   }
 
   @Test
   void successViewIsPreparedWithoutError() {
-    new GetOutfitsInteractor(new UserFactory().register("alice", "abc"), output).execute();
+    new GetOutfitsInteractor(loggedIn(new UserFactory().register("alice", "abc")), output).execute();
     assertNull(output.error);
   }
 

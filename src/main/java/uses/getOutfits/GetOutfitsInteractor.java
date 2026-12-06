@@ -1,17 +1,19 @@
 package uses.getOutfits;
 
 import entity.User;
+import uses.session.UserSession;
 
 public class GetOutfitsInteractor implements GetOutfitsInputBoundary{
-  private final User user;
+  private final UserSession session;
   private final GetOutfitsOutputBoundary presenter;
 
-  public GetOutfitsInteractor(User user, GetOutfitsOutputBoundary presenter) {
-    this.user = user;
+  public GetOutfitsInteractor(UserSession session, GetOutfitsOutputBoundary presenter) {
+    this.session = session;
     this.presenter = presenter;
   }
 
   public void execute() {
+    User user = session.getCurrentUser();
     presenter.prepareSuccessView(new GetOutfitsOutputData(user.getOutfitNames()));
   }
 }

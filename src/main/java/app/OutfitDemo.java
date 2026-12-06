@@ -15,6 +15,7 @@ import adapters.outfitSelection.getOutfitSelection.GetOutfitSelectionController;
 import adapters.outfitSelection.getOutfitSelection.GetOutfitSelectionPresenter;
 import adapters.outfitSelection.saveOutfitSelection.SaveOutfitSelectionController;
 import adapters.outfitSelection.saveOutfitSelection.SaveOutfitSelectionPresenter;
+import entity.Product;
 import entity.User;
 import entity.UserFactory;
 import uses.addOutfit.AddOutfitInteractor;
@@ -23,15 +24,17 @@ import uses.getOutfitSelection.GetOutfitSelectionInteractor;
 import uses.getOutfits.GetOutfitsInteractor;
 import uses.removeOutfit.RemoveOutfitInteractor;
 import uses.saveOutfitSelection.SaveOutfitSelectionInteractor;
+import uses.session.UserSession;
 import view.OutfitSelectionDialog;
 import view.OutfitView;
 import view.ViewManager;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
 
 /**
  * Throwaway launcher to preview the outfit screens with fake data.
@@ -42,6 +45,15 @@ public class OutfitDemo {
   private static final List<String> FAKE_PRODUCTS =
           List.of("shirt-001", "shorts-002", "jacket-003", "boots-004", "hat-005");
 
+  /** Makes products with only an ID set; enough for the outfit screens, which show IDs. */
+  private static List<Product> fakeProducts(String... ids) {
+    List<Product> products = new ArrayList<>();
+    for (String id : ids) {
+      products.add(Product.builder().id(id).build());
+    }
+    return products;
+  }
+
   public static void main(String[] args) {
     SwingUtilities.invokeLater(OutfitDemo::show);
   }
@@ -49,10 +61,12 @@ public class OutfitDemo {
   private static void show() {
     // Fake user with a few outfits already filled in.
     User user = new UserFactory().reconstitute("demo", "pw", Map.of(
-            "Saved", Set.of("shirt-001"),
-            "Summer", Set.of("shirt-001", "shorts-002"),
-            "Winter", Set.of("jacket-003", "boots-004"),
-            "Work", Set.of()));
+            "Saved", fakeProducts("shirt-001"),
+            "Summer", fakeProducts("shirt-001", "shorts-002"),
+            "Winter", fakeProducts("jacket-003", "boots-004"),
+            "Work", fakeProducts()));
+    UserSession session = new UserSession();
+    session.logIn(user);
 
     ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(viewManagerModel);
@@ -62,21 +76,23 @@ public class OutfitDemo {
     OutfitViewModel outfitVM = new OutfitViewModel();
     OutfitView outfitView = new OutfitView(outfitVM,
             new AddOutfitController(
-                    new AddOutfitInteractor(user, new AddOutfitPresenter(outfitVM))),
+                    new AddOutfitInteractor(session, new AddOutfitPresenter(outfitVM))),
             new RemoveOutfitController(
-                    new RemoveOutfitInteractor(user, new RemoveOutfitPresenter(outfitVM))),
+                    new RemoveOutfitInteractor(session, new RemoveOutfitPresenter(outfitVM))),
             new GetOutfitsController(
-                    new GetOutfitsInteractor(user, new GetOutfitsPresenter(outfitVM))),
+                    new GetOutfitsInteractor(session, new GetOutfitsPresenter(outfitVM))),
             new GetOutfitProductsController(
-                    new GetOutfitProductsInteractor(user, new GetOutfitProductsPresenter(outfitVM))));
+                    new GetOutfitProductsInteractor(session, new GetOutfitProductsPresenter(outfitVM))));
 
     // Selection dialog.
     OutfitSelectionViewModel selectionVM = new OutfitSelectionViewModel();
     OutfitSelectionDialog dialog = new OutfitSelectionDialog(frame, selectionVM,
             new GetOutfitSelectionController(
-                    new GetOutfitSelectionInteractor(user, new GetOutfitSelectionPresenter(selectionVM))),
+                    new GetOutfitSelectionInteractor(session, new GetOutfitSelectionPresenter(selectionVM))),
             new SaveOutfitSelectionController(
-                    new SaveOutfitSelectionInteractor(user, new SaveOutfitSelectionPresenter(selectionVM))));
+                    new SaveOutfitSelectionInteractor(session,
+                            productID -> Optional.of(Product.builder().id(productID).build()),
+                            new SaveOutfitSelectionPresenter(selectionVM))));
 
     viewManager.addView(PRODUCTS_VIEW, productsPanel(user, dialog, () -> {
       viewManagerModel.setActiveView(OutfitViewModel.VIEW_NAME);

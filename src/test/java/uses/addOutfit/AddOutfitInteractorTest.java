@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.Set;
 
+import static uses.session.TestSessions.loggedIn;
+import static entity.TestProducts.product;
+import static entity.TestProducts.products;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,7 +22,7 @@ class AddOutfitInteractorTest {
   void addsNewOutfitToUser() {
     User user = new UserFactory().register("alice", "abc");
 
-    new AddOutfitInteractor(user, output).execute(new AddOutfitInputData("Summer"));
+    new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("Summer"));
 
     assertEquals(Set.of("Saved", "Summer"), user.getOutfitNames());
   }
@@ -28,7 +31,7 @@ class AddOutfitInteractorTest {
   void newOutfitStartsEmpty() {
     User user = new UserFactory().register("alice", "abc");
 
-    new AddOutfitInteractor(user, output).execute(new AddOutfitInputData("Summer"));
+    new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("Summer"));
 
     assertTrue(user.getOutfitItemIds("Summer").isEmpty());
   }
@@ -37,7 +40,7 @@ class AddOutfitInteractorTest {
   void successCallsSuccessViewOnly() {
     User user = new UserFactory().register("alice", "abc");
 
-    new AddOutfitInteractor(user, output).execute(new AddOutfitInputData("Summer"));
+    new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("Summer"));
 
     assertEquals(1, output.successCalls);
     assertEquals(0, output.failCalls);
@@ -49,7 +52,7 @@ class AddOutfitInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
 
-    new AddOutfitInteractor(user, output).execute(new AddOutfitInputData("Summer"));
+    new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("Summer"));
 
     assertEquals(1, output.failCalls);
     assertEquals("Outfit already exists: Summer", output.failMessage);
@@ -60,9 +63,9 @@ class AddOutfitInteractorTest {
   void duplicateOutfitDoesNotChangeUser() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    user.addProductToOutfit("Summer", "p1");
+    user.addProductToOutfit("Summer", product("p1"));
 
-    new AddOutfitInteractor(user, output).execute(new AddOutfitInputData("Summer"));
+    new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("Summer"));
 
     assertEquals(Set.of("Saved", "Summer"), user.getOutfitNames());
     assertEquals(Set.of("p1"), user.getOutfitItemIds("Summer"));
@@ -71,9 +74,9 @@ class AddOutfitInteractorTest {
   @Test
   void addingSavedOutfitFailsAndKeepsSavedProducts() {
     User user = new UserFactory().register("alice", "abc");
-    user.saveProduct("p1");
+    user.saveProduct(product("p1"));
 
-    new AddOutfitInteractor(user, output).execute(new AddOutfitInputData("Saved"));
+    new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("Saved"));
 
     assertEquals("Outfit already exists: Saved", output.failMessage);
     assertEquals(0, output.successCalls);
@@ -85,7 +88,7 @@ class AddOutfitInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
 
-    new AddOutfitInteractor(user, output).execute(new AddOutfitInputData("summer"));
+    new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("summer"));
 
     assertEquals(1, output.successCalls);
     assertEquals(Set.of("Saved", "Summer", "summer"), user.getOutfitNames());
@@ -94,7 +97,7 @@ class AddOutfitInteractorTest {
   @Test
   void canAddSeveralDifferentOutfitsInARow() {
     User user = new UserFactory().register("alice", "abc");
-    AddOutfitInteractor interactor = new AddOutfitInteractor(user, output);
+    AddOutfitInteractor interactor = new AddOutfitInteractor(loggedIn(user), output);
 
     interactor.execute(new AddOutfitInputData("Summer"));
     interactor.execute(new AddOutfitInputData("Winter"));
@@ -108,7 +111,7 @@ class AddOutfitInteractorTest {
   @Test
   void addingSameOutfitTwiceSucceedsThenFails() {
     User user = new UserFactory().register("alice", "abc");
-    AddOutfitInteractor interactor = new AddOutfitInteractor(user, output);
+    AddOutfitInteractor interactor = new AddOutfitInteractor(loggedIn(user), output);
 
     interactor.execute(new AddOutfitInputData("Summer"));
     interactor.execute(new AddOutfitInputData("Summer"));
@@ -122,10 +125,10 @@ class AddOutfitInteractorTest {
   void canReAddOutfitAfterItWasRemoved() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    user.addProductToOutfit("Summer", "p1");
+    user.addProductToOutfit("Summer", product("p1"));
     user.removeOutfit("Summer");
 
-    new AddOutfitInteractor(user, output).execute(new AddOutfitInputData("Summer"));
+    new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("Summer"));
 
     assertEquals(1, output.successCalls);
     assertTrue(user.getOutfitItemIds("Summer").isEmpty());
@@ -134,8 +137,8 @@ class AddOutfitInteractorTest {
   @Test
   void worksForUserReconstitutedFromStoredData() {
     User user = new UserFactory().reconstitute("bob", "pw",
-            Map.of("Party", Set.of("a"), "Saved", Set.of("c")));
-    AddOutfitInteractor interactor = new AddOutfitInteractor(user, output);
+            Map.of("Party", products("a"), "Saved", products("c")));
+    AddOutfitInteractor interactor = new AddOutfitInteractor(loggedIn(user), output);
 
     interactor.execute(new AddOutfitInputData("Party"));
     assertEquals("Outfit already exists: Party", output.failMessage);
@@ -150,7 +153,7 @@ class AddOutfitInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
     user.addOutfit("Winter");
-    AddOutfitInteractor interactor = new AddOutfitInteractor(user, output);
+    AddOutfitInteractor interactor = new AddOutfitInteractor(loggedIn(user), output);
 
     interactor.execute(new AddOutfitInputData("Summer"));
     interactor.execute(new AddOutfitInputData("Winter"));

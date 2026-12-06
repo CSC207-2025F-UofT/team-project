@@ -1,23 +1,30 @@
 package uses.getOutfitProducts;
 
+import entity.Product;
 import entity.User;
-import uses.getOutfitSelection.GetOutfitSelectionInputBoundary;
-import uses.getOutfitSelection.GetOutfitSelectionOutputBoundary;
+import uses.browse.ProductSummary;
+import uses.browse.ProductSummaryMapper;
+import uses.session.UserSession;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 public class GetOutfitProductsInteractor implements GetOutfitProductsInputBoundary {
-  private final User user;
+  private final UserSession session;
   private final GetOutfitProductsOutputBoundary presenter;
 
-  public GetOutfitProductsInteractor(User user, GetOutfitProductsOutputBoundary presenter) {
-    this.user = user;
+  public GetOutfitProductsInteractor(UserSession session, GetOutfitProductsOutputBoundary presenter) {
+    this.session = session;
     this.presenter = presenter;
   }
 
+  @Override
   public void execute(GetOutfitProductsInputData input) {
-    presenter.prepareSuccessView(new GetOutfitProductsOutputData(
-            user.getOutfitItemIds(input.getOutfitName()), input.getOutfitName()));
+    User user = session.getCurrentUser();
+    List<ProductSummary> products = new ArrayList<>();
+    for (Product product : user.getOutfitProducts(input.getOutfitName())) {
+      products.add(ProductSummaryMapper.toSummary(product));
+    }
+    presenter.prepareSuccessView(new GetOutfitProductsOutputData(products, input.getOutfitName()));
   }
 }

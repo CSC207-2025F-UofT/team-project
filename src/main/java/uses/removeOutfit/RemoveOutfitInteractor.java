@@ -1,17 +1,19 @@
 package uses.removeOutfit;
 
 import entity.User;
+import uses.session.UserSession;
 
 public class RemoveOutfitInteractor implements RemoveOutfitInputBoundary{
-  private final User user;
+  private final UserSession session;
   private final RemoveOutfitOutputBoundary presenter;
 
-  public RemoveOutfitInteractor(User user, RemoveOutfitOutputBoundary presenter) {
-    this.user = user;
+  public RemoveOutfitInteractor(UserSession session, RemoveOutfitOutputBoundary presenter) {
+    this.session = session;
     this.presenter = presenter;
   }
 
   public void execute(RemoveOutfitInputData input) {
+    User user = session.getCurrentUser();
     String outfitName = input.getOutfitName();
     try {
       user.removeOutfit(outfitName);

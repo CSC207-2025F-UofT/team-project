@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.Set;
 
+import static uses.session.TestSessions.loggedIn;
+import static entity.TestProducts.product;
+import static entity.TestProducts.products;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -19,7 +22,7 @@ class RemoveOutfitInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Summer"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Summer"));
 
     assertEquals(Set.of("Saved"), user.getOutfitNames());
   }
@@ -29,7 +32,7 @@ class RemoveOutfitInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Summer"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Summer"));
 
     assertEquals(1, output.successCalls);
     assertEquals(0, output.failCalls);
@@ -40,10 +43,10 @@ class RemoveOutfitInteractorTest {
   void removesOutfitTogetherWithItsProducts() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    user.addProductToOutfit("Summer", "p1");
-    user.addProductToOutfit("Summer", "p2");
+    user.addProductToOutfit("Summer", product("p1"));
+    user.addProductToOutfit("Summer", product("p2"));
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Summer"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Summer"));
 
     assertEquals(Set.of("Saved"), user.getOutfitNames());
     assertEquals(1, output.successCalls);
@@ -54,10 +57,10 @@ class RemoveOutfitInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
     user.addOutfit("Winter");
-    user.addProductToOutfit("Winter", "p1");
-    user.saveProduct("p2");
+    user.addProductToOutfit("Winter", product("p1"));
+    user.saveProduct(product("p2"));
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Summer"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Summer"));
 
     assertEquals(Set.of("Saved", "Winter"), user.getOutfitNames());
     assertEquals(Set.of("p1"), user.getOutfitItemIds("Winter"));
@@ -68,7 +71,7 @@ class RemoveOutfitInteractorTest {
   void removingSavedOutfitFailsWithMessage() {
     User user = new UserFactory().register("alice", "abc");
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Saved"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Saved"));
 
     assertEquals(1, output.failCalls);
     assertEquals("The Saved outfit cannot be removed", output.failMessage);
@@ -78,10 +81,10 @@ class RemoveOutfitInteractorTest {
   @Test
   void removingSavedOutfitKeepsSavedProducts() {
     User user = new UserFactory().register("alice", "abc");
-    user.saveProduct("p1");
+    user.saveProduct(product("p1"));
     user.addOutfit("Summer");
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Saved"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Saved"));
 
     assertEquals(Set.of("Saved", "Summer"), user.getOutfitNames());
     assertEquals(Set.of("p1"), user.getSavedItemIDs());
@@ -91,7 +94,7 @@ class RemoveOutfitInteractorTest {
   void removingUnknownOutfitFailsWithMessage() {
     User user = new UserFactory().register("alice", "abc");
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Nope"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Nope"));
 
     assertEquals(1, output.failCalls);
     assertEquals("No such outfit: Nope", output.failMessage);
@@ -102,9 +105,9 @@ class RemoveOutfitInteractorTest {
   void failedRemovalDoesNotChangeUser() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    user.addProductToOutfit("Summer", "p1");
+    user.addProductToOutfit("Summer", product("p1"));
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Nope"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Nope"));
 
     assertEquals(Set.of("Saved", "Summer"), user.getOutfitNames());
     assertEquals(Set.of("p1"), user.getOutfitItemIds("Summer"));
@@ -115,7 +118,7 @@ class RemoveOutfitInteractorTest {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("summer"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("summer"));
 
     assertEquals("No such outfit: summer", output.failMessage);
     assertEquals(Set.of("Saved", "Summer"), user.getOutfitNames());
@@ -125,7 +128,7 @@ class RemoveOutfitInteractorTest {
   void removingSameOutfitTwiceSucceedsThenFails() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    RemoveOutfitInteractor interactor = new RemoveOutfitInteractor(user, output);
+    RemoveOutfitInteractor interactor = new RemoveOutfitInteractor(loggedIn(user), output);
 
     interactor.execute(new RemoveOutfitInputData("Summer"));
     interactor.execute(new RemoveOutfitInputData("Summer"));
@@ -141,7 +144,7 @@ class RemoveOutfitInteractorTest {
     user.addOutfit("Summer");
     user.addOutfit("Winter");
     user.addOutfit("Work");
-    RemoveOutfitInteractor interactor = new RemoveOutfitInteractor(user, output);
+    RemoveOutfitInteractor interactor = new RemoveOutfitInteractor(loggedIn(user), output);
 
     interactor.execute(new RemoveOutfitInputData("Summer"));
     interactor.execute(new RemoveOutfitInputData("Work"));
@@ -155,9 +158,9 @@ class RemoveOutfitInteractorTest {
   void removedOutfitCanBeAddedAgainEmpty() {
     User user = new UserFactory().register("alice", "abc");
     user.addOutfit("Summer");
-    user.addProductToOutfit("Summer", "p1");
+    user.addProductToOutfit("Summer", product("p1"));
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Summer"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Summer"));
     user.addOutfit("Summer");
 
     assertEquals(Set.of(), user.getOutfitItemIds("Summer"));
@@ -166,9 +169,9 @@ class RemoveOutfitInteractorTest {
   @Test
   void worksForUserReconstitutedFromStoredData() {
     User user = new UserFactory().reconstitute("bob", "pw",
-            Map.of("Party", Set.of("a"), "Saved", Set.of("c")));
+            Map.of("Party", products("a"), "Saved", products("c")));
 
-    new RemoveOutfitInteractor(user, output).execute(new RemoveOutfitInputData("Party"));
+    new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Party"));
 
     assertEquals(Set.of("Saved"), user.getOutfitNames());
     assertEquals(Set.of("c"), user.getSavedItemIDs());
@@ -178,7 +181,7 @@ class RemoveOutfitInteractorTest {
   @Test
   void failMessageIsReplacedByLaterFailure() {
     User user = new UserFactory().register("alice", "abc");
-    RemoveOutfitInteractor interactor = new RemoveOutfitInteractor(user, output);
+    RemoveOutfitInteractor interactor = new RemoveOutfitInteractor(loggedIn(user), output);
 
     interactor.execute(new RemoveOutfitInputData("Nope"));
     interactor.execute(new RemoveOutfitInputData("Saved"));

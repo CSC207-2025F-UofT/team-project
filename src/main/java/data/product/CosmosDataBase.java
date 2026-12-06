@@ -2,6 +2,7 @@ package data.product;
 
 import data.product.filter.ProductFilter;
 import data.product.ranking.ProductRanking;
+import data.user.ProductLookup;
 import com.azure.cosmos.CosmosClientBuilder;
 import com.azure.cosmos.CosmosContainer;
 import com.azure.cosmos.models.CosmosQueryRequestOptions;
@@ -13,20 +14,28 @@ import entity.ProductFactory;
 import uses.browse.BrowseFilters;
 import uses.browse.BrowseDataAccessInterface;
 import uses.browse.ProductBlock;
+import uses.saveOutfitSelection.SaveOutfitSelectionDataAccessInterface;
+import uses.toggleSaveProduct.ToggleSaveProductDataAccessInterface;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Reads products from an Azure Cosmos DB (NoSQL) container, one page at a time.
  * Raw documents are converted to {@link Product}s by {@link ProductFactory}, and the user's
  * filters are turned into query conditions by the {@link ProductFilter} strategies it is given.
  * Results are ordered by the first {@link ProductRanking} strategy that applies, if any.
+ * It also looks up products by ID, to load the products in users' outfits.
  */
-public class CosmosDataBase implements BrowseDataAccessInterface {
+public class CosmosDataBase implements BrowseDataAccessInterface, ProductLookup,
+        ToggleSaveProductDataAccessInterface, SaveOutfitSelectionDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
+    /** The most IDs sent in one {@code IN (...)} lookup, to keep each query small. */
+    static final int MAX_IDS_PER_QUERY = 100;
     /**
      * The document fields {@link ProductFactory} maps for browsing. The {@code embedding} and
      * {@code oklab} vectors are left out on purpose: they are only compared inside Cosmos, and
@@ -134,6 +143,37 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
             productFilter.apply(filters, builder);
         }
         return builder.build();
+    }
+
+    @Override
+    public List<Product> findProductsByIds(Collection<String> productIds) {
+        List<String> ids = new ArrayList<>(productIds);
+        List<Product> products = new ArrayList<>();
+        for (int start = 0; start < ids.size(); start += MAX_IDS_PER_QUERY) {
+            List<String> chunk = ids.subList(start, Math.min(ids.size(), start + MAX_IDS_PER_QUERY));
+            for (JsonNode json : container.queryItems(
+                    buildIdsQuery(chunk), new CosmosQueryRequestOptions(), JsonNode.class)) {
+                Product product = productFactory.apply(json);
+                if (product != null) {
+                    products.add(product);
+                }
+            }
+        }
+        return products;
+    }
+
+    @Override
+    public Optional<Product> findProductById(String productId) {
+        if (productId == null) {
+            return Optional.empty();
+        }
+        List<Product> found = findProductsByIds(List.of(productId));
+        return found.isEmpty() ? Optional.empty() : Optional.of(found.get(0));
+    }
+
+    static SqlQuerySpec buildIdsQuery(Collection<String> productIds) {
+        return new ProductQueryBuilder().first().select(PRODUCT_FIELDS)
+                .whereIn("id", productIds).build();
     }
 
     private ProductBlock nextBlock() {

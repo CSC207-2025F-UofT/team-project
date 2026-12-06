@@ -1,7 +1,5 @@
 package uses.toggleSaveProduct;
 
-import entity.User;
-
 public class ToggleSaveProductInputData {
   private String productID;
 

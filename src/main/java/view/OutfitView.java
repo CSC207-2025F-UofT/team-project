@@ -1,5 +1,6 @@
 package view;
 
+import adapters.browse.ProductCard;
 import adapters.outfit.OutfitState;
 import adapters.outfit.OutfitViewModel;
 import adapters.outfit.addOutfit.AddOutfitController;
@@ -11,14 +12,15 @@ import javax.swing.*;
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 
 public class OutfitView extends JPanel implements PropertyChangeListener {
   private static final String LIST_CARD = "list";
   private static final String PRODUCTS_CARD = "products";
   // Name of the built-in outfit, which cannot be removed.
   private static final String SAVED = "Saved";
+  private static final int COLUMN_COUNT = 4;
 
   private final OutfitViewModel viewModel;
   private final AddOutfitController addOutfitController;
@@ -30,6 +32,8 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
   private final JPanel body = new JPanel(cards);
   private final JPanel listPanel = new JPanel();
   private final JPanel productsPanel = new JPanel();
+  private final JPanel[] productColumns = new JPanel[COLUMN_COUNT];
+  private final JLabel emptyProductsLabel = new JLabel("No products in this outfit yet.");
   private final JLabel productsTitle = new JLabel();
   private final JTextField nameField = new JTextField(15);
 
@@ -64,15 +68,32 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
     listCard.add(addRow, BorderLayout.NORTH);
     listCard.add(new JScrollPane(listPanel), BorderLayout.CENTER);
 
-    // Products card: back button and outfit name on top, products underneath.
-    productsPanel.setLayout(new BoxLayout(productsPanel, BoxLayout.Y_AXIS));
+    // Products card: back button and outfit name on top, products underneath in columns,
+    // laid out like the browse page.
+    JPanel columnsPanel = new JPanel();
+    columnsPanel.setLayout(new BoxLayout(columnsPanel, BoxLayout.X_AXIS));
+    for (int index = 0; index < COLUMN_COUNT; index++) {
+      productColumns[index] = new JPanel();
+      productColumns[index].setLayout(new BoxLayout(productColumns[index], BoxLayout.Y_AXIS));
+      productColumns[index].setAlignmentY(TOP_ALIGNMENT);
+      productColumns[index].setBorder(BorderFactory.createEmptyBorder(12, 8, 12, 8));
+      columnsPanel.add(productColumns[index]);
+    }
+    emptyProductsLabel.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+    productsPanel.setLayout(new BorderLayout());
+    productsPanel.add(emptyProductsLabel, BorderLayout.NORTH);
+    productsPanel.add(columnsPanel, BorderLayout.CENTER);
     productsTitle.setFont(productsTitle.getFont().deriveFont(Font.BOLD, 16f));
     JPanel productsHeader = new JPanel(new FlowLayout(FlowLayout.LEFT));
     productsHeader.add(backButton);
     productsHeader.add(productsTitle);
     JPanel productsCard = new JPanel(new BorderLayout());
     productsCard.add(productsHeader, BorderLayout.NORTH);
-    productsCard.add(new JScrollPane(productsPanel), BorderLayout.CENTER);
+    JPanel productsTop = new JPanel(new BorderLayout());
+    productsTop.add(productsPanel, BorderLayout.NORTH);   // keeps cards at the top
+    JScrollPane productsScroll = new JScrollPane(productsTop);
+    productsScroll.getVerticalScrollBar().setUnitIncrement(16);
+    productsCard.add(productsScroll, BorderLayout.CENTER);
 
     body.add(listCard, LIST_CARD);
     body.add(productsCard, PRODUCTS_CARD);
@@ -106,7 +127,7 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
       cards.show(body, LIST_CARD);
     } else {
       productsTitle.setText(state.getSelectedOutfit());
-      rebuildProducts(state.getProductIDs());
+      rebuildProducts(state.getProducts());
       cards.show(body, PRODUCTS_CARD);
     }
   }
@@ -137,15 +158,21 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
     listPanel.repaint();
   }
 
-  private void rebuildProducts(Set<String> productIDs) {
-    productsPanel.removeAll();
-    if (productIDs.isEmpty()) {
-      productsPanel.add(new JLabel("No products in this outfit yet."));
-    } else {
-      // Only IDs are available here, so they are shown as text for now.
-      for (String productID : new TreeSet<>(productIDs)) {
-        productsPanel.add(new JLabel(productID));
-      }
+  private void rebuildProducts(List<ProductCard> products) {
+    for (JPanel column : productColumns) {
+      column.removeAll();
+    }
+    emptyProductsLabel.setVisible(products.isEmpty());
+    double displayScale = ProductCardPanel.displayScale(this);
+    for (int index = 0; index < products.size(); index++) {
+      JPanel column = productColumns[index % COLUMN_COUNT];
+      // No product details page yet, so clicking a card does nothing.
+      JPanel card = ProductCardPanel.create(products.get(index), displayScale, productId -> { },
+              () -> { });
+      // Otherwise a column with fewer cards stretches its cards to match the tallest column.
+      card.setMaximumSize(new Dimension(ProductCardPanel.CARD_WIDTH, card.getPreferredSize().height));
+      column.add(card);
+      column.add(Box.createVerticalStrut(16));
     }
     productsPanel.revalidate();
     productsPanel.repaint();

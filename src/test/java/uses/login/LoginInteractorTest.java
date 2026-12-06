@@ -2,17 +2,20 @@ package uses.login;
 
 import entity.User;
 import entity.UserFactory;
+import uses.session.UserSession;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class LoginInteractorTest {
     private final FakeDataAccess dataAccess = new FakeDataAccess();
     private final RecordingOutput output = new RecordingOutput();
-    private final LoginInteractor interactor = new LoginInteractor(dataAccess, output);
+    private final UserSession session = new UserSession();
+    private final LoginInteractor interactor = new LoginInteractor(dataAccess, output, session);
 
     @Test
     void correctPasswordPreparesSuccessView() {
@@ -20,6 +23,20 @@ class LoginInteractorTest {
 
         assertEquals("alice", output.username);
         assertNull(output.error);
+    }
+
+    @Test
+    void successfulLoginLogsTheUserIntoTheSession() {
+        interactor.execute(new LoginInputData("alice", "secret"));
+
+        assertEquals("alice", session.getCurrentUser().getUsername());
+    }
+
+    @Test
+    void failedLoginLeavesSessionEmpty() {
+        interactor.execute(new LoginInputData("alice", "wrong"));
+
+        assertFalse(session.isLoggedIn());
     }
 
     @Test

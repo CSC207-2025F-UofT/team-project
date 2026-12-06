@@ -2,6 +2,7 @@ package uses.signup;
 
 import entity.User;
 import entity.UserFactory;
+import uses.session.UserSession;
 
 import java.util.regex.Pattern;
 
@@ -13,13 +14,15 @@ public class SignupInteractor implements SignupInputBoundary {
     private final SignupDataAccessInterface userRepository;
     private final SignupOutputBoundary outputBoundary;
     private final UserFactory userFactory;
+    private final UserSession session;
 
     public SignupInteractor(SignupDataAccessInterface userRepository,
                             SignupOutputBoundary outputBoundary,
-                            UserFactory userFactory) {
+                            UserFactory userFactory, UserSession session) {
         this.userRepository = userRepository;
         this.outputBoundary = outputBoundary;
         this.userFactory = userFactory;
+        this.session = session;
     }
 
     @Override
@@ -55,6 +58,8 @@ public class SignupInteractor implements SignupInputBoundary {
             return;
         }
 
+        // Signing up goes straight to the main screen, so the new user is logged in.
+        session.logIn(newUser);
         SignupOutputData outputData = new SignupOutputData(newUser.getUsername());
 
         outputBoundary.prepareSuccessView(outputData);

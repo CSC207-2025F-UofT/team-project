@@ -2,19 +2,28 @@ package entity;
 
 import lombok.Getter;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
-@Getter
+/**
+ * A user and their outfits. Each outfit holds {@link Product}s keyed by product ID, so a
+ * product counts as "in" an outfit by its ID even if its other details (price, stock) have
+ * changed since it was added. The "Saved" outfit always exists and cannot be removed.
+ */
 public class User {
 
   public static final String SAVED = "Saved";
 
+  @Getter
   private final String username;
+  @Getter
   private final String password;
-  private final HashMap<String, HashSet<String>> outfitList;
+  private final Map<String, LinkedHashMap<String, Product>> outfitList;
 
   /**
    * Creates a user with the given username and a copy of the given outfits.
@@ -22,20 +31,25 @@ public class User {
    *
    * @param username the user's username
    * @param password the user's password, kept as a plain string for this course project
-   * @param outfitList a map from outfit name to the IDs of the products in that outfit
+   * @param outfitList a map from outfit name to the products in that outfit
+   * @throws IllegalArgumentException if any product or product ID is null
    */
   User(String username, String password,
-       Map<String, ? extends Set<String>> outfitList) {
+       Map<String, ? extends Collection<Product>> outfitList) {
     this.username = username;
     this.password = password;
     this.outfitList = new HashMap<>();
-    for (Map.Entry<String, ? extends Set<String>> entry : outfitList.entrySet()) {
-      this.outfitList.put(entry.getKey(), new HashSet<>(entry.getValue()));
+    for (Map.Entry<String, ? extends Collection<Product>> entry : outfitList.entrySet()) {
+      LinkedHashMap<String, Product> products = new LinkedHashMap<>();
+      for (Product product : entry.getValue()) {
+        products.put(requireId(product), product);
+      }
+      this.outfitList.put(entry.getKey(), products);
     }
-    this.outfitList.putIfAbsent(SAVED, new HashSet<>());
+    this.outfitList.putIfAbsent(SAVED, new LinkedHashMap<>());
   }
 
-    /**
+  /**
    * Checks whether a product is saved.
    *
    * @param productID the ID of the product to look for
@@ -54,11 +68,7 @@ public class User {
    * @throws IllegalArgumentException if no such outfit exists
    */
   public boolean outfitContainsProduct(String outfitName, String productID) {
-    HashSet<String> outfit = outfitList.get(outfitName);
-    if (outfit == null) {
-      throw new IllegalArgumentException("No such outfit: " + outfitName);
-    }
-    return outfit.contains(productID);
+    return outfit(outfitName).containsKey(productID);
   }
 
   /**
@@ -78,26 +88,40 @@ public class User {
    * @throws IllegalArgumentException if no such outfit exists
    */
   public HashSet<String> getOutfitItemIds(String outfitName) {
-    HashSet<String> outfit = outfitList.get(outfitName);
-    if (outfit == null) {
-      throw new IllegalArgumentException("No such outfit: " + outfitName);
-    }
-    return new HashSet<>(outfit);
+    return new HashSet<>(outfit(outfitName).keySet());
   }
 
   /**
-   * Adds a product to an outfit. Adding a product that is already in the outfit has no effect.
+   * Returns the saved products, in the order they were saved.
    *
-   * @param outfitName the name of the outfit to add into
-   * @param productID the ID of the product to add
+   * @return a copy of the list of saved products; changes to it do not affect this user
+   */
+  public List<Product> getSavedProducts() {
+    return getOutfitProducts(SAVED);
+  }
+
+  /**
+   * Returns the products in the given outfit, in the order they were added.
+   *
+   * @param outfitName the name of the outfit to look into
+   * @return a copy of the list of this outfit's products; changes to it do not affect this user
    * @throws IllegalArgumentException if no such outfit exists
    */
-  public void addProductToOutfit(String outfitName, String productID) {
-    HashSet<String> outfit = outfitList.get(outfitName);
-    if (outfit == null) {
-      throw new IllegalArgumentException("No such outfit: " + outfitName);
-    }
-    outfit.add(productID);
+  public List<Product> getOutfitProducts(String outfitName) {
+    return new ArrayList<>(outfit(outfitName).values());
+  }
+
+  /**
+   * Adds a product to an outfit. Adding a product whose ID is already in the outfit has no
+   * effect.
+   *
+   * @param outfitName the name of the outfit to add into
+   * @param product the product to add
+   * @throws IllegalArgumentException if no such outfit exists, or the product or its ID is null
+   */
+  public void addProductToOutfit(String outfitName, Product product) {
+    LinkedHashMap<String, Product> outfit = outfit(outfitName);
+    outfit.putIfAbsent(requireId(product), product);
   }
 
   /**
@@ -108,20 +132,17 @@ public class User {
    * @throws IllegalArgumentException if no such outfit exists
    */
   public void removeProductFromOutfit(String outfitName, String productID) {
-    HashSet<String> outfit = outfitList.get(outfitName);
-    if (outfit == null) {
-      throw new IllegalArgumentException("No such outfit: " + outfitName);
-    }
-    outfit.remove(productID);
+    outfit(outfitName).remove(productID);
   }
 
   /**
    * Saves a product.
    *
-   * @param productID the ID of the product being saved
+   * @param product the product being saved
+   * @throws IllegalArgumentException if the product or its ID is null
    */
-  public void saveProduct(String productID) {
-    addProductToOutfit(SAVED, productID);
+  public void saveProduct(Product product) {
+    addProductToOutfit(SAVED, product);
   }
 
   /**
@@ -146,11 +167,11 @@ public class User {
     if (outfitList.containsKey(outfitName)) {
       throw new IllegalArgumentException("Outfit already exists: " + outfitName);
     }
-    outfitList.put(outfitName, new HashSet<>());
+    outfitList.put(outfitName, new LinkedHashMap<>());
   }
 
   /**
-   * Removes an outfit and the product IDs in it. The "Saved" outfit cannot be removed.
+   * Removes an outfit and the products in it. The "Saved" outfit cannot be removed.
    *
    * @param outfitName the name of the outfit being removed
    * @throws IllegalArgumentException if it is Saved outfit or no such outfit exists
@@ -171,5 +192,20 @@ public class User {
    */
   public HashSet<String> getOutfitNames() {
     return new HashSet<>(outfitList.keySet());
+  }
+
+  private LinkedHashMap<String, Product> outfit(String outfitName) {
+    LinkedHashMap<String, Product> outfit = outfitList.get(outfitName);
+    if (outfit == null) {
+      throw new IllegalArgumentException("No such outfit: " + outfitName);
+    }
+    return outfit;
+  }
+
+  private static String requireId(Product product) {
+    if (product == null || product.getId() == null) {
+      throw new IllegalArgumentException("Product and its ID cannot be null");
+    }
+    return product.getId();
   }
 }
