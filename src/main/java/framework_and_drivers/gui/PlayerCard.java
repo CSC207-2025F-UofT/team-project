@@ -21,6 +21,7 @@ public class PlayerCard extends JPanel {
 
         setLayout(new FlowLayout(FlowLayout.LEFT));
 
+        textBox.setLayout(new BorderLayout());
         textBox.setBackground(new Color(100, 100, 100));
 
         textBox.add(usernameDisplay, BorderLayout.NORTH);
@@ -61,5 +62,23 @@ public class PlayerCard extends JPanel {
     public void setBackgroundColor(Color color) {
         super.setBackground(color);
         textBox.setBackground(color);
+    }
+
+    /**
+     * Sets the font of the text within the card.
+     * @param font the desired <code>Font</code> for this component
+     */
+    public void setTextFont(Font font) {
+        usernameDisplay.setFont(font);
+        ratingDisplay.setFont(font);
+    }
+
+    /**
+     * Sets the text color within the card.
+     * @param color The desired <code>Color</code> for this component
+     */
+    public void setTextColor(Color color){
+        usernameDisplay.setForeground(color);
+        ratingDisplay.setForeground(color);
     }
 }

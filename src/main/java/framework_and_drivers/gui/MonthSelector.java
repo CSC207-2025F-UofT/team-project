@@ -7,10 +7,7 @@ import interface_adapters.load.month_list.MonthListViewModelListener;
 import javax.swing.*;
 import java.awt.*;
 
-/**
- * A panel that lets the user select a month from a list of available months
- */
-public class MonthSelector extends JPanel implements MonthListViewModelListener{
+public class MonthSelector extends JPanel implements MonthListViewModelListener {
     private MonthListController controller;
     private final MonthListViewModel viewModel;
     private final JComboBox<String> monthSelector;
@@ -19,18 +16,18 @@ public class MonthSelector extends JPanel implements MonthListViewModelListener{
      * Constructs a selector bound to the given view model with a month label and month selector
      * @param viewModel view model providing the list of months
      */
-    public MonthSelector(MonthListViewModel viewModel){
+    public MonthSelector(MonthListViewModel viewModel) {
         this.viewModel = viewModel;
         this.controller = null;
         viewModel.addListener(this);
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBackground(new Color(45, 52, 54));
+        setBackground(viewModel.getState().getBackground());
 
         setBorder(BorderFactory.createEmptyBorder(20, 15, 20, 15));
 
-        JLabel monthInfo = new JLabel("Select a month:");
-        monthInfo.setForeground(new Color(245, 245, 245));
-        monthInfo.setFont(new Font("SansSerif", Font.BOLD, 13));
+        JLabel monthInfo = new JLabel("Select Month");
+        monthInfo.setForeground(viewModel.getState().getForeground());
+        monthInfo.setFont(viewModel.getState().getFont());
         monthInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         monthSelector = new JComboBox<>();
@@ -40,7 +37,7 @@ public class MonthSelector extends JPanel implements MonthListViewModelListener{
 
         monthSelector.addActionListener(e -> {
             String selectedMonth = (String) monthSelector.getSelectedItem();
-            if (selectedMonth != null){
+            if (selectedMonth != null) {
                 controller.accept(selectedMonth);
             }
         });
@@ -49,12 +46,11 @@ public class MonthSelector extends JPanel implements MonthListViewModelListener{
         add(Box.createVerticalStrut(8));
         add(monthSelector);
     }
-
     /**
      * Sets the controller that can handle a month selection
      * @param controller the controller used when a month is selected
      */
-    public void setController(MonthListController controller){
+    public void setController(MonthListController controller) {
         this.controller = controller;
     }
 

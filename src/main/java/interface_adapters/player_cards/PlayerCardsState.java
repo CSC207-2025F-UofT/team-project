@@ -1,6 +1,6 @@
 package interface_adapters.player_cards;
 
-import java.awt.Color;
+import java.awt.*;
 
 public class PlayerCardsState {
     private String userPlayerPfp;
@@ -11,8 +11,11 @@ public class PlayerCardsState {
     private int opponentElo;
     private int size = 60;
     private Color background = new Color(100, 100, 100);
+    private Font font;
+    private Color textColor;
 
-    public PlayerCardsState(String userPlayerPfp, String opponentPlayerPfp, String userName, String opponentName, int userElo, int opponentElo, int size, Color background) {
+    public PlayerCardsState(String userPlayerPfp, String opponentPlayerPfp, String userName, String opponentName,
+                            int userElo, int opponentElo, int size, Color background, Font font, Color textColor) {
         this.userPlayerPfp = userPlayerPfp;
         this.opponentPlayerPfp = opponentPlayerPfp;
         this.userName = userName;
@@ -21,6 +24,8 @@ public class PlayerCardsState {
         this.opponentElo = opponentElo;
         this.size = size;
         this.background = background;
+        this.font = font;
+        this.textColor = textColor;
     }
 
     /**
@@ -35,14 +40,16 @@ public class PlayerCardsState {
      * @param state the state to copy from
      */
     public void setState(PlayerCardsState state) {
-        this.userPlayerPfp = state.userPlayerPfp;
-        this.opponentPlayerPfp = state.opponentPlayerPfp;
-        this.userName = state.userName;
-        this.opponentName = state.opponentName;
-        this.userElo = state.userElo;
-        this.opponentElo = state.opponentElo;
-        this.size = state.size;
-        this.background = state.background;
+        this.userPlayerPfp = state.getUserPlayerPfp();
+        this.opponentPlayerPfp = state.getOpponentPlayerPfp();
+        this.userName = state.getUserName();
+        this.opponentName = state.getOpponentName();
+        this.userElo = state.getUserElo();
+        this.opponentElo = state.getOpponentElo();
+        this.size = state.getSize();
+        this.background = state.getBackground();
+        this.font = state.getFont();
+        this.textColor = state.getTextColor();
     }
 
     /**
@@ -171,5 +178,37 @@ public class PlayerCardsState {
      */
     public void setBackground(Color background) {
         this.background = background;
+    }
+
+    /**
+     * Gets the font of the player cards.
+     * @return the cards' font
+     */
+    public Font getFont() {
+        return font;
+    }
+
+    /**
+     * Sets the font of the player cards
+     * @param font the cards' font
+     */
+    public void setFont(Font font) {
+        this.font = font;
+    }
+
+    /**
+     * Gets the text color of the player cards
+     * @return the cards' text color
+     */
+    public Color getTextColor() {
+        return textColor;
+    }
+
+    /**
+     * Sets the text color of the player cards
+     * @param textColor the cards' text color
+     */
+    public void setTextColor(Color textColor) {
+        this.textColor = textColor;
     }
 }

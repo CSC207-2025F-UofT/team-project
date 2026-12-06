@@ -9,12 +9,9 @@ import interface_adapters.load.load_user.LoadUserController;
 import interface_adapters.load.month_list.MonthListController;
 import interface_adapters.load.month_list.MonthListViewModel;
 import interface_adapters.player_cards.PlayerCardsViewModel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
+
+import javax.swing.*;
+import java.awt.*;
 
 public class View {
     private final JFrame frame = new JFrame();
@@ -56,6 +53,12 @@ public class View {
                 new PlayerCardsManager(playerCardBottom, playerCardTop, playerCardsViewModel);
         chessBoard = new ChessBoard(boardViewModel);
         analysisBar = new AnalysisBar(gameEvalViewModel);
+
+        // Centering within inputPanel
+        userLoader.setAlignmentX(Component.CENTER_ALIGNMENT);
+        monthSelector.setAlignmentX(Component.CENTER_ALIGNMENT);
+        gameSelector.setAlignmentX(Component.CENTER_ALIGNMENT);
+        gameMoveScroller.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         inputPanel.setLayout(new BoxLayout(inputPanel, BoxLayout.Y_AXIS));
         inputPanel.setBackground(new Color(45, 52, 54));

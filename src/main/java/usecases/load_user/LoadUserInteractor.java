@@ -33,7 +33,7 @@ public class LoadUserInteractor implements LoadUserInputBoundary {
     @Override
     public void execute(String username) {
         if (username.equalsIgnoreCase(userStorage.getUsername())) {
-            presenter.setMonthList(new LoadUserOutputData(new ArrayList<>(), false, true));
+            presenter.setMonthList(new LoadUserOutputData(new ArrayList<>(), true, true));
             return;
         }
         ArrayList<ChessGame> games = chessRepo.getGames(username);

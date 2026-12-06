@@ -21,7 +21,9 @@ public class PlayerCardsPresenter implements LoadPlayerCardsOutputBoundary {
                     outputData.getUserElo(),
                     outputData.getOpponentElo(),
                     viewModel.getState().getSize(),
-                    viewModel.getState().getBackground()
+                    viewModel.getState().getBackground(),
+                    viewModel.getState().getFont(),
+                    viewModel.getState().getTextColor()
             );
 
             viewModel.setState(newState);
