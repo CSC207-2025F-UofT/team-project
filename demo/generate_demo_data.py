@@ -1,14 +1,14 @@
 """Generate synthetic nutrition data for the NutriTrack presentation.
 
 All nutritional values are approximate and intended for demonstration.
-This script does not modify the application's runtime database.
+Warning: this script replaces the application's runtime databases.
 """
 
 import json
 import uuid
 from pathlib import Path
 
-DEMO_DIR = Path(__file__).resolve().parent
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 # Food name, calories, protein, carbohydrates, fat per 100g.
 FOODS = [
@@ -82,7 +82,8 @@ def stable_id(label):
 
 
 def write_json(filename, data):
-    path = DEMO_DIR / filename
+    DATA_DIR.mkdir(exist_ok=True)
+    path = DATA_DIR / filename
     path.write_text(
         json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
         encoding="utf-8"
@@ -106,7 +107,7 @@ def generate_food_bank():
     assert len({food["id"] for food in foods}) == len(foods)
     assert len({food["name"] for food in foods}) == len(foods)
 
-    write_json("food_bank_sample.json", {
+    write_json("food_bank.json", {
         "schemaVersion": 1,
         "foods": foods
     })
@@ -312,7 +313,7 @@ def generate_history(foods):
     assert days[0]["date"] == "2026-11-22"
     assert days[-1]["date"] == "2026-12-06"
 
-    write_json("user_history_sample.json", {
+    write_json("user_history.json", {
         "schemaVersion": 1,
         "days": days
     })
