@@ -192,7 +192,7 @@ Phase 4:  13 (midterm) needs 5, 6, 8 and 9
 
 - **Done when:** every applied outcome is logged and every day's end-of-day stats are recorded; the result screen opens a transcript table (day, weather, stats, what happened) with a letter grade based on Academic Survival; finished runs are archived; the title screen has a Past Runs list that opens any run's transcript.
 - **Builds:** `EventRecord`, `DaySummary`, `RunSummary`; `event_log` and `day_summaries` tables; the view-transcript use case; `TranscriptView`; the Past Runs list.
-- **Depends on:** Stories 3 and 8. The weather column shows "–" until Story 9 merges.
+- **Depends on:** Stories 3 and 8. The weather column shows the day's real weather (a dash for a game saved before Story 9).
 
 #### Story 11: Hear characters in their own voice (Member 3)
 **As a player, I want characters to reply in their own voice and react to the weather and my stats, so that conversations feel alive.**
@@ -386,10 +386,10 @@ Implemented by `data_access.InMemoryGameStateDataAccessObject`. Interactors get 
 **Shared interface adapters and views**
 
 - `interface_adapter.ViewModel<T>`: base class with `getViewName()`, `getState()/setState(T)`, `firePropertyChanged()` / `firePropertyChanged(String)` and `addPropertyChangeListener(...)`. The default property name is `"state"`.
-- `ViewManagerModel`: its state is the card name on screen. To switch screens, call `setState(viewName); firePropertyChanged();`.
-- `interface_adapter.hud.HudViewModel` / `HudState`: `day, totalDays, energy, sanity, academicSurvival, money`. **Every presenter whose use case changes stats updates this view model**, and `view.StatsPanel` redraws itself. Later stories add fields here (time blocks in Story 8). The current location is shown by the map (Story 5), not the HUD.
+- `ViewManagerModel`: its state is the card name on screen. To switch screens, call `show(viewName)`.
+- `interface_adapter.hud.HudViewModel` / `HudState`: `day, totalDays, energy, sanity, academicSurvival, money`. **Every presenter whose use case changes stats updates this view model**, and `view.StatsPanel` redraws itself. Use `showStats(energy, sanity, academicSurvival, money)` (or the longer one that also takes the day and the time blocks) so the day and the weather are kept, and `showError(message)` for the game's error popup. A presenter that can end the game calls `ResultViewModel.showFinishedGame(...)` and then shows the result card. Later stories add fields here (time blocks in Story 8). The current location is shown by the map (Story 5), not the HUD.
 - `view.GameView` (card `"game"`) holds the `StatsPanel` at the top; later stories fill its centre.
-- `view.StartView` (card `"start"`) is a **temporary** New Game button. Story 1's `TitleView` replaces it and calls the same `NewGameController.execute()`.
+- `view.TitleView` (card `"title"`) is the main menu: New Game, Load Game, Past Runs and Log out.
 - `app.AppBuilder`: each story adds its own `addXView()` and `addXUseCase()` methods and chains them in `Main`. Add views before the use cases that need them.
 
 **Use case: `use_case/new_game/`**: `NewGameInputBoundary.execute(NewGameInputData)` → `NewGameInteractor` (creates the game with `GameState.startNew()`, saves it, presents it) → `NewGameOutputBoundary.prepareSuccessView(NewGameOutputData)` → `NewGamePresenter` (fills `HudViewModel`, switches to `"game"`). `NewGameInputData` is empty for now; Story 1 adds the username.
@@ -520,13 +520,13 @@ Every time the player picks a response, the character's reply is written by a **
 
 **Use case: `use_case/navigate/`**: `NavigateInputBoundary` has two methods.
 
-- `execute(NavigateInputData(locationId))`: refuses, at no cost, when there is no game in progress, the building is unknown, the player is already there, it is closed today, or Energy is below the travel cost (`prepareFailView(message)`). Otherwise it applies an `Outcome` (Energy −cost, `moveTo(locationId)`) and presents the arrival (`prepareSuccessView(NavigateOutputData)`). Walking does not use a time block. Walking with exactly enough Energy drops it to 0 and loses the game; that loss is autosaved.
+- `execute(NavigateInputData(locationId))`: refuses, at no cost, when there is no game in progress, the building is unknown, it is closed today, or Energy is below the travel cost (`prepareFailView(message)`). Clicking the building the player is already in is not a walk: it opens that building's screen again for free (`energySpent` is 0 and the screen says "You are already here."). Otherwise it applies an `Outcome` (Energy −cost, `moveTo(locationId)`) and presents the arrival (`prepareSuccessView(NavigateOutputData)`). Walking does not use a time block. Walking with exactly enough Energy drops it to 0 and loses the game; that loss is autosaved.
 - `showMap()`: presents every building with today's closures and where the player is (`prepareMapView(MapOutputData)`).
 
 **Screens**
 
 - `interface_adapter.navigate.MapViewModel` / `MapState` (fires `"state"` to redraw, `"error"` for a refused walk) and `view.MapView`, which fills the centre of `GameView`. Closed buildings are greyed out but clickable, so the player is told why. The map asks `showMap()` again whenever the HUD changes (new game, load, new day, a walk).
-- `interface_adapter.navigate.LocationViewModel` / `LocationState` and `view.LocationView` (card `"location"`): the building's name, description and "Back to map". **Stories 6, 7 and 12 add their buttons here** (pick up, talk, play).
+- `interface_adapter.navigate.LocationViewModel` / `LocationState` and `view.LocationView` (card `"location"`): the building's name, description and "Back to map". **Stories 6, 7, 12 and 13 add their buttons here** (pick up, talk, race for a seat, sit the midterm), each as its own small panel that is also on the game screen.
 - `NavigatePresenter` updates `HudViewModel` after a walk, and shows the result screen if the walk lost the game.
 - `AppBuilder.addNavigateUseCase()` builds all of this; call it after `addPersistenceUseCases()` so the autosave is available.
 
@@ -549,7 +549,7 @@ Every time the player picks a response, the character's reply is written by a **
 
 **Saves:** the forecast is stored in `game_saves.forecast_json` (`data_access.ForecastJson`), so a loaded game keeps its week. Older saves, or a forecast that can't be read, load with no weather.
 
-**For other stories:** Story 10 can fill its weather column from `game.getWeatherToday().describe()`; Story 11 can pass the same text where it uses `WEATHER_UNKNOWN`.
+**Other stories use it too:** the transcript's Weather column (Story 10) stores `getWeatherToday().describe()` for each day, and the LLM request (Story 11) carries the same text. Both fall back (a dash, `WEATHER_UNKNOWN`) for a game that has no forecast.
 
 ### Midterm from Hell (Story 13)
 
@@ -585,7 +585,41 @@ Every time the player picks a response, the character's reply is written by a **
 
 **The Cheat Sheet** was taken out of the game for a while because nothing used it. This story brings it back (`items.json`, and as a pickup at Bahen in `locations.json`), since the midterm is its use. `MidtermContentTest` fails if it goes missing again.
 
-**For Story 12:** the Cheat Sheet is handled here as a plain rule (carried means 2 words stay visible, then it is taken away). If buffs land, it could become a buff for the `"midterm"` kind instead; `effectiveDifficulty("midterm")` is already where the time comes from.
+**The Cheat Sheet is not a buff.** It is handled here as a plain rule (carried means 2 words stay visible, then it is taken away), so it has no "Use" button: the inventory only names it. It could become a `Buff` for the `"midterm"` kind one day, like the Earplugs are for the race; `effectiveDifficulty("midterm")` is already where the time comes from.
+
+### Items on screen (Story 6)
+
+**Use cases:** `use_case/collect_item/` and `use_case/use_item/`, both behind `interface_adapter.item.ItemController` and `ItemPresenter`.
+
+- `CollectItemInteractor.lookAround()` describes what the player is carrying and what can still be picked up here today. Something already taken today is left out, so its "Pick up" button goes away. `execute(itemId)` refuses an item that is not at this building, was already taken today, or does not fit (the inventory holds 5).
+- `UseItemInteractor.execute(itemId)` applies the item's stat effects, gets its buff ready (the Earplugs) and removes it. An item with neither effect nor buff, like the Cheat Sheet, is refused with its description. A second item with the same kind of buff is refused while the first is still waiting, so only one pair of Earplugs counts in a race.
+- Both hand the screens `use_case.ItemOutputData` (`id, name, description, usable`), so **no view looks an item up itself**.
+
+**Screens:** `InventoryPanel` and `PickupPanel`, one of each on the game screen and on the location screen, listening to `InventoryViewModel` and `PickupViewModel`. A usable item is a "Use" button; one that works on its own is only named. The inventory row also says what just happened ("You picked up Coffee.").
+
+### Race for a Robarts seat (Story 12)
+
+**Entity: `entity.Buff`** is a `kind` and a `difficultyModifier`. An item can carry one in `items.json` (`"buffKind": "study_spot", "difficultyModifier": -0.2` for the Earplugs). `GameState.addBuff`, `getBuffModifier(kind)` and `consumeBuffs(kind)` keep the ones that are ready, and `effectiveDifficulty(kind)` adds them to the weather's difficulty (never below 0.5). They are saved in `game_saves.buffs_json`.
+
+**Use case: `use_case.study_spot.StudySpotInteractor`**, shaped like the midterm:
+
+- `lookAround()`: is the player at Robarts (`ROBARTS_ID`) in a game that is still going? The "Race for a seat" button is drawn from this.
+- `start()`: opens the race screen, or refuses with a message. Nothing in the game changes yet.
+- `execute(reactionTime, earlyClick)`: judges the click. On a normal day 300 ms or less is **Great** (Academic +10, Sanity +5), 500 ms or less is **OK** (Academic +5), and anything slower or an early click is a **Miss** (Sanity −10, Energy −10 scaled by the weather). Both limits are divided by `effectiveDifficulty("study_spot")`. It uses one time block, uses up the Earplugs' buff, and autosaves if that ended the day or the game.
+- `leave()`: back to the game screen.
+
+**Screens:** `StudySpotPanel` is the "Race for a seat" button (one on the game screen, one on the location screen, both listening to `StudySpotEntryViewModel`). `StudySpotView` runs the timers: a random 1 to 4 second wait, then the button turns green and the click is timed. The view measures and the interactor judges. `AppBuilder.addStudySpotUseCase()` builds all of this; call it after `addPersistenceUseCases()` and `addNavigateUseCase()`.
+
+### Look and feel (`view.Theme`)
+
+Every screen gets its colours, fonts and parts from `view.Theme`, so the look is changed in one file:
+
+- `Theme.primaryButton(text)`, `button(text)` and `dangerButton(text)` make a `RoundButton` (the one main action of a screen, an ordinary action, and one that throws work away).
+- `Theme.title`, `heading`, `label`, `note` and `errorLabel` make text; `card()` is a white panel with a thin outline; `readOnlyText()` is a wrapping text area that never reads its text as HTML.
+- `StatBar` is a stat's coloured bar (red at 20 or lower) and `Chip` is a small tag (weather, money, an item with no button).
+- `Theme.install()` is called once by `Main`, before any screen is built, so text boxes, tables and popups look the same on every computer.
+
+**A new screen should not call `new JButton` or pick a colour**; ask `Theme` instead.
 
 ## API Usage
 
@@ -620,7 +654,7 @@ Every time the player picks a response, the character's reply is written by a **
 
 ### UI Design (Java Swing)
 
-One `JFrame` with a `CardLayout`; `ViewManager` shows the card named in `ViewManagerModel` (same pattern as the course login example). In-game screens show a shared `StatsPanel` (four `JProgressBar`s, day, blocks left) and an `InventoryPanel`, driven by view models that every presenter updates. The mockups show the finished game; early phases build simpler versions of the same screens.
+One `JFrame` with a `CardLayout`; `ViewManager` shows the card named in `ViewManagerModel` (same pattern as the course login example). In-game screens show a shared `StatsPanel` (the day, weather, time blocks left, money and a `StatBar` for each of Energy, Sanity and Academic Survival) and an `InventoryPanel`, driven by view models that every presenter updates. All screens are styled through `view.Theme` (see "Look and feel"). The mockups below are the original plan; the built screens follow the same layout with the stats in a strip along the top.
 
 ```
 LOGIN                         TITLE
@@ -687,8 +721,9 @@ data_access/       OpenMeteoWeatherDataAccessObject, FallbackWeatherDataAccessOb
                    Json{Location,Item,Dialogue,MidtermWord}DataAccessObject,
                    SqliteConnectionProvider, SchemaInitializer, SqliteGameDataAccessObject, SqliteUserDataAccessObject,
                    InMemoryGameStateDataAccessObject
-view/              LoginView, SignupView, TitleView, MapView, LocationView, DialogueView,
-                   StudySpotView, MidtermView, TranscriptView, ResultView, StatsPanel, InventoryPanel
+view/              LoginView, SignupView, TitleView, GameView, MapView, LocationView, DialogueView,
+                   StudySpotView, MidtermView, TranscriptView, ResultView, StatsPanel, InventoryPanel,
+                   the Talk/Pickup/StudySpot/Midterm button panels, Theme, RoundButton, StatBar, Chip
 app/               Main, AppBuilder (dependency injection)
 ```
 
