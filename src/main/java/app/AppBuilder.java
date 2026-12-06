@@ -381,14 +381,16 @@ public class AppBuilder {
   // ---- 02 Dashboard + watchlist (US-09) ----
 
   /**
-   * Adds the dashboard. Each time it opens it loads the watchlist again, once
-   * {@link #addWatchlistUseCase()} has connected it.
+   * Adds the dashboard. Each time it opens it loads the watchlist and the portfolio summary
+   * again, once {@link #addWatchlistUseCase()} and {@link #addPortfolioUseCase()} have
+   * connected them.
    */
   public AppBuilder addDashboardView() {
-    dashboardView =
-        new DashboardView(navigation, watchlistViewModel, this::openStock, Runnable::run);
+    dashboardView = new DashboardView(navigation, watchlistViewModel, portfolioViewModel,
+        this::openStock, Runnable::run);
     viewManagerModel.addPropertyChangeListener(event -> {
       if (ViewNames.DASHBOARD.equals(viewManagerModel.getState())) {
+        dashboardView.refreshSummary();
         dashboardView.refreshWatchlist();
       }
     });
@@ -433,6 +435,7 @@ public class AppBuilder {
     if (dashboardView != null
         && sessionHolder.currentUser().isPresent()
         && ViewNames.DASHBOARD.equals(viewManagerModel.getState())) {
+      dashboardView.refreshSummary();
       dashboardView.refreshWatchlist();
     }
   }
@@ -618,9 +621,10 @@ public class AppBuilder {
   }
 
   /**
-   * Connects the Portfolio screen to the view-portfolio use case. It reads the positions and
-   * ledger the buy and sell use cases saved, and a price for each holding. Call after
-   * {@link #addPortfolioView()}.
+   * Connects the Portfolio screen, and the Dashboard's total value, buying power and Stocks
+   * list, to the view-portfolio use case. It reads the positions and ledger the buy and sell
+   * use cases saved, and a price for each holding. Call after {@link #addPortfolioView()}, and
+   * after {@link #addDashboardView()} for the Dashboard to show them.
    *
    * @return this builder
    * @throws IllegalStateException if the portfolio screen hasn't been added
@@ -633,7 +637,11 @@ public class AppBuilder {
     PortfolioInteractor interactor = new PortfolioInteractor(
         portfolioDataAccess, presenter, getStockData(), sessionHolder,
         Clock.system(MARKET_ZONE));
-    portfolioView.setController(new PortfolioController(interactor));
+    PortfolioController controller = new PortfolioController(interactor);
+    portfolioView.setController(controller);
+    if (dashboardView != null) {
+      dashboardView.setPortfolioController(controller);
+    }
     return this;
   }
 
