@@ -48,7 +48,7 @@ public class MovieDetailView extends JPanel implements PropertyChangeListener {
     private final JLabel ratingLabel = new JLabel("Rating: ");
     private final JLabel releaseDateLabel = new JLabel("Release Date: ");
     private final JTextArea descriptionArea = new JTextArea(4, 30);
-    private final JButton netflixButton = new JButton("Watch on Netflix");
+    private final JButton netflixButton = new JButton("View on TMDB");
     private final JLabel errorLabel = new JLabel(" ");
     private final JPanel similarMoviesContainer = new JPanel(new GridLayout(1, 2, 12, 0));
 
@@ -180,7 +180,7 @@ public class MovieDetailView extends JPanel implements PropertyChangeListener {
                 JOptionPane.showMessageDialog(
                         this,
                         "Netflix Link: " + targetUrl,
-                        "Watch on Netflix",
+                        "View on TMDB",
                         JOptionPane.INFORMATION_MESSAGE
                 );
             }
