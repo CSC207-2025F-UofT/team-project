@@ -10,4 +10,6 @@ public interface GoalRepository {
     Goal findById(String id);
 
     List<Goal> findAll();
+
+    void deleteById(String id);
 }

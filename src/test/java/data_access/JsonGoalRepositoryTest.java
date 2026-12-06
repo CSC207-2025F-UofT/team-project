@@ -83,4 +83,27 @@ public class JsonGoalRepositoryTest {
         assertNull(repository.findById("999"));
         assertTrue(repository.findAll().isEmpty());
     }
+
+    @Test
+    void testDeleteGoal() {
+        Goal goal1 = new Goal("1", "Squat", GoalType.STRENGTH, 12, 315);
+        repository.save(goal1);
+        Goal goal2 = new Goal("2", "Bench", GoalType.STRENGTH, 1, 315);
+        repository.save(goal2);
+
+        repository.deleteById("1");
+        assertEquals(1, repository.findAll().size());
+        assertNull(repository.findById("1"));
+        assertNotNull(repository.findById("2"));
+    }
+
+    @Test
+    void testDeleteNonexistentGoal() {
+        Goal goal = new Goal("1", "Squat", GoalType.STRENGTH, 12, 315);
+        repository.save(goal);
+
+        repository.deleteById("2");
+        assertEquals(1, repository.findAll().size());
+        assertNotNull(repository.findById("1"));
+    }
 }

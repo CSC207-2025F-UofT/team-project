@@ -139,4 +139,26 @@ public class JsonRoutineRepositoryTest {
         assertEquals(routine.getExercises(), loadedRoutine.getExercises());
     }
 
+    @Test
+    void testDeleteRoutine() {
+        Routine routine1 = new Routine("1", "Chest Day");
+        repository.save(routine1);
+        Routine routine2 = new Routine("2", "Leg Day");
+        repository.save(routine2);
+
+        repository.deleteById("1");
+        assertEquals(1, repository.findAll().size());
+        assertNull(repository.findById("1"));
+        assertNotNull(repository.findById("2"));
+    }
+
+    @Test
+    void testDeleteNonexistentRoutine() {
+        Routine routine = new Routine("1", "Chest Day");
+        repository.save(routine);
+
+        repository.deleteById("2");
+        assertEquals(1, repository.findAll().size());
+        assertNotNull(repository.findById("1"));
+    }
 }

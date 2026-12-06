@@ -25,4 +25,9 @@ public class InMemoryGoalRepository implements GoalRepository {
     public List<Goal> findAll() {
         return new ArrayList<>(goals.values());
     }
+
+    @Override
+    public void deleteById(String id) {
+        goals.remove(id);
+    }
 }
