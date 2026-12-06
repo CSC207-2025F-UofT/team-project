@@ -1,0 +1,405 @@
+{
+  "schemaVersion": 1,
+  "foods": [
+    {
+      "id": "585b2fa6-fad3-560d-85e2-1943445a1c2b",
+      "name": "Chicken Breast",
+      "calories": 165,
+      "protein": 31,
+      "carbs": 0,
+      "fat": 3.6
+    },
+    {
+      "id": "f42c9cd4-2e18-5e20-baa7-c10bb800d2b0",
+      "name": "Chicken Thigh",
+      "calories": 209,
+      "protein": 26,
+      "carbs": 0,
+      "fat": 10.9
+    },
+    {
+      "id": "9329adf2-12a5-5fa0-bdbc-7f5a35d5195a",
+      "name": "Lean Ground Beef",
+      "calories": 217,
+      "protein": 26,
+      "carbs": 0,
+      "fat": 12
+    },
+    {
+      "id": "88f6a198-71ee-528f-8b0f-584ab84c8e51",
+      "name": "Beef Steak",
+      "calories": 250,
+      "protein": 26,
+      "carbs": 0,
+      "fat": 15
+    },
+    {
+      "id": "cb4fe877-93e7-5cdd-8cf1-bb5c3da0a8ea",
+      "name": "Pork Tenderloin",
+      "calories": 143,
+      "protein": 26,
+      "carbs": 0,
+      "fat": 3.5
+    },
+    {
+      "id": "0525befa-31c7-5f29-9f84-9d1c5c087de1",
+      "name": "Turkey Breast",
+      "calories": 135,
+      "protein": 29,
+      "carbs": 0,
+      "fat": 1.6
+    },
+    {
+      "id": "e07eb0fa-b9fe-5934-8142-84496bfd1d5d",
+      "name": "Salmon",
+      "calories": 208,
+      "protein": 20,
+      "carbs": 0,
+      "fat": 13
+    },
+    {
+      "id": "dc1bd65e-75a1-5a7c-89e1-5fbfdc86aea1",
+      "name": "Tuna",
+      "calories": 132,
+      "protein": 29,
+      "carbs": 0,
+      "fat": 1
+    },
+    {
+      "id": "77856995-07cd-5737-bf6b-8c9bd6a325be",
+      "name": "Shrimp",
+      "calories": 99,
+      "protein": 24,
+      "carbs": 0.2,
+      "fat": 0.3
+    },
+    {
+      "id": "cd5bdc8a-6697-51c2-bcc4-b65924e0a942",
+      "name": "Cod",
+      "calories": 105,
+      "protein": 23,
+      "carbs": 0,
+      "fat": 0.9
+    },
+    {
+      "id": "463feb6a-9365-5c1a-ae14-d2d20b15d6d2",
+      "name": "White Rice",
+      "calories": 130,
+      "protein": 2.7,
+      "carbs": 28,
+      "fat": 0.3
+    },
+    {
+      "id": "795065da-22f1-58d3-9925-ecfb60f7d230",
+      "name": "Brown Rice",
+      "calories": 123,
+      "protein": 2.7,
+      "carbs": 25.6,
+      "fat": 1
+    },
+    {
+      "id": "df15bb6e-2de4-5f8d-a789-5d2c9e1c3d4c",
+      "name": "Cooked Pasta",
+      "calories": 158,
+      "protein": 5.8,
+      "carbs": 31,
+      "fat": 0.9
+    },
+    {
+      "id": "97be450f-bdb0-5046-aab7-1cb6a847524d",
+      "name": "Oats",
+      "calories": 389,
+      "protein": 16.9,
+      "carbs": 66.3,
+      "fat": 6.9
+    },
+    {
+      "id": "119acbee-5ea5-5c58-894e-89c974f63c40",
+      "name": "Whole Wheat Bread",
+      "calories": 247,
+      "protein": 13,
+      "carbs": 41,
+      "fat": 3.4
+    },
+    {
+      "id": "f814f142-4925-52df-a63d-f164114b2d1e",
+      "name": "Bagel",
+      "calories": 250,
+      "protein": 10,
+      "carbs": 49,
+      "fat": 1.5
+    },
+    {
+      "id": "91059310-58cf-51e6-b4ca-b917fc970a4b",
+      "name": "Sweet Potato",
+      "calories": 90,
+      "protein": 2,
+      "carbs": 20.7,
+      "fat": 0.2
+    },
+    {
+      "id": "e05f5520-3789-5447-a754-eff6440fa757",
+      "name": "Potato",
+      "calories": 87,
+      "protein": 1.9,
+      "carbs": 20.1,
+      "fat": 0.1
+    },
+    {
+      "id": "64a24e9d-26a0-5964-928b-b4ec73e6a685",
+      "name": "Cooked Quinoa",
+      "calories": 120,
+      "protein": 4.4,
+      "carbs": 21.3,
+      "fat": 1.9
+    },
+    {
+      "id": "28a24f26-3f3a-53c6-b31e-82fedf91e90d",
+      "name": "Flour Tortilla",
+      "calories": 312,
+      "protein": 8,
+      "carbs": 52,
+      "fat": 8
+    },
+    {
+      "id": "1b014e83-4258-5fc6-b6ba-a44da10d9f0a",
+      "name": "Broccoli",
+      "calories": 35,
+      "protein": 2.4,
+      "carbs": 7.2,
+      "fat": 0.4
+    },
+    {
+      "id": "b34ec680-4e47-5495-b3fc-64abff0e97e4",
+      "name": "Spinach",
+      "calories": 23,
+      "protein": 2.9,
+      "carbs": 3.6,
+      "fat": 0.4
+    },
+    {
+      "id": "65f34bcc-808a-5d20-9148-aa7c9451603b",
+      "name": "Carrot",
+      "calories": 41,
+      "protein": 0.9,
+      "carbs": 9.6,
+      "fat": 0.2
+    },
+    {
+      "id": "8f1de1fd-95fc-56fd-a2d2-4d9f13529e10",
+      "name": "Cucumber",
+      "calories": 15,
+      "protein": 0.7,
+      "carbs": 3.6,
+      "fat": 0.1
+    },
+    {
+      "id": "8091c38b-542c-54a0-b7bc-cfe5cfff22cd",
+      "name": "Tomato",
+      "calories": 18,
+      "protein": 0.9,
+      "carbs": 3.9,
+      "fat": 0.2
+    },
+    {
+      "id": "f647b7b0-50ae-5a3a-9ea0-ea60b1636d67",
+      "name": "Bell Pepper",
+      "calories": 31,
+      "protein": 1,
+      "carbs": 6,
+      "fat": 0.3
+    },
+    {
+      "id": "34e83c0f-7d01-5784-906f-a1c7065cd0ef",
+      "name": "Mushroom",
+      "calories": 22,
+      "protein": 3.1,
+      "carbs": 3.3,
+      "fat": 0.3
+    },
+    {
+      "id": "3fd459d8-6d49-574e-9bbb-ffa66a411265",
+      "name": "Green Beans",
+      "calories": 35,
+      "protein": 1.9,
+      "carbs": 7.9,
+      "fat": 0.3
+    },
+    {
+      "id": "95b16614-c946-5acd-b8c6-ef3f2376e899",
+      "name": "Lettuce",
+      "calories": 15,
+      "protein": 1.4,
+      "carbs": 2.9,
+      "fat": 0.2
+    },
+    {
+      "id": "bcbf464c-bac4-53ea-9247-c25e73ef9750",
+      "name": "Cauliflower",
+      "calories": 25,
+      "protein": 1.9,
+      "carbs": 5,
+      "fat": 0.3
+    },
+    {
+      "id": "3d280696-e612-5100-8d15-21dca3ae58a4",
+      "name": "Apple",
+      "calories": 52,
+      "protein": 0.3,
+      "carbs": 13.8,
+      "fat": 0.2
+    },
+    {
+      "id": "a2dfd8cc-989c-5786-922d-2fad4e8d8339",
+      "name": "Banana",
+      "calories": 89,
+      "protein": 1.1,
+      "carbs": 22.8,
+      "fat": 0.3
+    },
+    {
+      "id": "be6e4eb4-0bb1-50f2-90c9-1dd27955fc96",
+      "name": "Blueberries",
+      "calories": 57,
+      "protein": 0.7,
+      "carbs": 14.5,
+      "fat": 0.3
+    },
+    {
+      "id": "43d69dd9-2a22-5f89-85a1-79befd5e8826",
+      "name": "Strawberries",
+      "calories": 32,
+      "protein": 0.7,
+      "carbs": 7.7,
+      "fat": 0.3
+    },
+    {
+      "id": "7a7bad61-0e26-522a-bad9-2496ad85fed5",
+      "name": "Orange",
+      "calories": 47,
+      "protein": 0.9,
+      "carbs": 11.8,
+      "fat": 0.1
+    },
+    {
+      "id": "442ee647-125f-59a9-94d3-ece0fb33ec7f",
+      "name": "Avocado",
+      "calories": 160,
+      "protein": 2,
+      "carbs": 8.5,
+      "fat": 14.7
+    },
+    {
+      "id": "52f3fc33-dfec-544a-8c42-35288010fa14",
+      "name": "Whole Egg",
+      "calories": 143,
+      "protein": 12.6,
+      "carbs": 0.7,
+      "fat": 9.5
+    },
+    {
+      "id": "f1eb9d66-443a-5034-8049-c70a9ae1f646",
+      "name": "Egg White",
+      "calories": 52,
+      "protein": 10.9,
+      "carbs": 0.7,
+      "fat": 0.2
+    },
+    {
+      "id": "99cc70aa-4bc6-554d-be1a-477dda766e98",
+      "name": "Greek Yogurt",
+      "calories": 59,
+      "protein": 10,
+      "carbs": 3.6,
+      "fat": 0.4
+    },
+    {
+      "id": "86ce8ef0-4708-53a4-9dd1-99005dbafee0",
+      "name": "2% Milk",
+      "calories": 50,
+      "protein": 3.4,
+      "carbs": 4.8,
+      "fat": 2
+    },
+    {
+      "id": "3e920903-bb6c-5c5a-b8a4-82b567a81fb3",
+      "name": "Cheddar Cheese",
+      "calories": 403,
+      "protein": 25,
+      "carbs": 1.3,
+      "fat": 33
+    },
+    {
+      "id": "0ec9323f-053d-5d33-bdcd-7a70c3167538",
+      "name": "Cottage Cheese",
+      "calories": 98,
+      "protein": 11,
+      "carbs": 3.4,
+      "fat": 4.3
+    },
+    {
+      "id": "202ab130-cbb1-58e2-8dcd-93afcd52474c",
+      "name": "Firm Tofu",
+      "calories": 144,
+      "protein": 17.3,
+      "carbs": 2.8,
+      "fat": 8.7
+    },
+    {
+      "id": "8165d3b2-f716-5ce4-a40e-aa778ee54eb2",
+      "name": "Cooked Chickpeas",
+      "calories": 164,
+      "protein": 8.9,
+      "carbs": 27.4,
+      "fat": 2.6
+    },
+    {
+      "id": "155b5ad2-c6e2-5198-8aad-18209c0c6280",
+      "name": "Almonds",
+      "calories": 579,
+      "protein": 21.2,
+      "carbs": 21.6,
+      "fat": 49.9
+    },
+    {
+      "id": "ebc2cd4b-4bee-5f30-8740-90f91d55280d",
+      "name": "Peanut Butter",
+      "calories": 588,
+      "protein": 25,
+      "carbs": 20,
+      "fat": 50
+    },
+    {
+      "id": "d45a8f0a-2f50-59b4-ba94-0795a60b09df",
+      "name": "Olive Oil",
+      "calories": 884,
+      "protein": 0,
+      "carbs": 0,
+      "fat": 100
+    },
+    {
+      "id": "085c1c5e-a7b9-553a-a5f2-560580af844f",
+      "name": "Dark Chocolate",
+      "calories": 598,
+      "protein": 7.8,
+      "carbs": 45.9,
+      "fat": 42.6
+    },
+    {
+      "id": "25bb3f8c-56c9-5078-b6a4-2b21566fe2eb",
+      "name": "Whey Protein Powder",
+      "calories": 400,
+      "protein": 80,
+      "carbs": 10,
+      "fat": 5
+    },
+    {
+      "id": "da34daec-9b62-5fe0-961d-6f3566cadea3",
+      "name": "Granola",
+      "calories": 471,
+      "protein": 10,
+      "carbs": 64,
+      "fat": 20
+    }
+  ]
+}

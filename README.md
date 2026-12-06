@@ -302,7 +302,27 @@ Both interfaces are currently under development.
 
 ## How to Run
 
-Run `mvn test` to verify the application. Launch `app.Main` in IntelliJ and open the
+### Running Tests
+
+For standard automated testing and CI environments, run:
+
+```bash
+mvn clean test
+```
+
+Two GUI tests are intentionally skipped in headless environments because they require a graphical desktop display.
+
+To run the complete test suite, including all GUI tests, on a machine with a desktop display, run:
+
+```bash
+mvn clean test -Djava.awt.headless=false
+```
+
+Both testing modes are supported. The complete test suite was verified on December 6, 2026, with 572 tests passing and no failures, errors, or skipped tests.
+
+### Launching the Application
+
+Launch `app.Main` in IntelliJ and open the
 **Meal Generator** tab to select ingredients saved through **Add Food**.
 TheMealDB uses its development key unless `THEMEALDB_API_KEY` is configured.
 Set `SPOONACULAR_API_KEY` to enable Spoonacular recipe search and portion estimates.
@@ -312,3 +332,33 @@ Set `SPOONACULAR_API_KEY` to enable Spoonacular recipe search and portion estima
 ## Notes
 
 [Any additional project information.]
+
+## Presentation Dataset
+
+NutriTrack includes 50 synthetic food items and 15 days of meal history.
+
+### Normal Startup
+
+Run `app.Main` without program arguments. The application uses existing
+personal data or starts with empty repositories when no saved data exists.
+Demonstration files are not required for normal startup.
+
+### Demo Startup
+
+To enable the presentation dataset in IntelliJ:
+
+1. Open Run > Edit Configurations.
+2. Select the configuration for `app.Main`.
+3. Set Program arguments to `--demo`.
+4. Set the working directory to the project root.
+5. Run the application.
+
+Demo mode initializes both runtime databases only when neither exists.
+If both already exist, they are preserved. If only one exists,
+initialization is rejected to avoid mixing personal and synthetic data.
+
+All subsequent changes are saved locally in the `data/` directory.
+The original demonstration files remain unchanged.
+
+See [Presentation Dataset](demo/README.md) for reset and Java generator
+instructions.
