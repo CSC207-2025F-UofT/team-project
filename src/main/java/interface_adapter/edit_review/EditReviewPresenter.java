@@ -1,0 +1,45 @@
+package interface_adapter.edit_review;
+
+import interface_adapter.leave_review.LeaveReviewState;
+import interface_adapter.leave_review.LeaveReviewViewModel;
+import use_case.edit_review.EditReviewOutputBoundary;
+import use_case.edit_review.EditReviewOutputData;
+
+public class EditReviewPresenter implements EditReviewOutputBoundary {
+    private final EditReviewViewModel editReviewViewModel;
+    private final LeaveReviewViewModel leaveReviewViewModel;
+    
+    public EditReviewPresenter(EditReviewViewModel editReviewViewModel, 
+                              LeaveReviewViewModel viewModel) {
+        this.editReviewViewModel = editReviewViewModel;
+        this.leaveReviewViewModel = viewModel;
+    }
+    
+    @Override
+    public void prepareSuccessView(EditReviewOutputData outputData) {
+        final EditReviewState state = editReviewViewModel.getState();
+        final LeaveReviewState leaveState = leaveReviewViewModel.getState();
+        state.setRating(outputData.getRating()); 
+        state.setContents(outputData.getContents());
+        state.setUsernameReviewer(outputData.getUsernameReviewer());
+        state.setAverageRating(outputData.getAverageRating());
+        state.setErrorMessage(null);
+        state.setDate(outputData.getDate());
+        state.setEdited(true);
+        leaveState.setAverageRating(outputData.getAverageRating());
+        leaveState.setErrorMessage(null);
+        leaveReviewViewModel.setState(leaveState);
+        leaveReviewViewModel.notifyStateChanged();
+        editReviewViewModel.setState(state);
+        editReviewViewModel.notifyStateChanged();
+    }
+    
+    @Override
+    public void prepareFailView(String errorMessage) {
+        final EditReviewState state = editReviewViewModel.getState();
+        state.setErrorMessage(errorMessage);
+        editReviewViewModel.setState(state);
+        editReviewViewModel.notifyStateChanged();
+        
+    }
+}

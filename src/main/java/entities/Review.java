@@ -10,10 +10,11 @@ public class Review {
     private final Tutor tutor;
     private int rating;
     private String contents;
-    private final LocalDate date;
+    private LocalDate date;
     private boolean edited;
 
-    public Review(User reviewer, Tutor tutor, int rating, String contents, LocalDate date) {
+    public Review(User reviewer, Tutor tutor, int rating, String contents, 
+                  LocalDate date) {
         this.reviewer = reviewer;
         this.tutor = tutor;
         this.rating = rating;
@@ -40,13 +41,25 @@ public class Review {
         this.edited = true;
     }
     
-    public User getReviewer() { return this.reviewer; }
+    public User getReviewer() { 
+        return this.reviewer; 
+    }
     
-    public Tutor getTutor() { return this.tutor; }
+    public Tutor getTutor() { 
+        return this.tutor; 
+    }
     
-    public LocalDate getDate() { return this.date; }
+    public LocalDate getDate() { 
+        return this.date; 
+    }
     
-    public boolean isEdited() { return this.edited; }
+    public void setDate(LocalDate date) {
+        this.date = date;
+    }
+    
+    public boolean isEdited() { 
+        return this.edited; 
+    }
 
 
 }
