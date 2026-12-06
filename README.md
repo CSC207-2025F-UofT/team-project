@@ -133,16 +133,18 @@ Extensions:
 ### Use Case 4: Search Internship Opportunities
 Owner: Yuheng Liu
 
-MVP: Yes
+MVP: Yes (search the configured Greenhouse company boards).
 
 Implementation: [Finder architecture and verification](docs/design/finder.md).
 Shared integration contract: [Job source and Ling compatibility review](docs/design/shared-job-contract.md).
 
 Primary actor: A user looking for internship opportunities.
 
-**Supporting actors.** Greenhouse Job Board API and Jooble Canada REST API.
+#### MVP: Search configured company boards
 
-**Preconditions.** Finder is open. Live searches need an internet connection. **Company boards** works without credentials. **Jooble Canada** requires a Canada-issued `JOOBLE_API_KEY`.
+**Supporting actor.** Greenhouse Job Board API.
+
+**Preconditions.** Finder is open and has an internet connection. **Company boards** works without credentials.
 
 **Trigger.** The student presses **Search** or Enter after entering search criteria.
 
@@ -150,23 +152,28 @@ Primary actor: A user looking for internship opportunities.
 
 **Main success scenario**
 
-1. Choose **Company boards** or **Jooble Canada**.
-2. Enter at least one of **Keywords**, **Company**, or **Location**. On **Company boards**, choose an employer to search just its board, or leave **Company** blank to search the whole directory by keyword or location.
-3. Finder retrieves postings from the selected source and keeps titles containing an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
-4. Finder shows the number of matches displayed, with each posting’s title, company, and location. A missing location appears as **Not specified**. Jooble shows up to 10 matching internships on the first search. **Load more** appends up to 10 more.
-5. Select a row to copy its URL or choose **Open application page** to visit the listing. To keep it for later, choose **Save to Shortlist**, which passes the selected posting to [UC8](#use-case-8-add-an-internship-posting-to-the-shortlist). On **Jooble Canada**, the **Source** link opens Jooble’s homepage.
+1. Open **Company boards**. Choose an employer to search its board, or leave **Company** blank to search the whole directory by keyword or location.
+2. Press **Search**. Finder keeps postings whose titles contain an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
+3. Review the match count and each posting’s title, company, and location. A missing location appears as **Not specified**.
+4. Select a row to copy its URL or choose **Open application page** to visit the listing. To keep it for later, choose **Save to Shortlist**, which passes the selected posting to [UC8](#use-case-8-add-an-internship-posting-to-the-shortlist).
 
 **Extensions**
 
-- **Empty search.** Both tabs ask for at least one of keywords, company, or location before requesting postings.
+- **Empty search.** Finder asks for at least one of keywords, company, or location before requesting postings.
 - **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
-- **Company missing from the directory.** Choose **Search on Jooble** to run the same search on Jooble Canada. If Jooble is not configured, **Jooble setup** opens the setup instructions.
 - **Greenhouse directory search.** Matching rows appear as boards finish. The progress indicator shows how many boards Finder has checked.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
-- **Jooble request fails.** An initial failure displays an error. If a later page fails, Finder keeps the rows already found and shows a warning. **Load more** retries that page.
 - **Browser fails to open.** The selected listing URL remains available to copy.
 
 **Failure guarantee.** A failed search preserves saved jobs, resumes, and application records.
+
+#### Beyond the MVP: Search outside the company directory
+
+Students can also find internships at employers outside the configured Greenhouse directory through **Jooble Canada**. Live searches require a Canada-issued `JOOBLE_API_KEY`.
+
+1. Open **Jooble Canada** and enter at least one keyword, company, or location, then press **Search**. If a company is missing from **Company boards**, choose **Search on Jooble** to run the search with the same criteria. Without a key, **Jooble setup** opens the setup instructions.
+2. Review up to 10 matching internships. Choose **Load more** to see up to 10 additional matches at a time. If a later page fails, the results already shown stay visible and **Load more** retries that page. An initial request failure displays an error.
+3. Choose **Open application page** to visit the selected listing. The **Source** link opens Jooble’s homepage.
 
 ### Use Case 5: Create a Qualification Profile
 
@@ -498,7 +505,7 @@ and external API/data-access services.
 |Jerry Zhou| Use Case 8: Add an Internship Posting to the Shortlist, Use Case 11: View Shortlist|
 |Austin Wu|          |
 |Lingnan Meng| UC7 View personalized internship recommendations, supported by UC5 Create profile and UC6 Update profile |
-|Yuheng Liu| UC4: Search Internship Opportunities |
+|Yuheng Liu| UC4: Search internships on the configured Greenhouse company boards |
 ---
 ## Entities
 - **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
