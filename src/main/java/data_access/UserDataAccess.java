@@ -3,6 +3,7 @@ package data_access;
 import entity.Document;
 import entity.User;
 import use_case.login.LoginUserDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
 
 import java.io.*;
 import java.util.*;
@@ -10,7 +11,8 @@ import java.util.*;
 /**
  * DAO for user data implemented using a File to persist the data.
  */
-public class UserDataAccess implements LoginUserDataAccessInterface {
+public class UserDataAccess implements LoginUserDataAccessInterface,
+        SignupUserDataAccessInterface {
 
     private static final String HEADER = "name,password,documentsCreated,documentsAccessed";
 
@@ -92,6 +94,7 @@ public class UserDataAccess implements LoginUserDataAccessInterface {
         }
     }
 
+    @Override
     public void save(User user) {
         accounts.put(user.getName(), user);
         save();
