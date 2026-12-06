@@ -276,6 +276,7 @@ public class AppBuilder {
     final GeneratedOutfitView resultsView = new GeneratedOutfitView(generatedOutfitViewModel);
     resultsView.setNavigationController(welcomeController);
     cardPanel.add(resultsView, generatedOutfitViewModel.getViewName());
+    windowSizes.put(ViewNames.OUTFIT, new Dimension(465, 610));
     return this;
   }
 
