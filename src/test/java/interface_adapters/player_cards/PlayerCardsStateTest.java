@@ -2,7 +2,8 @@ package interface_adapters.player_cards;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.awt.Color;
+import java.awt.*;
+
 import org.junit.jupiter.api.Test;
 
 /** Tests for {@link PlayerCardsState}. */
@@ -11,7 +12,7 @@ class PlayerCardsStateTest {
     @Test
     void constructorSetsEveryValue() {
         PlayerCardsState state =
-                new PlayerCardsState("a.png", "b.png", "enoch", "caleb", 67, 2000, 80, Color.BLACK);
+                new PlayerCardsState("a.png", "b.png", "enoch", "caleb", 67, 2000, 80, Color.BLACK, new Font(Font.SANS_SERIF, Font.BOLD, 13), Color.WHITE);
 
         assertEquals("a.png", state.getUserPlayerPfp());
         assertEquals("b.png", state.getOpponentPlayerPfp());
@@ -21,6 +22,8 @@ class PlayerCardsStateTest {
         assertEquals(2000, state.getOpponentElo());
         assertEquals(80, state.getSize());
         assertEquals(Color.BLACK, state.getBackground());
+        assertEquals(new Font(Font.SANS_SERIF, Font.BOLD, 13), state.getFont());
+        assertEquals(Color.WHITE, state.getTextColor());
     }
 
     @Test
@@ -49,7 +52,7 @@ class PlayerCardsStateTest {
     @Test
     void setStateCopiesEveryValue() {
         PlayerCardsState source =
-                new PlayerCardsState("a.png", "b.png", "enoch", "caleb", 67, 2000, 80, Color.BLACK);
+                new PlayerCardsState("a.png", "b.png", "enoch", "caleb", 67, 2000, 80, Color.BLACK, new Font(Font.SANS_SERIF, Font.BOLD, 13), Color.WHITE);
         PlayerCardsState target = new PlayerCardsState();
 
         target.setState(source);
@@ -62,5 +65,7 @@ class PlayerCardsStateTest {
         assertEquals(2000, target.getOpponentElo());
         assertEquals(80, target.getSize());
         assertEquals(Color.BLACK, target.getBackground());
+        assertEquals(new Font(Font.SANS_SERIF, Font.BOLD, 13), target.getFont());
+        assertEquals(Color.WHITE, target.getTextColor());
     }
 }

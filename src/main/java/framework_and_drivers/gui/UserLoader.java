@@ -19,11 +19,11 @@ public class UserLoader extends JPanel implements MonthListViewModelListener {
         viewModel.addListener(this);
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBackground(new Color(45, 52, 54));
+        setBackground(viewModel.getState().getBackground());
 
         JLabel usernameInfo = new JLabel("Chess.com Username");
         usernameInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        usernameInfo.setFont(new Font("SansSerif", Font.BOLD, 13));
+        usernameInfo.setFont(viewModel.getState().getFont());
         usernameInfo.setForeground(Color.WHITE);
 
 
@@ -42,10 +42,10 @@ public class UserLoader extends JPanel implements MonthListViewModelListener {
 
         // No user found warning
         userNotFoundWarning = new JLabel("User not found");
-        userNotFoundWarning.setForeground(Color.red);
+        userNotFoundWarning.setForeground(viewModel.getState().getWarningColor());
         userNotFoundWarning.setAlignmentX(Component.LEFT_ALIGNMENT);
         userNotFoundWarning.setVisible(false);
-        userNotFoundWarning.setBackground(new Color(45, 52, 54));
+        userNotFoundWarning.setBackground(viewModel.getState().getBackground());
 
         JButton enterUser = new JButton("Load Archives");
         enterUser.setAlignmentX(Component.LEFT_ALIGNMENT);

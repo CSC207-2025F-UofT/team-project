@@ -12,7 +12,7 @@ public class MonthListPresenter implements LoadUserOutputBoundary {
 
     @Override
     public void setMonthList(LoadUserOutputData outputData) {
-        if (outputData.isSuccess()) {
+        if (outputData.isSuccess() && !outputData.isSameUser()) {
             String[] months = outputData.getMonthList().toArray(new String[0]);
             viewModel.getState().setMonths(months);
             viewModel.getState().setFailFlag(false);

@@ -15,12 +15,14 @@ public class PlayerCardsViewModel {
         state = new PlayerCardsState(
                 "",
                 "",
-                "",
-                "",
+                "No game loaded",
+                "No game loaded",
                 0,
                 0,
                 60,
-                new Color(100, 100, 100)
+                new Color(72, 80, 84),
+                new Font("SansSerif", Font.BOLD, 13),
+                new Color(180, 185, 190)
         );
     }
 
