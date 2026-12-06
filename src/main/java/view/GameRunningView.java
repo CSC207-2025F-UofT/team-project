@@ -7,6 +7,7 @@ import interface_adapter.game_running.LoadQuestionController;
 import interface_adapter.game_running.QuestionInputController;
 import interface_adapter.game_running.LogInputController;
 import interface_adapter.main_menu.MainMenuSwitchController;
+import interface_adapter.track_score.TrackScoreController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,10 +20,14 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
     private QuestionInputController questionInputController = null;
     private LogInputController logInputController = null;
     private MainMenuSwitchController mainMenuSwitchController = null;
+    private TrackScoreController trackScoreController = null;
+
 
     private final JLabel questionLabel = new JLabel("[Question Box]");
     private final JLabel[] answerLabels = new JLabel[8];
     private final JTextField answerInput = new JTextField(20);
+    private final JLabel team1ScoreLabel = new JLabel("Team 1: 0");
+    private final JLabel team2ScoreLabel = new JLabel("Team 2: 0");
 
     public GameRunningView(GameRunningViewModel gameRunningViewModel) {
         this.gameRunningViewModel = gameRunningViewModel;
@@ -106,6 +111,7 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
                     // but it might be a bug idk bruh.
                     state.setQuestionInputError(null);
                     state.setWrongGuessMessage(null);
+                    this.trackScoreController.execute(state.getTeam1Name(), state.getTeam2Name(), false);
                 }
         );
         inputPanel.add(submitAnswerButton);
@@ -141,7 +147,17 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         // Ok so this line i got claude cause there were some crazy clippings going on and i truely didnt know what to do.
         summaryTriggerPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, summaryTriggerPanel.getPreferredSize().height));
 
+        final JPanel scorePanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 100, 5));
+        team1ScoreLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 24));
+        team1ScoreLabel.setForeground(Color.decode("#F9EFE7"));
+        team2ScoreLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 24));
+        team2ScoreLabel.setForeground(Color.decode("#F9EFE7"));
+        scorePanel.add(team1ScoreLabel);
+        scorePanel.add(team2ScoreLabel);
+        scorePanel.setBackground(Color.decode("#111B7C"));
+        scorePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
         this.add(title);
+        this.add(scorePanel);
         // adding boxes between, makes it so they dont get squished when new question added.
         this.add(Box.createRigidArea(new Dimension(0, 20)));
         this.add(questionPanel);
@@ -182,6 +198,14 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         if  (gameRunningViewModel.getState().getWrongGuessMessage() != null) {
             JOptionPane.showMessageDialog(this, gameRunningViewModel.getState().getWrongGuessMessage());
         }
+        if (!state.getTeam1Name().isEmpty()) {
+            this.team1ScoreLabel.setText(state.getTeam1Name() + ": " + state.getTeam1Score());
+            this.team2ScoreLabel.setText(state.getTeam2Name() + ": " + state.getTeam2Score());
+        }
+        if (state.getScoreError() != null) {
+            JOptionPane.showMessageDialog(this, state.getScoreError());
+            state.setScoreError(null);
+        }
     }
 
     public void setLoadQuestionController(LoadQuestionController loadQuestionController) {
@@ -198,5 +222,9 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
 
     public void setMainMenuSwitchController(MainMenuSwitchController mainMenuSwitchController) {
         this.mainMenuSwitchController = mainMenuSwitchController;
+    }
+
+    public void setTrackScoreController(TrackScoreController trackScoreController) {
+        this.trackScoreController = trackScoreController;
     }
 }
