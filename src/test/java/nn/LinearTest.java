@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tensor.Device;
 import tensor.Tensor;
+import tensor.HardwareConfig;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -16,8 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
 
 public class LinearTest {
+    @BeforeAll
+    static void setUp() {
+        HardwareConfig.initialize();
+    }
+
     @TempDir
     Path tmp;
 

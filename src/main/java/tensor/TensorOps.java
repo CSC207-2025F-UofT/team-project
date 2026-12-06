@@ -1,11 +1,22 @@
 package tensor;
 
-import tensor.backend.BackendFactory;
+import tensor.backend.BackendProvider;
 import tensor.backend.TensorBackend;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 public class TensorOps {
+
+    private static BackendProvider backendProvider;
+
+    public static void configureBackendProvider(BackendProvider backendProvider) {
+        TensorOps.backendProvider = Objects.requireNonNull(backendProvider);
+    }
+
+    private static TensorBackend backendFor(Device device) {
+        return Objects.requireNonNull(backendProvider, "Backend provider has not been configured.").backendFor(device);
+    }
 
     private static void sameDevice(Tensor a, Tensor b) {
         if (a.getDevice() != b.getDevice()) {
@@ -23,7 +34,7 @@ public class TensorOps {
         sameDevice(a, b);
         sameShape(a, b);
 
-        Tensor out = BackendFactory.backendFor(a.getDevice()).add(a, b);
+        Tensor out = backendFor(a.getDevice()).add(a, b);
 
         if (a.requiresGrad() || b.requiresGrad()) {
             out.setRequiresGrad(true);
@@ -46,7 +57,7 @@ public class TensorOps {
         sameDevice(a, b);
         sameShape(a, b);
 
-        Tensor out = BackendFactory.backendFor(a.getDevice()).subtract(a, b);
+        Tensor out = backendFor(a.getDevice()).subtract(a, b);
 
         if (a.requiresGrad() || b.requiresGrad()) {
             out.setRequiresGrad(true);
@@ -57,7 +68,7 @@ public class TensorOps {
                 }
 
                 if (b.requiresGrad()) {
-                    TensorBackend backend = BackendFactory.backendFor(b.getDevice());
+                    TensorBackend backend = backendFor(b.getDevice());
                     Tensor zeros = Tensor.zeroes(b.getShape(), b.getDevice(), false);
                     Tensor gradB = backend.subtract(zeros, out.getGrad());
                     b.addGrad(gradB);
@@ -72,13 +83,13 @@ public class TensorOps {
         sameDevice(a, b);
         sameShape(a, b);
 
-        Tensor out = BackendFactory.backendFor(a.getDevice()).divide(a, b);
+        Tensor out = backendFor(a.getDevice()).divide(a, b);
 
         if (a.requiresGrad() || b.requiresGrad()) {
             out.setRequiresGrad(true);
 
             out.setBackward(() -> {
-                TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+                TensorBackend backend = backendFor(a.getDevice());
                 Tensor gradOut = out.getGrad();
 
                 if (a.requiresGrad()) {
@@ -103,21 +114,21 @@ public class TensorOps {
     public static Tensor matmul(Tensor a, Tensor b) {
         sameDevice(a, b);
 
-        Tensor out = BackendFactory.backendFor(a.getDevice()).matmul(a, b);
+        Tensor out = backendFor(a.getDevice()).matmul(a, b);
 
         if (a.requiresGrad() || b.requiresGrad()) {
             out.setRequiresGrad(true);
 
             out.setBackward(() -> {
                 if (a.requiresGrad()) {
-                    Tensor gradA = BackendFactory.backendFor(a.getDevice())
+                    Tensor gradA = backendFor(a.getDevice())
                             .matmul(out.getGrad(), b.transpose());
 
                     a.addGrad(gradA);
                 }
 
                 if (b.requiresGrad()) {
-                    Tensor gradB = BackendFactory.backendFor(b.getDevice())
+                    Tensor gradB = backendFor(b.getDevice())
                             .matmul(a.transpose(), out.getGrad());
 
                     b.addGrad(gradB);
@@ -132,7 +143,7 @@ public class TensorOps {
         sameDevice(a, b);
         sameShape(a, b);
 
-        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        TensorBackend backend = backendFor(a.getDevice());
 
         Tensor out = backend.dot(a, b);
 
@@ -162,7 +173,7 @@ public class TensorOps {
             );
         }
 
-        BackendFactory.backendFor(a.getDevice()).add_(a, b);
+        backendFor(a.getDevice()).add_(a, b);
     }
 
     public static void subtract_(Tensor a, Tensor b) {
@@ -174,7 +185,7 @@ public class TensorOps {
             );
         }
 
-        BackendFactory.backendFor(a.getDevice()).subtract_(a, b);
+        backendFor(a.getDevice()).subtract_(a, b);
     }
 
 
@@ -182,7 +193,7 @@ public class TensorOps {
         sameDevice(a, b);
         sameShape(a, b);
 
-        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        TensorBackend backend = backendFor(a.getDevice());
         Tensor out = backend.multiply(a, b);
 
         if (a.requiresGrad() || b.requiresGrad()) {
@@ -205,7 +216,7 @@ public class TensorOps {
     }
 
     public static Tensor relu(Tensor a) {
-        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        TensorBackend backend = backendFor(a.getDevice());
         Tensor out = backend.relu(a);
 
         if (a.requiresGrad()) {
@@ -221,7 +232,7 @@ public class TensorOps {
     }
 
     public static Tensor mean(Tensor a) {
-        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        TensorBackend backend = backendFor(a.getDevice());
         Tensor out = backend.mean(a);
 
         if (a.requiresGrad()) {
@@ -237,7 +248,7 @@ public class TensorOps {
     }
 
     public static Tensor exp(Tensor a) {
-        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        TensorBackend backend = backendFor(a.getDevice());
         Tensor out = backend.exp(a);
 
         if (a.requiresGrad()) {
@@ -253,7 +264,7 @@ public class TensorOps {
     }
 
     public static Tensor log(Tensor a) {
-        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        TensorBackend backend = backendFor(a.getDevice());
         Tensor out = backend.log(a);
 
         if (a.requiresGrad()) {
@@ -270,7 +281,7 @@ public class TensorOps {
     }
 
     public static Tensor broadcast(int[] shape, Tensor a) {
-        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        TensorBackend backend = backendFor(a.getDevice());
         Tensor out = backend.broadcast(shape, a);
 
         if (a.requiresGrad()) {

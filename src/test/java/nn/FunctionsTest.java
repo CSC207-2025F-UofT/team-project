@@ -3,6 +3,7 @@ package nn;
 import org.junit.jupiter.api.Test;
 import tensor.Device;
 import tensor.Tensor;
+import tensor.HardwareConfig;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -10,8 +11,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
 
 public class FunctionsTest {
+    @BeforeAll
+    static void setUp() {
+        HardwareConfig.initialize();
+    }
+
     private static final float EPS = 1e-5f;
 
     private static Tensor vec(boolean requiresGrad, float... data) {

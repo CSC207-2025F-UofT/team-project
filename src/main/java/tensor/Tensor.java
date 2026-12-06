@@ -2,13 +2,12 @@
 package tensor;
 
 import tensor.storage.Storage;
-import tensor.storage.StorageFactory;
-import tensor.backend.BackendFactory;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -21,6 +20,7 @@ import java.io.OutputStream;
 
 public class Tensor {
 
+    private static TensorProvider tensorProvider;
     private Storage storage;
     private int[] shape;
     private int[] strides;
@@ -28,6 +28,14 @@ public class Tensor {
     private Tensor grad;
     private Set<Tensor> parents;
     private Runnable backwardFunction;
+
+    public static void configureRuntime(TensorProvider provider) {
+        Tensor.tensorProvider = Objects.requireNonNull(provider);
+    }
+
+    private static TensorProvider provider() {
+        return Objects.requireNonNull(tensorProvider, "Tensor runtime has not been configured.");
+    }
 
     public Tensor(int[] shape, float[] data, Device device, boolean requiresGrad) {
         int flatDim = flatDimension(shape);
@@ -38,7 +46,7 @@ public class Tensor {
             );
         }
 
-        this.storage = StorageFactory.alloc(device, flatDim);
+        this.storage = provider().allocate(device, flatDim);
         this.storage.copyFromHost(data);
         this.shape = shape.clone();
         this.strides = contiguousStrides(shape);
@@ -135,7 +143,7 @@ public class Tensor {
     }
 
     public static Tensor zeroes(int[] shape, Device device, boolean requiresGrad) {
-        Storage storage = StorageFactory.alloc(device, flatDimension(shape));
+        Storage storage = provider().allocate(device, flatDimension(shape));
         return new Tensor(shape.clone(), contiguousStrides(shape), storage, requiresGrad);
     }
 
@@ -240,7 +248,7 @@ public class Tensor {
             this.grad = Tensor.zeroes(this.shape, this.getDevice(), false);
         }
 
-        BackendFactory.backendFor(this.getDevice()).add_(this.grad, gradient);
+        provider().add(this.grad, gradient);
     }
 
     private void resetGrad() {
