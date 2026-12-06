@@ -1,9 +1,14 @@
 package app;
 
-import javax.swing.*;
+import view.Theme;
+
+import javax.swing.SwingUtilities;
 
 public class Main {
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new AppBuilder().build().setVisible(true));
+        SwingUtilities.invokeLater(() -> {
+            Theme.install();
+            new AppBuilder().build().setVisible(true);
+        });
     }
 }

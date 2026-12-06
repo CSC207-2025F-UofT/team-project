@@ -58,7 +58,7 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
             columns[index].setLayout(new BoxLayout(columns[index], BoxLayout.Y_AXIS));
             // Without this, columns of different heights are re-centred as cards are added.
             columns[index].setAlignmentY(TOP_ALIGNMENT);
-            columns[index].setBorder(BorderFactory.createEmptyBorder(12, 8, 12, 8));
+            columns[index].setBorder(BorderFactory.createEmptyBorder(20, 8, 12, 8));
             columnsPanel.add(columns[index]);
         }
 
@@ -67,19 +67,23 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         // Shown after the cards, where the user is when the results run out.
         noticeLabel = new JLabel("", JLabel.CENTER);
         noticeLabel.setVerticalAlignment(JLabel.TOP);
-        noticeLabel.setForeground(java.awt.Color.GRAY);
+        Theme.caption(noticeLabel);
         noticeLabel.setBorder(BorderFactory.createEmptyBorder(8, 8, 24, 8));
         gridTop.add(noticeLabel, BorderLayout.CENTER);
-        scrollPane = new JScrollPane(gridTop);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        scrollPane = Theme.flatScroll(new JScrollPane(gridTop));
         ChangeListener scrollListener = event -> checkScrollPosition();
         scrollPane.getVerticalScrollBar().getModel().addChangeListener(scrollListener);
         add(scrollPane, BorderLayout.CENTER);
 
         statusPanel = new JPanel();
         statusPanel.setLayout(new BoxLayout(statusPanel, BoxLayout.X_AXIS));
+        statusPanel.setBackground(Theme.ERROR_FILL);
+        statusPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(8, 18, 8, 18)));
         statusLabel = new JLabel();
-        retryButton = new JButton("Retry");
+        statusLabel.setForeground(Theme.ERROR);
+        retryButton = Theme.secondaryButton("Retry");
         retryButton.addActionListener(event -> retryLastRequest());
         statusPanel.add(statusLabel);
         statusPanel.add(Box.createHorizontalStrut(8));
@@ -154,7 +158,7 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
             ProductCard product = cards.get(index);
             JPanel cardPanel = createCard(product);
             columns[index % COLUMN_COUNT].add(cardPanel);
-            columns[index % COLUMN_COUNT].add(Box.createVerticalStrut(16));
+            columns[index % COLUMN_COUNT].add(Box.createVerticalStrut(18));
         }
         renderedCount = cards.size();
     }

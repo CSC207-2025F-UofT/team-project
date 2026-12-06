@@ -6,6 +6,7 @@ import adapters.taskbar.TaskbarState;
 import adapters.taskbar.TaskbarViewModel;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -16,6 +17,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
@@ -28,18 +30,16 @@ import java.beans.PropertyChangeListener;
 public final class HomeView extends JPanel implements PropertyChangeListener {
     private static final String BROWSE_PAGE = "browse";
     private static final String OUTFITS_PAGE = "outfits";
-    private static final Color TASKBAR_BACKGROUND = new Color(245, 245, 245);
-    private static final Color TASKBAR_BORDER = new Color(220, 220, 220);
-    private static final Color MESSAGE_COLOR = new Color(40, 120, 40);
-    private static final Color ERROR_COLOR = new Color(180, 30, 30);
+    private static final Color MESSAGE_COLOR = Theme.SUCCESS;
+    private static final Color ERROR_COLOR = Theme.ERROR;
 
     private final CardLayout pages = new CardLayout();
     private final JPanel pageArea = new JPanel(pages);
     private final OutfitView outfitView;
-    private final JButton browseButton = new JButton("Browse");
-    private final JButton outfitsButton = new JButton("My Outfits");
-    private final JButton saveButton = new JButton(TaskbarViewModel.SAVE_BUTTON_LABEL);
-    private final JButton logoutButton = new JButton(TaskbarViewModel.LOGOUT_BUTTON_LABEL);
+    private final JButton browseButton = Theme.ghostButton("Browse");
+    private final JButton outfitsButton = Theme.ghostButton("My Outfits");
+    private final JButton saveButton = Theme.secondaryButton(TaskbarViewModel.SAVE_BUTTON_LABEL);
+    private final JButton logoutButton = Theme.ghostButton(TaskbarViewModel.LOGOUT_BUTTON_LABEL);
     private final JLabel statusLabel = new JLabel();
 
     public HomeView(BrowseView browseView, OutfitView outfitView,
@@ -83,29 +83,42 @@ public final class HomeView extends JPanel implements PropertyChangeListener {
     }
 
     private JPanel createTaskbar() {
-        JLabel appName = new JLabel("Fashion Discovery");
-        appName.setFont(appName.getFont().deriveFont(Font.BOLD, 16f));
+        Wordmark appName = new Wordmark(22);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        buttons.setOpaque(false);
-        buttons.add(statusLabel);
-        buttons.add(browseButton);
-        buttons.add(outfitsButton);
-        buttons.add(saveButton);
-        buttons.add(logoutButton);
+        JPanel nav = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        nav.setOpaque(false);
+        nav.add(browseButton);
+        nav.add(outfitsButton);
+
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        left.setOpaque(false);
+        left.add(appName);
+        left.add(Box.createHorizontalStrut(28));
+        left.add(nav);
+
+        statusLabel.setFont(Theme.font(Font.PLAIN, 12));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actions.setOpaque(false);
+        actions.add(statusLabel);
+        actions.add(saveButton);
+        actions.add(logoutButton);
 
         JPanel taskbar = new JPanel(new BorderLayout());
-        taskbar.setBackground(TASKBAR_BACKGROUND);
-        taskbar.setPreferredSize(new Dimension(0, 52));
+        taskbar.setBackground(Theme.SURFACE);
+        taskbar.setPreferredSize(new Dimension(0, 60));
         taskbar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, TASKBAR_BORDER),
-                BorderFactory.createEmptyBorder(0, 16, 0, 16)));
-        taskbar.add(appName, BorderLayout.WEST);
-        JPanel buttonsHolder = new JPanel(new java.awt.GridBagLayout());   // centres vertically
-        buttonsHolder.setOpaque(false);
-        buttonsHolder.add(buttons);
-        taskbar.add(buttonsHolder, BorderLayout.EAST);
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(0, 24, 0, 20)));
+        taskbar.add(centredVertically(left), BorderLayout.WEST);
+        taskbar.add(centredVertically(actions), BorderLayout.EAST);
         return taskbar;
+    }
+
+    private static JPanel centredVertically(JPanel content) {
+        JPanel holder = new JPanel(new GridBagLayout());
+        holder.setOpaque(false);
+        holder.add(content);
+        return holder;
     }
 
     @Override
@@ -137,11 +150,10 @@ public final class HomeView extends JPanel implements PropertyChangeListener {
         logoutButton.setEnabled(enabled);
     }
 
-    /** Bolds the button for the page being shown, so the user can see where they are. */
+    /** Highlights the button for the page being shown, so the user can see where they are. */
     private void markActive(JButton active) {
         for (JButton button : new JButton[] {browseButton, outfitsButton}) {
-            Font font = button.getFont();
-            button.setFont(font.deriveFont(button == active ? Font.BOLD : Font.PLAIN));
+            button.setSelected(button == active);
         }
     }
 }
