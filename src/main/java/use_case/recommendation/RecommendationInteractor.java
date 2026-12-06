@@ -35,10 +35,13 @@ public final class RecommendationInteractor implements RecommendationInputBounda
         output.presentError("Create and save a profile to get internship recommendations.");
         return;
       }
+      QualificationProfile current = profile.get();
       JobFetchResult fetched = jobs.fetch();
       output.presentResults(
           new RecommendationOutputData(
-              matcher.rank(profile.get(), fetched.getJobs()), fetched.getFailedBoards()));
+              matcher.rank(current, fetched.getJobs()),
+              fetched.getFailedBoards(),
+              current.getPreferredArrangement()));
     } catch (ProfileStorageException exception) {
       output.presentError(exception.getMessage());
     } catch (JobSourceException exception) {

@@ -12,6 +12,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import javax.swing.JButton;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -84,16 +85,11 @@ class RecommendationViewTest {
   }
 
   @Test
-  void testExistingConstructorHasNoSaveButton() throws Exception {
+  void hidesSaveButtonWhenShortlistIsUnavailable() throws Exception {
     onEdt(
         () -> {
           RecommendationViewModel model = new RecommendationViewModel();
-          RecommendationController controller = createController(model);
-
-          RecommendationView view =
-              new RecommendationView(
-                  controller, model, url -> {}, "Test source", () -> {});
-
+          RecommendationView view = createView(model, null);
           Assertions.assertTrue(
               components(view, JButton.class).stream()
                   .noneMatch(item -> "Save to Shortlist".equals(item.getText())));
@@ -109,20 +105,12 @@ class RecommendationViewTest {
           List<String> savedIds = new ArrayList<>();
           RecommendationView view = createView(model, savedIds::add);
 
-          RecommendationRow legacyRow =
-              new RecommendationRow(
-                  "Software Intern",
-                  "Example Company",
-                  "Toronto",
-                  "HYBRID",
-                  "Python",
-                  "https://example.com/101");
-
-          model.display(List.of(legacyRow), "1 matching internship", "");
-
+          model.display(List.of(createRow("", "Software Intern")), "1 matching internship", "");
           JTable table = components(view, JTable.class).get(0);
           table.setRowSelectionInterval(0, 0);
 
+          String details = components(view, JTextArea.class).get(0).getText();
+          Assertions.assertTrue(details.contains("Work arrangement: Not specified"));
           Assertions.assertFalse(
               button(view, "Save to Shortlist").isEnabled());
           Assertions.assertTrue(savedIds.isEmpty());
@@ -136,9 +124,11 @@ class RecommendationViewTest {
         title,
         "Example Company",
         "Toronto",
-        "HYBRID",
+        "Not specified. Check the job posting.",
         "Python",
-        "https://example.com/101");
+        "https://example.com/101",
+        "1 of 1 (100%)",
+        "");
   }
 
   private static RecommendationController createController(

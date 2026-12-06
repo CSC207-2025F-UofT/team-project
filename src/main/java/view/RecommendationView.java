@@ -15,6 +15,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -24,7 +25,8 @@ import javax.swing.table.DefaultTableModel;
 public final class RecommendationView extends JPanel {
   private final DefaultTableModel rows =
       new DefaultTableModel(
-          new String[] {"Position", "Company", "Location", "Work mode", "Matched skills"}, 0) {
+          new String[] {"Position", "Company", "Location", "Skill match"},
+          0) {
         @Override
         public boolean isCellEditable(int row, int column) {
           return false;
@@ -33,6 +35,7 @@ public final class RecommendationView extends JPanel {
   private final JTable table = new JTable(rows);
   private final JLabel status = new JLabel();
   private final JLabel warning = new JLabel();
+  private final JTextArea comparison = new JTextArea(6, 40);
   private final JTextField url = new JTextField();
   private final JButton open = new JButton("Open application page");
   private final JButton refresh = new JButton("Refresh recommendations");
@@ -40,16 +43,6 @@ public final class RecommendationView extends JPanel {
   private final Consumer<String> onSaveToShortlist;
   private boolean loading;
   private List<RecommendationRow> displayed = List.of();
-
-  /** Binds the ranked table and its navigation to the supplied adapters. */
-  public RecommendationView(
-      RecommendationController controller,
-      RecommendationViewModel model,
-      LinkOpener links,
-      String sourceLabel,
-      Runnable editProfile) {
-    this(controller, model, links, sourceLabel, editProfile, null);
-  }
 
   /** Builds the Recommendations page with an optional shortlist action. */
   public RecommendationView(
@@ -72,7 +65,7 @@ public final class RecommendationView extends JPanel {
     table.setFillsViewportHeight(true);
     table.setRowHeight(30);
     table.getAccessibleContext().setAccessibleName("Recommended internships and matched skills");
-    int[] widths = {330, 100, 230, 95, 175};
+    int[] widths = {330, 190, 220, 165};
     for (int column = 0; column < widths.length; column++) {
       table.getColumnModel().getColumn(column).setPreferredWidth(widths[column]);
     }
@@ -117,8 +110,17 @@ public final class RecommendationView extends JPanel {
             }
           });
     }
+    comparison.setEditable(false);
+    comparison.setLineWrap(true);
+    comparison.setWrapStyleWord(true);
+    comparison.setFont(status.getFont());
+    comparison.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+    comparison.getAccessibleContext().setAccessibleName("Internship details");
+    JScrollPane details = new JScrollPane(comparison);
+    details.setBorder(BorderFactory.createTitledBorder("Internship details"));
     JPanel footer = new JPanel(new BorderLayout(0, 6));
-    footer.add(address, BorderLayout.NORTH);
+    footer.add(details, BorderLayout.NORTH);
+    footer.add(address, BorderLayout.CENTER);
     footer.add(actions, BorderLayout.SOUTH);
     add(footer, BorderLayout.SOUTH);
 
@@ -148,8 +150,7 @@ public final class RecommendationView extends JPanel {
             row.getTitle(),
             row.getCompany(),
             row.getLocation(),
-            row.getArrangement(),
-            row.getSkills()
+            row.getCoverage()
           });
     }
     selectRow();
@@ -164,6 +165,23 @@ public final class RecommendationView extends JPanel {
     int index = selected < 0 ? -1 : table.convertRowIndexToModel(selected);
     boolean valid = index >= 0 && index < displayed.size();
 
+    if (valid) {
+      RecommendationRow row = displayed.get(index);
+      String gaps =
+          row.getGaps().isEmpty()
+              ? "Your profile includes every skill we detected."
+              : "Skills to learn or add: " + row.getGaps();
+      comparison.setText(
+          "Work arrangement: " + row.getArrangement()
+              + "\nSkill match: " + row.getCoverage()
+              + "\nIn your profile: " + row.getSkills()
+              + "\n" + gaps
+              + "\n\nSome skills may be optional. Check the posting for requirements.");
+    } else {
+      comparison.setText(
+          displayed.isEmpty() ? "" : "Select an internship to see details.");
+    }
+    comparison.setCaretPosition(0);
     url.setText(valid ? displayed.get(index).getUrl() : "");
     open.setEnabled(valid);
 

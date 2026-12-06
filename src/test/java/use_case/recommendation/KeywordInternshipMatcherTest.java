@@ -76,6 +76,23 @@ class KeywordInternshipMatcherTest {
             .isEmpty());
   }
 
+  @Test
+  void comparesDistinctPostingSkillsAgainstProfileIncludingCustomSkills() {
+    JobPosting posting =
+        job("a", "1", "C++ Intern", "", "Juggling, SQL, sql, JavaScript", WorkArrangement.REMOTE);
+    InternshipMatch result =
+        matcher.rank(profile("sql, Juggling, Java", "", "", "ANY"), List.of(posting)).get(0);
+    assertEquals(List.of("C++", "JavaScript"), result.getMissingSkills());
+    assertEquals(50, result.getCoveragePercent());
+
+    InternshipMatch updated =
+        matcher.rank(profile("SQL, Juggling, C++, JavaScript", "", "", "ANY"), List.of(posting))
+            .get(0);
+    assertTrue(updated.getMissingSkills().isEmpty());
+    assertEquals(100, updated.getCoveragePercent());
+    assertEquals(0, new InternshipMatch(posting, List.of()).getCoveragePercent());
+  }
+
   private static List<JobPosting> postings(List<InternshipMatch> matches) {
     return matches.stream().map(InternshipMatch::getPosting).collect(Collectors.toList());
   }

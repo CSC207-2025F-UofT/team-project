@@ -36,14 +36,20 @@ final class GreenhouseJobMapper {
       if (post.has("location") && !post.isNull("location")) {
         location = optionalText(post.getJSONObject("location"), "name");
       }
-      WorkArrangement arrangement = arrangement(location);
+      String title = post.getString("title");
+      String description = plainText(optionalText(post, "content"));
+      WorkArrangement labelMode = arrangement(location);
+      WorkArrangement mode = labelMode;
+      if (mode == WorkArrangement.UNKNOWN) {
+        mode = WorkArrangementDetector.detect(title, location, description);
+      }
       jobs.add(
           new JobPosting.Builder("greenhouse", board.getToken(), id)
-              .title(post.getString("title"))
+              .title(title)
               .company(board.getCompany())
-              .location(postingLocation(post, location, arrangement))
-              .workArrangement(arrangement)
-              .descriptionText(plainText(optionalText(post, "content")))
+              .location(postingLocation(post, location, mode))
+              .workArrangement(mode)
+              .descriptionText(description)
               .applicationUrl(url)
               .build());
     }
@@ -68,7 +74,7 @@ final class GreenhouseJobMapper {
   }
 
   private static String postingLocation(JSONObject post, String label, WorkArrangement mode) {
-    if (!label.isBlank() && mode == WorkArrangement.UNKNOWN) {
+    if (!label.isBlank() && arrangement(label) == WorkArrangement.UNKNOWN) {
       return label;
     }
     Set<String> places = new LinkedHashSet<>();

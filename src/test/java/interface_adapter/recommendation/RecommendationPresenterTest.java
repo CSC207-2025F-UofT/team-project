@@ -1,7 +1,9 @@
 package interface_adapter.recommendation;
 
 import entity.JobPosting;
+import entity.WorkArrangement;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import use_case.recommendation.InternshipMatch;
@@ -9,6 +11,28 @@ import use_case.recommendation.RecommendationOutputData;
 
 /** Tests recommendation presentation and posting identity. */
 class RecommendationPresenterTest {
+
+  @Test
+  void labelsOnlyConfirmedPreferenceMatches() {
+    RecommendationViewModel model = new RecommendationViewModel();
+    RecommendationPresenter presenter = new RecommendationPresenter(model, Runnable::run);
+    JobPosting posting =
+        new JobPosting.Builder("greenhouse", "example", "1")
+            .title("Intern")
+            .company("Example")
+            .workArrangement(WorkArrangement.HYBRID)
+            .applicationUrl("https://example.com/jobs/1")
+            .build();
+    List<InternshipMatch> matches = List.of(new InternshipMatch(posting, List.of("Java")));
+
+    presenter.presentResults(
+        new RecommendationOutputData(matches, List.of(), Optional.of(WorkArrangement.HYBRID)));
+    Assertions.assertEquals(
+        "Hybrid (matches your preference)", model.getState().getRows().get(0).getArrangement());
+
+    presenter.presentResults(new RecommendationOutputData(matches, List.of()));
+    Assertions.assertEquals("Hybrid", model.getState().getRows().get(0).getArrangement());
+  }
 
   @Test
   void testPresenterPreservesStableId() {
@@ -26,8 +50,9 @@ class RecommendationPresenterTest {
 
     RecommendationOutputData output =
         new RecommendationOutputData(
-            List.of(new InternshipMatch(posting, List.of("Python"))),
-            List.of());
+            List.of(new InternshipMatch(posting, List.of("Python"), List.of("Java", "SQL"))),
+            List.of(),
+            Optional.of(WorkArrangement.REMOTE));
 
     presenter.presentResults(output);
 
@@ -40,21 +65,8 @@ class RecommendationPresenterTest {
     Assertions.assertEquals(posting.getCompany(), row.getCompany());
     Assertions.assertEquals(posting.getApplicationUrl(), row.getUrl());
     Assertions.assertEquals("Python", row.getSkills());
-  }
-
-  @Test
-  void testOriginalConstructorRemainsCompatible() {
-    RecommendationRow row =
-        new RecommendationRow(
-            "Software Intern",
-            "Example Company",
-            "Toronto",
-            "HYBRID",
-            "Python",
-            "https://example.com");
-
-    Assertions.assertEquals("", row.getStableId());
-    Assertions.assertEquals("Software Intern", row.getTitle());
-    Assertions.assertEquals("Example Company", row.getCompany());
+    Assertions.assertEquals("Not specified. Check the job posting.", row.getArrangement());
+    Assertions.assertEquals("1 of 3 (33%)", row.getCoverage());
+    Assertions.assertEquals("Java, SQL", row.getGaps());
   }
 }
