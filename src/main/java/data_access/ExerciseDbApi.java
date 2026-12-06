@@ -83,4 +83,54 @@ public class ExerciseDbApi implements ExerciseCatalogGateway {
 
         return getResponseNames(json);
     }
+
+    @Override
+    public List<String> getExerciseInstructions(String exerciseName) {
+        if (exerciseName == null || exerciseName.isBlank()) {
+            return List.of();
+        }
+
+        String encodedName = URLEncoder.encode(
+                exerciseName, StandardCharsets.UTF_8
+        );
+
+        String searchURL = BASE_URL + "/search?search=" + encodedName;
+        String json = fetchExercises(searchURL);
+
+        JsonObject response = JsonParser.parseString(json).getAsJsonObject();
+        JsonArray exercises = response.getAsJsonArray("data");
+
+        for (JsonElement element : exercises) {
+            JsonObject exercise = element.getAsJsonObject();
+
+            if (exercise.get("name").getAsString().equalsIgnoreCase(exerciseName)) {
+                String exerciseId = exercise.get("exerciseId").getAsString();
+
+                String detailJson = fetchExercises(BASE_URL + "/" + exerciseId);
+
+                return getResponseInstructions(detailJson);
+            }
+        }
+
+        return List.of();
+    }
+
+    List<String> getResponseInstructions(String json) {
+        JsonObject response = JsonParser.parseString(json).getAsJsonObject();
+        JsonObject exercise = response.getAsJsonObject("data");
+
+        JsonArray instructionsArray = exercise.getAsJsonArray("instructions");
+
+        if (instructionsArray == null) {
+            return List.of();
+        }
+
+        List<String> instructions = new ArrayList<>();
+
+        for (JsonElement instruction : instructionsArray) {
+            instructions.add(instruction.getAsString());
+        }
+
+        return instructions;
+    }
 }
