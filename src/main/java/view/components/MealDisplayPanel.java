@@ -441,7 +441,16 @@ public class MealDisplayPanel extends JPanel {
 
         panel.add(foodLabel, BorderLayout.WEST);
         panel.add(calorieLabel, BorderLayout.EAST);
-        panel.add(macrosLabel, BorderLayout.SOUTH);
+        if (portion.getFoodId().startsWith("dish-")) {
+            JPanel nutritionDetails = new JPanel();
+            nutritionDetails.setLayout(new BoxLayout(nutritionDetails, BoxLayout.Y_AXIS));
+            nutritionDetails.setOpaque(false);
+            nutritionDetails.add(new JLabel("Nutrition estimate includes main ingredients only."));
+            nutritionDetails.add(macrosLabel);
+            panel.add(nutritionDetails, BorderLayout.SOUTH);
+        } else {
+            panel.add(macrosLabel, BorderLayout.SOUTH);
+        }
 
         panel.setMaximumSize(new Dimension(
                 Integer.MAX_VALUE,
