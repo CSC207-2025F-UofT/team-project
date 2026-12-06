@@ -59,6 +59,7 @@ A desktop Family Feud game show app built in Java Swing, following Clean Archite
 3. As a host, I want to be able to type in a guess and see if it on the board, so that teams can earn points.
 4. As a player, I want my team score tracked and displayed throughout the game and saved between sessions, so we can track our teams history.
 5. As a user, I want a main menu that can start a game, manage questions, check history and exit, so that I can move through the app easily.
+6. As a player, I want to be able to see a summary of the game, so that I can remember where I made mistakes to improve in the future.
 
 ---
 
@@ -132,7 +133,8 @@ A desktop Family Feud game show app built in Java Swing, following Clean Archite
 **Extensions:**
 - **2a. The answer is not in the list of correct answers**
   1. The system does not reward any points.
-  2. If the contestants now have 3 wrong answers the team swaps.
+  2. If the contestants now have 3 wrong answers they cannot input another answer, and they are forced to lead a new question
+  3. If the input is empty, it will tell you to input an answer and won't log the input.
 
 ### Use Case 4: Save and Display Team Scores
 
@@ -189,6 +191,28 @@ A desktop Family Feud game show app built in Java Swing, following Clean Archite
 - **4a. A team name is empty, or both teams have the same name**
   1. The system explains which team name needs to be changed and keeps the names that were entered.
   2. The use case continues at step 4.
+
+### Use Case 6: Log Input
+
+**Preconditions:**
+- The game is currently running
+- The inputted answer is of valid format, i.e. not null or empty.
+
+**Trigger:**
+- The host inputs to the system to check if the contestants answer is valid.
+- The system should automatically log the input.
+
+**Main success scenario:**
+1. The host inputs the answer to the system.
+2. The system checks that the answer is of valid format. (It could be a correct or a wrong answer just not null or "  ")
+3. The system logs this answer into a guess record, with the team, points, if it was correct, etc.
+4. This log is put into a round record and then a full game record.
+5. The system displays this use case in the summary view.
+
+**Extensions:**
+- **2a. The answer is not of valid format**
+  1. The system does not log the answer, and number of incorrect answers is not incremented.
+  2. Question input use case backs out and requests a valid answer.
 
 ---
 
