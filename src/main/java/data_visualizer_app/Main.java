@@ -7,13 +7,13 @@ public class Main
     public static void main(String[] args)
     {
         JFrame frame = new AppBuilder()
-                .addExportUseCase()
                 .addLoadFromCSVView()
                 .addLoadFromCSVUseCase()
                 .addDataToVisualizationView()
                 .addDataToVisualizationUseCase()
                 .addCustomizeDataView()
                 .addCustomizeDataUseCase()
+                .addExportUseCase()
                 .addRoomUseCase()
                 .addFilterView()
                 .build();

@@ -99,6 +99,7 @@ public class AppBuilder
     {
         this.dataToVisualizationViewModel = new DataToVisualizationViewModel();
         this.dataToVisualizationView = new DataToVisualizationView(this.dataToVisualizationViewModel);
+        this.dataToVisualizationView.setViewManagerModel(this.viewManagerModel);
 
         this.cardPanel.add(dataToVisualizationView, DataToVisualizationViewModel.VIEW_NAME);
 
@@ -163,6 +164,9 @@ public class AppBuilder
 
         this.dataToVisualizationView.setRoomController(new RoomController(roomInteractor));
         this.dataToVisualizationView.setRoomViewModel(roomViewModel);
+        return this;
+    }
+
     /**
      * Adds the filter screen. It works on the same working set as import and the graph.
      */
@@ -191,23 +195,23 @@ public class AppBuilder
 
         SaveDataViewModel saveDataViewModel = new SaveDataViewModel();
         SaveDataOutputBoundary saveDataPresenter = new SaveDataPresenter(saveDataViewModel);
-
-        //DAO
         SaveDataAccessInterface saveDataDAO = new FileSaveDataAccessObject();
-
-        //Interactor
         SaveDataInputBoundary saveDataInteractor = new SaveDataInteractor(saveDataDAO, saveDataPresenter);
-
-        //Controller
         SaveDataController saveDataController = new SaveDataController(saveDataInteractor);
 
-        ExportView exportView = new ExportView(saveDataViewModel);
-        exportView.setController(saveDataController);
+        if (this.dataToVisualizationView != null) {
+            this.dataToVisualizationView.setSaveDataController(saveDataController);
+            this.dataToVisualizationView.setSaveDataViewModel(saveDataViewModel);
+            if (this.workingSetDataAccessObject != null && this.workingSetDataAccessObject.getWorkingSet() != null) {
+                data_visualizer_app.entity.DataTable table = this.workingSetDataAccessObject.getWorkingSet().getData();
+                data_visualizer_app.use_case.export.ExportData pureData =
+                        new data_visualizer_app.use_case.export.ExportData(table.getColumnNames(), table.getRows());
 
-        // Warning: cardPanel is the name assumed in AppBuilder, chnage it if it is not
-        cardPanel.add(exportView, "export");
+                this.dataToVisualizationView.setExportData(pureData);
+            }
+        }
 
         return this;
     }
 
-    }
+}

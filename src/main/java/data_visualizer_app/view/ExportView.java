@@ -1,8 +1,11 @@
 package data_visualizer_app.view;
 
-import data_visualizer_app.entity.DataTable;
+
+
 import data_visualizer_app.interface_adapter.export.*;
+import data_visualizer_app.use_case.export.ExportData;
 import data_visualizer_app.use_case.export.ExportType;
+
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,28 +21,31 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
     private final SaveDataViewModel viewModel;
     private SaveDataController controller;
 
+    private ExportData currentData;
+
     private final JComboBox<ExportType> formatDropdown;
     private final JButton exportButton;
 
-    private DataTable currentData;
+    private final DataTableAdapter tableAdapter;
 
+    private BufferedImage currentImage;
 
-    // fake photo（100x100 black）
-    private final BufferedImage currentImage = new BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB);
+    public void setChartImage(BufferedImage image) {
+        this.currentImage = image;
+    }
 
     public ExportView(SaveDataViewModel viewModel) {
         this.viewModel = viewModel;
-        this.viewModel.addListener(this); // listner
+        this.viewModel.addListener(this);
 
-        this.currentData = new DataTable(
-                Arrays.asList("Column A", "Column B"),
-                Arrays.asList(Arrays.asList(1.1, 2.2), Arrays.asList(3.3, 4.4))
+        this.currentData = new ExportData(
+                java.util.Arrays.asList("Column A", "Column B"),
+                java.util.Arrays.asList(java.util.Arrays.asList(1.1, 2.2), java.util.Arrays.asList(3.3, 4.4))
         );
-
         this.setLayout(new BorderLayout(10, 10));
 
         // 使用 Adapter
-        DataTableAdapter tableAdapter = new DataTableAdapter(currentData);
+        tableAdapter = new DataTableAdapter(currentData);
         JTable previewTable = new JTable(tableAdapter);
 
         JPanel controlPanel = new JPanel(new FlowLayout());
@@ -61,14 +67,20 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
         this.controller = controller;
     }
 
-    public void updateData(DataTable newData) {
-        this.currentData = newData;
-        ((DataTableAdapter) ((JTable) ((JScrollPane) this.getComponent(1)).getViewport().getView()).getModel()).fireTableDataChanged();
+
+    public void setExportData(ExportData exportData) {
+        this.currentData = exportData;
+        tableAdapter.fireTableDataChanged();
     }
 
     @Override
     public void actionPerformed(ActionEvent evt) {
         if (evt.getSource().equals(exportButton)) {
+            if (currentData == null || currentData.getRows().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "No data loaded yet! Please import data first", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
             JFileChooser fileChooser = new JFileChooser();
             if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
                 String path = fileChooser.getSelectedFile().getAbsolutePath();

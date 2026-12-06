@@ -18,12 +18,12 @@ import java.util.List;
 public class FileSaveDataAccessObject implements SaveDataAccessInterface {
 
     @Override
-    public void saveCsv(DataTable dataTable, String filePath) {
+    public void saveCsv(List<String> columnNames, List<List<Double>> rows, String filePath) {
         try (BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(filePath), StandardCharsets.UTF_8))) {
-            writer.write(String.join(",", dataTable.getColumnNames()));
+            writer.write(String.join(",", columnNames));
             writer.newLine();
-            for (List<Double> row : dataTable.getRows()) {
+            for (List<Double> row : rows) {
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < row.size(); i++) {
                     sb.append(row.get(i));
@@ -49,16 +49,16 @@ public class FileSaveDataAccessObject implements SaveDataAccessInterface {
     }
 
     @Override
-    public void savePdf(DataTable dataTable, BufferedImage chartImage, String filePath) {
+    public void savePdf(List<String> columnNames, List<List<Double>> rows, BufferedImage chartImage, String filePath) {
         Document document = new Document();
         try {
             PdfWriter.getInstance(document, new FileOutputStream(filePath));
             document.open();
 
             // 1. write the data
-            if (dataTable != null) {
-                document.add(new Paragraph(String.join(" | ", dataTable.getColumnNames())));
-                for (List<Double> row : dataTable.getRows()) {
+            if (columnNames != null) {
+                document.add(new Paragraph(String.join(" | ", columnNames)));
+                for (List<Double> row : rows) {
                     StringBuilder sb = new StringBuilder();
                     for (Double val : row) sb.append(val).append(" | ");
                     document.add(new Paragraph(sb.toString()));
