@@ -1,4 +1,4 @@
-package framework_and_drivers.gui;
+package framework_and_drivers.GUI;
 
 import interface_adapters.game_eval.GameEvalViewModel;
 import interface_adapters.game_eval.GameEvalViewModelListener;
