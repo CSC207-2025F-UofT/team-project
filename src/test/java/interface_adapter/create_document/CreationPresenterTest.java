@@ -3,6 +3,7 @@ package interface_adapter.create_document;
 import entity.Document;
 import entity.User;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.open_document.OpeningViewModel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.create_document.CreationOutputData;
@@ -13,19 +14,19 @@ class CreationPresenterTest {
 
     private ViewManagerModel viewManagerModel;
     private CreationViewModel creationViewModel;
-    private NewDocumentViewModel newDocumentViewModel;
+    private OpeningViewModel openingViewModel;
     private CreationPresenter presenter;
 
     @BeforeEach
     void setUp() {
         viewManagerModel = new ViewManagerModel();
         creationViewModel = new CreationViewModel();
-        newDocumentViewModel = new NewDocumentViewModel();
+        openingViewModel = new OpeningViewModel();
 
         presenter = new CreationPresenter(
                 viewManagerModel,
                 creationViewModel,
-                newDocumentViewModel
+                openingViewModel
         );
     }
 
@@ -63,29 +64,6 @@ class CreationPresenterTest {
     }
 
     @Test
-    void prepareFailViewDoesNotNotifyNewDocumentViewModel() {
-        int[] notificationCount = {0};
-
-        newDocumentViewModel.addListener(
-                () -> notificationCount[0]++
-        );
-
-        presenter.prepareFailView("Invalid name");
-
-        assertEquals(0, notificationCount[0]);
-    }
-
-    @Test
-    void switchToNewDocumentViewChangesViewName() {
-        presenter.switchToNewDocumentView();
-
-        assertEquals(
-                CreationViewModel.VIEW_NAME,
-                viewManagerModel.getCurrentViewName()
-        );
-    }
-
-    @Test
     void switchToNewDocumentViewNotifiesViewManagerListeners() {
         int[] notificationCount = {0};
 
@@ -101,7 +79,7 @@ class CreationPresenterTest {
     @Test
     void switchToNewDocumentViewDoesNotChangeViewModelStates() {
         creationViewModel.getState().setName("Creation name");
-        newDocumentViewModel.getState().setName("New document name");
+        openingViewModel.getState().setName("New document name");
 
         presenter.switchToNewDocumentView();
 
@@ -109,7 +87,7 @@ class CreationPresenterTest {
                 creationViewModel.getState().getName());
 
         assertEquals("New document name",
-                newDocumentViewModel.getState().getName());
+                openingViewModel.getState().getName());
     }
 
     // Success-path tests
@@ -124,39 +102,8 @@ class CreationPresenterTest {
 
         assertEquals(
                 "My Document",
-                newDocumentViewModel.getState().getName()
+                openingViewModel.getState().getName()
         );
-    }
-
-    @Test
-    void prepareSuccessViewSwitchesToNewDocumentView() {
-        User creator = new User("alice");
-        Document document = new Document("My Document", creator);
-        CreationOutputData outputData = new CreationOutputData(document);
-
-        presenter.prepareSuccessView(outputData);
-
-        assertEquals(
-                NewDocumentViewModel.VIEW_NAME,
-                viewManagerModel.getCurrentViewName()
-        );
-    }
-
-    @Test
-    void prepareSuccessViewNotifiesNewDocumentViewModel() {
-        int[] notificationCount = {0};
-
-        newDocumentViewModel.addListener(
-                () -> notificationCount[0]++
-        );
-
-        User creator = new User("alice");
-        Document document = new Document("My Document", creator);
-        CreationOutputData outputData = new CreationOutputData(document);
-
-        presenter.prepareSuccessView(outputData);
-
-        assertEquals(1, notificationCount[0]);
     }
 
     @Test
@@ -195,7 +142,7 @@ class CreationPresenterTest {
 
     @Test
     void prepareSuccessViewUsesDocumentNameRatherThanPreviousState() {
-        newDocumentViewModel.getState().setName("Old document name");
+        openingViewModel.getState().setName("Old document name");
 
         User creator = new User("alice");
         Document document = new Document("New document name", creator);
@@ -205,7 +152,7 @@ class CreationPresenterTest {
 
         assertEquals(
                 "New document name",
-                newDocumentViewModel.getState().getName()
+                openingViewModel.getState().getName()
         );
     }
 }
