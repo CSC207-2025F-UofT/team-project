@@ -8,20 +8,16 @@ import use_case.TripAccessException;
 import use_case.TripAccessInterface;
 import use_case.map.input_data.SelectWaypointInputData;
 import use_case.map.input_data.SelectedTripInputData;
-import use_case.map.output_data.LocationDetailsOutputData;
-import use_case.map.output_data.MapOutputData;
-import use_case.map.output_data.TripOptionsOutputData;
-import use_case.map.output_data.TripPoint;
-import use_case.map.output_data.TripSummary;
+import use_case.map.output_data.*;
 
 import entity.Photo;
 import entity.Trip;
 
 public class MapInteractor implements MapInputBoundary {
 
-    private TripAccessInterface tripDataAccess;
-    private PhotoAccessInterface photoDataAccess;
-    private MapOutputBoundary presenter;
+    private final TripAccessInterface tripDataAccess;
+    private final PhotoAccessInterface photoDataAccess;
+    private final MapOutputBoundary presenter;
 
     public MapInteractor(TripAccessInterface tripDataAccess, PhotoAccessInterface photoDataAccess,
         MapOutputBoundary presenter) {
@@ -72,10 +68,10 @@ public class MapInteractor implements MapInputBoundary {
         try {
             Trip selectedTrip = tripDataAccess.getTripById(selectedTripId);
 
-            List<TripPoint> points = pointsOf(selectedTrip);
+            List<TripRoute> routes = List.of(routeOf(selectedTrip));
 
-            presenter
-                .presentMap(new MapOutputData(points, new TripSummary(selectedTrip.getId(), selectedTrip.getName())));
+            presenter.presentMap(
+                    new MapOutputData(routes, new TripSummary(selectedTrip.getId(), selectedTrip.getName())));
         } catch (TripAccessException | PhotoAccessException e) {
             presenter.presentError("Could not load the map: " + e.getMessage());
         }
@@ -83,24 +79,26 @@ public class MapInteractor implements MapInputBoundary {
 
     private void showAllTrips() {
         try {
-
             List<Trip> trips = tripDataAccess.getTrips();
 
-            List<TripSummary> summaries = trips.stream().map(trip -> new TripSummary(trip.getId(), trip.getName()))
-                .toList();
+            List<TripRoute> routes = trips.stream().map(this::routeOf).toList();
 
-            List<TripPoint> points = trips.stream().flatMap(trip -> pointsOf(trip).stream()).toList();
-
-            presenter.presentMap(new MapOutputData(points, new TripSummary(null, "All")));
+            presenter.presentMap(new MapOutputData(routes, new TripSummary(null, "All")));
         } catch (TripAccessException | PhotoAccessException e) {
             presenter.presentError("Could not load the map: " + e.getMessage());
         }
     }
 
+    private TripRoute routeOf(Trip trip) {
+        return new TripRoute(trip.getId(), pointsOf(trip));
+    }
+
     private List<TripPoint> pointsOf(Trip trip) {
-        return photoDataAccess.getPhotosByTripId(trip.getId()).stream().filter(photo -> photo.getLocation() != null)
-            .map(photo -> new TripPoint(trip.getId(), photo.getId(), photo.getLocation().getLatitude(),
-                photo.getLocation().getLongitude()))
-            .toList();
+        return photoDataAccess.getPhotosByTripId(trip.getId()).stream()
+                .filter(photo -> photo.getLocation() != null)
+                .sorted()
+                .map(photo -> new TripPoint(trip.getId(), photo.getId(), photo.getLocation().getLatitude(),
+                        photo.getLocation().getLongitude()))
+                .toList();
     }
 }

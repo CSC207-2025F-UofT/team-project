@@ -5,11 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import use_case.map.MapOutputBoundary;
-import use_case.map.output_data.LocationDetailsOutputData;
-import use_case.map.output_data.MapOutputData;
-import use_case.map.output_data.TripOptionsOutputData;
-import use_case.map.output_data.TripPoint;
-import use_case.map.output_data.TripSummary;
+import use_case.map.output_data.*;
 
 public class MapPresenter implements MapOutputBoundary {
 
@@ -21,9 +17,9 @@ public class MapPresenter implements MapOutputBoundary {
 
     @Override
     public void presentMap(MapOutputData data) {
-        prepareWaypoints(data.tripPoints());
+        prepareWaypoints(data.routes());
+        prepareRoutes(data.routes());
         prepareSelectedTripOption(data.selectedTrip());
-
     }
 
     @Override
@@ -56,14 +52,26 @@ public class MapPresenter implements MapOutputBoundary {
         viewModel.firePropertyChanged(MapViewModel.TRIP_OPTIONS_PROPERTY);
     }
 
-    private void prepareWaypoints(List<TripPoint> tripPoints) {
-        List<WaypointData> waypoints = tripPoints.stream()
-            .map(tripPoint -> new WaypointData(colorFromTripId(tripPoint.tripId()), tripPoint.tripId(),
-                tripPoint.photoId(), tripPoint.latitude(), tripPoint.longitude()))
-            .toList();
+    private void prepareWaypoints(List<TripRoute> routes) {
+        List<WaypointData> waypoints = routes.stream()
+                .flatMap(route -> route.points().stream())
+                .map(point -> new WaypointData(colorFromTripId(point.tripId()), point.tripId(), point.photoId(),
+                        point.latitude(), point.longitude()))
+                .toList();
 
         viewModel.getState().setWaypoints(waypoints);
         viewModel.firePropertyChanged(MapViewModel.WAYPOINTS_PROPERTY);
+    }
+
+    private void prepareRoutes(List<TripRoute> routes) {
+        List<RouteData> routeData = routes.stream()
+                .filter(route -> route.points().size() >= 2) // a line needs at least two points
+                .map(route -> new RouteData(colorFromTripId(route.tripId()), route.tripId(),
+                        route.points().stream().map(p -> new RoutePoint(p.latitude(), p.longitude())).toList()))
+                .toList();
+
+        viewModel.getState().setRoutes(routeData);
+        viewModel.firePropertyChanged(MapViewModel.ROUTES_PROPERTY);
     }
 
     private void prepareSelectedTripOption(TripSummary selectedTripSummary) {
