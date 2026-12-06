@@ -61,7 +61,8 @@ class DailySummaryInteractorTest {
         DailySummaryOutputData output = presenter.outputData;
 
         assertEquals(DATE, output.getDate());
-        assertEquals(1, output.getMealSummaries().size());
+        assertEquals(1, output.getPlannedMeals().size());
+        assertEquals(1, output.getActualMeals().size());
 
         assertNutrition(
                 output.getPlannedTotal(),
@@ -71,17 +72,18 @@ class DailySummaryInteractorTest {
                 output.getActualTotal(),
                 412.5, 77.5, 0, 9);
 
-        MealSummaryData meal = output.getMealSummaries().get(0);
+        MealSummaryData meal = output.getPlannedMeals().get(0);
+        MealSummaryData actualMeal = output.getActualMeals().get(0);
 
         assertEquals("Lunch", meal.getSlotName());
         assertEquals(1, meal.getPlannedPortions().size());
-        assertEquals(1, meal.getActualPortions().size());
+        assertEquals(1, actualMeal.getActualPortions().size());
 
         assertEquals(330,
                 meal.getPlannedTotal().getCalories(), DELTA);
 
         assertEquals(412.5,
-                meal.getActualTotal().getCalories(), DELTA);
+                actualMeal.getActualTotal().getCalories(), DELTA);
     }
 
     @Test
@@ -101,12 +103,8 @@ class DailySummaryInteractorTest {
                 presenter.outputData.getActualTotal(),
                 0, 0, 0, 0);
 
-        MealSummaryData meal =
-                presenter.outputData.getMealSummaries().get(0);
-
-        assertTrue(meal.getActualPortions().isEmpty());
-
-        assertNutrition(meal.getActualTotal(), 0, 0, 0, 0);
+        assertEquals(1, presenter.outputData.getPlannedMeals().size());
+        assertTrue(presenter.outputData.getActualMeals().isEmpty());
     }
 
     @Test
@@ -127,10 +125,11 @@ class DailySummaryInteractorTest {
                         .getCalories(), DELTA);
 
         assertEquals(1,
-                presenter.outputData.getMealSummaries().size());
+                presenter.outputData.getActualMeals().size());
+        assertTrue(presenter.outputData.getPlannedMeals().isEmpty());
 
         MealSummaryData meal =
-                presenter.outputData.getMealSummaries().get(0);
+                presenter.outputData.getActualMeals().get(0);
 
         assertTrue(meal.getPlannedPortions().isEmpty());
     }
@@ -143,7 +142,8 @@ class DailySummaryInteractorTest {
         assertNull(presenter.errorMessage);
 
         assertTrue(
-                presenter.outputData.getMealSummaries().isEmpty());
+                presenter.outputData.getPlannedMeals().isEmpty());
+        assertTrue(presenter.outputData.getActualMeals().isEmpty());
 
         assertNutrition(
                 presenter.outputData.getPlannedTotal(),
@@ -174,16 +174,40 @@ class DailySummaryInteractorTest {
         assertNull(presenter.errorMessage);
 
         assertEquals(1,
-                presenter.outputData.getMealSummaries().size());
+                presenter.outputData.getActualMeals().size());
 
         MealSummaryData meal =
-                presenter.outputData.getMealSummaries().get(0);
+                presenter.outputData.getActualMeals().get(0);
 
         assertEquals(2, meal.getActualPortions().size());
 
         assertNutrition(
                 meal.getActualTotal(),
                 412.5, 77.5, 0, 9);
+    }
+
+    @Test
+    void testPlannedAndActualSlotsHaveIndependentNamesAndMembership() {
+        createPlan();
+        RecordedMeal dinner = new RecordedMeal(
+                "recorded-1", "slot-1", DATE.atTime(18, 0));
+        dinner.addPortion(FoodPortion.from(chicken, 100));
+        dataAccess.log = new DailyFoodLog("log-1", DATE,
+                java.util.List.of(new MealSlot("slot-1", "Dinner"),
+                        new MealSlot("actual-empty", "Snack")),
+                java.util.List.of(dinner));
+
+        interactor.execute(new DailySummaryInputData(DATE));
+
+        DailySummaryOutputData output = presenter.outputData;
+        assertNotNull(output);
+        assertEquals(1, output.getPlannedMeals().size());
+        assertEquals("Lunch", output.getPlannedMeals().get(0).getSlotName());
+        assertEquals(2, output.getActualMeals().size());
+        assertEquals("Dinner", output.getActualMeals().get(0).getSlotName());
+        assertEquals(1, output.getActualMeals().get(0).getActualPortions().size());
+        assertEquals("Snack", output.getActualMeals().get(1).getSlotName());
+        assertTrue(output.getActualMeals().get(1).getActualPortions().isEmpty());
     }
 
     @Test
@@ -232,13 +256,18 @@ class DailySummaryInteractorTest {
 
         assertThrows(
                 UnsupportedOperationException.class,
-                () -> presenter.outputData.getMealSummaries().clear()
+                () -> presenter.outputData.getPlannedMeals().clear()
         );
 
         assertThrows(
                 UnsupportedOperationException.class,
-                () -> presenter.outputData.getMealSummaries()
+                () -> presenter.outputData.getPlannedMeals()
                         .get(0).getPlannedPortions().clear()
+        );
+
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> presenter.outputData.getActualMeals().clear()
         );
     }
 

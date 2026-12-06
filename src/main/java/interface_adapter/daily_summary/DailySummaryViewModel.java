@@ -21,7 +21,8 @@ public class DailySummaryViewModel {
 
     private LocalDate date = LocalDate.now();
 
-    private List<MealSummaryData> mealSummaries = List.of();
+    private List<MealSummaryData> plannedMeals = List.of();
+    private List<MealSummaryData> actualMeals = List.of();
 
     private NutritionTotals plannedTotal =
             new NutritionTotals(0, 0, 0, 0);
@@ -40,8 +41,12 @@ public class DailySummaryViewModel {
         return date;
     }
 
-    public List<MealSummaryData> getMealSummaries() {
-        return mealSummaries;
+    public List<MealSummaryData> getPlannedMeals() {
+        return plannedMeals;
+    }
+
+    public List<MealSummaryData> getActualMeals() {
+        return actualMeals;
     }
 
     public NutritionTotals getPlannedTotal() {
@@ -61,19 +66,22 @@ public class DailySummaryViewModel {
      * and notifies registered listeners.
      *
      * @param date the selected date
-     * @param mealSummaries the individual meal summaries
+     * @param plannedMeals the planned meal slots
+     * @param actualMeals the actual meal slots
      * @param plannedTotal the total planned daily nutrition
      * @param actualTotal the total recorded daily nutrition
      */
     public void setSuccessResult(
             LocalDate date,
-            List<MealSummaryData> mealSummaries,
+            List<MealSummaryData> plannedMeals,
+            List<MealSummaryData> actualMeals,
             NutritionTotals plannedTotal,
             NutritionTotals actualTotal,
             boolean planExists) {
 
         this.date = date;
-        this.mealSummaries = List.copyOf(mealSummaries);
+        this.plannedMeals = List.copyOf(plannedMeals);
+        this.actualMeals = List.copyOf(actualMeals);
         this.plannedTotal = plannedTotal;
         this.actualTotal = actualTotal;
         this.planExists = planExists;

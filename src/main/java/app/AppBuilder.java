@@ -16,6 +16,12 @@ import interface_adapter.food_bank.add_food.AddFoodViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryPresenter;
 import interface_adapter.daily_summary.DailySummaryViewModel;
+import interface_adapter.actual_meal.AddActualMealSlotController;
+import interface_adapter.actual_meal.AddActualMealSlotPresenter;
+import interface_adapter.actual_meal.AddActualMealSlotViewModel;
+import interface_adapter.actual_meal.RemoveActualMealSlotController;
+import interface_adapter.actual_meal.RemoveActualMealSlotPresenter;
+import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
 import interface_adapter.edit_meal_slot.AddMealSlotController;
 import interface_adapter.edit_meal_slot.RemoveMealSlotController;
 import interface_adapter.edit_meal_slot.MealSlotEditPresenter;
@@ -76,6 +82,9 @@ import use_case.daily_summary.DailySummaryDataAccessInterface;
 import use_case.daily_summary.DailySummaryInputBoundary;
 import use_case.daily_summary.DailySummaryInteractor;
 import use_case.daily_summary.DailySummaryOutputBoundary;
+import use_case.actual_meal.ActualMealDataAccessInterface;
+import use_case.actual_meal.slot.AddActualMealSlotInteractor;
+import use_case.actual_meal.slot.RemoveActualMealSlotInteractor;
 
 import use_case.food_bank.delete_food.DeleteFoodInputBoundary;
 import use_case.food_bank.delete_food.DeleteFoodInteractor;
@@ -168,6 +177,9 @@ public class AppBuilder {
     private final MealSlotDataAccessInterface mealSlotDataAccess;
     private final DailySummaryDataAccessInterface dailySummaryDataAccess;
 
+    /** Shared by Actual slot edits and Daily Summary reads in production. */
+    private final ActualMealDataAccessInterface actualMealDataAccess;
+
     /**
      * Constructs an in-memory application (retained for existing tests).
      * The running application will switch to the JSON constructor from Main.
@@ -181,10 +193,25 @@ public class AppBuilder {
         this(foodDataAccess, new InMemoryMealPlanDataAccessObject(foodDataAccess));
     }
 
+    /** Allows in-memory planning tests to supply their own Actual repository. */
+    public AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
+                      ActualMealDataAccessInterface actualMealDataAccess) {
+        this(foodDataAccess, new InMemoryMealPlanDataAccessObject(foodDataAccess),
+                actualMealDataAccess);
+    }
+
     private AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
                        InMemoryMealPlanDataAccessObject mealPlanDataAccess) {
         this(foodDataAccess, mealPlanDataAccess,
-                new DailySummaryDataAccessObject(mealPlanDataAccess));
+                new DailySummaryDataAccessObject(mealPlanDataAccess), null);
+    }
+
+    private AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
+                       InMemoryMealPlanDataAccessObject mealPlanDataAccess,
+                       ActualMealDataAccessInterface actualMealDataAccess) {
+        this(foodDataAccess, mealPlanDataAccess,
+                new DailySummaryDataAccessObject(mealPlanDataAccess, actualMealDataAccess),
+                actualMealDataAccess);
     }
 
     /**
@@ -194,7 +221,8 @@ public class AppBuilder {
      */
     public AppBuilder(JsonFoodDataAccessObject foodDataAccess,
                       JsonUserHistoryDataAccessObject userHistoryDataAccess) {
-        this(foodDataAccess, userHistoryDataAccess, userHistoryDataAccess);
+        this(foodDataAccess, userHistoryDataAccess,
+                userHistoryDataAccess, userHistoryDataAccess);
     }
 
     /**
@@ -207,7 +235,8 @@ public class AppBuilder {
             M extends CreatePlanDataAccessInterface & PlannedMealDataAccessInterface
                     & MealSlotDataAccessInterface>
     AppBuilder(F foodRepository, M mealRepository,
-               DailySummaryDataAccessInterface summaryRepository) {
+               DailySummaryDataAccessInterface summaryRepository,
+               ActualMealDataAccessInterface actualRepository) {
         this.foodBankLookup = foodRepository;
         this.addFoodDataAccess = foodRepository;
         this.viewFoodDataAccess = foodRepository;
@@ -218,6 +247,7 @@ public class AppBuilder {
         this.plannedMealDataAccess = mealRepository;
         this.mealSlotDataAccess = mealRepository;
         this.dailySummaryDataAccess = summaryRepository;
+        this.actualMealDataAccess = actualRepository;
     }
 
     /**
@@ -512,6 +542,22 @@ public class AppBuilder {
                 new RemovePlannedPortionInteractor(plannedMealDataAccess,
                         new RemovePlannedPortionPresenter(addFoodViewModel)));
         summaryView.configurePlannedFoodRemoval(removeFoodController, addFoodViewModel);
+        if (actualMealDataAccess != null) {
+            AddActualMealSlotViewModel addActualViewModel = new AddActualMealSlotViewModel();
+            AddActualMealSlotController addActualController = new AddActualMealSlotController(
+                    new AddActualMealSlotInteractor(actualMealDataAccess,
+                            new AddActualMealSlotPresenter(addActualViewModel)));
+
+            RemoveActualMealSlotViewModel removeActualViewModel =
+                    new RemoveActualMealSlotViewModel();
+            RemoveActualMealSlotController removeActualController =
+                    new RemoveActualMealSlotController(
+                            new RemoveActualMealSlotInteractor(actualMealDataAccess,
+                                    new RemoveActualMealSlotPresenter(removeActualViewModel)));
+
+            summaryView.configureActualMealSlots(addActualController, addActualViewModel,
+                    removeActualController, removeActualViewModel);
+        }
         return summaryView;
     }
 }
