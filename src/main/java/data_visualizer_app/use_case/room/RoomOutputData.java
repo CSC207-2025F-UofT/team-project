@@ -4,15 +4,22 @@ import java.util.List;
 
 public class RoomOutputData
 {
-    private final List<Double> trendLineCoefficients;
+    private final String roomCode;
+    private final List<Double> trendLine;
 
-    public RoomOutputData(List<Double> trendLineCoefficients)
+    public RoomOutputData(String roomCode, List<Double> trendLine)
     {
-        this.trendLineCoefficients = trendLineCoefficients;
+        this.roomCode = roomCode;
+        this.trendLine = trendLine;
     }
 
-    public List<Double> getTrendLineCoefficients()
+    public String getRoomCode()
     {
-        return this.trendLineCoefficients;
+        return this.roomCode;
+    }
+
+    public List<Double> getTrendLine()
+    {
+        return this.trendLine;
     }
 }

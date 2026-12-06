@@ -9,12 +9,17 @@ import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisuali
 import data_visualizer_app.interface_adapter.export.SaveDataController;
 import data_visualizer_app.interface_adapter.export.SaveDataViewModel;
 import data_visualizer_app.view.ExportView;
-
+import data_visualizer_app.interface_adapter.room.RoomController;
+import data_visualizer_app.interface_adapter.room.RoomState;
+import data_visualizer_app.interface_adapter.room.RoomViewModel;
+import data_visualizer_app.interface_adapter.room.RoomViewModelListener;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.plot.PlotOrientation;
+import org.jfree.chart.plot.XYPlot;
 import org.jfree.chart.renderer.xy.XYItemRenderer;
+import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 
@@ -26,12 +31,16 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
 
-public class DataToVisualizationView extends JPanel implements DataToVisualizationViewModelListener {
+public class DataToVisualizationView extends JPanel implements DataToVisualizationViewModelListener,
+                                                               RoomViewModelListener
+{
 
     private static final double MARKER_SIZE = 8.0;
 
     private final DataToVisualizationViewModel viewModel;
+    private RoomViewModel roomViewModel;
     private DataToVisualizationController controller;
+    private RoomController roomController;
 
     private ViewManagerModel viewManagerModel;
     private SaveDataController saveDataController;
@@ -44,7 +53,14 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
     private final JButton compileButton = new JButton("Compile");
     private final JButton customizeButton = new JButton("Customize colours");
     private final JButton exportButton = new JButton("Export");
+    private final JButton filterButton = new JButton("Filter data");
     private final JLabel columnsLabel = new JLabel(" ");
+
+    // Room components
+    private final JTextField roomCodeField = new JTextField(10);
+    private final JButton joinUpdateRoomBtn = new JButton("Join Room");
+
+    private JFreeChart chart;
 
     // The Swing component that displays a JFreeChart.
     private final ChartPanel chartPanel = new ChartPanel(null);
@@ -66,9 +82,16 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         inputs.add(compileButton);
         inputs.add(customizeButton);
         inputs.add(exportButton);
+        inputs.add(filterButton);
+
+        final JPanel roomPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        roomPanel.add(new JLabel("Room code: "));
+        roomPanel.add(this.roomCodeField);
+        roomPanel.add(this.joinUpdateRoomBtn);
 
         final JPanel topBar = new JPanel(new BorderLayout());
         topBar.add(inputs, BorderLayout.NORTH);
+        topBar.add(roomPanel);
         topBar.add(columnsLabel, BorderLayout.SOUTH);
         columnsLabel.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
         add(topBar, BorderLayout.NORTH);
@@ -81,6 +104,22 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         customizeButton.addActionListener(e -> {
             if (controller != null) {
                 controller.switchToCustomizeView();
+            }
+        });
+        filterButton.addActionListener(e -> {
+            if (controller != null) {
+                controller.switchToFilterView();
+            }
+        });
+
+        this.joinUpdateRoomBtn.addActionListener(e ->
+        {
+            if (this.roomController != null)
+            {
+                this.roomController.execute(
+                        this.roomCodeField.getText(),
+                        this.xColumnField.getText(),
+                        this.yColumnField.getText());
             }
         });
 
@@ -146,6 +185,24 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         drawScatterPlot();
     }
 
+    @Override
+    public void roomStateChanged()
+    {
+        final RoomState state = this.roomViewModel.getState();
+        if (state.getErrorMsg() != null && !state.getErrorMsg().isEmpty())
+        {
+            JOptionPane.showMessageDialog(
+                    this,
+                    state.getErrorMsg(),
+                    "Error: Joining / Updating Room",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        this.drawRoomTrendLine(state.getRoomCode(), state.getTrendLine());
+        this.joinUpdateRoomBtn.setText("Sync Room");
+    }
+
     /**
      * Builds a scatter plot from the series in the view model's state and shows it in the chart panel.
      * Each series is one category, drawn in its chosen colour and shape.
@@ -165,7 +222,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
             dataset.addSeries(series);
         }
 
-        final JFreeChart chart = ChartFactory.createScatterPlot(
+        this.chart = ChartFactory.createScatterPlot(
                 "Scatter Plot",            // title
                 state.getXLabel(),         // x-axis label
                 state.getYLabel(),         // y-axis label
@@ -176,7 +233,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
                 false                      // no URLs
         );
 
-        final XYItemRenderer renderer = chart.getXYPlot().getRenderer();
+        final XYItemRenderer renderer = this.chart.getXYPlot().getRenderer();
         for (int i = 0; i < state.getSeriesNames().size(); i++) {
             final String colourHex = state.getSeriesColours().get(i);
             if (colourHex != null) {
@@ -189,6 +246,42 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         }
 
         chartPanel.setChart(chart);
+    }
+
+    private void drawRoomTrendLine(String roomCode, List<Double> trendLine)
+    {
+        if (this.chart == null || trendLine == null || trendLine.isEmpty())
+        {
+            return;
+        }
+
+        final XYPlot plot = this.chart.getXYPlot();
+        final double minX = plot.getDomainAxis().getLowerBound();
+        final double maxX = plot.getDomainAxis().getUpperBound();
+
+        // Sample points across the visible X-axis range (works for lines and curves!)
+        final XYSeries trendSeries = new XYSeries("Room Trendline - " + roomCode);
+        final int steps = 100;
+        final double stepSize = (maxX - minX) / steps;
+
+        for (int i = 0; i <= steps; i++)
+        {
+            final double x = minX + (i * stepSize);
+            double y = 0D;
+            for (int p = 0; p < trendLine.size(); p++)
+            {
+                y += trendLine.get(p) * Math.pow(x, p);
+            }
+            trendSeries.add(x, y);
+        }
+
+        final XYSeriesCollection trendDataset = new XYSeriesCollection(trendSeries);
+        final XYLineAndShapeRenderer lineRenderer = new XYLineAndShapeRenderer(true, false);
+        lineRenderer.setSeriesPaint(0, Color.DARK_GRAY);
+        lineRenderer.setSeriesStroke(0, new BasicStroke(2.0f));
+
+        plot.setDataset(1, trendDataset);
+        plot.setRenderer(1, lineRenderer);
     }
 
     /**
@@ -218,6 +311,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
     public void setController(DataToVisualizationController controller) {
         this.controller = controller;
     }
+
     public void setViewManagerModel(ViewManagerModel viewManagerModel) {
         this.viewManagerModel = viewManagerModel;
     }
@@ -233,5 +327,17 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         this.currentExportData = exportData;
     }
 
-}
+    public void setRoomController(RoomController controller)
+    {
+        this.roomController = controller;
+    }
 
+    public void setRoomViewModel(RoomViewModel roomViewModel)
+    {
+        this.roomViewModel = roomViewModel;
+        if (this.roomViewModel != null)
+        {
+            this.roomViewModel.addListener(this);
+        }
+    }
+}
