@@ -5,8 +5,10 @@ import entity.Document;
 import entity.User;
 
 import use_case.create_document.CreationDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
 import use_case.save_document.SavingDataAccessInterface;
 import use_case.open_document.OpeningDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
 
 import java.io.*;
 import java.util.*;
@@ -15,12 +17,17 @@ import java.util.*;
  * DAO for user and document data implemented using files.
  */
 public class FileDataAccess implements CreationDataAccessInterface,
-        SavingDataAccessInterface, OpeningDataAccessInterface {
+        SavingDataAccessInterface, OpeningDataAccessInterface,
+        LoginUserDataAccessInterface, SignupUserDataAccessInterface {
 
     private static final String DOCUMENT_HEADER =
             "name,createdBy,accessedBy,contents";
 
     private static final String USER_HEADER =
+            "name,password,documentsCreated,documentsAccessed";
+
+    // users.csv files written before passwords were added; still loaded so they don't break.
+    private static final String OLD_USER_HEADER =
             "name,documentsCreated,documentsAccessed";
 
     private final File documentFile;
@@ -28,6 +35,8 @@ public class FileDataAccess implements CreationDataAccessInterface,
 
     private final Map<String, Document> documents = new HashMap<>();
     private final Map<String, User> accounts = new HashMap<>();
+
+    private String currentUsername;
 
     /**
      * Constructs this DAO for saving and loading users and documents.
@@ -63,7 +72,9 @@ public class FileDataAccess implements CreationDataAccessInterface,
 
                 String header = reader.readLine();
 
-                if (!USER_HEADER.equals(header)) {
+                boolean hasPasswords = USER_HEADER.equals(header);
+
+                if (!hasPasswords && !OLD_USER_HEADER.equals(header)) {
                     throw new RuntimeException(
                             "Invalid user CSV header: " + header);
                 }
@@ -75,8 +86,12 @@ public class FileDataAccess implements CreationDataAccessInterface,
 
                     String name = col[0];
 
+                    // An empty password column means the user has no password.
+                    String password = hasPasswords && !col[1].isEmpty() ? col[1] : null;
+
                     User user = new User(
                             name,
+                            password,
                             new ArrayList<>(),
                             new ArrayList<>()
                     );
@@ -212,8 +227,11 @@ public class FileDataAccess implements CreationDataAccessInterface,
                     documentsAccessed.add(document.getName());
                 }
 
-                String line = String.format("%s,%s,%s",
+                String password = user.getPassword() == null ? "" : user.getPassword();
+
+                String line = String.format("%s,%s,%s,%s",
                         user.getName(),
+                        password,
                         documentsCreated,
                         documentsAccessed);
 
@@ -247,6 +265,7 @@ public class FileDataAccess implements CreationDataAccessInterface,
     /**
      * Saves a user.
      */
+    @Override
     public void save(User user) {
         accounts.put(user.getName(), user);
 
@@ -294,5 +313,15 @@ public class FileDataAccess implements CreationDataAccessInterface,
      */
     public boolean userExistsByName(String name) {
         return accounts.containsKey(name);
+    }
+
+    @Override
+    public void setCurrentUsername(String name) {
+        currentUsername = name;
+    }
+
+    @Override
+    public String getCurrentUsername() {
+        return currentUsername;
     }
 }
