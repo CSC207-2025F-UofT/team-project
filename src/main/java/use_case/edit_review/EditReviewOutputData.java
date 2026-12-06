@@ -12,6 +12,7 @@ public class EditReviewOutputData {
     private final String contents;
     private final LocalDate date;
     private final float averageRating;
+    private final boolean edited;
     
     /**
      * Creates the output data for the edit review use case.
@@ -22,15 +23,17 @@ public class EditReviewOutputData {
      * @param contents the (potentially updated) body of the review
      * @param date the date the review was originally created
      * @param averageRating the new average rating of the tutor
+     * @param edited whether the review has been edited
      */
     public EditReviewOutputData(String usernameReviewer, int rating, 
                                String contents, LocalDate date, 
-                               float averageRating) {
+                               float averageRating, boolean edited) {
         this.usernameReviewer = usernameReviewer;
         this.rating = rating;
         this.contents = contents;
         this.date = date;
         this.averageRating = averageRating;
+        this.edited = edited;
     }
     
     public String getUsernameReviewer() { return this.usernameReviewer; }
@@ -42,4 +45,6 @@ public class EditReviewOutputData {
     public LocalDate getDate() { return this.date; }
     
     public float getAverageRating() { return this.averageRating; }
+    
+    public boolean isEdited() { return this.edited; }
 }

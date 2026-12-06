@@ -37,7 +37,7 @@ public class EditReviewPresenter implements EditReviewOutputBoundary {
         state.setAverageRating(outputData.getAverageRating());
         state.setErrorMessage(null);
         state.setDate(outputData.getDate());
-        state.setEdited(true);
+        state.setEdited(outputData.isEdited());
         leaveState.setAverageRating(outputData.getAverageRating());
         leaveState.setErrorMessage(null);
         leaveReviewViewModel.setState(leaveState);

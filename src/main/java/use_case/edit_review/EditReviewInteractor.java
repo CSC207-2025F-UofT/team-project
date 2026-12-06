@@ -72,7 +72,7 @@ public class EditReviewInteractor implements EditReviewInputBoundary {
         
         dataAccess.saveTutor(tutor);
         
-        EditReviewOutputData outputData = new EditReviewOutputData(inputData.getUsernameReviewer(), rating, inputData.getContents(), review.getDate(), newRating);
+        EditReviewOutputData outputData = new EditReviewOutputData(inputData.getUsernameReviewer(), rating, inputData.getContents(), review.getDate(), newRating, review.isEdited());
         outputBoundary.prepareSuccessView(outputData);
     }
 }
