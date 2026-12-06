@@ -43,7 +43,7 @@ These are the rules of the finished game. The roadmap below introduces them grad
 |---|---|---|
 | Residence | Free Coffee pickup | Always open |
 | Robarts Library | Study-spot race; Earplugs pickup | Always open |
-| Bahen Centre | Stressed TA (NPC) | Days 1–6 |
+| Bahen Centre | Stressed TA (NPC); Cheat Sheet pickup (for the midterm) | Days 1–6 |
 | Food Trucks | Shawarma Lady (NPC); item shop | Closed in Snow / Extreme temp |
 | Exam Centre | Midterm from Hell (memory challenge) | Only Days 3 and 6 |
 
@@ -582,6 +582,8 @@ Every time the player picks a response, the character's reply is written by a **
 **Saves:** the day the midterm was sat is stored in `game_saves.midterm_sat_on_day` (0 = never), so loading a save does not hand out a second paper. Older saves load as "never sat".
 
 **Transcript:** the result goes through `GameState.apply` like everything else, so Story 10 logs it with no extra code, e.g. "You sat the Midterm from Hell and remembered 5 of the 8 words. Not pretty, but it is a pass."
+
+**The Cheat Sheet** was taken out of the game for a while because nothing used it. This story brings it back (`items.json`, and as a pickup at Bahen in `locations.json`), since the midterm is its use. `MidtermContentTest` fails if it goes missing again.
 
 **For Story 12:** the Cheat Sheet is handled here as a plain rule (carried means 2 words stay visible, then it is taken away). If buffs land, it could become a buff for the `"midterm"` kind instead; `effectiveDifficulty("midterm")` is already where the time comes from.
 
