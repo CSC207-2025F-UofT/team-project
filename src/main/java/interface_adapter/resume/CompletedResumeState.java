@@ -3,7 +3,8 @@ package interface_adapter.resume;
 import java.time.LocalDate;
 
 /**
- * The State information representing a completed resume.
+ * The State information for the review screen. It holds a resume that has been generated or
+ * picked for import but not saved yet, so the student can confirm, rename or go back.
  */
 public class CompletedResumeState {
 
@@ -11,6 +12,7 @@ public class CompletedResumeState {
   private String name = "";
   private LocalDate date;
   private byte[] pdf;
+  private boolean imported;
   private String error = "";
 
   /** Creates an empty state. */
@@ -27,6 +29,7 @@ public class CompletedResumeState {
     this.name = copy.name;
     this.date = copy.date;
     this.pdf = copy.pdf == null ? null : copy.pdf.clone();
+    this.imported = copy.imported;
     this.error = copy.error;
   }
 
@@ -60,6 +63,15 @@ public class CompletedResumeState {
 
   public void setPdf(byte[] pdf) {
     this.pdf = pdf == null ? null : pdf.clone();
+  }
+
+  /** Reports whether the PDF came from a file the student imported rather than the builder. */
+  public boolean isImported() {
+    return imported;
+  }
+
+  public void setImported(boolean imported) {
+    this.imported = imported;
   }
 
   public String getError() {

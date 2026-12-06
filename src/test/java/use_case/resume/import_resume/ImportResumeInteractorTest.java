@@ -11,6 +11,7 @@ import entity.User;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
+import use_case.resume.ResumeDataAccessException;
 
 class ImportResumeInteractorTest {
   private static final User OWNER = new User("u1", "Ann", "ann@example.com");
@@ -61,6 +62,48 @@ class ImportResumeInteractorTest {
     interactor.execute(new ImportResumeInputData("Name", new byte[] {'%', 'P'}));
 
     assertEquals("Invalid PDF file.", output.error);
+  }
+
+  @Test
+  void reportsStorageFailureWithoutSaving() {
+    RecordingOutput failures = new RecordingOutput();
+    ImportResumeInteractor failing = new ImportResumeInteractor(
+        resume -> {
+          throw new ResumeDataAccessException("Another save is in progress. Try again.");
+        },
+        failures, OWNER);
+
+    failing.execute(new ImportResumeInputData("My Resume", PDF));
+
+    assertEquals("Another save is in progress. Try again.", failures.error);
+    assertNull(failures.data);
+  }
+
+  @Test
+  void trimsTheResumeName() {
+    interactor.execute(new ImportResumeInputData("  My Resume  ", PDF));
+
+    assertEquals("My Resume", output.data.getName());
+    assertEquals("My Resume", dao.findById(output.data.getId()).orElseThrow().getName());
+  }
+
+  @Test
+  void rejectsFileThatStartsLikePdfButCannotBeOpened() {
+    ImportResumeInteractor strict = new ImportResumeInteractor(dao, output, OWNER, pdf -> false);
+
+    strict.execute(new ImportResumeInputData("My Resume", PDF));
+
+    assertEquals("Invalid PDF file.", output.error);
+    assertNull(output.data);
+    assertTrue(dao.findAllByOwner("u1").isEmpty());
+  }
+
+  @Test
+  void missingPdfIsReportedAsInvalid() {
+    interactor.execute(new ImportResumeInputData("My Resume", null));
+
+    assertEquals("Invalid PDF file.", output.error);
+    assertNull(output.data);
   }
 
   private static final class RecordingOutput implements ImportResumeOutputBoundary {

@@ -1,64 +1,42 @@
 package interface_adapter.resume.create_resume;
 
-import interface_adapter.resume.CompletedResumeState;
+import interface_adapter.ViewManagerModel;
 import interface_adapter.resume.CompletedResumeViewModel;
-import interface_adapter.resume.ResumeBuilderState;
 import interface_adapter.resume.ResumeBuilderViewModel;
+import interface_adapter.resume.ResumeSaveScreens;
 import use_case.resume.create_resume.CreateResumeOutputBoundary;
 import use_case.resume.create_resume.CreateResumeOutputData;
 
 /**
- * Presenter for the Create Resume use case.
+ * Presenter for the Create Resume use case. On success it shows the saved resumes list; on failure
+ * it keeps the unsaved resume on the review screen so the student can fix the problem and retry.
  */
 public class CreateResumePresenter implements CreateResumeOutputBoundary {
 
-  private final ResumeBuilderViewModel resumeBuilderViewModel;
-  private final CompletedResumeViewModel completedResumeViewModel;
+  private final ResumeSaveScreens screens;
 
   /**
    * Constructs the presenter.
    *
-   * @param resumeBuilderViewModel the builder view model to update on failure
-   * @param completedResumeViewModel the completed view model to update on success
+   * @param resumeBuilderViewModel the builder screen
+   * @param completedResumeViewModel the review screen holding the unsaved resume
+   * @param viewManagerModel switches between the resume screens
    */
   public CreateResumePresenter(
       ResumeBuilderViewModel resumeBuilderViewModel,
-      CompletedResumeViewModel completedResumeViewModel) {
-    this.resumeBuilderViewModel = resumeBuilderViewModel;
-    this.completedResumeViewModel = completedResumeViewModel;
+      CompletedResumeViewModel completedResumeViewModel,
+      ViewManagerModel viewManagerModel) {
+    this.screens =
+        new ResumeSaveScreens(resumeBuilderViewModel, completedResumeViewModel, viewManagerModel);
   }
 
   @Override
   public void prepareSuccessView(CreateResumeOutputData outputData) {
-
-    ResumeBuilderState builderState =
-        resumeBuilderViewModel.getState();
-
-    CompletedResumeState completedState =
-        new CompletedResumeState();
-
-    completedState.setId(outputData.getId());
-    completedState.setName(outputData.getName());
-    completedState.setDate(outputData.getDate());
-    completedState.setPdf(builderState.getPdf());
-
-    completedResumeViewModel.setState(completedState);
-    completedResumeViewModel.notifyListeners();
-
-    builderState.setError("");
-    resumeBuilderViewModel.setState(builderState);
-    resumeBuilderViewModel.notifyListeners();
+    screens.showSaved(true);
   }
 
   @Override
   public void prepareFailView(String error) {
-
-    ResumeBuilderState builderState =
-        resumeBuilderViewModel.getState();
-
-    builderState.setError(error);
-
-    resumeBuilderViewModel.setState(builderState);
-    resumeBuilderViewModel.notifyListeners();
+    screens.showFailure(error);
   }
 }

@@ -1,15 +1,12 @@
 package interface_adapter.resume;
 
 /**
- * The State information representing the resume builder screen.
+ * The State information representing the resume builder screen: the in-memory draft the student
+ * is editing and any message to show them.
  */
 public class ResumeBuilderState {
 
-  private String name = "";
-  private String experience = "";
-  private String education = "";
-  private String skills = "";
-  private byte[] pdf;
+  private ResumeDraft draft = ResumeDraft.empty();
   private String error = "";
 
   /** Creates an empty state. */
@@ -17,57 +14,21 @@ public class ResumeBuilderState {
   }
 
   /**
-   * Creates a defensive copy of another state.
+   * Creates a copy of another state. Drafts are immutable, so they can be shared.
    *
    * @param copy the state to copy
    */
   public ResumeBuilderState(ResumeBuilderState copy) {
-    this.name = copy.name;
-    this.experience = copy.experience;
-    this.education = copy.education;
-    this.skills = copy.skills;
-    this.pdf = copy.pdf == null ? null : copy.pdf.clone();
+    this.draft = copy.draft;
     this.error = copy.error;
   }
 
-  public String getName() {
-    return name;
+  public ResumeDraft getDraft() {
+    return draft;
   }
 
-  public void setName(String name) {
-    this.name = name;
-  }
-
-  public String getExperience() {
-    return experience;
-  }
-
-  public void setExperience(String experience) {
-    this.experience = experience;
-  }
-
-  public String getEducation() {
-    return education;
-  }
-
-  public void setEducation(String education) {
-    this.education = education;
-  }
-
-  public String getSkills() {
-    return skills;
-  }
-
-  public void setSkills(String skills) {
-    this.skills = skills;
-  }
-
-  public byte[] getPdf() {
-    return pdf == null ? null : pdf.clone();
-  }
-
-  public void setPdf(byte[] pdf) {
-    this.pdf = pdf == null ? null : pdf.clone();
+  public void setDraft(ResumeDraft draft) {
+    this.draft = draft == null ? ResumeDraft.empty() : draft;
   }
 
   public String getError() {
@@ -75,6 +36,6 @@ public class ResumeBuilderState {
   }
 
   public void setError(String error) {
-    this.error = error;
+    this.error = error == null ? "" : error;
   }
 }

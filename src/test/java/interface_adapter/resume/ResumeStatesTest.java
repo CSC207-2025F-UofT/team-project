@@ -2,12 +2,9 @@ package interface_adapter.resume;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import entity.Resume;
-import entity.User;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,40 +15,35 @@ class ResumeStatesTest {
   void builderStateDefaultsAreEmpty() {
     ResumeBuilderState state = new ResumeBuilderState();
 
-    assertEquals("", state.getName());
-    assertEquals("", state.getExperience());
-    assertEquals("", state.getEducation());
-    assertEquals("", state.getSkills());
+    assertEquals(ResumeDraft.empty(), state.getDraft());
+    assertTrue(state.getDraft().isBlank());
     assertEquals("", state.getError());
-    assertNull(state.getPdf());
   }
 
   @Test
-  void builderStateCopyIsIndependent() {
+  void builderStateCopyKeepsDraftAndError() {
+    ResumeDraft draft = new ResumeDraft(
+        new ContactInfo("Ann Lee", "", "", "", ""), "Summary", null, null, "Java", null);
     ResumeBuilderState state = new ResumeBuilderState();
-    state.setName("Name");
-    state.setExperience("Exp");
-    state.setEducation("Edu");
-    state.setSkills("Skills");
+    state.setDraft(draft);
     state.setError("Oops");
-    state.setPdf(new byte[] {1, 2});
 
     ResumeBuilderState copy = new ResumeBuilderState(state);
-    state.getPdf()[0] = 9;
-    state.setPdf(new byte[] {7});
+    state.setDraft(ResumeDraft.empty());
+    state.setError("");
 
-    assertEquals("Name", copy.getName());
-    assertEquals("Exp", copy.getExperience());
-    assertEquals("Edu", copy.getEducation());
-    assertEquals("Skills", copy.getSkills());
+    assertEquals(draft, copy.getDraft());
     assertEquals("Oops", copy.getError());
-    assertArrayEquals(new byte[] {1, 2}, copy.getPdf());
-    assertNotSame(copy.getPdf(), copy.getPdf());
   }
 
   @Test
-  void builderStateCopyHandlesNullPdf() {
-    assertNull(new ResumeBuilderState(new ResumeBuilderState()).getPdf());
+  void builderStateTreatsNullAsEmpty() {
+    ResumeBuilderState state = new ResumeBuilderState();
+    state.setDraft(null);
+    state.setError(null);
+
+    assertEquals(ResumeDraft.empty(), state.getDraft());
+    assertEquals("", state.getError());
   }
 
   @Test
@@ -62,23 +54,25 @@ class ResumeStatesTest {
     state.setDate(LocalDate.of(2026, 1, 1));
     state.setError("e");
     state.setPdf(new byte[] {1, 2});
+    state.setImported(true);
 
     CompletedResumeState copy = new CompletedResumeState(state);
     state.setPdf(new byte[] {9});
+    state.setImported(false);
 
     assertEquals("r1", copy.getId());
     assertEquals("Name", copy.getName());
     assertEquals(LocalDate.of(2026, 1, 1), copy.getDate());
     assertEquals("e", copy.getError());
     assertArrayEquals(new byte[] {1, 2}, copy.getPdf());
+    assertTrue(copy.isImported());
     assertNull(new CompletedResumeState(new CompletedResumeState()).getPdf());
   }
 
   @Test
   void savedStateCopiesResumeList() {
-    User owner = new User("u1", "Ann", "ann@example.com");
-    Resume resume = new Resume("r1", owner, "A", LocalDate.of(2026, 1, 1), new byte[] {1});
-    List<Resume> source = new ArrayList<>(List.of(resume));
+    SavedResumeRow resume = new SavedResumeRow("r1", "A", "Jan 1, 2026", new byte[] {1});
+    List<SavedResumeRow> source = new ArrayList<>(List.of(resume));
 
     SavedResumeState state = new SavedResumeState();
     state.setResumes(source);

@@ -51,4 +51,19 @@ class ResumeTest {
     assertEquals(2, resume.getPdf()[1]);
     assertNotSame(resume.getPdf(), resume.getPdf());
   }
+
+  @Test
+  void rejectsBlankNameOrIdAndMissingParts() {
+    assertThrows(IllegalArgumentException.class,
+        () -> new Resume("r1", OWNER, "   ", DATE, new byte[] {1}));
+    assertThrows(IllegalArgumentException.class,
+        () -> new Resume("r1", OWNER, null, DATE, new byte[] {1}));
+    assertThrows(IllegalArgumentException.class,
+        () -> new Resume(" ", OWNER, "Name", DATE, new byte[] {1}));
+    assertThrows(IllegalArgumentException.class,
+        () -> new Resume(null, OWNER, "Name", DATE, new byte[] {1}));
+    assertThrows(NullPointerException.class,
+        () -> new Resume("r1", OWNER, "Name", null, new byte[] {1}));
+    assertThrows(NullPointerException.class, () -> new Resume("r1", OWNER, "Name", DATE, null));
+  }
 }
