@@ -228,21 +228,17 @@ public class LambdaHandler implements RequestStreamHandler {
             return cancelApplication(id, username);
         }
 
-        // ---------- Adopters (used by signup + login) ----------
+
+        // ---------- Auth (used by signup + login) ----------
 
         if (method.equals("POST")
-                && path.equals("/adopters")) {
+            && path.equals("/auth/signup")) {
             return createAdopter(body);
         }
 
-        // Must come AFTER the "/adopters/{username}/applications" check above.
-        if (method.equals("GET")
-                && path.matches("/adopters/[^/]+")) {
-
-            String username = decode(
-                    path.substring("/adopters/".length()));
-
-            return getAdopter(username);
+        if (method.equals("POST")
+            && path.equals("/auth/login")) {
+            return getAdopter(required(body, "username"));
         }
 
         // ---------- Pets (used by add pet, remove pet, gallery) ----------
