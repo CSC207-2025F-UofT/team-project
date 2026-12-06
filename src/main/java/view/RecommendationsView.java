@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.movie_details.MovieDetailsController;
 import interface_adapter.recommendations.RecommendationsController;
 import interface_adapter.recommendations.RecommendationsState;
 import interface_adapter.recommendations.RecommendationsViewModel;
@@ -8,6 +9,8 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -29,7 +32,9 @@ public class RecommendationsView extends JPanel implements RecommendationsViewMo
 
   private final JButton getRecommendationsButton = new JButton("Get recommendations");
   private final DefaultListModel<String> listModel = new DefaultListModel<>();
+  private final JList<String> resultsList = new JList<>(listModel);
   private final JLabel messageLabel = new JLabel(" ");
+  private List<Integer> shownMovieIds = new ArrayList<>();
 
   /**
    * Builds the view and starts listening to the view model.
@@ -58,7 +63,6 @@ public class RecommendationsView extends JPanel implements RecommendationsViewMo
     messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
     messageLabel.setFont(new Font("Arial", Font.PLAIN, 14));
 
-    final JList<String> resultsList = new JList<>(listModel);
     resultsList.setFont(new Font("Arial", Font.PLAIN, 14));
     final JScrollPane scrollPane = new JScrollPane(resultsList);
     scrollPane.setPreferredSize(new Dimension(520, 260));
@@ -81,6 +85,54 @@ public class RecommendationsView extends JPanel implements RecommendationsViewMo
    */
   public void setRecommendationsController(RecommendationsController recommendationsController) {
     this.recommendationsController = recommendationsController;
+  }
+
+  /**
+   * Adds a "View details" button that opens the selected recommendation's info page.
+   *
+   * @param controller loads the movie's details
+   * @param showDetails switches to the details screen once they are loaded
+   */
+  public void connectMovieDetails(MovieDetailsController controller, Runnable showDetails) {
+    final JButton detailsButton = new JButton("View details");
+    detailsButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+    detailsButton.setEnabled(false);
+    resultsList.addListSelectionListener(
+        event -> detailsButton.setEnabled(!resultsList.isSelectionEmpty()));
+    detailsButton.addActionListener(
+        event -> {
+          final int index = resultsList.getSelectedIndex();
+          if (index < 0 || index >= shownMovieIds.size()) {
+            return;
+          }
+          final int movieId = shownMovieIds.get(index);
+          detailsButton.setEnabled(false);
+          new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+              controller.execute(movieId);
+              return null;
+            }
+
+            @Override
+            protected void done() {
+              detailsButton.setEnabled(!resultsList.isSelectionEmpty());
+              try {
+                get();
+                if (RecommendationsView.this.isShowing()) {
+                  showDetails.run();
+                }
+              } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                showError("Loading movie details was interrupted.");
+              } catch (ExecutionException exception) {
+                showError("Could not load movie details.");
+              }
+            }
+          }.execute();
+        });
+    add(Box.createRigidArea(new Dimension(0, 10)));
+    add(detailsButton);
   }
 
   /** Runs the use case on a background thread, since it waits on TMDB. */
@@ -128,6 +180,7 @@ public class RecommendationsView extends JPanel implements RecommendationsViewMo
     SwingUtilities.invokeLater(
         () -> {
           final RecommendationsState state = recommendationsViewModel.getState();
+          shownMovieIds = new ArrayList<>(state.getMovieIds());
           listModel.clear();
           for (String line : state.getRecommendations()) {
             listModel.addElement(line);

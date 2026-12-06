@@ -25,12 +25,15 @@ public class RecommendationsPresenter implements RecommendationsOutputBoundary {
   @Override
   public void prepareSuccessView(RecommendationsOutputData outputData) {
     final List<String> lines = new ArrayList<>();
+    final List<Integer> movieIds = new ArrayList<>();
     for (RecommendedMovie movie : outputData.getRecommendations()) {
       lines.add(format(movie));
+      movieIds.add(movie.getMovieId());
     }
 
     final RecommendationsState state = recommendationsViewModel.getState();
     state.setRecommendations(lines);
+    state.setMovieIds(movieIds);
     state.setErrorMessage(null);
     recommendationsViewModel.notifyStateChanged();
   }
@@ -39,6 +42,7 @@ public class RecommendationsPresenter implements RecommendationsOutputBoundary {
   public void prepareFailView(String errorMessage) {
     final RecommendationsState state = recommendationsViewModel.getState();
     state.setRecommendations(new ArrayList<>());
+    state.setMovieIds(new ArrayList<>());
     state.setErrorMessage(errorMessage);
     recommendationsViewModel.notifyStateChanged();
   }

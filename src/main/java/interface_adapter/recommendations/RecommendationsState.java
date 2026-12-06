@@ -6,6 +6,7 @@ import java.util.List;
 /** What the recommendations view shows: ready-to-display lines, or an error message. */
 public class RecommendationsState {
   private List<String> recommendations = new ArrayList<>();
+  private List<Integer> movieIds = new ArrayList<>();
   private String errorMessage;
 
   /**
@@ -24,6 +25,24 @@ public class RecommendationsState {
    */
   public void setRecommendations(List<String> recommendations) {
     this.recommendations = recommendations;
+  }
+
+  /**
+   * Returns the TMDB id of each recommendation, in the same order as the lines.
+   *
+   * @return the movie ids
+   */
+  public List<Integer> getMovieIds() {
+    return movieIds;
+  }
+
+  /**
+   * Sets the TMDB id of each recommendation.
+   *
+   * @param movieIds the movie ids, in the same order as the lines
+   */
+  public void setMovieIds(List<Integer> movieIds) {
+    this.movieIds = movieIds;
   }
 
   /**
