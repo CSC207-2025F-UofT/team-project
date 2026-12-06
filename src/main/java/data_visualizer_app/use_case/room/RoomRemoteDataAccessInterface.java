@@ -9,4 +9,6 @@ public interface RoomRemoteDataAccessInterface
     List<Double> syncRoomTrendLine(String roomCode);
 
     List<Double> computeAndUpdateRoomTrendLine(String roomCode, DataTable dataTable, String xAxis, String yAxis);
+
+    void leaveRoom(String roomCode);
 }

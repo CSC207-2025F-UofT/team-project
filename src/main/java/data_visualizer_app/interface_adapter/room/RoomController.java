@@ -23,6 +23,12 @@ public class RoomController
         this.executeJoinUpdateRoom(roomCode, xAxis, yAxis);
     }
 
+    public void executeLeaveRoom(String roomCode)
+    {
+        final RoomInputData roomCodePayload = new RoomInputData(roomCode);
+        this.roomInteractor.executeLeaveRoom(roomCodePayload);
+    }
+
     // A direct call from the view is discouraged
     public void executeJoinUpdateRoom(String roomCode, String xAxis, String yAxis)
     {

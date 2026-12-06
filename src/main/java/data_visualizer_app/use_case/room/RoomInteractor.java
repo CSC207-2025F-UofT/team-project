@@ -27,7 +27,7 @@ public class RoomInteractor implements RoomInputBoundary
         final String roomCode = roomCodePayload.getRoomCode();
 
         // Check for Invalid Room Code
-        if (!this.isValidRoomCode(roomCode))
+        if (this.isInvalidRoomCode(roomCode))
         {
             this.roomPresenter.prepareFailView("Invalid Room Code: Room codes must start with a lowercase letter " +
                     "and only contain lowercase letters and numbers!");
@@ -63,12 +63,12 @@ public class RoomInteractor implements RoomInputBoundary
     }
 
     @Override
-    public void executeSyncRoom(RoomInputData roomCodePayload)
+    public void executeSyncRoom(RoomInputData roomDataPayload)
     {
-        final String roomCode = roomCodePayload.getRoomCode();
+        final String roomCode = roomDataPayload.getRoomCode();
 
         // Check for Invalid Room Code
-        if (!this.isValidRoomCode(roomCode))
+        if (this.isInvalidRoomCode(roomCode))
         {
             this.roomPresenter.prepareFailView("Invalid Room Code: Room codes must start with a lowercase letter " +
                     "and only contain lowercase letters and numbers!");
@@ -83,9 +83,31 @@ public class RoomInteractor implements RoomInputBoundary
         this.roomPresenter.prepareSuccessView(trendLinePayload);
     }
 
-    private boolean isValidRoomCode(String roomCode)
+    @Override
+    public void executeLeaveRoom(RoomInputData roomCodePayload)
     {
-        return roomCode != null && roomCode.matches("^[a-z][a-z0-9]*$");
+        // Assume in valid room, as if not, one cannot access the Leave Room feature.
+        // Check added for "extra" safety measure
+
+        final String roomCode = roomCodePayload.getRoomCode();
+        // Check for Invalid Room Code
+        if (this.isInvalidRoomCode(roomCode))
+        {
+            this.roomPresenter.prepareFailView("Invalid Room Code: Room codes must start with a lowercase letter " +
+                    "and only contain lowercase letters and numbers!");
+            return;
+        }
+
+        // Do some DAO magic here
+        this.roomTrendLineDAO.leaveRoom(roomCode);
+
+        final RoomOutputData roomCodeOutboundPayload = new RoomOutputData(roomCode);
+        this.roomPresenter.prepareSuccessView(roomCodeOutboundPayload);
+    }
+
+    private boolean isInvalidRoomCode(String roomCode)
+    {
+        return roomCode == null || !roomCode.matches("^[a-z][a-z0-9]*$");
     }
 
     private boolean isValidWorkingSet(WorkingSet workingSet)

@@ -4,5 +4,7 @@ public interface RoomInputBoundary
 {
     void executeJoinUpdateRoom(RoomInputData roomCodePayload);
 
-    void executeSyncRoom(RoomInputData roomCodePayload);
+    void executeSyncRoom(RoomInputData roomDataPayload);
+
+    void executeLeaveRoom(RoomInputData roomCodePayload);
 }
