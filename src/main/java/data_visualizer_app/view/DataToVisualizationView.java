@@ -1,9 +1,15 @@
 package data_visualizer_app.view;
 
+import data_visualizer_app.interface_adapter.ViewManagerModel;
 import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationController;
 import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationState;
 import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModel;
 import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModelListener;
+
+import data_visualizer_app.interface_adapter.export.SaveDataController;
+import data_visualizer_app.interface_adapter.export.SaveDataViewModel;
+import data_visualizer_app.view.ExportView;
+
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -27,12 +33,17 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
     private final DataToVisualizationViewModel viewModel;
     private DataToVisualizationController controller;
 
+    private ViewManagerModel viewManagerModel;
+    private SaveDataController saveDataController;
+    private data_visualizer_app.use_case.export.ExportData currentExportData;
+
     // Which columns to plot, and the buttons that act on the chart.
     private final JTextField xColumnField = new JTextField(10);
     private final JTextField yColumnField = new JTextField(10);
     private final JTextField categoryColumnField = new JTextField(10);
     private final JButton compileButton = new JButton("Compile");
     private final JButton customizeButton = new JButton("Customize colours");
+    private final JButton exportButton = new JButton("Export");
     private final JLabel columnsLabel = new JLabel(" ");
 
     // The Swing component that displays a JFreeChart.
@@ -54,6 +65,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         inputs.add(categoryColumnField);
         inputs.add(compileButton);
         inputs.add(customizeButton);
+        inputs.add(exportButton);
 
         final JPanel topBar = new JPanel(new BorderLayout());
         topBar.add(inputs, BorderLayout.NORTH);
@@ -70,6 +82,28 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
             if (controller != null) {
                 controller.switchToCustomizeView();
             }
+        });
+
+        exportButton.addActionListener(e -> {
+            JFrame exportWindow = new JFrame("Export Data");
+            exportWindow.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            exportWindow.setSize(600, 400);
+            exportWindow.setLocationRelativeTo(this);
+
+            ExportView exportView = new ExportView(sharedSaveDataViewModel);
+            exportView.setController(this.saveDataController);
+
+            if (this.currentExportData != null) {
+                exportView.setExportData(this.currentExportData);
+            }
+
+
+            if (chartPanel.getChart() != null) {
+                exportView.setChartImage(chartPanel.getChart().createBufferedImage(800, 600));
+            }
+
+            exportWindow.add(exportView);
+            exportWindow.setVisible(true);
         });
 
         // Plot as soon as this screen is shown, so the user sees a chart without typing anything.
@@ -184,4 +218,20 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
     public void setController(DataToVisualizationController controller) {
         this.controller = controller;
     }
+    public void setViewManagerModel(ViewManagerModel viewManagerModel) {
+        this.viewManagerModel = viewManagerModel;
+    }
+    public void setSaveDataController(SaveDataController saveDataController) {
+        this.saveDataController = saveDataController;
+    }
+    private SaveDataViewModel sharedSaveDataViewModel;
+
+    public void setSaveDataViewModel(SaveDataViewModel sharedSaveDataViewModel) {
+        this.sharedSaveDataViewModel = sharedSaveDataViewModel;
+    }
+    public void setExportData(data_visualizer_app.use_case.export.ExportData exportData) {
+        this.currentExportData = exportData;
+    }
+
 }
+

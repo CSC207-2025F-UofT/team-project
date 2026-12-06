@@ -4,7 +4,7 @@ import java.util.List;
 import java.awt.image.BufferedImage;
 
 public interface SaveDataAccessInterface {
-    void saveCsv(DataTable dataTable, String filepath);
+    void saveCsv(List<String> columnNames, List<List<Double>> rows, String filepath);
     void saveJpg(BufferedImage chartImage, String filepath);
-    void savePdf(DataTable dataTable, BufferedImage chartImage, String filepath);
+    void savePdf(List<String> columnNames, List<List<Double>> rows, BufferedImage chartImage, String filepath);
 }

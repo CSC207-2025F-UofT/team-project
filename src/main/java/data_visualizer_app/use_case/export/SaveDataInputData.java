@@ -4,21 +4,21 @@ import java.awt.image.BufferedImage;
 import data_visualizer_app.entity.DataTable;
 
 public class SaveDataInputData {
-    private final DataTable dataTable;
+    private final ExportData exportData;
     private final String filepath;
     private final BufferedImage chartImage;
     private final ExportType exportType;
 
-    public SaveDataInputData(DataTable dataTable, String filepath, BufferedImage chartImage, ExportType exportType) {
-        this.dataTable = dataTable;
+    public SaveDataInputData(ExportData exportData, String filepath, BufferedImage chartImage, ExportType exportType) {
+        this.exportData = exportData;
         this.filepath = filepath;
         this.chartImage = chartImage;
         this.exportType = exportType;
     }
 
-    public DataTable getDataTable() {
+    public ExportData getExportData() {
 
-        return dataTable;
+        return exportData;
     }
     public String getFilepath() {
         return filepath;
