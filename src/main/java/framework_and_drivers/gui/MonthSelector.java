@@ -63,6 +63,6 @@ public class MonthSelector extends JPanel implements MonthListViewModelListener{
      */
     @Override
     public void monthListChanged() {
-        monthSelector.setModel(new DefaultComboBoxModel<>(ViewModel.getState().getMonths()));
+        monthSelector.setModel(new DefaultComboBoxModel<>(viewModel.getState().getMonths()));
     }
 }
