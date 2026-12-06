@@ -31,6 +31,7 @@ public class QuestionnaireView {
 
   private final Color darkest = Color.decode("#d45776");
   private final Color lightest = Color.decode("#fffcfd");
+  private final Color darker = Color.decode(("#d45776"));
 
   private AlgorithmController algorithmController;
 
@@ -99,7 +100,7 @@ public class QuestionnaireView {
       java.awt.Color defaultColor = button.getForeground();
       button.addItemListener(event -> {
         if (button.isSelected()) {
-          button.setForeground(darkest);
+          button.setForeground(darker);
         } else {
           button.setForeground(darkest);
         }
