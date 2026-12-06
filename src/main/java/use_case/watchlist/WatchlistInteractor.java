@@ -6,6 +6,7 @@ import entity.Review;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 public class WatchlistInteractor implements WatchlistInputBoundary {
@@ -21,6 +22,39 @@ public class WatchlistInteractor implements WatchlistInputBoundary {
     public void loadWatchlist() {
         final List<Review> reviews = dataAccess.getAllReviews();
         presenter.prepareSuccessView(new WatchlistOutputData(toEntryList(reviews), ""));
+    }
+
+    @Override
+    public void addToWatchlist(AddToWatchlistInputData inputData) {
+        if (inputData == null || inputData.getMovieId() <= 0) {
+            presenter.prepareFailView("Invalid movie.");
+            return;
+        }
+
+        if (inputData.getTitle().isEmpty()) {
+            presenter.prepareFailView("Movie title is required.");
+            return;
+        }
+
+        if (dataAccess.existsById(inputData.getMovieId())) {
+            presenter.prepareFailView("Movie is already in watchlist.");
+            return;
+        }
+
+        final Movie movie = new Movie(
+                inputData.getMovieId(),
+                inputData.getTitle(),
+                inputData.getReleaseYear(),
+                new LinkedHashSet<>(inputData.getGenres()),
+                inputData.getDirector(),
+                inputData.getOverview(),
+                inputData.getPosterUrl(),
+                inputData.getRuntimeMinutes()
+        );
+        final Review review = new Review(movie, 0.0, "", null);
+        dataAccess.saveReview(review);
+        presenter.prepareSuccessView(new WatchlistOutputData(
+                toEntryList(dataAccess.getAllReviews()), "Movie added to watchlist."));
     }
 
     @Override
