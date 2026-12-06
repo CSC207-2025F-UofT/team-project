@@ -1,5 +1,10 @@
 package app;
 
+import view.StudySpotView;
+import interface_adapter.study_spot.StudySpotController;
+import interface_adapter.study_spot.StudySpotPresenter;
+import interface_adapter.study_spot.StudySpotViewModel;
+import use_case.study_spot.StudySpotInteractor;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.quit_game.QuitGameController;
@@ -113,6 +118,9 @@ public class AppBuilder {
     private ResultViewModel resultViewModel;
     private ResultView resultView;
     private AutoSave autoSave;
+    private LocationView locationView;
+    private StudySpotViewModel studySpotViewModel;
+    private StudySpotView studySpotView;
 
     public AppBuilder(SqliteConnectionProvider connections) {
         userDataAccessObject = new SqliteUserDataAccessObject(connections);
@@ -315,7 +323,7 @@ public class AppBuilder {
         MapViewModel mapViewModel = new MapViewModel();
         LocationViewModel locationViewModel = new LocationViewModel();
         MapView mapView = new MapView(mapViewModel, hudViewModel);
-        LocationView locationView = new LocationView(locationViewModel, hudViewModel);
+        locationView = new LocationView(locationViewModel, hudViewModel);
         cardPanel.add(locationView, locationView.getViewName());
         gameView.addMap(mapView);
         locationView.addBackAction(() -> {
@@ -330,6 +338,66 @@ public class AppBuilder {
         mapView.setNavigateController(new NavigateController(interactor));
         return this;
     }
+
+    public AppBuilder addStudySpotView() {
+
+        studySpotViewModel = new StudySpotViewModel();
+        studySpotView = new StudySpotView(studySpotViewModel, hudViewModel);
+
+        cardPanel.add(studySpotView, studySpotView.getViewName());
+        return this;
+    }
+
+
+    public AppBuilder addStudySpotUseCase() {
+
+        StudySpotPresenter presenter = new StudySpotPresenter(
+                studySpotViewModel,
+                hudViewModel,
+                resultViewModel,
+                viewManagerModel
+        );
+
+        StudySpotInteractor interactor = new StudySpotInteractor(
+                gameStateDataAccessObject,
+                presenter,
+                autoSave
+        );
+
+        StudySpotController controller = new StudySpotController(interactor);
+
+        studySpotView.setController(controller);
+
+        locationView.addPlayAction(() -> {
+
+            studySpotView.resetGame();
+
+            viewManagerModel.setState(
+                    studySpotView.getViewName()
+            );
+
+            viewManagerModel.firePropertyChanged();
+        });
+
+        studySpotView.addBackAction(() -> {
+
+            if (gameStateDataAccessObject.getGameState() != null && "robarts".equals(
+                    gameStateDataAccessObject.getGameState().getCurrentLocationId())) {
+                viewManagerModel.setState(
+                        locationView.getViewName()
+                );
+            } else {
+                viewManagerModel.setState(
+                        gameView.getViewName()
+                );
+            }
+
+            viewManagerModel.firePropertyChanged();
+        });
+
+        return this;
+    }
+
 
     public JFrame build() {
         JFrame application = new JFrame("UofTears: Survive the Semester");

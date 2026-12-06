@@ -28,6 +28,7 @@ public class LocationView extends JPanel implements PropertyChangeListener {
     private final JLabel arrivalLabel = new JLabel(" ");
     private final JPanel actionPanel = new JPanel(new FlowLayout());
     private final JButton backButton = new JButton("Back to map");
+    private final JButton playButton = new JButton("Play");
 
     public LocationView(LocationViewModel locationViewModel, HudViewModel hudViewModel) {
         this.locationViewModel = locationViewModel;
@@ -49,6 +50,8 @@ public class LocationView extends JPanel implements PropertyChangeListener {
         body.add(arrivalLabel, BorderLayout.SOUTH);
         add(body, BorderLayout.CENTER);
 
+        playButton.setVisible(false);
+        actionPanel.add(playButton);
         actionPanel.add(backButton);
         add(actionPanel, BorderLayout.SOUTH);
 
@@ -60,12 +63,17 @@ public class LocationView extends JPanel implements PropertyChangeListener {
         backButton.addActionListener(e -> action.run());
     }
 
+    public void addPlayAction(Runnable action) {
+        playButton.addActionListener(e -> action.run());
+    }
+
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         LocationState state = locationViewModel.getState();
         nameLabel.setText(state.name());
         descriptionArea.setText(state.description());
         arrivalLabel.setText(state.arrivalMessage().isEmpty() ? " " : state.arrivalMessage());
+        playButton.setVisible("robarts".equals(state.locationId()));
     }
 
     public String getViewName() {
