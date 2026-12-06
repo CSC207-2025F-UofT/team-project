@@ -45,7 +45,7 @@ These are the rules of the finished game. The roadmap below introduces them grad
 | Robarts Library | Study-spot race; Earplugs pickup | Always open |
 | Bahen Centre | Stressed TA (NPC) | Days 1–6 |
 | Food Trucks | Shawarma Lady (NPC); item shop | Closed in Snow / Extreme temp |
-| Exam Hall | Midterm from Hell | Only Days 3 and 6 |
+| Exam Centre | Midterm from Hell (memory challenge) | Only Days 3 and 6 |
 
 - Walking costs **5 Energy × weather multiplier**.
 - **Buffs:** items can lower difficulty for one challenge type (Earplugs: race −0.2). Effective difficulty = weather difficulty + active buffs (min 0.5); a buff is consumed when used.
@@ -61,6 +61,7 @@ We build the game in **three phases of four user stories**. Each member owns exa
 | **1** | Fundamentals: a game exists | 1–4 | Sign up, log in, start a new game, see your stats on Day 1, have one conversation that changes your stats, save, load, log out. |
 | **2** | Core loop: a world with rules | 5–8 | Walk between the five buildings, pick up and use an item, talk to whoever is at your building, end days, and win or lose the week. |
 | **3** | Features: what makes it UofTears | 9–12 | Real weather every day, LLM-voiced characters, the Robarts reaction race, and a transcript with past runs. |
+| **4** | Extras: picked from the backlog | 13 | Sit a memory midterm at the Exam Centre on Days 3 and 6. |
 
 | Story | Phase | Owner | Title |
 |---|---|---|---|
@@ -76,6 +77,7 @@ We build the game in **three phases of four user stories**. Each member owns exa
 | 10 | 3 | Member 2 | Review a transcript and past runs |
 | 11 | 3 | Member 3 | Hear characters in their own voice (LLM) |
 | 12 | 3 | Member 4 | Race for a Robarts seat |
+| 13 | 4 | Member 3 | Sit the Midterm from Hell |
 
 ### How we work through the roadmap
 
@@ -98,6 +100,8 @@ Phase 2:  5 (travel) needs 2          6 (items) needs 2, 3, 5
 Phase 3:  9 (weather) needs 2, 3, 5, 8     10 (transcript) needs 3, 8
           11 (LLM) needs 7 (and 9 for weather context)
           12 (Robarts race) needs 5, 6, 8 (and 9 for difficulty)
+
+Phase 4:  13 (midterm) needs 5, 6, 8 and 9
 ```
 
 ---
@@ -206,9 +210,20 @@ Phase 3:  9 (weather) needs 2, 3, 5, 8     10 (transcript) needs 3, 8
 
 **Phase 3 demo:** log in → New Game → see today's real weather → travel to the Food Trucks → LLM-voiced conversation (and the scripted fallback with the network off) → race at Robarts with Earplugs → finish the week → read the transcript → find the run under Past Runs.
 
+### Phase 4: Extras
+
+*Goal: stories picked from the backlog once the first three phases are in. Phase 4 does not have to be four stories.*
+
+#### Story 13: Sit the Midterm from Hell (Member 3)
+**As a player, I want to sit a memory midterm at the Exam Centre, so that how well I remember decides whether my Academic Survival goes up or down.**
+
+- **Done when:** the Exam Centre (open only on Days 3 and 6) has a "Sit the midterm" button; 8 random words show for 15 seconds divided by the effective difficulty (about 17 s on a clear day, 12 s in snow) and then disappear; I type back as many as I can, in any order and any letter case, and submit; 7–8 right: Academic +15, Sanity +5; 4–6 right: Academic +5; 3 or fewer: Academic −10, Sanity −10; it uses one time block and can be sat once per exam day; there is no way to leave once the words are showing; a Cheat Sheet (picked up at Bahen) is used up and keeps 2 of the words on screen while I answer.
+- **Builds:** `Midterm`; `MidtermInteractor` with `start()` and `submit(...)`; `MidtermView` (the view runs the countdown, the interactor judges, the same split as Story 12); the word list in `midterm_words.json`; the day the midterm was sat, saved with the game.
+- **Depends on:** Stories 5, 6 and 8; Story 9 for `effectiveDifficulty`. It does not need Story 12.
+
 ### Backlog (not yet scoped)
 
-Ideas from the original plan that we will revisit once Phase 3 is merged: the three-round fight with the Shawarma Lady, buying from the Food Trucks shop, the "Midterm from Hell" memory challenge that unlocks the Bahen lab, the Duo Owl NPC, free-text haggling scored by the LLM, LLM-written professor's comments, extra content and sound.
+Ideas from the original plan that we will revisit once Phase 3 is merged: the three-round fight with the Shawarma Lady, buying from the Food Trucks shop, unlocking the Bahen lab with a good midterm (the midterm itself is Story 13), the Duo Owl NPC, free-text haggling scored by the LLM, LLM-written professor's comments, extra content and sound.
 
 ---
 
@@ -230,7 +245,8 @@ The use cases below describe the **finished behaviour**. The first version of ea
 | UC1b Start Day | Story 8 | Story 9 |
 | UC10 View Transcript | Story 10 | |
 | UC6 Robarts Study Spot | Story 12 | |
-| UC5 Fight, UC7 Midterm | Backlog | |
+| UC7 Midterm from Hell | Story 13 | |
+| UC5 Fight | Backlog | |
 
 ### Use Case 11: Start New Game (Member 1)
 - **Preconditions:** player is logged in.
@@ -280,6 +296,10 @@ The use cases below describe the **finished behaviour**. The first version of ea
 - **Effects:** *Great:* Academic +10, Sanity +5. *OK:* Academic +5. *Miss:* Sanity −10, Energy −10 (weather-scaled).
 - **Alt:** clicking before green is a false start = miss ("Snooze you lose").
 
+### Use Case 7: Midterm from Hell (Member 3)
+- **Main success scenario:** player at the Exam Centre clicks Sit the midterm → system checks the game (in progress, at the Exam Centre, not sat today, a time block left) → system picks 8 random words and a time to memorise them (15 s ÷ effective difficulty) → the words show, then disappear → player types what they remember and submits → system counts the matches, builds one Outcome (stat effects by score, one time block, the Cheat Sheet lost if carried) and applies it → the result shows; if that was the day's last time block the next day begins.
+- **Alternatives:** already sat today / not at the Exam Centre → refused with a message, nothing changes. Cheat Sheet carried → 2 of the words stay visible while answering. A stat reaches 0 → the lose screen.
+
 ### Use Case 8: Save & Load Game (Member 2)
 Player clicks Save (also automatic at the end of each day) → system writes the game state to the local database in one transaction. Load reads the latest saved run and restores it. On failure the state is unchanged and an error is shown.
 
@@ -291,7 +311,6 @@ After a run ends (or from Past Runs) → system loads the run's day summaries an
 
 ### Backlog use cases
 - **UC5 Fight an NPC:** a three-round Strike / Block / Haggle bout against the Shawarma Lady, won with at least two round wins; difficulty and buffs apply.
-- **UC7 Midterm from Hell:** a memory challenge at the Exam Hall (Days 3 and 6) whose result can unlock the Bahen lab.
 
 Full descriptions: [docs/readme-versions/README_v0.md](docs/readme-versions/README_v0.md).
 
@@ -307,6 +326,8 @@ The MVP is the end of Phase 3: twelve stories merged and the Phase 3 demo runnin
 | Member 2 | S3 Save and load | S6 Pick up and use an item | S10 Transcript and past runs | NPC rewards (M3); user table (M4) |
 | Member 3 | S4 First conversation | S7 Talk to whoever is here | S11 LLM voices | Difficulty and buffs (M4) |
 | Member 4 | S1 Sign up, log in, log out | S8 Survive a week | S12 Robarts race | Days and unlocks (M1); user table (M2) |
+
+After the MVP, Phase 4 adds S13 Midterm from Hell (Member 3).
 
 Longer reasoning, risks and the presentation split: [docs/PROJECT_SUMMARY.md](docs/PROJECT_SUMMARY.md).
 
@@ -580,7 +601,7 @@ MAP VIEW
 | Rain, 4 °C  Difficulty x1.15 (energy x1.2) | Inventory        |
 |   [Bahen]            [Robarts]             |  Coffee   [Use]  |
 |        [Residence]   [Food Trucks]         |  Earplugs [Use]  |
-|                      [Exam Hall - closed]  |  [Save]          |
+|                      [Exam Centre-closed]  |  [Save]          |
 |  (walking costs 6 Energy today)            |                  |
 +--------------------------------------------+------------------+
 
