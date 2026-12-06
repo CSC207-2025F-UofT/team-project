@@ -1,7 +1,9 @@
 package use_case.trip_management;
 
-import entity.Trip;
+import entity.Activity;
 import entity.PackingItem;
+import entity.Trip;
+import use_case.activity_scheduling.ActivityGateway;
 import use_case.packing_checklist.PackingGateway;
 
 import java.util.ArrayList;
@@ -13,23 +15,36 @@ public class DeleteTripInteractor
     private final TripGateway tripGateway;
     private final DeleteTripOutputBoundary presenter;
     private final PackingGateway packingGateway;
+    private final ActivityGateway activityGateway;
 
-    // Keep compatibility with existing US1 tests/demo.
+    // Compatibility with the original US1.
     public DeleteTripInteractor(
             TripGateway tripGateway,
             DeleteTripOutputBoundary presenter) {
 
-        this(tripGateway, presenter, null);
+        this(tripGateway, presenter, null, null);
     }
 
+    // Compatibility with US2.
     public DeleteTripInteractor(
             TripGateway tripGateway,
             DeleteTripOutputBoundary presenter,
             PackingGateway packingGateway) {
 
+        this(tripGateway, presenter, packingGateway, null);
+    }
+
+    // US4: Trip, Packing and Activity integration.
+    public DeleteTripInteractor(
+            TripGateway tripGateway,
+            DeleteTripOutputBoundary presenter,
+            PackingGateway packingGateway,
+            ActivityGateway activityGateway) {
+
         this.tripGateway = tripGateway;
         this.presenter = presenter;
         this.packingGateway = packingGateway;
+        this.activityGateway = activityGateway;
     }
 
     @Override
@@ -37,8 +52,8 @@ public class DeleteTripInteractor
 
         if (inputData == null
                 || inputData.getTripId() == null
-                || inputData.getUserId() == null
                 || inputData.getTripId().trim().isEmpty()
+                || inputData.getUserId() == null
                 || inputData.getUserId().trim().isEmpty()) {
 
             presenter.prepareFailView(
@@ -47,8 +62,7 @@ public class DeleteTripInteractor
         }
 
         String tripId = inputData.getTripId();
-
-        final Trip trip;
+        Trip trip;
 
         try {
             trip = tripGateway.findById(tripId);
@@ -69,48 +83,59 @@ public class DeleteTripInteractor
             return;
         }
 
-        // Save copies for possible recovery.
-        List<PackingItem> backup = new ArrayList<>();
+        List<PackingItem> packingBackup = new ArrayList<>();
+        List<Activity> activityBackup = new ArrayList<>();
 
-        if (packingGateway != null) {
-            try {
-                backup = packingGateway.findByTripId(tripId);
-            } catch (RuntimeException e) {
-                presenter.prepareFailView(
-                        "Unable to read packing items.");
-                return;
-            }
-        }
-
-        // Delete packing items first.
-        if (packingGateway != null) {
-            try {
-                packingGateway.deleteByTripId(tripId);
-            } catch (RuntimeException e) {
-                presenter.prepareFailView(
-                        "Unable to delete packing items.");
-                return;
-            }
-        }
-
-        // Delete the trip.
         try {
+            // Backup records before deleting anything.
+            if (packingGateway != null) {
+                packingBackup.addAll(
+                        packingGateway.findByTripId(tripId));
+            }
+
+            if (activityGateway != null) {
+                activityBackup.addAll(
+                        activityGateway.findByTripId(tripId));
+            }
+
+        } catch (RuntimeException e) {
+            presenter.prepareFailView(
+                    "Unable to load related trip data.");
+            return;
+        }
+
+        try {
+            if (packingGateway != null) {
+                packingGateway.deleteByTripId(tripId);
+            }
+
+            if (activityGateway != null) {
+                activityGateway.deleteByTripId(tripId);
+            }
+
             tripGateway.delete(tripId);
 
         } catch (RuntimeException e) {
 
-            // Attempt to restore packing data.
-            if (packingGateway != null) {
-                try {
-                    for (PackingItem item : backup) {
+            // Best-effort restoration of related records.
+            try {
+                if (packingGateway != null) {
+                    for (PackingItem item : packingBackup) {
                         packingGateway.save(item);
                     }
-                } catch (RuntimeException restoreError) {
-                    presenter.prepareFailView(
-                            "Trip deletion failed. "
-                                    + "Packing data recovery also failed.");
-                    return;
                 }
+
+                if (activityGateway != null) {
+                    for (Activity activity : activityBackup) {
+                        activityGateway.save(activity);
+                    }
+                }
+
+            } catch (RuntimeException recoveryError) {
+                presenter.prepareFailView(
+                        "Trip deletion failed and related "
+                                + "data recovery was incomplete.");
+                return;
             }
 
             presenter.prepareFailView(
