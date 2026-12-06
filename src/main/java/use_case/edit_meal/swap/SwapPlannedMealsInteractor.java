@@ -10,6 +10,7 @@ import use_case.edit_meal.PlannedMealDataAccessInterface;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 public class SwapPlannedMealsInteractor implements SwapPlannedMealsInputBoundary {
     private final PlannedMealDataAccessInterface dataAccess;
@@ -53,30 +54,55 @@ public class SwapPlannedMealsInteractor implements SwapPlannedMealsInputBoundary
             }
             PlannedMeal first = storedPlan.getMealBySlotId(firstSlotId);
             PlannedMeal second = storedPlan.getMealBySlotId(secondSlotId);
-            if (first == null || second == null) {
-                presenter.prepareFailView("Both meal slots must have a planned meal.");
+            List<FoodPortion> firstPortions = first == null ? List.of() : first.getPortions();
+            List<FoodPortion> secondPortions = second == null ? List.of() : second.getPortions();
+            if (firstPortions.isEmpty() && secondPortions.isEmpty()) {
+                presenter.prepareSuccessView(new SwapPlannedMealsOutputData(
+                        0, 0, storedPlan.getTotalNutrition().getCalories()));
                 return;
             }
 
             List<PlannedMeal> updatedMeals = new ArrayList<>();
             for (PlannedMeal meal : storedPlan.getPlannedMeals()) {
-                List<FoodPortion> portions = meal.getPortions();
                 if (meal.getMealSlotId().equals(firstSlotId)) {
-                    portions = second.getPortions();
+                    if (second == null) {
+                        // The portions move to a newly created meal in the empty slot.
+                        updatedMeals.add(new PlannedMeal(newMealId(storedPlan),
+                                secondSlotId, firstPortions));
+                    } else {
+                        updatedMeals.add(new PlannedMeal(meal.getId(), firstSlotId,
+                                secondPortions));
+                    }
                 } else if (meal.getMealSlotId().equals(secondSlotId)) {
-                    portions = first.getPortions();
+                    if (first == null) {
+                        updatedMeals.add(new PlannedMeal(newMealId(storedPlan),
+                                firstSlotId, secondPortions));
+                    } else {
+                        updatedMeals.add(new PlannedMeal(meal.getId(), secondSlotId,
+                                firstPortions));
+                    }
+                } else {
+                    updatedMeals.add(new PlannedMeal(meal.getId(),
+                            meal.getMealSlotId(), meal.getPortions()));
                 }
-                updatedMeals.add(new PlannedMeal(meal.getId(), meal.getMealSlotId(), portions));
             }
             DailyMealPlan updatedPlan = new DailyMealPlan(
                     storedPlan.getId(), storedPlan.getDate(), updatedMeals);
             dataAccess.saveUpdatedPlan(updatedPlan);
             presenter.prepareSuccessView(new SwapPlannedMealsOutputData(
-                    updatedPlan.getMealBySlotId(firstSlotId).getTotalNutrition().getCalories(),
-                    updatedPlan.getMealBySlotId(secondSlotId).getTotalNutrition().getCalories(),
+                    second == null ? 0 : second.getTotalNutrition().getCalories(),
+                    first == null ? 0 : first.getTotalNutrition().getCalories(),
                     updatedPlan.getTotalNutrition().getCalories()));
         } catch (PlannedMealDataAccessException exception) {
             presenter.prepareFailView("Unable to save the meal plan. Please try again.");
         }
+    }
+
+    private static String newMealId(DailyMealPlan plan) {
+        String id;
+        do {
+            id = UUID.randomUUID().toString();
+        } while (plan.getMealById(id) != null);
+        return id;
     }
 }
