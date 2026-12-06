@@ -16,7 +16,7 @@ Finder (UC4) searches public Greenhouse boards and Jooble Canada. Students can a
 ---
 ## User Stories
 ### User Story 1
-As a user, I want to search for internship opportunities that match my search keywords so that I can find relevant positions and spend less time browsing company websites.
+As a student, I want to search for internships by keyword, company, or location so that I can find relevant openings and go directly to the application page.
 
 ### User Story 2
 As a user, I want to create or upload multiple resume versions and associate them with my saved internship 
@@ -151,16 +151,17 @@ Primary actor: A user looking for internship opportunities.
 **Main success scenario**
 
 1. Choose **Company boards** or **Jooble Canada**.
-2. Enter keywords, a company, a location, or any combination of the three. On **Company boards**, select a directory entry to search that employer’s internships.
+2. Enter at least one of **Keywords**, **Company**, or **Location**. On **Company boards**, choose an employer to search just its board, or leave **Company** blank to search the whole directory by keyword or location.
 3. Finder retrieves postings from the selected source and keeps titles containing an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
 4. Finder shows the number of matches displayed, with each posting’s title, company, and location. A missing location appears as **Not specified**. Jooble shows up to 10 matching internships on the first search. **Load more** appends up to 10 more.
-5. Select a row to see its copyable URL. **Open application page** opens that listing in the browser. Applying takes place on the external site. On the Jooble tab, the **Source** link opens Jooble Canada’s homepage.
+5. Select a row to copy its URL or choose **Open application page** to visit the listing. To keep it for later, choose **Save to Shortlist**, which passes the selected posting to [UC8](#use-case-8-add-an-internship-posting-to-the-shortlist). On **Jooble Canada**, the **Source** link opens Jooble’s homepage.
 
 **Extensions**
 
 - **Empty search.** Both tabs ask for at least one of keywords, company, or location before requesting postings.
 - **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
-- **Greenhouse directory search.** Finder shows matches and the number of boards checked while the search runs. It fetches up to four boards at once. Finder and Recommendations share successful board results for 15 minutes within the running app. Changing keywords or location reuses those postings. Failed boards are tried again on the next search.
+- **Company missing from the directory.** Choose **Search on Jooble** to run the same search on Jooble Canada. If Jooble is not configured, **Jooble setup** opens the setup instructions.
+- **Greenhouse directory search.** Matching rows appear as boards finish. The progress indicator shows how many boards Finder has checked.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
 - **Jooble request fails.** An initial failure displays an error. If a later page fails, Finder keeps the rows already found and shows a warning. **Load more** retries that page.
 - **Browser fails to open.** The selected listing URL remains available to copy.
@@ -503,17 +504,16 @@ and external API/data-access services.
 - **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
 - **`User`** represents a student and has fields for their user ID, name, and email.
 - **`Resume`** represents one version of a student's resume, identified by an ID and described by a name and date.
-- **`Application`** represents a student's application to a specific `JobPosting`. Its fields link that posting to the `Resume` version used and hold the application's status and priority.
 - **`QualificationProfile`** stores the student’s program, expected graduation year, skills, and internship preferences for UC5–UC7. [Profile design](docs/design/profile.md)
 - **`Shortlist`** represents a user's collection of saved internship postings for UC8, UC11, and UC12. It stores the user's ID and a list of `JobPosting` objects. It supports adding, removing, checking for duplicates, and retrieving saved postings using their stable IDs.
 
-A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. A `Shortlist` belongs to one user and stores postings they may apply to later. Adding or removing a posting from the shortlist does not create or modify an `Application`. The Finder screen only retrieves and opens listings.
+A `JobPosting` can appear in many searches. A `Shortlist` belongs to one user and stores postings they may apply to later. Finder passes the selected posting’s stable ID to UC8 when the student chooses **Save to Shortlist**.
 
 ---
 ## API Usage
 | Finder tab | Where listings come from | How the search works |
 | --- | --- | --- |
-| **Company boards** | The public Greenhouse boards selected by the student | Finder checks every keyword against the title and description. One- and two-character alphanumeric keywords match whole words. Searching for `AI` also finds `GenAI` and `artificial intelligence`. The optional location matches part of the displayed location. Both searches ignore case. |
+| **Company boards** | One employer’s public Greenhouse board or the full configured directory | Each keyword must appear in the title or description. One- and two-character alphanumeric keywords match whole words. Searching for `AI` also finds `GenAI` and `artificial intelligence`. Location matches any part of the displayed location. Both filters ignore case. |
 | **Jooble Canada** | Employers indexed by Jooble in Canada | Jooble searches by job keywords, employer name, or location. Finder checks the employer name on returned listings when a company is specified. |
 
 ### OpenAI API — UC13 AI Resume Tailoring
@@ -536,7 +536,7 @@ API requests run asynchronously to keep the Swing interface responsive. The appl
 
 ### Greenhouse Job Board API
 
-Finder loads its [directory of 500 employers](src/main/resources/boards.properties) and asks Greenhouse for current openings. Selecting a company requests one board. Searching by keywords or location with the Company field empty checks all configured boards in sequence. Profile recommendations also check all configured boards. Setting the location to Canada filters the returned postings by their location text.
+Finder uses a [default directory of 500 employers](src/main/resources/boards.properties). Selecting a company checks one board. Leaving **Company** blank checks the directory with up to four board requests at a time. The running app reuses each successfully fetched board for 15 minutes, so changing keywords or location can reuse the same postings. It retries unavailable boards on the next search that includes them. Profile recommendations also check all configured boards.
 
 The directory prioritizes employers with evidence of Canadian internships, or both Canadian hiring and internship hiring. Additional international employers had an internship or co-op title on their public board when checked on November 30, 2026. Openings and locations change over time.
 
@@ -618,8 +618,9 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 ---
 
 ## How to Run
-Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`. 
+Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`.
 It opens with five tabs: **Finder**, **Profile**, **Recommendations**, **Shortlist**, and **Resumes**.
+To search live listings, open **Finder** and choose **Company boards** or **Jooble Canada**.
 
 ```bash
 mvn verify
@@ -628,7 +629,7 @@ java -jar target/TeamProject-1.0-SNAPSHOT.jar
 
 In IntelliJ, import `pom.xml`, select JDK 11 for the project SDK and Maven runner, and run `app.Main`. On macOS with multiple JDKs, run `export JAVA_HOME="$(/usr/libexec/java_home -v 11)"` in the terminal before building. Check the selected JDK with `mvn -version`.
 
-- **Try a company board.** Open **Company boards**, type `tens` under **Company**, leave **Keywords** empty, and press **Search** to see Tenstorrent’s internships. Add `software` to narrow the results. Choose from the matching names when several companies match. For an unlisted company, **Search on Jooble** carries the keywords, company and location into a new Jooble search. Without a key, **Jooble setup** opens the configuration instructions.
+- **Try a company board.** Open **Company boards**, type `tens` in **Company**, choose **Tenstorrent**, and press **Search** to check its current openings. To search across employers instead, clear **Company**, enter `software` in **Keywords**, and press **Search** again. The number of live matches can change.
 - **Try Jooble Canada.** Set `JOOBLE_API_KEY` in the local environment of the `app.Main` run configuration (or the launching shell), then restart Finder. Jooble opens by default when configured. Try `Tenstorrent` under **Company** with both other fields empty, or try `Toronto` under **Location** alone. Press **Search**. Without a key, the Jooble tab displays setup instructions and **Company boards** remains available.
 
 To try Finder offline, launch it with its bundled fictional listings.
@@ -637,7 +638,7 @@ To try Finder offline, launch it with its bundled fictional listings.
 java -jar target/TeamProject-1.0-SNAPSHOT.jar --demo
 ```
 
-Try `python` for two sample matches, `java` for one, or `unmatched` for zero.
+In **Finder**, enter `python` in **Keywords**, leave **Location** blank, and press **Search**. The sample results are **Software Engineering Intern** and **Data Science Co-op**. Replace `python` with `java` and search again. Only **Software Engineering Intern** matches, even though the **Internal Tools Engineer** listing also mentions Java. Try `unmatched` to see the empty result.
 
 For profile-based recommendations, open **Profile**, enter a program and the skills
 `Java, Python`, save, and choose **View recommendations**. The sample Software

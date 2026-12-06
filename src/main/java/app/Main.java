@@ -26,7 +26,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
-import java.util.stream.Collectors;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
@@ -108,11 +107,7 @@ public final class Main {
               boards,
               timeout);
 
-      sourceLabel =
-          "Configured company boards: "
-              + boards.stream()
-                  .map(JobBoard::getCompany)
-                  .collect(Collectors.joining(", "));
+      sourceLabel = "Greenhouse directory: " + boards.size() + " company boards";
     }
 
     if (checkApi) {
