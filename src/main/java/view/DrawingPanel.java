@@ -913,8 +913,8 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
         g2.drawRect(previewX, previewY, previewWidth, previewHeight);
 
         // Bottom-right resize handle
-        int handleX = previewX + previewWidth - HANDLE_SIZE / 2;
-        int handleY = previewY + previewHeight - HANDLE_SIZE / 2;
+        int handleX = previewX + previewWidth - HANDLE_SIZE;
+        int handleY = previewY + previewHeight - HANDLE_SIZE;
 
         g2.setColor(Color.WHITE);
         g2.fillRect(handleX, handleY, HANDLE_SIZE, HANDLE_SIZE);

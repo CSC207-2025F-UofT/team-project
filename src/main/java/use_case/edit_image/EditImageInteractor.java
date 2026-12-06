@@ -36,8 +36,10 @@ public class EditImageInteractor implements EditImageInputBoundary {
 
         if (image == null) {
             editImagePresenter.prepareFailView("Could not find this image.");
-        } else if (x < 0| y < 0) {
-            editImagePresenter.prepareFailView("Dimensions must be within the canvas.");
+        } else if (x < 0| y < 0 |
+                x > project.getCanvas().getWidth() - image.getEditedImage().getWidth() |
+                y > project.getCanvas().getHeight()- - image.getEditedImage().getHeight()) {
+            editImagePresenter.prepareFailView("The image cannot move outside of the canvas.");
         }
         else {
 
