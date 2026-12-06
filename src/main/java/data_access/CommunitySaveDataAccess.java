@@ -1,75 +1,100 @@
 package data_access;
 
-import entity.*;
+import entity.CommunityPost;
+import entity.Project;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import use_case.browse_community.BrowseCommunityDataAccessInterface;
 import use_case.publish_project.PublishProjectDataAccessInterface;
 
 import javax.imageio.ImageIO;
-import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * DAO for project data implemented using a File to convert the data. (read & write)
- *   0: projectId, 1: name, 2: description, 3: imagePath
- *   4: likes (seperated by semi column, holds userIds), 5: comments (semicolon-separated)
- *   6: authorUserId, 7: authorDisplayName
+ * DAO for community project data backed by Supabase (Postgres REST API + Storage).
  */
 public class CommunitySaveDataAccess
         implements PublishProjectDataAccessInterface, BrowseCommunityDataAccessInterface {
-    private static final Path COMMUNITY_DIR = Paths.get("community_data", "published_projects");
-    private static final Path IMAGES_DIR = Paths.get("community_data", "images");
-    private static final Path COMMUNITY_CSV = COMMUNITY_DIR.resolve("communitydata.csv");
+
+    private static final String SUPABASE_URL = System.getenv("SUPABASE_URL");
+    private static final String SUPABASE_KEY = System.getenv("SUPABASE_KEY");
+    private static final String TABLE_NAME = "posts";
+    private static final String BUCKET_NAME = "project-image";
+
+    // column names
+    private static final String COL_ID = "id";
+    private static final String COL_NAME = "name";
+    private static final String COL_DESCRIPTION = "description";
+    private static final String COL_CANVAS_URL = "canvas_url";
+    private static final String COL_LIKES = "likes";
+    private static final String COL_COMMENTS = "comments";
+    private static final String COL_AUTHOR_ID = "author_id";
+    private static final String COL_AUTHOR_NAME = "author_name";
+
+    private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json");
+    private static final MediaType PNG_MEDIA_TYPE = MediaType.parse("image/png");
+
+    private final OkHttpClient client = new OkHttpClient();
     private final ProjectImageRenderer imageRenderer = new ProjectImageRenderer();
 
     @Override
-    public void addToCommunity(Project project, String projectId, String name, String description, String userId, String displayName) {
-        writeData(project, projectId, name, description, userId, displayName);
+    public void addToCommunity(Project project, String projectId, String name,
+                               String description, String userId, String displayName) {
+        try {
+            String imageUrl = uploadProjectImage(project, projectId);
+
+            JSONObject row = new JSONObject();
+            row.put(COL_ID, projectId);
+            row.put(COL_NAME, nullToEmpty(name));
+            row.put(COL_DESCRIPTION, nullToEmpty(description));
+            row.put(COL_CANVAS_URL, imageUrl);
+            row.put(COL_LIKES, "");
+            row.put(COL_COMMENTS, "");
+            row.put(COL_AUTHOR_ID, nullToEmpty(userId));
+            row.put(COL_AUTHOR_NAME, nullToEmpty(displayName));
+
+            RequestBody body = RequestBody.create(row.toString(), JSON_MEDIA_TYPE);
+            Request request = baseRequest(SUPABASE_URL + "/rest/v1/" + TABLE_NAME)
+                    .post(body)
+                    .addHeader("Content-Type", "application/json")
+                    .build();
+            try (Response response = client.newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    String err = response.body() != null ? response.body().string() : "";
+                    throw new IOException("Image upload failed: " + response.code() + " " + err);
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        System.out.println(">>> addToCommunity called! URL=" + SUPABASE_URL + ", KEY=" + (SUPABASE_KEY != null));
     }
 
     @Override
-    public void modifyInCommunity(Project project, String projectId, String name, String description, String userId, String displayName) {
-        if (!Files.exists(COMMUNITY_CSV)) {
-            return;
-        }
-
+    public void modifyInCommunity(Project project, String projectId, String name,
+                                  String description, String userId, String displayName) {
         try {
-            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
-            List<String> updatedLines = new ArrayList<>();
-            boolean found = false;
+            String canvasUrl = uploadProjectImage(project, projectId);
 
-            for (String line : lines) {
-                if (line.isBlank()) {
-                    continue;
-                }
+            JSONObject updates = new JSONObject();
+            updates.put(COL_NAME, nullToEmpty(name));
+            updates.put(COL_DESCRIPTION, nullToEmpty(description));
+            updates.put(COL_CANVAS_URL, canvasUrl);
+            updates.put(COL_AUTHOR_ID, nullToEmpty(userId));
+            updates.put(COL_AUTHOR_NAME, nullToEmpty(displayName));
 
-                String[] columns = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
-
-                if (columns.length > 0 && columns[0].equals(projectId)) {
-                    deleteOldProjectImages(projectId);
-                    String projectFilePath = saveProjectAsPng(project);
-
-                    String likes = (columns.length > 4 && !columns[4].isBlank()) ? columns[4].trim() : "0";
-                    String comments = (columns.length > 5) ? columns[5] : "";
-
-                    String updatedRow = projectId + "," + escapeCsv(name) + ","
-                            + escapeCsv(description) + "," + escapeCsv(projectFilePath)
-                            + "," + escapeCsv(likes) + "," + escapeCsv(comments);
-                    updatedLines.add(updatedRow);
-                    found = true;
-                } else {
-                    updatedLines.add(line);
-                }
-            }
-
-            if (found) {
-                Files.write(COMMUNITY_CSV, updatedLines);
-            }
+            patchRow(projectId, updates);
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -78,34 +103,31 @@ public class CommunitySaveDataAccess
     @Override
     public List<CommunityPost> getPosts() {
         List<CommunityPost> posts = new ArrayList<>();
-        if (!Files.exists(COMMUNITY_CSV)) {
-            return posts;
-        }
+        Request request = baseRequest(SUPABASE_URL + "/rest/v1/" + TABLE_NAME + "?select=*")
+                .get()
+                .build();
 
-        try {
-            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
-            for (String line : lines) {
-                if (line.isBlank()) {
-                    continue;
-                }
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) {
+                return posts;
+            }
 
-                String[] col = parseCsvLine(line);
-                if (col.length == 0) {
-                    continue;
-                }
+            JSONArray array = new JSONArray(response.body().string());
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject row = array.getJSONObject(i);
 
-                String projectId = col[0];
-                String title = col.length > 1 ? col[1] : "";
-                String description = col.length > 2 ? col[2] : "";
-                String projectFilePath = col.length > 3 ? col[3] : "";
-                List<String> likes = col.length > 4 ? getListFromString(col[4]) : new ArrayList<>();
-                List<String> comments = col.length > 5 ? getListFromString(col[5]) : new ArrayList<>();
-                String authorUserId = col.length > 6 ? col[6] : "";
-                String authorDisplayName = col.length > 7 ? col[7] : "";
+                String projectId = row.optString(COL_ID, "");
+                String title = row.optString(COL_NAME, "");
+                String description = row.optString(COL_DESCRIPTION, "");
+                String canvasUrl = row.optString(COL_CANVAS_URL, "");
+                List<String> likes = getListFromString(row.optString(COL_LIKES, ""));
+                List<String> comments = getListFromString(row.optString(COL_COMMENTS, ""));
+                String authorId = row.optString(COL_AUTHOR_ID, "");
+                String authorName = row.optString(COL_AUTHOR_NAME, "");
 
                 posts.add(new CommunityPost(
-                        projectId, title, description, projectFilePath,
-                        likes, comments, authorUserId, authorDisplayName
+                        projectId, title, description, canvasUrl,
+                        likes, comments, authorId, authorName
                 ));
             }
         } catch (IOException e) {
@@ -115,6 +137,141 @@ public class CommunitySaveDataAccess
         return posts;
     }
 
+    @Override
+    public List<String> getLikes(String projectId) {
+        if (projectId == null || projectId.isBlank()) {
+            return new ArrayList<>();
+        }
+        String rawLikes = fetchSingleColumn(projectId, COL_LIKES);
+        return getListFromString(rawLikes);
+    }
+
+    @Override
+    public void updateLikes(String id, List<String> likes) {
+        if (id == null || id.isBlank()) {
+            return;
+        }
+
+        String joinedLikes = "";
+        if (likes != null && !likes.isEmpty()) {
+            List<String> cleaned = new ArrayList<>();
+            for (String likerId : likes) {
+                if (likerId != null && !likerId.isBlank()) {
+                    cleaned.add(likerId.trim().replace(";", ""));
+                }
+            }
+            joinedLikes = String.join(";", cleaned);
+        }
+
+        JSONObject updates = new JSONObject();
+        updates.put(COL_LIKES, joinedLikes);
+        patchRow(id, updates);
+    }
+
+    @Override
+    public List<String> getComments(String projectId) {
+        if (projectId == null || projectId.isBlank()) {
+            return new ArrayList<>();
+        }
+        String rawComments = fetchSingleColumn(projectId, COL_COMMENTS);
+        return getListFromString(rawComments);
+    }
+
+    @Override
+    public void updateComments(String id, List<String> comments) {
+        if (id == null || id.isBlank()) {
+            return;
+        }
+
+        String joinedComments = "";
+        if (comments != null && !comments.isEmpty()) {
+            List<String> cleaned = new ArrayList<>();
+            for (String comment : comments) {
+                if (comment != null) {
+                    cleaned.add(comment.replace(";", ","));
+                }
+            }
+            joinedComments = String.join(";", cleaned);
+        }
+
+        JSONObject updates = new JSONObject();
+        updates.put(COL_COMMENTS, joinedComments);
+        patchRow(id, updates);
+    }
+
+    private String uploadProjectImage(Project project, String projectId) throws IOException {
+        BufferedImage outputImage = imageRenderer.render(project);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(outputImage, "png", baos);
+        byte[] imageBytes = baos.toByteArray();
+
+        String fileName = projectId + ".png";
+        String uploadUrl = SUPABASE_URL + "/storage/v1/object/" + BUCKET_NAME + "/" + fileName;
+
+        RequestBody body = RequestBody.create(imageBytes, PNG_MEDIA_TYPE);
+        Request request = baseRequest(uploadUrl)
+                .post(body)
+                .addHeader("Content-Type", "image/png")
+                .addHeader("x-upsert", "true")
+                .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                throw new IOException("uploading image went wrong");
+            }
+        }
+
+        return SUPABASE_URL + "/storage/v1/object/public/" + BUCKET_NAME + "/" + fileName;
+    }
+
+    private void patchRow(String projectId, JSONObject updates) {
+        String encodedId = URLEncoder.encode(projectId, StandardCharsets.UTF_8);
+        String url = SUPABASE_URL + "/rest/v1/" + TABLE_NAME + "?" + COL_ID + "=eq." + encodedId;
+
+        RequestBody body = RequestBody.create(updates.toString(), JSON_MEDIA_TYPE);
+        Request request = baseRequest(url)
+                .patch(body)
+                .addHeader("Content-Type", "application/json")
+                .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                System.err.println("patchRow went wrong");
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private String fetchSingleColumn(String projectId, String columnName) {
+        String encodedId = URLEncoder.encode(projectId, StandardCharsets.UTF_8);
+        String encodedCol = URLEncoder.encode(columnName, StandardCharsets.UTF_8);
+        String url = SUPABASE_URL + "/rest/v1/" + TABLE_NAME
+                + "?" + COL_ID + "=eq." + encodedId
+                + "&select=" + encodedCol;
+
+        Request request = baseRequest(url).get().build();
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) {
+                System.err.println("fetching column went wrong");
+                return "";
+            }
+            JSONArray array = new JSONArray(response.body().string());
+            if (!array.isEmpty()) {
+                return array.getJSONObject(0).optString(columnName, "");
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return "";
+    }
+
+    private Request.Builder baseRequest(String url) {
+        return new Request.Builder()
+                .url(url)
+                .addHeader("apikey", SUPABASE_KEY);
+    }
+
     private List<String> getListFromString(String raw) {
         List<String> items = new ArrayList<>();
         if (raw == null || raw.isBlank()) {
@@ -122,265 +279,13 @@ public class CommunitySaveDataAccess
         }
         for (String item : raw.split(";")) {
             if (!item.isBlank()) {
-                items.add(item);
+                items.add(item.trim());
             }
         }
         return items;
     }
 
-    @Override
-    public List<String> getLikes(String projectId) {
-        List<String> likes = new ArrayList<>();
-        if (projectId == null || !Files.exists(COMMUNITY_CSV)) {
-            return likes;
-        }
-
-        try {
-            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
-            for (String line : lines) {
-                if (line.isBlank()) {
-                    continue;
-                }
-                String[] col = parseCsvLine(line);
-                if (col.length > 4 && col[0].equals(projectId)) {
-                    String stringLike = col[4].trim();
-                    if (!stringLike.isEmpty()) {
-                        for (String userId : stringLike.split(";")) {
-                            if (!userId.isBlank()) {
-                                likes.add(userId.trim());
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        return likes;
-    }
-
-    @Override
-    public void updateLikes(String id, List<String> likes) {
-        if (id == null || !Files.exists(COMMUNITY_CSV)) {
-            return;
-        }
-
-        try {
-            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
-            List<String> updatedLines = new ArrayList<>();
-            boolean found = false;
-
-            String joinedLikes = "";
-            if (likes != null && !likes.isEmpty()) {
-                List<String> likesToBeAdded = new ArrayList<>();
-                for (String likerId : likes) {
-                    if (likerId != null && !likerId.isBlank()) {
-                        likesToBeAdded.add(likerId.trim().replace(";", ""));
-                    }
-                }
-                joinedLikes = String.join(";", likesToBeAdded);
-            }
-
-            for (String line : lines) {
-                if (line.isBlank()) {
-                    continue;
-                }
-
-                String[] col = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
-                String[] parsedColumns = parseCsvLine(line);
-
-                if (parsedColumns.length > 0 && parsedColumns[0].equals(id)) {
-                    String projectId = col.length > 0 ? col[0] : escapeCsv(id);
-                    String name = col.length > 1 ? col[1] : "";
-                    String description = col.length > 2 ? col[2] : "";
-                    String projectFilePath = col.length > 3 ? col[3] : "";
-                    String updatedLikes = escapeCsv(joinedLikes);
-                    String comments = col.length > 5 ? col[5] : "";
-                    String authorUserId = col.length > 6 ? col[6] : "";
-                    String displayName = col.length > 7 ? col[7] : "";
-
-                    String updatedRow = projectId + "," + name + "," + description + ","
-                            + projectFilePath + "," + updatedLikes + "," + comments + ","
-                            + authorUserId + "," + displayName;
-                    updatedLines.add(updatedRow);
-                    found = true;
-                } else {
-                    updatedLines.add(line);
-                }
-            }
-
-            if (found) {
-                Files.write(COMMUNITY_CSV, updatedLines);
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
-    @Override
-    public List<String> getComments(String projectId) {
-        List<String> comments = new ArrayList<>();
-        if (projectId == null || !Files.exists(COMMUNITY_CSV)) {
-            return comments;
-        }
-
-        try {
-            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
-            for (String line : lines) {
-                if (line.isBlank()) {
-                    continue;
-                }
-                String[] col = parseCsvLine(line);
-                if (col.length > 5 && col[0].equals(projectId)) {
-                    String rawComments = col[5];
-                    if (!rawComments.isEmpty()) {
-                        for (String comment : rawComments.split(";")) {
-                            comments.add(comment);
-                        }
-                    }
-                    break;
-                }
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        return comments;
-    }
-
-    @Override
-    public void updateComments(String id, List<String> comments) {
-        if (id == null || !Files.exists(COMMUNITY_CSV)) {
-            return;
-        }
-
-        try {
-            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
-            List<String> updatedLines = new ArrayList<>();
-            boolean found = false;
-
-            String joinedComments = "";
-            if (comments != null && !comments.isEmpty()) {
-                List<String> commentsToBeAdded = new ArrayList<>();
-                for (String comment : comments) {
-                    if (comment != null) {
-                        commentsToBeAdded.add(comment.replace(";", ","));
-                    }
-                }
-                joinedComments = String.join(";", commentsToBeAdded);
-            }
-
-            for (String line : lines) {
-                if (line.isBlank()) {
-                    continue;
-                }
-
-                String[] col = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
-                String[] parsedColumns = parseCsvLine(line);
-
-                if (parsedColumns.length > 0 && parsedColumns[0].equals(id)) {
-                    String projectId = col.length > 0 ? col[0] : escapeCsv(id);
-                    String name = col.length > 1 ? col[1] : "";
-                    String description = col.length > 2 ? col[2] : "";
-                    String projectFilePath = col.length > 3 ? col[3] : "";
-                    String likes = col.length > 4 ? col[4] : "0";
-                    String updatedComments = escapeCsv(joinedComments);
-                    String userId = col.length > 6 ? col[6] : "";
-                    String displayName = col.length > 7 ? col[7] : "";
-
-                    String updatedRow = projectId + "," + name + "," + description + ","
-                            + projectFilePath + "," + likes + "," + updatedComments + ","
-                            + userId + "," + displayName;
-                    updatedLines.add(updatedRow);
-                    found = true;
-                } else {
-                    updatedLines.add(line);
-                }
-            }
-
-            if (found) {
-                Files.write(COMMUNITY_CSV, updatedLines);
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
-    private void deleteOldProjectImages(String projectId) {
-        File imagesFolder = IMAGES_DIR.toFile();
-        File[] files = imagesFolder.listFiles();
-
-        if (files == null) {
-            return;
-        }
-
-        String prefix = projectId + "_";
-        for (File file : files) {
-            String fileName = file.getName();
-            if (fileName.startsWith(prefix) && fileName.endsWith(".png")) {
-                file.delete();
-            }
-        }
-    }
-
-    private void writeData(Project project, String projectId, String name, String description, String userId, String displayName) {
-        try {
-            Files.createDirectories(COMMUNITY_DIR);
-
-            String projectFilePath = saveProjectAsPng(project);
-
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter(COMMUNITY_CSV.toFile(), true))) {
-                writer.write(projectId + ","
-                        + escapeCsv(name) + ","
-                        + escapeCsv(description) + ","
-                        + escapeCsv(projectFilePath) + ","
-                        + "," + "," //likes and comment are empty
-                        + userId + ","
-                        + escapeCsv(displayName));
-
-                writer.newLine();
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
-    private String saveProjectAsPng(Project project) {
-        Path imagePath = IMAGES_DIR.resolve(project.getId() + ".png");
-
-        try {
-            Files.createDirectories(IMAGES_DIR);
-            BufferedImage outputImage = imageRenderer.render(project);
-            ImageIO.write(outputImage, "png", imagePath.toFile());
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        return imagePath.toString();
-    }
-
-    private String escapeCsv(String value) {
-        if (value == null) {
-            return "";
-        }
-        String sanitized = value.replace("\r\n", " ").replace("\n", " ");
-        if (sanitized.contains(",") || sanitized.contains("\"")) {
-            sanitized = "\"" + sanitized.replace("\"", "\"\"") + "\"";
-        }
-        return sanitized;
-    }
-
-    private String[] parseCsvLine(String line) {
-        String[] rawColumns = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
-        for (int i = 0; i < rawColumns.length; i++) {
-            String field = rawColumns[i];
-            if (field.length() >= 2 && field.startsWith("\"") && field.endsWith("\"")) {
-                field = field.substring(1, field.length() - 1).replace("\"\"", "\"");
-            }
-            rawColumns[i] = field;
-        }
-        return rawColumns;
+    private String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 }
