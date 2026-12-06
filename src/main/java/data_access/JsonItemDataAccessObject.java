@@ -10,9 +10,7 @@ import use_case.ItemDataAccessInterface;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /** Reads the data-driven item definitions from a classpath JSON resource. */
@@ -43,6 +41,8 @@ public final class JsonItemDataAccessObject implements ItemDataAccessInterface {
         }
     }
 
-    @Override public Item getItem(String itemId) { return items.get(itemId); }
-    @Override public List<Item> getAllItems() { return new ArrayList<>(items.values()); }
+    @Override
+    public Item getItem(String itemId) {
+        return items.get(itemId);
+    }
 }

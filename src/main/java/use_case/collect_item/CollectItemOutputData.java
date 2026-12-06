@@ -1,12 +1,19 @@
 package use_case.collect_item;
-import java.util.List;
-public record CollectItemOutputData(boolean success, String message, List<String> inventoryItemIds,
-                                    List<String> availableItemIds) {
-    public CollectItemOutputData(boolean success, String message) {
-        this(success, message, List.of(), List.of());
-    }
 
-    public CollectItemOutputData(boolean success, String message, List<String> inventoryItemIds) {
-        this(success, message, inventoryItemIds, List.of());
+import use_case.ItemOutputData;
+
+import java.util.List;
+
+/**
+ * @param message   what just happened, e.g. "You picked up Coffee."; empty
+ *                  when the screen is only being refreshed
+ * @param inventory what the player is carrying, in the order it was picked up
+ * @param pickups   what can still be picked up here today
+ */
+public record CollectItemOutputData(String message, List<ItemOutputData> inventory,
+                                    List<ItemOutputData> pickups) {
+    public CollectItemOutputData {
+        inventory = List.copyOf(inventory);
+        pickups = List.copyOf(pickups);
     }
 }

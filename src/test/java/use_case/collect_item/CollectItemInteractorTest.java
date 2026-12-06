@@ -57,6 +57,31 @@ class CollectItemInteractorTest {
         assertEquals("Your inventory is full.", presenter.error);
     }
 
+    @Test
+    void aPickupIsNotOfferedAgainOnceItHasBeenTakenToday() {
+        interactor.lookAround();
+        assertEquals(1, presenter.shown.pickups().size());
+        assertEquals("Coffee", presenter.shown.pickups().get(0).name());
+
+        interactor.execute(new CollectItemInputData("coffee"));
+        assertTrue(presenter.shown.pickups().isEmpty());
+        assertEquals("You picked up Coffee.", presenter.shown.message());
+        assertEquals("coffee", presenter.shown.inventory().get(0).id());
+
+        // The next morning it is there to pick up again.
+        game.startNextDay();
+        interactor.lookAround();
+        assertEquals(1, presenter.shown.pickups().size());
+    }
+
+    @Test
+    void nothingIsOfferedWithoutAGame() {
+        games.saveGameState(null);
+        interactor.lookAround();
+        assertTrue(presenter.shown.pickups().isEmpty());
+        assertTrue(presenter.shown.inventory().isEmpty());
+    }
+
     private static final class FakeGameState implements GameStateDataAccessInterface {
         private GameState game;
         private FakeGameState(GameState game) { this.game = game; }
@@ -68,7 +93,6 @@ class CollectItemInteractorTest {
         private final Map<String, Item> items = Map.of(
                 "coffee", new Item("coffee", "Coffee", "", new StatEffects(20, -5, 0, 0)));
         @Override public Item getItem(String itemId) { return items.get(itemId); }
-        @Override public List<Item> getAllItems() { return List.copyOf(items.values()); }
     }
 
     private static final class FakeLocations implements LocationDataAccessInterface {
@@ -84,8 +108,9 @@ class CollectItemInteractorTest {
 
     private static final class FakePresenter implements CollectItemOutputBoundary {
         private String error;
-        @Override public void prepareItemView(CollectItemOutputData output) { }
-        @Override public void prepareSuccessView(CollectItemOutputData output) { }
+        private CollectItemOutputData shown;
+        @Override public void prepareItemView(CollectItemOutputData output) { shown = output; }
+        @Override public void prepareSuccessView(CollectItemOutputData output) { shown = output; }
         @Override public void prepareFailView(String message) { error = message; }
     }
 }

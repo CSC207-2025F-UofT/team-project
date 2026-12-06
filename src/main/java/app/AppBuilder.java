@@ -112,6 +112,8 @@ import data_access.JsonItemDataAccessObject;
 import use_case.collect_item.CollectItemInteractor;
 import use_case.use_item.UseItemInteractor;
 import use_case.use_item.UseItemInputBoundary;
+import use_case.collect_item.CollectItemInputBoundary;
+import use_case.ItemDataAccessInterface;
 import use_case.TranscriptDataAccessInterface;
 import use_case.view_transcript.ViewTranscriptInteractor;
 import data_access.JsonLocationDataAccessObject;
@@ -177,10 +179,6 @@ public class AppBuilder {
     private AutoSave autoSave;
     private StudySpotViewModel studySpotViewModel;
     private StudySpotView studySpotView;
-    private InventoryViewModel inventoryViewModel;
-    private PickupPanel pickupPanel;
-    private PickupPanel locationPickupPanel;
-    private InventoryPanel inventoryPanel;
     private PastRunsDialog pastRunsDialog;
 
     public AppBuilder(SqliteConnectionProvider connections) {
@@ -603,36 +601,52 @@ public class AppBuilder {
     }
 
 
-    /** Adds the data-driven pickup and use-item flow without changing Story 7. */
+    /**
+     * Adds picking items up and using them (Story 6): the inventory row,
+     * the "Pick up" buttons and the two use cases behind them. Requires
+     * addGameView() and addResultView(). Call it after
+     * addPersistenceUseCases(), so a game lost by using an item is
+     * autosaved, and after addNavigateUseCase(), so the location screen
+     * gets its "Pick up" buttons too.
+     */
     public AppBuilder addItemUseCase() {
-        JsonItemDataAccessObject itemData = new JsonItemDataAccessObject("items.json");
-        inventoryViewModel = new InventoryViewModel();
+        ItemDataAccessInterface itemDataAccessObject = new JsonItemDataAccessObject("items.json");
+        InventoryViewModel inventoryViewModel = new InventoryViewModel();
         PickupViewModel pickupViewModel = new PickupViewModel();
-        inventoryPanel = new InventoryPanel(inventoryViewModel, itemData);
+
+        ItemPresenter presenter = new ItemPresenter(inventoryViewModel, pickupViewModel, hudViewModel,
+                resultViewModel, viewManagerModel);
+        CollectItemInputBoundary collectInteractor = new CollectItemInteractor(gameStateDataAccessObject,
+                itemDataAccessObject, locationDataAccessObject, presenter);
+        UseItemInputBoundary useInteractor = new UseItemInteractor(gameStateDataAccessObject,
+                itemDataAccessObject, presenter, autoSave);
+        final ItemController controller = new ItemController(collectInteractor, useInteractor);
+
+        InventoryPanel inventoryPanel = new InventoryPanel(inventoryViewModel);
+        inventoryPanel.setItemController(controller);
         gameView.addInventory(inventoryPanel);
-        pickupPanel = new PickupPanel(pickupViewModel, itemData);
-        gameView.addPickupPanel(pickupPanel);
+
+        // The same "Pick up" buttons go on two screens, like the Talk buttons.
+        PickupPanel gamePickupPanel = new PickupPanel(pickupViewModel);
+        gamePickupPanel.setItemController(controller);
+        gameView.addPickupPanel(gamePickupPanel);
         if (locationView != null) {
-            locationPickupPanel = new PickupPanel(pickupViewModel, itemData);
+            PickupPanel locationPickupPanel = new PickupPanel(pickupViewModel);
+            locationPickupPanel.setItemController(controller);
             locationView.addPickupPanel(locationPickupPanel);
         }
 
-        ItemPresenter presenter = new ItemPresenter(inventoryViewModel, pickupViewModel, hudViewModel, resultViewModel,
-                viewManagerModel, gameView.getViewName());
-        CollectItemInteractor collect = new CollectItemInteractor(gameStateDataAccessObject,
-                itemData, locationDataAccessObject, presenter);
-        UseItemInputBoundary use = new UseItemInteractor(gameStateDataAccessObject, itemData, presenter, autoSave);
-        ItemController controller = new ItemController(collect, use);
-        inventoryPanel.setController(controller);
-        pickupPanel.setController(controller);
-        if (locationPickupPanel != null) locationPickupPanel.setController(controller);
-
-        hudViewModel.addPropertyChangeListener(evt -> {
-            if (evt.getNewValue() instanceof HudState) {
-                collect.lookAround();
+        // Whenever the stats panel is refreshed the player may be somewhere
+        // else, or a conversation or a midterm may have changed what they
+        // are carrying, so look again.
+        hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (evt.getNewValue() instanceof HudState) {
+                    controller.lookAround();
+                }
             }
         });
-        collect.lookAround();
         return this;
     }
 

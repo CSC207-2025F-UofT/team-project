@@ -1,10 +1,9 @@
 package use_case;
 
 import entity.Item;
-import java.util.List;
 
-/** Source of item definitions, independent of the item use cases. */
+/** Where the item definitions come from. Shared by the two item use cases. */
 public interface ItemDataAccessInterface {
+    /** @return the item with this id, or null if there is none */
     Item getItem(String itemId);
-    List<Item> getAllItems();
 }
