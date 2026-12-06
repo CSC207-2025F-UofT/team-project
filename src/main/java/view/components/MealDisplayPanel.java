@@ -48,6 +48,7 @@ public class MealDisplayPanel extends JPanel {
     private EditActions editActions;
     private Consumer<String> addFoodAction;
     private Consumer<String> removeFoodAction;
+    private Consumer<String> changeFoodAction;
     private boolean editingEnabled;
 
     private boolean mealsExpanded = true;
@@ -83,6 +84,11 @@ public class MealDisplayPanel extends JPanel {
     /** Supplies the action for removing a portion from one identified meal slot. */
     public void setRemoveFoodAction(Consumer<String> action) {
         removeFoodAction = action;
+    }
+
+    /** Supplies the action for changing grams in one identified meal slot. */
+    public void setChangeFoodAction(Consumer<String> action) {
+        changeFoodAction = action;
     }
 
     /** Editing controls are shown only when the selected date is editable. */
@@ -317,6 +323,14 @@ public class MealDisplayPanel extends JPanel {
         );
 
         right.add(caloriesLabel);
+        if (editingEnabled && changeFoodAction != null) {
+            JButton changeFoodButton = new JButton("Edit");
+            changeFoodButton.setToolTipText("Change grams in " + meal.getMealName());
+            changeFoodButton.setEnabled(!portions.isEmpty());
+            changeFoodButton.addActionListener(
+                    event -> changeFoodAction.accept(meal.getSlotId()));
+            right.add(changeFoodButton);
+        }
         if (editingEnabled && removeFoodAction != null) {
             JButton removeFoodButton = new JButton("−");
             removeFoodButton.setToolTipText("Remove food from " + meal.getMealName());

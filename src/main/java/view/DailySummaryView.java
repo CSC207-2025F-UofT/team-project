@@ -3,6 +3,12 @@ package view;
 import entity.FoodPortion;
 import interface_adapter.actual_meal.AddActualMealSlotController;
 import interface_adapter.actual_meal.AddActualMealSlotViewModel;
+import interface_adapter.actual_meal.AddActualFoodController;
+import interface_adapter.actual_meal.AddActualFoodViewModel;
+import interface_adapter.actual_meal.RemoveActualFoodController;
+import interface_adapter.actual_meal.RemoveActualFoodViewModel;
+import interface_adapter.actual_meal.ChangeActualFoodController;
+import interface_adapter.actual_meal.ChangeActualFoodViewModel;
 import interface_adapter.actual_meal.RemoveActualMealSlotController;
 import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
@@ -31,6 +37,7 @@ import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.SpinnerDateModel;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 
 import java.awt.BorderLayout;
@@ -46,6 +53,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Displays planned and actual nutrition for a selected date.
@@ -81,6 +92,13 @@ public class DailySummaryView extends JPanel {
     private AddActualMealSlotViewModel addActualSlotViewModel;
     private RemoveActualMealSlotController removeActualSlotController;
     private RemoveActualMealSlotViewModel removeActualSlotViewModel;
+    private AddActualFoodController addActualFoodController;
+    private AddActualFoodViewModel addActualFoodViewModel;
+    private RemoveActualFoodController removeActualFoodController;
+    private RemoveActualFoodViewModel removeActualFoodViewModel;
+    private ChangeActualFoodController changeActualFoodController;
+    private ChangeActualFoodViewModel changeActualFoodViewModel;
+    private boolean actualMutationInProgress;
 
     /**
      * Creates the daily summary view.
@@ -173,6 +191,36 @@ public class DailySummaryView extends JPanel {
                 removeActualSlot();
             }
         });
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    /** Connects per-meal Actual food addition to its own controller. */
+    public void configureActualFoodAdding(
+            AddActualFoodController addController,
+            AddActualFoodViewModel addViewModel) {
+        addActualFoodController = Objects.requireNonNull(addController);
+        addActualFoodViewModel = Objects.requireNonNull(addViewModel);
+        actualPanel.setAddFoodAction(this::addActualFood);
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    /** Connects per-meal Actual food removal to its own controller. */
+    public void configureActualFoodRemoval(
+            RemoveActualFoodController removeController,
+            RemoveActualFoodViewModel removeViewModel) {
+        removeActualFoodController = Objects.requireNonNull(removeController);
+        removeActualFoodViewModel = Objects.requireNonNull(removeViewModel);
+        actualPanel.setRemoveFoodAction(this::removeActualFood);
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    /** Connects the Actual grams editor to its controller. */
+    public void configureActualFoodChanging(
+            ChangeActualFoodController changeController,
+            ChangeActualFoodViewModel changeViewModel) {
+        changeActualFoodController = Objects.requireNonNull(changeController);
+        changeActualFoodViewModel = Objects.requireNonNull(changeViewModel);
+        actualPanel.setChangeFoodAction(this::changeActualFood);
         actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
     }
 
@@ -310,6 +358,230 @@ public class DailySummaryView extends JPanel {
         }
     }
 
+    private void addActualFood(String slotId) {
+        if (actualMutationInProgress || !selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        addActualFoodController.loadFoods();
+        if (!addActualFoodViewModel.getMessage().isEmpty()) {
+            messageLabel.setText(addActualFoodViewModel.getMessage());
+            return;
+        }
+        List<AddActualFoodViewModel.FoodOption> foods =
+                addActualFoodViewModel.getFoods();
+        if (foods.isEmpty()) {
+            messageLabel.setText("Add a food to your Food Bank first.");
+            return;
+        }
+
+        String slotName = viewModel.getActualMeals().stream()
+                .filter(meal -> meal.getSlotId().equals(slotId))
+                .map(MealSummaryData::getSlotName)
+                .findFirst().orElse("Actual Meal");
+        JComboBox<AddActualFoodViewModel.FoodOption> foodBox =
+                new JComboBox<>(foods.toArray(new AddActualFoodViewModel.FoodOption[0]));
+        JTextField gramsField = new JTextField();
+        JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
+        form.add(new JLabel("Food:"));
+        form.add(foodBox);
+        form.add(new JLabel("Grams:"));
+        form.add(gramsField);
+
+        int result = JOptionPane.showConfirmDialog(this, form,
+                "Add Food to " + slotName, JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+        double grams;
+        try {
+            grams = Double.parseDouble(gramsField.getText().strip());
+        } catch (NumberFormatException exception) {
+            messageLabel.setText("Enter a positive quantity in grams.");
+            return;
+        }
+        AddActualFoodViewModel.FoodOption selectedFood =
+                (AddActualFoodViewModel.FoodOption) foodBox.getSelectedItem();
+        if (selectedFood == null) {
+            messageLabel.setText("Please select a food.");
+            return;
+        }
+        LocalDate date = selectedDate;
+        String foodId = selectedFood.getId();
+        startActualMutation(
+                () -> addActualFoodController.execute(date, slotId, foodId, grams),
+                addActualFoodViewModel::isSuccess,
+                addActualFoodViewModel::getMessage);
+    }
+
+    private void removeActualFood(String slotId) {
+        if (actualMutationInProgress || !selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        removeActualFoodController.loadOptions(selectedDate, slotId);
+        if (!removeActualFoodViewModel.getMessage().isEmpty()) {
+            messageLabel.setText(removeActualFoodViewModel.getMessage());
+            return;
+        }
+        List<RemoveActualFoodViewModel.PortionOption> options =
+                removeActualFoodViewModel.getOptions();
+        if (options.isEmpty()) {
+            messageLabel.setText("This meal has no actual food to remove.");
+            return;
+        }
+
+        String slotName = viewModel.getActualMeals().stream()
+                .filter(meal -> meal.getSlotId().equals(slotId))
+                .map(MealSummaryData::getSlotName)
+                .findFirst().orElse("Actual Meal");
+        RemoveActualFoodViewModel.PortionOption selected =
+                (RemoveActualFoodViewModel.PortionOption) JOptionPane.showInputDialog(
+                        this, "Choose an actual food portion:",
+                        "Remove Food from " + slotName,
+                        JOptionPane.PLAIN_MESSAGE, null, options.toArray(), options.get(0));
+        if (selected == null) {
+            return;
+        }
+        int confirmation = JOptionPane.showConfirmDialog(this,
+                "Remove " + selected + " from " + slotName + "?",
+                "Confirm Removal", JOptionPane.OK_CANCEL_OPTION);
+        if (confirmation != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        LocalDate date = selectedDate;
+        String mealId = selected.getRecordedMealId();
+        int portionIndex = selected.getPortionIndex();
+        startActualMutation(
+                () -> removeActualFoodController.execute(date, slotId, mealId, portionIndex),
+                removeActualFoodViewModel::isSuccess,
+                removeActualFoodViewModel::getMessage);
+    }
+
+    private void changeActualFood(String slotId) {
+        if (actualMutationInProgress || !selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        changeActualFoodController.loadOptions(selectedDate, slotId);
+        if (!changeActualFoodViewModel.getMessage().isEmpty()) {
+            messageLabel.setText(changeActualFoodViewModel.getMessage());
+            return;
+        }
+        List<ChangeActualFoodViewModel.PortionOption> options =
+                changeActualFoodViewModel.getOptions();
+        if (options.isEmpty()) {
+            messageLabel.setText("This meal has no actual food to edit.");
+            return;
+        }
+
+        String slotName = viewModel.getActualMeals().stream()
+                .filter(meal -> meal.getSlotId().equals(slotId))
+                .map(MealSummaryData::getSlotName)
+                .findFirst().orElse("Actual Meal");
+        JComboBox<ChangeActualFoodViewModel.PortionOption> portionBox =
+                new JComboBox<>(options.toArray(
+                        new ChangeActualFoodViewModel.PortionOption[0]));
+        JTextField gramsField = new JTextField(
+                Double.toString(options.get(0).getGrams()));
+        portionBox.addActionListener(event -> {
+            ChangeActualFoodViewModel.PortionOption selection =
+                    (ChangeActualFoodViewModel.PortionOption) portionBox.getSelectedItem();
+            if (selection != null) {
+                gramsField.setText(Double.toString(selection.getGrams()));
+            }
+        });
+        JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
+        form.add(new JLabel("Food portion:"));
+        form.add(portionBox);
+        form.add(new JLabel("New grams:"));
+        form.add(gramsField);
+
+        int result = JOptionPane.showConfirmDialog(this, form,
+                "Change Grams in " + slotName, JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+        double newGrams;
+        try {
+            newGrams = Double.parseDouble(gramsField.getText().strip());
+        } catch (NumberFormatException exception) {
+            messageLabel.setText("Enter a positive quantity in grams.");
+            return;
+        }
+        ChangeActualFoodViewModel.PortionOption selected =
+                (ChangeActualFoodViewModel.PortionOption) portionBox.getSelectedItem();
+        if (selected == null) {
+            messageLabel.setText("Please select an actual food portion.");
+            return;
+        }
+        LocalDate date = selectedDate;
+        String mealId = selected.getRecordedMealId();
+        int portionIndex = selected.getPortionIndex();
+        startActualMutation(
+                () -> changeActualFoodController.execute(
+                        date, slotId, mealId, portionIndex, newGrams),
+                changeActualFoodViewModel::isSuccess,
+                changeActualFoodViewModel::getMessage);
+    }
+
+    /** Runs one Actual edit at a time while keeping JSON writes off the EDT. */
+    boolean startActualMutation(Runnable command, BooleanSupplier succeeded,
+                                Supplier<String> resultMessage) {
+        if (actualMutationInProgress || !selectedDate.equals(LocalDate.now())) {
+            return false;
+        }
+        actualMutationInProgress = true;
+        updateActualEditingControls();
+        messageLabel.setText("Saving actual meal...");
+
+        new SwingWorker<ActualMutationResult, Void>() {
+            @Override
+            protected ActualMutationResult doInBackground() {
+                command.run();
+                return new ActualMutationResult(succeeded.getAsBoolean(), resultMessage.get());
+            }
+
+            @Override
+            protected void done() {
+                actualMutationInProgress = false;
+                try {
+                    ActualMutationResult result = get();
+                    if (result.success) {
+                        refreshSummary();
+                    }
+                    messageLabel.setText(result.message);
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    messageLabel.setText("Could not confirm the save. Check the meal before retrying.");
+                } catch (ExecutionException | CancellationException exception) {
+                    refreshSummary();
+                    messageLabel.setText("Could not confirm the save. Check the meal before retrying.");
+                } finally {
+                    updateActualEditingControls();
+                }
+            }
+        }.execute();
+        return true;
+    }
+
+    private void updateActualEditingControls() {
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now())
+                && !actualMutationInProgress);
+        actualPanel.updateData(createDisplayData(false), viewModel.getActualTotal());
+        updateDateNavigation();
+    }
+
+    private static final class ActualMutationResult {
+        private final boolean success;
+        private final String message;
+
+        private ActualMutationResult(boolean success, String message) {
+            this.success = success;
+            this.message = message;
+        }
+    }
+
     private void addPlannedSlot() {
         if (!selectedDate.equals(LocalDate.now())) {
             return;
@@ -371,7 +643,7 @@ public class DailySummaryView extends JPanel {
     }
 
     private void addActualSlot() {
-        if (!selectedDate.equals(LocalDate.now())) {
+        if (actualMutationInProgress || !selectedDate.equals(LocalDate.now())) {
             return;
         }
         String name = JOptionPane.showInputDialog(this,
@@ -388,7 +660,7 @@ public class DailySummaryView extends JPanel {
     }
 
     private void removeActualSlot() {
-        if (!selectedDate.equals(LocalDate.now())) {
+        if (actualMutationInProgress || !selectedDate.equals(LocalDate.now())) {
             return;
         }
         removeActualSlotController.loadOptions(selectedDate);
@@ -562,6 +834,9 @@ public class DailySummaryView extends JPanel {
      * @param date the requested date
      */
     private void loadDate(LocalDate date) {
+        if (actualMutationInProgress) {
+            return;
+        }
 
         if (date.isAfter(LocalDate.now())) {
             messageLabel.setText(
@@ -587,7 +862,8 @@ public class DailySummaryView extends JPanel {
 
         selectedDate = viewModel.getDate();
         plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
-        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now())
+                && !actualMutationInProgress);
 
         plannedPanel.updateData(
                 createDisplayData(true),
@@ -649,9 +925,10 @@ public class DailySummaryView extends JPanel {
                         : selectedDate.toString() + " ▼"
         );
 
-        nextButton.setEnabled(
-                selectedDate.isBefore(LocalDate.now())
-        );
+        previousButton.setEnabled(!actualMutationInProgress);
+        dateButton.setEnabled(!actualMutationInProgress);
+        nextButton.setEnabled(!actualMutationInProgress
+                && selectedDate.isBefore(LocalDate.now()));
     }
 
     /**

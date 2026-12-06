@@ -24,6 +24,15 @@ import interface_adapter.actual_meal.AddActualMealSlotViewModel;
 import interface_adapter.actual_meal.RemoveActualMealSlotController;
 import interface_adapter.actual_meal.RemoveActualMealSlotPresenter;
 import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
+import interface_adapter.actual_meal.AddActualFoodController;
+import interface_adapter.actual_meal.AddActualFoodPresenter;
+import interface_adapter.actual_meal.AddActualFoodViewModel;
+import interface_adapter.actual_meal.RemoveActualFoodController;
+import interface_adapter.actual_meal.RemoveActualFoodPresenter;
+import interface_adapter.actual_meal.RemoveActualFoodViewModel;
+import interface_adapter.actual_meal.ChangeActualFoodController;
+import interface_adapter.actual_meal.ChangeActualFoodPresenter;
+import interface_adapter.actual_meal.ChangeActualFoodViewModel;
 import interface_adapter.edit_meal_slot.AddMealSlotController;
 import interface_adapter.edit_meal_slot.RemoveMealSlotController;
 import interface_adapter.edit_meal_slot.MealSlotEditPresenter;
@@ -87,6 +96,9 @@ import use_case.daily_summary.DailySummaryOutputBoundary;
 import use_case.actual_meal.ActualMealDataAccessInterface;
 import use_case.actual_meal.slot.AddActualMealSlotInteractor;
 import use_case.actual_meal.slot.RemoveActualMealSlotInteractor;
+import use_case.actual_meal.food.AddActualFoodInteractor;
+import use_case.actual_meal.food.RemoveActualFoodInteractor;
+import use_case.actual_meal.food.ChangeActualFoodInteractor;
 
 import use_case.food_bank.delete_food.DeleteFoodInputBoundary;
 import use_case.food_bank.delete_food.DeleteFoodInteractor;
@@ -584,6 +596,24 @@ public class AppBuilder {
 
             summaryView.configureActualMealSlots(addActualController, addActualViewModel,
                     removeActualController, removeActualViewModel);
+
+            AddActualFoodViewModel addFoodModel = new AddActualFoodViewModel();
+            AddActualFoodController addFoodControllerActual = new AddActualFoodController(
+                    new AddActualFoodInteractor(actualMealDataAccess, foodBankLookup,
+                            new AddActualFoodPresenter(addFoodModel)));
+            summaryView.configureActualFoodAdding(addFoodControllerActual, addFoodModel);
+
+            RemoveActualFoodViewModel removeFoodModel = new RemoveActualFoodViewModel();
+            RemoveActualFoodController removeFoodControllerActual = new RemoveActualFoodController(
+                    new RemoveActualFoodInteractor(actualMealDataAccess,
+                            new RemoveActualFoodPresenter(removeFoodModel)));
+            summaryView.configureActualFoodRemoval(removeFoodControllerActual, removeFoodModel);
+
+            ChangeActualFoodViewModel changeFoodModel = new ChangeActualFoodViewModel();
+            ChangeActualFoodController changeFoodControllerActual = new ChangeActualFoodController(
+                    new ChangeActualFoodInteractor(actualMealDataAccess,
+                            new ChangeActualFoodPresenter(changeFoodModel)));
+            summaryView.configureActualFoodChanging(changeFoodControllerActual, changeFoodModel);
         }
         return summaryView;
     }
