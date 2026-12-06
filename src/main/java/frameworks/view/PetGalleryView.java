@@ -9,6 +9,12 @@ import interface_adapter.filter_pets.FilterPetsState;
 import java.awt.event.ActionListener;
 import java.util.List;
 import interface_adapter.navigation.NavigationController;
+import entity.Pet;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.function.Function;
+import interface_adapter.view_pet_details.ViewPetDetailsController;
+import interface_adapter.view_pet_details.ViewPetDetailsViewModel;
 
 public class PetGalleryView extends JPanel {
     public enum Role { VISITOR, ADOPTER, ADMIN }
@@ -33,7 +39,18 @@ public class PetGalleryView extends JPanel {
     // the main panel that contains the pets cards, and it is scrollable.
     private final ScrollablePanel petCardsContainer = new ScrollablePanel();
 
-    public PetGalleryView() {
+    private List<Pet> displayedPets = new ArrayList<>();
+
+    private final Function<
+            ViewPetDetailsViewModel,
+            ViewPetDetailsController> detailsControllerFactory;
+
+    public PetGalleryView(
+            Function<ViewPetDetailsViewModel,
+                    ViewPetDetailsController> detailsControllerFactory) {
+
+        this.detailsControllerFactory = detailsControllerFactory;
+
         setLayout(new BorderLayout(0, 10));
         setBackground(Color.WHITE);
         setBorder(new EmptyBorder(12, 16, 12, 16));
@@ -155,7 +172,7 @@ public class PetGalleryView extends JPanel {
         }
 
         updateBreedOptions(state.getBreedOptions());
-        newPetCards(state.getPets());
+        loadPetCards();
     }
 
     // connect event to 4 filter dropdowns (breed, size, age, gender), and whenever user changes selection,
@@ -198,29 +215,45 @@ public class PetGalleryView extends JPanel {
         }
     }
 
-    // based on pets from FilterPetsState, remove previous pet cards and create a new
-    // pet card panel and show it on the view
-    private void newPetCards(List<entity.Pet> pets) {
-        petCardsContainer.removeAll();
-        boolean isAdmin = (currentRole == Role.ADMIN);
+    private void loadPetCards() {
 
-        if (pets != null) {
-            for (entity.Pet pet : pets) {
-                addCard(new PetCardPanel(
-                        pet.getPetID(),
-                        pet.getName(),
-                        pet.getBreed(),
-                        pet.getGender(),
-                        pet.getVaccine(),
-                        pet.getAge(),
-                        (int) pet.getWeight(),
-                        isAdmin
-                ));
-            }
+        petCardsContainer.removeAll();
+
+        boolean isAdmin = currentRole == Role.ADMIN;
+
+        for (Pet pet : displayedPets) {
+
+            ViewPetDetailsViewModel detailsViewModel =
+                    new ViewPetDetailsViewModel();
+
+            ViewPetDetailsController detailsController =
+                    detailsControllerFactory.apply(
+                            detailsViewModel);
+
+            PetCardPanel card = new PetCardPanel(
+                    pet.getPetId(),
+                    pet.getName(),
+                    pet.getBreed(),
+                    isAdmin,
+                    detailsController,
+                    detailsViewModel
+            );
+
+            addCard(card);
         }
 
         petCardsContainer.revalidate();
         petCardsContainer.repaint();
+    }
+
+    public void setPets(List<Pet> pets) {
+
+        this.displayedPets = new ArrayList<>(pets);
+
+        // Temporarily for testing
+        System.out.println("Gallery received " + displayedPets.size() + " pets");
+
+        loadPetCards();
     }
 
 

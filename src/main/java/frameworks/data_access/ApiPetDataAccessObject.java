@@ -14,6 +14,8 @@ import com.google.gson.JsonParser;
 
 import entity.Pet;
 import use_case.PetDataAccessInterface;
+import use_case.filter_pets.FilterPetsDataAccessInterface;
+import use_case.view_pet_details.ViewPetDetailsDataAccessInterface;
 
 /**
  * Stores pets on the AWS backend instead of a CSV file.
@@ -31,7 +33,8 @@ import use_case.PetDataAccessInterface;
  * would only work on the computer that picked the file, so the picture is uploaded instead.
  * Older pets that only have "imagePath" are still read as before.
  */
-public class ApiPetDataAccessObject implements PetDataAccessInterface {
+public class ApiPetDataAccessObject
+        implements PetDataAccessInterface {
     private static final String PETS_PATH = "/pets";
 
     private final ApiClient apiClient;

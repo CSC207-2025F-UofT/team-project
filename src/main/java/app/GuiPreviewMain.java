@@ -7,9 +7,14 @@ import frameworks.view.PetGalleryView;
 import interface_adapter.filter_pets.FilterPetsController;
 import interface_adapter.filter_pets.FilterPetsPresenter;
 import interface_adapter.filter_pets.FilterPetsViewModel;
+import interface_adapter.view_pet_details.ViewPetDetailsController;
+import interface_adapter.view_pet_details.ViewPetDetailsPresenter;
 import use_case.filter_pets.FilterPetsDataAccessInterface;
 import use_case.filter_pets.FilterPetsInputBoundary;
 import use_case.filter_pets.FilterPetsInteractor;
+import use_case.view_pet_details.ViewPetDetailsInteractor;
+import frameworks.data_access.ApiClient;
+import frameworks.data_access.ApiPetDataAccessObject;
 import frameworks.data_access.ApiClient;
 import frameworks.data_access.ApiPetDataAccessObject;
 
@@ -17,21 +22,14 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 
+import entity.Pet;
+
 public class GuiPreviewMain {
     public static void main(String[] args) {
 
         ApiClient apiClient = new ApiClient("https://b4x2yy34u3.execute-api.us-east-2.amazonaws.com/dev");
 
-//        // sample pet data for testing
-//        List<Pet> samplePets = List.of(
-//                new Pet("001", "Dog A", "Golden Retriever", "Male", "Yes", 2, 28, null),
-//                new Pet("002", "Dog B", "Poodle", "Female", "No", 1, 6, null),
-//                new Pet("003", "Dog C", "Mixed", "Male", "No", 4, 12, null),
-//                new Pet("004", "Dog D", "Husky", "Female", "Yes", 3, 11, null),
-//                new Pet("005", "Dog E", "Husky", "Male", "Yes", 5, 26, null)
-//        );
-
-        FilterPetsDataAccessInterface petDao = new ApiPetDataAccessObject(apiClient);
+        ApiPetDataAccessObject petDao = new ApiPetDataAccessObject(apiClient);
         FilterPetsViewModel viewModel = new FilterPetsViewModel("pet gallery");
         FilterPetsPresenter presenter = new FilterPetsPresenter(viewModel);
         FilterPetsInputBoundary interactor = new FilterPetsInteractor(petDao, presenter);
@@ -41,7 +39,45 @@ public class GuiPreviewMain {
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setSize(850, 620);
 
-        PetGalleryView galleryView = new PetGalleryView();
+        PetGalleryView galleryView = new PetGalleryView(
+                petGalleryViewModel -> new ViewPetDetailsController(
+                        new ViewPetDetailsInteractor(
+                                petDao,
+                                new ViewPetDetailsPresenter(petGalleryViewModel)
+                        )
+                )
+        );
+        SwingWorker<List<Pet>, Void> galleryLoader =
+                new SwingWorker<List<Pet>, Void>() {
+
+                    @Override
+                    protected List<Pet> doInBackground() {
+                        return petDao.getAllPets();
+                    }
+
+                    @Override
+                    protected void done() {
+
+                        try {
+                            galleryView.setPets(get());
+                        }
+                        catch (InterruptedException e) {
+
+                            Thread.currentThread().interrupt();
+                        }
+                        catch (java.util.concurrent.ExecutionException e) {
+
+                            JOptionPane.showMessageDialog(
+                                    galleryView,
+                                    "Could not load pets: "
+                                            + e.getCause().getMessage()
+                            );
+                        }
+                    }
+                };
+
+        galleryLoader.execute();
+
         galleryView.setFilterPetsController(controller);
         galleryView.setFilterPetsViewModel(viewModel);
 
