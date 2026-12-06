@@ -5,13 +5,14 @@ import entity.Outfit;
 import entity.Tag;
 import use_case.wardrobe.WardrobeRepository;
 import use_case.outfit.OutfitRepository;
+import use_case.suggest_clothing.SuggestionDataAccess;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /** Demo adapter only. All data is lost when the process exits. */
-public final class InMemoryOutfitRepository implements OutfitRepository, WardrobeRepository {
+public final class InMemoryOutfitRepository implements OutfitRepository, WardrobeRepository, SuggestionDataAccess {
     private final Map<String, ClothingItem> clothing = new LinkedHashMap<>();
     private final Map<String, Outfit> outfits = new LinkedHashMap<>();
     private final Map<String, Tag> tags = new LinkedHashMap<>();
