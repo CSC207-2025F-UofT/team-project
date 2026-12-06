@@ -41,5 +41,7 @@ public class InMemoryReviewDataAccessObject implements LeaveReviewDataAccessInte
     /**
     * For testing. 
     */
-    public void saveUser(User user) {}
+    public void saveUser(User user) {
+        users.put(user.getUsername(), user);
+    }
 }

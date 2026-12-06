@@ -3,19 +3,23 @@ package app;
 import java.awt.CardLayout;
 import javax.swing.*;
 
+import database.InMemoryReviewDataAccessObject;
 import database.InMemoryUserDataAccessObject;
+import entities.Tutor; // TEMPORARY : Test purposes
+import entities.User; // TEMPORARY : Test purposes
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.leave_review.LeaveReviewController;
+import interface_adapter.leave_review.LeaveReviewPresenter;
+import interface_adapter.leave_review.LeaveReviewViewModel;
 import interface_adapter.logged_in.*;
 import interface_adapter.profile_creation.ProfileCreationController;
 import interface_adapter.profile_creation.ProfileCreationPresenter;
 import interface_adapter.profile_creation.ProfileCreationViewModel;
+import use_case.leave_review.LeaveReviewInteractor;
 import use_case.logged_in.LoggedInInteractor;
 import use_case.profile_creation.ProfileCreationInteractor;
-import view.MakeProfileView;
-import view.StudentLoggedInView;
-import view.TutorLoggedInView;
-import view.ViewManager;
+import view.*;
 
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
@@ -25,12 +29,18 @@ public class AppBuilder {
     private final StudentLoggedInViewModel studentLoggedInViewModel = new StudentLoggedInViewModel();
     private final TutorLoggedInViewModel tutorLoggedInViewModel = new TutorLoggedInViewModel();
     private final ProfileCreationViewModel profileCreationViewModel = new ProfileCreationViewModel();
+    
+    private final LeaveReviewViewModel leaveReviewViewModel = new LeaveReviewViewModel();
 
     private final InMemoryUserDataAccessObject profileDataAccessObject =
             new InMemoryUserDataAccessObject();
     private final UserFactory userFactory = new UserFactory();
+    private final InMemoryReviewDataAccessObject reviewDataAccessObject = 
+            new InMemoryReviewDataAccessObject();
 
     private MakeProfileView profileCreationView;
+    
+    private LeaveReviewPanel leaveReviewPanel;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -79,6 +89,23 @@ public class AppBuilder {
         profileCreationView.setProfileCreationController(controller);
         return this;
     }
+    
+    public AppBuilder addLeaveReviewUseCase() {
+        final LeaveReviewPresenter presenter = new LeaveReviewPresenter(leaveReviewViewModel);
+        final LeaveReviewInteractor interactor = new LeaveReviewInteractor(reviewDataAccessObject, presenter);
+        final LeaveReviewController controller = new LeaveReviewController(interactor);
+        leaveReviewPanel = new LeaveReviewPanel(leaveReviewViewModel, controller);
+        cardPanel.add(leaveReviewPanel, leaveReviewViewModel.getViewName());
+        
+        // TEMPORARY: test data until integrated with login/profile
+        reviewDataAccessObject.saveUser(new User("testuser", "pw"));
+        reviewDataAccessObject.saveTutor(new Tutor("testtutor", "pw"));
+        leaveReviewPanel.setUsernameReviewer("testuser");
+        leaveReviewPanel.setUsernameTutor("testtutor");
+        //
+
+        return this;
+    }
 
     public JFrame build() {
         final JFrame frame = new JFrame("Tutor Advertising Platform");
@@ -88,9 +115,11 @@ public class AppBuilder {
         frame.add(cardPanel);
 
         // THIS IS TEMPORARY!! pretending someone's logged in until integrated with login system.
-        studentLoggedInViewModel.getState().setUsername("testuser");
+        studentLoggedInViewModel.getState().setUsername("testtutor");
 
-        viewManagerModel.setState(studentLoggedInViewModel.getViewName());
+        // viewManagerModel.setState(studentLoggedInViewModel.getViewName());
+        // TEMPORARY: show leave review panel for testing. Revert before PR!
+        viewManagerModel.setState(leaveReviewViewModel.getViewName());
         viewManagerModel.notifyViewChanged();
         return frame;
     }

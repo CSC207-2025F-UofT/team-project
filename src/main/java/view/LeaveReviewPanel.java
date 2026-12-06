@@ -12,7 +12,7 @@ public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelList
     private final LeaveReviewController controller;
     private String usernameReviewer;
     private String usernameTutor;
-    private final JLabel averageLabel = new JLabel();
+    private final JLabel averageLabel = new JLabel("No ratings");
     private final JButton addReviewButton = new JButton("+ Add review");
     private final JPanel formPanel = new JPanel();
     private final JComboBox<Integer> ratingBox = new JComboBox<>(new Integer[]{1, 2, 3, 4, 5});
@@ -26,9 +26,12 @@ public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelList
         this.controller = controller;
         viewModel.addListener(this);
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        formPanel.add(new JLabel("Rating:"));
         formPanel.add(ratingBox);
+        formPanel.add(new JLabel("Comments: "));
         formPanel.add(commentsArea);
         formPanel.add(saveButton);
+        formPanel.setMaximumSize(formPanel.getPreferredSize());
         add(averageLabel);
         add(addReviewButton);
         add(formPanel);
