@@ -5,8 +5,8 @@ import entity.User;
 import java.util.Map;
 
 public class SaveOutfitSelectionInteractor implements SaveOutfitSelectionInputBoundary {
-  private User user;
-  private SaveOutfitSelectionOutputBoundary presenter;
+  private final User user;
+  private final SaveOutfitSelectionOutputBoundary presenter;
 
   public SaveOutfitSelectionInteractor(User user, SaveOutfitSelectionOutputBoundary presenter) {
     this.user = user;

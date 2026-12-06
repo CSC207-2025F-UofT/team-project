@@ -6,8 +6,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 
 public class GetOutfitSelectionInteractor implements GetOutfitSelectionInputBoundary{
-  private User user;
-  private GetOutfitSelectionOutputBoundary presenter;
+  private final User user;
+  private final GetOutfitSelectionOutputBoundary presenter;
 
   public GetOutfitSelectionInteractor(User user, GetOutfitSelectionOutputBoundary presenter) {
     this.user = user;

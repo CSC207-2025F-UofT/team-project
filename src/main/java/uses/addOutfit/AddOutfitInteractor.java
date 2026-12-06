@@ -3,8 +3,8 @@ package uses.addOutfit;
 import entity.User;
 
 public class AddOutfitInteractor implements  AddOutfitInputBoundary{
-  private User user;
-  private AddOutfitOutputBoundary presenter;
+  private final User user;
+  private final AddOutfitOutputBoundary presenter;
 
   public AddOutfitInteractor(User user, AddOutfitOutputBoundary presenter) {
     this.user = user;

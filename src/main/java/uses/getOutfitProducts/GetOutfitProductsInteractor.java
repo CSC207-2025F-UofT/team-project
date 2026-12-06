@@ -8,8 +8,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class GetOutfitProductsInteractor implements GetOutfitProductsInputBoundary {
-  private User user;
-  private GetOutfitProductsOutputBoundary presenter;
+  private final User user;
+  private final GetOutfitProductsOutputBoundary presenter;
 
   public GetOutfitProductsInteractor(User user, GetOutfitProductsOutputBoundary presenter) {
     this.user = user;

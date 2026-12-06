@@ -3,8 +3,8 @@ package uses.getOutfits;
 import entity.User;
 
 public class GetOutfitsInteractor implements GetOutfitsInputBoundary{
-  private User user;
-  private GetOutfitsOutputBoundary presenter;
+  private final User user;
+  private final GetOutfitsOutputBoundary presenter;
 
   public GetOutfitsInteractor(User user, GetOutfitsOutputBoundary presenter) {
     this.user = user;

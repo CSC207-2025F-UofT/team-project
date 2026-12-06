@@ -3,8 +3,8 @@ package uses.toggleSaveProduct;
 import entity.User;
 
 public class ToggleSaveProductInteractor implements ToggleSaveProductInputBoundary {
-  private ToggleSaveProductOutputBoundary presenter;
-  private User user;
+  private final ToggleSaveProductOutputBoundary presenter;
+  private final User user;
 
   public ToggleSaveProductInteractor(User user, ToggleSaveProductOutputBoundary presenter) {
     this.user = user;
