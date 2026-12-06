@@ -1,5 +1,7 @@
 package pdf_editor.data_access;
 
+import data_access.UserDataDirectory;
+
 import pdf_editor.domain.SavedPdfDocument;
 import pdf_editor.use_case.PdfDocumentRepository;
 import java.io.*;
@@ -17,7 +19,7 @@ public final class FilePdfDocumentRepository implements PdfDocumentRepository {
     private final PdfDocumentCodec codec = new PdfDocumentCodec();
     private final TexDocumentCodec tex = new TexDocumentCodec();
     public FilePdfDocumentRepository(Path directory) { this.directory = Objects.requireNonNull(directory); }
-    public static Path defaultDirectory() { return Path.of(System.getProperty("user.home"), ".mathlab", "pdf-documents"); }
+    public static Path defaultDirectory() { return UserDataDirectory.forStore("pdf-documents"); }
     private Path named(UUID id) { return directory.resolve(Objects.requireNonNull(id) + ".mlpdf"); }
     private Path recovery() { return directory.resolve("last-session.recovery"); }
     @Override public synchronized List<Summary> list() throws IOException {

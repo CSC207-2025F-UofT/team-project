@@ -203,7 +203,7 @@ public class StackedAppBuilder {
         drawing.addFormulaChangeListener(id -> board.scheduleSaveStateRefresh());
         drawing.addViewListener(board::scheduleSaveStateRefresh);
 
-        JFrame frame = new JFrame("Math Lab");
+        JFrame frame = new JFrame("penTex");
         JRootPane root = frame.getRootPane();
         if (BoardTheme.MAC) {  // before the window is shown
             root.putClientProperty("apple.awt.fullWindowContent", true);

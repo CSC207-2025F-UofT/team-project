@@ -138,7 +138,7 @@ public final class GlassDialogs {
         return unsavedChanges(parent, canvasName, "opening another canvas");
     }
 
-    /** {@code beforeWhat} completes "Save changes to … before ___?", e.g. "closing Math Lab". */
+    /** {@code beforeWhat} completes "Save changes to … before ___?", e.g. "closing penTex". */
     public static UnsavedDecision unsavedChanges(Component parent, String canvasName, String beforeWhat) {
         int choice = present(parent, "Save changes to “" + canvasName + "” before " + beforeWhat + "?",
                 "If you don’t save, your latest drawing will be lost.", Tone.WARNING, null,

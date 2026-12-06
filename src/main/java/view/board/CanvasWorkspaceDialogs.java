@@ -82,7 +82,7 @@ public final class CanvasWorkspaceDialogs {
 
     /** Ask before the window closes; false means the user cancelled and the app must stay open. */
     public boolean confirmClose() {
-        return confirmDiscardOrSave("closing Math Lab");
+        return confirmDiscardOrSave("closing penTex");
     }
 
     private boolean confirmDiscardOrSave(String beforeWhat) {

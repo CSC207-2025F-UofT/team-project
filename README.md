@@ -2,8 +2,6 @@
 
 Write maths by hand. penTex reads the ink with the team's own handwriting-recognition network, then calculates it, graphs it, and collects the results into a PDF. It is a Java Swing desktop application built for CSC207 (Software Design), Fall 2026.
 
-> **Name note.** The project was renamed from *Math Lab* to *penTex* on 2026-11-18 (commit `26ab3f7`). The window title (`Math Lab`), the user-data folder (`~/.mathlab`) and the `LISCENCE` file still use the old name.
-
 **Design at a glance** (details in [Clean Architecture, SOLID and Design Patterns](#clean-architecture-solid-and-design-patterns)):
 - **Clean Architecture.** Each feature is split into entities, use-case interactors with input and output boundaries, controllers, presenters with view models, and gateways. Concrete classes are wired in one composition root (`app`). An import scan confirms that no entity or use-case package depends on Swing, the views, the adapters or the data-access code.
 - **SOLID.** Interactors depend only on interfaces they own. New behaviour is added by new classes rather than edits: the integral route was placed in front of the evaluator, canvas tools are pluggable, and undo steps are commands. One small boundary per popup check.
@@ -87,7 +85,7 @@ As a student, I want to convert my expressions into properly formatted LaTeX and
 
 ### User Story 6 — Calculation history and local persistence (lead: Bojun (Eric) Yang)
 As a student, I want my recognized expressions, answers and graphs saved locally in a History panel, so that I can reuse earlier work in future sessions and drag it into my PDF documents.
-**Status:** implemented. History, named canvases and editable PDF documents are stored under `~/.mathlab`. User-defined functions are kept **in memory only** and are lost when the app closes.
+**Status:** implemented. History, named canvases and editable PDF documents are stored under `~/.pentex`. User-defined functions are kept **in memory only** and are lost when the app closes.
 
 ---
 
@@ -189,14 +187,14 @@ Each use case follows the course template. The actor is always the student, and 
 **Alternative flows**
 - *Auto layout:* appends the current Library items below the existing content, adding pages as needed.
 - *Edit a formula material:* the formula is recalculated with the same evaluator as Use Case 2 (`HistoryFormulaCalculator`), and `FormulaRevisionCoordinator` updates the Library, the pages and History together.
-- *Save / Open PDF document:* the editable document is saved as `~/.mathlab/pdf-documents/*.mlpdf` (`PdfWorkspace`, `FilePdfDocumentRepository`). A recovery draft is autosaved.
+- *Save / Open PDF document:* the editable document is saved as `~/.pentex/pdf-documents/*.mlpdf` (`PdfWorkspace`, `FilePdfDocumentRepository`). A recovery draft is autosaved.
 - *No bundled pdfTeX for this OS:* formulas are drawn with JLaTeXMath. JLaTeXMath also covers a formula until its pdfTeX version is ready.
 - *Export cancelled or I/O error:* the editor stays open, and an error is reported if one occurred.
 
 ### Use Case 6 — Browse and reuse History (US6, added after the MVP)
 
 **Main flow**
-1. Confirmed calculations, recognized formulas, graphs and captured ink are recorded by `HistoryInteractor` through `MathLabCollector`. `FileHistoryRepository` writes them to `~/.mathlab/history`, deduplicated by content.
+1. Confirmed calculations, recognized formulas, graphs and captured ink are recorded by `HistoryInteractor` through `MathLabCollector`. `FileHistoryRepository` writes them to `~/.pentex/history`, deduplicated by content.
 2. The student opens **History**. `HistoryBoardPresenter.refresh` lists the entries newest first in `HistoryViewModel`.
 3. The student drags an entry onto the canvas or into the PDF editor (`BoardWindow.droppedAt`).
 
@@ -208,7 +206,7 @@ Each use case follows the course template. The actor is always the student, and 
 
 **Main flow**
 1. The student chooses **Save** (or the platform save shortcut). The first save asks for a name.
-2. `CanvasWorkspaceDialogs` takes a `CanvasState` snapshot (strokes, formulas, answers, placed pictures and graphs, viewport), and `CanvasWorkspace.save` writes it through `FileCanvasRepository` to `~/.mathlab/canvases/<id>.mlcanvas`.
+2. `CanvasWorkspaceDialogs` takes a `CanvasState` snapshot (strokes, formulas, answers, placed pictures and graphs, viewport), and `CanvasWorkspace.save` writes it through `FileCanvasRepository` to `~/.pentex/canvases/<id>.mlcanvas`.
 3. **Open** lists the saved canvases and restores the chosen one. At startup, the most recently modified canvas is restored automatically.
 
 **Alternative flows**
@@ -754,11 +752,13 @@ Many tests build Swing components, so run them in a normal desktop session. In a
 
 | What | Location |
 |---|---|
-| History | `~/.mathlab/history/` |
-| Saved canvases | `~/.mathlab/canvases/*.mlcanvas` |
-| Editable PDF documents and recovery draft | `~/.mathlab/pdf-documents/*.mlpdf`, `last-session.recovery` |
+| History | `~/.pentex/history/` |
+| Saved canvases | `~/.pentex/canvases/*.mlcanvas` |
+| Editable PDF documents and recovery draft | `~/.pentex/pdf-documents/*.mlpdf`, `last-session.recovery` |
 | pdfTeX formula cache | macOS `~/Library/Caches/MathLab/tex`; Windows `%LOCALAPPDATA%\MathLab\tex`; others `<tmp>/mathlab-tex` |
 | Application logs | `logs/<timestamp>.log` in the working directory (git-ignored) |
+
+On upgrade, penTex moves each saved-data folder from `~/.mathlab` to `~/.pentex` the first time it opens that store. If the destination already exists, penTex uses it and leaves the old folder in place. If the move fails, penTex continues using the old folder.
 
 ### Optional configuration
 
@@ -803,4 +803,4 @@ Architecture, SOLID and design patterns are covered in [their own section](#clea
 
 ### License
 
-MIT (see [`LISCENCE`](LISCENCE)).
+MIT (see [`LICENSE`](LICENSE)).

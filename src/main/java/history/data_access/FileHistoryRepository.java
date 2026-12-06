@@ -1,5 +1,7 @@
 package history.data_access;
 
+import data_access.UserDataDirectory;
+
 import history.domain.HistoryEntry;
 import history.use_case.HistoryRepository;
 import java.io.IOException;
@@ -25,7 +27,7 @@ public final class FileHistoryRepository implements HistoryRepository {
 
     public FileHistoryRepository(Path directory) { this.directory = Objects.requireNonNull(directory); }
     public static Path defaultDirectory() {
-        return Path.of(System.getProperty("user.home"), ".mathlab", "history");
+        return UserDataDirectory.forStore("history");
     }
     public Path directory() { return directory; }
 
@@ -66,7 +68,7 @@ public final class FileHistoryRepository implements HistoryRepository {
             if (entry.graphDefinition() != null) fields.setProperty("graphDefinition", entry.graphDefinition());
             if (entry.png() != null) fields.setProperty("png", Base64.getEncoder().encodeToString(entry.png()));
             try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
-                fields.store(writer, "Math Lab History v1");
+                fields.store(writer, "penTex History v1");
             }
             try {
                 if (replace) Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -95,7 +97,7 @@ public final class FileHistoryRepository implements HistoryRepository {
                         records.add(record);
                 } catch (RuntimeException | IOException malformed) {
                     // One corrupt item must not prevent access to the remaining history.
-                    System.err.println("Math Lab: skipped invalid history record " + path.getFileName());
+                    System.err.println("penTex: skipped invalid history record " + path.getFileName());
                 }
             }
         }
@@ -110,7 +112,7 @@ public final class FileHistoryRepository implements HistoryRepository {
         return false;
     }
 
-    /** Delete only validated Math Lab history records; leave other files untouched. */
+    /** Delete only validated penTex history records; leave other files untouched. */
     @Override public synchronized int clearAll() throws IOException {
         int removed = 0;
         for (HistoryEntry entry : findAll()) {

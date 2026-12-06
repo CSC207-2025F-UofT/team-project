@@ -1,5 +1,7 @@
 package workspace.data_access;
 
+import data_access.UserDataDirectory;
+
 import workspace.domain.CanvasState;
 import workspace.domain.SavedCanvas;
 import workspace.use_case.CanvasRepository;
@@ -18,7 +20,7 @@ public final class FileCanvasRepository implements CanvasRepository {
     private final Path directory;
     public FileCanvasRepository(Path directory) { this.directory = Objects.requireNonNull(directory); }
     public static Path defaultDirectory() {
-        return Path.of(System.getProperty("user.home"), ".mathlab", "canvases");
+        return UserDataDirectory.forStore("canvases");
     }
     private Path path(String id) {
         if (id == null || !id.matches("[0-9a-fA-F-]{36}")) throw new IllegalArgumentException("Invalid canvas ID");
