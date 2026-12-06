@@ -27,6 +27,7 @@ import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
 import use_case.daily_summary.MealSummaryData;
 import view.components.MealDisplayData;
 import view.components.MealDisplayPanel;
+import view.components.SearchableFoodPicker;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -442,13 +443,9 @@ public class DailySummaryView extends JPanel {
             return;
         }
 
-        JComboBox<OptionItem> foodBox = new JComboBox<>(foods.toArray(new OptionItem[0]));
+        SearchableFoodPicker<OptionItem> foodPicker = new SearchableFoodPicker<>(foods);
         JTextField gramsField = new JTextField();
-        JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
-        form.add(new JLabel("Food:"));
-        form.add(foodBox);
-        form.add(new JLabel("Grams:"));
-        form.add(gramsField);
+        JPanel form = foodForm(foodPicker, gramsField);
 
         String mealName = viewModel.getPlannedMeals().stream()
                 .filter(meal -> meal.getSlotId().equals(slotId))
@@ -471,8 +468,7 @@ public class DailySummaryView extends JPanel {
             messageLabel.setText("Enter a positive quantity in grams.");
             return;
         }
-
-        OptionItem selectedFood = (OptionItem) foodBox.getSelectedItem();
+        OptionItem selectedFood = foodPicker.getSelectedFood();
         if (selectedFood == null) {
             messageLabel.setText("Please select a food.");
             return;
@@ -505,14 +501,10 @@ public class DailySummaryView extends JPanel {
                 .filter(meal -> meal.getSlotId().equals(slotId))
                 .map(MealSummaryData::getSlotName)
                 .findFirst().orElse("Actual Meal");
-        JComboBox<AddActualFoodViewModel.FoodOption> foodBox =
-                new JComboBox<>(foods.toArray(new AddActualFoodViewModel.FoodOption[0]));
+        SearchableFoodPicker<AddActualFoodViewModel.FoodOption> foodPicker =
+                new SearchableFoodPicker<>(foods);
         JTextField gramsField = new JTextField();
-        JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
-        form.add(new JLabel("Food:"));
-        form.add(foodBox);
-        form.add(new JLabel("Grams:"));
-        form.add(gramsField);
+        JPanel form = foodForm(foodPicker, gramsField);
 
         int result = JOptionPane.showConfirmDialog(this, form,
                 "Add Food to " + slotName, JOptionPane.OK_CANCEL_OPTION,
@@ -527,8 +519,7 @@ public class DailySummaryView extends JPanel {
             messageLabel.setText("Enter a positive quantity in grams.");
             return;
         }
-        AddActualFoodViewModel.FoodOption selectedFood =
-                (AddActualFoodViewModel.FoodOption) foodBox.getSelectedItem();
+        AddActualFoodViewModel.FoodOption selectedFood = foodPicker.getSelectedFood();
         if (selectedFood == null) {
             messageLabel.setText("Please select a food.");
             return;
@@ -1069,5 +1060,17 @@ public class DailySummaryView extends JPanel {
     public void refreshSummary() {
 
         loadDate(selectedDate);
+    }
+
+    private static JPanel foodForm(JPanel foodPicker, JTextField gramsField) {
+        JPanel form = new JPanel(new BorderLayout(8, 8));
+        form.add(new JLabel("Food (type, then select a match):"), BorderLayout.NORTH);
+        form.add(foodPicker, BorderLayout.CENTER);
+
+        JPanel gramsRow = new JPanel(new BorderLayout(8, 0));
+        gramsRow.add(new JLabel("Grams:"), BorderLayout.WEST);
+        gramsRow.add(gramsField, BorderLayout.CENTER);
+        form.add(gramsRow, BorderLayout.SOUTH);
+        return form;
     }
 }
