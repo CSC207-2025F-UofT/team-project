@@ -8,6 +8,10 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Swing view panel allowing users to create and save questions along with
+ * their answers, point values, and accepted variants.
+ */
 public class AddQuestionView extends JPanel implements AddQuestionViewModelListener {
 
     private static final Color BG_BLUE = Color.decode("#111B7C");
@@ -35,6 +39,10 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
         this.setUpDisplay();
     }
 
+    /**
+     * Initializes and arranges all components (logo, title, question input, answer
+     * fields, and buttons).
+     */
     private void setUpDisplay() {
         this.setSize(1000, 600);
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -145,6 +153,9 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
         this.add(buttonPanel);
     }
 
+    /**
+     * Collects non-empty answers, validates scores, and forwards the input to the controller
+     */
     private void handleSubmit() {
         if (addQuestionController == null) {
             return;
@@ -160,6 +171,7 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
             String scoreText = scoreFields[i].getText().trim();
             String varText = variantFields[i].getText().trim();
 
+            // Only process rows where the user entered an answer or score
             if (!ansText.isEmpty() || !scoreText.isEmpty()) {
                 primaryAnswers.add(ansText);
 
@@ -187,6 +199,11 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
         addQuestionController.execute(questionText, primaryAnswers, scores, acceptedVariants);
     }
 
+    /**
+     * Responds to state updates from the ViewModel by displaying error or success
+     * dialogs.
+     * Updating the question counter, and returning to the main menu once the limit is reached
+     */
     @Override
     public void stateChanged() {
         AddQuestionState state = addQuestionViewModel.getState();
@@ -211,6 +228,10 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
             clearFields();
         }
     }
+
+    /**
+     * Resets all fields to empty
+     */
     private void clearFields() {
         questionInput.setText("");
         for (int i = 0; i < MAX_ANSWERS; i++) {
@@ -219,8 +240,10 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
             variantFields[i].setText("");
         }
     }
+
     public void setAddQuestionController(AddQuestionController controller) {
         this.addQuestionController = controller;
     }
+
     public void setMainMenuSwitchController(MainMenuSwitchController controller) { this.mainMenuSwitchController = controller;}
 }
