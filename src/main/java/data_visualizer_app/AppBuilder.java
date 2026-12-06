@@ -37,6 +37,8 @@ import data_visualizer_app.view.CustomizeDataView;
 import data_visualizer_app.view.DataToVisualizationView;
 import data_visualizer_app.view.LoadFromCSVView;
 import data_visualizer_app.view.ViewManager;
+import data_visualizer_app.interface_adapter.filter.FilterViewModel;
+import data_visualizer_app.view.filter.FilterView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -138,6 +140,17 @@ public class AppBuilder
                         this.workingSetDataAccessObject::getWorkingSet, customizeDataPresenter);
 
         this.customizeDataView.setCustomizeDataController(new CustomizeDataController(customizeDataInteractor));
+        return this;
+    }
+
+    /**
+     * Adds the filter screen. It works on the same working set as import and the graph.
+     */
+    public AppBuilder addFilterView()
+    {
+        final FilterView filterView =
+                new FilterViewBuilder(this.workingSetDataAccessObject, this.viewManagerModel).build();
+        this.cardPanel.add(filterView, FilterViewModel.VIEW_NAME);
         return this;
     }
 
