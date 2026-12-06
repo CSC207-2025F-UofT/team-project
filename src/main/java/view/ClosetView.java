@@ -7,10 +7,7 @@
  */
 
 package view;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
+import java.awt.*;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -28,8 +25,9 @@ import interface_adapter.browse_closet.BrowseClosetViewModel;
 import java.util.List;
 import interface_adapter.welcome.WelcomeController;
 
-import java.awt.Image;
+import java.util.Objects;
 import javax.swing.ImageIcon;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 
 public class ClosetView extends JPanel {
     private BrowseClosetController viewClosetController;
@@ -43,31 +41,39 @@ public class ClosetView extends JPanel {
 
     private final JPanel itemsPanel = new JPanel();
 
+    private final Color darkest = Color.decode("#d45776");
+    private final Color lightest = Color.decode("#fffcfd");
+
     public ClosetView(BrowseClosetViewModel viewModel) {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
         // Heading and category buttons.
         JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setPreferredSize(new Dimension(435, 83));
 
         JLabel title = new JLabel("My Closet");
+        title.setFont(new Font("Apple Chancery", Font.BOLD, 30));
+        title.setForeground(darkest);
         headerPanel.add(title, BorderLayout.NORTH);
 
         JPanel categoryPanel = new JPanel(new FlowLayout());
         categoryPanel.add(allButton);
         categoryPanel.add(topsButton);
         categoryPanel.add(bottomsButton);
+        categoryPanel.setOpaque(false);
 
         allButton.addActionListener(e -> viewClosetController.execute(BrowseClosetController.ALL));
         topsButton.addActionListener(e -> viewClosetController.execute(BrowseClosetController.TOPS));
         bottomsButton.addActionListener(e -> viewClosetController.execute(BrowseClosetController.BOTTOMS));
 
         headerPanel.add(categoryPanel, BorderLayout.CENTER);
+        headerPanel.setOpaque(false);
         add(headerPanel, BorderLayout.NORTH);
 
         // Scrollable clothing grid.
-        itemsPanel.setLayout(new GridLayout(0, 3, 10, 10));
-
+        itemsPanel.setLayout(new GridLayout(0, 2, 3, 3));
+        itemsPanel.setBackground(lightest);
         final JPanel gridWrapper = new JPanel(new BorderLayout());
         gridWrapper.add(itemsPanel, BorderLayout.NORTH);
 
@@ -75,6 +81,16 @@ public class ClosetView extends JPanel {
         gridWrapper.add(emptyMessage, BorderLayout.CENTER);
 
         final JScrollPane scrollPane = new JScrollPane(gridWrapper);
+
+        scrollPane.getVerticalScrollBar().setUI(new BasicScrollBarUI() {
+            @Override
+            protected void configureScrollBarColors() {
+                this.thumbColor = darkest;
+                this.trackColor = lightest;
+            }
+        });
+        scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
+
         scrollPane.setPreferredSize(new Dimension(600, 350));
         add(scrollPane, BorderLayout.CENTER);
 
@@ -82,6 +98,7 @@ public class ClosetView extends JPanel {
         JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         bottomPanel.add(backToHomeButton);
         bottomPanel.add(addItemButton);
+        bottomPanel.setOpaque(false);
         add(bottomPanel, BorderLayout.SOUTH);
 
         backToHomeButton.addActionListener(
@@ -123,6 +140,7 @@ public class ClosetView extends JPanel {
 
     private JPanel createItemCard(String name, String category, String colour, String imagePath) {
         JPanel card = new JPanel(new BorderLayout(5, 5));
+        card.setBackground(lightest);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createEtchedBorder(),
                 BorderFactory.createEmptyBorder(10, 10, 10, 10)
@@ -161,4 +179,15 @@ public class ClosetView extends JPanel {
     public void setNavigationController(WelcomeController navigationController) {
         this.navigationController = navigationController;
     }
+
+    private final Image background = new ImageIcon(
+            Objects.requireNonNull(getClass().getResource("/background.JPEG"))
+    ).getImage();
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
+    }
+
 }

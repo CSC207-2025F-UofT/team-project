@@ -142,7 +142,7 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
         final JPanel text = new JPanel(new GridLayout(2, 1));
         text.setOpaque(false);
         text.add(descriptionLabel);
-        locationLabel.setForeground(MUTED);
+        locationLabel.setForeground(Color.decode("#9c4359"));
         text.add(locationLabel);
         box.add(text, BorderLayout.CENTER);
         box.setBackground(Color.decode("#fcf2f6"));
