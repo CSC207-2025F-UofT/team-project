@@ -475,19 +475,16 @@ public class AppBuilder {
   /**
    * The clock the chart's ranges count back from. The fake's recorded history stops at {@link
    * FakeStockDataGateway#LAST_RECORDED_DAY}, so "today" is that day, or the 1M, 6M and 1Y
-   * charts would come back partly or entirely empty (see the README). Both data modes use the
-   * fake for now, so both use this clock.
+   * charts would come back partly or entirely empty (see the README). Real data mode uses the
+   * real clock, in the market's time zone like the rest of the app.
    */
   private Clock chartClock() {
-    if (config.dataMode() == AppConfig.DataMode.FAKE){
+    if (config.dataMode() == AppConfig.DataMode.FAKE) {
       return Clock.fixed(
-              FakeStockDataGateway.LAST_RECORDED_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
-              ZoneOffset.UTC);
+          FakeStockDataGateway.LAST_RECORDED_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+          ZoneOffset.UTC);
     }
-    else{
-      return Clock.systemDefaultZone();
-    }
-
+    return Clock.system(MARKET_ZONE);
   }
 
   /**
