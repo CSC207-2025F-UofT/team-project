@@ -18,8 +18,7 @@ public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelList
     private final JComboBox<Integer> ratingBox = new JComboBox<>(new Integer[]{1, 2, 3, 4, 5});
     private final JTextArea commentsArea = new JTextArea(4, 20);
     private final JButton saveButton = new JButton("Save");
-    private final JLabel errorLabel = new JLabel(); 
-    private final JLabel reviewLabel = new JLabel();
+    private final JLabel errorLabel = new JLabel();
     
     public LeaveReviewPanel(LeaveReviewViewModel viewModel, LeaveReviewController controller) {
         this.viewModel = viewModel;
@@ -30,14 +29,21 @@ public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelList
         formPanel.add(ratingBox);
         formPanel.add(new JLabel("Comments: "));
         formPanel.add(commentsArea);
+        commentsArea.setLineWrap(true);
+        commentsArea.setWrapStyleWord(true);
         formPanel.add(saveButton);
-        formPanel.setMaximumSize(formPanel.getPreferredSize());
+        formPanel.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 
+                formPanel.getPreferredSize().height));
         add(averageLabel);
         add(addReviewButton);
         add(formPanel);
         add(errorLabel);
+        setAlignmentX(LEFT_ALIGNMENT);
+        averageLabel.setAlignmentX(LEFT_ALIGNMENT);
+        addReviewButton.setAlignmentX(LEFT_ALIGNMENT);
+        formPanel.setAlignmentX(LEFT_ALIGNMENT);
+        errorLabel.setAlignmentX(LEFT_ALIGNMENT);
         formPanel.setVisible(false);
-        add(reviewLabel);
         
         addReviewButton.addActionListener(e -> {
             addReviewButton.setVisible(false);
@@ -69,7 +75,6 @@ public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelList
             errorLabel.setText("");
             averageLabel.setText("Average: " + state.getAverageRating());
             formPanel.setVisible(false);
-            reviewLabel.setText("Your review: " + state.getRating() + "/5 - " + state.getContents());
         }
     }
 }

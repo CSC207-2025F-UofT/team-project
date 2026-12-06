@@ -1,24 +1,41 @@
 package interface_adapter.leave_review;
 
+import interface_adapter.edit_review.EditReviewState;
+import interface_adapter.edit_review.EditReviewViewModel;
 import use_case.leave_review.LeaveReviewOutputBoundary;
 import use_case.leave_review.LeaveReviewOutputData;
 
 public class LeaveReviewPresenter implements LeaveReviewOutputBoundary {
     private final LeaveReviewViewModel viewModel;
+    private final EditReviewViewModel editReviewViewModel;
     
-    public LeaveReviewPresenter(LeaveReviewViewModel viewModel) {
+    public LeaveReviewPresenter(LeaveReviewViewModel viewModel, 
+                                EditReviewViewModel editReviewViewModel) {
         this.viewModel = viewModel;
+        this.editReviewViewModel = editReviewViewModel;
     }
     
     @Override
     public void prepareSuccessView(LeaveReviewOutputData outputData) {
         final LeaveReviewState state = viewModel.getState();
+        final EditReviewState editState = editReviewViewModel.getState();
+        
         state.setRating(outputData.getRating()); 
         state.setContents(outputData.getContents());
         state.setAverageRating(outputData.getAverageRating());
         state.setErrorMessage(null);
         viewModel.setState(state);
         viewModel.notifyStateChanged();
+        
+        editState.setRating(outputData.getRating());
+        editState.setContents(outputData.getContents());
+        editState.setUsernameReviewer(outputData.getUsernameReviewer());
+        editState.setAverageRating(outputData.getAverageRating());
+        editState.setErrorMessage(null);
+        editState.setDate(outputData.getDate());
+        editState.setEdited(false);
+        editReviewViewModel.setState(editState);
+        editReviewViewModel.notifyStateChanged();
     }
     
     @Override

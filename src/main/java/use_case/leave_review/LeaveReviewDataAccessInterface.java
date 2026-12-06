@@ -1,6 +1,5 @@
 package use_case.leave_review;
 
-import entities.Review;
 import entities.Tutor;
 import entities.User;
 
