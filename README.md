@@ -1226,7 +1226,21 @@ deactivate SignupOutputBoundary
 deactivate SignupInteractor
 ```
 ## How to Run
-[Instructions for running the program.]
+Prerequisites:
+1. Java Development Kit
+2. IntelliJ IDEA
+3. Maven
+4. TMDB API Read Access Token
+5. Internet connection
+
+Setup Instructions:
+1. Clone the repository to your local repository
+2. open the project in IntelliJ IDEA
+3. Load the maven project to install all required dependencies
+4. Obtain an API Read Access token from TMDB
+5. Navigate to Rune -> Edit Configurations in IntelliJ IDEA and configure the TMDB token as an environment variable
+6. Locate and run Main.java file to launch Flicksy
+7. Application is now ready to use
 
 ---
 ## Notes
