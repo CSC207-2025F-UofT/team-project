@@ -107,11 +107,16 @@ Attributes: username, documents created, documents shared with them
 
 **API Name:**
 
-**Documentation:** [Link]
+Spell Check API
 
-**How it is
- 
-used in the program:**
+**Documentation:** 
+
+https://api-ninjas.com/api/spellcheck
+
+How it is used in the program:
+
+
+This API supports the spellcheck feature of the text editor. Requests return suggested corrections for potentially misspelled words in a document.
 
 ---
 
@@ -125,7 +130,7 @@ used in the program:**
 
 ## How to Run
 
-[Instructions for running the program.]
+Configure API_NINJAS_KEY and GOOGLE_FONTS_API_KEY environment variables in your IDE's run configuration for full functionality. Run main -> java -> app -> Main.
 
 ---
 
