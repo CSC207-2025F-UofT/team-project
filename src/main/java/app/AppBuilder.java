@@ -1,6 +1,7 @@
 package app;
 
 import data_access.JsonMovieDataAccessObject;
+import data_access.MovieDetailsDataAccessObject;
 import data_access.TmdbExploreDataAccessObject;
 import data_access.TmdbRecommendationsDataAccessObject;
 import entity.Movie;
@@ -18,7 +19,11 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.explore.ExploreController;
 import interface_adapter.explore.ExplorePresenter;
 import interface_adapter.explore.ExploreViewModel;
-import interface_adapter.watchlist.WatchlistViewModel;
+import interface_adapter.movie_details.MovieDetailsController;
+import interface_adapter.movie_details.MovieDetailsPresenter;
+import interface_adapter.movie_details.MovieDetailsViewModel;
+import use_case.movie_details.MovieDetailsInteractor;
+import view.MovieDetailsView;
 import use_case.recommendations.RecommendationsInteractor;
 import use_case.stats.StatsInputBoundary;
 import use_case.stats.StatsInteractor;
@@ -64,8 +69,7 @@ public class AppBuilder {
     // private SearchViewModel searchViewModel;
     // private SearchView searchView;
 
-    // private MovieDetailViewModel movieDetailViewModel;
-    // private MovieDetailView movieDetailView;
+    private MovieDetailsViewModel movieDetailsViewModel;
 
     private StatsViewModel statsViewModel;
     private StatsView statsView;
@@ -136,18 +140,19 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addMovieDetailView() {
-        // movieDetailViewModel = new MovieDetailViewModel();
-        // movieDetailView = new MovieDetailView(movieDetailViewModel);
-        // cardPanel.add(movieDetailView, MovieDetailViewModel.VIEW_NAME);
+    public AppBuilder addMovieDetailsView() {
+        movieDetailsViewModel = new MovieDetailsViewModel();
+        cardPanel.add(new MovieDetailsView(movieDetailsViewModel), MovieDetailsViewModel.VIEW_NAME);
         return this;
     }
 
-    public AppBuilder addMovieDetailUseCase() {
-        // final MovieDetailOutputBoundary movieDetailOutputBoundary = new MovieDetailPresenter(viewManagerModel, movieDetailViewModel);
-        // final MovieDetailInputBoundary movieDetailInteractor = new MovieDetailInteractor(dataAccessObject, movieDetailOutputBoundary);
-        // final MovieDetailController movieDetailController = new MovieDetailController(movieDetailInteractor);
-        // movieDetailView.setMovieDetailController(movieDetailController);
+    public AppBuilder addMovieDetailsUseCase() {
+        MovieDetailsInteractor interactor = new MovieDetailsInteractor(
+                new MovieDetailsDataAccessObject(movieDataAccessObject), new MovieDetailsPresenter(movieDetailsViewModel));
+        exploreView.connectMovieDetails(new MovieDetailsController(interactor), () -> {
+            viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
         return this;
     }
 

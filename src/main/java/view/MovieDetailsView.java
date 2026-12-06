@@ -8,6 +8,7 @@ import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Font;
 
@@ -48,6 +49,10 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
 
     @Override
     public void stateChanged() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::stateChanged);
+            return;
+        }
         MovieDetailsState state = viewModel.getState();
         String error = state.getErrorMessage();
         boolean hasError = error != null && !error.isBlank();

@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.explore.ExploreController;
+import interface_adapter.movie_details.MovieDetailsController;
 import interface_adapter.explore.ExploreState;
 import interface_adapter.explore.ExploreViewModel;
 import interface_adapter.explore.ExploreViewModelListener;
@@ -31,6 +32,7 @@ public class ExploreView extends JPanel implements ExploreViewModelListener {
     private final JButton searchButton = new JButton(ExploreViewModel.SEARCH_BUTTON_LABEL);
     private final JLabel statusLabel = new JLabel(" ");
     private final DefaultListModel<ExploreState.MovieResult> resultsModel = new DefaultListModel<>();
+    private final JList<ExploreState.MovieResult> resultsList = new JList<>(resultsModel);
 
     private ExploreController exploreController;
 
@@ -67,7 +69,6 @@ public class ExploreView extends JPanel implements ExploreViewModelListener {
         topPanel.add(searchPanel, BorderLayout.CENTER);
         topPanel.add(statusLabel, BorderLayout.SOUTH);
 
-        final JList<ExploreState.MovieResult> resultsList = new JList<>(resultsModel);
         resultsList.setCellRenderer(new MovieRenderer());
         resultsList.setVisibleRowCount(12);
 
@@ -86,6 +87,45 @@ public class ExploreView extends JPanel implements ExploreViewModelListener {
      */
     public void setExploreController(ExploreController exploreController) {
         this.exploreController = exploreController;
+    }
+
+    public void connectMovieDetails(MovieDetailsController controller, Runnable showDetails) {
+        JButton button = new JButton("View details");
+        button.setEnabled(false);
+        resultsList.addListSelectionListener(event -> button.setEnabled(!resultsList.isSelectionEmpty()));
+        add(button, BorderLayout.SOUTH);
+        button.addActionListener(event -> {
+            ExploreState.MovieResult selected = resultsList.getSelectedValue();
+            if (selected == null) {
+                return;
+            }
+            button.setVisible(false);
+            statusLabel.setText("Loading movie details...");
+            new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() {
+                    controller.execute(selected.getMovieID());
+                    return null;
+                }
+
+                @Override
+                protected void done() {
+                    button.setVisible(true);
+                    try {
+                        get();
+                        statusLabel.setText(resultsModel.size() + " movie(s) found.");
+                        if (ExploreView.this.isShowing() && selected == resultsList.getSelectedValue()) {
+                            showDetails.run();
+                        }
+                    } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                        statusLabel.setText("Loading movie details was interrupted.");
+                    } catch (ExecutionException exception) {
+                        statusLabel.setText("Could not load movie details.");
+                    }
+                }
+            }.execute();
+        });
     }
 
     /**
