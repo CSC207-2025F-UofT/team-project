@@ -5,6 +5,7 @@ import java.util.List;
 public class MapState {
 
     private List<WaypointData> waypoints;
+    private List<RouteData> routes = List.of();
     private List<TripOption> tripOptions;
     private TripOption selectedTripOption;
     private SelectedLocation selectedLocation;
@@ -16,6 +17,14 @@ public class MapState {
 
     public void setWaypoints(List<WaypointData> waypoints) {
         this.waypoints = waypoints;
+    }
+
+    public List<RouteData> getRoutes() {
+        return routes;
+    }
+
+    public void setRoutes(List<RouteData> routes) {
+        this.routes = routes;
     }
 
     public List<TripOption> getTripOptions() {

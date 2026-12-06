@@ -9,8 +9,7 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import javax.swing.DefaultComboBoxModel;
@@ -25,6 +24,8 @@ import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.OSMTileFactoryInfo;
 import org.jxmapviewer.input.PanMouseInputListener;
 import org.jxmapviewer.input.ZoomMouseWheelListenerCenter;
+import org.jxmapviewer.painter.CompoundPainter;
+import org.jxmapviewer.painter.Painter;
 import org.jxmapviewer.viewer.*;
 
 import view.ActivatableView;
@@ -38,6 +39,7 @@ import interface_adapter.map.MapViewModel;
 import interface_adapter.map.SelectedLocation;
 import interface_adapter.map.TripOption;
 import interface_adapter.map.WaypointData;
+import view.map.waypoints.RouteTripPainter;
 
 public class MapView extends JPanel implements PropertyChangeListener, ActivatableView {
 
@@ -46,6 +48,7 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
     private final MapController controller;
 
     private final WaypointPainter<PhotoLocationWaypoint> waypointPainter = new WaypointPainter<>();
+    private final RouteTripPainter routePainter = new RouteTripPainter();
     private final JComboBox<TripOption> filterDropdown = new JComboBox<>();
     private final LocationDetailsPanel detailsPanel;
     private final JPopupMenu detailsPopup = new JPopupMenu();
@@ -71,6 +74,7 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
             case MapViewModel.TRIP_OPTIONS_PROPERTY -> onTripOptionsChange();
             case MapViewModel.SELECTED_LOCATION_PROPERTY -> onSelectedLocationChange();
             case MapViewModel.WAYPOINTS_PROPERTY -> onDisplayedWaypointsChange();
+            case MapViewModel.ROUTES_PROPERTY -> onDisplayedRoutesChange();
 
         }
         map.repaint();
@@ -78,9 +82,16 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
 
     private void onDisplayedWaypointsChange() {
         waypointPainter.setWaypoints(viewModel.getState().getWaypoints().stream()
-            .map(waypointData -> new PhotoLocationWaypoint(waypointData.color(), waypointData.tripId(),
-                waypointData.photoId(), waypointData.latitude(), waypointData.longitude()))
-            .collect(Collectors.toSet()));
+                .map(waypointData -> new PhotoLocationWaypoint(waypointData.color(), waypointData.tripId(),
+                        waypointData.photoId(), waypointData.latitude(), waypointData.longitude()))
+                .collect(Collectors.toSet()));
+    }
+
+    private void onDisplayedRoutesChange() {
+        routePainter.setRoutes(viewModel.getState().getRoutes().stream()
+                .map(route -> new RouteTripPainter.Route(route.color(),
+                        route.points().stream().map(p -> new GeoPosition(p.latitude(), p.longitude())).toList()))
+                .toList());
     }
 
     private void onTripOptionsChange() {
@@ -148,7 +159,7 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
         map.addMouseWheelListener(new ZoomMouseWheelListenerCenter(map));
 
         waypointPainter.setRenderer(new PhotoLocationWaypointRenderer());
-        map.setOverlayPainter(waypointPainter);
+        map.setOverlayPainter(new CompoundPainter<JXMapViewer>(List.<Painter<JXMapViewer>>of(routePainter, waypointPainter)));
 
         map.addMouseListener(new MouseAdapter() {
             @Override
