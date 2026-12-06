@@ -10,7 +10,7 @@ import java.util.Set;
 @Getter
 public class User {
 
-  private static final String SAVED = "Saved";
+  public static final String SAVED = "Saved";
 
   private final String username;
   private final String password;
