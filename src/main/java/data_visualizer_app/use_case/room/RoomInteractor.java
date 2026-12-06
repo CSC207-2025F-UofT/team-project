@@ -58,7 +58,7 @@ public class RoomInteractor implements RoomInputBoundary
                         roomCodePayload.getXAxis(),
                         roomCodePayload.getYAxis());
 
-        final RoomOutputData trendLinePayload = new RoomOutputData(trendLineCoefficients);
+        final RoomOutputData trendLinePayload = new RoomOutputData(roomCode, trendLineCoefficients);
         this.roomPresenter.prepareSuccessView(trendLinePayload);
     }
 

@@ -1,14 +1,21 @@
 package data_visualizer_app;
 
 import data_visualizer_app.data_access.FileSaveDataAccessObject;
+import data_visualizer_app.data_access.RoomTrendLineDataAccessObject;
 import data_visualizer_app.interface_adapter.ViewManagerModel;
 import data_visualizer_app.interface_adapter.export.SaveDataController;
 import data_visualizer_app.interface_adapter.export.SaveDataPresenter;
 import data_visualizer_app.interface_adapter.export.SaveDataViewModel;
+import data_visualizer_app.interface_adapter.room.RoomController;
+import data_visualizer_app.interface_adapter.room.RoomOutputBoundary;
+import data_visualizer_app.interface_adapter.room.RoomPresenter;
+import data_visualizer_app.interface_adapter.room.RoomViewModel;
 import data_visualizer_app.use_case.export.SaveDataAccessInterface;
 import data_visualizer_app.use_case.export.SaveDataInputBoundary;
 import data_visualizer_app.use_case.export.SaveDataInteractor;
 import data_visualizer_app.use_case.export.SaveDataOutputBoundary;
+import data_visualizer_app.use_case.room.RoomInputBoundary;
+import data_visualizer_app.use_case.room.RoomInteractor;
 import data_visualizer_app.view.ExportView;
 
 import data_visualizer_app.interface_adapter.*;
@@ -138,6 +145,22 @@ public class AppBuilder
                         this.workingSetDataAccessObject::getWorkingSet, customizeDataPresenter);
 
         this.customizeDataView.setCustomizeDataController(new CustomizeDataController(customizeDataInteractor));
+        return this;
+    }
+
+    public AppBuilder addRoomUseCase()
+    {
+        final RoomViewModel roomViewModel = new RoomViewModel();
+
+        final RoomOutputBoundary roomPresenter = new RoomPresenter(roomViewModel, this.viewManagerModel);
+
+        final RoomInputBoundary roomInteractor =
+                new RoomInteractor(
+                        this.workingSetDataAccessObject::getWorkingSet,
+                        new RoomTrendLineDataAccessObject(), roomPresenter);
+
+        this.dataToVisualizationView.setRoomController(new RoomController(roomInteractor));
+        this.dataToVisualizationView.setRoomViewModel(roomViewModel);
         return this;
     }
 
