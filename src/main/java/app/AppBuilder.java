@@ -18,6 +18,12 @@ import interface_adapter.food_bank.add_food.AddFoodViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryPresenter;
 import interface_adapter.daily_summary.DailySummaryViewModel;
+import interface_adapter.actual_meal.AddActualMealSlotController;
+import interface_adapter.actual_meal.AddActualMealSlotPresenter;
+import interface_adapter.actual_meal.AddActualMealSlotViewModel;
+import interface_adapter.actual_meal.RemoveActualMealSlotController;
+import interface_adapter.actual_meal.RemoveActualMealSlotPresenter;
+import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
 import interface_adapter.edit_meal_slot.AddMealSlotController;
 import interface_adapter.edit_meal_slot.RemoveMealSlotController;
 import interface_adapter.edit_meal_slot.MealSlotEditPresenter;
@@ -78,6 +84,9 @@ import use_case.daily_summary.DailySummaryDataAccessInterface;
 import use_case.daily_summary.DailySummaryInputBoundary;
 import use_case.daily_summary.DailySummaryInteractor;
 import use_case.daily_summary.DailySummaryOutputBoundary;
+import use_case.actual_meal.ActualMealDataAccessInterface;
+import use_case.actual_meal.slot.AddActualMealSlotInteractor;
+import use_case.actual_meal.slot.RemoveActualMealSlotInteractor;
 
 import use_case.food_bank.delete_food.DeleteFoodInputBoundary;
 import use_case.food_bank.delete_food.DeleteFoodInteractor;
@@ -130,6 +139,14 @@ import use_case.food_bank.view_food_bank.ViewFoodBankOutputBoundary;
 import view.AddPlannedMealView;
 import view.CreatePlanView;
 import view.DailySummaryView;
+import view.DietHistoryView;
+import interface_adapter.browse_diet_history.BrowseDietHistoryController;
+import interface_adapter.browse_diet_history.BrowseDietHistoryPresenter;
+import interface_adapter.browse_diet_history.BrowseDietHistoryViewModel;
+import use_case.browse_diet_history.BrowseDietHistoryDataAccessInterface;
+import use_case.browse_diet_history.BrowseDietHistoryInputBoundary;
+import use_case.browse_diet_history.BrowseDietHistoryOutputBoundary;
+import use_case.browse_diet_history.BrowseDietHistoryInteractor;
 import view.food_bank.FoodBankView;
 import view.food_bank.ImportFoodDialog;
 import view.GenerateMealView;
@@ -169,6 +186,10 @@ public class AppBuilder {
     private final PlannedMealDataAccessInterface plannedMealDataAccess;
     private final MealSlotDataAccessInterface mealSlotDataAccess;
     private final DailySummaryDataAccessInterface dailySummaryDataAccess;
+    private final BrowseDietHistoryDataAccessInterface dietHistoryDataAccess;
+
+    /** Shared by Actual slot edits and Daily Summary reads in production. */
+    private final ActualMealDataAccessInterface actualMealDataAccess;
 
     /**
      * Constructs an in-memory application (retained for existing tests).
@@ -183,10 +204,25 @@ public class AppBuilder {
         this(foodDataAccess, new InMemoryMealPlanDataAccessObject(foodDataAccess));
     }
 
+    /** Allows in-memory planning tests to supply their own Actual repository. */
+    public AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
+                      ActualMealDataAccessInterface actualMealDataAccess) {
+        this(foodDataAccess, new InMemoryMealPlanDataAccessObject(foodDataAccess),
+                actualMealDataAccess);
+    }
+
     private AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
                        InMemoryMealPlanDataAccessObject mealPlanDataAccess) {
         this(foodDataAccess, mealPlanDataAccess,
-                new DailySummaryDataAccessObject(mealPlanDataAccess));
+                new DailySummaryDataAccessObject(mealPlanDataAccess), null);
+    }
+
+    private AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
+                       InMemoryMealPlanDataAccessObject mealPlanDataAccess,
+                       ActualMealDataAccessInterface actualMealDataAccess) {
+        this(foodDataAccess, mealPlanDataAccess,
+                new DailySummaryDataAccessObject(mealPlanDataAccess, actualMealDataAccess),
+                actualMealDataAccess);
     }
 
     /**
@@ -196,7 +232,8 @@ public class AppBuilder {
      */
     public AppBuilder(JsonFoodDataAccessObject foodDataAccess,
                       JsonUserHistoryDataAccessObject userHistoryDataAccess) {
-        this(foodDataAccess, userHistoryDataAccess, userHistoryDataAccess);
+        this(foodDataAccess, userHistoryDataAccess,
+                userHistoryDataAccess, userHistoryDataAccess);
     }
 
     /**
@@ -209,7 +246,8 @@ public class AppBuilder {
             M extends CreatePlanDataAccessInterface & PlannedMealDataAccessInterface
                     & MealSlotDataAccessInterface>
     AppBuilder(F foodRepository, M mealRepository,
-               DailySummaryDataAccessInterface summaryRepository) {
+               DailySummaryDataAccessInterface summaryRepository,
+               ActualMealDataAccessInterface actualRepository) {
         this.foodBankLookup = foodRepository;
         this.addFoodDataAccess = foodRepository;
         this.viewFoodDataAccess = foodRepository;
@@ -220,6 +258,20 @@ public class AppBuilder {
         this.plannedMealDataAccess = mealRepository;
         this.mealSlotDataAccess = mealRepository;
         this.dailySummaryDataAccess = summaryRepository;
+
+        // Reuse the same history repository for weekly read operations.
+        this.dietHistoryDataAccess = new BrowseDietHistoryDataAccessInterface() {
+            @Override
+            public entity.DailyMealPlan findPlanByDate(java.time.LocalDate date) {
+                return summaryRepository.findPlanByDate(date);
+            }
+
+            @Override
+            public entity.DailyFoodLog findLogByDate(java.time.LocalDate date) {
+                return summaryRepository.findLogByDate(date);
+            }
+        };
+        this.actualMealDataAccess = actualRepository;
     }
 
     /**
@@ -517,6 +569,46 @@ public class AppBuilder {
                 new RemovePlannedPortionInteractor(plannedMealDataAccess,
                         new RemovePlannedPortionPresenter(addFoodViewModel)));
         summaryView.configurePlannedFoodRemoval(removeFoodController, addFoodViewModel);
+        if (actualMealDataAccess != null) {
+            AddActualMealSlotViewModel addActualViewModel = new AddActualMealSlotViewModel();
+            AddActualMealSlotController addActualController = new AddActualMealSlotController(
+                    new AddActualMealSlotInteractor(actualMealDataAccess,
+                            new AddActualMealSlotPresenter(addActualViewModel)));
+
+            RemoveActualMealSlotViewModel removeActualViewModel =
+                    new RemoveActualMealSlotViewModel();
+            RemoveActualMealSlotController removeActualController =
+                    new RemoveActualMealSlotController(
+                            new RemoveActualMealSlotInteractor(actualMealDataAccess,
+                                    new RemoveActualMealSlotPresenter(removeActualViewModel)));
+
+            summaryView.configureActualMealSlots(addActualController, addActualViewModel,
+                    removeActualController, removeActualViewModel);
+        }
         return summaryView;
     }
+
+    /**
+     * Builds the Diet History view using the shared history repository.
+     *
+     * @return configured Diet History view
+     */
+    public DietHistoryView buildDietHistoryView() {
+
+        BrowseDietHistoryViewModel viewModel =
+                new BrowseDietHistoryViewModel();
+
+        BrowseDietHistoryOutputBoundary presenter =
+                new BrowseDietHistoryPresenter(viewModel);
+
+        BrowseDietHistoryInputBoundary interactor =
+                new BrowseDietHistoryInteractor(
+                        dietHistoryDataAccess, presenter);
+
+        BrowseDietHistoryController controller =
+                new BrowseDietHistoryController(interactor);
+
+        return new DietHistoryView(controller, viewModel);
+    }
+
 }

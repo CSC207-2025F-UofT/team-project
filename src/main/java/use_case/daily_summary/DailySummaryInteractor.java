@@ -52,8 +52,10 @@ public class DailySummaryInteractor
                     ? null
                     : dataAccess.findScheduleByPlanId(plan.getId());
 
-            List<MealSummaryData> mealSummaries =
-                    buildMealSummaries(plan, log, schedule);
+            List<MealSummaryData> plannedMeals =
+                    buildPlannedMeals(plan, schedule);
+            List<MealSummaryData> actualMeals =
+                    buildActualMeals(log);
 
             NutritionTotals plannedTotal = plan == null
                     ? new NutritionTotals(0, 0, 0, 0)
@@ -65,7 +67,8 @@ public class DailySummaryInteractor
 
             outputData = new DailySummaryOutputData(
                     date,
-                    mealSummaries,
+                    plannedMeals,
+                    actualMeals,
                     plannedTotal,
                     actualTotal,
                     plan != null
@@ -80,9 +83,8 @@ public class DailySummaryInteractor
         presenter.prepareSuccessView(outputData);
     }
 
-    private List<MealSummaryData> buildMealSummaries(
+    private List<MealSummaryData> buildPlannedMeals(
             DailyMealPlan plan,
-            DailyFoodLog log,
             MealSchedule schedule) {
 
         Map<String, String> slots = new LinkedHashMap<>();
@@ -102,42 +104,45 @@ public class DailySummaryInteractor
             }
         }
 
-        if (log != null) {
-            for (RecordedMeal meal : log.getRecordedMeals()) {
-                slots.putIfAbsent(
-                        meal.getMealSlotId(),
-                        meal.getMealSlotId()
-                );
-            }
-        }
-
         List<MealSummaryData> summaries = new ArrayList<>();
 
         for (Map.Entry<String, String> slot : slots.entrySet()) {
-            summaries.add(buildMealSummary(
+            summaries.add(buildPlannedMealSummary(
                     slot.getKey(),
                     slot.getValue(),
-                    plan,
-                    log
+                    plan
             ));
         }
 
         return summaries;
     }
 
-    private MealSummaryData buildMealSummary(
+    private List<MealSummaryData> buildActualMeals(DailyFoodLog log) {
+        Map<String, String> slots = new LinkedHashMap<>();
+
+        if (log != null) {
+            for (MealSlot slot : log.getActualSlots()) {
+                slots.put(slot.getId(), slot.getName());
+            }
+            for (RecordedMeal meal : log.getRecordedMeals()) {
+                slots.putIfAbsent(meal.getMealSlotId(), meal.getMealSlotId());
+            }
+        }
+
+        List<MealSummaryData> summaries = new ArrayList<>();
+        for (Map.Entry<String, String> slot : slots.entrySet()) {
+            summaries.add(buildActualMealSummary(slot.getKey(), slot.getValue(), log));
+        }
+        return summaries;
+    }
+
+    private MealSummaryData buildPlannedMealSummary(
             String slotId,
             String slotName,
-            DailyMealPlan plan,
-            DailyFoodLog log) {
+            DailyMealPlan plan) {
 
         List<FoodPortion> plannedPortions = new ArrayList<>();
-        List<FoodPortion> actualPortions = new ArrayList<>();
-
         NutritionTotals plannedTotal =
-                new NutritionTotals(0, 0, 0, 0);
-
-        NutritionTotals actualTotal =
                 new NutritionTotals(0, 0, 0, 0);
 
         if (plan != null) {
@@ -148,6 +153,17 @@ public class DailySummaryInteractor
                 plannedTotal = meal.getTotalNutrition();
             }
         }
+
+        return new MealSummaryData(
+                slotId, slotName, plannedPortions, List.of(), plannedTotal,
+                new NutritionTotals(0, 0, 0, 0)
+        );
+    }
+
+    private MealSummaryData buildActualMealSummary(
+            String slotId, String slotName, DailyFoodLog log) {
+        List<FoodPortion> actualPortions = new ArrayList<>();
+        NutritionTotals actualTotal = new NutritionTotals(0, 0, 0, 0);
 
         if (log != null) {
             for (RecordedMeal meal : log.getRecordedMeals()) {
@@ -162,9 +178,9 @@ public class DailySummaryInteractor
         return new MealSummaryData(
                 slotId,
                 slotName,
-                plannedPortions,
+                List.of(),
                 actualPortions,
-                plannedTotal,
+                new NutritionTotals(0, 0, 0, 0),
                 actualTotal
         );
     }

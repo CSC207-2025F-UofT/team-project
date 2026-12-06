@@ -1,6 +1,10 @@
 package view;
 
 import entity.FoodPortion;
+import interface_adapter.actual_meal.AddActualMealSlotController;
+import interface_adapter.actual_meal.AddActualMealSlotViewModel;
+import interface_adapter.actual_meal.RemoveActualMealSlotController;
+import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryViewModel;
 import interface_adapter.edit_meal_slot.AddMealSlotController;
@@ -55,7 +59,7 @@ public class DailySummaryView extends JPanel {
             new MealDisplayPanel("Planned");
 
     private final MealDisplayPanel actualPanel =
-            new MealDisplayPanel("Actual (Not Connected)");
+            new MealDisplayPanel("Actual");
 
     private final JButton previousButton = new JButton("◀");
     private final JButton nextButton = new JButton("▶");
@@ -73,6 +77,10 @@ public class DailySummaryView extends JPanel {
     private AddPlannedMealViewModel addPlannedMealViewModel;
     private RemovePlannedPortionController removePlannedPortionController;
     private AddPlannedMealViewModel removePlannedMealViewModel;
+    private AddActualMealSlotController addActualSlotController;
+    private AddActualMealSlotViewModel addActualSlotViewModel;
+    private RemoveActualMealSlotController removeActualSlotController;
+    private RemoveActualMealSlotViewModel removeActualSlotViewModel;
 
     /**
      * Creates the daily summary view.
@@ -97,14 +105,7 @@ public class DailySummaryView extends JPanel {
 
         comparisonPanel.add(plannedPanel);
 
-        JPanel unavailablePanel = new JPanel(new BorderLayout());
-        unavailablePanel.add(
-                new JLabel("Actual food recording is not connected.",
-                        JLabel.CENTER),
-                BorderLayout.CENTER
-        );
-
-        comparisonPanel.add(unavailablePanel);
+        comparisonPanel.add(actualPanel);
 
         add(comparisonPanel, BorderLayout.CENTER);
         add(messageLabel, BorderLayout.SOUTH);
@@ -151,6 +152,30 @@ public class DailySummaryView extends JPanel {
         plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
     }
 
+    /** Connects the Actual panel's slot controls to the Actual Meal use cases. */
+    public void configureActualMealSlots(
+            AddActualMealSlotController addController,
+            AddActualMealSlotViewModel addViewModel,
+            RemoveActualMealSlotController removeController,
+            RemoveActualMealSlotViewModel removeViewModel) {
+        addActualSlotController = Objects.requireNonNull(addController);
+        addActualSlotViewModel = Objects.requireNonNull(addViewModel);
+        removeActualSlotController = Objects.requireNonNull(removeController);
+        removeActualSlotViewModel = Objects.requireNonNull(removeViewModel);
+        actualPanel.setEditActions(new MealDisplayPanel.EditActions() {
+            @Override
+            public void addMealSlot() {
+                addActualSlot();
+            }
+
+            @Override
+            public void removeMealSlot() {
+                removeActualSlot();
+            }
+        });
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
     /** Connects per-meal food addition without sharing state with the older form. */
     public void configurePlannedFoodAdding(
             AddPlannedMealController addController,
@@ -175,7 +200,7 @@ public class DailySummaryView extends JPanel {
         if (!selectedDate.equals(LocalDate.now())) {
             return;
         }
-        MealSummaryData meal = viewModel.getMealSummaries().stream()
+        MealSummaryData meal = viewModel.getPlannedMeals().stream()
                 .filter(summary -> summary.getSlotId().equals(slotId))
                 .findFirst().orElse(null);
         if (meal == null || meal.getPlannedPortions().isEmpty()) {
@@ -250,7 +275,7 @@ public class DailySummaryView extends JPanel {
         form.add(new JLabel("Grams:"));
         form.add(gramsField);
 
-        String mealName = viewModel.getMealSummaries().stream()
+        String mealName = viewModel.getPlannedMeals().stream()
                 .filter(meal -> meal.getSlotId().equals(slotId))
                 .map(MealSummaryData::getSlotName)
                 .findFirst().orElse("Planned Meal");
@@ -307,7 +332,7 @@ public class DailySummaryView extends JPanel {
             }
         } else {
             String afterSlotId = null;
-            if (!viewModel.getMealSummaries().isEmpty()) {
+            if (!viewModel.getPlannedMeals().isEmpty()) {
                 SlotChoice choice = chooseSlot("Add after which meal slot?");
                 if (choice == null) {
                     return;
@@ -345,8 +370,63 @@ public class DailySummaryView extends JPanel {
         }
     }
 
+    private void addActualSlot() {
+        if (!selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        String name = JOptionPane.showInputDialog(this,
+                "Actual meal slot name:", "Add Actual Meal Slot",
+                JOptionPane.PLAIN_MESSAGE);
+        if (name == null) {
+            return;
+        }
+        addActualSlotController.execute(selectedDate, name);
+        if (addActualSlotViewModel.isSuccess()) {
+            refreshSummary();
+        }
+        messageLabel.setText(addActualSlotViewModel.getMessage());
+    }
+
+    private void removeActualSlot() {
+        if (!selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        removeActualSlotController.loadOptions(selectedDate);
+        if (!removeActualSlotViewModel.getMessage().isEmpty()) {
+            messageLabel.setText(removeActualSlotViewModel.getMessage());
+            return;
+        }
+        List<RemoveActualMealSlotViewModel.SlotOption> options =
+                removeActualSlotViewModel.getOptions();
+        if (options.isEmpty()) {
+            messageLabel.setText("There are no actual meal slots to remove.");
+            return;
+        }
+
+        RemoveActualMealSlotViewModel.SlotOption selected =
+                (RemoveActualMealSlotViewModel.SlotOption) JOptionPane.showInputDialog(
+                        this, "Choose an actual meal slot:", "Remove Actual Meal Slot",
+                        JOptionPane.PLAIN_MESSAGE, null,
+                        options.toArray(), options.get(0));
+        if (selected == null) {
+            return;
+        }
+        int confirmation = JOptionPane.showConfirmDialog(this,
+                "Remove " + selected + " and all its recorded foods?",
+                "Confirm Actual Meal Slot Removal", JOptionPane.OK_CANCEL_OPTION);
+        if (confirmation != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        removeActualSlotController.execute(selectedDate, selected.getId());
+        if (removeActualSlotViewModel.isSuccess()) {
+            refreshSummary();
+        }
+        messageLabel.setText(removeActualSlotViewModel.getMessage());
+    }
+
     private SlotChoice chooseSlot(String prompt) {
-        SlotChoice[] choices = viewModel.getMealSummaries().stream()
+        SlotChoice[] choices = viewModel.getPlannedMeals().stream()
                 .map(meal -> new SlotChoice(meal.getSlotId(), meal.getSlotName()))
                 .toArray(SlotChoice[]::new);
         if (choices.length == 0) {
@@ -507,6 +587,7 @@ public class DailySummaryView extends JPanel {
 
         selectedDate = viewModel.getDate();
         plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
 
         plannedPanel.updateData(
                 createDisplayData(true),
@@ -536,7 +617,9 @@ public class DailySummaryView extends JPanel {
 
         List<MealDisplayData> displayData = new ArrayList<>();
 
-        for (MealSummaryData meal : viewModel.getMealSummaries()) {
+        List<MealSummaryData> meals = planned
+                ? viewModel.getPlannedMeals() : viewModel.getActualMeals();
+        for (MealSummaryData meal : meals) {
 
             displayData.add(new MealDisplayData(
                     meal.getSlotId(),

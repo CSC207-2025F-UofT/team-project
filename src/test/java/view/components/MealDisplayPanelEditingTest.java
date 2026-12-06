@@ -3,8 +3,6 @@ package view.components;
 import entity.NutritionTotals;
 import entity.FoodPortion;
 import org.junit.jupiter.api.Test;
-import view.components.MealDisplayData;
-import view.components.MealDisplayPanel;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;

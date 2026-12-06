@@ -9,6 +9,7 @@ import entity.MealSchedule;
 import use_case.create_plan.CreatePlanDataAccessException;
 import use_case.create_plan.CreatePlanDataAccessInterface;
 import use_case.daily_summary.DailySummaryDataAccessInterface;
+import use_case.browse_diet_history.BrowseDietHistoryDataAccessInterface;
 import use_case.edit_meal.PlannedMealDataAccessException;
 import use_case.edit_meal.PlannedMealDataAccessInterface;
 import use_case.edit_meal.slot.MealSlotDataAccessInterface;
@@ -35,7 +36,8 @@ public final class JsonUserHistoryDataAccessObject
         PlannedMealDataAccessInterface,
         MealSlotDataAccessInterface,
         DailySummaryDataAccessInterface,
-        ActualMealDataAccessInterface {
+        ActualMealDataAccessInterface,
+        BrowseDietHistoryDataAccessInterface {
 
     private final UserHistoryJsonStorage storage;
     private final FoodBankLookup foodBankLookup;

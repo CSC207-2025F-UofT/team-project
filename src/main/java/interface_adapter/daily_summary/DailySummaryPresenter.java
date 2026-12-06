@@ -35,7 +35,8 @@ public class DailySummaryPresenter
 
         viewModel.setSuccessResult(
                 outputData.getDate(),
-                outputData.getMealSummaries(),
+                outputData.getPlannedMeals(),
+                outputData.getActualMeals(),
                 outputData.getPlannedTotal(),
                 outputData.getActualTotal(),
                 outputData.isPlanExists()
