@@ -1,5 +1,10 @@
 package interface_adapter;
 
+import data_access.ColorApiDataAccessObject;
+import data_access.ExportProjectDataAccessObject;
+import data_access.ImageDataAccessObject;
+import data_access.InMemoryProjectDataAccessObject;
+import data_access.SavedProjectsDataAccess;
 import data_access.*;
 import entity.Project;
 import entity.User;
@@ -10,6 +15,8 @@ import interface_adapter.colour_palette.GeneratePaletteController;
 import interface_adapter.colour_palette.GeneratePalettePresenter;
 import interface_adapter.colour_palette.SavePaletteController;
 import interface_adapter.colour_palette.SavePalettePresenter;
+import interface_adapter.export_project.ExportProjectController;
+import interface_adapter.export_project.ExportProjectPresenter;
 import interface_adapter.draw_shape.DrawShapeController;
 import interface_adapter.draw_shape.DrawShapePresenter;
 import interface_adapter.draw_shape.DrawShapeViewModel;
@@ -29,6 +36,9 @@ import interface_adapter.undo_redo.UndoRedoController;
 import interface_adapter.undo_redo.UndoRedoPresenter;
 import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.manage_layers.ManageLayersPresenter;
+import use_case.export_project.ExportProjectInputBoundary;
+import use_case.export_project.ExportProjectInteractor;
+import use_case.export_project.ExportProjectOutputBoundary;
 import interface_adapter.move_shape.MoveShapeController;
 import interface_adapter.move_shape.MoveShapePresenter;
 import interface_adapter.move_stroke.MoveStrokeController;
@@ -212,6 +222,13 @@ public class CanvasViewPreview {
             ManageLayersController manageLayersController =
                     new ManageLayersController(manageLayersInteractor);
 
+            // Export Project
+            ExportProjectOutputBoundary exportProjectPresenter = new ExportProjectPresenter(viewModel);
+            ExportProjectInputBoundary exportProjectInteractor = new ExportProjectInteractor(
+                    new ExportProjectDataAccessObject(), loadedProjects, exportProjectPresenter);
+            ExportProjectController exportProjectController =
+                    new ExportProjectController(exportProjectInteractor);
+
             // Create the view
             CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, drawShapeViewModel,
                     colourPaletteViewModel, searchViewModel, viewManagerModel);
@@ -225,6 +242,7 @@ public class CanvasViewPreview {
             canvasView.setGeneratePaletteController(generatePaletteController);
             canvasView.setSavePaletteController(savePaletteController);
             canvasView.setManageLayersController(manageLayersController);
+            canvasView.setExportProjectController(exportProjectController);
             canvasView.setPublishProjectController(publishProjectController);
             canvasView.setEditImageController(editImageController);
 
