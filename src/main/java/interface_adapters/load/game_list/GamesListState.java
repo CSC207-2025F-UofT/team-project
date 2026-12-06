@@ -28,14 +28,6 @@ public class GamesListState {
     }
 
     /**
-     * Sets the array of game labels for selected month
-     * @param months the game display labels to set
-     */
-    public void setMonths(String[] months) {
-        this.games = games;
-    }
-
-    /**
      * Returns the foreground color used
      * @return the foreground color
      */

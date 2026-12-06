@@ -28,7 +28,7 @@ public class GamesListPresenter implements LoadGamesListOutputBoundary {
         if (outputData.isSuccess()) {
             List<ChessGame> games = outputData.getGamesList();
             String username = outputData.getUser();
-            String[] months = IntStream.range(0, games.size())
+            String[] gamesList = IntStream.range(0, games.size())
                     .mapToObj(i -> {
                         String blackUser = games.get(i).getBlackUser();
                         String whiteUser = games.get(i).getWhiteUser();
@@ -38,7 +38,7 @@ public class GamesListPresenter implements LoadGamesListOutputBoundary {
                             return (i + 1) + ". " + whiteUser + " vs " + blackUser;
                         }
                     }).toArray(String[]::new);
-            viewModel.getState().setMonths(months);
+            viewModel.getState().setGames(gamesList);
             viewModel.notifyStateChanged();
         }
     }

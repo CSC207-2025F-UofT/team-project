@@ -1,7 +1,7 @@
 import framework_and_drivers.external.ChessAPI;
 import framework_and_drivers.external.FENConverter;
 import framework_and_drivers.external.StockfishAPI;
-import framework_and_drivers.gui.View;
+import framework_and_drivers.GUI.View;
 import framework_and_drivers.storage.SessionMemory;
 import interface_adapters.board.BoardPresenter;
 import interface_adapters.board.BoardViewModel;
