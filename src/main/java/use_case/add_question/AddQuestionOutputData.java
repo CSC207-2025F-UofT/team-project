@@ -9,6 +9,17 @@ public class AddQuestionOutputData {
     private final String message;
     private final int questionsAdded;
 
+    /**
+     * Constructs an AddQuestionOutputData object with the result of adding a question.
+     *
+     * @param questionText the text of the question that was added.
+     *
+     * @param totalAnswersCount the total number of answers saved for the question.
+     *
+     * @param message the status message describing the outcome.
+     *
+     * @param questionsAdded the total number of questions added in the current session.
+     */
     public AddQuestionOutputData(String questionText,
                                  int totalAnswersCount,
                                  String message,
@@ -31,5 +42,7 @@ public class AddQuestionOutputData {
         return message;
     }
 
-    public int getQuestionsAdded() {return questionsAdded;}
+    public int getQuestionsAdded() {
+        return questionsAdded;
+    }
 }
