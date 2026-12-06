@@ -490,6 +490,7 @@ public class AppBuilder {
                         new RemovePlannedPortionPresenter(addFoodViewModel)));
         summaryView.configurePlannedFoodRemoval(removeFoodController, addFoodViewModel);
         ActualMealSlotUiFactory.configure(summaryView, actualMeals);
+        ActualFoodUiFactory.configure(summaryView, actualMeals, foodDataAccess);
         return summaryView;
     }
 }

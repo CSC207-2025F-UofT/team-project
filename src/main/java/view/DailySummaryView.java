@@ -3,6 +3,8 @@ package view;
 import entity.FoodPortion;
 import interface_adapter.actual_meal.AddActualMealSlotController;
 import interface_adapter.actual_meal.AddActualMealSlotViewModel;
+import interface_adapter.actual_meal.AddActualFoodController;
+import interface_adapter.actual_meal.AddActualFoodViewModel;
 import interface_adapter.actual_meal.RemoveActualMealSlotController;
 import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
@@ -81,6 +83,8 @@ public class DailySummaryView extends JPanel {
     private AddActualMealSlotViewModel addActualSlotViewModel;
     private RemoveActualMealSlotController removeActualSlotController;
     private RemoveActualMealSlotViewModel removeActualSlotViewModel;
+    private AddActualFoodController addActualFoodController;
+    private AddActualFoodViewModel addActualFoodViewModel;
 
     /**
      * Creates the daily summary view.
@@ -173,6 +177,16 @@ public class DailySummaryView extends JPanel {
                 removeActualSlot();
             }
         });
+        actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    /** Connects per-meal Actual food addition to its own controller. */
+    public void configureActualFoodAdding(
+            AddActualFoodController addController,
+            AddActualFoodViewModel addViewModel) {
+        addActualFoodController = Objects.requireNonNull(addController);
+        addActualFoodViewModel = Objects.requireNonNull(addViewModel);
+        actualPanel.setAddFoodAction(this::addActualFood);
         actualPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
     }
 
@@ -308,6 +322,62 @@ public class DailySummaryView extends JPanel {
         } else {
             messageLabel.setText(addPlannedMealViewModel.getMessage());
         }
+    }
+
+    private void addActualFood(String slotId) {
+        if (!selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        addActualFoodController.loadFoods();
+        if (!addActualFoodViewModel.getMessage().isEmpty()) {
+            messageLabel.setText(addActualFoodViewModel.getMessage());
+            return;
+        }
+        List<AddActualFoodViewModel.FoodOption> foods =
+                addActualFoodViewModel.getFoods();
+        if (foods.isEmpty()) {
+            messageLabel.setText("Add a food to your Food Bank first.");
+            return;
+        }
+
+        String slotName = viewModel.getActualMeals().stream()
+                .filter(meal -> meal.getSlotId().equals(slotId))
+                .map(MealSummaryData::getSlotName)
+                .findFirst().orElse("Actual Meal");
+        JComboBox<AddActualFoodViewModel.FoodOption> foodBox =
+                new JComboBox<>(foods.toArray(new AddActualFoodViewModel.FoodOption[0]));
+        JTextField gramsField = new JTextField();
+        JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
+        form.add(new JLabel("Food:"));
+        form.add(foodBox);
+        form.add(new JLabel("Grams:"));
+        form.add(gramsField);
+
+        int result = JOptionPane.showConfirmDialog(this, form,
+                "Add Food to " + slotName, JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+        double grams;
+        try {
+            grams = Double.parseDouble(gramsField.getText().strip());
+        } catch (NumberFormatException exception) {
+            messageLabel.setText("Enter a positive quantity in grams.");
+            return;
+        }
+        AddActualFoodViewModel.FoodOption selectedFood =
+                (AddActualFoodViewModel.FoodOption) foodBox.getSelectedItem();
+        if (selectedFood == null) {
+            messageLabel.setText("Please select a food.");
+            return;
+        }
+        addActualFoodController.execute(selectedDate, slotId,
+                selectedFood.getId(), grams);
+        if (addActualFoodViewModel.isSuccess()) {
+            refreshSummary();
+        }
+        messageLabel.setText(addActualFoodViewModel.getMessage());
     }
 
     private void addPlannedSlot() {

@@ -48,6 +48,7 @@ class AppBuilderActualMealSlotWiringTest {
             MealDisplayPanel actual = panels.get(1);
             assertNotNull(findButton(actual, "Add meal slot"));
             assertNotNull(findButton(actual, "Remove meal slot"));
+            assertNotNull(findButton(actual, "Add food to Actual Breakfast"));
             assertTrue(containsLabel(actual, "Actual Breakfast (0 items)"));
         });
     }
