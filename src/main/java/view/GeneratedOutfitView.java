@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.ViewNames;
+import interface_adapter.algorithm.AlgorithmController;
 import interface_adapter.algorithm.GeneratedOutfitViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.algorithm.ResultItemDisplayData;
@@ -10,6 +11,7 @@ import java.util.List;
 import javax.swing.*;
 import java.awt.*;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 public class GeneratedOutfitView extends JPanel {
     private static final int THUMBNAIL_SIZE = 160;
@@ -19,6 +21,7 @@ public class GeneratedOutfitView extends JPanel {
     private final JButton closetButton = new JButton("Closet");
     private final JButton regenerateButton = new JButton("Hmm... Regenerate Random Outfit");
     private WelcomeController navigationController;
+    private Supplier<AlgorithmController> algorithmController;
 
     private final Color darkest = Color.decode("#d45776");
     private final Color lightest = Color.decode("#fffcfd");
@@ -59,6 +62,9 @@ public class GeneratedOutfitView extends JPanel {
 
         closetButton.addActionListener(
                 event -> navigationController.switchTo(ViewNames.CLOSET));
+
+        regenerateButton.addActionListener(
+                event -> algorithmController.get().generateRandom());
 
         showOutfit(viewModel.getState());
     }
@@ -146,6 +152,11 @@ public class GeneratedOutfitView extends JPanel {
 
     public void setNavigationController(WelcomeController navigationController) {
         this.navigationController = navigationController;
+    }
+
+    public void setAlgorithmController(
+            Supplier<AlgorithmController> controller) {
+        this.algorithmController = controller;
     }
 
     private final Image background = new ImageIcon(
