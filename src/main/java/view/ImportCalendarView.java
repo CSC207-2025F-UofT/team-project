@@ -36,7 +36,7 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
     private final JButton signOutButton = new JButton("Sign Out");
     private final JPopupMenu signOutMenu = new JPopupMenu();
     private final JMenuItem googleSignOutMenuItem = new JMenuItem("Google Calendar");
-    private final JButton clearButton = new JButton("Clear Calendar");
+    private final JButton clearButton = new JButton("Clear Imported Events");
     private final JLabel statusLabel = new JLabel();
     private final JLabel errorLabel = new JLabel(" ");
 
