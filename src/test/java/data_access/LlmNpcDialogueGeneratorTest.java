@@ -93,30 +93,40 @@ class LlmNpcDialogueGeneratorTest {
 
     /**
      * Builds a normal, successful answer from the API whose text is the
-     * given string. This is the shape the real Messages API uses.
+     * given string. This is the shape the real Chat Completions API uses.
      */
     private String messageWithText(String text) {
-        JSONObject textBlock = new JSONObject();
-        textBlock.put("type", "text");
-        textBlock.put("text", text);
-        return messageWithBlocks(new JSONArray().put(textBlock), "end_turn");
+        return chatCompletion(text, null, "stop");
     }
 
-    private String messageWithBlocks(JSONArray blocks, String stopReason) {
-        JSONObject usage = new JSONObject();
-        usage.put("input_tokens", 100);
-        usage.put("output_tokens", 20);
-
+    /**
+     * @param content      the text of the answer, or null for none
+     * @param refusal      why the model declined, or null if it did not
+     * @param finishReason "stop" normally, "length" if it ran out of room
+     */
+    private String chatCompletion(String content, String refusal, String finishReason) {
         JSONObject message = new JSONObject();
-        message.put("id", "msg_test");
-        message.put("type", "message");
         message.put("role", "assistant");
-        message.put("model", LlmNpcDialogueGenerator.MODEL);
-        message.put("content", blocks);
-        message.put("stop_reason", stopReason);
-        message.put("stop_sequence", JSONObject.NULL);
-        message.put("usage", usage);
-        return message.toString();
+        message.put("content", content == null ? JSONObject.NULL : content);
+        message.put("refusal", refusal == null ? JSONObject.NULL : refusal);
+
+        JSONObject choice = new JSONObject();
+        choice.put("index", 0);
+        choice.put("message", message);
+        choice.put("finish_reason", finishReason);
+
+        JSONObject usage = new JSONObject();
+        usage.put("prompt_tokens", 100);
+        usage.put("completion_tokens", 20);
+        usage.put("total_tokens", 120);
+
+        JSONObject completion = new JSONObject();
+        completion.put("id", "chatcmpl-test");
+        completion.put("object", "chat.completion");
+        completion.put("model", LlmNpcDialogueGenerator.MODEL);
+        completion.put("choices", new JSONArray().put(choice));
+        completion.put("usage", usage);
+        return completion.toString();
     }
 
     /** An error answer from the API, in the shape the real API uses. */
@@ -125,7 +135,6 @@ class LlmNpcDialogueGeneratorTest {
         error.put("type", type);
         error.put("message", message);
         JSONObject body = new JSONObject();
-        body.put("type", "error");
         body.put("error", error);
         return body.toString();
     }
@@ -153,15 +162,14 @@ class LlmNpcDialogueGeneratorTest {
     }
 
     @Test
-    void sendsTheRequestToTheMessagesEndpointWithTheKey() {
+    void sendsTheRequestToTheChatEndpointWithTheKey() {
         bodyToSend = messageWithText("{\"reply\": \"Next!\"}");
 
         makeGenerator().generate(makeRequest());
 
-        assertEquals("/v1/messages", pathReceived);
-        // The SDK decides how the key is sent. All we care about is that
-        // the key we gave it is the one that goes out.
-        assertTrue(authorizationReceived.contains("test-key"));
+        assertEquals("/v1/chat/completions", pathReceived);
+        // OpenAI wants the key as "Bearer <key>" in the Authorization header.
+        assertEquals("Bearer test-key", authorizationReceived);
     }
 
     @Test
@@ -171,22 +179,18 @@ class LlmNpcDialogueGeneratorTest {
         makeGenerator().generate(makeRequest());
 
         JSONObject sent = new JSONObject(bodyReceived);
-        assertEquals("claude-haiku-5-5", sent.getString("model"));
-        assertEquals(LlmNpcDialogueGenerator.SYSTEM_PROMPT, sent.getString("system"));
+        assertEquals("gpt-6-luna", sent.getString("model"));
+        assertTrue(sent.getInt("max_completion_tokens") <= 500);
 
-        JSONObject outputConfig = sent.getJSONObject("output_config");
-        assertEquals("low", outputConfig.getString("effort"));
-        JSONObject format = outputConfig.getJSONObject("format");
-        assertEquals("json_schema", format.getString("type"));
-        JSONObject schema = format.getJSONObject("schema");
+        JSONObject responseFormat = sent.getJSONObject("response_format");
+        assertEquals("json_schema", responseFormat.getString("type"));
+        JSONObject jsonSchema = responseFormat.getJSONObject("json_schema");
+        assertTrue(jsonSchema.getBoolean("strict"));
+        JSONObject schema = jsonSchema.getJSONObject("schema");
         assertEquals("object", schema.getString("type"));
         assertEquals("string", schema.getJSONObject("properties").getJSONObject("reply").getString("type"));
         assertEquals("reply", schema.getJSONArray("required").getString(0));
         assertFalse(schema.getBoolean("additionalProperties"));
-
-        // These would be rejected by this model, so they must not be sent.
-        assertFalse(sent.has("temperature"));
-        assertFalse(sent.has("top_p"));
     }
 
     @Test
@@ -195,29 +199,16 @@ class LlmNpcDialogueGeneratorTest {
 
         makeGenerator().generate(makeRequest());
 
+        // The first message is our instructions, the second is this moment.
         JSONArray messages = new JSONObject(bodyReceived).getJSONArray("messages");
-        assertEquals(1, messages.length());
-        assertEquals("user", messages.getJSONObject(0).getString("role"));
-        String content = messages.getJSONObject(0).get("content").toString();
+        assertEquals(2, messages.length());
+        assertEquals("system", messages.getJSONObject(0).getString("role"));
+        assertEquals(LlmNpcDialogueGenerator.SYSTEM_PROMPT, messages.getJSONObject(0).getString("content"));
+        assertEquals("user", messages.getJSONObject(1).getString("role"));
+        String content = messages.getJSONObject(1).getString("content");
         assertTrue(content.contains("Shawarma Lady"));
         assertTrue(content.contains("Complain about the prices"));
         assertTrue(content.contains("She glares at you."));
-    }
-
-    @Test
-    void skipsThinkingBlocksAndReadsTheTextBlock() {
-        // The model may think before it answers. The thinking comes back
-        // as its own block in front of the text.
-        JSONObject thinkingBlock = new JSONObject();
-        thinkingBlock.put("type", "thinking");
-        thinkingBlock.put("thinking", "");
-        thinkingBlock.put("signature", "abc");
-        JSONObject textBlock = new JSONObject();
-        textBlock.put("type", "text");
-        textBlock.put("text", "{\"reply\": \"Next!\"}");
-        bodyToSend = messageWithBlocks(new JSONArray().put(thinkingBlock).put(textBlock), "end_turn");
-
-        assertEquals("Next!", makeGenerator().generate(makeRequest()));
     }
 
     // ---------- when something goes wrong ----------
@@ -225,7 +216,7 @@ class LlmNpcDialogueGeneratorTest {
     @Test
     void failsWhenTheKeyIsNotAccepted() {
         statusToSend = 401;
-        bodyToSend = errorBody("authentication_error", "invalid x-api-key");
+        bodyToSend = errorBody("invalid_request_error", "Incorrect API key provided");
 
         String reason = assertGenerateFails(makeGenerator());
 
@@ -236,7 +227,7 @@ class LlmNpcDialogueGeneratorTest {
     @Test
     void failsWhenTheApiSaysThereAreTooManyRequests() {
         statusToSend = 429;
-        bodyToSend = errorBody("rate_limit_error", "slow down");
+        bodyToSend = errorBody("rate_limit_exceeded", "slow down");
 
         assertGenerateFails(makeGenerator());
     }
@@ -244,7 +235,7 @@ class LlmNpcDialogueGeneratorTest {
     @Test
     void failsWhenTheApiHasAServerError() {
         statusToSend = 500;
-        bodyToSend = errorBody("api_error", "something broke");
+        bodyToSend = errorBody("server_error", "something broke");
 
         assertGenerateFails(makeGenerator());
     }
@@ -259,24 +250,28 @@ class LlmNpcDialogueGeneratorTest {
 
     @Test
     void failsWhenTheLlmDeclinesToAnswer() {
-        bodyToSend = messageWithBlocks(new JSONArray(), "refusal");
+        bodyToSend = chatCompletion(null, "I cannot help with that.", "stop");
 
         assertGenerateFails(makeGenerator());
     }
 
     @Test
     void failsWhenTheLlmRunsOutOfRoom() {
-        JSONObject textBlock = new JSONObject();
-        textBlock.put("type", "text");
-        textBlock.put("text", "{\"reply\": \"Next! And anoth");
-        bodyToSend = messageWithBlocks(new JSONArray().put(textBlock), "max_tokens");
+        bodyToSend = chatCompletion("{\"reply\": \"Next! And anoth", null, "length");
 
         assertGenerateFails(makeGenerator());
     }
 
     @Test
     void failsWhenTheAnswerHasNoText() {
-        bodyToSend = messageWithBlocks(new JSONArray(), "end_turn");
+        bodyToSend = chatCompletion(null, null, "stop");
+
+        assertGenerateFails(makeGenerator());
+    }
+
+    @Test
+    void failsWhenTheAnswerIsNotAChatCompletion() {
+        bodyToSend = "{\"hello\": \"there\"}";
 
         assertGenerateFails(makeGenerator());
     }

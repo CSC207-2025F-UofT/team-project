@@ -36,6 +36,7 @@ import view.LoginView;
 import data_access.InMemoryGameStateDataAccessObject;
 import data_access.FallbackNpcDialogueGenerator;
 import data_access.JsonDialogueDataAccessObject;
+import data_access.JsonMidtermWordDataAccessObject;
 import data_access.LlmApiKey;
 import data_access.LlmNpcDialogueGenerator;
 import data_access.ScriptedNpcDialogueGenerator;
@@ -50,6 +51,10 @@ import data_access.OpenMeteoWeatherDataAccessObject;
 import interface_adapter.persistence.PersistenceController;
 import interface_adapter.persistence.PersistencePresenter;
 import interface_adapter.persistence.PersistenceViewModel;
+import interface_adapter.midterm.MidtermController;
+import interface_adapter.midterm.MidtermEntryViewModel;
+import interface_adapter.midterm.MidtermPresenter;
+import interface_adapter.midterm.MidtermViewModel;
 import interface_adapter.talk_to_npc.DialogueViewModel;
 import interface_adapter.talk_to_npc.NpcsHereViewModel;
 import interface_adapter.talk_to_npc.SwingThreadTalkToNpcPresenter;
@@ -70,6 +75,10 @@ import use_case.save_game.SaveGameInteractor;
 import use_case.new_game.NewGameInputBoundary;
 import use_case.new_game.NewGameInteractor;
 import use_case.new_game.NewGameOutputBoundary;
+import use_case.midterm.MidtermInputBoundary;
+import use_case.midterm.MidtermInteractor;
+import use_case.midterm.MidtermOutputBoundary;
+import use_case.midterm.MidtermWordDataAccessInterface;
 import use_case.talk_to_npc.DialogueDataAccessInterface;
 import use_case.talk_to_npc.NpcDialogueGeneratorInterface;
 import use_case.talk_to_npc.TalkToNpcInputBoundary;
@@ -78,6 +87,8 @@ import use_case.talk_to_npc.TalkToNpcOutputBoundary;
 import use_case.AutoSave;
 import view.DialogueView;
 import view.GameView;
+import view.MidtermPanel;
+import view.MidtermView;
 import view.TalkPanel;
 import view.TitleView;
 import view.SavedGamesDialog;
@@ -115,6 +126,7 @@ import interface_adapter.navigate.LocationState;
 import java.awt.CardLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.Random;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
@@ -263,6 +275,56 @@ public class AppBuilder {
         // Whenever the stats panel is refreshed (new game, load, a walk,
         // a new day) the player may be standing somewhere else, so check
         // again who is around. The map keeps itself up to date the same way.
+        hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (evt.getNewValue() instanceof HudState) {
+                    controller.lookAround();
+                }
+            }
+        });
+        return this;
+    }
+
+    /**
+     * Adds the Midterm from Hell (Story 13): its screen, the "Sit the
+     * midterm" button and the use case behind them. Requires
+     * addGameView() and addResultView(). Call it after
+     * addPersistenceUseCases(), so a midterm that ends the day is
+     * autosaved, and after addNavigateUseCase(), so the location screen
+     * gets the button too.
+     */
+    public AppBuilder addMidtermUseCase() {
+        MidtermViewModel midtermViewModel = new MidtermViewModel();
+        MidtermEntryViewModel midtermEntryViewModel = new MidtermEntryViewModel();
+        MidtermView midtermView = new MidtermView(midtermViewModel, hudViewModel);
+        cardPanel.add(midtermView, midtermView.getViewName());
+
+        MidtermWordDataAccessInterface wordDataAccessObject =
+                new JsonMidtermWordDataAccessObject("midterm_words.json");
+        MidtermOutputBoundary presenter = new MidtermPresenter(
+                midtermViewModel, midtermEntryViewModel, hudViewModel, viewManagerModel,
+                gameView.getViewName(), resultViewModel);
+        MidtermInputBoundary interactor = new MidtermInteractor(
+                gameStateDataAccessObject, wordDataAccessObject, presenter, autoSave, new Random());
+        final MidtermController controller = new MidtermController(interactor);
+
+        midtermView.setMidtermController(controller);
+
+        // The same button goes on two screens, like the Talk buttons, so
+        // each screen gets its own panel.
+        MidtermPanel gameMidtermPanel = new MidtermPanel(midtermEntryViewModel);
+        gameMidtermPanel.setMidtermController(controller);
+        gameView.addMidtermPanel(gameMidtermPanel);
+        if (locationView != null) {
+            MidtermPanel locationMidtermPanel = new MidtermPanel(midtermEntryViewModel);
+            locationMidtermPanel.setMidtermController(controller);
+            locationView.addMidtermPanel(locationMidtermPanel);
+        }
+
+        // Whenever the stats panel is refreshed (a walk, a new day, a
+        // loaded game, a marked midterm) check again whether there is a
+        // midterm to sit where the player is standing.
         hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
             @Override
             public void propertyChange(PropertyChangeEvent evt) {

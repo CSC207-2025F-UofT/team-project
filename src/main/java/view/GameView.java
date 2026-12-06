@@ -25,6 +25,8 @@ public class GameView extends JPanel {
 
     /** The Talk buttons for whoever is at the player's building (Story 7). */
     private TalkPanel talkPanel;
+    /** The "Sit the midterm" button, shown at the Exam Centre (Story 13). */
+    private MidtermPanel midtermPanel;
     private final JPanel footer = new JPanel(new BorderLayout());
     private final JPanel actionPanel = new JPanel(new FlowLayout());
     private final JButton quitButton = new JButton("Quit Game");
@@ -54,6 +56,9 @@ public class GameView extends JPanel {
             if (talkPanel != null) {
                 talkPanel.setButtonsEnabled(!state.busy());
             }
+            if (midtermPanel != null) {
+                midtermPanel.setButtonsEnabled(!state.busy());
+            }
             saveButton.setEnabled(!state.busy());
             loadButton.setEnabled(!state.busy());
             quitButton.setEnabled(!state.busy());
@@ -70,6 +75,15 @@ public class GameView extends JPanel {
     public void addTalkPanel(TalkPanel talkPanel) {
         this.talkPanel = talkPanel;
         actionPanel.add(talkPanel, 0);
+    }
+
+    /**
+     * Puts the "Sit the midterm" button at the start of the action row
+     * (Story 13). It only shows up while the player is at the Exam Centre.
+     */
+    public void addMidtermPanel(MidtermPanel midtermPanel) {
+        this.midtermPanel = midtermPanel;
+        actionPanel.add(midtermPanel, 0);
     }
 
     public void addInventory(InventoryPanel inventoryPanel) {

@@ -114,6 +114,31 @@ class SqliteGameDataAccessObjectTest {
     }
 
     @Test
+    void aLoadedGameRemembersThatTodaysMidtermWasSat() throws Exception {
+        GameState game = new GameState(3, new Player(80, 70, 55, 50), "exam_hall");
+        game.markMidtermSat();
+        saves.save("alice", game);
+
+        SqliteGameDataAccessObject reopened =
+                new SqliteGameDataAccessObject(new SqliteConnectionProvider(file));
+        GameState loaded = reopened.load("alice", game.getRunId()).orElseThrow();
+
+        assertEquals(3, loaded.getMidtermSatOnDay());
+        assertTrue(loaded.hasSatMidtermToday());
+    }
+
+    @Test
+    void aLoadedGameThatNeverSatAMidtermCanStillSitOne() throws Exception {
+        GameState game = new GameState(3, new Player(80, 70, 55, 50), "exam_hall");
+        saves.save("alice", game);
+
+        GameState loaded = saves.load("alice", game.getRunId()).orElseThrow();
+
+        assertEquals(0, loaded.getMidtermSatOnDay());
+        assertFalse(loaded.hasSatMidtermToday());
+    }
+
+    @Test
     void selectsLatestSaveForEachAccountAndRejectsCrossAccountOverwrite() throws Exception {
         GameState first = GameState.startNew();
         GameState second = GameState.startNew();

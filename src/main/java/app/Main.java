@@ -43,6 +43,7 @@ public class Main {
                     .addStudySpotUseCase()
                     .addItemUseCase()
                     .addTalkToNpcUseCase()
+                    .addMidtermUseCase()
                     .addEndDayUseCase()
                     .addQuitGameUseCase()
                     .build();

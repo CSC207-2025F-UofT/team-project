@@ -170,15 +170,17 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
         try (var statement = connection.prepareStatement("""
                 INSERT INTO game_saves
                     (run_id, day, energy, sanity, academic_survival, money, current_location_id,
-saved_order, save_name, saved_at, remaining_time_blocks, buffs_json, forecast_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(saved_order), 0) + 1 FROM game_saves), ?, ?, ?, ?, ?)
+                    saved_order, save_name, saved_at, remaining_time_blocks,
+                    buffs_json, forecast_json, midterm_sat_on_day)
+                VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(saved_order), 0) + 1 FROM game_saves), ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(run_id) DO UPDATE SET
                     day = excluded.day, energy = excluded.energy, sanity = excluded.sanity,
                     academic_survival = excluded.academic_survival, money = excluded.money,
                     current_location_id = excluded.current_location_id, saved_order = excluded.saved_order,
                     saved_at = excluded.saved_at, remaining_time_blocks = excluded.remaining_time_blocks,
                     buffs_json = excluded.buffs_json,
-                    forecast_json = excluded.forecast_json
+                    forecast_json = excluded.forecast_json,
+                    midterm_sat_on_day = excluded.midterm_sat_on_day
                 """)) {
             Player player = game.getPlayer();
             statement.setString(1, game.getRunId().toString());
@@ -193,6 +195,7 @@ saved_order, save_name, saved_at, remaining_time_blocks, buffs_json, forecast_js
             statement.setInt(10, game.getRemainingTimeBlocks());
             statement.setString(11, serializeBuffs(game));
             statement.setString(12, ForecastJson.write(game.getForecast()));
+            statement.setInt(13, game.getMidtermSatOnDay());
             statement.executeUpdate();
         }
     }
@@ -260,6 +263,7 @@ saved_order, save_name, saved_at, remaining_time_blocks, buffs_json, forecast_js
 
                 game.setForecast(ForecastJson.read(row.getString("forecast_json")));
                 restoreBuffs(game, row.getString("buffs_json"));
+                game.setMidtermSatOnDay(row.getInt("midterm_sat_on_day"));
                 return Optional.of(game);
             }
         } catch (SQLException | IllegalArgumentException | org.json.JSONException e) {

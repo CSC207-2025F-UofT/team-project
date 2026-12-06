@@ -35,6 +35,8 @@ public class GameState {
     private final List<DaySummary> daySummaries;
     /** The week's weather; day N uses entry N - 1. Empty for games saved before Story 9. */
     private final List<Weather> forecast = new ArrayList<Weather>();
+    /** The day the player last sat a midterm, or 0 if they never have (Story 13). */
+    private int midtermSatOnDay = 0;
 
     public GameState(int day, Player player, String currentLocationId) {
         this(UUID.randomUUID(), day, player, currentLocationId, GameStatus.IN_PROGRESS);
@@ -227,6 +229,30 @@ public class GameState {
                     + weather.getCondition().getLabel().toLowerCase() + ").";
         }
         return null;
+    }
+
+    /**
+     * True if the player has already sat the midterm today. There is one
+     * midterm per exam day, so this is what stops them sitting it twice.
+     * It needs no reset at the end of the day: once the day number moves
+     * on, the remembered day no longer matches.
+     */
+    public boolean hasSatMidtermToday() {
+        return midtermSatOnDay == day;
+    }
+
+    /** Remembers that today's midterm has been sat. */
+    public void markMidtermSat() {
+        midtermSatOnDay = day;
+    }
+
+    public int getMidtermSatOnDay() {
+        return midtermSatOnDay;
+    }
+
+    /** Used when a saved game is loaded. */
+    public void setMidtermSatOnDay(int midtermSatOnDay) {
+        this.midtermSatOnDay = midtermSatOnDay;
     }
 
     /** Energy it costs to walk to another building today: 5, scaled by the weather. */
