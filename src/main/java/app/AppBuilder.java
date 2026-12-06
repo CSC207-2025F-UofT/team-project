@@ -386,7 +386,7 @@ public class AppBuilder {
    */
   public AppBuilder addDashboardView() {
     dashboardView =
-        new DashboardView(navigation, watchlistViewModel, this::openStock, useCaseExecutor);
+        new DashboardView(navigation, watchlistViewModel, this::openStock, Runnable::run);
     viewManagerModel.addPropertyChangeListener(event -> {
       if (ViewNames.DASHBOARD.equals(viewManagerModel.getState())) {
         dashboardView.refreshWatchlist();
