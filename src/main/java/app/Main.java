@@ -49,8 +49,6 @@ public class Main {
 
             JTabbedPane tabs = new JTabbedPane();
             tabs.addTab("Food Bank", foodBankView);
-            tabs.addTab("Create Plan", appBuilder.buildCreatePlanView());
-            tabs.addTab("Add Planned Meal", appBuilder.buildAddPlannedMealView());
             tabs.addTab("Meal Generator", generateMealView);
             tabs.addTab("Daily Summary", dailySummaryView);
 

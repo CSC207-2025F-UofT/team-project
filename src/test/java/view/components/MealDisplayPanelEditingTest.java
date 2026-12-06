@@ -22,6 +22,34 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Checks that slot editing and disclosure controls remain independent. */
 class MealDisplayPanelEditingTest {
     @Test
+    void plannedSwapUsesTheClickedSlotAndLeavesDisclosureUntouched() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            MealDisplayPanel panel = new MealDisplayPanel("Planned");
+            AtomicReference<String> selectedSlot = new AtomicReference<>();
+            panel.setSwapMealAction(selectedSlot::set);
+            panel.setEditingEnabled(true);
+            NutritionTotals zero = new NutritionTotals(0, 0, 0, 0);
+            List<MealDisplayData> meals = List.of(
+                    new MealDisplayData("breakfast", "Breakfast", List.of(), zero),
+                    new MealDisplayData("lunch", "Lunch", List.of(), zero));
+            panel.updateData(meals, zero);
+
+            JButton swapLunch = findButton(panel, "Swap planned meal from Lunch");
+            JButton disclosure = findButtonWithText(panel, "▶");
+            assertNotNull(swapLunch);
+            assertTrue(swapLunch.isEnabled());
+            swapLunch.doClick();
+            assertEquals("lunch", selectedSlot.get());
+            assertEquals("▶", disclosure.getText());
+
+            panel.setEditingEnabled(false);
+            panel.updateData(meals, zero);
+            assertNull(findButton(panel, "Swap planned meal from Lunch"));
+            assertNotNull(findButtonWithText(panel, "▶"));
+        });
+    }
+
+    @Test
     void removesFoodOnlyFromTheClickedMealAndKeepsDisclosureIndependent() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             MealDisplayPanel panel = new MealDisplayPanel("Planned");

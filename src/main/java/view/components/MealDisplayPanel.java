@@ -49,7 +49,9 @@ public class MealDisplayPanel extends JPanel {
     private Consumer<String> addFoodAction;
     private Consumer<String> removeFoodAction;
     private Consumer<String> changeFoodAction;
+    private Consumer<String> swapMealAction;
     private boolean editingEnabled;
+    private int visibleMealCount;
 
     private boolean mealsExpanded = true;
 
@@ -76,6 +78,11 @@ public class MealDisplayPanel extends JPanel {
         editActions = actions;
     }
 
+    /** Changes the tooltip for the section's add button. */
+    public void setAddSlotButtonTooltip(String tooltip) {
+        addSlotButton.setToolTipText(tooltip);
+    }
+
     /** Supplies the action for adding a food to one identified meal slot. */
     public void setAddFoodAction(Consumer<String> action) {
         addFoodAction = action;
@@ -89,6 +96,11 @@ public class MealDisplayPanel extends JPanel {
     /** Supplies the action for changing grams in one identified meal slot. */
     public void setChangeFoodAction(Consumer<String> action) {
         changeFoodAction = action;
+    }
+
+    /** Supplies an action for swapping this meal's planned foods with another slot. */
+    public void setSwapMealAction(Consumer<String> action) {
+        swapMealAction = action;
     }
 
     /** Editing controls are shown only when the selected date is editable. */
@@ -224,6 +236,7 @@ public class MealDisplayPanel extends JPanel {
             NutritionTotals total) {
 
         mealsPanel.removeAll();
+        visibleMealCount = meals.size();
         Set<String> visibleSlots = new HashSet<>();
         for (MealDisplayData meal : meals) {
             visibleSlots.add(meal.getSlotId());
@@ -323,6 +336,13 @@ public class MealDisplayPanel extends JPanel {
         );
 
         right.add(caloriesLabel);
+        if (editingEnabled && swapMealAction != null) {
+            JButton swapButton = new JButton("Swap");
+            swapButton.setToolTipText("Swap planned meal from " + meal.getMealName());
+            swapButton.setEnabled(visibleMealCount > 1);
+            swapButton.addActionListener(event -> swapMealAction.accept(meal.getSlotId()));
+            right.add(swapButton);
+        }
         if (editingEnabled && changeFoodAction != null) {
             JButton changeFoodButton = new JButton("Edit");
             changeFoodButton.setToolTipText("Change grams in " + meal.getMealName());
