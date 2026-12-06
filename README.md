@@ -137,16 +137,20 @@ Extensions:
 ### Use Case 4: Search Internship Opportunities
 Owner: Yuheng Liu
 
-MVP: Yes
+**MVP.** Search one employer or all 500 boards in the default Greenhouse directory. Students can start reviewing matches while the remaining boards are still being checked.
+
+**Beyond the MVP.** Search employers outside that directory through Jooble Canada and load more matching internships without repeating the search.
 
 Implementation: [Finder architecture and verification](docs/design/finder.md).
 Shared integration contract: [Job source and Ling compatibility review](docs/design/shared-job-contract.md).
 
 Primary actor: A user looking for internship opportunities.
 
-**Supporting actors.** Greenhouse Job Board API and Jooble Canada REST API.
+#### MVP: Search configured company boards
 
-**Preconditions.** Finder is open. Live searches need an internet connection. **Company boards** works without credentials. **Jooble Canada** requires a Canada-issued `JOOBLE_API_KEY`.
+**Supporting actor.** Greenhouse Job Board API.
+
+**Preconditions.** Finder is open and has an internet connection. **Company boards** works without credentials.
 
 **Trigger.** The student presses **Search** or Enter after entering search criteria.
 
@@ -154,23 +158,32 @@ Primary actor: A user looking for internship opportunities.
 
 **Main success scenario**
 
-1. Choose **Company boards** or **Jooble Canada**.
-2. Enter at least one of **Keywords**, **Company**, or **Location**. On **Company boards**, choose an employer to search just its board, or leave **Company** blank to search the whole directory by keyword or location.
-3. Finder retrieves postings from the selected source and keeps titles containing an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
-4. Finder shows the number of matches displayed, with each posting’s title, company, and location. A missing location appears as **Not specified**. Jooble shows up to 10 matching internships on the first search. **Load more** appends up to 10 more.
-5. Select a row to copy its URL or choose **Open application page** to visit the listing. To keep it for later, choose **Save to Shortlist**, which passes the selected posting to [UC8](#use-case-8-add-an-internship-posting-to-the-shortlist). On **Jooble Canada**, the **Source** link opens Jooble’s homepage.
+1. Open **Company boards**. Choose an employer to search its board, or leave **Company** blank to search the whole directory by keyword or location.
+2. Press **Search**. Finder keeps postings whose titles contain an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
+3. Review the match count and each posting’s title, company, and location. A missing location appears as **Not specified**.
+4. Select a row to copy its URL or choose **Open application page** to visit the listing. To keep it for later, choose **Save to Shortlist**, which passes the selected posting to [UC8](#use-case-8-add-an-internship-posting-to-the-shortlist).
 
 **Extensions**
 
-- **Empty search.** Both tabs ask for at least one of keywords, company, or location before requesting postings.
+- **Empty search.** Finder asks for at least one of keywords, company, or location before requesting postings.
 - **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
-- **Company missing from the directory.** Choose **Search on Jooble** to run the same search on Jooble Canada. If Jooble is not configured, **Jooble setup** opens the setup instructions.
-- **Greenhouse directory search.** Matching rows appear as boards finish. The progress indicator shows how many boards Finder has checked.
+- **Greenhouse directory search.** The progress indicator shows how many boards Finder has checked, including boards with no matches.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
-- **Jooble request fails.** An initial failure displays an error. If a later page fails, Finder keeps the rows already found and shows a warning. **Load more** retries that page.
 - **Browser fails to open.** The selected listing URL remains available to copy.
 
-**Failure guarantee.** A failed search preserves saved jobs, resumes, and application records.
+**Failure guarantee.** A failed search preserves saved jobs and resumes.
+
+**Time to first result.** On December 3, 2026, we ran each version once from a fresh start, searching the same 500 boards for `AI`. The sequential version showed the first match after 69.645 s. With up to four boards fetched at a time and results displayed as they arrived, the first match appeared after 0.277 s and the search finished in 29.345 s. Both runs returned 1,225 matches. [Benchmark setup and results](docs/design/finder.md#greenhouse-directory-timing-2026-12-03)
+
+#### Beyond the MVP: Search outside the company directory
+
+Students can also find internships at employers outside the configured Greenhouse directory through **Jooble Canada**. Live searches require a Canada-issued `JOOBLE_API_KEY`.
+
+1. Open **Jooble Canada** and enter at least one keyword, company, or location, then press **Search**. If a company is missing from **Company boards**, choose **Search on Jooble** to run the search with the same criteria. Without a key, **Jooble setup** opens the setup instructions.
+2. Review up to 10 distinct matching internships. **Load more** shows up to 10 additional matches, using any already fetched before requesting another page. A posting that appears on several pages is shown once.
+3. Choose **Open application page** to visit the selected listing. The **Source** link opens Jooble’s homepage.
+
+**If a page fails to load.** An initial request failure displays an error. If a later page fails, the displayed results stay visible and **Load more** retries that page.
 
 ### Use Case 5: Create a Qualification Profile
 
@@ -544,9 +557,9 @@ and external API/data-access services.
 |-------------|--------------|
 |Emily Kim| Use Case 1: View Resume; Use Case 2: Import Resume; Use case 9: Delete Resume|
 |Jerry Zhou| Use Case 8: Add an Internship Posting to the Shortlist, Use Case 11: View Shortlist|
-|Austin Wu|          |
+|Austin Wu|   
+|Yuheng Liu| UC4: Search internships on the configured Greenhouse company boards |
 |Lingnan Meng| UC7: View Personalized Internship Recommendations, supported by UC5: Create a Qualification Profile and UC6: Update a Qualification Profile |
-|Yuheng Liu| UC4: Search Internship Opportunities |
 ---
 ## Entities
 - **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
@@ -594,7 +607,9 @@ API requests run asynchronously to keep the Swing interface responsive. The appl
 
 ### Greenhouse Job Board API
 
-Finder uses a [default directory of 500 employers](src/main/resources/boards.properties). Selecting a company checks one board. Leaving **Company** blank checks the directory with up to four board requests at a time. The running app reuses each successfully fetched board for 15 minutes, so changing keywords or location can reuse the same postings. It retries unavailable boards on the next search that includes them. Profile recommendations check all configured boards. Matching runs locally. Saving profile changes reuses loaded postings, while **Refresh job postings** requests fresh listings.
+Finder uses a [default directory of 500 employers](src/main/resources/boards.properties). Selecting a company searches its board. Leaving **Company** blank searches the whole directory, with up to four board requests at a time. Finder and Profile Recommendations share a 15-minute cache of successful board responses. Changing search criteria or opening Recommendations can reuse those postings. An unavailable board is retried on the next search that includes it.
+
+Profile Recommendations checks all configured boards and matches postings locally. Saving profile changes reuses the loaded postings. Selecting **Refresh job postings** requests fresh listings.
 
 The directory prioritizes employers with evidence of Canadian internships, or both Canadian hiring and internship hiring. Additional international employers had an internship or co-op title on their public board when checked on November 30, 2026. Openings and locations change over time.
 
@@ -623,7 +638,25 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 ---
 
 ## Design Diagrams
+
+
+### Finder — Class Diagrams
+
+![UC4 Finder search boundaries, controller, presenter, and view model](docs/design/finder-uml/finder-classes.svg)
+
+![UC4 Greenhouse and Jooble search sources, pagination, and the shared JobPosting entity](docs/design/finder-uml/finder-sources.svg)
+
+### Finder — Sequence Diagrams
+
+![UC4 MVP — Search Greenhouse company boards and display progress as boards finish](docs/design/finder-uml/greenhouse-search.svg)
+
+![UC4 beyond the MVP — Search Jooble and load more internships from the same search](docs/design/finder-uml/jooble-pagination.svg)
+
+![UC4 to UC8 — Display search results and pass the selected posting to the shortlist](docs/design/finder-uml/finder-shortlist.svg)
+
+
 ### Profile and Recommendations
+
 
 | Use case | Class diagram | Sequence diagram |
 | --- | --- | --- |
