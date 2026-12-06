@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dataaccess.InMemorySessionHolder;
 import dataaccess.InMemoryUserDataAccessObject;
 import entity.Account;
+import entity.CommissionPolicy;
 import entity.CompanyProfile;
+import entity.FlatFeeCommission;
 import entity.IdGenerator;
 import entity.JournalEntryFactory;
 import entity.LedgerAccount;
@@ -18,6 +20,7 @@ import entity.PricePoint;
 import entity.Quote;
 import entity.Stock;
 import entity.User;
+import entity.ZeroCommission;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -87,6 +90,70 @@ class BuyInteractorTest {
     // Assertion
     assertEquals(List.of("success"), presenter.calls);
     assertEquals(Money.ZERO, presenter.success.cashAfter());
+  }
+
+  // ---- Commission ----
+
+  @Test
+  void execute_flatFee_chargesTheFeeOnTopOfTheShares() {
+    // Inputs
+    logInWithCash("100000.00");
+    BuyInteractor flatFee = interactorWith(dataAccess, new FlatFeeCommission());
+
+    // Action
+    flatFee.execute(new BuyInputData("order-1", "AAPL", 10));
+
+    // Assertion
+    assertEquals(new BuyOutputData("AAPL", 10, PRICE, Money.of("1904.95"),
+        Money.of("4.95"), Money.of("98095.05")), presenter.success);
+  }
+
+  @Test
+  void execute_flatFee_booksTheFeeAsCommissionExpense() {
+    // Inputs
+    logInWithCash("100000.00");
+    BuyInteractor flatFee = interactorWith(dataAccess, new FlatFeeCommission());
+
+    // Action
+    flatFee.execute(new BuyInputData("order-1", "AAPL", 10));
+    flatFee.execute(new BuyInputData("order-2", "AAPL", 1));
+
+    // Assertion: one fee per trade, in the ledger
+    List<entity.JournalEntry> entries = dataAccess.findJournalEntries("acc-1");
+    assertEquals(Money.of("9.90"),
+        LedgerBalance.balanceOf(LedgerAccount.COMMISSION_EXPENSE, entries));
+    assertEquals(Money.of("2090.00"),
+        LedgerBalance.balanceOf(LedgerAccount.INVESTMENTS_AT_COST, entries));
+    assertEquals(presenter.success.cashAfter(),
+        LedgerBalance.balanceOf(LedgerAccount.CASH, entries));
+  }
+
+  @Test
+  void execute_zeroCommission_booksNoCommissionExpense() {
+    // Inputs
+    logInWithCash("100000.00");
+
+    // Action
+    interactor.execute(new BuyInputData("order-1", "AAPL", 10));
+
+    // Assertion
+    assertEquals(Money.ZERO, LedgerBalance.balanceOf(
+        LedgerAccount.COMMISSION_EXPENSE, dataAccess.findJournalEntries("acc-1")));
+  }
+
+  @Test
+  void execute_flatFeeAndCashOnlyCoversTheShares_rejects() {
+    // Inputs
+    logInWithCash("1900.00");
+    BuyInteractor flatFee = interactorWith(dataAccess, new FlatFeeCommission());
+
+    // Action
+    flatFee.execute(new BuyInputData("order-1", "AAPL", 10));
+
+    // Assertion: the fee counts in the cash check
+    assertEquals(List.of("fail"), presenter.calls);
+    assertEquals(BuyInteractor.NOT_ENOUGH_CASH, presenter.error);
+    assertEquals(0L, account().getTotalTicketHeld("AAPL"));
   }
 
   @Test
@@ -318,14 +385,20 @@ class BuyInteractorTest {
   void constructor_nullArgument_throws() {
     // Action / Assertion
     assertThrows(NullPointerException.class, () -> new BuyInteractor(
-        null, presenter, stockData, session, counter(), Clock.fixed(NOW, ZoneOffset.UTC)));
+        null, presenter, stockData, session, counter(), Clock.fixed(NOW, ZoneOffset.UTC),
+        new ZeroCommission()));
   }
 
   // ---- Helpers ----
 
   private BuyInteractor interactorWith(BuyDataAccessInterface store) {
+    return interactorWith(store, new ZeroCommission());
+  }
+
+  private BuyInteractor interactorWith(BuyDataAccessInterface store, CommissionPolicy policy) {
     return new BuyInteractor(
-        store, presenter, stockData, session, counter(), Clock.fixed(NOW, ZoneOffset.UTC));
+        store, presenter, stockData, session, counter(), Clock.fixed(NOW, ZoneOffset.UTC),
+        policy);
   }
 
   private void logInWithCash(String cash) {

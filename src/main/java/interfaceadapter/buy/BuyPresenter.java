@@ -3,12 +3,15 @@ package interfaceadapter.buy;
 import java.util.Objects;
 import usecase.buy.BuyOutputBoundary;
 import usecase.buy.BuyOutputData;
+import usecase.buy.PreviewBuyOutputBoundary;
+import usecase.buy.PreviewBuyOutputData;
 
 /**
  * Turns the buy use case's outcome into what the trade ticket shows: the success screen, an
- * error under the form, or nothing at all for a repeated order.
+ * error under the form, or nothing at all for a repeated order. It also shows the preview use
+ * case's price, fee and estimated total before the user clicks "Buy".
  */
-public class BuyPresenter implements BuyOutputBoundary {
+public class BuyPresenter implements BuyOutputBoundary, PreviewBuyOutputBoundary {
 
   /** The trade ticket's state. */
   private final BuyViewModel buyViewModel;
@@ -48,7 +51,31 @@ public class BuyPresenter implements BuyOutputBoundary {
    */
   @Override
   public void prepareFailView(String error) {
-    buyViewModel.setState(new BuyState(error, null));
+    buyViewModel.setState(new BuyState(error, null, buyViewModel.getState().preview()));
+  }
+
+  /**
+   * Shows the price, fee and estimated total under the form, keeping any error.
+   *
+   * @param outputData the priced order
+   */
+  @Override
+  public void preparePreviewView(PreviewBuyOutputData outputData) {
+    BuyPreview preview = new BuyPreview(
+        outputData.ticker(),
+        outputData.shares(),
+        outputData.pricePerShare().toCents(),
+        outputData.commission().toCents(),
+        outputData.estimatedTotal().toCents());
+    BuyState current = buyViewModel.getState();
+    buyViewModel.setState(new BuyState(current.error(), current.confirmation(), preview));
+  }
+
+  /** Clears the estimate, because the order on the form can't be priced. */
+  @Override
+  public void prepareNoPreviewView() {
+    BuyState current = buyViewModel.getState();
+    buyViewModel.setState(new BuyState(current.error(), current.confirmation(), null));
   }
 
   /**

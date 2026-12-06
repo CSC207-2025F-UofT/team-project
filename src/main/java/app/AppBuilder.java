@@ -1,6 +1,8 @@
 package app;
 
 import dataaccess.*;
+import entity.CommissionPolicy;
+import entity.FlatFeeCommission;
 import entity.UuidIdGenerator;
 import interfaceadapter.ClearedOnLogout;
 import interfaceadapter.LoggedInViewModel;
@@ -9,6 +11,7 @@ import interfaceadapter.ViewNames;
 import interfaceadapter.buy.BuyController;
 import interfaceadapter.buy.BuyPresenter;
 import interfaceadapter.buy.BuyViewModel;
+import interfaceadapter.buy.PreviewBuyController;
 import interfaceadapter.login.LoginController;
 import interfaceadapter.login.LoginPresenter;
 import interfaceadapter.login.LoginViewModel;
@@ -50,6 +53,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import usecase.buy.BuyDataAccessInterface;
 import usecase.buy.BuyInteractor;
+import usecase.buy.PreviewBuyInteractor;
 import usecase.login.LoginInteractor;
 import usecase.login.LoginUserDataAccessInterface;
 import usecase.logout.LogoutInteractor;
@@ -151,6 +155,14 @@ public class AppBuilder {
 
   /** Set by {@link #addLogoutUseCase}; until then "Log out" does nothing. */
   private LogoutController logoutController;
+
+  // ---- Commission (SCRUM-32) ----
+
+  /**
+   * The fee rule for every trade: buys, sells and order fills. Switch to
+   * {@code new ZeroCommission()} for free trades.
+   */
+  private final CommissionPolicy commissionPolicy = new FlatFeeCommission();
 
   // ---- Buy (US-05) ----
 
@@ -450,8 +462,11 @@ public class AppBuilder {
     BuyPresenter presenter = new BuyPresenter(buyViewModel);
     BuyInteractor interactor = new BuyInteractor(
         buyDataAccess, presenter, getStockData(), sessionHolder, new UuidIdGenerator(),
-        Clock.systemUTC());
+        Clock.systemUTC(), commissionPolicy);
     tradeTicketView.setBuyController(new BuyController(interactor));
+    PreviewBuyInteractor previewInteractor =
+        new PreviewBuyInteractor(getStockData(), commissionPolicy, presenter);
+    tradeTicketView.setPreviewController(new PreviewBuyController(previewInteractor));
     return this;
   }
 
