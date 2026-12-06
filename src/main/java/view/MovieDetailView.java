@@ -13,6 +13,8 @@ import java.awt.Font;
 
 public class MovieDetailView extends JPanel implements MovieDetailViewModelListener {
     private final MovieDetailViewModel viewModel;
+    private final JPanel content = new JPanel(new BorderLayout(20, 0));
+    private final JLabel errorLabel = new JLabel();
     private final JLabel title = new JLabel();
     private final JLabel year = new JLabel();
     private final JLabel genres = new JLabel();
@@ -26,7 +28,6 @@ public class MovieDetailView extends JPanel implements MovieDetailViewModelListe
         this.viewModel = viewModel;
         viewModel.addListener(this);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-        JPanel content = new JPanel(new BorderLayout(20, 0));
         content.add(new JLabel("Poster unavailable"), BorderLayout.WEST);
 
         JPanel details = new JPanel();
@@ -41,12 +42,21 @@ public class MovieDetailView extends JPanel implements MovieDetailViewModelListe
         details.add(rating);
         content.add(details, BorderLayout.CENTER);
         add(content, BorderLayout.NORTH);
+        add(errorLabel, BorderLayout.CENTER);
         stateChanged();
     }
 
     @Override
     public void stateChanged() {
         MovieDetailState state = viewModel.getState();
+        String error = state.getErrorMessage();
+        boolean hasError = error != null && !error.isBlank();
+        errorLabel.setText(error);
+        errorLabel.setVisible(hasError);
+        content.setVisible(!hasError);
+        if (hasError) {
+            return;
+        }
         title.setText(state.getTitle());
         year.setText("Year: " + (state.getYear() == 0 ? "Unknown" : state.getYear()));
         genres.setText("Genres: " + String.join(", ", state.getGenres()));
