@@ -113,9 +113,12 @@ public class Board {
 
     /** Moves the card in one slot to another, if the rules allow it. Playing a card costs mana. */
     public void moveCard(int fromRow, int fromCol, int toRow, int toCol) {
-        if (toRow == 12 || toRow == 0){
+        if ((toRow == 12 || toRow == 0)){
             return;
         }
+
+
+
 
         Slot from = slots[fromRow][fromCol];
         Slot target = slots[toRow][toCol];
@@ -199,6 +202,34 @@ public class Board {
         this.disappearHandCardsR = dissapearHandCardsR;
     }
 
+    public void attack(int fromRow, int fromCol, int toRow, int toCol) {
+        if (getCardAtSlot(fromRow, fromCol) != null || getCardAtSlot(toRow, toCol) != null) {
+            boolean targetDead = getCardAtSlot(fromRow, fromCol).attack(getCardAtSlot(toRow, toCol));
+            if (targetDead){slots[toRow][toCol].clearCard();}
+        }
+    }
+
+    public String endGame() {
+        boolean redIn = false;
+        boolean blueIn = false;
+        for(int i = 2; i < 5; i += 2){
+            for (int j = 0; j < 5; j++){
+
+                if(slots[i][j] != null && slots[i][j].getCard() != null){redIn = true;}
+            }
+        }
+        for(int i = 8; i < 12; i += 2){
+            for (int j = 0; j < 5; j++){
+                if(slots[i][j] != null && slots[i][j].getCard() != null){
+                    blueIn = true;}
+            }
+        }
+        if(redIn && blueIn){return "GIP";}
+        if (redIn){return "Red";}
+        if (blueIn){return "Blue";}
+        return "Draw";
+    }
+
     private static class Slot {
         private CardAtSlot card;
         private final int row;
@@ -236,6 +267,7 @@ public class Board {
 
         public CardAtSlot nextPhase(){
             card = card.nextPhase();
+            this.updateCanAct(true);
             return this;
         }
 
@@ -248,12 +280,24 @@ public class Board {
             isMovable = !(isMovable);
         }
 
+        public void updateCanAct(boolean update){}
+
         public boolean isMovable(){return isMovable;}
 
         public void setCard(CardAbstract card) {
             this.card = card;
         }
         public String getPhase(){return "Hand";}
+
+        public boolean attack(CardAtSlot attacked) {
+            if(this.isHighlighted()) {
+                attacked.getCard().ModifyHealth(-1 * card.getAtk());
+                this.updateCanAct(false);
+                return attacked.getCard().getHp() == 0;
+
+            }
+            return false;
+        }
     }
 
     /** A card that is still in a hand. */
@@ -291,7 +335,7 @@ public class Board {
 
     /** A card that is on the board. */
     public static class BoardCard extends CardAtSlot {
-        private final boolean canAct;
+        private boolean canAct;
         private String phase;
         private BoardCard(CardAbstract card, boolean canAct, String phase) {
             super(card);
@@ -303,10 +347,12 @@ public class Board {
             else if(phase.equals("Action")){this.phase = "Battle";}
 
         }
+        public void updateCanAct(boolean update){canAct = update;}
         @Override
         public CardAtSlot nextPhase(){
             setCard(getCard().nextPhase());
             updatePhase();
+            updateCanAct(true);
             return this;
         }
 
@@ -327,6 +373,17 @@ public class Board {
                 if (slot != null && slot.getCard() instanceof BoardCard) {
                     slot.getCard().nextPhase(); // swaps the card inside the slot
                 } else if (slot != null && slot.getCard() instanceof HandCard) {slot.clearCard();}
+
+                }
+            }
+        }
+
+        public void advanceToBattle(){
+            for (Slot[] row : slots) {
+                for (Slot slot : row) {
+                    if (slot != null && slot.getCard() instanceof BoardCard) {
+                        slot.getCard().nextPhase();
+                    }
 
                 }
             }

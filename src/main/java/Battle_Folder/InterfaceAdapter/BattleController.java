@@ -56,4 +56,10 @@ public class BattleController {
     public boolean inPrep(){return interactor.isInPrep();}
 
     public boolean inAction(){return interactor.isInAction();}
+
+    public boolean inBattle() {return interactor.isInBattle();}
+
+    public void attack(int fromRow, int fromCol, int toRow, int toCol) {
+        interactor.attack(fromRow, fromCol, toRow, toCol);
+    }
 }

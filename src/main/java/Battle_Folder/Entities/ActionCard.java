@@ -13,7 +13,7 @@ public class ActionCard extends CardAbstract {
 
     @Override
     public CardAbstract nextPhase() {
-        return new BattleCard(this);
+        return BattleCardFactory.makeCard(this);
     }
 }
 

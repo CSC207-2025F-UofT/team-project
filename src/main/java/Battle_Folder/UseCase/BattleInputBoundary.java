@@ -29,4 +29,8 @@ public interface BattleInputBoundary {
     boolean isInPrep();
 
     boolean isInAction();
+    
+    boolean isInBattle();
+
+    void attack(int fromRow, int fromCol, int toRow, int toCol);
 }

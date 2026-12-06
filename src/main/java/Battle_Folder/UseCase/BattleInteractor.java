@@ -20,6 +20,7 @@ public class BattleInteractor implements BattleInputBoundary {
     private boolean inAction = false;
     private ActionTurn actionTurn;
     private boolean inBattle = false;
+    private BattleTurn battleTurn;
 
     public BattleInteractor(Board board, BattleOutputBoundary presenter) {
         this.board = board;
@@ -28,6 +29,23 @@ public class BattleInteractor implements BattleInputBoundary {
 
     public boolean isInPrep(){return inPrep;}
     public boolean isInAction(){return inAction;}
+
+    @Override
+    public boolean isInBattle() {
+        return inBattle;
+    }
+
+    @Override
+    public void attack(int fromRow, int fromCol, int toRow, int toCol) {
+        System.out.println("attack from " + fromRow + " to " + toRow + ", blueTurn=" + blueTurn);
+        if((blueTurn && (fromRow < 8 || toRow > 6)) || !blueTurn && (fromRow > 6 || toRow < 8) ){return;}
+        else{
+
+           board.attack(fromRow, fromCol, toRow, toCol);
+           present();
+
+        }
+    }
 
 
     @Override
@@ -66,6 +84,8 @@ public class BattleInteractor implements BattleInputBoundary {
 
     @Override
     public void moveCard(int fromRow, int fromCol, int toRow, int toCol) {
+        if((blueTurn && (fromRow < 8)) || (!blueTurn && fromRow > 6)){return;}
+
         board.moveCard(fromRow, fromCol, toRow, toCol);
         if (prepTurn != null) {
             showMana(prepTurn, blueTurn);   // updates the mana label and redraws
@@ -95,6 +115,14 @@ public class BattleInteractor implements BattleInputBoundary {
             present();
         }
 
+        if (inBattle){
+            this.battleTurn = (BattleTurn) turn;
+            blueMana = blueTurn ? 0 : null;
+            redMana = blueTurn ? null : 0;
+            present();
+        }
+
+
     }
 
     private void present() {
@@ -119,11 +147,30 @@ public class BattleInteractor implements BattleInputBoundary {
     @Override
     public void endTurn() {
 
+        if(inBattle){
+            if (endGame()){
+                System.out.println(blueTurn? "Blue Wins!" : "Red Wins!");
+            }
+
+
+            blueTurn = !blueTurn;
+            battleTurn = new BattleTurn(blueTurn);
+            board.advanceToBattle();
+            showMana(battleTurn, battleTurn.isBlueTurn());
+            present();
+            return;
+        }
+
 
         if(!blueTurn && turnNumber >= MAX_ACTION_TURNS && inAction){
             inAction = false;
             inBattle = true;
-            return;
+            board.advanceToBattle();
+            blueMana = 0;
+            redMana = null;
+            blueTurn = !blueTurn;
+            battleTurn = new BattleTurn(blueTurn);
+            showMana(battleTurn, battleTurn.isBlueTurn());
         }
 
         if(!inPrep && inAction){
@@ -195,4 +242,11 @@ public class BattleInteractor implements BattleInputBoundary {
         }
     }
 
+
+    public boolean endGame(){
+        String result = board.endGame();
+        return !result.equals("GIP");
+
+
+    }
 }

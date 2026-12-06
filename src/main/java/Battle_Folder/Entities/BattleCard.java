@@ -21,6 +21,13 @@ public class BattleCard extends CardAbstract {
 
     @Override
     public CardAbstract nextPhase() {
-        return this; // battle is the last phase
+        return this;
     }
+}
+
+class FlintBattle extends BattleCard{
+    public FlintBattle(ActionCard card){
+        super(card);
+    }
+
 }

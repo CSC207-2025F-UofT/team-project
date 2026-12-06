@@ -33,6 +33,14 @@ public class BattlePresenter implements BattleOutputBoundary {
                                 "ATK/HP: "+ card.atk + "/" + card.hp, card.ready);
                     }
 
+                    else if(card.onFieldBattle){
+                        cards[r][c] = new BattleViewModel.CardState(card.name,
+                                "Ability charges: " + card.charges,
+                                "HP: " + card.hp,
+                                "ATK: "+ card.atk,
+                                card.ready);
+                    }
+
 
                 }
             }

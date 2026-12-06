@@ -14,7 +14,7 @@ public class PrepCard extends CardAbstract {
 
     @Override
     public CardAbstract nextPhase() {
-        return new ActionCard(this);
+        return ActionCardFactory.makeCard(this);
     }
 
     public void revealAbility(){}
