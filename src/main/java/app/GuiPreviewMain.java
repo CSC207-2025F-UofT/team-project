@@ -3,6 +3,7 @@
 package app;
 
 import entity.Pet;
+import frameworks.configuration.ApplicationInitializer;
 import frameworks.view.PetGalleryView;
 import interface_adapter.filter_pets.FilterPetsController;
 import interface_adapter.filter_pets.FilterPetsPresenter;
@@ -10,24 +11,24 @@ import interface_adapter.filter_pets.FilterPetsViewModel;
 import use_case.filter_pets.FilterPetsDataAccessInterface;
 import use_case.filter_pets.FilterPetsInputBoundary;
 import use_case.filter_pets.FilterPetsInteractor;
-
 import javax.swing.*;
 import java.awt.*;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class GuiPreviewMain {
     public static void main(String[] args) {
 
         // sample pet data for testing
-        List<Pet> samplePets = List.of(
+        List<Pet> samplePets = new CopyOnWriteArrayList<>(List.of(
                 new Pet("001", "Dog A", "Golden Retriever", "Male", "Yes", 2, 28, null),
                 new Pet("002", "Dog B", "Poodle", "Female", "No", 1, 6, null),
                 new Pet("003", "Dog C", "Mixed", "Male", "No", 4, 12, null),
                 new Pet("004", "Dog D", "Husky", "Female", "Yes", 3, 11, null),
                 new Pet("005", "Dog E", "Husky", "Male", "Yes", 5, 26, null)
-        );
+        ));
 
-        FilterPetsDataAccessInterface petDao = () -> samplePets;
+        FilterPetsDataAccessInterface petDao = () -> List.copyOf(samplePets);
         FilterPetsViewModel viewModel = new FilterPetsViewModel("pet gallery");
         FilterPetsPresenter presenter = new FilterPetsPresenter(viewModel);
         FilterPetsInputBoundary interactor = new FilterPetsInteractor(petDao, presenter);
@@ -40,6 +41,12 @@ public class GuiPreviewMain {
         PetGalleryView galleryView = new PetGalleryView();
         galleryView.setFilterPetsController(controller);
         galleryView.setFilterPetsViewModel(viewModel);
+
+        //connect the Remove Pet use case to the gallery.
+        ApplicationInitializer.connectRemovePet(
+                galleryView,
+                petID -> samplePets.removeIf(pet -> petID.equals(pet.getPetId()))
+        );
 
         // initial whole list and update view
         controller.execute("Breed", "Size", "Age", "Gender");
