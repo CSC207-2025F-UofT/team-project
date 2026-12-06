@@ -251,10 +251,28 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
     }
 
     List<ClothingItem> filtered = new ArrayList<>();
+//    for (ClothingItem item : items) {
+//      boolean matchesStyle = style == null || style.isBlank() || "Any".equalsIgnoreCase(style)
+//          || style.equalsIgnoreCase(item.getStyle());
+//      if (matchesStyle) {
+//        filtered.add(item);
+//      }
+//    }
     for (ClothingItem item : items) {
-      boolean matchesStyle = style == null || style.isBlank() || "Any".equalsIgnoreCase(style)
-          || style.equalsIgnoreCase(item.getStyle());
-      if (matchesStyle) {
+      boolean matchesStyle = style == null || style.isBlank()
+              || "Any".equalsIgnoreCase(style)
+              || style.equalsIgnoreCase(item.getStyle());
+
+      String requestedColor = item.getCategory() == Category.TOP
+              ? inputData.getTopColor()
+              : inputData.getBottomColor();
+
+      boolean matchesColor = requestedColor == null
+              || requestedColor.isBlank()
+              || "Any".equalsIgnoreCase(requestedColor)
+              || requestedColor.equalsIgnoreCase(item.getColor());
+
+      if (matchesStyle && matchesColor) {
         filtered.add(item);
       }
     }

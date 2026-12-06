@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.ViewNames;
+import interface_adapter.algorithm.AlgorithmController;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeState;
 import interface_adapter.welcome.WelcomeViewModel;
@@ -20,7 +21,7 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
 
     private final WelcomeViewModel viewModel;
     private WelcomeController controller;
-//    private AlgorithmController algorithmController;
+    private AlgorithmController algorithmController;
 
     private final JLabel helloLabel = new JLabel("Hello!", SwingConstants.CENTER);
     private final JLabel temperatureLabel = new JLabel("--", SwingConstants.CENTER);
@@ -95,14 +96,17 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
         addItemButton.addActionListener(e -> controller.switchTo(ViewNames.ADD_CLOTHING));
         closetButton.addActionListener(e -> controller.switchTo(ViewNames.CLOSET));
         personalizeOutfitGeneratorButton.addActionListener(e->controller.switchTo(ViewNames.QUESTIONNAIRE));
-        randomOutfitGenerateButton.addActionListener(e->controller.switchTo(ViewNames.OUTFIT));
-//        randomOutfitGenerateButton.addActionListener(e -> algorithmController.generateRandom());
+        randomOutfitGenerateButton.addActionListener(e -> algorithmController.generateRandom());
 
         refresh(viewModel.getState());
     }
 
     public void setWelcomeController(WelcomeController controller) {
         this.controller = controller;
+    }
+
+    public void setAlgorithmController(AlgorithmController algorithmController) {
+        this.algorithmController = algorithmController;
     }
 
     public String getViewName() {
@@ -138,7 +142,7 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
         final JPanel text = new JPanel(new GridLayout(2, 1));
         text.setOpaque(false);
         text.add(descriptionLabel);
-        locationLabel.setForeground(MUTED);
+        locationLabel.setForeground(Color.decode("#9c4359"));
         text.add(locationLabel);
         box.add(text, BorderLayout.CENTER);
         box.setBackground(Color.decode("#fcf2f6"));
