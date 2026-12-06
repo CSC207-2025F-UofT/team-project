@@ -111,20 +111,18 @@ public class Account {
             positions.remove(trade.ticker());
         }
         return getTotalTicketHeld(trade.ticker());
-        // make sure account's money is updated somehow
     }
 
     /**
      * Removes the shares sold in a trade, taking off exactly the cost the sale's ledger entry
      * records. If no shares are left, the position is removed. Nothing changes if it throws.
      *
-     * @param trade The trade record to remove shares by.
+     * @param trade       The trade record to remove shares by.
      * @param costRemoved The cost of the shares sold, as recorded in the ledger.
-     * @return The updated number of held shares of the same ticker.
      * @throws TradeException If the trade isn't this account's sell, the account doesn't hold
-     *     the ticker or enough shares, or the cost doesn't fit the position.
+     *                        the ticker or enough shares, or the cost doesn't fit the position.
      */
-    public synchronized Long popPosition(Trade trade, Money costRemoved) {
+    public synchronized void popPosition(Trade trade, Money costRemoved) {
         requireOwnTrade(trade, OrderSide.SELL);
         Position pos = positions.get(trade.ticker());
         if (pos == null) {
@@ -143,7 +141,7 @@ public class Account {
         if (pos.isEmpty()) {
             positions.remove(trade.ticker());
         }
-        return getTotalTicketHeld(trade.ticker());
+        getTotalTicketHeld(trade.ticker());
     }
 
     /**
