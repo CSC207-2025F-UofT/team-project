@@ -271,6 +271,7 @@ public class AppBuilder {
     generatedOutfitViewModel = new GeneratedOutfitViewModel();
     final GeneratedOutfitView resultsView = new GeneratedOutfitView(generatedOutfitViewModel);
     resultsView.setNavigationController(welcomeController);
+    resultsView.setAlgorithmController(() -> this.algorithmController);
     cardPanel.add(resultsView, generatedOutfitViewModel.getViewName());
     windowSizes.put(ViewNames.OUTFIT, new Dimension(465, 610));
     return this;
@@ -334,6 +335,7 @@ public class AppBuilder {
     });
 
     cardPanel.add(view, viewModel.getViewName());
+    windowSizes.put(ViewNames.CLOSET, new Dimension(465, 610));
     return this;
   }
 

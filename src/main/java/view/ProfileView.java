@@ -6,10 +6,11 @@ import interface_adapter.profile.ProfileViewModel;
 import interface_adapter.ViewNames;
 
 import javax.swing.*;
-import javax.swing.text.View;
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.Objects;
+
 
 public class ProfileView extends JPanel implements PropertyChangeListener {
     private final ProfileViewModel profileViewModel;
@@ -25,6 +26,9 @@ public class ProfileView extends JPanel implements PropertyChangeListener {
     private final JButton logoutButton = new JButton("Log Out");
     private final JLabel messageLabel = new JLabel("");
 
+    private final Color darkest = Color.decode("#d45776");
+    private final Color lightest = Color.decode("#fffcfd");
+
     public ProfileView(ProfileViewModel profileViewModel){
         this.profileViewModel = profileViewModel;
         this.profileViewModel.addPropertyChangeListener(this);
@@ -34,32 +38,57 @@ public class ProfileView extends JPanel implements PropertyChangeListener {
         JLabel title = new JLabel("My Profile");
         title.setFont(new Font("SansSerif", Font.BOLD, 28));
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        title.setFont(new Font("Apple Chancery", Font.BOLD, 30));
+        title.setForeground(darkest);
 
-        add(Box.createVerticalStrut(40));
+        saveButton.setForeground(darkest);
+        backButton.setForeground(darkest);
+        logoutButton.setForeground(darkest);
+
+        add(Box.createVerticalStrut(50));
         add(title);
-        add(Box.createVerticalStrut(30));
+        add(Box.createVerticalStrut(20));
 
         usernameField.setEditable(false);
-
-        add(createField("Name", nameField));
-        add(createField("Username", usernameField));
-        add(createField("Zip / Postal Code", zipCodeField));
-        add(createField("Country Code", countryCodeField));
 
         saveButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         backButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         logoutButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        add(Box.createVerticalStrut(20));
-        add(saveButton);
-        add(Box.createVerticalStrut(10));
-        add(messageLabel);
 
-        add(Box.createVerticalStrut(10));
-        add(backButton);
-        add(Box.createVerticalStrut(5));
-        add(logoutButton);
+        JPanel main = new JPanel();
+        main.setLayout(new BoxLayout(main, BoxLayout.Y_AXIS));
+        main.add(Box.createVerticalStrut(20));
+        main.add(createField("Name", nameField));
+        main.add(Box.createVerticalStrut(5));
+        main.add(createField("Username", usernameField));
+        main.add(Box.createVerticalStrut(5));
+        main.add(createField("Zip / Postal Code", zipCodeField));
+        main.add(Box.createVerticalStrut(5));
+        main.add(createField("Country Code", countryCodeField));
+        main.add(Box.createVerticalStrut(10));
+        main.add(saveButton);
+        main.add(Box.createVerticalStrut(5));
+        main.add(messageLabel);
+        main.add(Box.createVerticalStrut(30));
+        main.setBackground(lightest);
+        main.setMaximumSize(new java.awt.Dimension(
+                425, main.getPreferredSize().height));
+        main.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
+        add(main);
+
+        JPanel directory = new JPanel();
+        directory.setLayout(new BoxLayout(directory, BoxLayout.X_AXIS));
+        directory.add(Box.createVerticalStrut(15));
+        directory.add(backButton);
+        directory.add(logoutButton);
+        directory.add(Box.createVerticalStrut(15));
+        directory.setOpaque(false);
+        directory.setBorder(BorderFactory.createEmptyBorder(15, 0, 15, 0));
+        directory.setMaximumSize(new java.awt.Dimension(
+                Integer.MAX_VALUE, directory.getPreferredSize().height));
+        add(directory);
 
         saveButton.addActionListener(e -> submit());
         logoutButton.addActionListener(e -> profileController.logout());
@@ -73,7 +102,10 @@ public class ProfileView extends JPanel implements PropertyChangeListener {
         panel.add(fieldLabel);
         panel.add(field);
 
+        fieldLabel.setForeground(darkest);
         panel.setMaximumSize(new Dimension(420, 45));
+        panel.setBackground(lightest);
+        panel.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 0));
 
         return panel;
     }
@@ -118,4 +150,15 @@ public class ProfileView extends JPanel implements PropertyChangeListener {
 
         messageLabel.setText(state.getMessage());
     }
+
+    private final Image background = new ImageIcon(
+            Objects.requireNonNull(getClass().getResource("/background.JPEG"))
+    ).getImage();
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
+    }
+
 }
