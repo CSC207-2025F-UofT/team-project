@@ -1,11 +1,12 @@
-
 package data_access;
 
 import entity.FoodItem;
-import use_case.add_food.AddFoodDataAccessInterface;
-import use_case.edit_food.EditFoodDataAccessInterface;
-import use_case.search_food.SearchFoodDataAccessInterface;
-import use_case.view_food_bank.ViewFoodBankDataAccessInterface;
+import use_case.food_bank.FoodBankLookup;
+import use_case.food_bank.add_food.AddFoodDataAccessInterface;
+import use_case.food_bank.delete_food.DeleteFoodDataAccessInterface;
+import use_case.food_bank.edit_food.EditFoodDataAccessInterface;
+import use_case.food_bank.search_food.SearchFoodDataAccessInterface;
+import use_case.food_bank.view_food_bank.ViewFoodBankDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,18 +17,18 @@ import java.util.Map;
 /**
  * In-memory implementation of food data access operations.
  *
- * <p>Supports the Add Food, View Food Bank, Search Food,
- * and Edit Food use cases through their respective
- * data access interfaces.</p>
+ * <p>Supports Add Food, View Food Bank, Search Food, Edit Food, Delete Food,
+ * and read-only Food Bank lookups.</p>
  *
  * <p>Food items are stored in a HashMap using their unique IDs.
  * Food names must also be unique, ignoring capitalization
  * and leading or trailing whitespace.</p>
  *
- * <p>All four use cases share the same underlying food
+ * <p>The use cases share the same underlying food
  * collection. Search Food retrieves food entries without
- * modifying the repository, while Edit Food updates existing
- * entries without changing their unique identifiers.</p>
+ * modifying the repository, Edit Food updates existing
+ * entries without changing their unique identifiers,
+ * and Delete Food removes existing entries by ID.</p>
  *
  * <p>Data is not persisted after the application closes.</p>
  */
@@ -35,7 +36,9 @@ public class InMemoryFoodDataAccessObject
         implements AddFoodDataAccessInterface,
         ViewFoodBankDataAccessInterface,
         SearchFoodDataAccessInterface,
-        EditFoodDataAccessInterface {
+        EditFoodDataAccessInterface,
+        DeleteFoodDataAccessInterface,
+        FoodBankLookup {
 
     /** Stores food items using their unique identifiers. */
     private final Map<String, FoodItem> foods = new HashMap<>();
@@ -47,7 +50,7 @@ public class InMemoryFoodDataAccessObject
      * @return true if the ID already exists, false otherwise
      */
     @Override
-    public boolean existsById(String foodId) {
+    public synchronized boolean existsById(String foodId) {
         return foods.containsKey(foodId);
     }
 
@@ -62,7 +65,7 @@ public class InMemoryFoodDataAccessObject
      *         false otherwise
      */
     @Override
-    public boolean existsByName(String name) {
+    public synchronized boolean existsByName(String name) {
         if (name == null) {
             return false;
         }
@@ -95,7 +98,7 @@ public class InMemoryFoodDataAccessObject
      *         false otherwise
      */
     @Override
-    public boolean existsByNameExcludingId(
+    public synchronized boolean existsByNameExcludingId(
             String name,
             String excludedFoodId) {
 
@@ -127,7 +130,7 @@ public class InMemoryFoodDataAccessObject
      *                                  or its name already exists
      */
     @Override
-    public void addFood(FoodItem food) {
+    public synchronized void addFood(FoodItem food) {
         if (food == null) {
             throw new IllegalArgumentException(
                     "Food cannot be null.");
@@ -153,7 +156,7 @@ public class InMemoryFoodDataAccessObject
      * @return matching food item, or null if none exists
      */
     @Override
-    public FoodItem getFoodById(String foodId) {
+    public synchronized FoodItem getFoodById(String foodId) {
         return foods.get(foodId);
     }
 
@@ -178,7 +181,7 @@ public class InMemoryFoodDataAccessObject
      *                                  with another food
      */
     @Override
-    public void updateFood(FoodItem updatedFood) {
+    public synchronized void updateFood(FoodItem updatedFood) {
         if (updatedFood == null) {
             throw new IllegalArgumentException(
                     "Updated food cannot be null.");
@@ -201,6 +204,36 @@ public class InMemoryFoodDataAccessObject
     }
 
     /**
+     * Deletes an existing food from the repository.
+     *
+     * <p>The food is identified by its unique ID.
+     * Only the matching food entry is removed.</p>
+     *
+     * <p>Previously created planned and recorded food
+     * portions are not modified because they retain
+     * their own nutritional snapshots.</p>
+     *
+     * @param foodId unique identifier of the food to delete
+     * @throws IllegalArgumentException if the identifier
+     *                                  is null or blank,
+     *                                  or the food does not exist
+     */
+    @Override
+    public synchronized void deleteFood(String foodId) {
+        if (foodId == null || foodId.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Food ID cannot be empty.");
+        }
+
+        if (!existsById(foodId)) {
+            throw new IllegalArgumentException(
+                    "The food to delete does not exist.");
+        }
+
+        foods.remove(foodId);
+    }
+
+    /**
      * Retrieves all foods currently stored in the repository.
      *
      * <p>This operation supports both View Food Bank and
@@ -216,7 +249,7 @@ public class InMemoryFoodDataAccessObject
      *         if no foods have been added
      */
     @Override
-    public List<FoodItem> getAllFoods() {
+    public synchronized List<FoodItem> getAllFoods() {
         return new ArrayList<>(foods.values());
     }
 

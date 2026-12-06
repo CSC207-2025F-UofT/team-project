@@ -1,4 +1,4 @@
-package View;
+package view;
 
 import entity.NutritionTotals;
 import interface_adapter.daily_summary.DailySummaryController;

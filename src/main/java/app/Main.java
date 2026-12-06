@@ -1,7 +1,8 @@
 package app;
 
-import view.FoodBankView;
 import view.DailySummaryView;
+import view.GenerateMealView;
+import view.food_bank.FoodBankView;
 
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
@@ -12,6 +13,10 @@ import javax.swing.SwingUtilities;
  *
  * <p>Initializes the application views and configures
  * navigation between them.</p>
+ *
+ * <p>Food management is handled through the unified
+ * Food Bank tab. Add Food and Edit Food are accessed
+ * through modal dialogs instead of separate tabs.</p>
  */
 public class Main {
 
@@ -26,29 +31,31 @@ public class Main {
 
             FoodBankView foodBankView =
                     appBuilder.buildFoodBankView();
+            GenerateMealView generateMealView = appBuilder.buildGenerateMealView();
 
             DailySummaryView dailySummaryView =
                     appBuilder.buildDailySummaryView();
 
             JTabbedPane tabs = new JTabbedPane();
 
-            tabs.addTab("Add Food", appBuilder.buildAddFoodView());
+            // Food management is handled in one tab.
             tabs.addTab("Food Bank", foodBankView);
-            tabs.addTab("Create Plan", appBuilder.buildCreatePlanView());
+
+            tabs.addTab("Create Plan",
+                    appBuilder.buildCreatePlanView());
+
             tabs.addTab("Add Planned Meal",
                     appBuilder.buildAddPlannedMealView());
+            tabs.addTab("Meal Generator", generateMealView);
 
             tabs.addTab("Daily Summary", dailySummaryView);
-
-            // Navigate to the Add Food tab when the user
-            // selects Manual Entry from the Food Bank.
-            foodBankView.setManualAddFoodAction(
-                    () -> tabs.setSelectedIndex(0));
 
             // Refresh data when the corresponding tab is selected.
             tabs.addChangeListener(event -> {
                 if (tabs.getSelectedComponent() == foodBankView) {
                     foodBankView.refreshFoodBank();
+                } else if (tabs.getSelectedComponent() == generateMealView) {
+                    generateMealView.refreshIngredients();
                 }
                 else if (tabs.getSelectedComponent() == dailySummaryView) {
                     dailySummaryView.refreshSummary();
