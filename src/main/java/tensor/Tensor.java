@@ -29,12 +29,12 @@ public class Tensor {
     private Set<Tensor> parents;
     private Runnable backwardFunction;
 
-    public static void configureRuntime(TensorProvider provider) {
+    public static void configureProvider(TensorProvider provider) {
         Tensor.tensorProvider = Objects.requireNonNull(provider);
     }
 
     private static TensorProvider provider() {
-        return Objects.requireNonNull(tensorProvider, "Tensor runtime has not been configured.");
+        return Objects.requireNonNull(tensorProvider, "Tensor provider has not been configured.");
     }
 
     public Tensor(int[] shape, float[] data, Device device, boolean requiresGrad) {

@@ -26,7 +26,7 @@ public class HardwareConfig implements TensorProvider, BackendProvider {
     public static void initialize() {
         HardwareConfig bindings = new HardwareConfig();
 
-        Tensor.configureRuntime(bindings);
+        Tensor.configureProvider(bindings);
         TensorOps.configureBackendProvider(bindings);
     }
 }
