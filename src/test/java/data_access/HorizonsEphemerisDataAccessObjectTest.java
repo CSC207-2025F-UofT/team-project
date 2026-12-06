@@ -55,6 +55,19 @@ class HorizonsEphemerisDataAccessObjectTest {
         assertEquals(58.969445f, second.getObservedObjectLocation().get(1), 0.0001f);
     }
 
+        @Test
+        void parsesSecondPrecisionTimestamps() {
+                FakeHorizonsCall fakeCall = new FakeHorizonsCall(
+                                "$$SOE\n 2026-Dec-03 00:00:30.0000, , , 19.498663, -31.530095,\n$$EOE");
+                HorizonsEphemerisDataAccessObject dao = new HorizonsEphemerisDataAccessObject(fakeCall);
+
+                List<EphemerisData> results = dao.getEphemeris(
+                                "499", new ObserverLocation(43.6532, -79.3832), START, END);
+
+                assertEquals(1, results.size());
+                assertEquals(Instant.parse("2026-12-03T00:00:30Z").getEpochSecond(), results.get(0).getTime());
+        }
+
     @Test
     void apiArgumentsTest() {
         FakeHorizonsCall fakeCall = new FakeHorizonsCall(SAMPLE_RESPONSE);
@@ -69,8 +82,8 @@ class HorizonsEphemerisDataAccessObjectTest {
         );
 
         assertEquals("499", fakeCall.command);
-        assertEquals("2026-12-03 00:00", fakeCall.startTime);
-        assertEquals("2026-12-04 00:00", fakeCall.endTime);
+        assertEquals("2026-12-03 00:00:00", fakeCall.startTime);
+        assertEquals("2026-12-04 00:00:00", fakeCall.endTime);
         assertEquals("-79.3832", fakeCall.longitude);
         assertEquals("43.6532", fakeCall.latitude);
     }
