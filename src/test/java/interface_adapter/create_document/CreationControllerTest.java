@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import use_case.create_document.CreationInputBoundary;
 import use_case.create_document.CreationInputData;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CreationControllerTest {
@@ -36,7 +38,7 @@ class CreationControllerTest {
 
         User creator = new User("alice");
 
-        controller.execute("My Document", creator);
+        controller.execute("My Document", "alice");
 
         assertEquals(1, interactor.callCount);
         assertNotNull(interactor.receivedData);
@@ -52,13 +54,13 @@ class CreationControllerTest {
 
         User creator = new User("alice");
 
-        controller.execute("My Document", creator);
+        controller.execute("My Document", "alice");
 
         assertEquals("My Document",
                 interactor.receivedData.getDocumentName());
 
-        assertEquals(creator,
-                interactor.receivedData.getCreator());
+        assertEquals(creator.getName(),
+                interactor.receivedData.getCreatorName());
     }
 
     @Test
@@ -72,13 +74,13 @@ class CreationControllerTest {
         User creator1 = new User("alice");
         User creator2 = new User("bob");
 
-        controller.execute("Document One", creator1);
-        controller.execute("Document Two", creator2);
+        controller.execute("Document One", "alice");
+        controller.execute("Document Two", "bob");
 
         assertEquals(2, interactor.callCount);
         assertEquals("Document Two",
                 interactor.receivedData.getDocumentName());
-        assertEquals(creator2,
-                interactor.receivedData.getCreator());
+        assertEquals(creator2.getName(),
+                interactor.receivedData.getCreatorName());
     }
 }
