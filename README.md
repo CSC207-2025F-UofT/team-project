@@ -109,7 +109,7 @@ Attributes: username, documents created, documents shared with them
 
 ## API Usage
 
-**API Name:**
+**API 1:**
 
 Spell Check API
 
@@ -121,6 +121,19 @@ https://api-ninjas.com/api/spellcheck
 
 
 This API supports the spellcheck feature of the text editor. Requests return suggested corrections for potentially misspelled words in a document.
+
+**API 2:**
+
+Google Fonts Developer API
+
+**Documentation:** 
+
+https://developers.google.com/fonts/docs/developer_api
+
+**How it is used in the program:**
+
+
+This API supports the dynamic font family offerings of the text editor. Requests return font specifications.
 
 ---
 
