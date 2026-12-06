@@ -36,12 +36,13 @@ public class ProfilePanel extends JPanel {
     private final Consumer<String> passwordUpdater;
     private LogoutController logoutController;
 
-    private int sc(double v) {
-        return (int) Math.round(v * s);
-    }
+    private final PillButton deleteAccountButton;
+    private Runnable onDeleteAccount;
+    public void setOnDeleteAccount(Runnable r) { this.onDeleteAccount = r; }
 
-    private void styleAndFit(
-            OutlinedLabel label, double strokeW, Font f, int shadowX, int shadowY) {
+    private int sc(double v) { return (int) Math.round(v * s); }
+
+    private void styleAndFit(OutlinedLabel label, double strokeW, Font f, int shadowX, int shadowY) {
         label.setFont(f);
         label.setStrokeWidth((float) (strokeW * s));
         label.setShadowColor(new Color(0, 20, 40, 150));
@@ -51,12 +52,8 @@ public class ProfilePanel extends JPanel {
         label.setSize(fm.stringWidth(label.getText()) + 2 * pad, fm.getHeight() + 2 * pad);
     }
 
-    public ProfilePanel(
-            int width,
-            ViewManagerModel viewManagerModel,
-            Supplier<User> currentUserProvider,
-            Predicate<String> usernameUpdater,
-            Consumer<String> passwordUpdater) {
+    public ProfilePanel(int width, ViewManagerModel viewManagerModel, Supplier<User> currentUserProvider,
+                        Predicate<String> usernameUpdater, Consumer<String> passwordUpdater) {
         s = width / BASE_W;
         int height = sc(BASE_H);
         this.usernameUpdater = usernameUpdater;
@@ -70,14 +67,7 @@ public class ProfilePanel extends JPanel {
         Font f1 = FontLoader.loadDamion((float) (26f * s));
         styleAndFit(titleFlash, 0.9, f1, 2, 3);
         titleFlash.setLocation(0, 0);
-        LabelHoverZoom.attach(
-                titleFlash,
-                f1,
-                (float) (0.9 * s),
-                sc(2),
-                sc(3),
-                sc(8),
-                1.08,
+        LabelHoverZoom.attach(titleFlash, f1, (float) (0.9 * s), sc(2), sc(3), sc(8), 1.08,
                 () -> viewManagerModel.navigate(SettingsViewModel.VIEW_NAME, false));
 
         // --- Heading (centered) ---
@@ -88,8 +78,8 @@ public class ProfilePanel extends JPanel {
         // --- Pill groups ---
         int groupW = (int) Math.round(width * 0.50);
         int groupH = (int) Math.round(height * 0.135);
-        int gap = (int) Math.round(height * 0.035);
-        int x = (width - groupW) / 2;
+        int gap    = (int) Math.round(height * 0.035);
+        int x  = (width - groupW) / 2;
         int y0 = (int) Math.round(height * 0.25);
         Font rowFont = FontLoader.loadAdlam((float) (groupH * 0.26)).deriveFont(Font.BOLD);
 
@@ -100,22 +90,35 @@ public class ProfilePanel extends JPanel {
         credentialGroup.setBounds(0, 0, groupW, groupH);
         profileContent.add(credentialGroup);
 
-        SettingsGroup actionsGroup =
-                new SettingsGroup("CHANGE USERNAME", "CHANGE PASSWORD", rowFont);
+        SettingsGroup actionsGroup = new SettingsGroup("CHANGE USERNAME", "CHANGE PASSWORD", rowFont);
         actionsGroup.setBounds(0, groupH + gap, groupW, groupH);
         actionsGroup.setAction(0, () -> contentLayout.show(contentPanel, "change-username"));
         actionsGroup.setAction(1, () -> contentLayout.show(contentPanel, "change-password"));
         profileContent.add(actionsGroup);
 
+
+        // --- Sign Out Button ---
         PillButton signOutButton = new PillButton("SIGN OUT", rowFont, Theme.pill(), (float) s);
         signOutButton.setBounds(0, contentHeight + gap, groupW, groupH);
-        signOutButton.addActionListener(
-                e -> {
-                    if (logoutController == null) {
-                        throw new IllegalStateException("Logout has not been configured.");
-                    }
-                    logoutController.execute();
-                });
+        signOutButton.addActionListener(e -> {
+            if (logoutController == null) {
+                throw new IllegalStateException("Logout has not been configured.");
+            }
+            logoutController.execute();
+        });
+
+        // --- Delete Account Button ---
+        int deleteY = y0 + contentHeight + gap + groupH + gap;
+        deleteAccountButton = new PillButton("DELETE ACCOUNT", rowFont, Theme.pill(), (float) (0.6 * s));
+        deleteAccountButton.setBounds(x, deleteY, groupW, groupH);
+        deleteAccountButton.addActionListener(e -> {
+            if (onDeleteAccount == null) return;
+            int answer = JOptionPane.showConfirmDialog(this,
+                "Delete your account? Your decks and folders will be deleted permanently.\nThis can't be undone.",
+                "Delete account", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (answer == JOptionPane.YES_OPTION) onDeleteAccount.run();
+        });
+        add(deleteAccountButton);
 
         contentPanel.setOpaque(false);
         contentPanel.add(profileContent, "profile");
@@ -130,8 +133,7 @@ public class ProfilePanel extends JPanel {
         ImageIcon cardsRaw = IconLoader.load("cards2.jpeg");
         int cardsW = (int) Math.round(width * 0.14);
         int cardsH = cardsRaw.getIconHeight() * cardsW / cardsRaw.getIconWidth();
-        Image cardsScaled =
-                cardsRaw.getImage().getScaledInstance(cardsW, cardsH, Image.SCALE_SMOOTH);
+        Image cardsScaled = cardsRaw.getImage().getScaledInstance(cardsW, cardsH, Image.SCALE_SMOOTH);
         JLabel cardsLabel = new JLabel(new ImageIcon(cardsScaled));
         cardsLabel.setSize(cardsW, cardsH);
         cardsLabel.setLocation(width - sc(30) - cardsW, height - sc(30) - cardsH);
@@ -188,14 +190,13 @@ public class ProfilePanel extends JPanel {
             revealButton.setToolTipText("Hold to reveal password");
             revealButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             revealButton.getModel().addChangeListener(e -> updatePasswordDisplay());
-            revealButton.addFocusListener(
-                    new FocusAdapter() {
-                        @Override
-                        public void focusLost(FocusEvent e) {
-                            revealButton.getModel().setArmed(false);
-                            revealButton.getModel().setPressed(false);
-                        }
-                    });
+            revealButton.addFocusListener(new FocusAdapter() {
+                @Override
+                public void focusLost(FocusEvent e) {
+                    revealButton.getModel().setArmed(false);
+                    revealButton.getModel().setPressed(false);
+                }
+            });
             add(revealButton);
             refreshAccount();
         }
@@ -222,8 +223,8 @@ public class ProfilePanel extends JPanel {
 
             usernameValue.setBounds(inset, 0, Math.max(0, getWidth() - inset * 2), rowHeight);
             passwordValue.setBounds(inset, rowHeight, Math.max(0, buttonX - inset), rowHeight);
-            revealButton.setBounds(
-                    buttonX, rowHeight + (rowHeight - buttonSize) / 2, buttonSize, buttonSize);
+            revealButton.setBounds(buttonX, rowHeight + (rowHeight - buttonSize) / 2,
+                    buttonSize, buttonSize);
         }
 
         @Override
@@ -233,8 +234,7 @@ public class ProfilePanel extends JPanel {
 
             int width = getWidth();
             int height = getHeight();
-            Shape pill =
-                    new java.awt.geom.RoundRectangle2D.Float(0, 0, width, height, height, height);
+            Shape pill = new java.awt.geom.RoundRectangle2D.Float(0, 0, width, height, height, height);
             Color text = Theme.pillText();
 
             g2.setColor(Theme.pill());
@@ -247,15 +247,14 @@ public class ProfilePanel extends JPanel {
 
         private void refreshAccount() {
             User currentUser = currentUserProvider.get();
-            usernameValue.setText(
-                    "USERNAME: " + (currentUser == null ? "" : currentUser.getUsername()));
+            usernameValue.setText("USERNAME: " + (currentUser == null ? "" : currentUser.getUsername()));
             password = currentUser == null ? "" : currentUser.getPassword();
             updatePasswordDisplay();
         }
 
         private void updatePasswordDisplay() {
-            passwordValue.setText(
-                    "PASSWORD: " + (revealButton.getModel().isPressed() ? password : MASK));
+            passwordValue.setText("PASSWORD: "
+                    + (revealButton.getModel().isPressed() ? password : MASK));
         }
 
         private void applyTheme() {
@@ -270,27 +269,23 @@ public class ProfilePanel extends JPanel {
         JTextField usernameField = new JTextField();
         JPanel form = createFormPanel(width, height, font, "Change Username");
         addFieldRow(form, "New username", usernameField, 1);
-        addFormButtons(
-                form,
-                2,
-                () -> {
-                    String username = usernameField.getText().trim();
-                    if (username.isEmpty()) {
-                        showFormError("Please enter a new username.");
-                        return;
-                    }
-                    if (!usernameUpdater.test(username)) {
-                        showFormError("That username is already in use.");
-                        return;
-                    }
-                    usernameField.setText("");
-                    credentialGroup.refreshAccount();
-                    contentLayout.show(contentPanel, "profile");
-                },
-                () -> {
-                    usernameField.setText("");
-                    contentLayout.show(contentPanel, "profile");
-                });
+        addFormButtons(form, 2, () -> {
+            String username = usernameField.getText().trim();
+            if (username.isEmpty()) {
+                showFormError("Please enter a new username.");
+                return;
+            }
+            if (!usernameUpdater.test(username)) {
+                showFormError("That username is already in use.");
+                return;
+            }
+            usernameField.setText("");
+            credentialGroup.refreshAccount();
+            contentLayout.show(contentPanel, "profile");
+        }, () -> {
+            usernameField.setText("");
+            contentLayout.show(contentPanel, "profile");
+        });
         return form;
     }
 
@@ -300,31 +295,27 @@ public class ProfilePanel extends JPanel {
         JPanel form = createFormPanel(width, height, font, "Change Password");
         addFieldRow(form, "New password", newPasswordField, 1);
         addFieldRow(form, "Confirm new password", confirmPasswordField, 2);
-        addFormButtons(
-                form,
-                3,
-                () -> {
-                    String newPassword = new String(newPasswordField.getPassword());
-                    String confirmedPassword = new String(confirmPasswordField.getPassword());
-                    if (newPassword.isEmpty()) {
-                        showFormError("Please enter a new password.");
-                        return;
-                    }
-                    if (!newPassword.equals(confirmedPassword)) {
-                        showFormError("The passwords do not match.");
-                        return;
-                    }
-                    passwordUpdater.accept(newPassword);
-                    newPasswordField.setText("");
-                    confirmPasswordField.setText("");
-                    credentialGroup.refreshAccount();
-                    contentLayout.show(contentPanel, "profile");
-                },
-                () -> {
-                    newPasswordField.setText("");
-                    confirmPasswordField.setText("");
-                    contentLayout.show(contentPanel, "profile");
-                });
+        addFormButtons(form, 3, () -> {
+            String newPassword = new String(newPasswordField.getPassword());
+            String confirmedPassword = new String(confirmPasswordField.getPassword());
+            if (newPassword.isEmpty()) {
+                showFormError("Please enter a new password.");
+                return;
+            }
+            if (!newPassword.equals(confirmedPassword)) {
+                showFormError("The passwords do not match.");
+                return;
+            }
+            passwordUpdater.accept(newPassword);
+            newPasswordField.setText("");
+            confirmPasswordField.setText("");
+            credentialGroup.refreshAccount();
+            contentLayout.show(contentPanel, "profile");
+        }, () -> {
+            newPasswordField.setText("");
+            confirmPasswordField.setText("");
+            contentLayout.show(contentPanel, "profile");
+        });
         return form;
     }
 
@@ -428,11 +419,8 @@ public class ProfilePanel extends JPanel {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(Theme.pillText());
-            g2.setStroke(
-                    new BasicStroke(
-                            Math.max(1f, size / 12f),
-                            BasicStroke.CAP_ROUND,
-                            BasicStroke.JOIN_ROUND));
+            g2.setStroke(new BasicStroke(Math.max(1f, size / 12f), BasicStroke.CAP_ROUND,
+                    BasicStroke.JOIN_ROUND));
 
             int inset = Math.max(2, size / 8);
             int middleY = y + size / 2;
@@ -443,8 +431,8 @@ public class ProfilePanel extends JPanel {
             g2.draw(eye);
 
             int pupilSize = Math.max(3, size / 4);
-            g2.drawOval(
-                    x + (size - pupilSize) / 2, y + (size - pupilSize) / 2, pupilSize, pupilSize);
+            g2.drawOval(x + (size - pupilSize) / 2, y + (size - pupilSize) / 2,
+                    pupilSize, pupilSize);
             g2.dispose();
         }
     }

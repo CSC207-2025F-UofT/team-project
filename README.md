@@ -75,15 +75,18 @@ add_card\
 add_deck\
 ask_assistant\
 change_password\
+delete_account\
+delete_card\
 edit_card\
 edit_deck\
 export_deck\
 import_deck\
+grant_editor\
 login\
 logout\
+manage_permissions\
 session\
-signup\
-start_study\
+signup
 
 ---
 
@@ -91,7 +94,7 @@ start_study\
 | Team Member | MVP Use Case |
 |-------------|--------------|
 | Ellie | Login and Logout  |
-| Charles | Data persistence, Database  |
+| Charles | Data persistence, Database, Importing deck |
 | Yara | Presenters, Interface, AI Chatbot  |
 | Kobi | Add/Remove/Edit Card  |
 
@@ -118,7 +121,15 @@ UserFactory
 ## API Usage
 **API Name: Google Gemini API**\
 **Documentation: [https://aistudio.google.com/docs/get-started]** [Link]\
-**How it is used in the program: With a chatbot interface for users to seek feedback and more context.**
+**How it is used in the program: chatbot uses Google's Gemini API through its Interactions endpoint. 
+A `GeminiAssistantGateway` class sends HTTPS requests with Java's built-in HTTP client and Gson, using a free API key 
+read from a local `gemini_api_key.txt` file. Each request includes the student's question plus 
+instructions telling Gemini to act as a flashcard study assistant. When the student picks a deck, the cards' questions and
+answers are included too, so answers come from the deck's content, after the app checks the student can access that deck. 
+The conversation is remembered by sending back the id from each reply with the next question. If Gemini is overloaded or 
+the free quota runs out, the gateway retries and then falls back to a second free model, and errors appear as readable messages. 
+Following the app's clean-architecture design, the use case holds the logic and the Swing view only displays the conversation. 
+It renders Gemini's Markdown and LaTeX math in an AI-style chat interface.**
 
 ---
 

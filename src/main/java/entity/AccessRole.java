@@ -1,4 +1,11 @@
 package entity;
 
-/** AccessRole */
-public class AccessRole {}
+/**
+ * AccessRole
+ */
+public enum AccessRole {
+  OWNER,
+  EDITOR,
+  MEMBER
+
+}
