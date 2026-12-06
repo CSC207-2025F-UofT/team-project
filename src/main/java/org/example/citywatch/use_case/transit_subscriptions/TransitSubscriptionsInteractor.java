@@ -12,6 +12,7 @@ import org.example.citywatch.entity.UserProfile;
 import org.example.citywatch.use_case.gateway.DataAccessException;
 import org.example.citywatch.use_case.gateway.ProfileRepository;
 import org.example.citywatch.use_case.gateway.TransitCatalog;
+import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsOutputData.ServiceRow;
 
 /**
  * Lets the user view, follow/unfollow TTC routes and stations.
@@ -44,10 +45,10 @@ public final class TransitSubscriptionsInteractor implements TransitSubscription
     public void add(TransitSubscriptionsInputData input) {
         TransitSubscriptionsOutputData data;
         try {
-            checkInput(input);
+            TransitSubscription.Type type = checkInput(input);
 
             // Only services that exist in the catalog can be followed
-            Optional<TransitSubscription> found = catalog.find(input.type, input.serviceId);
+            Optional<TransitSubscription> found = catalog.find(type, input.serviceId);
             if (found.isEmpty()) {
                 output.presentError("Unknown TTC route or station: " + input.serviceId);
                 return;
@@ -80,13 +81,13 @@ public final class TransitSubscriptionsInteractor implements TransitSubscription
     public void remove(TransitSubscriptionsInputData input) {
         TransitSubscriptionsOutputData data;
         try {
-            checkInput(input);
+            TransitSubscription.Type type = checkInput(input);
             UserProfile profile = loadProfile();
 
             // Keep every subscription except the one with the same type and id
             Set<TransitSubscription> updatedSet = new HashSet<>();
             for (TransitSubscription subscription : profile.getTransitSubscriptions()) {
-                boolean same = subscription.getType() == input.type
+                boolean same = subscription.getType() == type
                         && subscription.getServiceId().equals(input.serviceId);
                 if (!same) {
                     updatedSet.add(subscription);
@@ -108,9 +109,15 @@ public final class TransitSubscriptionsInteractor implements TransitSubscription
         output.presentSubscriptions(data);
     }
 
-    /** Verify user input before doing any work. */
-    private static void checkInput(TransitSubscriptionsInputData input) {
+    /** Verify user input. */
+    private static TransitSubscription.Type checkInput(TransitSubscriptionsInputData input) {
         if (input == null || input.type == null || input.serviceId == null || input.serviceId.isBlank()) {
+            throw new IllegalArgumentException("Select a route or station.");
+        }
+        try {
+            // The outer layers send plain text, so only the interactor turns it into the entity's Type
+            return TransitSubscription.Type.valueOf(input.type);
+        } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Select a route or station.");
         }
     }
@@ -127,10 +134,19 @@ public final class TransitSubscriptionsInteractor implements TransitSubscription
      * @return the outcome, the user's subscriptions (rooutes first, then by name), and the full catalog
      * @throws DataAccessException if the TTC catalog can't be read
      */
-    private TransitSubscriptionsOutputData buildOutput(TransitSubscriptionsOutputData.Outcome outcome, UserProfile profile) throws DataAccessException {
+    private TransitSubscriptionsOutputData buildOutput(
+            TransitSubscriptionsOutputData.Outcome outcome, UserProfile profile) throws DataAccessException {
         List<TransitSubscription> sorted = new ArrayList<>(profile.getTransitSubscriptions());
         sorted.sort(Comparator.comparing(TransitSubscription::getType)
                 .thenComparing(TransitSubscription::getDisplayName));
-        return new TransitSubscriptionsOutputData(outcome, sorted, catalog.listServices());
+        return new TransitSubscriptionsOutputData(outcome, toRows(sorted), toRows(catalog.listServices()));
+    }
+
+    private static List<ServiceRow> toRows(List<TransitSubscription> services) {
+        List<ServiceRow> rows = new ArrayList<>();
+        for (TransitSubscription service : services) {
+            rows.add(new ServiceRow(service.getType().name(), service.getServiceId(), service.getDisplayName()));
+        }
+        return rows;
     }
 }

@@ -1,6 +1,5 @@
 package org.example.citywatch.interface_adapter.transit_subscriptions;
 
-import org.example.citywatch.entity.TransitSubscription;
 import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsInputBoundary;
 import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsInputData;
 
@@ -20,12 +19,12 @@ public final class TransitSubscriptionsController {
     }
 
     /** Called when the user presses Add. */
-    public void add(TransitSubscription.Type type, String serviceId) {
+    public void add(String type, String serviceId) {
         interactor.add(new TransitSubscriptionsInputData(type, serviceId));
     }
 
     /** Called when the user presses Remove. */
-    public void remove(TransitSubscription.Type type, String serviceId) {
+    public void remove(String type, String serviceId) {
         interactor.remove(new TransitSubscriptionsInputData(type, serviceId));
     }
 }

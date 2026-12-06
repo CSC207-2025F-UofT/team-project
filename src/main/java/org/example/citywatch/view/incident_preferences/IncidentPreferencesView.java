@@ -28,8 +28,7 @@ import org.example.citywatch.entity.RankingPreset;
 import org.example.citywatch.entity.RankingWeights;
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesController;
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesViewModel;
-import org.example.citywatch.use_case.incident_preferences.IncidentPreferencesOutputData;
-import org.example.citywatch.entity.UserPreferences;
+import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesViewModel.PreferencesState;
 
 public final class IncidentPreferencesView extends JPanel {
     private static final Map<String, String> RESTRICTION_TYPES = Map.of(
@@ -122,8 +121,7 @@ public final class IncidentPreferencesView extends JPanel {
 
         saveButton.addActionListener(event -> savePreferences());
         reloadButton.addActionListener(event -> loadPreferences());
-        restoreDefaultsButton.addActionListener(event ->
-                populate(new IncidentPreferencesOutputData(UserPreferences.defaults(), false)));
+        restoreDefaultsButton.addActionListener(event -> controller.previewDefaults());
 
         viewModel.addPropertyChangeListener(event -> {
             if ("preferences".equals(event.getPropertyName())) {
@@ -219,7 +217,7 @@ public final class IncidentPreferencesView extends JPanel {
                 Double.toString(weights.getSeverity())));
     }
 
-    private void populate(IncidentPreferencesOutputData data) {
+    private void populate(PreferencesState data) {
         populateCategoryChoices(data.categories);
         selectAge(data.maximumAge);
         includeUnknownTimes.setSelected(data.includeUnknownTimes);

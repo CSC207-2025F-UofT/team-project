@@ -5,17 +5,15 @@ import java.beans.PropertyChangeSupport;
 import java.util.List;
 import java.util.Objects;
 
-import org.example.citywatch.entity.IncidentSource;
-
 public final class BookmarksViewModel {
     public static final String BOOKMARKS_PROPERTY = "bookmarks";
     public static final String ERROR_PROPERTY = "error";
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
-    private List<BookmarkItem> bookmarks = List.of();
+    private List<SavedReportItem> bookmarks = List.of();
     private String message = "";
     private String error = "";
 
-    public List<BookmarkItem> getBookmarks() {
+    public List<SavedReportItem> getBookmarks() {
         return bookmarks;
     }
 
@@ -33,7 +31,7 @@ public final class BookmarksViewModel {
     /**
      * Replaces the shown bookmarks and status message, clears any error.
      */
-    public void showBookmarks(List<BookmarkItem> bookmarks, String message) {
+    public void showBookmarks(List<SavedReportItem> bookmarks, String message) {
         this.bookmarks = List.copyOf(bookmarks);
         this.message = Objects.requireNonNull(message);
         this.error = "";
@@ -55,15 +53,15 @@ public final class BookmarksViewModel {
     /**
      * Object for one bookmark row, formatted for display.
      */
-    public static final class BookmarkItem {
-        public final IncidentSource source;
+    public static final class SavedReportItem {
+        public final String source;
         public final String sourceRecordId;
         public final String title;
         public final String savedAtText;
         public final String statusText;
 
-        public BookmarkItem(IncidentSource source, String sourceRecordId,
-                            String title, String savedAtText, String statusText) {
+        public SavedReportItem(String source, String sourceRecordId,
+                               String title, String savedAtText, String statusText) {
             this.source = Objects.requireNonNull(source);
             this.sourceRecordId = Objects.requireNonNull(sourceRecordId);
             this.title = Objects.requireNonNull(title);

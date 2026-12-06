@@ -5,7 +5,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.ArrayList;
 
+import org.example.citywatch.entity.EffectivePeriod;
+import org.example.citywatch.entity.Incident;
+import org.example.citywatch.use_case.road_dashboard.RoadDashboardOutputData.LocationOption;
+import org.example.citywatch.use_case.road_dashboard.RoadDashboardOutputData.Period;
+import org.example.citywatch.use_case.road_dashboard.RoadDashboardOutputData.RankedRow;
 import org.example.citywatch.entity.IncidentSource;
 import org.example.citywatch.entity.SavedLocation;
 import org.example.citywatch.entity.UserProfile;
@@ -22,6 +28,15 @@ public final class RoadDashboardInteractor implements RoadDashboardInputBoundary
     private final RoadRestrictionRanker ranker;
     private final Clock clock;
     private final RoadDashboardOutputBoundary output;
+    private volatile List<RankedRoadRestriction> displayedResults = List.of();
+
+    public Optional<NearbyRoadRestrictionMatch> findDisplayedMatch(String sourceRecordId) {
+        return displayedResults.stream()
+                .map(RankedRoadRestriction::getMatch)
+                .filter(match -> match.getIncident().getKey().getSourceRecordId()
+                        .equals(sourceRecordId))
+                .findFirst();
+    }
 
     public RoadDashboardInteractor(ProfileRepository profiles, IncidentCache cache, NearbyRoadRestrictionFilter filter,
             RoadRestrictionRanker ranker, Clock clock, RoadDashboardOutputBoundary output) {
@@ -35,6 +50,7 @@ public final class RoadDashboardInteractor implements RoadDashboardInputBoundary
 
     @Override
     public void load(RoadDashboardInputData input) {
+        displayedResults = List.of();
         try {
             output.present(buildPage(input));
         } catch (DataAccessException exception){
@@ -50,39 +66,61 @@ public final class RoadDashboardInteractor implements RoadDashboardInputBoundary
         // If the selected location was deleted in another tab, switch back to All.
         Optional<String> selectedLocation = input.selectedLocationId.filter(id ->
                 locations.stream().anyMatch(location -> location.getId().equals(id)));
-        RoadDashboardInputData selection =
-                new RoadDashboardInputData(selectedLocation, input.selectedCategory);
+        Optional<String> selectedCategory = input.selectedCategory;
+
+        List<LocationOption> locationOptions = new ArrayList<>();
+        for (SavedLocation location : locations) {
+            locationOptions.add(new LocationOption(location.getId(), location.getLabel()));
+        }
 
         if (locations.isEmpty()) {
-            return new RoadDashboardOutputData(State.NO_SAVED_LOCATIONS, selection,
-                    locations, List.of(), List.of(), Optional.empty());
+            return new RoadDashboardOutputData(State.NO_SAVED_LOCATIONS, selectedLocation,
+                    selectedCategory, locationOptions, List.of(), List.of(), Optional.empty());
         }
 
-        // No snapshot means reports have never loaded. A successful snapshot may be empty.
         Optional<IncidentSnapshot> cached = cache.getLatestSnapshot(IncidentSource.TORONTO_ROAD);
         if (cached.isEmpty()) {
-            return new RoadDashboardOutputData(State.REPORTS_NOT_LOADED, selection,
-                    locations, input.selectedCategory.map(List::of).orElseGet(List::of),
-                    List.of(), Optional.empty());
+            List<String> categories = selectedCategory.map(List::of).orElseGet(List::of);
+            return new RoadDashboardOutputData(State.REPORTS_NOT_LOADED, selectedLocation,
+                    selectedCategory, locationOptions, categories, List.of(), Optional.empty());
         }
 
-        // Build the dropdown from the available restriction types. Keep the selected
-        // type available even if the latest refresh has zero reports of that type.
         IncidentSnapshot snapshot = cached.get();
         TreeSet<String> categories = new TreeSet<>();
         snapshot.getIncidents().forEach(report -> report.getCategory().ifPresent(categories::add));
-        selection.selectedCategory.ifPresent(categories::add);
+        selectedCategory.ifPresent(categories::add);
 
-        // #8 decides which reports qualify. #9 decides their display order.
-        // Both use the same clock reading for their recency calculations.
         Instant now = clock.instant();
-        var matches = filter.findMatches(profile, snapshot, selection.selectedLocationId,
-                selection.selectedCategory, now);
+        var matches = filter.findMatches(profile, snapshot, selectedLocation, selectedCategory, now);
         List<RankedRoadRestriction> ranked = ranker.rank(matches, profile.getPreferences(), now);
-        State state = ranked.isEmpty() ? State.NO_MATCHES : State.RESULTS;
 
-        return new RoadDashboardOutputData(state, selection, locations, List.copyOf(categories),
-                ranked, Optional.of(snapshot.getRetrievedAt()));
+        List<RankedRow> rows = new ArrayList<>();
+        for (RankedRoadRestriction result : ranked) {
+            rows.add(toOutputRow(result.getMatch()));
+        }
+        displayedResults = List.copyOf(ranked);
+        State state = rows.isEmpty() ? State.NO_MATCHES : State.RESULTS;
+        return new RoadDashboardOutputData(state, selectedLocation, selectedCategory,
+                locationOptions, List.copyOf(categories), rows, Optional.of(snapshot.getRetrievedAt()));
+    }
+
+    private static RankedRow toOutputRow(NearbyRoadRestrictionMatch match) {
+        Incident report = match.getIncident();
+
+        List<Period> periods = new ArrayList<>();
+        for (EffectivePeriod period : report.getEffectivePeriods()) {
+            periods.add(new Period(period.getStart(), period.getEnd()));
+        }
+
+        return new RankedRow(
+                report.getKey().getSourceRecordId(),
+                report.getTitle(),
+                report.getStreet(),
+                match.getMatchedLocation().getLabel(),
+                match.getDistanceMetres(),
+                report.getSourceUpdatedAt(),
+                report.getReportedAt(),
+                periods);
     }
 }
 

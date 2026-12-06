@@ -12,6 +12,8 @@ import java.util.logging.Logger;
 import org.example.citywatch.entity.Bookmark;
 import org.example.citywatch.entity.IncidentKey;
 import org.example.citywatch.entity.UserProfile;
+import org.example.citywatch.entity.IncidentSource;
+import org.example.citywatch.use_case.bookmarks.BookmarksOutputData.SavedReportRow;
 import org.example.citywatch.use_case.gateway.CachedIncident;
 import org.example.citywatch.use_case.gateway.DataAccessException;
 import org.example.citywatch.use_case.gateway.IncidentCache;
@@ -122,7 +124,13 @@ public final class BookmarksInteractor implements BookmarksInputBoundary {
         if (input == null || input.source == null) {
             throw new IllegalArgumentException("Select a report to bookmark.");
         }
-        return new IncidentKey(input.source, input.sourceRecordId);
+        IncidentSource source;
+        try {
+            source = IncidentSource.valueOf(input.source);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unknown report source: " + input.source);
+        }
+        return new IncidentKey(source, input.sourceRecordId);
     }
 
     /**
@@ -149,18 +157,30 @@ public final class BookmarksInteractor implements BookmarksInputBoundary {
         List<Bookmark> sorted = new ArrayList<>(profile.getBookmarks().values());
         sorted.sort(Comparator.comparing(Bookmark::getSavedAt).reversed()
                 .thenComparing(bookmark -> bookmark.getIncidentKey().toString()));
-        Map<IncidentKey, CachedIncident> details = new HashMap<>();
+
+        List<SavedReportRow> rows = new ArrayList<>();
         for (Bookmark bookmark : sorted) {
-            IncidentKey key = bookmark.getIncidentKey();
-            try {
-                cache.find(key).ifPresent(cached -> details.put(key, cached));
-
-            } catch (DataAccessException e) {
-                LOGGER.warning("Could not read cached details for " + key + ": " + e.getMessage());
-            }
+            rows.add(toRow(bookmark));
         }
+        return new BookmarksOutputData(outcome, rows);
+    }
 
-        return new BookmarksOutputData(outcome, sorted, details);
+    /**
+     * Turns one bookmark and its cached details (if any) into a plain row for the presenter.
+     */
+    private SavedReportRow toRow(Bookmark bookmark) {
+        IncidentKey key = bookmark.getIncidentKey();
+        Optional<CachedIncident> cached;
+        try {
+            cached = cache.find(key);
+        } catch (DataAccessException e) {
+            LOGGER.warning("Could not read cached details for " + key + ": " + e.getMessage());
+            cached = Optional.empty();
+        }
+        return new SavedReportRow(key.getSource().name(), key.getSourceRecordId(),
+                bookmark.getSavedAt(), cached.isPresent(),
+                cached.map(c -> c.getIncident().getTitle()).orElse(""),
+                cached.map(CachedIncident::getListed).orElse(false));
     }
 
 }

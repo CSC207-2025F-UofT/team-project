@@ -7,13 +7,11 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import org.example.citywatch.entity.Bookmark;
 import org.example.citywatch.entity.IncidentKey;
 import org.example.citywatch.entity.IncidentSource;
-import org.example.citywatch.entity.TransitSubscription;
 import org.example.citywatch.entity.UserProfile;
 import org.example.citywatch.test_support.InMemoryIncidentCache;
 import org.example.citywatch.test_support.InMemoryProfileRepository;
@@ -64,11 +62,11 @@ public class BookmarksInteractorTest {
         assertEquals(Set.of(SampleReports.ROAD_KEY, SampleReports.TTC_KEY),
                 savedBookmarks().keySet());
 
-        List<BookmarksOutputData.BookmarkRow> rows = output.data.bookmarks;
+        List<BookmarksOutputData.SavedReportRow> rows = output.data.bookmarks;
         assertEquals(2, rows.size());
-        assertEquals(IncidentSource.TTC, rows.get(0).source); //check the TTC one is the newest
+        assertEquals(IncidentSource.TTC.name(), rows.get(0).source); //check the TTC one is the newest
         assertEquals("Sample transit disruption", rows.get(0).title);
-        assertEquals(IncidentSource.TORONTO_ROAD, rows.get(1).source);
+        assertEquals(IncidentSource.TORONTO_ROAD.name(), rows.get(1).source);
         assertEquals("Sample road restriction", rows.get(1).title);
     }
 
@@ -125,7 +123,18 @@ public class BookmarksInteractorTest {
         assertEquals(BookmarksOutputData.Outcome.REMOVED, output.data.outcome);
         assertEquals(Set.of(SampleReports.TTC_KEY), savedBookmarks().keySet());
         assertEquals(1, output.data.bookmarks.size());
-        assertEquals(IncidentSource.TTC, output.data.bookmarks.get(0).source);
+        assertEquals(IncidentSource.TTC.name(), output.data.bookmarks.get(0).source);
+    }
+
+    /**
+     * Tests that an unknown source shows an error and saves nothing.
+     */
+    @Test
+    void unknownSourceShowsErrorAndSavesNothing() {
+        interactor.add(new BookmarksInputData("BUS", "123"));
+
+        assertEquals("Unknown report source: BUS", output.error);
+        assertTrue(savedBookmarks().isEmpty());
     }
 
     /*
@@ -139,7 +148,7 @@ public class BookmarksInteractorTest {
      * @return input data with exactly the given values
      */
     private static BookmarksInputData input(IncidentSource source, String sourceRecordId) {
-        return new BookmarksInputData(source, sourceRecordId);
+        return new BookmarksInputData(source == null ? null : source.name(), sourceRecordId);
     }
 
     /**

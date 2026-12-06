@@ -147,7 +147,7 @@ public final class TtcDisruptionsView extends JPanel {
 
         // Bookmark the selected alert through UC7, so it shows in the Bookmarks tab
         bookmarkButton.addActionListener(event -> selected().ifPresent(item ->
-                runAsync(() -> bookmarksController.add(IncidentSource.TTC, item.alertId))));
+                runAsync(() -> bookmarksController.add("TTC", item.alertId))));
 
         // Redraw when our view model changes
         viewModel.addPropertyChangeListener(event -> {

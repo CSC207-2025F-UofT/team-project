@@ -3,16 +3,18 @@ package org.example.citywatch.interface_adapter.incident_preferences;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
-import org.example.citywatch.use_case.incident_preferences.IncidentPreferencesOutputData;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.Set;
 
 public final class IncidentPreferencesViewModel {
     private final PropertyChangeSupport changes =
             new PropertyChangeSupport(this);
 
-    private IncidentPreferencesOutputData preferences;
+    private PreferencesState preferences;
     private String error = "";
 
-    public IncidentPreferencesOutputData getPreferences() {
+    public PreferencesState getPreferences() {
         return preferences;
     }
 
@@ -20,7 +22,7 @@ public final class IncidentPreferencesViewModel {
         return error;
     }
 
-    public void showPreferences(IncidentPreferencesOutputData preferences) {
+    public void showPreferences(PreferencesState preferences) {
         this.preferences = preferences;
         error = "";
         changes.firePropertyChange("preferences", null, preferences);
@@ -36,5 +38,35 @@ public final class IncidentPreferencesViewModel {
 
     public void addPropertyChangeListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener(listener);
+    }
+
+    public static final class PreferencesState {
+        public final Set<String> categories;
+        public final Optional<Duration> maximumAge;
+        public final boolean includeUnknownTimes;
+        public final double proximityWeight;
+        public final double recencyWeight;
+        public final double categoryWeight;
+        public final double severityWeight;
+        public final boolean saved;
+
+        PreferencesState(
+                Set<String> categories,
+                Optional<Duration> maximumAge,
+                boolean includeUnknownTimes,
+                double proximityWeight,
+                double recencyWeight,
+                double categoryWeight,
+                double severityWeight,
+                boolean saved) {
+            this.categories = Set.copyOf(categories);
+            this.maximumAge = maximumAge;
+            this.includeUnknownTimes = includeUnknownTimes;
+            this.proximityWeight = proximityWeight;
+            this.recencyWeight = recencyWeight;
+            this.categoryWeight = categoryWeight;
+            this.severityWeight = severityWeight;
+            this.saved = saved;
+        }
     }
 }
