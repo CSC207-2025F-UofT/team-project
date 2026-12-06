@@ -113,7 +113,7 @@ Spell Check API
 
 https://api-ninjas.com/api/spellcheck
 
-How it is used in the program:
+**How it is used in the program:**
 
 
 This API supports the spellcheck feature of the text editor. Requests return suggested corrections for potentially misspelled words in a document.
@@ -136,5 +136,6 @@ Configure API_NINJAS_KEY and GOOGLE_FONTS_API_KEY environment variables in your 
 
 ## Notes
 
-[Any additional project information.]
-Annotations
+Requests to Api Ninjas' Spell Check API are limited to 50 characters each, for a total of 3,000/month, for users on the free tier. Running SpellcheckDataAccessTest online tests uses up these requests, though negligibly. A cache of misspellings is kept to limit excessive, redundant API calls.
+
+An open spellcheck pane must be **closed** before running spellcheck again.
