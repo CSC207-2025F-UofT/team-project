@@ -252,7 +252,7 @@ public class LambdaHandler implements RequestStreamHandler {
         }
 
         if (method.equals("GET")
-                && path.equals("/admin/applications")) {
+                && path.equals("/applications")) {
 
             if (!isAdminAuthorized(event)) {
                 return response(403, Map.of(
@@ -264,7 +264,7 @@ public class LambdaHandler implements RequestStreamHandler {
         }
 
         if (method.equals("PATCH")
-                && path.matches("/admin/applications/[^/]+")) {
+                && path.matches("/applications/[^/]+/status")) {
 
             if (!isAdminAuthorized(event)) {
                 return response(403, Map.of(
@@ -272,8 +272,7 @@ public class LambdaHandler implements RequestStreamHandler {
                 ));
             }
 
-            String applicationId = decode(
-                    path.substring("/admin/applications/".length()));
+            String applicationId = decode(path.split("/")[2]);
 
             return reviewApplication(applicationId, body);
         }
@@ -562,7 +561,7 @@ public class LambdaHandler implements RequestStreamHandler {
      */
     // ================================================
 // GET ALL APPLICATIONS (ADMIN)
-// GET /admin/applications
+// GET /applications
 // ================================================
 
     private Map<String, Object> getAllApplications() {
@@ -583,7 +582,7 @@ public class LambdaHandler implements RequestStreamHandler {
 
     // ================================================
 // REVIEW APPLICATION (ADMIN)
-// PATCH /admin/applications/{applicationId}
+// PATCH /applications/{id}/status
 // ================================================
 
     private Map<String, Object> reviewApplication(
