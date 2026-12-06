@@ -17,16 +17,22 @@ import com.google.gson.JsonParser;
 
 import entity.ApplicationStatus;
 import use_case.cancel_application.CancelApplicationDataAccessInterface;
+import use_case.review_application.ReviewApplicationDataAccessInterface;
 import use_case.submit_application.SubmitApplicationDataAccessInterface;
 import use_case.submit_application.SubmitApplicationInputData;
 import use_case.submit_application.SubmitApplicationOutputData;
 import use_case.track_application.ApplicationSummary;
 import use_case.track_application.TrackApplicationDataAccessInterface;
+import use_case.view_applications.ViewApplicationsDataAccessInterface;
+import use_case.view_applications.AdminApplicationDetails;
 
 public class ApiApplicationDataAccessObject
         implements SubmitApplicationDataAccessInterface,
         TrackApplicationDataAccessInterface,
-        CancelApplicationDataAccessInterface {
+        CancelApplicationDataAccessInterface,
+        ViewApplicationsDataAccessInterface,
+        ReviewApplicationDataAccessInterface {
+    private static final String ADMIN_APPLICATIONS_PATH = "/admin/applications";
 
     private static final String APPLICATIONS_PATH = "/applications";
 
@@ -195,6 +201,89 @@ public class ApiApplicationDataAccessObject
 
             throw new IllegalStateException(
                     "Application cancellation was interrupted.", e);
+        }
+    }
+
+    /**
+     * Retrieves all adoption applications for admin review.
+     */
+    @Override
+    public List<AdminApplicationDetails> getAllApplications() {
+        try {
+            String response = apiClient.get(ADMIN_APPLICATIONS_PATH);
+            JsonArray results = JsonParser.parseString(response)
+                    .getAsJsonArray();
+
+            List<AdminApplicationDetails> applications = new ArrayList<>();
+
+            for (JsonElement element : results) {
+                JsonObject result = element.getAsJsonObject();
+
+                applications.add(new AdminApplicationDetails(
+                        result.get("applicationId").getAsString(),
+                        result.get("petId").getAsString(),
+                        result.get("adopterUsername").getAsString(),
+                        result.get("firstName").getAsString(),
+                        result.get("lastName").getAsString(),
+                        result.get("address").getAsString(),
+                        result.get("email").getAsString(),
+                        result.get("phone").getAsString(),
+                        result.get("reason").getAsString(),
+                        Instant.parse(result.get("submittedAt").getAsString())
+                                .atZone(ZoneOffset.UTC).toLocalDate(),
+                        ApplicationStatus.valueOf(
+                                result.get("status").getAsString())
+                ));
+            }
+
+            return applications;
+
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Unable to retrieve applications.", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(
+                    "Application retrieval was interrupted.", e);
+        }
+    }
+
+    /**
+     * Updates the status of a pending adoption application.
+     */
+    @Override
+    public boolean updatePendingStatus(
+            String applicationID, ApplicationStatus decision) {
+
+        JsonObject body = new JsonObject();
+        body.addProperty("status", decision.name());
+
+        try {
+            String path = ADMIN_APPLICATIONS_PATH + "/"
+                    + URLEncoder.encode(
+                            applicationID, StandardCharsets.UTF_8)
+                    .replace("+", "%20");
+
+            apiClient.patch(path, body.toString());
+            return true;
+
+        } catch (ApiException e) {
+            // The application does not exist or is no longer pending.
+            if (e.getStatusCode() == 404 || e.getStatusCode() == 409) {
+                return false;
+            }
+
+            throw new IllegalStateException(
+                    "Unable to review application.", e);
+
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Could not connect to the application server.", e);
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(
+                    "Application review was interrupted.", e);
         }
     }
 }

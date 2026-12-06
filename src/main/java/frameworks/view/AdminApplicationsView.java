@@ -15,6 +15,8 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
+import java.util.Objects;
 
 /**
  * Displays adoption applications and allows admins to review them.
@@ -33,7 +35,9 @@ public class AdminApplicationsView extends JPanel {
     private final JButton rejectButton = new JButton("Reject");
 
     private final JTextArea detailsArea = new JTextArea(10, 40);
-
+    private Function<String, String> petImagePathProvider;
+    private SwingWorker<ImageIcon, Void> imageWorker;
+    private String requestedPetId;
     private final JLabel petImageLabel = new JLabel("Pet image unavailable", SwingConstants.CENTER);
 
     private List<AdminApplicationDetails> applications = Collections.emptyList();
@@ -184,6 +188,7 @@ public class AdminApplicationsView extends JPanel {
      */
     private void displaySelectedApplication() {
         AdminApplicationDetails application = getSelectedApplication();
+        loadPetImage(application == null ? null : application.getPetID());
 
         if (application == null) {
             detailsArea.setText(
@@ -373,5 +378,60 @@ public class AdminApplicationsView extends JPanel {
 
         petImageLabel.setText("");
         petImageLabel.setIcon(new ImageIcon(resized));
+    }
+
+    public void setPetImagePathProvider(Function<String, String> provider) {
+        this.petImagePathProvider = provider;
+    }
+
+    /**
+     * Loads the image of the selected pet in the background.
+     */
+    private void loadPetImage(String petID) {
+        if (Objects.equals(requestedPetId, petID)) {
+            return;
+        }
+
+        requestedPetId = petID;
+
+        if (imageWorker != null) {
+            imageWorker.cancel(true);
+        }
+
+        displayPetImage(null);
+
+        if (petID == null || petImagePathProvider == null) {
+            return;
+        }
+
+        imageWorker = new SwingWorker<ImageIcon, Void>() {
+            @Override
+            protected ImageIcon doInBackground() {
+                String imagePath = petImagePathProvider.apply(petID);
+
+                if (imagePath == null || imagePath.isBlank()) {
+                    return null;
+                }
+
+                return new ImageIcon(imagePath);
+            }
+
+            @Override
+            protected void done() {
+                if (isCancelled() || imageWorker != this) {
+                    return;
+                }
+
+                try {
+                    displayPetImage(get());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    displayPetImage(null);
+                }
+            }
+        };
+
+        imageWorker.execute();
     }
 }
