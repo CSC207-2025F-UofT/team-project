@@ -11,7 +11,7 @@
 ### Domain
 The team is building a Java Swing desktop application for finding internships, recording the resume used for each application, and tracking progress and deadlines.
 
-Finder (UC4) searches public Greenhouse boards and Jooble Canada. Students can also create and update a qualification profile (UC5–UC6) and get personalized recommendations from the configured Greenhouse boards (UC7).
+Finder (UC4) searches public Greenhouse boards and Jooble Canada. Students can also create and update a qualification profile (UC5–UC6) and get personalized recommendations from the configured Greenhouse boards (UC7). Selecting a recommendation shows which skills match the profile and which other skills the posting mentions (UC14).
 
 ---
 ## User Stories
@@ -32,8 +32,8 @@ the number of applications submitted over time and the number that have progress
 so that I can evaluate my application progress.
 
 ### User Story 5
-As a user, I want to create a profile with all my qualifications so that I would be recommended internships without 
-having to search
+As a user, I want to save my qualifications and internship preferences so that I can get personalized
+recommendations without entering a new search each time.
 
 ### User Story 6
 As a user, I want to save internship postings that I may apply to into a shortlist so that I can easily find them and 
@@ -46,6 +46,10 @@ opportunities I am still interested in.
 ### User Story 8
 As a user, I want to use AI to analyze my saved résumé against a shortlisted internship posting so that I can identify 
 matching and missing skills and receive suggestions to tailor my résumé to the position.
+
+### User Story 9
+As a user, I want to see which skills in an internship posting match my profile and which ones I have
+not listed so that I can decide what to add to my profile or learn next.
 
 ---
 ## Use Cases
@@ -170,92 +174,95 @@ Primary actor: A user looking for internship opportunities.
 
 ### Use Case 5: Create a Qualification Profile
 
-Lead: Lingnan Meng
+Owner: Lingnan Meng
 
-MVP: Yes
+MVP: Yes, supporting UC7
 
 Primary actor: Student
 
-Preconditions: The application is available, and the student does not have a saved profile.
+Preconditions: The student does not have a saved profile.
 
-Trigger: The student requests to create a profile.
+Trigger: The student opens **Profile**.
 
-Success outcome: The student's qualifications and preferences are saved, are available in later sessions, and can be used for personalized recommendations.
+Success outcome: The student can reuse their qualifications and preferences across sessions.
 
-Main success scenario
-1. The student requests to create a profile.
-2. The system requests their program, optional expected graduation year, skills, and optional internship preferences.
-3. The student supplies the information and submits it.
-4. The system checks the required information and the format of any graduation year entered. Repeated skill entries are treated as one skill.
-5. The system saves the profile and shows the saved information.
-6. The system offers personalized suggestions through UC7 without requiring a separate search query.
+Main Success Scenario
+
+1. The student enters their program and at least one skill.
+2. The student may enter an expected graduation year, preferred roles, locations, and work arrangement.
+3. The student selects **Save profile**.
+4. The system validates the entries, removes duplicate skills, and saves the profile locally.
+5. The student can select **View recommendations** to continue to [UC7](#use-case-7-view-personalized-internship-recommendations).
 
 Extensions
-- 3a. The student cancels before submission: No profile is created.
-- 4a. The program or skills are missing, or the graduation year is invalid: The system identifies the affected information and preserves the entered values. The student corrects them and returns to step 3.
-- 5a. Saving fails: The system explains that the profile was not saved and retains the entered values for another attempt.
-- 6a. Recommendations are unavailable: The created profile remains saved. UC7 handles the recommendation failure.
+
+- 3a. The student cancels before saving. No profile is created.
+- 4a. The program or skills are missing, or the optional year is invalid. The form keeps the entries so the student can correct them.
+- 4b. Saving fails. The system explains the problem and keeps the form available for another attempt.
 
 ### Use Case 6: Update a Qualification Profile
 
-Lead: Lingnan Meng
+Owner: Lingnan Meng
 
-MVP: Yes
+MVP: Yes, supporting UC7
 
 Primary actor: Student
 
 Preconditions: The student has a saved profile.
 
-Trigger: The student requests to update their qualifications or preferences.
+Trigger: The student opens **Profile** or selects **Edit profile** from Recommendations.
 
-Success outcome: The revised profile is saved, is visible to the student, and is used for later recommendations.
+Success outcome: The student sees the saved changes and receives recommendations based on the updated profile.
 
-Main success scenario
-1. The student requests to update their profile.
-2. The system displays the currently saved qualifications and preferences.
-3. The student changes their information and submits the changes.
-4. The system checks the same profile rules used during creation.
-5. The system saves and displays the updated profile.
-6. The student can view recommendations through UC7 using the updated information.
+Main Success Scenario
+
+1. The system loads the saved qualifications and preferences.
+2. The student edits one or more fields and selects **Save changes**.
+3. The system validates the entries and applies the edited fields to the latest saved profile.
+4. The form displays the saved values.
+5. If the student has already opened Recommendations, the system updates the matches using the postings it has loaded. Otherwise, it uses the new profile when the student opens the tab.
 
 Extensions
-- 2a. The saved profile cannot be loaded: The system explains the problem and offers another attempt; it does not present an empty profile as the saved one.
-- 3a. The student cancels: The previously saved profile remains unchanged.
-- 4a. Updated information is invalid: The system explains what needs correction and retains the edits. The previous saved version remains unchanged until valid changes are successfully saved.
-- 5a. Saving fails: The system reports the failure, retains the edits for retrying, and preserves the previous saved profile.
+
+- 1a. Loading fails. The student can try again with **Reload profile**.
+- 2a. The student selects **Cancel edits** to discard unsaved changes.
+- 3a. Validation or saving fails. The form keeps the edits for correction or retry.
+- 3b. Another window saved changes. Edits to different fields are preserved. If both windows changed the same field, the last successful save determines its value. A window with unsaved edits keeps its draft until the student saves or reloads.
 
 ### Use Case 7: View Personalized Internship Recommendations
 
-Lead: Lingnan Meng
+Owner: Lingnan Meng
 
-MVP: Yes; main use case for this feature
+MVP: Yes
 
 Primary actor: Student
 
-Supporting actor: Greenhouse job-posting service
+Supporting actor: Greenhouse Job Board API
 
-Preconditions: The student has a saved profile that meets the profile requirements.
+Preconditions: The student has a saved qualification profile.
 
-Trigger: The student opens personalized recommendations, including when continuing from profile creation.
+Trigger: The student opens **Recommendations** or selects **View recommendations** from Profile.
 
-Success outcome: The student sees suggestions based on the latest saved profile, with matching reasons and application links, without entering a manual search query.
+Success outcome: The student sees ranked internships and can open a posting or save it to their shortlist.
 
-Main success scenario
-1. The student requests to view personalized recommendations.
-2. The system obtains the latest saved profile.
-3. The system obtains job postings from the supported company boards.
-4. The system identifies internship postings and applies the student's saved role, location, and work-arrangement preferences.
-5. The system identifies distinct profile skills mentioned in the remaining postings and orders postings with at least one skill match by the number of matched skills.
-6. The system displays each suggestion's title, company, location, work-arrangement information, matched skills, and application link.
+Main Success Scenario
+
+1. The system reads the saved profile and loads postings from the configured Greenhouse boards on the first search.
+2. It keeps internships and co-ops that fit the selected role, location, and work arrangement preferences. Postings with an unspecified work arrangement remain visible.
+3. It looks for at least one profile skill in the title or description and removes duplicate postings.
+4. As boards respond, the system ranks matches using the number of matching skills and the gaps it detects. It gives less weight to postings with very little skill information.
+5. The student selects a posting to see its details, including the [skill gap analysis](#use-case-14-view-skill-gap-analysis).
+6. The student can choose **Open application page** or [**Save to Shortlist**](#use-case-8-add-an-internship-posting-to-the-shortlist).
 
 Extensions
-- 2a. The profile cannot be loaded: The system explains the problem and offers a retry. It does not label generic results as personalized recommendations.
-- 3a. All job sources fail: The system explains that recommendations are unavailable and allows a retry. It does not treat a retrieval failure as proof that there are no suitable jobs.
-- 3b. Only some company boards fail: The system continues with available postings and identifies that the results are incomplete.
-- 4a. A work arrangement is unclear: The system marks it UNKNOWN and keeps it available for review with that label.
-- 5a. No postings match: The system explains that no matches were found and offers the option to update the profile or preferences.
 
-Limits: Suggestions indicate keyword relevance, not verified eligibility. Unspecified requirements stay unknown. An empty result is a valid result. The MVP does not automatically submit applications.
+- 1a. The profile is missing or unreadable. The system explains the problem so the student can create or reload their profile.
+- 1b. Some boards fail. The system shows the available results with a warning. If the first search fails entirely, the student can retry.
+- 4a. No postings match. The student can edit their skills or preferences.
+- 4b. The student saves profile changes during a search. The system updates existing matches and uses the new profile for incoming postings without restarting the search.
+- 4c. The student selects **Refresh job postings** to request current listings. The previous completed results stay visible during the refresh and remain available if the request fails.
+
+Program and graduation year are saved for reference. The matcher does not check eligibility or submit applications.
 
 ### Use Case 8: Add an Internship Posting to the Shortlist
 
@@ -491,20 +498,52 @@ Additional Notes:
 and external API/data-access services.
 
 ---
+### Use Case 14: View Skill Gap Analysis
+
+Owner: Lingnan Meng
+
+MVP: No, additional functionality extending UC7
+
+Primary actor: Student
+
+Preconditions: The student has a saved profile and at least one personalized recommendation.
+
+Trigger: The student selects a posting in **Recommendations**.
+
+Success outcome: The student can see why the posting matched and identify skills to review before applying.
+
+Main Success Scenario
+
+1. The student selects an internship from the ranked list.
+2. **Internship details** shows matching profile keywords and any skills from the built-in catalog that appear in the posting but are absent from the profile.
+3. The student reads a short excerpt around a matching keyword and can open the original posting for context.
+4. The student can select **Edit profile** to add skills they already have (UC6).
+
+Extensions
+
+- 2a. No additional catalog skills are found. The system reports that no additional skills were detected.
+- 2b. Only one or two catalog skills are detected. The system shows the count with **Limited info**. With three or more, it also shows the percentage listed in the profile.
+- 2c. A custom profile keyword matches but no catalog skills are detected. The system shows **Custom match only**.
+
+For example, if a posting mentions Python and SQL and the profile lists only Python, the student sees Python as a match and SQL as a possible gap.
+
+The comparison runs locally using the saved profile. It needs no resume or AI service. Keywords can miss requirements or include optional skills. The percentage describes coverage of detected catalog skills and cannot predict eligibility.
+
+---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
 |Emily Kim| Use Case 1: View Resume; Use Case 2: Import Resume; Use case 9: Delete Resume|
 |Jerry Zhou| Use Case 8: Add an Internship Posting to the Shortlist, Use Case 11: View Shortlist|
 |Austin Wu|          |
-|Lingnan Meng| UC7 View personalized internship recommendations, supported by UC5 Create profile and UC6 Update profile |
+|Lingnan Meng| UC7: View Personalized Internship Recommendations, supported by UC5: Create a Qualification Profile and UC6: Update a Qualification Profile |
 |Yuheng Liu| UC4: Search Internship Opportunities |
 ---
 ## Entities
 - **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
 - **`User`** represents a student and has fields for their user ID, name, and email.
 - **`Resume`** represents one version of a student's resume, identified by an ID and described by a name and date.
-- **`QualificationProfile`** stores the student’s program, expected graduation year, skills, and internship preferences for UC5–UC7. [Profile design](docs/design/profile.md)
+- **`QualificationProfile`** stores the student’s program, optional graduation year, skills, and internship preferences. Recommendations (UC7) and skill gap analysis (UC14) use the same saved profile. [Profile design](docs/design/profile.md)
 - **`Shortlist`** represents a user's collection of saved internship postings for UC8, UC11, and UC12. It stores the user's ID and a list of `JobPosting` objects. It supports adding, removing, checking for duplicates, and retrieving saved postings using their stable IDs.
 
 A `JobPosting` can appear in many searches. A `Shortlist` belongs to one user and stores postings they may apply to later. Finder passes the selected posting’s stable ID to UC8 when the student chooses **Save to Shortlist**.
@@ -536,7 +575,7 @@ API requests run asynchronously to keep the Swing interface responsive. The appl
 
 ### Greenhouse Job Board API
 
-Finder uses a [default directory of 500 employers](src/main/resources/boards.properties). Selecting a company checks one board. Leaving **Company** blank checks the directory with up to four board requests at a time. The running app reuses each successfully fetched board for 15 minutes, so changing keywords or location can reuse the same postings. It retries unavailable boards on the next search that includes them. Profile recommendations also check all configured boards.
+Finder uses a [default directory of 500 employers](src/main/resources/boards.properties). Selecting a company checks one board. Leaving **Company** blank checks the directory with up to four board requests at a time. The running app reuses each successfully fetched board for 15 minutes, so changing keywords or location can reuse the same postings. It retries unavailable boards on the next search that includes them. Profile recommendations check all configured boards. Matching runs locally. Saving profile changes reuses loaded postings, while **Refresh job postings** requests fresh listings.
 
 The directory prioritizes employers with evidence of Canadian internships, or both Canadian hiring and internship hiring. Additional international employers had an internship or co-op title on their public board when checked on November 30, 2026. Openings and locations change over time.
 
@@ -565,35 +604,24 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 ---
 
 ## Design Diagrams
-### Profile — Class Diagrams
+### Profile and Recommendations
 
-![UC5 Create Profile class diagram](profile-uml/svg/03_createprofile_classes.svg)
+| Use case | Class diagram | Sequence diagram |
+| --- | --- | --- |
+| UC5 Create profile | [Create profile](docs/design/profile.md#create-profile-classes) | [Save a new profile](docs/design/profile.md#create-profile-sequence) |
+| UC6 Update profile | [Update profile](docs/design/profile.md#update-profile-classes) | [Load](docs/design/profile.md#load-profile-sequence) · [Save changes](docs/design/profile.md#update-profile-sequence) |
+| UC7 Recommendations | [Matching and ranking](docs/design/profile.md#recommendation-classes) | [Load, update and refresh](docs/design/profile.md#recommendation-sequence) |
+| UC14 Skill gap analysis | [Shared with UC7](docs/design/profile.md#recommendation-classes) | [Compare skills and display gaps](docs/design/profile.md#skill-gap-sequence) |
 
-![UC6 Update Profile class diagram](profile-uml/svg/04_updateprofile_classes.svg)
-
-![UC7 Recommendations class diagram](profile-uml/svg/05_recommendation_classes.svg)
-
-### Profile — Sequence Diagrams
-
-![UC5 Create Profile sequence](profile-uml/svg/09_create_core.svg)
-
-![UC6 Load Profile sequence](profile-uml/svg/10_update_load.svg)
-
-![UC6 Save Profile Changes sequence](profile-uml/svg/11_update_save.svg)
-
-![UC7 Recommendations sequence](profile-uml/svg/12_recommendation_core.svg)
+[Profile demo and design decisions](docs/design/profile.md) · [PlantUML sources](profile-uml/plantuml)
 
 ### UML Class Diagram
 
 [UC4 class diagram and Clean Architecture dependencies](docs/design/finder.md#architecture-and-source-dependencies)
 
-[UC5 and UC6 profile persistence](docs/design/profile.md#class-diagram-for-profile-persistence)
-
 ### Sequence Diagrams
 
 [UC4 search, pagination, and result display](docs/design/finder.md#runtime-sequence)
-
-[UC7 personalized recommendations](docs/design/profile.md#sequence-diagram-for-recommendations)
 
 ### Resume — Class Diagrams
 
@@ -640,11 +668,11 @@ java -jar target/TeamProject-1.0-SNAPSHOT.jar --demo
 
 In **Finder**, enter `python` in **Keywords**, leave **Location** blank, and press **Search**. The sample results are **Software Engineering Intern** and **Data Science Co-op**. Replace `python` with `java` and search again. Only **Software Engineering Intern** matches, even though the **Internal Tools Engineer** listing also mentions Java. Try `unmatched` to see the empty result.
 
-For profile-based recommendations, open **Profile**, enter a program and the skills
-`Java, Python`, save, and choose **View recommendations**. The sample Software
-Engineering Intern matches both skills. Change the saved skills to `SQL` to see
-the Data Science Co-op instead. Profiles persist in `~/.intern-finder/profile.json`.
-See the [profile demo and architecture](docs/design/profile.md) for details.
+To try recommendations offline, open **Profile**, enter a program and `Python` as your skill,
+leave preferences unrestricted, and save. In **Recommendations**, select **Data Science Co-op**.
+Python matches and SQL appears as a possible gap. Add SQL to your profile and save again.
+The comparison updates without **Refresh job postings**. Profiles persist in
+`~/.intern-finder/profile.json`. See the [profile demo](docs/design/profile.md) to try this with a separate file.
 
 To configure company boards, create a properties file containing `boardToken=Company Name`
 entries and supply its path:
