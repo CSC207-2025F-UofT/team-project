@@ -1,10 +1,12 @@
 package app;
 
 import data_access.JsonMovieDataAccessObject;
+import data_access.MovieDetailsDataAccessObject;
 import data_access.TmdbExploreDataAccessObject;
 import data_access.TmdbRecommendationsDataAccessObject;
 import entity.Movie;
 import entity.Review;
+import interface_adapter.ViewManagerModel;
 import interface_adapter.recommendations.RecommendationsController;
 import interface_adapter.recommendations.RecommendationsPresenter;
 import interface_adapter.recommendations.RecommendationsViewModel;
@@ -18,7 +20,10 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.explore.ExploreController;
 import interface_adapter.explore.ExplorePresenter;
 import interface_adapter.explore.ExploreViewModel;
-import interface_adapter.watchlist.WatchlistViewModel;
+import interface_adapter.movie_details.MovieDetailsController;
+import interface_adapter.movie_details.MovieDetailsPresenter;
+import interface_adapter.movie_details.MovieDetailsViewModel;
+import use_case.movie_details.MovieDetailsInteractor;
 import use_case.recommendations.RecommendationsInteractor;
 import use_case.stats.StatsInputBoundary;
 import use_case.stats.StatsInteractor;
@@ -29,9 +34,10 @@ import use_case.watchlist.WatchlistOutputBoundary;
 import use_case.explore.ExploreInputBoundary;
 import use_case.explore.ExploreInteractor;
 import use_case.explore.ExploreOutputBoundary;
+import view.ExploreView;
+import view.MovieDetailsView;
 import view.RecommendationsView;
 import view.StatsView;
-import view.ExploreView;
 import view.ViewManager;
 import view.WatchlistView;
 
@@ -42,9 +48,6 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import java.awt.CardLayout;
-import java.io.File;
-import java.time.LocalDate;
-import java.util.Set;
 
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
@@ -56,7 +59,8 @@ public class AppBuilder {
     private WatchlistViewModel watchlistViewModel;
     private WatchlistController watchlistController;
 
-    private final JsonMovieDataAccessObject movieDataAccessObject = initDataAccessObject();
+    private final JsonMovieDataAccessObject movieDataAccessObject =
+            new JsonMovieDataAccessObject("data/movies.json");
 
     private ExploreView exploreView;
     private ExploreViewModel exploreViewModel;
@@ -64,8 +68,7 @@ public class AppBuilder {
     // private SearchViewModel searchViewModel;
     // private SearchView searchView;
 
-    // private MovieDetailViewModel movieDetailViewModel;
-    // private MovieDetailView movieDetailView;
+    private MovieDetailsViewModel movieDetailsViewModel;
 
     private StatsViewModel statsViewModel;
     private StatsView statsView;
@@ -77,31 +80,6 @@ public class AppBuilder {
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
-    }
-
-    private static JsonMovieDataAccessObject initDataAccessObject() {
-        final File file = new File("data/movies.json");
-        final boolean isNewFile = !file.exists() || file.length() == 0;
-        final JsonMovieDataAccessObject dao = new JsonMovieDataAccessObject("data/movies.json");
-        if (isNewFile) {
-            // Seed sample movies with valid TMDB IDs: 27205 (Inception), 496243 (Parasite), 346648 (Paddington 2)
-            dao.saveReview(new Review(
-                    new Movie(27205, "Inception", 2010, Set.of("Sci-Fi", "Action"), "Christopher Nolan",
-                            "A thief who steals corporate secrets through dream-sharing technology.", "", 148),
-                    4.5, "Mind-bending thriller with incredible visuals and score.", LocalDate.of(2026, 10, 3)
-            ));
-            dao.saveReview(new Review(
-                    new Movie(496243, "Parasite", 2019, Set.of("Thriller", "Drama"), "Bong Joon-ho",
-                            "Greed and class discrimination threaten the relationship between wealthy and destitute families.", "", 132),
-                    5.0, "Masterpiece in storytelling and social commentary.", LocalDate.of(2026, 10, 20)
-            ));
-            dao.saveReview(new Review(
-                    new Movie(346648, "Paddington 2", 2017, Set.of("Family", "Comedy"), "Paul King",
-                            "Paddington picks up odd jobs to buy a pop-up book, which gets stolen.", "", 103),
-                    4.0, "Pure joy from start to finish.", LocalDate.of(2026, 11, 2)
-            ));
-        }
-        return dao;
     }
 
     public AppBuilder addWatchlistView() {
@@ -136,18 +114,19 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addMovieDetailView() {
-        // movieDetailViewModel = new MovieDetailViewModel();
-        // movieDetailView = new MovieDetailView(movieDetailViewModel);
-        // cardPanel.add(movieDetailView, MovieDetailViewModel.VIEW_NAME);
+    public AppBuilder addMovieDetailsView() {
+        movieDetailsViewModel = new MovieDetailsViewModel();
+        cardPanel.add(new MovieDetailsView(movieDetailsViewModel), MovieDetailsViewModel.VIEW_NAME);
         return this;
     }
 
-    public AppBuilder addMovieDetailUseCase() {
-        // final MovieDetailOutputBoundary movieDetailOutputBoundary = new MovieDetailPresenter(viewManagerModel, movieDetailViewModel);
-        // final MovieDetailInputBoundary movieDetailInteractor = new MovieDetailInteractor(dataAccessObject, movieDetailOutputBoundary);
-        // final MovieDetailController movieDetailController = new MovieDetailController(movieDetailInteractor);
-        // movieDetailView.setMovieDetailController(movieDetailController);
+    public AppBuilder addMovieDetailsUseCase() {
+        MovieDetailsInteractor interactor = new MovieDetailsInteractor(
+                new MovieDetailsDataAccessObject(movieDataAccessObject), new MovieDetailsPresenter(movieDetailsViewModel));
+        exploreView.connectMovieDetails(new MovieDetailsController(interactor), () -> {
+            viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
         return this;
     }
 
