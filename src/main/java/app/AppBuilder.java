@@ -44,6 +44,11 @@ import view.GameRunningView;
 import view.GameSummaryView;
 import view.ViewManager;
 import view.MainMenuView;
+import interface_adapter.track_score.TrackScoreController;
+import interface_adapter.track_score.TrackScorePresenter;
+import use_case.track_score.TrackScoreInputBoundary;
+import use_case.track_score.TrackScoreInteractor;
+import use_case.track_score.TrackScoreOutputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
@@ -160,6 +165,16 @@ public class AppBuilder {
 
         StartGameController startGameController = new StartGameController(startGameInteractor);
         createTeamView.setStartGameController(startGameController);
+
+        return this;
+    }
+
+    public AppBuilder addTrackScoreUseCase() {
+        final TrackScoreOutputBoundary trackScoreOutputBoundary = new TrackScorePresenter(gameRunningViewModel);
+        final TrackScoreInputBoundary trackScoreInteractor = new TrackScoreInteractor(dataAccessObject, trackScoreOutputBoundary);
+
+        TrackScoreController trackScoreController = new TrackScoreController(trackScoreInteractor);
+        gameRunningView.setTrackScoreController(trackScoreController);
 
         return this;
     }
