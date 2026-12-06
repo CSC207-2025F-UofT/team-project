@@ -14,4 +14,9 @@ public interface JobSource {
   default JobFetchResult fetch(BoardProgress progress) throws JobSourceException {
     return fetch();
   }
+
+  /** Requests current postings when the user explicitly refreshes a cached source. */
+  default JobFetchResult refresh(BoardProgress progress) throws JobSourceException {
+    return fetch(progress);
+  }
 }

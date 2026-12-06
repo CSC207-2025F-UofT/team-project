@@ -8,7 +8,8 @@ import java.util.Optional;
 public final class RecommendationOutputData {
   private final List<InternshipMatch> matches;
   private final List<String> failedBoards;
-
+  private final int completedBoards;
+  private final int totalBoards;
   private final Optional<WorkArrangement> preferredArrangement;
 
   /** Creates results for a search with no work arrangement preference. */
@@ -21,9 +22,29 @@ public final class RecommendationOutputData {
       List<InternshipMatch> matches,
       List<String> failedBoards,
       Optional<WorkArrangement> preferredArrangement) {
+    this(matches, failedBoards, preferredArrangement, 0, 0);
+  }
+
+  /** A positive board count identifies a preview while the final ranking is pending. */
+  RecommendationOutputData(
+      List<InternshipMatch> matches,
+      List<String> failedBoards,
+      Optional<WorkArrangement> preferredArrangement,
+      int completedBoards,
+      int totalBoards) {
+    this.completedBoards = completedBoards;
+    this.totalBoards = totalBoards;
     this.preferredArrangement = preferredArrangement;
     this.matches = List.copyOf(matches);
     this.failedBoards = List.copyOf(failedBoards);
+  }
+
+  public int getCompletedBoards() {
+    return completedBoards;
+  }
+
+  public int getTotalBoards() {
+    return totalBoards;
   }
 
   public Optional<WorkArrangement> getPreferredArrangement() {

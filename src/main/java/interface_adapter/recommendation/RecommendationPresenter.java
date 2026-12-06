@@ -22,25 +22,71 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
 
   @Override
   public void presentResults(RecommendationOutputData result) {
+    presentResults(result, () -> {});
+  }
+
+  /** Applies the posting lookup and visible rows together, after formatting on the worker. */
+  public void presentResults(RecommendationOutputData result, Runnable beforeDisplay) {
     List<RecommendationRow> rows =
         result.getMatches().stream()
             .map(match -> row(match, result))
             .collect(Collectors.toList());
+    if (result.getTotalBoards() > 0) {
+      String progress =
+          matchCount(rows.size()) + " so far · "
+              + boardProgress(result.getCompletedBoards(), result.getTotalBoards());
+      publish(beforeDisplay, () -> model.preview(rows, progress));
+      return;
+    }
     String message =
         rows.isEmpty()
             ? "No matching internships. You can edit your skills or preferences."
-            : rows.size() + (rows.size() == 1 ? " matching internship" : " matching internships");
+            : matchCount(rows.size());
     String warning =
         result.getFailedBoards().isEmpty()
             ? ""
             : "Results are incomplete. Unavailable boards: "
                 + String.join(", ", result.getFailedBoards());
-    ui.execute(() -> model.display(rows, message, warning));
+    publish(beforeDisplay, () -> model.display(rows, message, warning));
+  }
+
+  @Override
+  public void presentRefresh(int checked, int total, boolean failed) {
+    if (failed) {
+      ui.execute(() -> model.display(model.getState().getRows(), "Showing previous results.",
+          "Could not refresh job postings. Please try again."));
+    } else {
+      String progress = total == 0 ? "" : " · " + boardProgress(checked, total);
+      ui.execute(() -> model.preview(model.getState().getRows(),
+          "Showing previous results while refreshing" + progress));
+    }
   }
 
   @Override
   public void presentError(String message) {
-    ui.execute(() -> model.failed(message));
+    presentError(message, () -> {});
+  }
+
+  /** Clears the lookup only when the corresponding rows disappear. */
+  public void presentError(String message, Runnable beforeDisplay) {
+    publish(beforeDisplay, () -> model.failed(message));
+  }
+
+  private void publish(Runnable beforeDisplay, Runnable display) {
+    ui.execute(
+        () -> {
+          beforeDisplay.run();
+          display.run();
+        });
+  }
+
+  private static String matchCount(int count) {
+    return count + (count == 1 ? " matching internship" : " matching internships");
+  }
+
+  private static String boardProgress(int checked, int total) {
+    return checked + " of " + total + (total == 1 ? " company board" : " company boards")
+        + " checked";
   }
 
   private static RecommendationRow row(InternshipMatch match, RecommendationOutputData result) {
@@ -50,18 +96,33 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
     if (mode != WorkArrangement.UNKNOWN && result.getPreferredArrangement().orElse(null) == mode) {
       arrangement += " (matches your preference)";
     }
-    int matched = match.getMatchedSkills().size();
-    int total = matched + match.getMissingSkills().size();
+    RecommendationRow.Details details =
+        new RecommendationRow.Details(
+            arrangement,
+            coverage(match),
+            String.join(", ", match.getMatchedSkills()),
+            String.join(", ", match.getMissingSkills()),
+            match.getExcerpt());
     return new RecommendationRow(
         job.getStableId(),
         job.getTitle(),
         job.getCompany(),
         job.getLocation().isBlank() ? "Not specified" : job.getLocation(),
-        arrangement,
-        String.join(", ", match.getMatchedSkills()),
         job.getApplicationUrl(),
-        matched + " of " + total + " (" + match.getCoveragePercent() + "%)",
-        String.join(", ", match.getMissingSkills()));
+        details);
+  }
+
+  private static String coverage(InternshipMatch match) {
+    int matched = match.getCatalogMatches();
+    int total = match.getDetectedCatalogCount();
+    if (total == 0) {
+      return "Custom match only";
+    }
+    String count = matched + " of " + total;
+    if (match.hasLimitedInfo()) {
+      return count + " · Limited info";
+    }
+    return count + " (" + match.getCoveragePercent() + "%)";
   }
 
   private static String arrangementLabel(WorkArrangement mode) {
@@ -73,7 +134,7 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
       case ONSITE:
         return "On-site";
       default:
-        return "Not specified. Check the job posting.";
+        return "Not specified";
     }
   }
 }

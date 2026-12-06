@@ -6,32 +6,37 @@ public final class RecommendationRow {
   private final String title;
   private final String company;
   private final String location;
-  private final String arrangement;
-  private final String skills;
   private final String url;
-  private final String coverage;
-  private final String gaps;
+  private final Details details;
 
-  /** Includes the skill comparison for the recommendations table. */
+  /** Combines a posting's identifying information with its profile comparison. */
   public RecommendationRow(
-      String stableId,
-      String title,
-      String company,
-      String location,
-      String arrangement,
-      String skills,
-      String url,
-      String coverage,
-      String gaps) {
-    this.coverage = coverage;
-    this.gaps = gaps;
+      String stableId, String title, String company, String location, String url, Details details) {
     this.stableId = stableId;
     this.title = title;
     this.company = company;
     this.location = location;
-    this.arrangement = arrangement;
-    this.skills = skills;
     this.url = url;
+    this.details = details;
+  }
+
+  /** Values shown when a student selects a recommendation. */
+  public static final class Details {
+    private final String arrangement;
+    private final String coverage;
+    private final String skills;
+    private final String gaps;
+    private final String excerpt;
+
+    /** Keeps the comparison fields in the same order as the details panel. */
+    public Details(
+        String arrangement, String coverage, String skills, String gaps, String excerpt) {
+      this.arrangement = arrangement;
+      this.coverage = coverage;
+      this.skills = skills;
+      this.gaps = gaps;
+      this.excerpt = excerpt;
+    }
   }
 
   public String getStableId() {
@@ -51,19 +56,23 @@ public final class RecommendationRow {
   }
 
   public String getArrangement() {
-    return arrangement;
+    return details.arrangement;
   }
 
   public String getSkills() {
-    return skills;
+    return details.skills;
   }
 
   public String getCoverage() {
-    return coverage;
+    return details.coverage;
   }
 
   public String getGaps() {
-    return gaps;
+    return details.gaps;
+  }
+
+  public String getExcerpt() {
+    return details.excerpt;
   }
 
   public String getUrl() {

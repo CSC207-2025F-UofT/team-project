@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
@@ -144,30 +145,14 @@ public final class Main {
         () -> showWindow(source, sourceLabel, offline));
   }
 
-  private static void showWindow(
-      JobSource source, String sourceLabel, boolean offline) {
-
-    // Handles Finder, Profile, and Shortlist operations.
-    ExecutorService worker =
-        Executors.newSingleThreadExecutor(
-            task -> {
-              Thread thread = new Thread(task, "finder-search");
-              thread.setDaemon(true);
-              return thread;
-            });
-
-    // Handles slow OpenAI requests independently.
+  private static void showWindow(JobSource source, String sourceLabel, boolean offline) {
+    // Keep file operations ordered and independent of slow network requests.
+    ExecutorService worker = Executors.newSingleThreadExecutor(daemonThreads("local-storage"));
+    // Leave room to rematch saved profiles while all three searches are waiting on boards.
+    ExecutorService searches = Executors.newFixedThreadPool(4, daemonThreads("job-search"));
     ExecutorService aiWorker =
-        Executors.newSingleThreadExecutor(
-            task -> {
-              Thread thread = new Thread(task, "resume-tailoring-ai");
-              thread.setDaemon(true);
-              return thread;
-            });
-
-    JFrame window =
-        new JFrame("Internship Finder and Tracker");
-
+        Executors.newSingleThreadExecutor(daemonThreads("resume-tailoring-ai"));
+    JFrame window = new JFrame("Internship Finder and Tracker");
     window.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
     Path defaultProfile =
@@ -243,6 +228,7 @@ public final class Main {
               source,
               profiles,
               worker,
+              searches,
               SwingUtilities::invokeLater,
               links,
               sourceLabel,
@@ -271,18 +257,27 @@ public final class Main {
 
     window.add(tabs);
 
-    // Shut down both executors when the window closes.
+    // Cancel network requests and allow pending local writes to finish.
     window.addWindowListener(
         new WindowAdapter() {
           @Override
           public void windowClosed(WindowEvent event) {
-            worker.shutdownNow();
+            searches.shutdownNow();
             aiWorker.shutdownNow();
+            worker.shutdown();
           }
         });
 
     window.pack();
     window.setLocationRelativeTo(null);
     window.setVisible(true);
+  }
+
+  private static ThreadFactory daemonThreads(String name) {
+    return task -> {
+      Thread thread = new Thread(task, name);
+      thread.setDaemon(true);
+      return thread;
+    };
   }
 }

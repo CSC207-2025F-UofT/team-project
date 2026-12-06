@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import app.ProfileApplication;
 import data_access.DemoJobSource;
 import data_access.FileProfileDataAccess;
+import data_access.FileShortlistDataAccessObject;
 import entity.User;
 import java.awt.Component;
 import java.awt.Container;
@@ -39,6 +40,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import use_case.port.BoardProgress;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
 import use_case.port.JobSourceException;
@@ -85,23 +87,25 @@ class ProfileWorkflowTest {
           assertEquals(2, table.getRowCount());
           assertEquals("Software Engineering Intern", table.getValueAt(0, 0));
           assertEquals(4, table.getColumnCount());
-          assertEquals("2 of 2 (100%)", table.getValueAt(0, 3));
-          assertEquals("1 of 2 (50%)", table.getValueAt(1, 3));
+          assertEquals("2 of 2 · Limited info", table.getValueAt(0, 3));
+          assertEquals("1 of 2 · Limited info", table.getValueAt(1, 3));
           JTextArea details = children(results, JTextArea.class).findFirst().orElseThrow();
           table.setRowSelectionInterval(1, 1);
           assertTrue(details.getText().contains("Work arrangement: Remote"));
           assertFalse(details.getText().contains("matches your preference"));
-          assertTrue(details.getText().contains("Skill match: 1 of 2 (50%)"));
-          assertTrue(details.getText().contains("In your profile: Python"));
-          assertTrue(details.getText().contains("Skills to learn or add: SQL"));
+          assertTrue(details.getText().contains("Catalog skill match: 1 of 2 · Limited info"));
+          assertTrue(details.getText().contains("Posting excerpt:"));
+          assertTrue(details.getText().contains("Analyze data using Python and SQL"));
+          assertTrue(details.getText().contains("Matching profile keywords: Python"));
+          assertTrue(details.getText().contains("Not listed in your profile: SQL"));
           table.clearSelection();
           assertFalse(details.getText().contains("SQL"));
           assertEquals("Not specified", table.getValueAt(1, 2));
           assertFalse(button(results, "Open application page").isEnabled());
           table.setRowSelectionInterval(0, 0);
           assertTrue(details.getText().contains("Work arrangement: Hybrid"));
-          assertTrue(details.getText().contains("In your profile: Java, Python"));
-          assertTrue(details.getText().contains("every skill we detected"));
+          assertTrue(details.getText().contains("Matching profile keywords: Java, Python"));
+          assertTrue(details.getText().contains("No additional skills detected"));
           button(results, "Open application page").doClick();
           assertEquals(List.of("https://example.com/internships/software"), opened);
 
@@ -123,13 +127,13 @@ class ProfileWorkflowTest {
           Container newResults = (Container) reopened.getSelectedComponent();
           assertEquals(1, table(newResults).getRowCount());
           assertEquals("Data Science Co-op", table(newResults).getValueAt(0, 0));
-          assertEquals("1 of 2 (50%)", table(newResults).getValueAt(0, 3));
+          assertEquals("1 of 2 · Limited info", table(newResults).getValueAt(0, 3));
           table(newResults).setRowSelectionInterval(0, 0);
           String updated =
               children(newResults, JTextArea.class).findFirst().orElseThrow().getText();
           assertTrue(updated.contains("Work arrangement: Remote (matches your preference)"));
-          assertTrue(updated.contains("In your profile: SQL"));
-          assertTrue(updated.contains("Skills to learn or add: Python"));
+          assertTrue(updated.contains("Matching profile keywords: SQL"));
+          assertTrue(updated.contains("Not listed in your profile: Python"));
           button(newResults, "Edit profile").doClick();
           assertEquals(edit, reopened.getSelectedComponent());
           return null;
@@ -309,7 +313,7 @@ class ProfileWorkflowTest {
           assertEquals(0, fetches.get());
 
           Files.delete(file);
-          button(results, "Refresh recommendations").doClick();
+          button(results, "Refresh job postings").doClick();
           assertTrue(shows(results, "Create and save a profile"));
           assertEquals(0, fetches.get());
           button(results, "Edit profile").doClick();
@@ -383,13 +387,14 @@ class ProfileWorkflowTest {
           assertEquals(
               "https://example.com/internships/data", field(results, "Application URL").getText());
 
-          button(results, "Refresh recommendations").doClick();
-          assertTrue(shows(results, "Could not retrieve job postings."));
-          assertFalse(shows(results, "No matching internships."));
-          assertEquals(0, table(results).getRowCount());
-          assertFalse(button(results, "Open application page").isEnabled());
+          button(results, "Refresh job postings").doClick();
+          assertTrue(shows(results, "Could not refresh job postings."));
+          assertTrue(shows(results, "Showing previous results."));
+          assertEquals(1, table(results).getRowCount());
+          assertEquals(0, table(results).getSelectedRow());
+          assertTrue(button(results, "Open application page").isEnabled());
 
-          button(results, "Refresh recommendations").doClick();
+          button(results, "Refresh job postings").doClick();
           assertTrue(shows(results, "No matching internships."));
           assertTrue(shows(results, "Results are incomplete. Unavailable boards: second-board"));
           return null;
@@ -418,15 +423,241 @@ class ProfileWorkflowTest {
           field(profile, "Skills").setText("SQL");
           button(profile, "Save changes").doClick();
           show(tabs, "Recommendations");
-          assertFalse(button(results, "Refresh recommendations").isEnabled());
-          work.removeFirst().run();
-          work.removeFirst().run();
-          work.removeFirst().run();
-          assertTrue(work.isEmpty());
+          assertFalse(button(results, "Refresh job postings").isEnabled());
+          while (!work.isEmpty()) {
+            work.removeFirst().run();
+          }
           assertEquals(1, table(results).getRowCount());
           assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
           return null;
         });
+  }
+
+  @Test
+  void slowBoardsAllowEarlyMatchesProfileSavesReloadsAndShortlistAccess() throws Exception {
+    FileProfileDataAccess store = new FileProfileDataAccess(directory.resolve("profile.json"));
+    store.create(new ProfileData("CS", "", "Java, Python", "", "", "ANY").toProfile(new User()));
+    FileShortlistDataAccessObject shortlist =
+        new FileShortlistDataAccessObject(directory.resolve("shortlist.json"));
+    CountDownLatch firstBoard = new CountDownLatch(1);
+    CountDownLatch finish = new CountDownLatch(1);
+    JobSource slow = delayedBoards(firstBoard, finish);
+    ExecutorService local = Executors.newSingleThreadExecutor();
+    ExecutorService searches = Executors.newSingleThreadExecutor();
+    try {
+      JTabbedPane tabs =
+          onEdt(
+              () -> ProfileApplication.createLiveTabs(
+                  slow, store, local, searches, SwingUtilities::invokeLater, url -> {},
+                  "Test boards", Optional.empty(), shortlist, shortlist));
+      Container results = onEdt(() -> show(tabs, "Recommendations"));
+      assertTrue(firstBoard.await(5, TimeUnit.SECONDS));
+      Container profile =
+          onEdt(
+              () -> {
+                assertTrue(shows(results,
+                    "1 matching internship so far · 1 of 2 company boards checked"));
+                assertFalse(shows(results, "Test boards"));
+                assertEquals(1, table(results).getRowCount());
+                table(results).setRowSelectionInterval(0, 0);
+                assertTrue(button(results, "Save to Shortlist").isEnabled());
+                assertFalse(button(results, "Refresh job postings").isEnabled());
+                Container form = show(tabs, "Profile");
+                field(form, "Program of study").setText("Math");
+                button(form, "Save changes").doClick();
+                return form;
+              });
+      local.submit(() -> {}).get(5, TimeUnit.SECONDS);
+      assertEquals("Math", store.load().orElseThrow().getProgram());
+      Container saved =
+          onEdt(
+              () -> {
+                field(profile, "Program of study").setText("Unsaved");
+                button(profile, "Reload profile").doClick();
+                return show(tabs, "Shortlist");
+              });
+      local.submit(() -> {}).get(5, TimeUnit.SECONDS);
+      onEdt(
+          () -> {
+            assertEquals("Math", field(profile, "Program of study").getText());
+            assertTrue(shows(saved, "No internship postings saved yet."));
+            return null;
+          });
+      finish.countDown();
+      searches.submit(() -> {}).get(5, TimeUnit.SECONDS);
+      onEdt(
+          () -> {
+            assertEquals(2, table(results).getRowCount());
+            assertTrue(shows(results, "Test boards"));
+            assertTrue(shows(results, "2 matching internships"));
+            assertEquals(1, table(results).getSelectedRow());
+            assertTrue(button(results, "Refresh job postings").isEnabled());
+            return null;
+          });
+    } finally {
+      finish.countDown();
+      searches.shutdownNow();
+      local.shutdownNow();
+    }
+  }
+
+  @Test
+  void savingSkillsRematchesEarlierBoardsBeforeTheNextBoardArrives() throws Exception {
+    FileProfileDataAccess store = new FileProfileDataAccess(directory.resolve("profile.json"));
+    store.create(new ProfileData("CS", "", "Java", "", "", "ANY").toProfile(new User()));
+    FileShortlistDataAccessObject shortlist =
+        new FileShortlistDataAccessObject(directory.resolve("shortlist.json"));
+    CountDownLatch first = new CountDownLatch(1);
+    CountDownLatch finish = new CountDownLatch(1);
+    CountDownLatch matched = new CountDownLatch(1);
+    CountDownLatch ranked = new CountDownLatch(1);
+    JobSource slow = delayedBoards(first, finish);
+    ExecutorService local = Executors.newSingleThreadExecutor();
+    ExecutorService searches = Executors.newFixedThreadPool(2);
+    try {
+      JTabbedPane tabs =
+          onEdt(
+              () -> ProfileApplication.createLiveTabs(
+                  slow, store, local, searches, SwingUtilities::invokeLater, url -> {},
+                  "Test boards", Optional.empty(), shortlist, shortlist));
+      Container results = onEdt(() -> show(tabs, "Recommendations"));
+      assertTrue(first.await(5, TimeUnit.SECONDS));
+      onEdt(
+          () -> {
+            JTable table = table(results);
+            assertEquals(0, table.getRowCount());
+            table.getModel().addTableModelListener(event -> {
+              if (table.getRowCount() == 1) {
+                matched.countDown();
+              }
+            });
+            button(results, "Refresh job postings").addPropertyChangeListener(
+                "enabled", event -> ranked.countDown());
+            Container profile = show(tabs, "Profile");
+            field(profile, "Skills").setText("SQL");
+            button(profile, "Save changes").doClick();
+            return null;
+          });
+      // The hidden tab must update on save, even if the next board has not responded.
+      assertTrue(matched.await(5, TimeUnit.SECONDS));
+      onEdt(
+          () -> {
+            show(tabs, "Recommendations");
+            assertTrue(shows(results, "1 of 2 company boards checked"));
+            assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
+            assertFalse(button(results, "Refresh job postings").isEnabled());
+            return null;
+          });
+      finish.countDown();
+      assertTrue(ranked.await(5, TimeUnit.SECONDS));
+      onEdt(
+          () -> {
+            assertEquals(1, table(results).getRowCount());
+            assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
+            return null;
+          });
+    } finally {
+      finish.countDown();
+      searches.shutdownNow();
+      local.shutdownNow();
+    }
+  }
+
+  @Test
+  void manualRefreshKeepsSelectionUntilFreshPostingsReplaceTheOldList() throws Exception {
+    Path file = directory.resolve("profile.json");
+    new FileProfileDataAccess(file)
+        .create(new ProfileData("CS", "", "SQL", "", "", "ANY").toProfile(new User()));
+    onEdt(
+        () -> {
+          JobSource jobs = new JobSource() {
+            @Override
+            public JobFetchResult fetch() throws JobSourceException {
+              return new DemoJobSource().fetch();
+            }
+
+            @Override
+            public JobFetchResult refresh(BoardProgress progress) {
+              progress.onBoard(List.of(), 1, 2);
+              return new JobFetchResult(List.of(), List.of("example"), List.of());
+            }
+          };
+          Deque<Runnable> work = new ArrayDeque<>();
+          JTabbedPane tabs = ProfileApplication.createTabs(
+              jobs, new FileProfileDataAccess(file), work::addLast, Runnable::run,
+              url -> {}, "Test boards");
+          work.removeFirst().run();
+          Container results = show(tabs, "Recommendations");
+          work.removeFirst().run();
+          table(results).setRowSelectionInterval(0, 0);
+          JButton refresh = button(results, "Refresh job postings");
+          refresh.doClick();
+          assertFalse(refresh.isEnabled());
+          assertEquals(0, table(results).getSelectedRow());
+          assertTrue(button(results, "Open application page").isEnabled());
+          work.removeFirst().run();
+          assertTrue(refresh.isEnabled());
+          assertEquals(0, table(results).getRowCount());
+          assertFalse(button(results, "Open application page").isEnabled());
+          return null;
+        });
+  }
+
+  @Test
+  void returningToCompletedResultsKeepsSelectionAndOnlyManualRefreshFetchesAgain()
+      throws Exception {
+    FileProfileDataAccess store = new FileProfileDataAccess(directory.resolve("profile.json"));
+    store.create(new ProfileData("CS", "", "Java", "", "", "ANY").toProfile(new User()));
+    AtomicInteger fetches = new AtomicInteger();
+    JobSource jobs =
+        () -> {
+          fetches.incrementAndGet();
+          return new DemoJobSource().fetch();
+        };
+    onEdt(
+        () -> {
+          JTabbedPane tabs = tabs(directory.resolve("profile.json"), jobs, url -> {});
+          Container results = show(tabs, "Recommendations");
+          table(results).setRowSelectionInterval(0, 0);
+          show(tabs, "Profile");
+          show(tabs, "Recommendations");
+          assertEquals(0, table(results).getSelectedRow());
+          Container profile = show(tabs, "Profile");
+          field(profile, "Skills").setText("SQL");
+          button(profile, "Save changes").doClick();
+          show(tabs, "Recommendations");
+          assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
+          assertEquals(1, fetches.get());
+          button(results, "Refresh job postings").doClick();
+          assertEquals(2, fetches.get());
+          return null;
+        });
+  }
+
+  private static JobSource delayedBoards(CountDownLatch firstBoard, CountDownLatch finish) {
+    return new JobSource() {
+      @Override
+      public JobFetchResult fetch() throws JobSourceException {
+        return new DemoJobSource().fetch();
+      }
+
+      @Override
+      public JobFetchResult fetch(BoardProgress progress) throws JobSourceException {
+        JobFetchResult all = fetch();
+        progress.onBoard(List.of(all.getJobs().get(1)), 1, 2);
+        firstBoard.countDown();
+        try {
+          if (!finish.await(20, TimeUnit.SECONDS)) {
+            throw new JobSourceException("Test board timed out.");
+          }
+        } catch (InterruptedException exception) {
+          Thread.currentThread().interrupt();
+          throw new JobSourceException("Test interrupted.");
+        }
+        progress.onBoard(List.of(all.getJobs().get(0)), 2, 2);
+        return all;
+      }
+    };
   }
 
   @Test
@@ -459,7 +690,7 @@ class ProfileWorkflowTest {
       onEdt(
           () -> {
             assertEquals(1, table(results).getRowCount());
-            assertTrue(button(results, "Refresh recommendations").isEnabled());
+            assertTrue(button(results, "Refresh job postings").isEnabled());
             return null;
           });
     } finally {

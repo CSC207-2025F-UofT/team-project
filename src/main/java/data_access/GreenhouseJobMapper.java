@@ -38,8 +38,7 @@ final class GreenhouseJobMapper {
       }
       String title = post.getString("title");
       String description = plainText(optionalText(post, "content"));
-      WorkArrangement labelMode = arrangement(location);
-      WorkArrangement mode = labelMode;
+      WorkArrangement mode = arrangement(location);
       if (mode == WorkArrangement.UNKNOWN) {
         mode = WorkArrangementDetector.detect(title, location, description);
       }
