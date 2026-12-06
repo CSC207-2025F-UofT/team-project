@@ -3,7 +3,7 @@
 ## Team Information
 
 ### Team Members
-- Sheng-Chieh Huang
+- Rex Huang
 - Shaorui Wu
 - Shuhan Yuan
 - Alexander Michael Abesteh
@@ -35,6 +35,35 @@ Data Analyses Visualizer enables Students to import their lab data, set certain 
 ---
 
 ## Use Cases
+
+### Use Case 0 (Required for the app to achieve all other use cases)
+**Name:** Import .csv data.
+
+**Primary Actor:** User importing their data.
+
+**Preconditions:**
+- The user's data format contains one header row and following data rows that are strictly doubles (our convention).
+- The user's data file is of type .csv.
+
+**Trigger:** The user loads the file via JFileChooser.
+
+**Success Outcome:** The data is parsed into a WorkingSet (See Entities).
+
+**Main Success Scenario:**
+1. The user loads the file via JFileChooser.
+2. The system checks if the file is a .csv file.
+3. The system checks if the format is in our convention (See Precondition).
+4. The system processes the data and parses them into a WorkingSet (See Entities.
+5. The system auto charts, a scatter plot (via use case 2), of the uploaded data.
+
+**Extensions:**
+**2a.** File is flagged to not be a .csv file.
+
+i. The system notifies the user the data is in the wrong file type.
+
+**3a.** File's format is flagged to not be in our convention.
+
+i. The system notifies the user the data is in the wrong file type.
 
 ### Use Case 1
 
@@ -80,9 +109,6 @@ Data Analyses Visualizer enables Students to import their lab data, set certain 
    i. The system notifies the user that filtering could not be completed.
 
    ii. The original dataset remains unchanged.
-
-
----
 
 
 ### Use Case 2
@@ -203,7 +229,6 @@ i. The system aborts the export process without displaying an error message.
 This use case also reads the shared `DataTable` and `WorkingSet` entities (Use Case 4) to get the imported data.
 
 
-
 ### Use Case 3
 **Name:** Collaborative Room Trend Line
 
@@ -251,8 +276,7 @@ Extensions:
 2a. The storage was unavailable
 3a. The file name already exist
 
-
-
+---
 
 ## Minimal Viable Product (MVP)
 
@@ -264,22 +288,18 @@ Extensions:
 | Shaorui Wu | Use Case 4 Save & Export as CSV, JPG or PDF|
 
 
----
-
-
-
-
-
 
 ---
 
 ## API Usage
 
-**API Name:**
+**API Name:** Firebase REST API 
 
-**Documentation:** [Link]
+**Documentation:** [[Firebase REST API Docs]](https://firebase.google.com/docs?utm_source=google&utm_medium=cpc&utm_campaign=Cloud-SS-DR-Firebase-FY26-global-gsem-1713590&utm_content=text-ad&utm_term=KW_firebase%20documentation&gad_source=1&gad_campaignid=23417478209&gbraid=0AAAAADpUDOjxfF633gy6F3e0IYxP27WiU&gclid=Cj0KCQiArNTYBhCTARIsAFDons-Fo8Xlbzgf16Y3OSc2DZ7nVzHfLqFHoasiYhWVqFtk7kM1afOOdQMaAmTLEALw_wcB)
 
-**How it is used in the program:**
+**How it is used in the program:** A Firebase Realtime Database has been setup to house any collaborative rooms (for Use Case 5). When a user joins a room, the system sends the user's local trend line and the room's new, weighted trend line to the database through HttpClient.
+Conversely, when a user leaves a room, the user's local trend line is removed from the database and the system re-uploads the room's new, weighted trend line to the database.
+When a user requests a room sync, the system simply requests the current up-to-date trend line from the room in the database.
 
 ---
 
