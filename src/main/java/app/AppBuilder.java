@@ -1,5 +1,10 @@
 package app;
 
+import view.StudySpotView;
+import interface_adapter.study_spot.StudySpotController;
+import interface_adapter.study_spot.StudySpotPresenter;
+import interface_adapter.study_spot.StudySpotViewModel;
+import use_case.study_spot.StudySpotInteractor;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.quit_game.QuitGameController;
@@ -115,6 +120,8 @@ import interface_adapter.navigate.MapViewModel;
 import interface_adapter.navigate.NavigateController;
 import interface_adapter.navigate.NavigatePresenter;
 import use_case.navigate.NavigateInteractor;
+import entity.Location;
+import interface_adapter.navigate.LocationState;
 
 import java.awt.CardLayout;
 import java.beans.PropertyChangeEvent;
@@ -168,6 +175,8 @@ public class AppBuilder {
     private ResultViewModel resultViewModel;
     private ResultView resultView;
     private AutoSave autoSave;
+    private StudySpotViewModel studySpotViewModel;
+    private StudySpotView studySpotView;
     private InventoryViewModel inventoryViewModel;
     private PickupPanel pickupPanel;
     private PickupPanel locationPickupPanel;
@@ -514,8 +523,85 @@ public class AppBuilder {
         NavigateInteractor interactor = new NavigateInteractor(gameStateDataAccessObject,
                 locationDataAccessObject, presenter, autoSave);
         mapView.setNavigateController(new NavigateController(interactor));
+        mapView.setOpenCurrentLocationAction(locationId -> {
+            Location location = locationDataAccessObject.getLocation(locationId);
+
+            if (location != null) {
+                locationViewModel.setState(new LocationState(
+                        location.getId(),
+                        location.getName(),
+                        location.getDescription(),
+                        "You are already here."
+                ));
+
+                locationViewModel.firePropertyChanged();
+
+                viewManagerModel.setState(locationView.getViewName());
+                viewManagerModel.firePropertyChanged();
+            }
+        });
         return this;
     }
+
+    public AppBuilder addStudySpotView() {
+
+        studySpotViewModel = new StudySpotViewModel();
+        studySpotView = new StudySpotView(studySpotViewModel, hudViewModel);
+
+        cardPanel.add(studySpotView, studySpotView.getViewName());
+        return this;
+    }
+
+
+    public AppBuilder addStudySpotUseCase() {
+
+        StudySpotPresenter presenter = new StudySpotPresenter(
+                studySpotViewModel,
+                hudViewModel,
+                resultViewModel,
+                viewManagerModel
+        );
+
+        StudySpotInteractor interactor = new StudySpotInteractor(
+                gameStateDataAccessObject,
+                presenter,
+                autoSave
+        );
+
+        StudySpotController controller = new StudySpotController(interactor);
+
+        studySpotView.setController(controller);
+
+        locationView.addPlayAction(() -> {
+
+            studySpotView.resetGame();
+
+            viewManagerModel.setState(
+                    studySpotView.getViewName()
+            );
+
+            viewManagerModel.firePropertyChanged();
+        });
+
+        studySpotView.addBackAction(() -> {
+
+            if (gameStateDataAccessObject.getGameState() != null && "robarts".equals(
+                    gameStateDataAccessObject.getGameState().getCurrentLocationId())) {
+                viewManagerModel.setState(
+                        locationView.getViewName()
+                );
+            } else {
+                viewManagerModel.setState(
+                        gameView.getViewName()
+                );
+            }
+
+            viewManagerModel.firePropertyChanged();
+        });
+
+        return this;
+    }
+
 
     /** Adds the data-driven pickup and use-item flow without changing Story 7. */
     public AppBuilder addItemUseCase() {

@@ -38,6 +38,9 @@ public final class UseItemInteractor implements UseItemInputBoundary {
         if (!item.hasEffect()) { presenter.prepareFailView("There is nothing to use this item on yet."); return; }
         GameStatus status = game.apply(new Outcome.Builder().effects(item.getEffects()).loseItem(input.itemId())
                 .message("You used " + item.getName() + ".").build());
+        if (item.getBuff() != null && status == GameStatus.IN_PROGRESS) {
+            game.addBuff(item.getBuff());
+        }
         games.saveGameState(game);
         if (status != GameStatus.IN_PROGRESS && autoSave != null) {
             try {

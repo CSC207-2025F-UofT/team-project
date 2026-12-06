@@ -95,6 +95,7 @@ public final class SchemaInitializer {
             addSaveColumn(statement, "saved_at", "INTEGER");
             addSaveColumn(statement, "remaining_time_blocks",
                     "INTEGER NOT NULL DEFAULT 3 CHECK (remaining_time_blocks BETWEEN 0 AND 3)");
+            addSaveColumn(statement, "buffs_json", "TEXT NOT NULL DEFAULT '[]'");
             // Story 9: the week's weather, so a loaded game keeps the same forecast.
             addSaveColumn(statement, "forecast_json", "TEXT");
             // Story 13: the day the midterm was last sat (0 = never), so loading

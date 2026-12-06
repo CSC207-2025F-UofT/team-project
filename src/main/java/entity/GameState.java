@@ -30,6 +30,7 @@ public class GameState {
     private int remainingTimeBlocks;
     private final Inventory inventory;
     private final Set<String> pickedUpToday;
+    private final List<Buff> activeBuffs = new ArrayList<>();
     private final List<EventRecord> eventLog;
     private final List<DaySummary> daySummaries;
     /** The week's weather; day N uses entry N - 1. Empty for games saved before Story 9. */
@@ -271,6 +272,35 @@ public class GameState {
     public double effectiveDifficulty(String challengeKind) {
         Weather weather = getWeatherToday();
         double difficulty = weather == null ? 1.0 : weather.getDifficulty();
+        difficulty += getBuffModifier(challengeKind);
         return Math.max(MIN_DIFFICULTY, difficulty);
+    }
+
+    /** Adds a temporary gameplay buff. */
+    public void addBuff(Buff buff) {
+        activeBuffs.add(buff);
+    }
+
+    /** Returns the active gameplay buffs. */
+    public List<Buff> getActiveBuffs() {
+        return java.util.Collections.unmodifiableList(activeBuffs);
+    }
+
+    /** Returns the total difficulty modifier for an activity. */
+    public double getBuffModifier(String kind) {
+        double modifier = 0.0;
+
+        for (Buff buff : activeBuffs) {
+            if (buff.getKind().equals(kind)) {
+                modifier += buff.getDifficultyModifier();
+            }
+        }
+
+        return modifier;
+    }
+
+    /** Removes buffs after the corresponding activity is completed. */
+    public void consumeBuffs(String kind) {
+        activeBuffs.removeIf(buff -> buff.getKind().equals(kind));
     }
 }
