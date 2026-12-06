@@ -3,6 +3,8 @@ package interface_adapter.book_appointment;
 import use_case.book_appointment.BookAppointmentInputBoundary;
 import use_case.book_appointment.BookAppointmentInputData;
 
+import java.time.LocalDateTime;
+
 public class BookAppointmentController {
     private final BookAppointmentInputBoundary patientBookAppointmentUseCaseInteractor;
 
@@ -10,9 +12,9 @@ public class BookAppointmentController {
         this.patientBookAppointmentUseCaseInteractor = patientBookAppointmentUseCaseInteractor;
     }
 
-    public void execute(String name, String reason, String phoneNumber) {
+    public void execute(String name, String email, String reason, String phoneNumber, LocalDateTime startTime) {
         final BookAppointmentInputData bookAppointmentInputData = new BookAppointmentInputData(
-                name, reason, phoneNumber);
+                name, email, reason, phoneNumber, startTime);
 
         patientBookAppointmentUseCaseInteractor.execute(bookAppointmentInputData);
 

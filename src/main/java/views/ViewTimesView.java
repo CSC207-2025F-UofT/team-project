@@ -1,6 +1,8 @@
 package views;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.book_appointment.BookAppointmentState;
+import interface_adapter.book_appointment.BookAppointmentViewModel;
 import interface_adapter.view_times.ViewTimesState;
 import interface_adapter.view_times.ViewTimesViewModel;
 import interface_adapter.view_times.ViewTimesViewModelListener;
@@ -23,13 +25,16 @@ public class ViewTimesView extends JPanel implements ViewTimesViewModelListener 
 
     private final ViewTimesViewModel viewTimesViewModel;
     private final ViewManagerModel viewManagerModel;
+    private final BookAppointmentViewModel bookAppointmentViewModel;
 
     private final JLabel dateLabel = new JLabel("", SwingConstants.CENTER);
     private final JPanel slotsPanel = new JPanel();
 
-    public ViewTimesView(ViewTimesViewModel viewTimesViewModel, ViewManagerModel viewManagerModel) {
+    public ViewTimesView(ViewTimesViewModel viewTimesViewModel, ViewManagerModel viewManagerModel,
+                         BookAppointmentViewModel bookAppointmentViewModel) {
         this.viewTimesViewModel = viewTimesViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.bookAppointmentViewModel = bookAppointmentViewModel;
         this.viewTimesViewModel.addListener(this);
 
         final JButton backButton = new JButton("< Back to calendar");
@@ -115,7 +120,6 @@ public class ViewTimesView extends JPanel implements ViewTimesViewModelListener 
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         grid.setAlignmentX(Component.LEFT_ALIGNMENT);
-        // Stop BoxLayout from stretching the buttons to fill the whole height
         grid.setMaximumSize(new Dimension(Integer.MAX_VALUE, grid.getPreferredSize().height));
 
         slotsPanel.add(label);
@@ -127,7 +131,13 @@ public class ViewTimesView extends JPanel implements ViewTimesViewModelListener 
 
     private void selectTime(LocalDateTime time) {
         viewTimesViewModel.getState().setSelectedTime(time);
-        viewManagerModel.setState("book appointment");
+
+        final BookAppointmentState bookAppointmentState = bookAppointmentViewModel.getState();
+        bookAppointmentState.setSelectedTime(time);
+        bookAppointmentState.setErrorMessage(null);
+        bookAppointmentViewModel.notifyStateChanged();
+
+        viewManagerModel.setState(BookAppointmentViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
 

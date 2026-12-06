@@ -10,16 +10,24 @@ public class Appointment {
     private final LocalDateTime endTime;
     private final String patientEmail;
     private final String visitReason;
+    private final String phoneNumber;
 
     public Appointment(String patientName, String doctorUsername,
                        LocalDateTime startTime, LocalDateTime endTime, String patientEmail,
                        String visitReason){
+        this(patientName, doctorUsername, startTime, endTime, patientEmail, visitReason, "");
+    }
+
+    public Appointment(String patientName, String doctorUsername,
+                       LocalDateTime startTime, LocalDateTime endTime, String patientEmail,
+                       String visitReason, String phoneNumber){
         this.patientName = patientName;
         this.doctorUsername = doctorUsername;
         this.startTime = startTime;
         this.endTime = endTime;
         this.patientEmail = patientEmail;
         this.visitReason = visitReason;
+        this.phoneNumber = phoneNumber;
     }
 
     public String getTitle(){
@@ -47,5 +55,15 @@ public class Appointment {
         return this.startTime;
     }
 
+    public LocalDateTime getEndTime() {return endTime;}
+
     public String getDoctorUsername() {return doctorUsername;}
+
+    public String getPatientName() {return patientName;}
+
+    public String getPatientEmail() {return patientEmail;}
+
+    public String getVisitReason() {return visitReason;}
+
+    public String getPhoneNumber() {return phoneNumber;}
 }
