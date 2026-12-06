@@ -21,7 +21,6 @@ import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
 
 import data_access.ApplicationPetDirectory;
-import data_access.CatApiBreedDataAccess;
 import data_access.FileApplicationDataAccessObject;
 import data_access.FileAdopterPreferencesDataAccessObject;
 import data_access.FileMarkedPetsDataAccessObject;
@@ -99,7 +98,6 @@ import use_case.view_pet_details.ViewPetDetailsDataAccessInterface;
 import use_case.view_pet_details.ViewPetDetailsInteractor;
 import use_case.login.LoginInteractor;
 import use_case.logout.LogoutInteractor;
-import use_case.manage_pet.BreedLookupInteractor;
 import use_case.manage_pet.ManagePetDataAccessInterface;
 import use_case.manage_pet.ManagePetInteractor;
 import use_case.review_applications.ReviewApplicationsInteractor;
@@ -574,9 +572,7 @@ public final class AppBuilder {
         final ManagePetViewModel viewModel = new ManagePetViewModel();
         final ManagePetPresenter presenter = new ManagePetPresenter(viewModel);
         final ManagePetInteractor interactor = new ManagePetInteractor(petDataAccess, presenter);
-        final CatApiBreedDataAccess breedDataAccess = new CatApiBreedDataAccess(System.getenv("THE_CAT_API_KEY"));
-        final ManagePetController controller = new ManagePetController(interactor,
-                new BreedLookupInteractor(breedDataAccess));
+        final ManagePetController controller = new ManagePetController(interactor);
         final ManagePetView view = new ManagePetView(controller, viewModel);
         controller.refresh();
         // Reload both lists whenever the screen opens, so a pet adopted or returned elsewhere shows its new status.

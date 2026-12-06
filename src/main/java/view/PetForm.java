@@ -8,16 +8,12 @@ import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.Image;
 import java.awt.Insets;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
-import java.util.concurrent.ExecutionException;
 
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
@@ -26,19 +22,15 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
-import javax.swing.ImageIcon;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-import interface_adapter.manage_pet.BreedReferenceViewData;
 import interface_adapter.manage_pet.ManagePetController;
 import interface_adapter.manage_pet.ManagePetViewModel;
 import interface_adapter.manage_pet.PetViewData;
@@ -47,7 +39,6 @@ import interface_adapter.manage_pet.PetViewData;
  * Shared form for adding a new pet and updating an existing pet.
  */
 final class PetForm extends JPanel {
-    private static final String BREED_REFERENCE_TITLE = "Breed reference";
     private static final String NOT_LISTED = "Not listed";
 
     private final ManagePetController controller;
@@ -70,7 +61,6 @@ final class PetForm extends JPanel {
     private final JTextField fee = new JTextField(8);
     private final JTextField photoPath = new JTextField(20);
     private final JTextArea error = new JTextArea(2, 1);
-    private byte[] pendingReference;
 
     PetForm(ManagePetController controller, ManagePetViewModel viewModel, PetViewData pet) {
         super(new GridBagLayout());
@@ -93,7 +83,7 @@ final class PetForm extends JPanel {
 
         addRow(0, "Name", name);
         addRow(1, "Species", species);
-        addRow(2, "Breed", createBreedInput());
+        addRow(2, "Breed", breed);
         addRow(3, "Age (whole years)", age);
         addRow(4, "Sex", sex);
         addRow(5, "Color", color);
@@ -127,18 +117,8 @@ final class PetForm extends JPanel {
         content.add(footer, BorderLayout.SOUTH);
 
         save.addActionListener(event -> {
-            final Path savedReference;
-            try {
-                savedReference = pendingReference == null ? null : ListingPhoto.saveReference(pendingReference);
-            } catch (IOException exception) {
-                error.setText("Could not save the reference photo. Choose another photo or clear it and try again.");
-                return;
-            }
-            submit(savedReference == null ? photoPath.getText() : savedReference.toString());
+            submit();
             if (viewModel.hasError()) {
-                if (savedReference != null) {
-                    ListingPhoto.discard(savedReference);
-                }
                 error.setText(viewModel.getMessage());
             } else {
                 dialog.dispose();
@@ -166,95 +146,6 @@ final class PetForm extends JPanel {
         constraints.weightx = 1.0;
         constraints.fill = GridBagConstraints.HORIZONTAL;
         add(field, constraints);
-    }
-
-    private JPanel createBreedInput() {
-        final JPanel panel = new JPanel(new BorderLayout(6, 0));
-        final JButton lookup = new JButton("Look up breed");
-        breed.getAccessibleContext().setAccessibleName("Breed");
-        panel.add(breed, BorderLayout.CENTER);
-        panel.add(lookup, BorderLayout.EAST);
-        lookup.addActionListener(event -> lookUpBreed(lookup));
-        return panel;
-    }
-
-    private void lookUpBreed(JButton lookup) {
-        final String query = breed.getText().strip();
-        lookup.setEnabled(false);
-        lookup.setText("Looking up…");
-        final SwingWorker<Optional<BreedReferenceViewData>, Void> worker = new SwingWorker<>() {
-            @Override
-            protected Optional<BreedReferenceViewData> doInBackground() {
-                return controller.lookupBreed(query);
-            }
-
-            @Override
-            protected void done() {
-                lookup.setEnabled(true);
-                lookup.setText("Look up breed");
-                if (isShowing() && query.equalsIgnoreCase(breed.getText().strip())) {
-                    showLookupResult(this);
-                }
-            }
-        };
-        worker.execute();
-    }
-
-    private void showLookupResult(SwingWorker<Optional<BreedReferenceViewData>, Void> worker) {
-        try {
-            final Optional<BreedReferenceViewData> reference = worker.get();
-            if (reference.isPresent()) {
-                showBreedReference(reference.get());
-            } else {
-                JOptionPane.showMessageDialog(this, "No exact match. Try the full breed name or continue manually.",
-                        BREED_REFERENCE_TITLE, JOptionPane.INFORMATION_MESSAGE);
-            }
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-        } catch (ExecutionException exception) {
-            final Throwable cause = exception.getCause();
-            final String message = cause instanceof IllegalArgumentException || cause instanceof IllegalStateException
-                    ? cause.getMessage() : "Breed lookup is unavailable. You can still fill in the form.";
-            JOptionPane.showMessageDialog(this, message, BREED_REFERENCE_TITLE, JOptionPane.WARNING_MESSAGE);
-        }
-    }
-
-    private void showBreedReference(BreedReferenceViewData reference) {
-        final JPanel result = new JPanel(new BorderLayout(0, 8));
-        final String traits = reference.getTemperament().isBlank() ? "Unavailable" : reference.getTemperament();
-        final JTextArea summary = new JTextArea(reference.getName() + "\nTypical temperament: " + traits
-                + "\nSource: TheCatAPI", 4, 32);
-        summary.setEditable(false);
-        summary.setLineWrap(true);
-        summary.setWrapStyleWord(true);
-        summary.setOpaque(false);
-        result.add(summary, BorderLayout.NORTH);
-        final JLabel photo = new JLabel("Reference photo unavailable", JLabel.CENTER);
-        final byte[] referencePhoto = reference.getPhoto();
-        if (referencePhoto.length > 0) {
-            final ImageIcon icon = new ImageIcon(referencePhoto);
-            if (icon.getIconWidth() > 0 && icon.getIconHeight() > 0) {
-                final double scale = Math.min(1.0, Math.min(250.0 / icon.getIconWidth(), 170.0 / icon.getIconHeight()));
-                final int width = Math.max(1, (int) (icon.getIconWidth() * scale));
-                final int height = Math.max(1, (int) (icon.getIconHeight() * scale));
-                photo.setText("");
-                photo.setIcon(new ImageIcon(icon.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH)));
-                photo.getAccessibleContext().setAccessibleName("Breed reference photo");
-            }
-        }
-        result.add(photo, BorderLayout.CENTER);
-        if (photo.getIcon() == null) {
-            JOptionPane.showMessageDialog(this, result, BREED_REFERENCE_TITLE, JOptionPane.PLAIN_MESSAGE);
-        } else {
-            final String usePhoto = "Use as reference photo";
-            final Object[] options = {usePhoto, "Close"};
-            final int choice = JOptionPane.showOptionDialog(this, result, BREED_REFERENCE_TITLE,
-                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[1]);
-            if (choice == 0) {
-                showPhotoPath("Breed reference from TheCatAPI");
-                pendingReference = referencePhoto;
-            }
-        }
     }
 
     private JPanel createTemperamentOptions() {
@@ -335,13 +226,12 @@ final class PetForm extends JPanel {
     }
 
     private void showPhotoPath(String path) {
-        pendingReference = null;
         photoPath.setText(path);
         photoPath.setToolTipText(path.isEmpty() ? null : path);
         photoPath.setCaretPosition(0);
     }
 
-    private void submit(String savedPhotoPath) {
+    private void submit() {
         final List<String> tags = new ArrayList<>();
         for (JCheckBox tag : temperament) {
             if (tag.isSelected()) {
@@ -351,6 +241,7 @@ final class PetForm extends JPanel {
         final String selectedSpecies = (String) species.getSelectedItem();
         final String selectedSex = (String) sex.getSelectedItem();
         final String selectedHairLength = (String) hairLength.getSelectedItem();
+        final String selectedPhoto = photoPath.getText();
         final Boolean hasChip = switch ((String) microchipped.getSelectedItem()) {
             case "Yes" -> true;
             case "No" -> false;
@@ -359,12 +250,12 @@ final class PetForm extends JPanel {
         if (pet == null) {
             controller.add(name.getText(), selectedSpecies, breed.getText(), age.getText(), selectedSex,
                     tags, healthNotes.getText(), needsMedication.isSelected(), vaccinated.isSelected(),
-                    spayedNeutered.isSelected(), fee.getText(), savedPhotoPath, color.getText(),
+                    spayedNeutered.isSelected(), fee.getText(), selectedPhoto, color.getText(),
                     selectedHairLength, hasChip);
         } else {
             controller.edit(pet.getId(), name.getText(), selectedSpecies, breed.getText(), age.getText(), selectedSex,
                     tags, healthNotes.getText(), needsMedication.isSelected(), vaccinated.isSelected(),
-                    spayedNeutered.isSelected(), fee.getText(), savedPhotoPath, color.getText(),
+                    spayedNeutered.isSelected(), fee.getText(), selectedPhoto, color.getText(),
                     selectedHairLength, hasChip);
         }
     }

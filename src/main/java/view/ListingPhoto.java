@@ -7,9 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 
 import javax.imageio.ImageIO;
@@ -17,7 +15,7 @@ import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.SwingWorker;
 
-/** Saves reference photos and reads local, bundled, or RescueGroups listing photos. */
+/** Reads local, bundled, or RescueGroups listing photos. */
 final class ListingPhoto {
     private static final Path DIRECTORY = Path.of(System.getProperty("user.home"), ".pawportal", "breed-photos");
     private static final String REFERENCE_LABEL = "TheCatAPI reference";
@@ -26,26 +24,6 @@ final class ListingPhoto {
     private static final int MAX_PHOTO_BYTES = 8_000_000;
 
     private ListingPhoto() {
-    }
-
-    static Path saveReference(byte[] photo) throws IOException {
-        Files.createDirectories(DIRECTORY);
-        final Path path = DIRECTORY.resolve(UUID.randomUUID() + ".img");
-        try {
-            Files.write(path, photo);
-        } catch (IOException exception) {
-            discard(path);
-            throw exception;
-        }
-        return path;
-    }
-
-    static void discard(Path path) {
-        try {
-            Files.deleteIfExists(path);
-        } catch (IOException exception) {
-            // The listing was not changed. The unused file can be removed later.
-        }
     }
 
     static boolean isReference(String path) {

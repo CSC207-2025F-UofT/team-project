@@ -77,7 +77,6 @@ and the system can keep track of my information.
 
 ### Use Case 2: Add / Edit / Remove a Pet (Kenny Gu)
 **Primary actor:** Shelter admin  
-**Supporting actor:** The Cat API\
 **Preconditions:** The admin is logged in.  
 **Trigger:** The admin asks to add a pet, edit a pet, or remove a pet.  
 **Success outcome:** The pet's profile is saved and appears in the public gallery, or the removed pet no longer appears.
@@ -91,7 +90,6 @@ and the system can keep track of my information.
 
 **Extensions:**
 - 1a. The admin asks to remove a pet: the system asks for confirmation, removes the pet, and it no longer appears in the gallery.
-- 2a. The admin chooses a breed: the system suggests the breed's typical temperament and a reference photo from The Cat API. If the API cannot be reached, the admin enters the information without suggestions.
 - 3a. Information is missing or not valid (for example, the age is not a whole number): the system says what to fix and the admin continues at step 2.
 - 4a. The pet cannot be saved: the system says so and nothing changes.
 
@@ -335,10 +333,6 @@ The diagrams are drawn with PlantUML. The source files are in [`docs/uml`](docs/
 #### Use Case 2: Add a Pet
 
 ![Use Case 2: Add a Pet](docs/uml/seq-uc2-add-pet.png)
-
-#### Use Case 2: Look up a Breed with The Cat API
-
-![Use Case 2: Look up a Breed with The Cat API](docs/uml/seq-uc2-breed-lookup.png)
 
 #### Use Case 3: Browse and Filter Pets
 
