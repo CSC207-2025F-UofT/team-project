@@ -131,8 +131,10 @@ class WatchlistInteractorTest {
 
     @Test
     void addToWatchlistNormalizesNullFieldsAndNegativeRuntime() {
-        interactor.addToWatchlist(new AddToWatchlistInputData(
-                99, "  Test Film  ", 2024, Arrays.asList("Drama", null, "  "), null, null, null, -5));
+        final AddToWatchlistInputData inputData = new AddToWatchlistInputData(
+                99, "  Test Film  ", 2024, Arrays.asList("Drama", null, "  "),
+                null, null, null, -5);
+        interactor.addToWatchlist(inputData);
 
         assertTrue(presenter.isSuccessCalled());
         final Review saved = dao.getReview(99);

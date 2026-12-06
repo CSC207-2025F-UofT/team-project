@@ -36,8 +36,9 @@ public class WatchlistController {
             String overview,
             String posterUrl,
             int runtimeMinutes) {
-        watchlistInteractor.addToWatchlist(new AddToWatchlistInputData(
-                movieId, title, releaseYear, genres, director, overview, posterUrl, runtimeMinutes));
+        final AddToWatchlistInputData inputData = new AddToWatchlistInputData(
+                movieId, title, releaseYear, genres, director, overview, posterUrl, runtimeMinutes);
+        watchlistInteractor.addToWatchlist(inputData);
     }
 
     public void updateReview(int movieID, double newRating, String newReviewText, String newDateWatched) {
