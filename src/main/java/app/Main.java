@@ -19,19 +19,16 @@ import interface_adapter.wardrobe.WardrobePresenter;
 import interface_adapter.wardrobe.WardrobeViewModel;
 import use_case.outfit.OutfitInputBoundary;
 import use_case.outfit.OutfitInteractor;
-import use_case.add_clothing.AddClothingInputBoundary;
-import use_case.add_clothing.AddClothingInteractor;
+import use_case.wardrobe.WardrobeInputBoundary;
+import use_case.wardrobe.WardrobeInteractor;
+import view.OutfitView;
+import view.WardrobeView;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
-import view.OutfitView;
-import view.WardrobeView;
 import java.nio.file.Path;
 
 public final class Main {
-    private Main() {
-    }
-
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             Path databaseFile = Path.of("data", "wardrobe.db");
@@ -40,13 +37,13 @@ public final class Main {
             SqliteRepository repository = new SqliteRepository(
                     new SqliteDatabase(databaseFile, FakeClothingEmbedder.MODEL_ID));
 
-            // Wardrobe / Add Clothing use case (UC1)
+            // Wardrobe use case (add / edit / delete / tags / filter)
             WardrobeViewModel wardrobeModel = new WardrobeViewModel();
             WardrobePresenter wardrobePresenter = new WardrobePresenter(wardrobeModel);
-            AddClothingInputBoundary addClothing = new AddClothingInteractor(
+            WardrobeInputBoundary wardrobe = new WardrobeInteractor(
                     repository, new LocalImageStore(Path.of("wardrobe_images")),
                     embedder, wardrobePresenter);
-            WardrobeController wardrobeController = new WardrobeController(addClothing, wardrobeModel);
+            WardrobeController wardrobeController = new WardrobeController(wardrobe, wardrobeModel);
 
             // Outfit use case (UC3)
             OutfitViewModel outfitModel = new OutfitViewModel();

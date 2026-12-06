@@ -1,8 +1,14 @@
 package view;
 
 import use_case.outfit.OutfitOutputData.TagData;
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.JCheckBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,7 +37,9 @@ public final class TagPickerPanel extends JPanel {
             choices.put(tag.id, choice);
             box.add(choice);
         }
-        if (available.isEmpty()) box.add(new JLabel("No tags yet. Use \"+ New tag\" to create one."));
+        if (available.isEmpty()) {
+            box.add(new JLabel("No tags yet. Use \"+ New tag\" to create one."));
+        }
         box.revalidate();
         box.repaint();
     }

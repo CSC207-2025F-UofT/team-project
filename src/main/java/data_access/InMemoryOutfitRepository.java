@@ -3,13 +3,13 @@ package data_access;
 import entity.ClothingItem;
 import entity.Outfit;
 import entity.Tag;
+import use_case.wardrobe.WardrobeRepository;
+import use_case.outfit.OutfitRepository;
+import use_case.suggest_clothing.SuggestionDataAccess;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import use_case.outfit.OutfitRepository;
-import use_case.add_clothing.WardrobeRepository;
-import use_case.suggest_clothing.SuggestionDataAccess;
 
 /** Demo adapter only. All data is lost when the process exits. */
 public final class InMemoryOutfitRepository implements OutfitRepository, WardrobeRepository, SuggestionDataAccess {
@@ -18,38 +18,20 @@ public final class InMemoryOutfitRepository implements OutfitRepository, Wardrob
     private final Map<String, Tag> tags = new LinkedHashMap<>();
 
     public InMemoryOutfitRepository(List<ClothingItem> clothing) {
-        for (ClothingItem item : clothing) {
-            this.clothing.put(item.getId(), item);
-        }
+        for (ClothingItem item : clothing) this.clothing.put(item.getId(), item);
     }
-    public List<ClothingItem> getClothing() {
-        return new ArrayList<>(clothing.values());
-    }
-    public List<Outfit> getOutfits() {
-        return new ArrayList<>(outfits.values());
-    }
-    public List<Tag> getTags() {
-        return new ArrayList<>(tags.values());
-    }
-    public void saveOutfit(Outfit outfit) {
-        outfits.put(outfit.getId(), outfit);
-    }
-    public void saveTag(Tag tag) {
-        tags.put(tag.getId(), tag);
-    }
-    public void deleteOutfit(String id) {
-        outfits.remove(id);
-    }
+    public List<ClothingItem> getClothing() { return new ArrayList<>(clothing.values()); }
+    public List<Outfit> getOutfits() { return new ArrayList<>(outfits.values()); }
+    public List<Tag> getTags() { return new ArrayList<>(tags.values()); }
+    public void saveOutfit(Outfit outfit) { outfits.put(outfit.getId(), outfit); }
+    public void saveTag(Tag tag) { tags.put(tag.getId(), tag); }
+    public void deleteOutfit(String id) { outfits.remove(id); }
 
-    public void saveClothing(ClothingItem item) {
-        clothing.put(item.getId(), item);
-    }
+    public void saveClothing(ClothingItem item) { clothing.put(item.getId(), item); }
 
     /** Replaces the stored item that has the same id. */
     public void updateClothing(ClothingItem item) {
-        if (clothing.containsKey(item.getId())) {
-            clothing.put(item.getId(), item);
-        }
+        if (clothing.containsKey(item.getId())) clothing.put(item.getId(), item);
     }
 
     public void deleteClothing(String id) {
@@ -64,9 +46,7 @@ public final class InMemoryOutfitRepository implements OutfitRepository, Wardrob
             }
             List<String> remaining = new ArrayList<>();
             for (String clothingId : outfit.getClothingIds()) {
-                if (!clothingId.equals(id)) {
-                    remaining.add(clothingId);
-                }
+                if (!clothingId.equals(id)) remaining.add(clothingId);
             }
             if (!remaining.isEmpty()) {
                 updated.put(outfit.getId(), new Outfit(
