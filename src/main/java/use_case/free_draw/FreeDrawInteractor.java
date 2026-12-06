@@ -4,6 +4,9 @@ import entity.Drawing;
 import entity.Layer;
 import entity.Project;
 import entity.Stroke;
+import use_case.undo_redo.AddStrokeCommand;
+import use_case.undo_redo.CreateLayerCommand;
+import use_case.undo_redo.EditHistory;
 
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
@@ -15,11 +18,14 @@ import java.util.List;
 public class FreeDrawInteractor implements FreeDrawInputBoundary {
     private final FreeDrawDataAccessInterface projectDataAccessObject;
     private final FreeDrawOutputBoundary freeDrawPresenter;
+    private final EditHistory editHistory;
 
     public FreeDrawInteractor(FreeDrawDataAccessInterface freeDrawDataAccessInterface,
-                              FreeDrawOutputBoundary freeDrawOutputBoundary) {
+                              FreeDrawOutputBoundary freeDrawOutputBoundary,
+                              EditHistory editHistory) {
         this.projectDataAccessObject = freeDrawDataAccessInterface;
         this.freeDrawPresenter = freeDrawOutputBoundary;
+        this.editHistory = editHistory;
     }
 
     @Override
@@ -46,13 +52,14 @@ public class FreeDrawInteractor implements FreeDrawInputBoundary {
                     final String name = "Layer " + (project.getCanvas().getLayers().size() + 1);
                     drawing = new Drawing(name);
                     drawing.addStroke(stroke);
-                    project.getCanvas().addLayer(drawing);
+
+                    CreateLayerCommand drawingCommand = new CreateLayerCommand(project.getCanvas(), drawing);
+                    editHistory.execute(drawingCommand);
                 }
                 else {
-                    // Keep drawing on the same layer
-                    drawing.addStroke(stroke);
+                    AddStrokeCommand strokeCommand = new AddStrokeCommand(drawing, stroke);
+                    editHistory.execute(strokeCommand);
                 }
-                projectDataAccessObject.save(project);
 
                 final List<String> layerNames = new ArrayList<>();
                 for (Layer layer : project.getCanvas().getLayers()) {
@@ -60,7 +67,7 @@ public class FreeDrawInteractor implements FreeDrawInputBoundary {
                 }
 
                 final FreeDrawOutputData freeDrawOutputData = new FreeDrawOutputData(
-                        drawing.getLayerId(), stroke.getColour(), stroke.getWidth(), stroke.getPoints(),
+                        drawing.getLayerId(), stroke.getStrokeId(), stroke.getColour(), stroke.getWidth(), stroke.getPoints(),
                         layerNames);
                 freeDrawPresenter.prepareSuccessView(freeDrawOutputData);
             }

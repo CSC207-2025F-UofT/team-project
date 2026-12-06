@@ -2,8 +2,8 @@ package view;
 
 import entity.Project;
 import entity.User;
-import interface_adapter.HomeViewModel;
-import interface_adapter.HomeViewModelListener;
+import interface_adapter.home.HomeViewModel;
+import interface_adapter.home.HomeViewModelListener;
 
 import javax.swing.*;
 import java.awt.*;
@@ -12,7 +12,13 @@ import java.awt.event.ActionListener;
 
 public class HomeView extends JPanel implements ActionListener, HomeViewModelListener {
     private final HomeViewModel homeViewModel;
-    // add controllers
+    private Runnable createProjectAction = () -> {};
+    private Runnable logoutAction = () -> {};
+    private java.util.function.Consumer<String> openProjectAction = id -> {};
+    public void setCreateProjectAction(Runnable action) { createProjectAction = action; }
+    public void setLogoutAction(Runnable action) { logoutAction = action; }
+    public void setOpenProjectAction(java.util.function.Consumer<String> action) { openProjectAction = action; }
+
 
     // Main panels
     private final JPanel headerPanel = new JPanel();
@@ -34,6 +40,7 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
 
     public HomeView(HomeViewModel homeViewModel) {
         this.homeViewModel = homeViewModel;
+        homeViewModel.addListener(this);
 
         setLayout(new BorderLayout(15, 15));
         setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
@@ -53,7 +60,8 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
     private void createHeaderPanel() {
         headerPanel.setLayout(new BorderLayout());
         greetingLabel.setFont(greetingLabel.getFont().deriveFont(Font.BOLD, 24f));
-        greetingLabel.setText("Hello, " + homeViewModel.getState().getUser().getDisplayName() + "!");
+        User currentUser = homeViewModel.getState().getUser();
+        greetingLabel.setText(currentUser == null ? "" : "Hello, " + currentUser.getDisplayName() + "!");
         headerPanel.add(greetingLabel, BorderLayout.WEST);
         headerPanel.add(logoutButton, BorderLayout.EAST);
     }
@@ -90,7 +98,7 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
         User user = homeViewModel.getState().getUser();
         projectListPanel.removeAll();
 
-        for (Project project : user.getMyProjects()) {
+        for (use_case.open_project.SavedProjectSummary project : homeViewModel.getState().getSavedProjects()) {
             JButton projectButton = new JButton(project.getName());
             projectButton.setActionCommand("openProject:" + project.getId());
 
@@ -128,10 +136,10 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
     public void actionPerformed(ActionEvent e) {
         Object source = e.getSource();
         if (source == logoutButton) {
-            // Connect to login/logout use case
+            logoutAction.run();
 
         } else if (source == createProjectButton) {
-            // Connect to create project use case
+            createProjectAction.run();
 
         } else if (source == exploreCommunityButton) {
             // Connect to explore community use case
@@ -141,13 +149,20 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
             JButton projectButton = (JButton) source;
             String projectId = projectButton.getActionCommand().substring("openProject:".length());
 
-            // Connect to open project use case
+            openProjectAction.accept(projectId);
         }
     }
 
     @Override
     public void stateChanged() {
+        User user = homeViewModel.getState().getUser();
+        greetingLabel.setText(user == null ? "" : "Hello, " + user.getDisplayName() + "!");
         updateProjectList();
+        String error = homeViewModel.getState().getErrorMessage();
+        if (error != null && !error.isBlank()) {
+            homeViewModel.getState().setErrorMessage("");
+            JOptionPane.showMessageDialog(this, error, "Open Project", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
 }
