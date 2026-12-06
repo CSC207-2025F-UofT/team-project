@@ -29,10 +29,10 @@ public class DataTableAdapter extends AbstractTableModel {
      */
     @Override
     public int getRowCount() {
-        if (data == null || data.getRows() == null) {
+        if (data == null || data.getDataTable() == null || data.getDataTable().getRows() == null) {
             return 0;
         }
-        return data.getRows().size();
+        return data.getDataTable().getRows().size();
     }
 
     /**
@@ -42,10 +42,10 @@ public class DataTableAdapter extends AbstractTableModel {
      */
     @Override
     public int getColumnCount() {
-        if (data == null || data.getColumnNames() == null) {
+        if (data == null || data.getDataTable() == null || data.getDataTable().getColumnNames() == null) {
             return 0;
         }
-        return data.getColumnNames().size();
+        return data.getDataTable().getColumnNames().size();
     }
 
     /**
@@ -57,7 +57,7 @@ public class DataTableAdapter extends AbstractTableModel {
      */
     @Override
     public Object getValueAt(int rowIndex, int columnIndex) {
-        return String.valueOf(data.getRows().get(rowIndex).get(columnIndex));
+        return String.valueOf(data.getDataTable().getRows().get(rowIndex).get(columnIndex));
     }
 
     /**
@@ -68,6 +68,6 @@ public class DataTableAdapter extends AbstractTableModel {
      */
     @Override
     public String getColumnName(int column) {
-       return data.getColumnNames().get(column);
+        return data.getDataTable().getColumnNames().get(column);
     }
 }

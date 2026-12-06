@@ -56,11 +56,14 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
         this.viewModel = viewModel;
         this.viewModel.addListener(this);
 
-        this.currentData = new ExportData(
+        data_visualizer_app.entity.DataTable mockTable = new data_visualizer_app.entity.DataTable(
                 java.util.Arrays.asList("Column A", "Column B"),
-                java.util.Arrays.asList(java.util.Arrays.asList(1.1,
-                        2.2), java.util.Arrays.asList(3.3, 4.4))
+                java.util.Arrays.asList(
+                        java.util.Arrays.asList(1.1, 2.2),
+                        java.util.Arrays.asList(3.3, 4.4)
+                )
         );
+        this.currentData = new ExportData(mockTable);
         this.setLayout(new BorderLayout(10, 10));
 
         // Use the Adapter to bridge data with JTable
@@ -118,7 +121,8 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
             if (this.dataAccess != null) {
                 this.currentData = this.dataAccess.getExportData();
             }
-            if (currentData == null || currentData.getRows().isEmpty()) {
+            if (currentData == null || currentData.getDataTable() == null || currentData
+                    .getDataTable().isEmpty()) {
                 JOptionPane.showMessageDialog(this,
                         "No data loaded yet! Please import data first",
                         "Error", JOptionPane.ERROR_MESSAGE);

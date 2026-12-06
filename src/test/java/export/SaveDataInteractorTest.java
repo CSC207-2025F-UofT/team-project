@@ -1,5 +1,6 @@
 package export;
 
+import data_visualizer_app.entity.DataTable;
 import data_visualizer_app.use_case.export.ExportData;
 import data_visualizer_app.use_case.export.SaveDataInteractor;
 import data_visualizer_app.use_case.export.SaveDataInputData;
@@ -29,7 +30,7 @@ public class SaveDataInteractorTest {
 
 
         @Override
-        public void saveCsv(List<String> columnNames, List<List<Double>> rows, String filePath) {
+        public void saveCsv(DataTable dataTable, String filePath) {
             csvSaved = true;
         }
 
@@ -39,17 +40,17 @@ public class SaveDataInteractorTest {
         }
 
         @Override
-        public void savePdf(List<String> columnNames, List<List<Double>> rows,
-                            BufferedImage chartImage, String filePath) {
+        public void savePdf(DataTable dataTable, BufferedImage chartImage, String filePath) {
             pdfSaved = true;
         }
     }
 
     private ExportData createMockData() {
-        List<String> columns = Arrays.asList("Col1", "Col2");
-        List<List<Double>> rows = new ArrayList<>();
-        rows.add(Arrays.asList(1.1, 2.2));
-        return new ExportData(columns, rows);
+        DataTable mockTable = new DataTable(
+                Arrays.asList("Col1", "Col2"),
+                Arrays.asList(Arrays.asList(1.1, 2.2))
+        );
+        return new ExportData(mockTable);
     }
 
     @Test
@@ -147,7 +148,8 @@ public class SaveDataInteractorTest {
 
         SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, failurePresenter);
         // empty data list
-        ExportData emptyData = new ExportData(Arrays.asList("Col1", "Col2"), new ArrayList<>());
+        DataTable emptyTable = new DataTable(Arrays.asList("Col1", "Col2"), new ArrayList<>());
+        ExportData emptyData = new ExportData(emptyTable);
         SaveDataInputData inputData = new SaveDataInputData(emptyData,
                 "test.csv", null, ExportType.CSV_DATA);
 
@@ -220,7 +222,8 @@ public class SaveDataInteractorTest {
         };
 
         SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, failurePresenter);
-        ExportData emptyData = new ExportData(Arrays.asList("Col1", "Col2"), new ArrayList<>());
+        DataTable emptyTable = new DataTable(Arrays.asList("Col1", "Col2"), new ArrayList<>());
+        ExportData emptyData = new ExportData(emptyTable);
         SaveDataInputData inputData = new SaveDataInputData(emptyData,
                 "test.pdf", fakeImage, ExportType.PDF_WITH_CHART);
 
@@ -314,7 +317,8 @@ public class SaveDataInteractorTest {
         };
 
         SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, failurePresenter);
-        ExportData brokenData = new ExportData(null, new ArrayList<>());
+        DataTable brokenTable = new DataTable(new ArrayList<>(), new ArrayList<>());
+        ExportData brokenData = new ExportData(brokenTable);
         SaveDataInputData inputData = new SaveDataInputData(brokenData,
                 "test.csv", null, ExportType.CSV_DATA);
 
