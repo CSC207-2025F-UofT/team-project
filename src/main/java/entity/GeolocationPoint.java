@@ -2,13 +2,13 @@ package entity;
 
 import java.time.Instant;
 
-// One entry of a route's geolocationPoints: where the point is and when it was recorded.
-public class Waypoint {
+// One point of a route's path (an entry of geolocationPoints): where it is and when it was recorded.
+public class GeolocationPoint {
 
     private final Geolocation location;
     private final Instant timestamp;
 
-    public Waypoint(Geolocation location, Instant timestamp) {
+    public GeolocationPoint(Geolocation location, Instant timestamp) {
         this.location = location;
         this.timestamp = timestamp;
     }

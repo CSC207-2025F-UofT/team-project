@@ -2,11 +2,8 @@ package use_case.add_waypoint;
 
 import entity.Geolocation;
 import entity.Route;
-import entity.Waypoint;
 
-import java.time.Instant;
-
-// The Add Waypoint Interactor: appends a clicked point, stamped with the time it was added, to the route being planned.
+// The Add Waypoint Interactor: appends a clicked point to the main waypoints of the route being planned.
 public class AddWaypointInteractor implements AddWaypointInputBoundary {
 
     private final Route route;
@@ -26,9 +23,9 @@ public class AddWaypointInteractor implements AddWaypointInputBoundary {
             presenter.prepareFailView("That point is outside the map.");
         }
         else {
-            route.addWaypoint(new Waypoint(new Geolocation(latitude, longitude), Instant.now()));
+            route.addMainWaypoint(new Geolocation(latitude, longitude));
             presenter.prepareSuccessView(
-                    new AddWaypointOutputData(latitude, longitude, route.getGeolocationPoints().size()));
+                    new AddWaypointOutputData(latitude, longitude, route.getMainWaypoints().size()));
         }
     }
 }
