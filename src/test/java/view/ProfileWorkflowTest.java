@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import app.ApplicationExecutors;
 import app.ProfileApplication;
 import data_access.DemoJobSource;
 import data_access.FileProfileDataAccess;
@@ -184,11 +185,13 @@ class ProfileWorkflowTest {
               ProfileApplication.createLiveTabs(
                   new DemoJobSource(),
                   profiles,
-                  Runnable::run,
-                  Runnable::run,
+                  ApplicationExecutors.shared(Runnable::run, Runnable::run),
                   url -> {},
                   "Test boards",
-                  Optional.of(jooble));
+                  Optional.of(jooble),
+                  null,
+                  null,
+                  null);
           JTabbedPane finder = (JTabbedPane) show(tabs, "Finder");
           assertEquals("Jooble Canada", finder.getTitleAt(finder.getSelectedIndex()));
           Container jobs = show(finder, "Jooble Canada");
@@ -406,17 +409,22 @@ class ProfileWorkflowTest {
     Path file = directory.resolve("profile.json");
     FileProfileDataAccess store = new FileProfileDataAccess(file);
     store.create(new ProfileData("CS", "", "Java", "", "", "ANY").toProfile(new User()));
+
     onEdt(
         () -> {
           Deque<Runnable> work = new ArrayDeque<>();
+
           JTabbedPane tabs =
               ProfileApplication.createTabs(
                   new DemoJobSource(),
                   store,
-                  work::addLast,
-                  Runnable::run,
+                  ApplicationExecutors.shared(work::addLast, Runnable::run),
                   url -> {},
-                  "Test boards");
+                  "Test boards",
+                  null,
+                  null,
+                  null);
+
           work.removeFirst().run();
           final Container results = show(tabs, "Recommendations");
           Container profile = show(tabs, "Profile");
@@ -448,8 +456,10 @@ class ProfileWorkflowTest {
       JTabbedPane tabs =
           onEdt(
               () -> ProfileApplication.createLiveTabs(
-                  slow, store, local, searches, SwingUtilities::invokeLater, url -> {},
-                  "Test boards", Optional.empty(), shortlist, shortlist));
+                  slow,
+                  store,
+                  new ApplicationExecutors(local, searches, searches, SwingUtilities::invokeLater),
+                  url -> {}, "Test boards", Optional.empty(), shortlist, shortlist, null));
       Container results = onEdt(() -> show(tabs, "Recommendations"));
       assertTrue(firstBoard.await(5, TimeUnit.SECONDS));
       Container profile =
@@ -518,8 +528,10 @@ class ProfileWorkflowTest {
       JTabbedPane tabs =
           onEdt(
               () -> ProfileApplication.createLiveTabs(
-                  slow, store, local, searches, SwingUtilities::invokeLater, url -> {},
-                  "Test boards", Optional.empty(), shortlist, shortlist));
+                  slow,
+                  store,
+                  new ApplicationExecutors(local, searches, searches, SwingUtilities::invokeLater),
+                  url -> {}, "Test boards", Optional.empty(), shortlist, shortlist, null));
       Container results = onEdt(() -> show(tabs, "Recommendations"));
       assertTrue(first.await(5, TimeUnit.SECONDS));
       onEdt(
@@ -584,8 +596,9 @@ class ProfileWorkflowTest {
           };
           Deque<Runnable> work = new ArrayDeque<>();
           JTabbedPane tabs = ProfileApplication.createTabs(
-              jobs, new FileProfileDataAccess(file), work::addLast, Runnable::run,
-              url -> {}, "Test boards");
+              jobs, new FileProfileDataAccess(file),
+              ApplicationExecutors.shared(work::addLast, Runnable::run),
+              url -> {}, "Test boards", null, null, null);
           work.removeFirst().run();
           Container results = show(tabs, "Recommendations");
           work.removeFirst().run();
@@ -661,17 +674,85 @@ class ProfileWorkflowTest {
   }
 
   @Test
+  void openingRecommendationsWaitsForPendingProfileCreation() throws Exception {
+    assertRecommendationsWaitForSave(false);
+  }
+
+  @Test
+  void openingRecommendationsWaitsForPendingProfileUpdate() throws Exception {
+    assertRecommendationsWaitForSave(true);
+  }
+
+  private void assertRecommendationsWaitForSave(boolean existingProfile) throws Exception {
+    Path file = directory.resolve("profile.json");
+    FileProfileDataAccess store = new FileProfileDataAccess(file);
+    if (existingProfile) {
+      store.create(new ProfileData("CS", "", "Java", "", "", "ANY").toProfile(new User()));
+    }
+    Deque<Runnable> local = new ArrayDeque<>();
+    Deque<Runnable> recommendations = new ArrayDeque<>();
+    onEdt(
+        () -> {
+          JTabbedPane tabs =
+              ProfileApplication.createTabs(
+                  new DemoJobSource(),
+                  store,
+                  new ApplicationExecutors(
+                      local::addLast, Runnable::run, recommendations::addLast, Runnable::run),
+                  url -> {},
+                  "Test boards",
+                  null,
+                  null,
+                  null);
+          local.removeFirst().run();
+          Container profile = show(tabs, "Profile");
+          field(profile, "Program of study").setText("CS");
+          field(profile, "Skills").setText("SQL");
+          button(profile, existingProfile ? "Save changes" : "Save profile").doClick();
+          Container results = show(tabs, "Recommendations");
+
+          // Try to run recommendations before letting the queued save finish.
+          while (!recommendations.isEmpty()) {
+            recommendations.removeFirst().run();
+          }
+          assertFalse(button(results, "Refresh job postings").isEnabled());
+          assertFalse(shows(results, "Create and save a profile"));
+          assertEquals(0, table(results).getRowCount());
+
+          local.removeFirst().run(); // Complete the profile save.
+          assertEquals(List.of("SQL"), store.load().orElseThrow().getSkills());
+          // The tab opening and automatic profile-change notification can both queue work.
+          while (!local.isEmpty()) {
+            local.removeFirst().run();
+          }
+          assertFalse(recommendations.isEmpty());
+          while (!recommendations.isEmpty()) {
+            recommendations.removeFirst().run();
+          }
+
+          // No refresh or second tab visit is needed.
+          assertEquals(1, table(results).getRowCount());
+          assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
+          assertTrue(button(results, "Refresh job postings").isEnabled());
+          return null;
+        });
+  }
+
+  @Test
   void productionStyleSchedulersRetrieveOffTheEdtAndUpdateTheScreenOnIt() throws Exception {
     Path file = directory.resolve("profile.json");
     FileProfileDataAccess store = new FileProfileDataAccess(file);
     store.create(new ProfileData("Math", "", "SQL", "", "", "ANY").toProfile(new User()));
+
     ExecutorService background = Executors.newSingleThreadExecutor();
+
     try {
       JobSource jobs =
           () -> {
             assertFalse(SwingUtilities.isEventDispatchThread());
             return new DemoJobSource().fetch();
           };
+
       Executor ui =
           action ->
               SwingUtilities.invokeLater(
@@ -679,14 +760,24 @@ class ProfileWorkflowTest {
                     assertTrue(SwingUtilities.isEventDispatchThread());
                     action.run();
                   });
+
       Container results =
           onEdt(
               () ->
                   show(
                       ProfileApplication.createTabs(
-                          jobs, store, background, ui, url -> {}, "Test boards"),
+                          jobs,
+                          store,
+                          ApplicationExecutors.shared(background, ui),
+                          url -> {},
+                          "Test boards",
+                          null,
+                          null,
+                          null),
                       "Recommendations"));
+
       background.submit(() -> {}).get(5, TimeUnit.SECONDS);
+
       onEdt(
           () -> {
             assertEquals(1, table(results).getRowCount());
@@ -702,10 +793,12 @@ class ProfileWorkflowTest {
     return ProfileApplication.createTabs(
         jobs,
         new FileProfileDataAccess(file),
-        Runnable::run,
-        Runnable::run,
+        ApplicationExecutors.shared(Runnable::run, Runnable::run),
         opener,
-        "Offline test listings");
+        "Offline test listings",
+        null,
+        null,
+        null);
   }
 
   private static Container show(JTabbedPane tabs, String name) {

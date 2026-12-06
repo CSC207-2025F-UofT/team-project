@@ -183,6 +183,54 @@ class TailorResumeInteractorTest {
   }
 
   @Test
+  void testNullInput() {
+    assertInvalidInput(null);
+  }
+
+  @Test
+  void testNullPostingId() {
+    assertInvalidInput(new TailorResumeInputData(USER_ID, null, "resume-1"));
+  }
+
+  @Test
+  void testBlankResumeId() {
+    assertInvalidInput(new TailorResumeInputData(USER_ID, "posting-1", "   "));
+  }
+
+  private static void assertInvalidInput(TailorResumeInputData inputData) {
+    RecordingOutput output = new RecordingOutput();
+    TailorResumeInteractor interactor = new TailorResumeInteractor(
+        userId -> Assertions.fail("Invalid input must not read the shortlist."),
+        resumeId -> Assertions.fail("Invalid input must not read a resume."),
+        pdf -> Assertions.fail("Invalid input must not extract PDF text."),
+        (resumeText, description) -> Assertions.fail("Invalid input must not call AI."),
+        output);
+
+    interactor.execute(inputData);
+
+    Assertions.assertNull(output.success);
+    Assertions.assertEquals("Invalid user, job posting, or resume.", output.error);
+  }
+
+  @Test
+  void testExtractorReturnsNull() {
+    JobPosting posting = createPosting();
+    Resume resume = createResume(USER_ID);
+    RecordingOutput output = new RecordingOutput();
+    TailorResumeInteractor interactor = new TailorResumeInteractor(
+        userId -> List.of(posting),
+        resumeId -> Optional.of(resume),
+        pdf -> null,
+        (resumeText, description) -> Assertions.fail("AI must not receive null resume text."),
+        output);
+
+    interactor.execute(new TailorResumeInputData(USER_ID, posting.getStableId(), resume.getId()));
+
+    Assertions.assertNull(output.success);
+    Assertions.assertEquals("The selected resume contains no readable text.", output.error);
+  }
+
+  @Test
   void testResumeNotFound() {
     JobPosting posting = createPosting();
     RecordingOutput output = new RecordingOutput();
@@ -323,7 +371,7 @@ class TailorResumeInteractorTest {
     TailorResumeInteractor interactor = new TailorResumeInteractor(
         userId -> List.of(posting),
         resumeId -> {
-          throw new IllegalStateException("Storage unavailable.");
+          throw new use_case.resume.ResumeDataAccessException("Storage unavailable.");
         },
         pdf -> {
           Assertions.fail("PDF extraction should not run.");
