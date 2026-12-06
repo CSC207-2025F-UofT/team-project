@@ -30,7 +30,8 @@ class SidebarTest {
     loggedIn = new LoggedInViewModel();
     logouts = new AtomicInteger();
     sidebar = new Sidebar(SidebarItem.DASHBOARD,
-        new NavigationController(new ViewManagerModel()), loggedIn, logouts::incrementAndGet);
+        new NavigationController(new ViewManagerModel()), loggedIn, logouts::incrementAndGet,
+        () -> { });
   }
 
   @Test
@@ -63,7 +64,7 @@ class SidebarTest {
 
     // Action
     Sidebar later = new Sidebar(SidebarItem.SEARCH,
-        new NavigationController(new ViewManagerModel()), loggedIn, () -> { });
+        new NavigationController(new ViewManagerModel()), loggedIn, () -> { }, () -> { });
 
     // Assertion
     assertEquals("bob", later.usernameLabel.getText());
@@ -85,17 +86,20 @@ class SidebarTest {
 
     // Action / Assertion
     assertThrows(NullPointerException.class,
-        () -> new Sidebar(SidebarItem.DASHBOARD, navigation, null, () -> { }));
+        () -> new Sidebar(SidebarItem.DASHBOARD, navigation, null, () -> { }, () -> { }));
     assertThrows(NullPointerException.class,
-        () -> new Sidebar(SidebarItem.DASHBOARD, navigation, loggedIn, null));
+        () -> new Sidebar(SidebarItem.DASHBOARD, navigation, loggedIn, null, () -> { }));
+    assertThrows(NullPointerException.class,
+        () -> new Sidebar(SidebarItem.DASHBOARD, navigation, loggedIn, () -> { }, null));
   }
 
   @Test
-  void shortcuts_openEachScreenAndTheTradeTicket() {
+  void shortcuts_openEachScreenAndNewTrade() {
     // Inputs
     ViewManagerModel screens = new ViewManagerModel();
+    AtomicInteger newTrades = new AtomicInteger();
     Sidebar withShortcuts = new Sidebar(SidebarItem.DASHBOARD, new NavigationController(screens),
-        loggedIn, () -> { });
+        loggedIn, () -> { }, newTrades::incrementAndGet);
     List<String> opened = new ArrayList<>();
 
     // Action: Ctrl (or Cmd) plus 1 to 5, then T
@@ -108,11 +112,11 @@ class SidebarTest {
     }
     Keys.press(withShortcuts, JComponent.WHEN_IN_FOCUSED_WINDOW,
         Sidebar.TRADE_TICKET_SHORTCUT);
-    opened.add(screens.getState());
 
     // Assertion
     assertEquals(List.of(ViewNames.DASHBOARD, ViewNames.SEARCH, ViewNames.PORTFOLIO,
-        ViewNames.TRADE_HISTORY, ViewNames.REALIZED_GAINS, ViewNames.TRADE_TICKET), opened);
+        ViewNames.TRADE_HISTORY, ViewNames.REALIZED_GAINS), opened);
+    assertEquals(1, newTrades.get());
   }
 
   @Test

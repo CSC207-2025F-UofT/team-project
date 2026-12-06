@@ -85,7 +85,7 @@ and control names on every screen.
 | Shift+F10, or the menu key | Open the selected watchlist stock's menu |
 | Esc | Close a menu or message |
 | Ctrl+1 to Ctrl+5 (⌘ on a Mac) | Open Dashboard, Search, Portfolio, History, Realized gains |
-| Ctrl+T (⌘T on a Mac) | Open the trade ticket |
+| Ctrl+T (⌘T on a Mac) | Open a new, empty trade ticket on the Buy side |
 
 ### Checklist
 

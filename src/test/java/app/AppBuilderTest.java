@@ -12,6 +12,7 @@ import interfaceadapter.ViewNames;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Rectangle;
+import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import javax.swing.AbstractButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPasswordField;
 import javax.swing.JTable;
@@ -32,6 +34,7 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import view.Sidebar;
 
 /** Checks the app shell without opening a window, so it also runs on headless CI. */
 class AppBuilderTest {
@@ -376,6 +379,36 @@ class AppBuilderTest {
     // Logging out clears it
     onSwingThread(() -> button(card(ViewNames.REALIZED_GAINS), "Log out").doClick());
     assertEquals(0, table.getRowCount());
+  }
+
+  @Test
+  void newTradeShortcut_opensAnEmptyTicketOnBuy() throws Exception {
+    builder.showFirstScreen();
+    signUp("heidi");
+
+    // Leave the ticket on Sell AAPL with shares typed in
+    openAppleStockDetail();
+    AbstractButton sell = button(card(ViewNames.STOCK_DETAIL), "Sell AAPL");
+    waitUntilEnabled(sell);
+    onSwingThread(sell::doClick);
+    waitForScreen(ViewNames.TRADE_TICKET);
+    Component ticket = card(ViewNames.TRADE_TICKET);
+    List<JTextField> ticketFields = textFields(ticket);
+    onSwingThread(() -> ticketFields.get(1).setText("3"));
+
+    // Ctrl+T (Cmd+T on a Mac) from the Dashboard
+    onSwingThread(() -> navigateTo(ViewNames.DASHBOARD));
+    Sidebar sidebar = all(card(ViewNames.DASHBOARD), Sidebar.class).get(0);
+    Object action = sidebar.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+        .get(Sidebar.TRADE_TICKET_SHORTCUT);
+    onSwingThread(() -> sidebar.getActionMap().get(action)
+        .actionPerformed(new ActionEvent(sidebar, ActionEvent.ACTION_PERFORMED, "")));
+
+    // A new, empty order on the Buy side
+    waitForScreen(ViewNames.TRADE_TICKET);
+    assertTrue(hasLabel(ticket, "Buy shares"));
+    assertEquals("", ticketFields.get(0).getText());
+    assertEquals("", ticketFields.get(1).getText());
   }
 
   @Test

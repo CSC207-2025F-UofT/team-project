@@ -52,7 +52,7 @@ class ViewManagerTest {
     content.add(box);
     views.add(new JPanel(), "first");
     views.add(new ShellView("search", SidebarItem.SEARCH, navigation, new LoggedInViewModel(),
-        () -> { }, content), "search");
+        () -> { }, () -> { }, content), "search");
     new ViewManager(views, cardLayout, model);
     JFrame frame = new JFrame();
     SwingUtilities.invokeAndWait(() -> {

@@ -40,8 +40,8 @@ public class Sidebar extends JPanel {
   /** The round badge with the user's initial. */
   private final Avatar avatar = new Avatar();
 
-  /** Opens the trade ticket, which has no sidebar item of its own: T for "trade". */
-  static final KeyStroke TRADE_TICKET_SHORTCUT = Shortcuts.of(KeyEvent.VK_T);
+  /** Opens a new trade ticket, which has no sidebar item of its own: T for "trade". */
+  public static final KeyStroke TRADE_TICKET_SHORTCUT = Shortcuts.of(KeyEvent.VK_T);
 
   /**
    * Builds the sidebar and starts showing whoever is logged in.
@@ -50,16 +50,20 @@ public class Sidebar extends JPanel {
    * @param navigation used to switch screens when an item is clicked
    * @param loggedInViewModel holds the logged-in username, shown at the bottom
    * @param logOut run when "Log out" is clicked, normally the logout controller
-   * @throws NullPointerException if {@code loggedInViewModel} or {@code logOut} is null
+   * @param newTrade run on {@link #TRADE_TICKET_SHORTCUT}: opens an empty trade ticket
+   * @throws NullPointerException if {@code loggedInViewModel}, {@code logOut} or
+   *     {@code newTrade} is null
    */
   public Sidebar(
       SidebarItem selected,
       NavigationController navigation,
       LoggedInViewModel loggedInViewModel,
-      Runnable logOut) {
+      Runnable logOut,
+      Runnable newTrade) {
     super(new BorderLayout());
     Objects.requireNonNull(loggedInViewModel, "loggedInViewModel");
     Objects.requireNonNull(logOut, "logOut");
+    Objects.requireNonNull(newTrade, "newTrade");
     setBackground(Theme.SURFACE);
     setPreferredSize(new Dimension(216, 800));
     setBorder(BorderFactory.createEmptyBorder(28, 16, 24, 16));
@@ -79,10 +83,11 @@ public class Sidebar extends JPanel {
 
     for (SidebarItem item : SidebarItem.values()) {
       if (item.target() != null) {
-        bindShortcut(Shortcuts.of(item.shortcutKey()), item.target(), navigation);
+        String target = item.target();
+        bindShortcut(Shortcuts.of(item.shortcutKey()), target, () -> navigation.navigateTo(target));
       }
     }
-    bindShortcut(TRADE_TICKET_SHORTCUT, ViewNames.TRADE_TICKET, navigation);
+    bindShortcut(TRADE_TICKET_SHORTCUT, ViewNames.TRADE_TICKET, newTrade);
 
     logoutButton.addActionListener(e -> logOut.run());
     showUser(loggedInViewModel.getState());
@@ -107,16 +112,16 @@ public class Sidebar extends JPanel {
   }
 
   /**
-   * Opens a screen when its shortcut is pressed anywhere in the window. Every screen has its
+   * Runs an action when its shortcut is pressed anywhere in the window. Every screen has its
    * own sidebar, but Swing only passes the key to components that are on screen, so only the
    * sidebar of the screen being shown answers.
    */
-  private void bindShortcut(KeyStroke shortcut, String target, NavigationController navigation) {
-    getInputMap(WHEN_IN_FOCUSED_WINDOW).put(shortcut, target);
-    getActionMap().put(target, new AbstractAction() {
+  private void bindShortcut(KeyStroke shortcut, String name, Runnable action) {
+    getInputMap(WHEN_IN_FOCUSED_WINDOW).put(shortcut, name);
+    getActionMap().put(name, new AbstractAction() {
       @Override
       public void actionPerformed(ActionEvent e) {
-        navigation.navigateTo(target);
+        action.run();
       }
     });
   }
