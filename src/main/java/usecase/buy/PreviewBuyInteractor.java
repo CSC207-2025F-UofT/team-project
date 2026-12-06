@@ -10,8 +10,9 @@ import usecase.shared.StockDataUnavailableException;
 
 /**
  * Prices the order on the trade ticket, so the user sees the fee and the estimated total
- * before clicking "Buy". It uses the same commission policy as {@link BuyInteractor}, so the
- * fee shown is the fee charged.
+ * before clicking "Buy", or the estimated proceeds before clicking "Sell". It uses the same
+ * commission policy as {@link BuyInteractor} and the sell use case, so the fee shown is the
+ * fee charged.
  */
 public class PreviewBuyInteractor implements PreviewBuyInputBoundary {
 
@@ -54,8 +55,9 @@ public class PreviewBuyInteractor implements PreviewBuyInputBoundary {
     }
     Money price = quote.price();
     Money commission = commissionPolicy.commissionFor(shares, price);
-    Money sharesCost = price.multiply(Math.toIntExact(shares));
+    Money sharesValue = price.multiply(Math.toIntExact(shares));
     presenter.preparePreviewView(new PreviewBuyOutputData(
-        ticker, shares, price, commission, sharesCost.add(commission)));
+        ticker, shares, price, commission, sharesValue.add(commission),
+        sharesValue.subtract(commission)));
   }
 }

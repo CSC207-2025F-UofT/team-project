@@ -59,10 +59,10 @@ class BuyPresenterTest {
   void preparePreviewView_pricedOrder_showsTheFeeInCents() {
     // Action
     presenter.preparePreviewView(new PreviewBuyOutputData("AAPL", 10, Money.of("190.00"),
-        Money.of("4.95"), Money.of("1904.95")));
+        Money.of("4.95"), Money.of("1904.95"), Money.of("1895.05")));
 
     // Assertion
-    assertEquals(new BuyPreview("AAPL", 10, 19_000, 495, 190_495),
+    assertEquals(new BuyPreview("AAPL", 10, 19_000, 495, 190_495, 189_505),
         viewModel.getState().preview());
   }
 
@@ -70,7 +70,7 @@ class BuyPresenterTest {
   void prepareFailView_afterPreview_keepsThePreview() {
     // Inputs
     presenter.preparePreviewView(new PreviewBuyOutputData("AAPL", 10, Money.of("190.00"),
-        Money.of("4.95"), Money.of("1904.95")));
+        Money.of("4.95"), Money.of("1904.95"), Money.of("1895.05")));
 
     // Action
     presenter.prepareFailView("Not enough cash for this order");
@@ -84,7 +84,7 @@ class BuyPresenterTest {
   void prepareNoPreviewView_afterPreview_clearsIt() {
     // Inputs
     presenter.preparePreviewView(new PreviewBuyOutputData("AAPL", 10, Money.of("190.00"),
-        Money.of("4.95"), Money.of("1904.95")));
+        Money.of("4.95"), Money.of("1904.95"), Money.of("1895.05")));
 
     // Action
     presenter.prepareNoPreviewView();

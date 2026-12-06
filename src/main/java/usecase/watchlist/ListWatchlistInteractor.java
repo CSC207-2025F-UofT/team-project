@@ -47,7 +47,13 @@ public class ListWatchlistInteractor implements ListWatchlistInputBoundary {
       presenter.prepareFailView(NOT_LOGGED_IN);
       return;
     }
-    presenter.prepareSuccessView(new WatchlistOutputData(
-        quotes.fetch(dataAccess.findWatchlist(user.get().id())), null));
+    String userId = user.get().id();
+    WatchlistOutputData output =
+        new WatchlistOutputData(quotes.fetch(dataAccess.findWatchlist(userId)), null);
+    // The user may have logged out (or someone else logged in) while the prices were
+    // fetched. Showing them now would put the last user's watchlist back on screen.
+    if (sessionHolder.isCurrentUser(userId)) {
+      presenter.prepareSuccessView(output);
+    }
   }
 }

@@ -9,7 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dataaccess.InMemorySessionHolder;
 import dataaccess.InMemoryUserDataAccessObject;
 import entity.Account;
+import entity.CommissionPolicy;
 import entity.CompanyProfile;
+import entity.FlatFeeCommission;
 import entity.IdGenerator;
 import entity.JournalEntry;
 import entity.JournalEntryFactory;
@@ -24,6 +26,7 @@ import entity.Stock;
 import entity.Trade;
 import entity.TradeException;
 import entity.User;
+import entity.ZeroCommission;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -372,15 +375,112 @@ class SellInteractorTest {
   @Test
   void constructor_nullArgument_throws() {
     // Action / Assertion
+    Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     assertThrows(NullPointerException.class, () -> new SellInteractor(
-        null, presenter, stockData, session, counter(), Clock.fixed(NOW, ZoneOffset.UTC)));
+        null, presenter, stockData, session, counter(), clock, new ZeroCommission()));
+    assertThrows(NullPointerException.class, () -> new SellInteractor(
+        dataAccess, presenter, stockData, session, counter(), clock, null));
+  }
+
+  // ---- Commission ----
+
+  @Test
+  void execute_flatFee_chargesTheFeeButLeavesItOffTheGain() {
+    // Inputs: 10 AAPL bought at $150, now $170, and the usual $4.95 fee
+    logInWithCash("10000.00");
+    holdShares("AAPL", 10, "150.00");
+    stockData.price = Money.of("170.00");
+    SellInteractor flatFee = interactorWith(dataAccess, new FlatFeeCommission());
+
+    // Action
+    flatFee.execute(new SellInputData("order-1", "AAPL", 5));
+
+    // Assertion: cash gets the proceeds less the fee; the gain is proceeds less cost
+    assertEquals(new SellOutputData("AAPL", 5, Money.of("170.00"), Money.of("850.00"),
+        Money.of("4.95"), Money.of("750.00"), Money.of("100.00"), Money.of("9345.05"), 5),
+        presenter.success);
+    assertEquals(Money.of("9345.05"), cash());
+    assertEquals(Money.of("4.95"), LedgerBalance.balanceOf(
+        LedgerAccount.COMMISSION_EXPENSE, dataAccess.findJournalEntries("acc-1")));
+  }
+
+  @Test
+  void execute_feeMoreThanSaleButCashCoversIt_sells() {
+    // Inputs: $100 cash and one $1 share, so the $4.95 fee is paid partly from cash
+    logInWithCash("101.00");
+    holdShares("PNNY", 1, "1.00");
+    stockData.price = Money.of("1.00");
+    SellInteractor flatFee = interactorWith(dataAccess, new FlatFeeCommission());
+
+    // Action
+    flatFee.execute(new SellInputData("order-1", "PNNY", 1));
+
+    // Assertion
+    assertEquals(List.of("success"), presenter.calls);
+    assertEquals(Money.of("96.05"), cash());
+  }
+
+  @Test
+  void execute_feeMoreThanSaleAndCash_rejectsAndChangesNothing() {
+    // Inputs: no cash left and one $1 share, so the $4.95 fee can't be paid
+    logInWithCash("1.00");
+    holdShares("PNNY", 1, "1.00");
+    stockData.price = Money.of("1.00");
+    SellInteractor flatFee = interactorWith(dataAccess, new FlatFeeCommission());
+
+    // Action
+    flatFee.execute(new SellInputData("order-1", "PNNY", 1));
+
+    // Assertion: saved as rejected, so the id is used up
+    assertEquals(List.of("fail"), presenter.calls);
+    assertEquals(SellInteractor.NOT_ENOUGH_CASH_FOR_COMMISSION, presenter.error);
+    assertEquals(1L, account().getTotalTicketHeld("PNNY"));
+    assertEquals(Money.ZERO, cash());
+    assertTrue(dataAccess.existsByOrderId("order-1"));
+  }
+
+  // ---- Logging out while the price loads ----
+
+  @Test
+  void execute_loggedOutWhilePriceLoads_sellsButPresentsNothing() {
+    // Inputs
+    logInWithCash("10000.00");
+    holdShares("AAPL", 10, "150.00");
+    stockData.whileFetching = session::clear;
+
+    // Action
+    interactor.execute(new SellInputData("order-1", "AAPL", 5));
+
+    // Assertion: the order Alice placed still goes through, but nothing reaches the screen
+    assertEquals(List.of(), presenter.calls);
+    assertEquals(5L, account().getTotalTicketHeld("AAPL"));
+  }
+
+  @Test
+  void execute_moreThanHeldAndOtherUserLoggedIn_presentsNothing() {
+    // Inputs
+    logInWithCash("10000.00");
+    holdShares("AAPL", 5, "150.00");
+    stockData.whileFetching = () -> session.start(new User("user-2", "bob", "hash"));
+
+    // Action
+    interactor.execute(new SellInputData("order-1", "AAPL", 6));
+
+    // Assertion: Bob doesn't see how many shares Alice owns
+    assertEquals(List.of(), presenter.calls);
+    assertTrue(dataAccess.existsByOrderId("order-1"));
   }
 
   // ---- Helpers ----
 
   private SellInteractor interactorWith(SellDataAccessInterface store) {
+    return interactorWith(store, new ZeroCommission());
+  }
+
+  private SellInteractor interactorWith(SellDataAccessInterface store, CommissionPolicy policy) {
     return new SellInteractor(
-        store, presenter, stockData, session, counter(), Clock.fixed(NOW, ZoneOffset.UTC));
+        store, presenter, stockData, session, counter(), Clock.fixed(NOW, ZoneOffset.UTC),
+        policy);
   }
 
   /** Saves user-1 with account acc-1 and the given opening cash, and logs them in. */
@@ -527,12 +627,15 @@ class SellInteractorTest {
 
   /** Quotes every stock at {@code price}, or fails when {@code available} is false. */
   private static final class StubStockData implements StockDataGateway {
+    /** Runs during each quote request, to change the session while the price loads. */
+    private Runnable whileFetching = () -> { };
     private boolean available = true;
     private Money price = Money.of("150.00");
     private String lastTicker;
 
     @Override
     public Quote getQuote(String ticker) throws StockDataUnavailableException {
+      whileFetching.run();
       lastTicker = ticker;
       if (!available) {
         throw new StockDataUnavailableException("Price service is down");

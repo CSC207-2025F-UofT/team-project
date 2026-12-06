@@ -1,6 +1,7 @@
 package usecase.sell;
 
 import entity.Account;
+import entity.CommissionPolicy;
 import entity.IdGenerator;
 import entity.JournalEntry;
 import entity.JournalEntryFactory;
@@ -35,16 +36,22 @@ import usecase.shared.StockDataUnavailableException;
  *   <li>a user is logged in and has an account;
  *   <li>the ticker isn't blank and the share amount is greater than zero;
  *   <li>a price is available for the stock;
- *   <li>the account holds at least that many shares. If not, the order is saved as rejected,
- *       so its id can't be used again.
+ *   <li>the account holds at least that many shares;
+ *   <li>the sale and the account's cash cover the commission, which only matters when the
+ *       commission is more than the sale brings in.
  * </ol>
+ *
+ * <p>When either of the last two fails, the order is saved as rejected, so its id can't be
+ * used again.
  *
  * <p>If every step passes, the cost of the shares sold is worked out once, at the position's
  * average cost, and put in the sale's ledger entry. The order, the trade and that entry are
  * saved together in one {@code executeTrade} call, and the store takes exactly the entry's
  * cost off the position, so the books match the holdings even if more shares were bought
- * while the sale was running. The presenter is told what was sold, the realized gain or loss,
- * and the cash and shares left, read back from the store after saving.
+ * while the sale was running. The commission comes from the same {@link CommissionPolicy} as
+ * buying, and is booked as Commission expense, not taken off the realized gain. The presenter
+ * is told what was sold, the fee, the realized gain or loss, and the cash and shares left,
+ * read back from the store after saving.
  */
 public class SellInteractor implements SellInputBoundary {
 
@@ -72,8 +79,9 @@ public class SellInteractor implements SellInputBoundary {
   public static final String SHARES_CHANGED =
       "Your shares changed while this order was sent. Check your holdings and try again";
 
-  /** The fee for each trade. Zero until commissions are added in #28, the same as buying. */
-  private static final Money COMMISSION = Money.ZERO;
+  /** Shown when the commission is more than the sale and the account's cash together. */
+  public static final String NOT_ENOUGH_CASH_FOR_COMMISSION =
+      "Not enough cash to cover the commission on this sale";
 
   /** Checks order ids, finds the account, its positions and its cash, and saves the sell. */
   private final SellDataAccessInterface dataAccess;
@@ -93,6 +101,9 @@ public class SellInteractor implements SellInputBoundary {
   /** Gives the time of the trade, so tests can fix it. */
   private final Clock clock;
 
+  /** Decides the fee for each trade, the same policy the buy use case uses. */
+  private final CommissionPolicy commissionPolicy;
+
   /**
    * Creates the interactor.
    *
@@ -102,6 +113,7 @@ public class SellInteractor implements SellInputBoundary {
    * @param sessionHolder says who is logged in
    * @param idGenerator gives ids to the new trade and journal entry
    * @param clock gives the time of the trade
+   * @param commissionPolicy decides the fee for each trade
    * @throws NullPointerException if any argument is null
    */
   public SellInteractor(
@@ -110,13 +122,15 @@ public class SellInteractor implements SellInputBoundary {
       StockDataGateway stockData,
       SessionHolder sessionHolder,
       IdGenerator idGenerator,
-      Clock clock) {
+      Clock clock,
+      CommissionPolicy commissionPolicy) {
     this.dataAccess = Objects.requireNonNull(dataAccess, "dataAccess");
     this.presenter = Objects.requireNonNull(presenter, "presenter");
     this.stockData = Objects.requireNonNull(stockData, "stockData");
     this.sessionHolder = Objects.requireNonNull(sessionHolder, "sessionHolder");
     this.idGenerator = Objects.requireNonNull(idGenerator, "idGenerator");
     this.clock = Objects.requireNonNull(clock, "clock");
+    this.commissionPolicy = Objects.requireNonNull(commissionPolicy, "commissionPolicy");
   }
 
   /**
@@ -159,7 +173,8 @@ public class SellInteractor implements SellInputBoundary {
       presenter.prepareFailView(NOT_LOGGED_IN);
       return;
     }
-    Optional<Account> found = dataAccess.findAccountByUserId(user.get().id());
+    String userId = user.get().id();
+    Optional<Account> found = dataAccess.findAccountByUserId(userId);
     if (found.isEmpty()) {
       presenter.prepareFailView(NO_ACCOUNT);
       return;
@@ -187,7 +202,7 @@ public class SellInteractor implements SellInputBoundary {
     try {
       quote = stockData.getQuote(ticker);
     } catch (StockDataUnavailableException e) {
-      presenter.prepareFailView(PRICE_UNAVAILABLE);
+      showIfStillLoggedIn(userId, () -> presenter.prepareFailView(PRICE_UNAVAILABLE));
       return;
     }
 
@@ -196,11 +211,24 @@ public class SellInteractor implements SellInputBoundary {
     Position position = account.getPosition(ticker);
     long held = position == null ? 0 : position.getQuantity();
     if (held < amount) {
-      reject(order, notEnoughShares(held, ticker));
+      reject(userId, order, notEnoughShares(held, ticker));
       return;
     }
 
-    // 6. Work out the cost of the shares sold, once, on a copy, so the stored position only
+    // 6. The commission check. A fee larger than the sale is paid from cash, which can't go
+    // below zero, the same rule as buying.
+    Money commission = commissionPolicy.commissionFor(amount, quote.price());
+    Money proceeds = quote.price().multiply(Math.toIntExact(amount));
+    if (proceeds.compareTo(commission) < 0) {
+      Money cash = LedgerBalance.balanceOf(
+          LedgerAccount.CASH, dataAccess.findJournalEntries(accountId));
+      if (cash.add(proceeds).compareTo(commission) < 0) {
+        reject(userId, order, NOT_ENOUGH_CASH_FOR_COMMISSION);
+        return;
+      }
+    }
+
+    // 7. Work out the cost of the shares sold, once, on a copy, so the stored position only
     // changes when it is saved. The store takes this same cost off, read from the entry.
     Money costRemoved =
         new Position(ticker, held, position.getTotalCost()).removeShares(amount);
@@ -208,48 +236,62 @@ public class SellInteractor implements SellInputBoundary {
     Trade trade = new Trade(
         ticker, OrderSide.SELL, amount, quote.price(), now, accountId, idGenerator.nextId());
     JournalEntry entry =
-        JournalEntryFactory.forSell(idGenerator.nextId(), now, trade, costRemoved, COMMISSION);
+        JournalEntryFactory.forSell(idGenerator.nextId(), now, trade, costRemoved, commission);
 
-    // 7. Fill the order and save everything together.
+    // 8. Fill the order and save everything together.
     order.fillOrder();
     try {
       dataAccess.executeTrade(order, trade, entry);
     } catch (DuplicateOrderException e) {
       // Another click with the same id was saved between step 1 and here.
-      presenter.prepareAlreadyProcessedView();
+      showIfStillLoggedIn(userId, presenter::prepareAlreadyProcessedView);
       return;
     } catch (TradeException e) {
       // The shares changed between step 5 and here (another sale), so the cost no longer
       // fits; nothing was saved.
-      presenter.prepareFailView(SHARES_CHANGED);
+      showIfStillLoggedIn(userId, () -> presenter.prepareFailView(SHARES_CHANGED));
       return;
     }
 
     // Read back what was saved, which includes anything that happened in the meantime.
     Money cashAfter = LedgerBalance.balanceOf(
         LedgerAccount.CASH, dataAccess.findJournalEntries(accountId));
-    long sharesLeft = dataAccess.findAccountByUserId(user.get().id())
+    long sharesLeft = dataAccess.findAccountByUserId(userId)
         .map(saved -> saved.getTotalTicketHeld(ticker))
         .orElse(0L);
-    Money proceeds = trade.total();
-    presenter.prepareSuccessView(new SellOutputData(
-        ticker, amount, trade.pricePerShare(), proceeds, COMMISSION, costRemoved,
-        proceeds.subtract(costRemoved), cashAfter, sharesLeft));
+    SellOutputData sold = new SellOutputData(
+        ticker, amount, trade.pricePerShare(), proceeds, commission, costRemoved,
+        proceeds.subtract(costRemoved), cashAfter, sharesLeft);
+    showIfStillLoggedIn(userId, () -> presenter.prepareSuccessView(sold));
   }
 
   /**
    * Saves the order as rejected, so the order history shows it and its id is used up, then
-   * reports why.
+   * reports why if the user who placed it is still logged in.
    */
-  private void reject(Order order, String reason) {
+  private void reject(String userId, Order order, String reason) {
     order.rejectOrder();
     try {
       dataAccess.saveRejectedOrder(order);
     } catch (DuplicateOrderException e) {
-      presenter.prepareAlreadyProcessedView();
+      showIfStillLoggedIn(userId, presenter::prepareAlreadyProcessedView);
       return;
     }
-    presenter.prepareFailView(reason);
+    showIfStillLoggedIn(userId, () -> presenter.prepareFailView(reason));
+  }
+
+  /**
+   * Shows a result, unless the user who placed the order has logged out (or someone else has
+   * logged in) while the price was fetched; it would then appear on the next user's screen.
+   * The order is still saved or rejected as usual.
+   *
+   * @param userId the user who placed the order
+   * @param show the presenter call to make
+   */
+  private void showIfStillLoggedIn(String userId, Runnable show) {
+    if (sessionHolder.isCurrentUser(userId)) {
+      show.run();
+    }
   }
 
   /**

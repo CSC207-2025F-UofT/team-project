@@ -90,15 +90,12 @@ public class TradeHistoryInteractor implements TradeHistoryInputBoundary {
 
     // The user may have logged out (or someone else logged in) while the trades were read in
     // the background. Showing them now would put the last user's trades back on screen.
-    if (!isStillLoggedIn(userId)) {
+    if (!sessionHolder.isCurrentUser(userId)) {
       return;
     }
     presenter.prepareSuccessView(new TradeHistoryOutputData(rows, filtered));
   }
 
-  private boolean isStillLoggedIn(String userId) {
-    return sessionHolder.currentUser().map(User::id).filter(userId::equals).isPresent();
-  }
 
   private static String normaliseTicker(String ticker) {
     if (ticker == null || ticker.isBlank()) {

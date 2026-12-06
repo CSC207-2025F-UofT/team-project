@@ -88,6 +88,7 @@ public class TradeTicketView extends JPanel {
 
   final JLabel estimatedPriceValue = Theme.body(NO_ESTIMATE);
   final JLabel estimatedCommissionValue = Theme.body(NO_ESTIMATE);
+  final JLabel estimatedTotalLabel = Theme.bodyBold("Estimated total");
   final JLabel estimatedTotalValue = Theme.bodyBold(NO_ESTIMATE);
 
   final JLabel boughtLabel = Theme.body(" ");
@@ -283,6 +284,8 @@ public class TradeTicketView extends JPanel {
     footnoteLabel.setText(selling
         ? "Sell is disabled while an order is sent" : "Buy is disabled while an order is sent");
     actionCards.show(actionButton, selling ? SELL_BUTTON_CARD : BUY_BUTTON_CARD);
+    estimatedTotalLabel.setText(selling ? "Estimated proceeds" : "Estimated total");
+    showPreview(buyViewModel.getState().preview());
     orderId = newOrderId();
     errorLabel.setText(" ");
     cards.show(body, FORM_CARD);
@@ -347,7 +350,7 @@ public class TradeTicketView extends JPanel {
     card.add(divider(), 28);
     card.add(row(Theme.body("Price per share (est.)"), estimatedPriceValue), 20);
     card.add(row(Theme.body("Commission"), estimatedCommissionValue), 12);
-    card.add(row(Theme.bodyBold("Estimated total"), estimatedTotalValue), 12);
+    card.add(row(estimatedTotalLabel, estimatedTotalValue), 12);
     card.add(divider(), 20);
     card.add(centred(errorLabel), 20);
     actionButton.setOpaque(false);
@@ -567,6 +570,25 @@ public class TradeTicketView extends JPanel {
   }
 
   /**
+   * Shows an error from the use case under the form, or clears it when {@code error} is null.
+   *
+   * <p>A refused order, such as selling more shares than are held, is saved as rejected and
+   * uses up its order id. So the next click gets a new id; with the old one the use case would
+   * treat it as a repeat of the rejected order and show nothing, and the error would disappear
+   * on every click after the first.
+   *
+   * @param error the message to show, or null for none
+   */
+  private void showError(String error) {
+    if (error == null) {
+      errorLabel.setText(" ");
+      return;
+    }
+    orderId = newOrderId();
+    errorLabel.setText("! " + error);
+  }
+
+  /**
    * Shows the form with any error, or the sell success screen once the order is filled. The
    * realized line says "gain" in green or "loss" in red.
    *
@@ -575,7 +597,7 @@ public class TradeTicketView extends JPanel {
   private void showSellState(SellState state) {
     SellConfirmation confirmation = state.confirmation();
     if (confirmation == null) {
-      errorLabel.setText(state.error() == null ? " " : "! " + state.error());
+      showError(state.error());
       cards.show(body, FORM_CARD);
       return;
     }
@@ -603,7 +625,7 @@ public class TradeTicketView extends JPanel {
   private void showState(BuyState state) {
     BuyConfirmation confirmation = state.confirmation();
     if (confirmation == null) {
-      errorLabel.setText(state.error() == null ? " " : "! " + state.error());
+      showError(state.error());
       showPreview(state.preview());
       cards.show(body, FORM_CARD);
       return;
@@ -651,7 +673,8 @@ public class TradeTicketView extends JPanel {
 
   /**
    * Shows the estimate, but only if it prices the order now on the form; an estimate for an
-   * order the user has since changed shows as {@link #NO_ESTIMATE}.
+   * order the user has since changed shows as {@link #NO_ESTIMATE}. On the Sell side the last
+   * row is what the sale would bring in, after the fee, instead of what a buy would cost.
    *
    * @param preview the latest estimate, or {@code null} if there is none
    */
@@ -667,7 +690,8 @@ public class TradeTicketView extends JPanel {
     }
     estimatedPriceValue.setText(Formatters.money(preview.pricePerShareCents()));
     estimatedCommissionValue.setText(Formatters.money(preview.commissionCents()));
-    estimatedTotalValue.setText(Formatters.money(preview.estimatedTotalCents()));
+    estimatedTotalValue.setText(Formatters.money(
+        selling ? preview.estimatedProceedsCents() : preview.estimatedTotalCents()));
   }
 
   /**

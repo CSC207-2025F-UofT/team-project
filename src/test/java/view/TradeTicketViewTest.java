@@ -221,7 +221,8 @@ class TradeTicketViewTest {
     view.setPreviewController(new PreviewBuyController(input -> {
       previewed.add(input);
       viewModel.setState(new BuyState(null, null, new BuyPreview(
-          "AAPL", input.amount(), 19_000, 495, 19_000 * input.amount() + 495)));
+          "AAPL", input.amount(), 19_000, 495, 19_000 * input.amount() + 495,
+          19_000 * input.amount() - 495)));
     }));
     onSwingThread(() -> {
       view.tickerField.setText("AAPL");
@@ -242,6 +243,33 @@ class TradeTicketViewTest {
   }
 
   @Test
+  void preview_onTheSellSide_showsTheProceedsAfterTheFee() throws Exception {
+    // Inputs: 10 AAPL priced at $190.00 with a $4.95 fee
+    onSwingThread(() -> {
+      view.tickerField.setText("AAPL");
+      view.sharesField.setText("10");
+    });
+    viewModel.setState(new BuyState(null, null, new BuyPreview("AAPL", 10, 19_000, 495,
+        190_495, 189_505)));
+    flushSwingThread();
+
+    // Action
+    onSwingThread(() -> view.setSelling(true));
+
+    // Assertion: $1,900.00 less the fee
+    assertEquals("Estimated proceeds", view.estimatedTotalLabel.getText());
+    assertEquals("$4.95", view.estimatedCommissionValue.getText());
+    assertEquals("$1,895.05", view.estimatedTotalValue.getText());
+
+    // Action: back to Buy
+    onSwingThread(() -> view.setSelling(false));
+
+    // Assertion: $1,900.00 plus the fee
+    assertEquals("Estimated total", view.estimatedTotalLabel.getText());
+    assertEquals("$1,904.95", view.estimatedTotalValue.getText());
+  }
+
+  @Test
   void preview_forAnOrderSinceChanged_isHidden() throws Exception {
     // Inputs
     onSwingThread(() -> {
@@ -249,7 +277,7 @@ class TradeTicketViewTest {
       view.sharesField.setText("10");
     });
     viewModel.setState(new BuyState(null, null, new BuyPreview("AAPL", 10, 19_000, 495,
-        190_495)));
+        190_495, 189_505)));
     flushSwingThread();
 
     // Action
