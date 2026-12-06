@@ -17,10 +17,11 @@ import java.util.List;
 /**
  * Walking between campus buildings (Use Case 1).
  *
- * A walk costs {@link GameState#travelEnergyCost()} Energy and is refused,
- * at no cost, when the building is closed today, the player is already
- * there, or they don't have enough Energy. Walking with exactly enough
- * Energy is allowed and drops it to 0, which loses the game.
+ * A walk costs {@link GameState#travelEnergyCost()} Energy (more in bad
+ * weather) and is refused, at no cost, when the building is closed today
+ * (by its open days or the weather), the player is already there, or they
+ * don't have enough Energy. Walking with exactly enough Energy is allowed
+ * and drops it to 0, which loses the game.
  */
 public class NavigateInteractor implements NavigateInputBoundary {
 
@@ -60,7 +61,7 @@ public class NavigateInteractor implements NavigateInputBoundary {
             presenter.prepareFailView("You're already at " + destination.getName() + ".");
             return;
         }
-        String closedReason = destination.closedReason(game.getDay());
+        String closedReason = game.closedReason(destination);
         if (closedReason != null) {
             presenter.prepareFailView(closedReason);
             return;
@@ -103,7 +104,7 @@ public class NavigateInteractor implements NavigateInputBoundary {
         GameState game = gameStateDataAccess.getGameState();
         List<MapOutputData.Building> buildings = new ArrayList<MapOutputData.Building>();
         for (Location location : locationDataAccess.getAllLocations()) {
-            String closedReason = game == null ? null : location.closedReason(game.getDay());
+            String closedReason = game == null ? null : game.closedReason(location);
             buildings.add(new MapOutputData.Building(location.getId(), location.getName(), closedReason));
         }
         if (game == null) {

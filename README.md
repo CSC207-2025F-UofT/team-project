@@ -483,7 +483,7 @@ Every time the player picks a response, the character's reply is written by a **
 
 ### Moving around campus (Story 5)
 
-**Entity: `entity.Location`**: `id, name, description, openDays, closedInBadWeather, npcIds, pickupItemIds`. `isOpenOn(day)` is true on the open days (an empty set means every day). `closedReason(day)` returns a message for the player, e.g. "Exam Hall is closed today. It is only open on Days 3 and 6.", or `null` when open. `closedInBadWeather` is read now and used by Story 9; `npcIds` and `pickupItemIds` are there for Stories 7 and 6. `GameState.travelEnergyCost()` is what a walk costs (5, `BASE_TRAVEL_ENERGY`); Story 9 scales it by the weather there, in one place.
+**Entity: `entity.Location`**: `id, name, description, openDays, closedInBadWeather, npcIds, pickupItemIds`. `isOpenOn(day)` is true on the open days (an empty set means every day). `closedReason(day)` returns a message for the player, e.g. "Exam Hall is closed today. It is only open on Days 3 and 6.", or `null` when open. `closedInBadWeather` is used by Story 9 (`GameState.closedReason(location)` adds the weather to the open days); `npcIds` and `pickupItemIds` are there for Stories 7 and 6. `GameState.travelEnergyCost()` is what a walk costs: 5 (`BASE_TRAVEL_ENERGY`), scaled by the weather since Story 9.
 
 **Content: `src/main/resources/locations.json`**: the five buildings, in map order. Location ids for other stories to use: `residence`, `robarts`, `bahen`, `food_trucks`, `exam_hall`.
 
@@ -508,6 +508,27 @@ Every time the player picks a response, the character's reply is written by a **
 - `NavigatePresenter` updates `HudViewModel` after a walk, and shows the result screen if the walk lost the game.
 - `AppBuilder.addNavigateUseCase()` builds all of this; call it after `addPersistenceUseCases()` so the autosave is available.
 
+### Real weather (Story 9)
+
+**Entities:** `entity.WeatherCondition` (`CLEAR`, `CLOUDY`, `RAIN`, `SNOW`, `EXTREME_TEMP`, each with the difficulty and energy-loss multiplier from the weather table) and `entity.Weather` (a condition plus the day's low and high in °C). Build one with `Weather.of(sky, lowC, highC)`: a low below −15 °C or a high above 30 °C makes it `EXTREME_TEMP`. `weather.closes(location)` is true in snow or extreme temperatures for buildings with `closedInBadWeather` (the Food Trucks). `describe()` gives the player's text, e.g. "Rain, 3 to 11 °C".
+
+**`GameState`** holds the week's forecast (`setForecast`, `getForecast`; day *N* uses entry *N* − 1) and is the one place the weather rules live:
+
+- `getWeatherToday()`: today's weather, or `null` for a game saved before Story 9. With no weather every rule behaves like a cloudy day.
+- `travelEnergyCost()`: 5 × the energy-loss multiplier, rounded (clear/cloudy 5, rain 6, snow/extreme 8).
+- `closedReason(location)`: the building's open days first, then the weather, e.g. "Food Trucks is closed today because of the weather (snow)." Navigate uses this for walks and the map.
+- `effectiveDifficulty(kind)`: the weather's difficulty (clear 0.9 … snow 1.3), never below 0.5. **Story 12** lowers it with buffs for that `kind`; the race should read difficulty from here.
+
+**Data access:** `use_case.WeatherDataAccessInterface.getForecast(days)` throws `WeatherUnavailableException` when it can't deliver. `data_access.OpenMeteoWeatherDataAccessObject` is the real forecast (Java's built-in `HttpClient` + org.json, 4-second time limit); `data_access.FallbackWeatherDataAccessObject` makes up a believable week, seeded with today's date, and never fails.
+
+**Use case:** `NewGameInteractor` asks for the real forecast, and on any failure (or fewer than 7 days) uses the fallback and adds a notice to `NewGameOutputData`. New Game now runs on a background thread (`NewGameController.executeInBackground`) so the window doesn't freeze while the forecast loads; `SwingThreadNewGamePresenter` moves the presenter's updates back onto Swing's thread.
+
+**Screens:** `HudState` carries the week's forecast as text and shows today's entry, so every presenter that copies the HUD state keeps the right weather as days pass. `StatsPanel` has a **Weather** row; made-up weather is marked "(made up)" with the reason as a tooltip.
+
+**Saves:** the forecast is stored in `game_saves.forecast_json` (`data_access.ForecastJson`), so a loaded game keeps its week. Older saves, or a forecast that can't be read, load with no weather.
+
+**For other stories:** Story 10 can fill its weather column from `game.getWeatherToday().describe()`; Story 11 can pass the same text where it uses `WEATHER_UNKNOWN`.
+
 ## API Usage
 
 **API Name:** Open-Meteo (weather forecast, free, no API key)
@@ -517,8 +538,8 @@ Every time the player picks a response, the character's reply is written by a **
 **How it is used in the program:**
 - When a new game starts, one request fetches the 7-day Toronto forecast (St. George campus: lat 43.6629, lon −79.3957): `daily=weather_code,temperature_2m_max,temperature_2m_min`, `timezone=America/Toronto`. Game day *N* uses forecast day *N*; the forecast is stored with the save.
 - WMO weather codes are mapped to our `WeatherCondition` (0–1 clear; 2–3, 45, 48 cloudy; 51–67, 80–82, 95–99 rain; 71–77, 85–86 snow). Extreme temperatures override.
-- Accessed through `WeatherDataAccessInterface` (use case layer) implemented by `OpenMeteoWeatherDataAccessObject` (OkHttp + org.json), with a `FallbackWeatherDataAccessObject` for offline play.
-- **Status:** *not yet called from Java. Built in Story 9 (Member 1).*
+- Accessed through `WeatherDataAccessInterface` (use case layer) implemented by `OpenMeteoWeatherDataAccessObject` (Java's built-in `HttpClient` + org.json, so no new dependency), with a `FallbackWeatherDataAccessObject` for offline play. The request has a 4-second time limit and runs off the UI thread.
+- **Status:** *in use since Story 9. See [Real weather (Story 9)](#real-weather-story-9).*
 
 **API Name:** Claude API by Anthropic, used through the official Java SDK (`com.anthropic:anthropic-java`). Requires a key, supplied via the `LLM_API_KEY` environment variable or a git-ignored `.env` file.
 

@@ -1,11 +1,11 @@
 package entity;
 
-import java.util.UUID;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Everything about one game in progress. apply(Outcome) is the single place
@@ -19,6 +19,8 @@ public class GameState {
     public static final int TIME_BLOCK_PER_DAY = 3;
     /** Energy it costs to walk to another building, before weather. */
     public static final int BASE_TRAVEL_ENERGY = 5;
+    /** Buffs can never make a challenge easier than this (Story 12). */
+    public static final double MIN_DIFFICULTY = 0.5;
 
     private final UUID runId;
     private int day;
@@ -30,6 +32,8 @@ public class GameState {
     private final Set<String> pickedUpToday;
     private final List<EventRecord> eventLog;
     private final List<DaySummary> daySummaries;
+    /** The week's weather; day N uses entry N - 1. Empty for games saved before Story 9. */
+    private final List<Weather> forecast = new ArrayList<Weather>();
 
     public GameState(int day, Player player, String currentLocationId) {
         this(UUID.randomUUID(), day, player, currentLocationId, GameStatus.IN_PROGRESS);
@@ -158,7 +162,7 @@ public class GameState {
     public Inventory getInventory() { return inventory; }
 
     public Set<String> getPickedUpToday() {
-        return java.util.Collections.unmodifiableSet(pickedUpToday);
+        return Collections.unmodifiableSet(pickedUpToday);
     }
 
     public void markPickedUpToday(String itemId) { pickedUpToday.add(itemId); }
@@ -179,8 +183,68 @@ public class GameState {
                 player.getAcademicSurvival(), player.getMoney()));
     }
 
-    /** Energy it costs to walk to another building today. Story 9 scales this by the weather. */
+    /**
+     * Sets the week's weather. Called once when a game starts (with the
+     * forecast fetched then) and when a saved game is loaded.
+     */
+    public void setForecast(List<Weather> forecast) {
+        this.forecast.clear();
+        if (forecast != null) {
+            this.forecast.addAll(forecast);
+        }
+    }
+
+    public List<Weather> getForecast() {
+        return Collections.unmodifiableList(forecast);
+    }
+
+    /**
+     * @return today's weather, or null if this game has no forecast for
+     *         today (a game saved before Story 9). With no weather every
+     *         rule behaves like a normal cloudy day.
+     */
+    public Weather getWeatherToday() {
+        if (day < 1 || day > forecast.size()) {
+            return null;
+        }
+        return forecast.get(day - 1);
+    }
+
+    /**
+     * Why a building can't be visited today, for the player to read, or
+     * null if it is open. Checks the building's open days first, then
+     * today's weather.
+     */
+    public String closedReason(Location location) {
+        String reason = location.closedReason(day);
+        if (reason != null) {
+            return reason;
+        }
+        Weather weather = getWeatherToday();
+        if (weather != null && weather.closes(location)) {
+            return location.getName() + " is closed today because of the weather ("
+                    + weather.getCondition().getLabel().toLowerCase() + ").";
+        }
+        return null;
+    }
+
+    /** Energy it costs to walk to another building today: 5, scaled by the weather. */
     public int travelEnergyCost() {
-        return BASE_TRAVEL_ENERGY;
+        Weather weather = getWeatherToday();
+        if (weather == null) {
+            return BASE_TRAVEL_ENERGY;
+        }
+        return (int) Math.round(BASE_TRAVEL_ENERGY * weather.getEnergyLossMultiplier());
+    }
+
+    /**
+     * How hard a challenge of this kind is today (1.0 is normal). For now
+     * this is the weather's difficulty; Story 12 lowers it with buffs for
+     * the given kind (never below {@link #MIN_DIFFICULTY}).
+     */
+    public double effectiveDifficulty(String challengeKind) {
+        Weather weather = getWeatherToday();
+        double difficulty = weather == null ? 1.0 : weather.getDifficulty();
+        return Math.max(MIN_DIFFICULTY, difficulty);
     }
 }

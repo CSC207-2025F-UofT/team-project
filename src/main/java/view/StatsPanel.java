@@ -12,7 +12,7 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 
 /**
- * The day and the four stats, shown on every in-game screen. It only
+ * The day, today's weather and the four stats, shown on every in-game screen. It only
  * listens to the HudViewModel, so any use case that changes stats
  * refreshes it without this panel knowing which one ran.
  */
@@ -23,6 +23,7 @@ public class StatsPanel extends JPanel implements PropertyChangeListener {
     private static final int BAR_MAX = 100;
 
     private final JLabel dayLabel = new JLabel();
+    private final JLabel weatherLabel = new JLabel();
     private final JProgressBar energyBar = createBar();
     private final JProgressBar sanityBar = createBar();
     private final JProgressBar academicBar = createBar();
@@ -35,6 +36,8 @@ public class StatsPanel extends JPanel implements PropertyChangeListener {
 
         add(new JLabel("Day"));
         add(dayLabel);
+        add(new JLabel("Weather"));
+        add(weatherLabel);
         add(new JLabel("Energy"));
         add(energyBar);
         add(new JLabel("Sanity"));
@@ -59,6 +62,15 @@ public class StatsPanel extends JPanel implements PropertyChangeListener {
 
     private void show(HudState state) {
         dayLabel.setText("Day " + state.getDay() + " of " + state.getTotalDays());
+
+        // When the real forecast couldn't be fetched, say so right next to it.
+        String notice = state.getWeatherNotice();
+        if (notice == null) {
+            weatherLabel.setText(state.getTodayWeather());
+        } else {
+            weatherLabel.setText(state.getTodayWeather() + " (made up)");
+        }
+        weatherLabel.setToolTipText(notice);
 
         timeBlocksLabel.setText(state.getRemainingTimeBlocks() + " / 3");
 

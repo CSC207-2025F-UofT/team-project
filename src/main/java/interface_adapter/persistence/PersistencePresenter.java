@@ -65,6 +65,7 @@ public final class PersistencePresenter implements SaveGameOutputBoundary, LoadG
             state.setAcademicSurvival(output.academicSurvival());
             state.setMoney(output.money());
             state.setRemainingTimeBlocks(output.remainingTimeBlocks());
+            state.setForecast(output.forecast());
             hud.setState(state);
             hud.firePropertyChanged();
 
