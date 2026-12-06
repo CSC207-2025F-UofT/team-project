@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AddActualFoodInteractorTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 5);
@@ -95,6 +96,33 @@ class AddActualFoodInteractorTest {
 
         assertEquals(1, presenter.options.getFoods().size());
         assertEquals("rice", presenter.options.getFoods().get(0).getId());
+    }
+
+    @Test
+    void throwingSuccessPresenterDoesNotReportAFailedSave() {
+        AddActualFoodOutputBoundary throwingPresenter = new AddActualFoodOutputBoundary() {
+            @Override
+            public void prepareFoodsView(AddActualFoodOptionsOutputData outputData) { }
+
+            @Override
+            public void prepareSuccessView(AddActualFoodOutputData outputData) {
+                throw new IllegalStateException("listener failed");
+            }
+
+            @Override
+            public void prepareFailView(String message) {
+                presenter.failure = message;
+            }
+        };
+        AddActualFoodInteractor withThrowingPresenter = new AddActualFoodInteractor(
+                history, foodBank, throwingPresenter);
+
+        assertThrows(IllegalStateException.class, () -> withThrowingPresenter.execute(
+                new AddActualFoodInputData(DATE, "actual-lunch", "rice", 50)));
+
+        assertEquals(1, history.saveCount);
+        assertEquals(1, history.log.getRecordedMeals().size());
+        assertNull(presenter.failure);
     }
 
     private static final class FakeHistory implements ActualMealDataAccessInterface {
