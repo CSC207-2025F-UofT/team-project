@@ -1,6 +1,5 @@
 package Battle_Folder.InterfaceAdapter;
 
-import Battle_Folder.Entities.Board;
 import Battle_Folder.UseCase.BattleOutputBoundary;
 import Battle_Folder.UseCase.BattleOutputData;
 

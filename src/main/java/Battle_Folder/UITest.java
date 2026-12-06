@@ -1,7 +1,6 @@
 package Battle_Folder;
 
 import Battle_Folder.Entities.Board;
-import Battle_Folder.Entities.HandCardFactory;
 import Battle_Folder.Entities.PrepTurn;
 import Battle_Folder.UseCase.BattleInteractor;
 import Battle_Folder.InterfaceAdapter.*;
