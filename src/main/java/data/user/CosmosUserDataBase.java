@@ -13,6 +13,8 @@ import entity.Product;
 import entity.User;
 import entity.UserFactory;
 import uses.login.LoginDataAccessInterface;
+import uses.logout.LogoutDataAccessInterface;
+import uses.saveUser.SaveUserDataAccessInterface;
 import uses.signup.SignupDataAccessInterface;
 
 import java.util.ArrayList;
@@ -33,7 +35,8 @@ import java.util.Set;
  * dropped from the loaded user.
  * All methods throw {@link CosmosException} if the database cannot be reached.
  */
-public final class CosmosUserDataBase implements SignupDataAccessInterface, LoginDataAccessInterface {
+public final class CosmosUserDataBase implements SignupDataAccessInterface, LoginDataAccessInterface,
+        SaveUserDataAccessInterface, LogoutDataAccessInterface {
     private static final int NOT_FOUND = 404;
 
     private final CosmosContainer container;

@@ -7,6 +7,8 @@ import adapters.browse.BrowseViewModel;
 import adapters.login.LoginController;
 import adapters.login.LoginPresenter;
 import adapters.login.LoginViewModel;
+import adapters.logout.LogoutController;
+import adapters.logout.LogoutPresenter;
 import adapters.outfit.OutfitViewModel;
 import adapters.outfit.addOutfit.AddOutfitController;
 import adapters.outfit.addOutfit.AddOutfitPresenter;
@@ -16,9 +18,12 @@ import adapters.outfit.getOutfits.GetOutfitsController;
 import adapters.outfit.getOutfits.GetOutfitsPresenter;
 import adapters.outfit.removeOutfit.RemoveOutfitController;
 import adapters.outfit.removeOutfit.RemoveOutfitPresenter;
+import adapters.saveUser.SaveUserController;
+import adapters.saveUser.SaveUserPresenter;
 import adapters.signup.SignupController;
 import adapters.signup.SignupPresenter;
 import adapters.signup.SignupViewModel;
+import adapters.taskbar.TaskbarViewModel;
 import data.embedding.CachingEmbedder;
 import data.embedding.Embedder;
 import data.embedding.OklabEmbeder;
@@ -35,7 +40,9 @@ import uses.browse.BrowseInteractor;
 import uses.getOutfitProducts.GetOutfitProductsInteractor;
 import uses.getOutfits.GetOutfitsInteractor;
 import uses.login.LoginInteractor;
+import uses.logout.LogoutInteractor;
 import uses.removeOutfit.RemoveOutfitInteractor;
+import uses.saveUser.SaveUserInteractor;
 import uses.session.UserSession;
 import uses.signup.SignupInteractor;
 import view.BrowseView;
@@ -98,15 +105,25 @@ public class AppBuilder {
         // Login and signup put the user here; the outfit use cases read it.
         UserSession session = new UserSession();
         OutfitView outfitView = buildOutfitView(session);
-        HomeView homeView = new HomeView(browseView, outfitView);
 
         ViewManagerModel viewManagerModel = new ViewManagerModel();
         SignupViewModel signupViewModel = new SignupViewModel();
+        LoginViewModel loginViewModel = new LoginViewModel();
+
+        // Taskbar: Save writes the user to the database; Log out saves, then goes to login.
+        TaskbarViewModel taskbarViewModel = new TaskbarViewModel();
+        SaveUserController saveUserController = new SaveUserController(new SaveUserInteractor(
+                session, userDataBase, new SaveUserPresenter(taskbarViewModel)));
+        LogoutController logoutController = new LogoutController(new LogoutInteractor(
+                session, userDataBase, new LogoutPresenter(
+                        taskbarViewModel, viewManagerModel, loginViewModel.getViewName())));
+        HomeView homeView = new HomeView(browseView, outfitView, taskbarViewModel,
+                saveUserController, logoutController);
+
         SignupPresenter signupPresenter = new SignupPresenter(
                 signupViewModel, viewManagerModel, viewModel.getViewName());
         SignupInteractor signupInteractor = new SignupInteractor(
                 userDataBase, signupPresenter, userFactory, session);
-        LoginViewModel loginViewModel = new LoginViewModel();
         SignupView signupView = new SignupView(
                 new SignupController(signupInteractor), signupViewModel,
                 loginViewModel.getViewName(), viewManagerModel);

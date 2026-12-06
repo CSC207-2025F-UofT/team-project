@@ -1,0 +1,35 @@
+package adapters.logout;
+
+import adapters.ViewManagerModel;
+import adapters.taskbar.TaskbarState;
+import adapters.taskbar.TaskbarViewModel;
+import uses.logout.LogoutOutputBoundary;
+import uses.logout.LogoutOutputData;
+
+public final class LogoutPresenter implements LogoutOutputBoundary {
+    private final TaskbarViewModel taskbarViewModel;
+    private final ViewManagerModel viewManagerModel;
+    private final String loginViewName;
+
+    public LogoutPresenter(TaskbarViewModel taskbarViewModel, ViewManagerModel viewManagerModel,
+                           String loginViewName) {
+        this.taskbarViewModel = taskbarViewModel;
+        this.viewManagerModel = viewManagerModel;
+        this.loginViewName = loginViewName;
+    }
+
+    @Override
+    public void prepareSuccessView(LogoutOutputData outputData) {
+        // Cleared, so the next user does not see this user's messages.
+        taskbarViewModel.setState(TaskbarState.empty());
+        taskbarViewModel.firePropertyChanged();
+        viewManagerModel.setActiveView(loginViewName);
+        viewManagerModel.firePropertyChanged();
+    }
+
+    @Override
+    public void prepareFailView(String errorMessage) {
+        taskbarViewModel.setState(new TaskbarState("", errorMessage));
+        taskbarViewModel.firePropertyChanged();
+    }
+}
