@@ -1,22 +1,21 @@
 package data_access.external;
 
-import com.google.gson.JsonParser;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
-
-import java.io.IOException;
-import java.net.URI;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.net.URI;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.PortionDataAccess;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface;
 
 /** Verifies Spoonacular ingredient parsing when nutrition or measurement data is missing. */
 class SpoonacularRecipeClientTest {
@@ -68,7 +67,7 @@ class SpoonacularRecipeClientTest {
             return "{\"instructions\":\"<p>Cook the salmon.</p>\",\"analyzedInstructions\":["
                     + "{\"steps\":[{\"step\":\"Season the salmon.\"},{\"step\":\"Roast it.\"}]}]}";
         });
-        SearchRecipeDataAccessInterface.Match match = new SearchRecipeDataAccessInterface.Match(
+        RecipeSearchDataAccessInterface.Match match = new RecipeSearchDataAccessInterface.Match(
                 "1", "Salmon Dinner", 1, List.of(), List.of());
 
         assertEquals("1. Season the salmon.\n2. Roast it.", client.loadRecipeDetails(match).instructions);
@@ -94,7 +93,7 @@ class SpoonacularRecipeClientTest {
         @ParameterizedTest
         @EnumSource(Provider.class)
         void emptyTermsRequireNoRequest(Provider provider) throws Exception {
-            SearchRecipeDataAccessInterface client = provider.client(path -> {
+            RecipeSearchDataAccessInterface client = provider.client(path -> {
                 throw new AssertionError("Empty terms must not send a request");
             });
 
@@ -104,7 +103,7 @@ class SpoonacularRecipeClientTest {
         @ParameterizedTest
         @EnumSource(Provider.class)
         void noMatchesReturnAnEmptyList(Provider provider) throws Exception {
-            SearchRecipeDataAccessInterface client = provider.client(path -> provider.emptyResponse);
+            RecipeSearchDataAccessInterface client = provider.client(path -> provider.emptyResponse);
 
             assertTrue(client.findRecipes(List.of("salmon")).isEmpty());
         }
@@ -112,13 +111,13 @@ class SpoonacularRecipeClientTest {
         @ParameterizedTest
         @EnumSource(Provider.class)
         void recipeDetailsKeepTheMeasureInstructionsAndUnknownCalories(Provider provider) throws Exception {
-            SearchRecipeDataAccessInterface client = provider.client(path -> provider.salmonResponse(path, true));
-            List<SearchRecipeDataAccessInterface.Match> matches = client.findRecipes(List.of("salmon"));
+            RecipeSearchDataAccessInterface client = provider.client(path -> provider.salmonResponse(path, true));
+            List<RecipeSearchDataAccessInterface.Match> matches = client.findRecipes(List.of("salmon"));
             assertEquals(1, matches.size());
             assertEquals("Salmon Dinner", matches.get(0).title);
 
-            SearchRecipeDataAccessInterface.RecipeDetails details = client.loadRecipeDetails(matches.get(0));
-            List<SearchRecipeDataAccessInterface.Ingredient> ingredients = details.ingredients;
+            RecipeSearchDataAccessInterface.RecipeDetails details = client.loadRecipeDetails(matches.get(0));
+            List<RecipeSearchDataAccessInterface.Ingredient> ingredients = details.ingredients;
 
             assertEquals(1, ingredients.size());
             assertEquals("Salmon", ingredients.get(0).name);
@@ -130,10 +129,10 @@ class SpoonacularRecipeClientTest {
         @ParameterizedTest
         @EnumSource(Provider.class)
         void missingMeasureAndInstructionsBecomeEmptyStrings(Provider provider) throws Exception {
-            SearchRecipeDataAccessInterface client = provider.client(path -> provider.salmonResponse(path, false));
-            SearchRecipeDataAccessInterface.Match match = client.findRecipes(List.of("salmon")).get(0);
+            RecipeSearchDataAccessInterface client = provider.client(path -> provider.salmonResponse(path, false));
+            RecipeSearchDataAccessInterface.Match match = client.findRecipes(List.of("salmon")).get(0);
 
-            SearchRecipeDataAccessInterface.RecipeDetails details = client.loadRecipeDetails(match);
+            RecipeSearchDataAccessInterface.RecipeDetails details = client.loadRecipeDetails(match);
             assertEquals("", details.ingredients.get(0).measure);
             assertEquals("", details.instructions);
         }
@@ -142,7 +141,7 @@ class SpoonacularRecipeClientTest {
         @EnumSource(Provider.class)
         void transportFailureIsDistinguishedFromNoMatches(Provider provider) {
             IOException failure = new IOException("Service unavailable");
-            SearchRecipeDataAccessInterface client = provider.client(path -> {
+            RecipeSearchDataAccessInterface client = provider.client(path -> {
                 throw failure;
             });
 
@@ -153,7 +152,7 @@ class SpoonacularRecipeClientTest {
         @EnumSource(Provider.class)
         void interruptionIsPropagatedToTheCaller(Provider provider) {
             InterruptedException interruption = new InterruptedException("Cancelled");
-            SearchRecipeDataAccessInterface client = provider.client(path -> {
+            RecipeSearchDataAccessInterface client = provider.client(path -> {
                 throw interruption;
             });
 
@@ -165,7 +164,7 @@ class SpoonacularRecipeClientTest {
     private enum Provider {
         THE_MEAL_DB("{\"meals\":null}") {
             @Override
-            SearchRecipeDataAccessInterface client(BodyFixture fixture) {
+            RecipeSearchDataAccessInterface client(BodyFixture fixture) {
                 return new TheMealDbClient(null, URI.create("https://recipe.test/"),
                         uri -> fixture.body(uri.getPath()));
             }
@@ -186,7 +185,7 @@ class SpoonacularRecipeClientTest {
         },
         SPOONACULAR("[]") {
             @Override
-            SearchRecipeDataAccessInterface client(BodyFixture fixture) {
+            RecipeSearchDataAccessInterface client(BodyFixture fixture) {
                 return new SpoonacularRecipeClient("test-key",
                         request -> fixture.body(request.uri().getPath()));
             }
@@ -213,7 +212,7 @@ class SpoonacularRecipeClientTest {
             this.emptyResponse = emptyResponse;
         }
 
-        abstract SearchRecipeDataAccessInterface client(BodyFixture fixture);
+        abstract RecipeSearchDataAccessInterface client(BodyFixture fixture);
 
         abstract String salmonResponse(String path, boolean hasRecipeDetails);
     }

@@ -1,4 +1,4 @@
-package use_case.meal_generator.search_recipe;
+package use_case.meal_generator.generate_meal.recipe_search;
 
 import java.io.IOException;
 import java.util.List;
@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /** Defines how recipe providers return search matches and recipe details. */
-public interface SearchRecipeDataAccessInterface {
+public interface RecipeSearchDataAccessInterface {
     /** Returns the provider name used to identify the recipe source. */
     String source();
 

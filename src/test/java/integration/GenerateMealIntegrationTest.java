@@ -1,5 +1,13 @@
 package integration;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+
 import app.AppBuilder;
 import data_access.GenerateMealDataAccessAdapter;
 import data_access.InMemoryFoodDataAccessObject;
@@ -7,43 +15,18 @@ import data_access.InMemoryMealPlanDataAccessObject;
 import data_access.JsonFoodDataAccessObject;
 import data_access.JsonUserHistoryDataAccessObject;
 import data_access.SaveGeneratedDishDataAccessAdapter;
+import entity.DailyMealPlan;
 import entity.FoodItem;
+import entity.FoodPortion;
+import entity.MealSchedule;
+import entity.MealSlot;
 import entity.NutritionTotals;
+import entity.PlannedMeal;
 import interface_adapter.generate_meal.GenerateMealController;
 import interface_adapter.generate_meal.GenerateMealPresenter;
+import interface_adapter.generate_meal.GenerateMealViewModel.MealSlotChoices;
+import interface_adapter.generate_meal.GenerateMealViewModel.SaveResult;
 import interface_adapter.generate_meal.GenerateMealViewModel;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
-import use_case.edit_meal.PlannedMealDataAccessException;
-import use_case.food_bank.FoodBankLookup;
-import use_case.meal_generator.generate_meal.GenerateMealInteractor;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.IngredientNutrition;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.Macros;
-import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
-import use_case.meal_generator.search_recipe.SearchRecipeInteractor;
-import use_case.meal_generator.search_recipe.SearchRecipeOutputData;
-import view.AddPlannedMealView;
-import view.CreatePlanView;
-import view.GenerateMealView;
-import view.food_bank.FoodBankView;
-
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JDialog;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
-import javax.swing.JTable;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
@@ -62,22 +45,37 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Predicate;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
-import entity.DailyMealPlan;
-import entity.FoodPortion;
-import entity.MealSchedule;
-import entity.MealSlot;
-import entity.PlannedMeal;
-
-import interface_adapter.generate_meal.GenerateMealViewModel.MealSlotChoices;
-import interface_adapter.generate_meal.GenerateMealViewModel.SaveResult;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import use_case.edit_meal.PlannedMealDataAccessException;
+import use_case.food_bank.FoodBankLookup;
+import use_case.meal_generator.generate_meal.GenerateMealInteractor;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.IngredientNutrition;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.Macros;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchHelper;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInterface;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchOutputData;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
+import view.AddPlannedMealView;
+import view.CreatePlanView;
+import view.GenerateMealView;
+import view.food_bank.FoodBankView;
 
 /**
  * Verifies that Meal Generator uses saved Food Bank items to generate
@@ -132,7 +130,7 @@ class GenerateMealIntegrationTest {
         CountDownLatch oldResultQueued = new CountDownLatch(1);
         AtomicReference<Thread> originalWorker = new AtomicReference<>();
         AtomicInteger requests = new AtomicInteger();
-        SearchRecipeInputBoundary search = request -> {
+        RecipeSearchInterface search = request -> {
             assertFalse(SwingUtilities.isEventDispatchThread());
             if (requests.getAndIncrement() == 0) {
                 originalWorker.set(Thread.currentThread());
@@ -207,7 +205,7 @@ class GenerateMealIntegrationTest {
         new JsonFoodDataAccessObject(file).addFood(salmon());
         FoodBankLookup lookup = new JsonFoodDataAccessObject(file);
         assertNull(lookup.getFoodById("missing"));
-        SearchRecipeInputBoundary search = request -> {
+        RecipeSearchInterface search = request -> {
             assertEquals("salmon", request.getFoods().get(0).getId());
             return recipeResult("Persisted recipe");
         };
@@ -247,17 +245,17 @@ class GenerateMealIntegrationTest {
         DailyMealPlan original = new DailyMealPlan("plan", date, List.of(dinner));
         plans.save(original, new MealSchedule(List.of(new MealSlot("dinner", "Dinner"))));
 
-        SearchRecipeDataAccessInterface recipes = gateway("TheMealDB", terms -> List.of(
-                new SearchRecipeDataAccessInterface.Match(
+        RecipeSearchDataAccessInterface recipes = gateway("TheMealDB", terms -> List.of(
+                new RecipeSearchDataAccessInterface.Match(
                         "salad", "Salmon Avocado Salad", 1, List.of("Avocado"),
                         List.of(
-                                new SearchRecipeDataAccessInterface.Ingredient("Salmon", "120 g", null),
-                                new SearchRecipeDataAccessInterface.Ingredient("Avocado", "100 g", null),
-                                new SearchRecipeDataAccessInterface.Ingredient("Cucumber", "1", null),
-                                new SearchRecipeDataAccessInterface.Ingredient("Spinach", "400 g", 92.0),
-                                new SearchRecipeDataAccessInterface.Ingredient("Olive Oil", "3 tbsp", null)))));
+                                new RecipeSearchDataAccessInterface.Ingredient("Salmon", "120 g", null),
+                                new RecipeSearchDataAccessInterface.Ingredient("Avocado", "100 g", null),
+                                new RecipeSearchDataAccessInterface.Ingredient("Cucumber", "1", null),
+                                new RecipeSearchDataAccessInterface.Ingredient("Spinach", "400 g", 92.0),
+                                new RecipeSearchDataAccessInterface.Ingredient("Olive Oil", "3 tbsp", null)))));
         List<String> queries = new ArrayList<>();
-        SearchRecipeInteractor search = new SearchRecipeInteractor(List.of(recipes), null, name -> {
+        RecipeSearchHelper search = new RecipeSearchHelper(List.of(recipes), null, name -> {
             queries.add(name);
             if (name.equals("Cucumber")) {
                 return List.of(
@@ -392,10 +390,10 @@ class GenerateMealIntegrationTest {
 
     @Test
     void displaysRecipeButDisablesSavingWhenCombinedMacrosOverflow() throws Exception {
-        var macros = new SearchRecipeDataAccessInterface.Macros(Double.MAX_VALUE, 0.0, 0.0);
+        var macros = new RecipeSearchDataAccessInterface.Macros(Double.MAX_VALUE, 0.0, 0.0);
         var search = service(terms -> List.of(recipe(
-                new SearchRecipeDataAccessInterface.Ingredient("Tofu", "100 g", 100.0, macros),
-                new SearchRecipeDataAccessInterface.Ingredient("Lentils", "100 g", 100.0, macros))));
+                new RecipeSearchDataAccessInterface.Ingredient("Tofu", "100 g", 100.0, macros),
+                new RecipeSearchDataAccessInterface.Ingredient("Lentils", "100 g", 100.0, macros))));
 
         searchAndWait(controllerWith(search), 600);
 
@@ -408,12 +406,12 @@ class GenerateMealIntegrationTest {
     @NullSource
     @ValueSource(doubles = {-1, Double.NaN, Double.POSITIVE_INFINITY})
     void disablesSavingWhenRequiredRecipeNutritionIsInvalid(Double calories) throws Exception {
-        var macros = new SearchRecipeDataAccessInterface.Macros(2.0, 3.0, 4.0);
-        var row = new SearchRecipeOutputData.Row("Salmon", 100.0, calories, "100 g", macros);
-        var main = new SearchRecipeOutputData.MainIngredients(List.of(row), 100.0, calories, macros);
-        var candidate = new SearchRecipeOutputData.Recipe("Test source", "Salmon",
+        var macros = new RecipeSearchDataAccessInterface.Macros(2.0, 3.0, 4.0);
+        var row = new RecipeSearchOutputData.Row("Salmon", 100.0, calories, "100 g", macros);
+        var main = new RecipeSearchOutputData.MainIngredients(List.of(row), 100.0, calories, macros);
+        var candidate = new RecipeSearchOutputData.Recipe("Test source", "Salmon",
                 List.of(), List.of(row), calories, "", main);
-        var controller = controllerWith(request -> new SearchRecipeOutputData(List.of(candidate)));
+        var controller = controllerWith(request -> new RecipeSearchOutputData(List.of(candidate)));
 
         searchAndWait(controller, 200);
 
@@ -428,9 +426,9 @@ class GenerateMealIntegrationTest {
         ((JTextField) target.getLabelFor()).setText("200");
     }
 
-    private static SearchRecipeOutputData recipeResult(String title) {
-        return new SearchRecipeOutputData("Test source", title, List.of(),
-                List.of(new SearchRecipeOutputData.Row("Salmon", 100.0, 200.0, "100 g")), 200.0);
+    private static RecipeSearchOutputData recipeResult(String title) {
+        return new RecipeSearchOutputData("Test source", title, List.of(),
+                List.of(new RecipeSearchOutputData.Row("Salmon", 100.0, 200.0, "100 g")), 200.0);
     }
 
     /**
@@ -444,7 +442,7 @@ class GenerateMealIntegrationTest {
     void generatesFromSavedFoodAndUsesThePortionInAMealPlan() throws Exception {
         InMemoryFoodDataAccessObject foodBankRepository = new InMemoryFoodDataAccessObject();
         AppBuilder app = new AppBuilder(foodBankRepository);
-        SearchRecipeDataAccessInterface gateway = new SearchRecipeDataAccessInterface() {
+        RecipeSearchDataAccessInterface gateway = new RecipeSearchDataAccessInterface() {
             @Override
             public String source() {
                 return "Test source";
@@ -458,7 +456,7 @@ class GenerateMealIntegrationTest {
                                 new Ingredient("Olive Oil", "10 g", null))));
             }
         };
-        SearchRecipeInteractor recipeSearch = new SearchRecipeInteractor(List.of(gateway), null);
+        RecipeSearchHelper recipeSearch = new RecipeSearchHelper(List.of(gateway), null);
 
         GenerateMealView[] generator = new GenerateMealView[1];
         SwingUtilities.invokeAndWait(() -> {
@@ -526,24 +524,24 @@ class GenerateMealIntegrationTest {
 
     @Test
     void displaysThreeTabsAndRendersOnlyTheSelectedRecipe() throws Exception {
-        SearchRecipeOutputData.Recipe roast = new SearchRecipeOutputData.Recipe(
+        RecipeSearchOutputData.Recipe roast = new RecipeSearchOutputData.Recipe(
                 "Test source", "Roast Salmon", List.of(),
-                List.of(new SearchRecipeOutputData.Row("Salmon", 100.0, 200.0, "100 g")),
+                List.of(new RecipeSearchOutputData.Row("Salmon", 100.0, 200.0, "100 g")),
                 200.0, "Roast the salmon.");
-        SearchRecipeOutputData.Recipe lemon = new SearchRecipeOutputData.Recipe(
+        RecipeSearchOutputData.Recipe lemon = new RecipeSearchOutputData.Recipe(
                 "Test source", "Lemon Salmon", List.of("Lemon"),
-                List.of(new SearchRecipeOutputData.Row("Salmon", 125.0, 250.0, "150 g")),
+                List.of(new RecipeSearchOutputData.Row("Salmon", 125.0, 250.0, "150 g")),
                 250.0, "Serve with lemon.");
-        SearchRecipeOutputData.Recipe grilled = new SearchRecipeOutputData.Recipe(
+        RecipeSearchOutputData.Recipe grilled = new RecipeSearchOutputData.Recipe(
                 "Test source", "Grilled Salmon", List.of(),
-                List.of(new SearchRecipeOutputData.Row("Salmon", 150.0, null, "150 g")),
+                List.of(new RecipeSearchOutputData.Row("Salmon", 150.0, null, "150 g")),
                 null, "");
         AtomicInteger requests = new AtomicInteger();
-        SearchRecipeInputBoundary search = input -> {
+        RecipeSearchInterface search = input -> {
             if (requests.getAndIncrement() == 0) {
-                return new SearchRecipeOutputData(List.of(roast, lemon, grilled));
+                return new RecipeSearchOutputData(List.of(roast, lemon, grilled));
             }
-            return new SearchRecipeOutputData(List.of(roast));
+            return new RecipeSearchOutputData(List.of(roast));
         };
 
         InMemoryFoodDataAccessObject foodBankRepository = new InMemoryFoodDataAccessObject();
@@ -608,7 +606,7 @@ class GenerateMealIntegrationTest {
     void searchesSelectedFoodAndShowsMissingIngredientsWithScaledRecipe() throws Exception {
         GenerateMealController controller = controllerWith(service(terms -> {
             assertEquals(List.of("salmon"), terms);
-            return List.of(recipe(new SearchRecipeDataAccessInterface.Ingredient("Olive Oil", "10 g", null)));
+            return List.of(recipe(new RecipeSearchDataAccessInterface.Ingredient("Olive Oil", "10 g", null)));
         }));
 
         searchAndWait(controller, 200);
@@ -622,7 +620,7 @@ class GenerateMealIntegrationTest {
 
     @Test
     void omitsMissingWarningWhenAllIngredientsAreSelected() throws Exception {
-        SearchRecipeInteractor search = service(terms -> List.of(recipe()));
+        RecipeSearchHelper search = service(terms -> List.of(recipe()));
         searchAndWait(controllerWith(search), 200);
         assertFalse(viewModel.getMissingIngredients().contains("Missing ingredients:"));
         assertEquals("200", viewModel.getRows().get(0).calories);
@@ -630,9 +628,9 @@ class GenerateMealIntegrationTest {
 
     @Test
     void retainsOriginalPortionsWhenExternalNutritionLookupFails() throws Exception {
-        SearchRecipeDataAccessInterface source = gateway("Spoonacular", terms ->
-                List.of(recipe(new SearchRecipeDataAccessInterface.Ingredient("Avocado", "50 g", null))));
-        SearchRecipeInteractor search = new SearchRecipeInteractor(List.of(source), null, ingredient -> {
+        RecipeSearchDataAccessInterface source = gateway("Spoonacular", terms ->
+                List.of(recipe(new RecipeSearchDataAccessInterface.Ingredient("Avocado", "50 g", null))));
+        RecipeSearchHelper search = new RecipeSearchHelper(List.of(source), null, ingredient -> {
             throw new IOException("Nutrition lookup unavailable");
         });
 
@@ -664,11 +662,11 @@ class GenerateMealIntegrationTest {
 
     @Test
     void labelsUnscaledSeasoningsAndShowsMissingMeasurements() throws Exception {
-        SearchRecipeInputBoundary search = input ->
-                new SearchRecipeOutputData("Test source", "Seasoned Salmon", List.of("Salt", "Pepper"),
-                        List.of(new SearchRecipeOutputData.Row("Salmon", 125.0, 250.0, "100 g"),
-                                new SearchRecipeOutputData.Row("Salt", null, null, "a pinch"),
-                                new SearchRecipeOutputData.Row("Pepper", null, null, null)), 250.0);
+        RecipeSearchInterface search = input ->
+                new RecipeSearchOutputData("Test source", "Seasoned Salmon", List.of("Salt", "Pepper"),
+                        List.of(new RecipeSearchOutputData.Row("Salmon", 125.0, 250.0, "100 g"),
+                                new RecipeSearchOutputData.Row("Salt", null, null, "a pinch"),
+                                new RecipeSearchOutputData.Row("Pepper", null, null, null)), 250.0);
 
         searchAndWait(controllerWith(search), 250);
 
@@ -700,9 +698,9 @@ class GenerateMealIntegrationTest {
             updates.incrementAndGet();
         });
         AtomicInteger requests = new AtomicInteger();
-        SearchRecipeDataAccessInterface.Match match =
-                recipe(new SearchRecipeDataAccessInterface.Ingredient("Olive Oil", "10 g", null));
-        SearchRecipeInteractor search = service(terms ->
+        RecipeSearchDataAccessInterface.Match match =
+                recipe(new RecipeSearchDataAccessInterface.Ingredient("Olive Oil", "10 g", null));
+        RecipeSearchHelper search = service(terms ->
                 requests.getAndIncrement() == 0 ? List.of(match) : List.of());
         GenerateMealController controller = controllerWith(search, SwingUtilities::invokeLater);
         searchAndWait(controller, 200);
@@ -722,18 +720,18 @@ class GenerateMealIntegrationTest {
 
     @Test
     void publishesEachCandidateWithItsOwnDisplayedDetailsAndClearsOnFailure() throws Exception {
-        SearchRecipeOutputData.Recipe first = new SearchRecipeOutputData.Recipe(
+        RecipeSearchOutputData.Recipe first = new RecipeSearchOutputData.Recipe(
                 "Test source", "First Salmon", List.of(),
-                List.of(new SearchRecipeOutputData.Row("Salmon", 100.0, 200.0, "100 g")),
+                List.of(new RecipeSearchOutputData.Row("Salmon", 100.0, 200.0, "100 g")),
                 200.0, "Roast the salmon.");
-        SearchRecipeOutputData.Recipe second = new SearchRecipeOutputData.Recipe(
+        RecipeSearchOutputData.Recipe second = new RecipeSearchOutputData.Recipe(
                 "Test source", "Second Salmon", List.of("Lemon"),
-                List.of(new SearchRecipeOutputData.Row("Salmon", 150.0, null, "150 g")),
+                List.of(new RecipeSearchOutputData.Row("Salmon", 150.0, null, "150 g")),
                 null, "Serve with lemon.");
         AtomicInteger requests = new AtomicInteger();
         GenerateMealController controller = controllerWith(input -> {
             if (requests.getAndIncrement() == 0) {
-                return new SearchRecipeOutputData(List.of(first, second));
+                return new RecipeSearchOutputData(List.of(first, second));
             }
             throw new IOException("No matches");
         });
@@ -753,11 +751,11 @@ class GenerateMealIntegrationTest {
         assertTrue(viewModel.getSearchMessage().contains("No recipe could be loaded"));
     }
 
-    private GenerateMealController controllerWith(SearchRecipeInputBoundary search) {
+    private GenerateMealController controllerWith(RecipeSearchInterface search) {
         return controllerWith(search, Runnable::run);
     }
 
-    private GenerateMealController controllerWith(SearchRecipeInputBoundary search, Executor uiExecutor) {
+    private GenerateMealController controllerWith(RecipeSearchInterface search, Executor uiExecutor) {
         InMemoryFoodDataAccessObject foodBank = new InMemoryFoodDataAccessObject();
         foodBank.addFood(salmon());
         GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, uiExecutor);
@@ -776,14 +774,14 @@ class GenerateMealIntegrationTest {
         SwingUtilities.invokeAndWait(() -> { });
     }
 
-    private static SearchRecipeInteractor service(
-            Function<List<String>, List<SearchRecipeDataAccessInterface.Match>> find) {
-        return new SearchRecipeInteractor(List.of(gateway("TheMealDB", find)), null);
+    private static RecipeSearchHelper service(
+            Function<List<String>, List<RecipeSearchDataAccessInterface.Match>> find) {
+        return new RecipeSearchHelper(List.of(gateway("TheMealDB", find)), null);
     }
 
-    private static SearchRecipeDataAccessInterface gateway(
-            String source, Function<List<String>, List<SearchRecipeDataAccessInterface.Match>> find) {
-        return new SearchRecipeDataAccessInterface() {
+    private static RecipeSearchDataAccessInterface gateway(
+            String source, Function<List<String>, List<RecipeSearchDataAccessInterface.Match>> find) {
+        return new RecipeSearchDataAccessInterface() {
             @Override
             public String source() {
                 return source;
@@ -800,11 +798,11 @@ class GenerateMealIntegrationTest {
         return new FoodItem("salmon", "Salmon", new NutritionTotals(200, 20, 0, 10));
     }
 
-    private static SearchRecipeDataAccessInterface.Match recipe(SearchRecipeDataAccessInterface.Ingredient... extras) {
-        List<SearchRecipeDataAccessInterface.Ingredient> ingredients = new ArrayList<>();
-        ingredients.add(new SearchRecipeDataAccessInterface.Ingredient("Salmon", "200 g", null));
+    private static RecipeSearchDataAccessInterface.Match recipe(RecipeSearchDataAccessInterface.Ingredient... extras) {
+        List<RecipeSearchDataAccessInterface.Ingredient> ingredients = new ArrayList<>();
+        ingredients.add(new RecipeSearchDataAccessInterface.Ingredient("Salmon", "200 g", null));
         ingredients.addAll(List.of(extras));
-        return new SearchRecipeDataAccessInterface.Match("123", "Grilled Salmon", 1, List.of(), ingredients);
+        return new RecipeSearchDataAccessInterface.Match("123", "Grilled Salmon", 1, List.of(), ingredients);
     }
 
     private static void setFields(Container view, List<String> values) {

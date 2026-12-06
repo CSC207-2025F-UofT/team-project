@@ -1,7 +1,5 @@
 package data_access.external;
 
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -17,9 +15,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface;
 
 /** Searches TheMealDB and maps meal records into recipe matches and details. */
-public final class TheMealDbClient implements SearchRecipeDataAccessInterface {
+public final class TheMealDbClient implements RecipeSearchDataAccessInterface {
     private static final int MAX_SEARCH_TERMS = 6;
     private static final int MAX_LOOKUPS = 3;
     private final String baseUrl;

@@ -4,13 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-
-import use_case.food_bank.import_food.ExternalFoodDataAccessInterface;
-import use_case.food_bank.import_food.ExternalFoodSearchResult;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.IngredientNutrition;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.Macros;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.NutritionLookup;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -22,6 +15,11 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import use_case.food_bank.import_food.ExternalFoodDataAccessInterface;
+import use_case.food_bank.import_food.ExternalFoodSearchResult;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.IngredientNutrition;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.Macros;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.NutritionLookup;
 
 /**
  * USDA FoodData Central implementation of the external

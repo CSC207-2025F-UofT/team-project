@@ -1,13 +1,12 @@
-package use_case.meal_generator.search_recipe;
-
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.Macros;
+package use_case.meal_generator.generate_meal.recipe_search;
 
 import java.util.List;
 import java.util.Objects;
-import use_case.meal_generator.search_recipe.SearchRecipeOutputData.MainIngredients;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.Macros;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchOutputData.MainIngredients;
 
 /** Carries the ranked recipe candidates returned by a successful search. */
-public final class SearchRecipeOutputData {
+public final class RecipeSearchOutputData {
     static final int MAX_CANDIDATES = 3;
 
     public final List<Recipe> recipes;
@@ -19,7 +18,7 @@ public final class SearchRecipeOutputData {
     public final List<Row> rows;
     public final Double calories;
 
-    public SearchRecipeOutputData(List<Recipe> recipes) {
+    public RecipeSearchOutputData(List<Recipe> recipes) {
         this.recipes = List.copyOf(recipes);
         if (this.recipes.isEmpty() || this.recipes.size() > MAX_CANDIDATES) {
             throw new IllegalArgumentException(
@@ -34,7 +33,7 @@ public final class SearchRecipeOutputData {
         this.calories = first.calories;
     }
 
-    public SearchRecipeOutputData(String source, String title,
+    public RecipeSearchOutputData(String source, String title,
                                   List<String> missingIngredientNames,
                                   List<Row> rows, Double calories) {
         this(List.of(new Recipe(source, title, missingIngredientNames, rows, calories, "")));

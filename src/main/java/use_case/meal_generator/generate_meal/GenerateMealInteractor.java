@@ -2,29 +2,28 @@ package use_case.meal_generator.generate_meal;
 
 import entity.FoodItem;
 import entity.NutritionTotals;
-import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary.RecipeFailureReason;
-import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
-import use_case.meal_generator.generate_meal.GenerateMealOutputData.GeneratedDish;
-import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
-import use_case.meal_generator.search_recipe.SearchRecipeInputData;
-import use_case.meal_generator.search_recipe.SearchRecipeOutputData;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
+import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary.RecipeFailureReason;
+import use_case.meal_generator.generate_meal.GenerateMealOutputData.GeneratedDish;
+import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInputData;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInterface;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchOutputData;
 
 /** Loads ingredient choices, validates generation requests, and delegates recipe search. */
 public final class GenerateMealInteractor implements GenerateMealInputBoundary {
     private final GenerateMealDataAccessInterface foodBank;
     private final GenerateMealOutputBoundary outputBoundary;
-    private final SearchRecipeInputBoundary recipeSearch;
+    private final RecipeSearchInterface recipeSearch;
 
     public GenerateMealInteractor(GenerateMealDataAccessInterface foodBank,
                                   GenerateMealOutputBoundary outputBoundary,
-                                  SearchRecipeInputBoundary recipeSearch) {
+                                  RecipeSearchInterface recipeSearch) {
         this.foodBank = foodBank;
         this.outputBoundary = outputBoundary;
         this.recipeSearch = recipeSearch;
@@ -69,8 +68,8 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
             ingredients.add(food);
         }
 
-        SearchRecipeInputData request = new SearchRecipeInputData(ingredients, target, foodBank.getAllFoods());
-        SearchRecipeOutputData result;
+        RecipeSearchInputData request = new RecipeSearchInputData(ingredients, target, foodBank.getAllFoods());
+        RecipeSearchOutputData result;
         try {
             result = recipeSearch.search(request);
         } catch (IOException exception) {
@@ -83,12 +82,12 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
         outputBoundary.prepareSuccessView(GenerateMealOutputData.forRecipes(recipes), isCurrent);
     }
 
-    private static GenerateMealOutputData.Recipe toGeneratedRecipe(SearchRecipeOutputData.Recipe recipe) {
+    private static GenerateMealOutputData.Recipe toGeneratedRecipe(RecipeSearchOutputData.Recipe recipe) {
         List<GenerateMealOutputData.Row> rows = recipe.rows.stream()
                 .map(GenerateMealInteractor::toGeneratedRow)
                 .collect(Collectors.toList());
 
-        SearchRecipeOutputData.MainIngredients main = recipe.mainIngredients;
+        RecipeSearchOutputData.MainIngredients main = recipe.mainIngredients;
         List<GenerateMealOutputData.Row> mainRows = main.rows.stream()
                 .map(GenerateMealInteractor::toGeneratedRow)
                 .collect(Collectors.toList());
@@ -113,7 +112,7 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
                 recipe.instructions, mainIngredients, generatedDish, saveUnavailableReason);
     }
 
-    private static GenerateMealOutputData.Row toGeneratedRow(SearchRecipeOutputData.Row row) {
+    private static GenerateMealOutputData.Row toGeneratedRow(RecipeSearchOutputData.Row row) {
         return new GenerateMealOutputData.Row(
                 row.ingredient, row.grams, row.calories, row.originalMeasure,
                 row.macros.protein, row.macros.carbs, row.macros.fat);

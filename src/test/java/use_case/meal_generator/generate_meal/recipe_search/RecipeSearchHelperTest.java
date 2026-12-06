@@ -1,11 +1,12 @@
-package use_case.meal_generator.search_recipe;
+package use_case.meal_generator.generate_meal.recipe_search;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.FoodItem;
 import entity.NutritionTotals;
-import org.junit.jupiter.api.Test;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.Macros;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
-
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -16,17 +17,15 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.spi.ToolProvider;
 import java.util.stream.Collectors;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Test;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.Macros;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.PortionDataAccess;
 
 /** Verifies recipe matching, scaling, and fallback behavior with stub providers. */
-class SearchRecipeInteractorTest {
+class RecipeSearchHelperTest {
     @Test
     void compiledMealGeneratorUseCasesOnlyDependInward() throws Exception {
-        Path classes = Path.of(SearchRecipeInteractor.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path classes = Path.of(RecipeSearchHelper.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         var analyzer = ToolProvider.findFirst("jdeps").orElseThrow();
         StringWriter report = new StringWriter();
         PrintWriter output = new PrintWriter(report);
@@ -35,39 +34,46 @@ class SearchRecipeInteractorTest {
                 "use_case[.]meal_generator[.].*", classes.toString());
         assertEquals(0, exitCode, report::toString);
 
-        List<String> dependencies = report.toString().lines().map(String::strip)
+        List<String[]> dependencies = report.toString().lines().map(String::strip)
                 .filter(line -> line.startsWith(useCases) && line.contains(" -> "))
-                .map(line -> line.split("\\s+")[2])
+                .map(line -> line.split("\\s+"))
                 .collect(Collectors.toList());
-        assertTrue(dependencies.contains("entity.FoodItem"), report::toString);
-        List<String> outward = dependencies.stream()
-                .filter(target -> !(target.startsWith(useCases) || target.startsWith("entity.")
-                        || target.startsWith("java.") && !target.startsWith("java.awt.")))
-                .distinct()
-                .collect(Collectors.toList());
-        assertEquals(List.of(), outward);
+        String generation = useCases + "generate_meal.";
+        String saving = useCases + "save_generated_dish.";
+        String recipeSearch = generation + "recipe_search.";
+        assertTrue(dependencies.stream().anyMatch(edge ->
+                edge[0].equals(generation + "GenerateMealInteractor")
+                        && edge[2].equals(recipeSearch + "RecipeSearchInterface")), report::toString);
+        assertTrue(dependencies.stream().anyMatch(edge ->
+                edge[0].equals(recipeSearch + "RecipeSearchHelper")
+                        && edge[2].equals(recipeSearch + "RecipeSearchInterface")), report::toString);
 
-        String savePackage = useCases + "save_generated_dish.";
-        List<String> crossUseCase = report.toString().lines().map(String::strip)
-                .filter(line -> line.startsWith(useCases) && line.contains(" -> "))
-                .filter(line -> {
-                    String[] edge = line.split("\\s+");
-                    return edge[2].startsWith(useCases)
-                            && edge[0].startsWith(savePackage) != edge[2].startsWith(savePackage);
-                })
+        List<String> violations = dependencies.stream()
+                .filter(edge -> !isAllowedDependency(edge[0], edge[2], generation, saving))
+                .map(edge -> edge[0] + " -> " + edge[2])
                 .collect(Collectors.toList());
-        assertEquals(List.of(), crossUseCase);
+        assertEquals(List.of(), violations);
+    }
+
+    private static boolean isAllowedDependency(String source, String target, String generation, String saving) {
+        if (source.startsWith(generation) && target.startsWith(generation)) {
+            return !target.startsWith(generation + "recipe_search.RecipeSearchHelper")
+                    || source.startsWith(generation + "recipe_search.");
+        }
+        return source.startsWith(saving) && target.startsWith(saving)
+                || target.startsWith("entity.")
+                || target.startsWith("java.") && !target.startsWith("java.awt.");
     }
 
     @Test
     void usesRecipeCaloriesForUnselectedMainIngredientAndScalesTheWholeMeal() throws Exception {
-        SearchRecipeDataAccessInterface source = gateway("Spoonacular", terms ->
-                List.of(new SearchRecipeDataAccessInterface.Match("123", "Salmon and Avocado", 1, List.of("Avocado"),
-                        List.of(new SearchRecipeDataAccessInterface.Ingredient("Salmon", "100 g", null),
-                                new SearchRecipeDataAccessInterface.Ingredient(
+        RecipeSearchDataAccessInterface source = gateway("Spoonacular", terms ->
+                List.of(new RecipeSearchDataAccessInterface.Match("123", "Salmon and Avocado", 1, List.of("Avocado"),
+                        List.of(new RecipeSearchDataAccessInterface.Ingredient("Salmon", "100 g", null),
+                                new RecipeSearchDataAccessInterface.Ingredient(
                                         "Avocado", "50 g", 50.0, new Macros(1.0, 4.0, null))))));
-        SearchRecipeInteractor search = new SearchRecipeInteractor(List.of(source), null);
-        SearchRecipeOutputData result = successfulSearch(search, List.of(salmon()), 500);
+        RecipeSearchHelper search = new RecipeSearchHelper(List.of(source), null);
+        RecipeSearchOutputData result = successfulSearch(search, List.of(salmon()), 500);
         assertEquals(500, result.calories, 0.0001);
         assertEquals(500, result.rows.stream().mapToDouble(row -> row.calories).sum(), 0.0001);
         assertEquals(400, result.rows.get(0).calories, 0.0001);
@@ -84,7 +90,7 @@ class SearchRecipeInteractorTest {
 
     @Test
     void reportsNoMatchesWhenProviderReturnsAnEmptyList() throws Exception {
-        var request = new SearchRecipeInputData(List.of(salmon()), 200);
+        var request = new RecipeSearchInputData(List.of(salmon()), 200);
         IOException failure = assertThrows(IOException.class, () -> service(terms -> List.of()).search(request));
 
         assertTrue(failure.getMessage().contains("No recipes found"));
@@ -92,21 +98,21 @@ class SearchRecipeInteractorTest {
 
     @Test
     void returnsAtMostThreeRecipesWithScaledCandidatesFirst() throws Exception {
-        SearchRecipeDataAccessInterface.Ingredient scaled =
-                new SearchRecipeDataAccessInterface.Ingredient("Salmon", "100 g", null);
-        SearchRecipeDataAccessInterface.Ingredient original =
-                new SearchRecipeDataAccessInterface.Ingredient("Salmon", "", null);
-        SearchRecipeInteractor search = service(terms -> List.of(
-                new SearchRecipeDataAccessInterface.Match("1", "First original", 1, List.of(),
+        RecipeSearchDataAccessInterface.Ingredient scaled =
+                new RecipeSearchDataAccessInterface.Ingredient("Salmon", "100 g", null);
+        RecipeSearchDataAccessInterface.Ingredient original =
+                new RecipeSearchDataAccessInterface.Ingredient("Salmon", "", null);
+        RecipeSearchHelper search = service(terms -> List.of(
+                new RecipeSearchDataAccessInterface.Match("1", "First original", 1, List.of(),
                         List.of(original), "First original steps"),
-                new SearchRecipeDataAccessInterface.Match("2", "First scaled", 1, List.of(),
+                new RecipeSearchDataAccessInterface.Match("2", "First scaled", 1, List.of(),
                         List.of(scaled), "First scaled steps"),
-                new SearchRecipeDataAccessInterface.Match("3", "Second scaled", 1, List.of(),
+                new RecipeSearchDataAccessInterface.Match("3", "Second scaled", 1, List.of(),
                         List.of(scaled), "Second scaled steps"),
-                new SearchRecipeDataAccessInterface.Match("4", "Second original", 1, List.of(),
+                new RecipeSearchDataAccessInterface.Match("4", "Second original", 1, List.of(),
                         List.of(original), "Second original steps")));
 
-        SearchRecipeOutputData output = successfulSearch(search, List.of(salmon()), 200);
+        RecipeSearchOutputData output = successfulSearch(search, List.of(salmon()), 200);
 
         assertEquals(List.of("First scaled", "Second scaled", "First original"),
                 output.recipes.stream().map(recipe -> recipe.title).collect(Collectors.toList()));
@@ -116,10 +122,10 @@ class SearchRecipeInteractorTest {
 
     @Test
     void keepsOriginalRecipeWhenNutritionIsUnavailable() throws Exception {
-        SearchRecipeInteractor search = service(terms ->
-                List.of(recipe(new SearchRecipeDataAccessInterface.Ingredient("Avocado", "50 g", null))));
+        RecipeSearchHelper search = service(terms ->
+                List.of(recipe(new RecipeSearchDataAccessInterface.Ingredient("Avocado", "50 g", null))));
 
-        SearchRecipeOutputData result = successfulSearch(search, List.of(salmon()), 500);
+        RecipeSearchOutputData result = successfulSearch(search, List.of(salmon()), 500);
 
         assertNull(result.calories);
         assertEquals("50 g", result.rows.get(1).originalMeasure);
@@ -129,8 +135,8 @@ class SearchRecipeInteractorTest {
 
     @Test
     void scalesWithAnEstimateFromTheSeparatePortionGateway() throws Exception {
-        SearchRecipeDataAccessInterface source = gateway("Recipe provider", terms ->
-                List.of(recipe(new SearchRecipeDataAccessInterface.Ingredient("Avocado", "50 g", null))));
+        RecipeSearchDataAccessInterface source = gateway("Recipe provider", terms ->
+                List.of(recipe(new RecipeSearchDataAccessInterface.Ingredient("Avocado", "50 g", null))));
         PortionDataAccess portions = new PortionDataAccess() {
             @Override
             public double toGrams(String name, double amount, String unit) {
@@ -144,8 +150,8 @@ class SearchRecipeInteractorTest {
             }
         };
 
-        SearchRecipeOutputData result = successfulSearch(
-                new SearchRecipeInteractor(List.of(source), portions), List.of(salmon()), 250);
+        RecipeSearchOutputData result = successfulSearch(
+                new RecipeSearchHelper(List.of(source), portions), List.of(salmon()), 250);
 
         assertEquals(250, result.calories, 0.0001);
         assertEquals(25, result.rows.get(1).grams, 0.0001);
@@ -157,11 +163,11 @@ class SearchRecipeInteractorTest {
 
     @Test
     void usesWeightConversionForPieceAmountsOnlyWhenAvailable() throws Exception {
-        SearchRecipeDataAccessInterface source = gateway("Recipe provider", terms -> List.of(
-                new SearchRecipeDataAccessInterface.Match("123", "Salmon fillets", 1, List.of(),
-                        List.of(new SearchRecipeDataAccessInterface.Ingredient("Salmon", "2", null)))));
-        SearchRecipeOutputData withoutWeight = successfulSearch(
-                new SearchRecipeInteractor(List.of(source), null), List.of(salmon()), 300);
+        RecipeSearchDataAccessInterface source = gateway("Recipe provider", terms -> List.of(
+                new RecipeSearchDataAccessInterface.Match("123", "Salmon fillets", 1, List.of(),
+                        List.of(new RecipeSearchDataAccessInterface.Ingredient("Salmon", "2", null)))));
+        RecipeSearchOutputData withoutWeight = successfulSearch(
+                new RecipeSearchHelper(List.of(source), null), List.of(salmon()), 300);
         assertEquals("2", withoutWeight.rows.get(0).originalMeasure);
         assertNull(withoutWeight.rows.get(0).macros.protein);
 
@@ -179,8 +185,8 @@ class SearchRecipeInteractorTest {
                 throw new AssertionError("Known weight and Food Bank nutrition need no second lookup");
             }
         };
-        SearchRecipeOutputData withWeight = successfulSearch(
-                new SearchRecipeInteractor(List.of(source), portions), List.of(salmon()), 300);
+        RecipeSearchOutputData withWeight = successfulSearch(
+                new RecipeSearchHelper(List.of(source), portions), List.of(salmon()), 300);
         assertEquals(150.0, withWeight.rows.get(0).grams);
         assertEquals(30.0, withWeight.rows.get(0).macros.protein);
         assertEquals(0.0, withWeight.rows.get(0).macros.carbs);
@@ -191,13 +197,13 @@ class SearchRecipeInteractorTest {
     void searchesWithTheBaseNameAndKeepsUserNutritionForTheMatchingFood() throws Exception {
         FoodItem canned = new FoodItem("canned", "Beef, cured, corned beef, canned",
                 new NutritionTotals(250, 10, 0, 10));
-        SearchRecipeInteractor search = service(terms -> {
+        RecipeSearchHelper search = service(terms -> {
             assertEquals(List.of("beef"), terms);
-            return List.of(new SearchRecipeDataAccessInterface.Match("1", "Beef recipe", 1, List.of(),
-                    List.of(new SearchRecipeDataAccessInterface.Ingredient("Beef", "100 g", 100.0))));
+            return List.of(new RecipeSearchDataAccessInterface.Match("1", "Beef recipe", 1, List.of(),
+                    List.of(new RecipeSearchDataAccessInterface.Ingredient("Beef", "100 g", 100.0))));
         });
 
-        SearchRecipeOutputData result = successfulSearch(search, List.of(canned), 500);
+        RecipeSearchOutputData result = successfulSearch(search, List.of(canned), 500);
 
         assertEquals(200, result.rows.get(0).grams, 0.001);
         assertTrue(result.missingIngredientNames.isEmpty());
@@ -207,11 +213,11 @@ class SearchRecipeInteractorTest {
     void doesNotUseBeefNutritionForStock() throws Exception {
         FoodItem canned = new FoodItem("canned", "Beef, cured, corned beef, canned",
                 new NutritionTotals(250, 10, 0, 10));
-        SearchRecipeInteractor search = service(terms ->
-                List.of(new SearchRecipeDataAccessInterface.Match("1", "Stock recipe", 1, List.of(),
-                        List.of(new SearchRecipeDataAccessInterface.Ingredient("Beef Stock", "100 g", null)))));
+        RecipeSearchHelper search = service(terms ->
+                List.of(new RecipeSearchDataAccessInterface.Match("1", "Stock recipe", 1, List.of(),
+                        List.of(new RecipeSearchDataAccessInterface.Ingredient("Beef Stock", "100 g", null)))));
 
-        SearchRecipeOutputData result = successfulSearch(search, List.of(canned), 500);
+        RecipeSearchOutputData result = successfulSearch(search, List.of(canned), 500);
 
         assertNull(result.calories);
         assertEquals(List.of("Beef Stock"), result.missingIngredientNames);
@@ -219,10 +225,10 @@ class SearchRecipeInteractorTest {
 
     @Test
     void usesAvailableProviderWhenAnotherProviderFails() throws Exception {
-        SearchRecipeInputBoundary service = new SearchRecipeInteractor(List.of(unavailableGateway(),
+        RecipeSearchInterface service = new RecipeSearchHelper(List.of(unavailableGateway(),
                 gateway("Available provider", terms -> List.of(recipe()))), null);
 
-        SearchRecipeOutputData result = successfulSearch(service, List.of(salmon()), 200);
+        RecipeSearchOutputData result = successfulSearch(service, List.of(salmon()), 200);
 
         assertEquals("Available provider", result.source);
         assertEquals(200.0, result.calories);
@@ -230,23 +236,23 @@ class SearchRecipeInteractorTest {
 
     @Test
     void reportsSearchFailureWhenNoProviderIsAvailable() throws Exception {
-        SearchRecipeInputBoundary service = new SearchRecipeInteractor(List.of(unavailableGateway()), null);
+        RecipeSearchInterface service = new RecipeSearchHelper(List.of(unavailableGateway()), null);
 
-        var request = new SearchRecipeInputData(List.of(salmon()), 200);
+        var request = new RecipeSearchInputData(List.of(salmon()), 200);
         IOException failure = assertThrows(IOException.class, () -> service.search(request));
 
         assertTrue(failure.getMessage().contains("No recipes found"));
         assertTrue(failure.getMessage().contains("Unavailable provider search failed"));
     }
 
-    private static SearchRecipeOutputData successfulSearch(
-            SearchRecipeInputBoundary search, List<FoodItem> foods, double target)
+    private static RecipeSearchOutputData successfulSearch(
+            RecipeSearchInterface search, List<FoodItem> foods, double target)
             throws IOException, InterruptedException {
-        return search.search(new SearchRecipeInputData(foods, target));
+        return search.search(new RecipeSearchInputData(foods, target));
     }
 
-    private static SearchRecipeDataAccessInterface unavailableGateway() {
-        return new SearchRecipeDataAccessInterface() {
+    private static RecipeSearchDataAccessInterface unavailableGateway() {
+        return new RecipeSearchDataAccessInterface() {
             @Override
             public String source() {
                 return "Unavailable provider";
@@ -259,14 +265,14 @@ class SearchRecipeInteractorTest {
         };
     }
 
-    private static SearchRecipeInteractor service(
-            Function<List<String>, List<SearchRecipeDataAccessInterface.Match>> find) {
-        return new SearchRecipeInteractor(List.of(gateway("TheMealDB", find)), null);
+    private static RecipeSearchHelper service(
+            Function<List<String>, List<RecipeSearchDataAccessInterface.Match>> find) {
+        return new RecipeSearchHelper(List.of(gateway("TheMealDB", find)), null);
     }
 
-    private static SearchRecipeDataAccessInterface gateway(
-            String source, Function<List<String>, List<SearchRecipeDataAccessInterface.Match>> find) {
-        return new SearchRecipeDataAccessInterface() {
+    private static RecipeSearchDataAccessInterface gateway(
+            String source, Function<List<String>, List<RecipeSearchDataAccessInterface.Match>> find) {
+        return new RecipeSearchDataAccessInterface() {
             @Override
             public String source() {
                 return source;
@@ -283,10 +289,10 @@ class SearchRecipeInteractorTest {
         return new FoodItem("salmon", "Salmon", new NutritionTotals(200, 20, 0, 10));
     }
 
-    private static SearchRecipeDataAccessInterface.Match recipe(SearchRecipeDataAccessInterface.Ingredient... extras) {
-        List<SearchRecipeDataAccessInterface.Ingredient> ingredients = new ArrayList<>();
-        ingredients.add(new SearchRecipeDataAccessInterface.Ingredient("Salmon", "200 g", null));
+    private static RecipeSearchDataAccessInterface.Match recipe(RecipeSearchDataAccessInterface.Ingredient... extras) {
+        List<RecipeSearchDataAccessInterface.Ingredient> ingredients = new ArrayList<>();
+        ingredients.add(new RecipeSearchDataAccessInterface.Ingredient("Salmon", "200 g", null));
         ingredients.addAll(List.of(extras));
-        return new SearchRecipeDataAccessInterface.Match("123", "Grilled Salmon", 1, List.of(), ingredients);
+        return new RecipeSearchDataAccessInterface.Match("123", "Grilled Salmon", 1, List.of(), ingredients);
     }
 }
