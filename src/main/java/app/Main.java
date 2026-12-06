@@ -5,7 +5,8 @@ import java.awt.CardLayout;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-
+import java.util.function.Function;
+import entity.Pet;
 import frameworks.view.PetGalleryView;
 import frameworks.data_access.ApiAdopterDataAccessObject;
 import frameworks.data_access.ApiClient;
@@ -66,6 +67,15 @@ import frameworks.view.ApplicationFormView;
 import frameworks.view.LoggedInView;
 import frameworks.view.RoleSelectView;
 import frameworks.view.ViewManager;
+import frameworks.view.AdminApplicationsView;
+import interface_adapter.view_applications.ViewApplicationsController;
+import interface_adapter.view_applications.ViewApplicationsPresenter;
+import interface_adapter.view_applications.ViewApplicationsViewModel;
+import interface_adapter.review_application.ReviewApplicationController;
+import interface_adapter.review_application.ReviewApplicationPresenter;
+import interface_adapter.review_application.ReviewApplicationViewModel;
+import use_case.view_applications.ViewApplicationsInteractor;
+import use_case.review_application.ReviewApplicationInteractor;
 
 /**
  * Builds all the objects and connects them. This is the only class that
@@ -101,6 +111,7 @@ public final class Main {
         final AdopterLoginDataAccessInterface loginDao;
         final AddPetDataAccessInterface petDao;
         final FilterPetsDataAccessInterface filterPetsDao;
+        final Function<String, Pet> petLookup;
         final ApiClient apiClient = new ApiClient(API_BASE_URL);
         if (USE_API) {
             final ApiAdopterDataAccessObject apiAdopterDao = new ApiAdopterDataAccessObject(apiClient);
@@ -109,6 +120,7 @@ public final class Main {
             loginDao = apiAdopterDao;
             petDao = new ApiPetDataAccessObject(apiClient);
             filterPetsDao = apiPetDao;
+            petLookup = apiPetDao::get;
         }
         else {
             final FileAdopterDataAccessObject fileAdopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
@@ -117,6 +129,7 @@ public final class Main {
             loginDao = fileAdopterDao;
             petDao = new FilePetDataAccessObject(PETS_FILE);
             filterPetsDao = filePetDao;
+            petLookup = filePetDao::get;
         }
 
         // Application DAO: Currently only supports API storage
@@ -134,6 +147,8 @@ public final class Main {
         final AddPetViewModel addPetViewModel = new AddPetViewModel();
         final NavigationController navigationController = new NavigationController(viewManagerModel);
         final FilterPetsViewModel filterPetsViewModel = new FilterPetsViewModel("pet gallery");
+        final ViewApplicationsViewModel viewApplicationsViewModel = new ViewApplicationsViewModel();
+        final ReviewApplicationViewModel reviewApplicationViewModel = new ReviewApplicationViewModel();
 
         // Use cases: presenter -> interactor -> controller
         final AdopterSignupController signupController = new AdopterSignupController(
@@ -163,6 +178,19 @@ public final class Main {
         final FilterPetsInputBoundary filterPetsInteractor = new FilterPetsInteractor(filterPetsDao, filterPetsPresenter);
         final FilterPetsController filterPetsController = new FilterPetsController(filterPetsInteractor);
 
+        // Connects the admin application use cases.
+        final ViewApplicationsController viewApplicationsController =
+                new ViewApplicationsController(
+                        new ViewApplicationsInteractor(
+                                applicationDao,
+                                new ViewApplicationsPresenter(viewApplicationsViewModel)));
+
+        final ReviewApplicationController reviewApplicationController =
+                new ReviewApplicationController(
+                        new ReviewApplicationInteractor(
+                                applicationDao,
+                                new ReviewApplicationPresenter(reviewApplicationViewModel)));
+
         // Views
         final CardLayout cardLayout = new CardLayout();
         final JPanel cards = new JPanel(cardLayout);
@@ -177,6 +205,24 @@ public final class Main {
         petGalleryView.setAddPetButtonAction(
                 event -> viewManagerModel.switchTo(AddPetViewModel.VIEW_NAME));
         cards.add(petGalleryView, filterPetsViewModel.getViewName());
+
+        // Creates and registers the admin applications view.
+        final AdminApplicationsView adminApplicationsView =
+                new AdminApplicationsView(
+                        viewApplicationsController,
+                        viewApplicationsViewModel,
+                        reviewApplicationController,
+                        reviewApplicationViewModel);
+
+        adminApplicationsView.setPetImagePathProvider(petID -> {
+            final Pet pet = petLookup.apply(petID);
+            return pet == null ? null : pet.getImagePath();
+        });
+
+        adminApplicationsView.setBackAction(
+                () -> viewManagerModel.switchTo(filterPetsViewModel.getViewName()));
+
+        cards.add(adminApplicationsView, ViewApplicationsViewModel.VIEW_NAME);
 
         cards.add(new RoleSelectView(navigationController), RoleSelectViewModel.VIEW_NAME);
         cards.add(new AdopterLoginView(loginViewModel, loginController, navigationController),
@@ -209,6 +255,16 @@ public final class Main {
             if (loggedInViewModel.getViewName().equals(newValue)
                     && LoggedInState.ROLE_ADMIN.equals(loggedInViewModel.getState().getRole())) {
                 petGalleryView.setRole(PetGalleryView.Role.ADMIN);
+
+                // Opens the admin applications page from the admin gallery.
+                petGalleryView.setPortalButtonAction(event -> {
+                    if (LoggedInState.ROLE_ADMIN.equals(
+                            loggedInViewModel.getState().getRole())) {
+                        viewManagerModel.switchTo(ViewApplicationsViewModel.VIEW_NAME);
+                        adminApplicationsView.refreshApplications();
+                    }
+                });
+
                 if (filterPetsController != null) {
                     filterPetsController.execute("Breed", "Size", "Age", "Gender");
                 }
