@@ -6,8 +6,8 @@ import entity.user.UserSession;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.add_clothing.AddClothingDataAccessInterface;
-import use_case.questionnaire.QuestionnaireDataAccessInterface;
 import use_case.algorithm.AlgorithmDataAccessInterface;
+import use_case.questionnaire.QuestionnaireDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

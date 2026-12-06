@@ -6,8 +6,8 @@ import interface_adapter.ViewNames;
 import java.util.List;
 
 public class GeneratedOutfitViewModel extends ViewModel<List<ResultItemDisplayData>> {
-    public GeneratedOutfitViewModel() {
-        super(ViewNames.OUTFIT);
-        setState(List.of());
-    }
+  public GeneratedOutfitViewModel() {
+    super(ViewNames.OUTFIT);
+    setState(List.of());
+  }
 }

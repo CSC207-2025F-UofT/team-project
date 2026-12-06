@@ -1,8 +1,7 @@
 package interface_adapter.welcome;
 
-import use_case.welcome.WelcomeOutputBoundary;
-
 import interface_adapter.ViewManagerModel;
+import use_case.welcome.WelcomeOutputBoundary;
 
 public class WelcomePresenter implements WelcomeOutputBoundary {
   private final WelcomeViewModel viewModel;

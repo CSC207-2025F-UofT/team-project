@@ -1,22 +1,19 @@
 package data_access;
 
 import entity.user.User;
-import use_case.login.LoginAccessInterface;
-import use_case.sign_up.SignUpAccessInterface;
-import use_case.profile.ProfileAccessInterface;
-
-import java.util.HashMap;
-import java.util.Map;
-
 import org.json.JSONObject;
+import use_case.algorithm.AlgorithmUserDataAccessInterface;
+import use_case.login.LoginAccessInterface;
+import use_case.profile.ProfileAccessInterface;
+import use_case.sign_up.SignUpAccessInterface;
+import use_case.welcome.WelcomeUserDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.nio.file.Path;
-
-import use_case.welcome.WelcomeUserDataAccessInterface;
-import use_case.algorithm.AlgorithmUserDataAccessInterface;
+import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.Map;
 
 public class UserDataAccess implements SignUpAccessInterface, LoginAccessInterface, ProfileAccessInterface,
     WelcomeUserDataAccessInterface, AlgorithmUserDataAccessInterface {

@@ -8,51 +8,51 @@ import java.util.List;
 
 public class QuestionnaireInteractor implements QuestionnaireInputBoundary {
 
-    private final QuestionnaireDataAccessInterface closetData;
-    private final QuestionnaireOutputBoundary presenter;
+  private final QuestionnaireDataAccessInterface closetData;
+  private final QuestionnaireOutputBoundary presenter;
 
-    public QuestionnaireInteractor(
-            QuestionnaireDataAccessInterface closetData,
-            QuestionnaireOutputBoundary presenter) {
-        this.closetData = closetData;
-        this.presenter = presenter;
-    }
+  public QuestionnaireInteractor(
+      QuestionnaireDataAccessInterface closetData,
+      QuestionnaireOutputBoundary presenter) {
+    this.closetData = closetData;
+    this.presenter = presenter;
+  }
 
-    @Override
-    public void reloadOptions() {
-        final String username = closetData.getCurrentUsername();
-        List<ClothingItem> allClothes =
-                closetData.getAllItems(username);
+  @Override
+  public void reloadOptions() {
+    final String username = closetData.getCurrentUsername();
+    List<ClothingItem> allClothes =
+        closetData.getAllItems(username);
 
-        List<String> availableTops = new ArrayList<>();
-        List<String> availableBottoms = new ArrayList<>();
-        List<String> availableStyles = new ArrayList<>();
+    List<String> availableTops = new ArrayList<>();
+    List<String> availableBottoms = new ArrayList<>();
+    List<String> availableStyles = new ArrayList<>();
 
-        for (ClothingItem item : allClothes) {
-            if (item.getCategory() == Category.TOP) {
-                if (!availableTops.contains(item.getColor())) {
-                    availableTops.add(item.getColor());
-                }
-            } else if (item.getCategory() == Category.BOTTOM) {
-                if (!availableBottoms.contains(item.getColor())) {
-                    availableBottoms.add(item.getColor());
-                }
-            }
-
-            if (!availableStyles.contains(item.getStyle())) {
-                availableStyles.add(item.getStyle());
-            }
+    for (ClothingItem item : allClothes) {
+      if (item.getCategory() == Category.TOP) {
+        if (!availableTops.contains(item.getColor())) {
+          availableTops.add(item.getColor());
         }
+      } else if (item.getCategory() == Category.BOTTOM) {
+        if (!availableBottoms.contains(item.getColor())) {
+          availableBottoms.add(item.getColor());
+        }
+      }
 
-        QuestionnaireOutputData outputData = new QuestionnaireOutputData(
-                availableTops, availableBottoms, availableStyles);
-
-        presenter.presentOptions(outputData);
+      if (!availableStyles.contains(item.getStyle())) {
+        availableStyles.add(item.getStyle());
+      }
     }
 
-    @Override
-    public void switchTo(String viewName) {
-        presenter.switchTo(viewName);
-    }
+    QuestionnaireOutputData outputData = new QuestionnaireOutputData(
+        availableTops, availableBottoms, availableStyles);
+
+    presenter.presentOptions(outputData);
+  }
+
+  @Override
+  public void switchTo(String viewName) {
+    presenter.switchTo(viewName);
+  }
 
 }

@@ -5,40 +5,40 @@ package interface_adapter.welcome;
  * carmen's login presenter and zahraa's weather presenter
  */
 public class WelcomeState {
-    private String name = "";
-    private String temperature = "--";
-    private String description = "Loading weather…";
-    private String location = "";
+  private String name = "";
+  private String temperature = "--";
+  private String description = "Loading weather…";
+  private String location = "";
 
-    public String getName() {
-        return name;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public void setName(String name) {
-        this.name = name;
-    }
+  public void setName(String name) {
+    this.name = name;
+  }
 
-    public String getTemperature() {
-        return temperature;
-    }
+  public String getTemperature() {
+    return temperature;
+  }
 
-    public void setTemperature(String temperature) {
-        this.temperature = temperature;
-    }
+  public void setTemperature(String temperature) {
+    this.temperature = temperature;
+  }
 
-    public String getDescription() {
-        return description;
-    }
+  public String getDescription() {
+    return description;
+  }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
+  public void setDescription(String description) {
+    this.description = description;
+  }
 
-    public String getLocation() {
-        return location;
-    }
+  public String getLocation() {
+    return location;
+  }
 
-    public void setLocation(String location) {
-        this.location = location;
-    }
+  public void setLocation(String location) {
+    this.location = location;
+  }
 }

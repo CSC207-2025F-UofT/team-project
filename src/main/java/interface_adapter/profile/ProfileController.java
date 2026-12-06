@@ -5,24 +5,24 @@ import use_case.profile.ProfileInputData;
 
 public class ProfileController {
 
-    private final ProfileInputBoundary interactor;
+  private final ProfileInputBoundary interactor;
 
-    public ProfileController(ProfileInputBoundary interactor){
-        this.interactor = interactor;
-    }
+  public ProfileController(ProfileInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    public void loadProfile(){
-        interactor.loadProfile();
-    }
+  public void loadProfile() {
+    interactor.loadProfile();
+  }
 
-    public void execute(String name, String zipCode, String countryCode){
-        ProfileInputData inputData = new ProfileInputData(name, zipCode, countryCode);
+  public void execute(String name, String zipCode, String countryCode) {
+    ProfileInputData inputData = new ProfileInputData(name, zipCode, countryCode);
 
-        interactor.execute(inputData);
-    }
+    interactor.execute(inputData);
+  }
 
-    public void logout(){
-        interactor.logout();
-    }
+  public void logout() {
+    interactor.logout();
+  }
 
 }

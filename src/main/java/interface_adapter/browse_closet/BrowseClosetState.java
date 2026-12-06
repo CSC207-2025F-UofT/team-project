@@ -5,34 +5,35 @@ import java.util.List;
 // state stores items that the closet should display
 // starting with an empty list
 public class BrowseClosetState {
-    private List<ClosetItemDisplayData> items = List.of();
-    public List<ClosetItemDisplayData> getItems() {
-        return items;
-    }
+  private List<ClosetItemDisplayData> items = List.of();
 
-    private int totalCount;
-    private int topCount;
-    private int bottomCount;
+  public List<ClosetItemDisplayData> getItems() {
+    return items;
+  }
 
-    public void setItems(List<ClosetItemDisplayData> items) {
-        this.items = items;
-    }
+  private int totalCount;
+  private int topCount;
+  private int bottomCount;
 
-    public void setCounts(int totalCount, int topCount, int bottomCount) {
-        this.totalCount = totalCount;
-        this.topCount = topCount;
-        this.bottomCount = bottomCount;
-    }
+  public void setItems(List<ClosetItemDisplayData> items) {
+    this.items = items;
+  }
 
-    public int getTotalCount() {
-        return totalCount;
-    }
+  public void setCounts(int totalCount, int topCount, int bottomCount) {
+    this.totalCount = totalCount;
+    this.topCount = topCount;
+    this.bottomCount = bottomCount;
+  }
 
-    public int getTopCount() {
-        return topCount;
-    }
+  public int getTotalCount() {
+    return totalCount;
+  }
 
-    public int getBottomCount() {
-        return bottomCount;
-    }
+  public int getTopCount() {
+    return topCount;
+  }
+
+  public int getBottomCount() {
+    return bottomCount;
+  }
 }

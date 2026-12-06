@@ -6,8 +6,8 @@ import interface_adapter.ViewNames;
 
 public class BrowseClosetViewModel extends ViewModel<BrowseClosetState> {
 
-    public BrowseClosetViewModel() {
-        super(ViewNames.CLOSET);
-        setState(new BrowseClosetState());
-    }
+  public BrowseClosetViewModel() {
+    super(ViewNames.CLOSET);
+    setState(new BrowseClosetState());
+  }
 }

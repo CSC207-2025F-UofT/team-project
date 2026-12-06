@@ -3,20 +3,14 @@ package use_case.algorithm;
 import entity.Category;
 import entity.ClothingItem;
 import entity.WeatherData;
+import entity.user.User;
 import entity.user.UserSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
-import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import entity.user.User;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link AlgorithmInteractor} using fake data access,
@@ -188,23 +182,23 @@ class AlgorithmInteractorTest {
   @Test
   void personalizedSelectionBreaksTiesBetweenIdenticalPreferences() {
     List<ClothingItem> identicalPreferenceCloset = Arrays.asList(
-            new ClothingItem("top1", "Black Tee A", Category.TOP, "T-shirt",
-                    "Black", "Casual", false, Arrays.asList(0, 1, 2), "img/top1.png"),
-            new ClothingItem("top2", "Black Tee B", Category.TOP, "T-shirt",
-                    "Black", "Casual", false, Arrays.asList(0, 1, 2), "img/top2.png"),
-            new ClothingItem("bot1", "Black Jeans", Category.BOTTOM, "Jeans",
-                    "Black", "Casual", false, Arrays.asList(0, 1, 2), "img/bot1.png")
+        new ClothingItem("top1", "Black Tee A", Category.TOP, "T-shirt",
+            "Black", "Casual", false, Arrays.asList(0, 1, 2), "img/top1.png"),
+        new ClothingItem("top2", "Black Tee B", Category.TOP, "T-shirt",
+            "Black", "Casual", false, Arrays.asList(0, 1, 2), "img/top2.png"),
+        new ClothingItem("bot1", "Black Jeans", Category.BOTTOM, "Jeans",
+            "Black", "Casual", false, Arrays.asList(0, 1, 2), "img/bot1.png")
     );
     closetData.setItems("sofia", identicalPreferenceCloset);
     weatherDataAccess.nextWeather = new WeatherData(12.0, "Clear");
 
     AlgorithmInputData input = new AlgorithmInputData(
-            false,
-            "sofia",
-            "Casual",
-            "Black",
-            "Black",
-            "No"
+        false,
+        "sofia",
+        "Casual",
+        "Black",
+        "Black",
+        "No"
     );
 
     Set<String> distinctOutfits = new HashSet<>();
@@ -225,8 +219,8 @@ class AlgorithmInteractorTest {
 
     // With 2 equally matching tops and 30 runs, both combinations should appear
     assertTrue(
-            distinctOutfits.size() > 1,
-            "Expected multiple distinct outfits across runs when items tie, but always got: " + distinctOutfits
+        distinctOutfits.size() > 1,
+        "Expected multiple distinct outfits across runs when items tie, but always got: " + distinctOutfits
     );
   }
 

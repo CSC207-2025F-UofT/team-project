@@ -5,9 +5,9 @@ import interface_adapter.ViewNames;
 
 public class LoginViewModel extends ViewModel<LoginState> {
 
-    public LoginViewModel(){
-        super(ViewNames.LOGIN);
-        setState(new LoginState());
-    }
+  public LoginViewModel() {
+    super(ViewNames.LOGIN);
+    setState(new LoginState());
+  }
 
 }

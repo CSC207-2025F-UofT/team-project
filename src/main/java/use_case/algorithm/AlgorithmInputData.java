@@ -5,16 +5,15 @@ package use_case.algorithm;
  * from the controller into {@link AlgorithmInteractor}.
  */
 
-
 public class AlgorithmInputData {
   private boolean isRandomMode;
-  private String username;
+  private final String username;
   private String style;
   private String topColor;
   private String bottomColor;
   private String layeringPreference;
-  private String zipCode;
-  private String countryCode;
+  private final String zipCode;
+  private final String countryCode;
 
   /**
    * Constructs input data for generating an outfit.

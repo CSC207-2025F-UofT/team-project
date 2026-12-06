@@ -12,17 +12,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class WelcomeControllerTest {
 
-    @Test
-    void switchToChangesTheScreen() {
-        final ViewManagerModel viewManagerModel = new ViewManagerModel();
-        final String[] shown = new String[1];
-        viewManagerModel.addPropertyChangeListener(evt -> shown[0] = (String) evt.getNewValue());
+  @Test
+  void switchToChangesTheScreen() {
+    final ViewManagerModel viewManagerModel = new ViewManagerModel();
+    final String[] shown = new String[1];
+    viewManagerModel.addPropertyChangeListener(evt -> shown[0] = (String) evt.getNewValue());
 
-        WelcomePresenter presenter = new WelcomePresenter(new WelcomeViewModel(), viewManagerModel);
-        new WelcomeController(new WelcomeInteractor(null, null, presenter, null))
-            .switchTo(ViewNames.ADD_CLOTHING);
+    WelcomePresenter presenter = new WelcomePresenter(new WelcomeViewModel(), viewManagerModel);
+    new WelcomeController(new WelcomeInteractor(null, null, presenter, null))
+        .switchTo(ViewNames.ADD_CLOTHING);
 
-        assertEquals(ViewNames.ADD_CLOTHING, viewManagerModel.getState());
-        assertEquals(ViewNames.ADD_CLOTHING, shown[0]);
-    }
+    assertEquals(ViewNames.ADD_CLOTHING, viewManagerModel.getState());
+    assertEquals(ViewNames.ADD_CLOTHING, shown[0]);
+  }
 }

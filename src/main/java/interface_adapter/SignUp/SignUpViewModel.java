@@ -6,8 +6,8 @@ import interface_adapter.ViewNames;
 
 public class SignUpViewModel extends ViewModel<SignUpState> {
 
-    public SignUpViewModel() {
-        super(ViewNames.SIGN_UP);
-        setState(new SignUpState());
-    }
+  public SignUpViewModel() {
+    super(ViewNames.SIGN_UP);
+    setState(new SignUpState());
+  }
 }

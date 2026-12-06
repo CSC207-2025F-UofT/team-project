@@ -2,20 +2,19 @@ package interface_adapter.login;
 
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInputData;
-import use_case.login.LoginOutputBoundary;
 
 public class LoginController {
 
-    private final LoginInputBoundary loginInteractor;
+  private final LoginInputBoundary loginInteractor;
 
-    public LoginController(LoginInputBoundary loginInteractor){
-        this.loginInteractor = loginInteractor;
-    }
+  public LoginController(LoginInputBoundary loginInteractor) {
+    this.loginInteractor = loginInteractor;
+  }
 
-    public void execute(String username, String password){
-        LoginInputData inputData = new LoginInputData(username, password);
+  public void execute(String username, String password) {
+    LoginInputData inputData = new LoginInputData(username, password);
 
-        loginInteractor.execute(inputData);
-    }
+    loginInteractor.execute(inputData);
+  }
 
 }

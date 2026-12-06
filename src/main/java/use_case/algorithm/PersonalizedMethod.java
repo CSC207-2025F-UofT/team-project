@@ -12,7 +12,6 @@ import java.util.Random;
  * to the user's preferences from valid candidate outfits.
  */
 
-
 public class PersonalizedMethod implements OutfitSelectionMethod {
 
   private final Random random;

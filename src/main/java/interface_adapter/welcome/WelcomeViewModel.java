@@ -8,9 +8,11 @@ import interface_adapter.ViewNames;
  */
 public class WelcomeViewModel extends ViewModel<WelcomeState> {
 
-    /** Starts with an empty state. */
-    public WelcomeViewModel() {
-        super(ViewNames.WELCOME);
-        setState(new WelcomeState());
-    }
+  /**
+   * Starts with an empty state.
+   */
+  public WelcomeViewModel() {
+    super(ViewNames.WELCOME);
+    setState(new WelcomeState());
+  }
 }

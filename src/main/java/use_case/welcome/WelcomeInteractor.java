@@ -5,7 +5,9 @@ import entity.user.User;
 import entity.user.UserSession;
 
 
-/** Same idea as ProfileInteractor.loadProfile(). */
+/**
+ * Same idea as ProfileInteractor.loadProfile().
+ */
 public class WelcomeInteractor implements WelcomeInputBoundary {
   private final WelcomeUserDataAccessInterface userDatabase;   // reused: only needs getUser()
   private final WelcomeWeatherDataAccessInterface weatherData;
@@ -20,6 +22,7 @@ public class WelcomeInteractor implements WelcomeInputBoundary {
     this.presenter = presenter;
     this.userSession = userSession;
   }
+
   @Override
   public void switchTo(String viewName) {
     presenter.prepareSwitchView(viewName);

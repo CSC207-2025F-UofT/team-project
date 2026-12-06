@@ -1,6 +1,6 @@
 package app;
 
-import javax.swing.JFrame;
+import javax.swing.*;
 
 /**
  * Starts Sweater Weather: builds every screen with AppBuilder and opens the window.
@@ -26,8 +26,6 @@ public class Main {
         .addSaveOutfitView()
         .addViewClosetView()
         .build();
-//        application.pack();
-//        application.setMinimumSize(new Dimension(760, 800));
     application.setLocationRelativeTo(null);
     application.setVisible(true);
 

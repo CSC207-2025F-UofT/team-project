@@ -2,76 +2,58 @@ package app;
 
 import data_access.*;
 import entity.user.UserSession;
+import interface_adapter.SignUp.SignUpController;
+import interface_adapter.SignUp.SignUpPresenter;
+import interface_adapter.SignUp.SignUpViewModel;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
 import interface_adapter.algorithm.AlgorithmController;
-import interface_adapter.questionnaire.QuestionnaireViewModel;
+import interface_adapter.algorithm.GeneratedOutfitPresenter;
+import interface_adapter.algorithm.GeneratedOutfitViewModel;
 import interface_adapter.browse_closet.BrowseClosetController;
 import interface_adapter.browse_closet.BrowseClosetPresenter;
 import interface_adapter.browse_closet.BrowseClosetViewModel;
-import interface_adapter.welcome.WelcomeController;
-import interface_adapter.welcome.WelcomeViewModel;
-import interface_adapter.questionnaire.QuestionnaireController;
-import interface_adapter.questionnaire.QuestionnairePresenter;
-import interface_adapter.SignUp.SignUpController;
-import interface_adapter.SignUp.SignUpPresenter;
-import interface_adapter.SignUp.SignUpViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.profile.ProfileController;
 import interface_adapter.profile.ProfilePresenter;
 import interface_adapter.profile.ProfileViewModel;
+import interface_adapter.questionnaire.QuestionnaireController;
+import interface_adapter.questionnaire.QuestionnairePresenter;
+import interface_adapter.questionnaire.QuestionnaireViewModel;
+import interface_adapter.welcome.WelcomeController;
+import interface_adapter.welcome.WelcomePresenter;
+import interface_adapter.welcome.WelcomeViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
-import use_case.browse_closet.BrowseClosetFilter;
+import use_case.algorithm.*;
 import use_case.browse_closet.BrowseClosetInteractor;
-import use_case.algorithm.AlgorithmInputBoundary;
-import use_case.algorithm.AlgorithmInteractor;
-import use_case.algorithm.AlgorithmOutputBoundary;
-import use_case.algorithm.OutfitSelectionMethod;
-import use_case.algorithm.PersonalizedMethod;
-import use_case.algorithm.RandomMethod;
-import use_case.algorithm.WeatherDataAccessInterface;
-import use_case.sign_up.SignUpInputBoundary;
-import use_case.sign_up.SignUpOutputBoundary;
-import use_case.sign_up.SignUpInteractor;
-import use_case.sign_up.PasswordHasher;
 import use_case.login.LoginInputBoundary;
-import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginInteractor;
+import use_case.login.LoginOutputBoundary;
 import use_case.profile.ProfileInputBoundary;
-import use_case.profile.ProfileOutputBoundary;
 import use_case.profile.ProfileInteractor;
+import use_case.profile.ProfileOutputBoundary;
 import use_case.questionnaire.QuestionnaireInputBoundary;
 import use_case.questionnaire.QuestionnaireInteractor;
 import use_case.questionnaire.QuestionnaireOutputBoundary;
-import interface_adapter.algorithm.GeneratedOutfitPresenter;
-import interface_adapter.algorithm.GeneratedOutfitViewModel;
-
-
-import view.AddClothingView;
-import view.ClosetView;
-import view.ViewManager;
-import view.WelcomeView;
-import view.QuestionnaireView;
-import view.SignUpView;
-import view.LoginView;
-import view.ProfileView;
-import view.GeneratedOutfitView;
+import use_case.sign_up.PasswordHasher;
+import use_case.sign_up.SignUpInputBoundary;
+import use_case.sign_up.SignUpInteractor;
+import use_case.sign_up.SignUpOutputBoundary;
+import use_case.welcome.WelcomeInteractor;
+import view.*;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 import java.util.HashMap;
 import java.util.Map;
-import java.awt.event.HierarchyEvent;
-
-import interface_adapter.welcome.WelcomePresenter;
-import use_case.welcome.WelcomeInteractor;
 
 
 /**
@@ -114,8 +96,7 @@ public class AppBuilder {
 
   public AppBuilder addSignUpUseCase() {
     final SignUpOutputBoundary presenter = new SignUpPresenter(signUpViewModel, viewManagerModel);
-    final SignUpInputBoundary interactor = new SignUpInteractor(userDatabase, presenter, passwordHasher, new OpenWeatherData()
-    );
+    final SignUpInputBoundary interactor = new SignUpInteractor(userDatabase, presenter, passwordHasher, new OpenWeatherData());
     final SignUpController controller = new SignUpController(interactor);
 
     signUpView.setSignUpController(controller);
@@ -179,9 +160,7 @@ public class AppBuilder {
     profileView.setProfileController(controller);
 
     profileView.addHierarchyListener(event -> {
-      if ((event.getChangeFlags()
-          & HierarchyEvent.SHOWING_CHANGED) != 0
-          && profileView.isShowing()) {
+      if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && profileView.isShowing()) {
         controller.loadProfile();
       }
     });
@@ -199,15 +178,13 @@ public class AppBuilder {
     welcomeView = new WelcomeView(welcomeViewModel);
 
     final WelcomePresenter presenter = new WelcomePresenter(welcomeViewModel, viewManagerModel);
-    final WelcomeInteractor interactor =
-        new WelcomeInteractor(userDatabase, new OpenWeatherData(), presenter, userSession);
+    final WelcomeInteractor interactor = new WelcomeInteractor(userDatabase, new OpenWeatherData(), presenter, userSession);
     welcomeController = new WelcomeController(interactor);
     welcomeView.setWelcomeController(welcomeController);
 
     // every time the welcome screen appears, load the user's name + weather
     welcomeView.addHierarchyListener(event -> {
-      if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
-          && welcomeView.isShowing()) {
+      if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && welcomeView.isShowing()) {
         welcomeController.loadHome();
       }
     });
@@ -235,10 +212,8 @@ public class AppBuilder {
   private final ClosetData closetData = new ClosetData(userSession);
 
   public AppBuilder addAddClothingUseCase() {
-    final AddClothingOutputBoundary presenter =
-        new AddClothingPresenter(addClothingViewModel, viewManagerModel);
-    final AddClothingInputBoundary interactor =
-        new AddClothingInteractor(closetData, new UserImages(), presenter);
+    final AddClothingOutputBoundary presenter = new AddClothingPresenter(addClothingViewModel, viewManagerModel);
+    final AddClothingInputBoundary interactor = new AddClothingInteractor(closetData, new UserImages(), presenter);
     addClothingView.setAddClothingController(new AddClothingController(interactor));
     return this;
   }
@@ -285,26 +260,9 @@ public class AppBuilder {
     final WeatherDataAccessInterface weatherDataAccess = new CachingWeatherData(new OpenWeatherData());
     final OutfitSelectionMethod randomMethod = new RandomMethod();
     final OutfitSelectionMethod personalizedMethod = new PersonalizedMethod();
-    final AlgorithmOutputBoundary presenter = new GeneratedOutfitPresenter(
-        generatedOutfitViewModel,
-        viewManagerModel,
-        message -> JOptionPane.showMessageDialog(
-            cardPanel,
-            message,
-            "Outfit Recommendation",
-            JOptionPane.INFORMATION_MESSAGE
-        )
-    );
+    final AlgorithmOutputBoundary presenter = new GeneratedOutfitPresenter(generatedOutfitViewModel, viewManagerModel, message -> JOptionPane.showMessageDialog(cardPanel, message, "Outfit Recommendation", JOptionPane.INFORMATION_MESSAGE));
 
-    final AlgorithmInputBoundary interactor = new AlgorithmInteractor(
-        closetData,
-        weatherDataAccess,
-        presenter,
-        randomMethod,
-        personalizedMethod,
-        userSession,
-        userDatabase
-    );
+    final AlgorithmInputBoundary interactor = new AlgorithmInteractor(closetData, weatherDataAccess, presenter, randomMethod, personalizedMethod, userSession, userDatabase);
     this.algorithmController = new AlgorithmController(interactor);
     welcomeView.setAlgorithmController(this.algorithmController);
     // the questionnaire's Generate button calls the algorithm
@@ -320,17 +278,14 @@ public class AppBuilder {
     final BrowseClosetViewModel viewModel = new BrowseClosetViewModel();
     final ClosetView view = new ClosetView(viewModel);
     final BrowseClosetPresenter presenter = new BrowseClosetPresenter(viewModel);
-    final BrowseClosetInteractor interactor = new BrowseClosetInteractor(
-        () -> closetData.getAllItems(closetData.getCurrentUsername()),
-        presenter);
+    final BrowseClosetInteractor interactor = new BrowseClosetInteractor(() -> closetData.getAllItems(closetData.getCurrentUsername()), presenter);
     final BrowseClosetController controller = new BrowseClosetController(interactor);
 
     view.setViewClosetController(controller);
     view.setNavigationController(welcomeController);
 
     view.addHierarchyListener(event -> {
-      if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
-          && view.isShowing()) {
+      if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && view.isShowing()) {
         controller.execute(BrowseClosetController.ALL);
       }
     });

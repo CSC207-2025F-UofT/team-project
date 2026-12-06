@@ -6,34 +6,34 @@ import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 
 public class LoginPresenter implements LoginOutputBoundary {
-    private final LoginViewModel loginViewModel;
-    private final ViewManagerModel viewManagerModel;
+  private final LoginViewModel loginViewModel;
+  private final ViewManagerModel viewManagerModel;
 
-    public LoginPresenter(LoginViewModel loginViewModel, ViewManagerModel viewManagerModel){
-        this.loginViewModel = loginViewModel;
-        this.viewManagerModel = viewManagerModel;
-    }
+  public LoginPresenter(LoginViewModel loginViewModel, ViewManagerModel viewManagerModel) {
+    this.loginViewModel = loginViewModel;
+    this.viewManagerModel = viewManagerModel;
+  }
 
-    @Override
-    public void prepareSuccessView(LoginOutputData outputData){
-        LoginState state = loginViewModel.getState();
+  @Override
+  public void prepareSuccessView(LoginOutputData outputData) {
+    LoginState state = loginViewModel.getState();
 
-        state.setUsername(outputData.getUsername());
-        state.setSuccess(true);
-        state.setErrorMessage("");
+    state.setUsername(outputData.getUsername());
+    state.setSuccess(true);
+    state.setErrorMessage("");
 
-        viewManagerModel.setState(ViewNames.WELCOME);
-        viewManagerModel.firePropertyChanged();
-    }
+    viewManagerModel.setState(ViewNames.WELCOME);
+    viewManagerModel.firePropertyChanged();
+  }
 
-    @Override
-    public void prepareFailView(String error){
-        LoginState state = loginViewModel.getState();
+  @Override
+  public void prepareFailView(String error) {
+    LoginState state = loginViewModel.getState();
 
-        state.setSuccess(false);
-        state.setErrorMessage(error);
+    state.setSuccess(false);
+    state.setErrorMessage(error);
 
-        loginViewModel.setState(state);
-        loginViewModel.firePropertyChanged();
-    }
+    loginViewModel.setState(state);
+    loginViewModel.firePropertyChanged();
+  }
 }
