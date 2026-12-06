@@ -43,6 +43,10 @@ work on them later.
 As a user, I want to remove internship postings from my shortlist so that I can keep my shortlist updated and focus on 
 opportunities I am still interested in.
 
+### User Story 8
+As a user, I want to use AI to analyze my saved résumé against a shortlisted internship posting so that I can identify 
+matching and missing skills and receive suggestions to tailor my résumé to the position.
+
 ---
 ## Use Cases
 ### Use Case 1
@@ -351,6 +355,85 @@ Extensions:
 - The system informs the user that the posting could not be removed. 
 - The previously saved shortlist remains unchanged.
 
+### Use Case 13: AI Resume Tailoring for a Shortlisted Internship
+
+Owner: Rui Zhou
+
+MVP: No, additional functionality extending UC8 and UC11
+
+Primary actor: User
+
+Supporting actor: OpenAI API
+
+Preconditions:
+- The application is running.
+- The user has a saved profile.
+- The user has at least one internship posting in their shortlist.
+- The user has at least one saved resume in PDF format.
+- The OpenAI API is configured and available.
+
+Trigger: The user selects an internship posting in the Shortlist tab and clicks the "Tailor Resume" button.
+
+Success outcome:
+- The system analyzes the selected resume against the internship posting's description.
+- The system displays skills from the resume that match the internship requirements.
+- The system identifies relevant skills that are missing from the resume.
+- The system provides suggested improvements to existing resume text, along with explanations.
+- The user can copy the suggested improvements.
+- The original resume PDF remains unchanged.
+
+Main Success Scenario:
+1. The user opens the Shortlist tab.
+2. The user selects an internship posting from their shortlist.
+3. The user clicks the "Tailor Resume" button.
+4. The system retrieves the user's saved resumes and asks for consent to send resume text and the internship description to OpenAI.
+5. The user provides consent and selects a saved resume.
+6. The user clicks the "Analyze Resume" button.
+7. The system identifies the user and verifies that the selected internship belongs to their shortlist and that the selected resume belongs to them.
+8. The system extracts text from the saved PDF resume.
+9. The system sends the extracted resume text and internship description to the OpenAI API for analysis.
+10. The system receives the analysis and identifies matched skills, missing skills, and suggested resume improvements.
+11. The system displays the analysis results, including the original text, suggested text, and explanation for each improvement.
+12. The user reviews the suggestions and may copy them for use in their resume.
+
+Extensions:
+
+2a. No internship posting is selected.
+- The "Tailor Resume" button remains disabled.
+- No analysis is performed.
+
+4a. The user has no saved resumes.
+- The system informs the user that they must save or upload a resume first.
+- No analysis is performed.
+
+5a. The user declines consent.
+- The tailoring window does not open.
+- No resume information is transmitted to OpenAI.
+
+7a. The selected internship or resume does not belong to the user.
+- The system rejects the analysis request.
+- No resume text is sent to OpenAI.
+
+8a. The PDF cannot be processed or contains no extractable text.
+- The system reports that the resume could not be analyzed.
+- The original PDF remains unchanged.
+
+9a. The OpenAI API is unavailable, incorrectly configured, or returns an error.
+- The system displays an error message.
+- The user may retry the analysis.
+- No resume modifications are made.
+
+10a. The AI produces no applicable suggestions.
+- The system displays any available analysis results without inventing resume content.
+
+Additional Notes:
+- AI-generated suggestions are recommendations only and must be reviewed by the user.
+- The system does not automatically modify or overwrite the original PDF.
+- The user can copy suggested text, but applying changes is outside the scope of UC13.
+- API requests are performed asynchronously to keep the Swing interface responsive.
+- The implementation follows Clean Architecture, separating the Swing view, interface adapters, use-case interactor, 
+and external API/data-access services.
+
 ---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
@@ -377,6 +460,24 @@ A `JobPosting` can appear in many searches. An `Application` records a student�
 | --- | --- | --- |
 | **Company boards** | One employer’s public Greenhouse board or the full configured directory | Each keyword must appear in the title or description. One- and two-character alphanumeric keywords match whole words. Searching for `AI` also finds `GenAI` and `artificial intelligence`. Location matches any part of the displayed location. Both filters ignore case. |
 | **Jooble Canada** | Employers indexed by Jooble in Canada | Jooble searches by job keywords, employer name, or location. Finder checks the employer name on returned listings when a company is specified. |
+
+### OpenAI API — UC13 AI Resume Tailoring
+
+UC13 uses the OpenAI Responses API to analyze a saved PDF resume against a shortlisted internship posting.
+
+The feature requires an OpenAI API key with available credits. Configure the `OPENAI_API_KEY` environment variable in the terminal or IntelliJ run configuration before launching the application.
+
+To use the feature:
+1. Save an internship posting to the Shortlist.
+2. Upload or create a resume in the Resumes tab.
+3. Open the Shortlist tab and select an internship.
+4. Click "Tailor Resume" and accept the privacy notice.
+5. Select a saved resume and click "Analyze Resume".
+6. Review the matched skills, missing skills, and suggested improvements.
+
+The application sends extracted resume text and the internship description to OpenAI for analysis. Suggestions can be copied, but the original PDF is not modified.
+
+API requests run asynchronously to keep the Swing interface responsive. The application handles missing credentials, unavailable services, and invalid resume content.
 
 ### Greenhouse Job Board API
 
@@ -442,7 +543,9 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 ---
 
 ## How to Run
-Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`. To search live listings, open **Finder** and choose **Company boards** or **Jooble Canada**.
+Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`.
+It opens with five tabs: **Finder**, **Profile**, **Recommendations**, **Shortlist**, and **Resumes**.
+To search live listings, open **Finder** and choose **Company boards** or **Jooble Canada**.
 
 ```bash
 mvn verify

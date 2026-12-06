@@ -17,6 +17,7 @@ import interface_adapter.recommendation.RecommendationPresenter;
 import interface_adapter.recommendation.RecommendationViewModel;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.swing.JComponent;
 import javax.swing.JOptionPane;
@@ -38,6 +39,7 @@ import view.RecommendationView;
 
 /** Wires profile, recommendations, Finder and optional shortlist functionality. */
 public final class ProfileApplication {
+
   private ProfileApplication() {}
 
   /** Builds desktop tabs with a single board or offline Finder. */
@@ -48,8 +50,12 @@ public final class ProfileApplication {
       Executor ui,
       LinkOpener links,
       String sourceLabel) {
-    JComponent finder = FinderApplication.createView(jobs, worker, ui, links, sourceLabel);
-    return withFinder(finder, jobs, profiles, worker, ui, links, sourceLabel, null);
+
+    JComponent finder =
+        FinderApplication.createView(jobs, worker, ui, links, sourceLabel);
+
+    return withFinder(
+        finder, jobs, profiles, worker, ui, links, sourceLabel, null);
   }
 
   /** Builds desktop tabs with an enabled shortlist action for the offline Finder. */
@@ -61,8 +67,10 @@ public final class ProfileApplication {
       LinkOpener links,
       String sourceLabel,
       AddToShortlistDataAccessInterface shortlist) {
+
     ShortlistConnections connections =
         new ShortlistConnections(profiles, shortlist, worker, ui);
+
     JComponent finder =
         FinderApplication.createView(
             jobs,
@@ -93,6 +101,23 @@ public final class ProfileApplication {
       AddToShortlistDataAccessInterface shortlist,
       RemoveFromShortlistDataAccessInterface removal) {
 
+    return createTabs(
+        jobs, profiles, worker, ui, links, sourceLabel,
+        shortlist, removal, null);
+  }
+
+  /** Builds offline Finder tabs with optional AI resume tailoring. */
+  public static JTabbedPane createTabs(
+      JobSource jobs,
+      ProfileRepository profiles,
+      Executor worker,
+      Executor ui,
+      LinkOpener links,
+      String sourceLabel,
+      AddToShortlistDataAccessInterface shortlist,
+      RemoveFromShortlistDataAccessInterface removal,
+      BiConsumer<String, String> onTailor) {
+
     ShortlistConnections connections =
         new ShortlistConnections(profiles, shortlist, worker, ui);
 
@@ -110,7 +135,7 @@ public final class ProfileApplication {
         finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
 
     ShortlistTabApplication.addTab(
-        tabs, profiles, shortlist, removal, worker, ui, links);
+        tabs, profiles, shortlist, removal, worker, ui, links, onTailor);
 
     return tabs;
   }
@@ -124,9 +149,13 @@ public final class ProfileApplication {
       LinkOpener links,
       String sourceLabel,
       Optional<PagedJobSearchSource> jooble) {
+
     JComponent finder =
-        FinderApplication.createLiveView(jobs, jooble, worker, ui, links, sourceLabel);
-    return withFinder(finder, jobs, profiles, worker, ui, links, sourceLabel, null);
+        FinderApplication.createLiveView(
+            jobs, jooble, worker, ui, links, sourceLabel);
+
+    return withFinder(
+        finder, jobs, profiles, worker, ui, links, sourceLabel, null);
   }
 
   /** Builds live Finder tabs with shortlist actions for both search sources. */
@@ -177,6 +206,24 @@ public final class ProfileApplication {
       AddToShortlistDataAccessInterface shortlist,
       RemoveFromShortlistDataAccessInterface removal) {
 
+    return createLiveTabs(
+        jobs, profiles, worker, ui, links, sourceLabel,
+        jooble, shortlist, removal, null);
+  }
+
+  /** Builds live Finder tabs with optional AI resume tailoring. */
+  public static JTabbedPane createLiveTabs(
+      JobSource jobs,
+      ProfileRepository profiles,
+      Executor worker,
+      Executor ui,
+      LinkOpener links,
+      String sourceLabel,
+      Optional<PagedJobSearchSource> jooble,
+      AddToShortlistDataAccessInterface shortlist,
+      RemoveFromShortlistDataAccessInterface removal,
+      BiConsumer<String, String> onTailor) {
+
     ShortlistConnections connections =
         new ShortlistConnections(profiles, shortlist, worker, ui);
 
@@ -197,7 +244,7 @@ public final class ProfileApplication {
         finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
 
     ShortlistTabApplication.addTab(
-        tabs, profiles, shortlist, removal, worker, ui, links);
+        tabs, profiles, shortlist, removal, worker, ui, links, onTailor);
 
     return tabs;
   }
@@ -306,6 +353,7 @@ public final class ProfileApplication {
         Executor ui) {
 
       AddToShortlistViewModel model = new AddToShortlistViewModel();
+
       AddToShortlistPresenter presenter =
           new AddToShortlistPresenter(model, ui);
 
