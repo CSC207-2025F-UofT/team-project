@@ -354,7 +354,7 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
                     continue;
                 }
 
-                String[] columns = line.split(",", -1);
+                String[] columns = parseRow(line);
 
                 if (columns.length != 3) {
                     throw new IOException(
@@ -369,11 +369,11 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         }
 
         rows.add(
-                project.getId()
+                CsvFormat.escape(project.getId())
                         + ","
-                        + project.getName()
+                        + CsvFormat.escape(project.getName())
                         + ","
-                        + projectFile
+                        + CsvFormat.escape(projectFile)
         );
 
         Path temporaryIndex = Files.createTempFile(

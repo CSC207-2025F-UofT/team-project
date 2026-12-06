@@ -7,12 +7,12 @@ import use_case.free_draw.FreeDrawDataAccessInterface;
 import use_case.save_project.*;
 import java.nio.file.*;
 
-/** Run main in an empty temporary working directory. */
-public class SaveProjectReviewChecks {
-    private static int checks;
+/** Verifies shared DAO state and persistent Save/Open behavior. */
+public class SaveProjectTest {
+    @org.junit.jupiter.api.io.TempDir
+    Path directory;
     private static void check(boolean condition, String message) {
-        if (!condition) throw new AssertionError(message);
-        checks++;
+        org.junit.jupiter.api.Assertions.assertTrue(condition, message);
     }
     private static class Presenter implements SaveProjectOutputBoundary {
         int writes;
@@ -22,7 +22,8 @@ public class SaveProjectReviewChecks {
         }
         public void prepareFailView(String message) { throw new AssertionError(message); }
     }
-    public static void main(String[] args) throws Exception {
+    @org.junit.jupiter.api.Test
+    void saveSharesDirtyStateAndPersistsEditsAcrossReopening() throws Exception {
         InMemoryProjectDataAccessObject memory = new InMemoryProjectDataAccessObject();
         CreateProjectDataAccessInterface create = memory;
         FreeDrawDataAccessInterface draw = memory;
@@ -30,7 +31,7 @@ public class SaveProjectReviewChecks {
         create.setCurrentProject(project);
         check(draw.getCurrentProject() == project, "Create and Draw share current project");
 
-        Path index = Paths.get("custom-store", "bank.csv");
+        Path index = directory.resolve("custom-store/bank.csv");
         check(!Files.exists(index), "Requires a fresh working directory");
         SavedProjectsDataAccess projects = new SavedProjectsDataAccess(index);
         projects.setCurrentProject(project);
@@ -68,6 +69,5 @@ public class SaveProjectReviewChecks {
         check(access.needsSaving(project.getId()), "Cached reopen retains unsaved changes");
         projects.unloadProject(project.getId());
         check(projects.getCurrentProject() == null, "Unloading clears current project");
-        System.out.println("PASS: " + checks + " Save review checks");
     }
 }

@@ -140,17 +140,6 @@ public class ProjectFileWriter {
     }
 
     private String csvValue(Object value) throws IOException {
-        String text = value == null ? "" : value.toString();
-
-        if (text.contains(",")
-                || text.contains("\n")
-                || text.contains("\r")) {
-            throw new IOException(
-                    "The current project format does not support "
-                            + "commas or line breaks in text fields."
-            );
-        }
-
-        return text;
+        return CsvFormat.escape(value);
     }
 }

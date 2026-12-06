@@ -17,12 +17,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
-/** Run in an empty temporary working directory. Uses no JUnit dependency. */
-public class OpenProjectChecks {
-    private static int passed;
+/** Tests Save/Open and the real Swing views using isolated temporary files. */
+public class OpenProjectTest {
+    @org.junit.jupiter.api.io.TempDir
+    Path directory;
     private static void check(boolean value, String message) {
-        if (!value) { throw new AssertionError(message); }
-        passed++;
+        org.junit.jupiter.api.Assertions.assertTrue(value, message);
     }
     private static class Saves implements SaveProjectOutputBoundary {
         int success;
@@ -40,12 +40,13 @@ public class OpenProjectChecks {
         public void prepareSuccessView(OpenProjectOutputData data) { success++; presenter.prepareSuccessView(data); }
         public void prepareFailView(String error) { errors++; }
     }
-    public static void main(String[] args) throws Exception {
-        check(!Files.exists(Paths.get("local_data")), "Tests require a fresh working directory");
+    @org.junit.jupiter.api.Test
+    void saveOpenWorkflowPreservesStateAndRejectsInvalidRequests() throws Exception {
+        Path index = directory.resolve("local_data/projects.csv");
         InMemoryUserSession session = new InMemoryUserSession();
         User user = new User("test", "Test User", "test@example.com", "hash");
         session.setCurrentUser(user);
-        WorkspaceProjectDataAccess initial = new WorkspaceProjectDataAccess();
+        SavedProjectsDataAccess initial = new SavedProjectsDataAccess(index);
         Project project = new Project("Round trip");
         project.getCanvas().resize(24, 20);
         project.getCanvas().changeBackgroundColor("#F0F0F0");
@@ -66,16 +67,15 @@ public class OpenProjectChecks {
         project.getCanvas().addLayer(hidden);
         initial.setCurrentProject(project);
         Saves saves = new Saves();
-        SaveProjectInteractor save = new SaveProjectInteractor(initial.getSaveAccess(), saves);
+        SaveProjectInteractor save = new SaveProjectInteractor(initial, saves);
         save.execute(new SaveProjectInputData(project.getId()));
         check(saves.success == 1 && saves.saved, "First save writes data");
-        check(!initial.getSaveAccess().needsSaving(project.getId()), "Successful save clears dirty state");
-        Path index = Paths.get("local_data/projects.csv");
+        check(!initial.needsSaving(project.getId()), "Successful save clears dirty state");
         byte[] indexBefore = Files.readAllBytes(index);
         save.execute(new SaveProjectInputData(project.getId()));
         check(saves.success == 2 && !saves.saved, "Unmodified second save is skipped");
         check(Arrays.equals(indexBefore, Files.readAllBytes(index)), "Skipped save leaves index unchanged");
-        WorkspaceProjectDataAccess reopened = new WorkspaceProjectDataAccess();
+        SavedProjectsDataAccess reopened = new SavedProjectsDataAccess(index);
         HomeViewModel home = new HomeViewModel();
         CanvasViewModel canvas = new CanvasViewModel();
         FreeDrawViewModel free = new FreeDrawViewModel();
@@ -105,7 +105,7 @@ public class OpenProjectChecks {
         check(restoredDrawing.getStrokes().get(0).getPoints().get(1).x == 8, "Stroke points restored");
         check(restoredDrawing.getStrokes().get(0).getWidth() == 3, "Stroke width restored");
         check(restoredImage.getEditedImage().getRGB(0, 0) == 0xFF0000FF, "Edited image pixels restored");
-        check(!reopened.getSaveAccess().needsSaving(restored.getId()), "Freshly loaded saved project is clean");
+        check(!reopened.needsSaving(restored.getId()), "Freshly loaded saved project is clean");
         check(views.getCurrentViewName().equals(CanvasViewModel.VIEW_NAME), "Presenter switches to Canvas");
         check(canvas.getState().getProjectId().equals(restored.getId()), "Canvas has current ID");
         check(canvas.getState().getLayers().stream().filter(interface_adapter.canvas.DrawnLayer::isVisible).count() == 2, "Visible drawing and image both displayed");
@@ -122,7 +122,7 @@ public class OpenProjectChecks {
         open.execute(new OpenProjectInputData("missing"));
         check(opens.errors == 3, "Blank and missing ID rejected");
         check(reopened.getCurrentProject() == previous, "Missing project preserves current project");
-        Path corrupt = Paths.get("local_data/broken.csv").toAbsolutePath();
+        Path corrupt = directory.resolve("local_data/broken.csv").toAbsolutePath();
         Files.write(corrupt, Arrays.asList("PROJECT,broken,Broken,false", "CANVAS,24,20,#FFFFFF", "DRAWING,incomplete"));
         Files.write(index, Arrays.asList("broken,Broken," + corrupt), StandardOpenOption.APPEND);
         open.execute(new OpenProjectInputData("broken"));
@@ -137,19 +137,19 @@ public class OpenProjectChecks {
         check(canvas.getState().getLayers().stream().noneMatch(layer -> layer instanceof CanvasState.DrawnDrawing), "Previous project's display strokes cleared");
         check(canvas.getState().getLayers().isEmpty(), "Previous project's display images cleared");
         restored.setName("Changed");
-        reopened.getSaveAccess().markDirty(restored.getId());
+        reopened.markDirty(restored.getId());
         open.execute(new OpenProjectInputData(restored.getId()));
         check(reopened.getCurrentProject() == restored && restored.getName().equals("Changed"), "Reopening a loaded project preserves in-memory changes");
-        check(reopened.getSaveAccess().needsSaving(restored.getId()), "Reopening loaded project does not clear dirty flag");
+        check(reopened.needsSaving(restored.getId()), "Reopening loaded project does not clear dirty flag");
         Path backup = index.resolveSibling("index-backup.csv");
         Files.move(index, backup);
         Files.createDirectory(index);
         Saves fail = new Saves();
-        new SaveProjectInteractor(reopened.getSaveAccess(), fail).execute(new SaveProjectInputData(restored.getId()));
+        new SaveProjectInteractor(reopened, fail).execute(new SaveProjectInputData(restored.getId()));
         check(fail.errors == 1 && fail.success == 0, "Unwritable bank reports save failure");
-        check(reopened.getSaveAccess().needsSaving(restored.getId()), "Save failure preserves dirty state");
+        check(reopened.needsSaving(restored.getId()), "Save failure preserves dirty state");
         Files.delete(index); Files.move(backup, index);
-        WorkspaceProjectDataAccess createAccess = new WorkspaceProjectDataAccess();
+        SavedProjectsDataAccess createAccess = new SavedProjectsDataAccess(index);
         int[] created = {0};
         CreateProjectOutputBoundary createOutput = new CreateProjectOutputBoundary() {
             public void prepareSuccessView(CreateProjectOutputData data) { created[0]++; }
@@ -186,11 +186,10 @@ public class OpenProjectChecks {
             double alpha = uiCanvas.getState().getLayers().get(0).getTransparency();
             check(alpha == 0.5, "Drawing display preserves saved transparency");
         });
-        checkLatestCanvas();
-        System.out.println("PASS: " + passed + " checks");
     }
-    private static void checkLatestCanvas() throws Exception {
-        SavedProjectsDataAccess store = new SavedProjectsDataAccess(Paths.get("local_data/shapes.csv"));
+    @org.junit.jupiter.api.Test
+    void reopenedProjectsRemainEditableWithCurrentCanvasStructure() throws Exception {
+        SavedProjectsDataAccess store = new SavedProjectsDataAccess(directory.resolve("local_data/shapes.csv"));
         Project project = new Project("Shape and stroke integration");
         Shape shape = new Shape("Circle", ShapeType.CIRCLE, "#123456", 2, 35);
         shape.setPosition(12, 14);
@@ -203,7 +202,7 @@ public class OpenProjectChecks {
         project.getCanvas().addLayer(ink);
         store.setCurrentProject(project);
         store.writeProject(project);
-        SavedProjectsDataAccess reader = new SavedProjectsDataAccess(Paths.get("local_data/shapes.csv"));
+        SavedProjectsDataAccess reader = new SavedProjectsDataAccess(directory.resolve("local_data/shapes.csv"));
         Project loaded = reader.loadSavedProject(project.getId());
         Shape restored = (Shape) loaded.getCanvas().getLayers().get(0);
         check(restored.getLayerId().equals(shape.getLayerId()), "Shape ID survives Save/Open");
