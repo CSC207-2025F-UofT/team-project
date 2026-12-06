@@ -1,6 +1,10 @@
 package entity;
 
-/** A data-driven item that can apply an immediate stat effect. */
+/**
+ * Something the player can carry, read from items.json. Using it applies
+ * its stat effects, gets its buff ready, or both. An item with neither
+ * (the Cheat Sheet) works on its own when its moment comes.
+ */
 public final class Item {
     private final String id;
     private final String name;
@@ -24,8 +28,9 @@ public final class Item {
     public String getName() { return name; }
     public String getDescription() { return description; }
     public StatEffects getEffects() { return effects; }
-    public StatEffects getStatEffects() { return effects; }
     public Buff getBuff() { return buff; }
+
+    /** True if using the item by hand does something. */
     public boolean hasEffect() {
         return effects.getEnergyDelta() != 0 || effects.getSanityDelta() != 0
                 || effects.getAcademicDelta() != 0 || effects.getMoneyDelta() != 0 || buff != null;

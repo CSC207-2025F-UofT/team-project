@@ -71,7 +71,7 @@ public final class TranscriptView extends JPanel implements PropertyChangeListen
 
     public void addBackAction(Runnable action) { back.addActionListener(event -> action.run()); }
 
-    public String getViewName() { return "transcript"; }
+    public String getViewName() { return viewModel.getViewName(); }
 
     @Override
     public void propertyChange(PropertyChangeEvent event) { refresh(viewModel.getState()); }

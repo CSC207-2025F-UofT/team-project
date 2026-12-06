@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import use_case.GameStateDataAccessInterface;
 import use_case.ItemDataAccessInterface;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;

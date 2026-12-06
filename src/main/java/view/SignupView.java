@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.login.LoginViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupViewModel;
 import interface_adapter.ViewManagerModel;
@@ -69,7 +70,7 @@ public class SignupView extends JPanel implements PropertyChangeListener {
 
         backButton.addActionListener(event -> {
             if (viewManagerModel != null) {
-                viewManagerModel.setState("login");
+                viewManagerModel.setState(LoginViewModel.VIEW_NAME);
                 viewManagerModel.firePropertyChanged();
             }
         });

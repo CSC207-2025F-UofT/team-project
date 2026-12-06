@@ -2,6 +2,7 @@ package view;
 
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginViewModel;
+import interface_adapter.signup.SignupViewModel;
 import interface_adapter.ViewManagerModel;
 
 import java.awt.BorderLayout;
@@ -51,7 +52,7 @@ public class LoginView extends JPanel implements PropertyChangeListener{
 
         signupButton.addActionListener(event -> {
             if (viewManagerModel != null) {
-                viewManagerModel.setState("signup");
+                viewManagerModel.setState(SignupViewModel.VIEW_NAME);
                 viewManagerModel.firePropertyChanged();
             }
         });

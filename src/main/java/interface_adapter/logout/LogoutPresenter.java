@@ -2,7 +2,6 @@ package interface_adapter.logout;
 
 import interface_adapter.ViewManagerModel;
 import use_case.logout.LogoutOutputBoundary;
-import view.LoginView;
 
 /**
  * Presenter for the Logout use case.

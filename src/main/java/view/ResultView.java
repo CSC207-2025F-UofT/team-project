@@ -25,8 +25,8 @@ public class ResultView extends JPanel implements PropertyChangeListener {
 
     private final JLabel titleLabel = new JLabel("", SwingConstants.CENTER);
     private final JLabel messageLabel = new JLabel("", SwingConstants.CENTER);
-    /** The NPC's last reply, if the game ended in a conversation. A text area, not an
-     *  HTML label, so the text is never read as markup (it will come from an LLM in S11). */
+    /** What ended the game, e.g. a character's last reply. A text area, not an HTML
+     *  label, so the text is never read as markup (the reply can come from the LLM). */
     private final JTextArea lastEventArea = new JTextArea(3, 36);
     private final JButton backButton = new JButton("Back to Main Menu");
     private final JButton transcriptButton = new JButton("View Transcript");

@@ -33,12 +33,10 @@ public class GameView extends JPanel {
     private final JPanel actionPanel = new JPanel(new FlowLayout());
     private final JButton quitButton = new JButton("Quit Game");
     private final JButton endDayButton = new JButton("End Day");
-    private final JLabel placeholder = new JLabel("Your week at UofT begins.", SwingConstants.CENTER);
 
     public GameView(HudViewModel hudViewModel) {
         setLayout(new BorderLayout());
         add(new StatsPanel(hudViewModel), BorderLayout.NORTH);
-        add(placeholder, BorderLayout.CENTER);
 
         footer.add(actionPanel, BorderLayout.NORTH);
         add(footer, BorderLayout.SOUTH);
@@ -133,7 +131,6 @@ public class GameView extends JPanel {
 
     /** Puts the campus map in the centre of the screen (Story 5). */
     public void addMap(MapView mapView) {
-        remove(placeholder);
         add(mapView, BorderLayout.CENTER);
     }
 

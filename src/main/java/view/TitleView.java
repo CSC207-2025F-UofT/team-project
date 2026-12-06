@@ -49,9 +49,6 @@ public class TitleView extends JPanel {
 
         gbc.gridy = 2;
         loadGameButton.setEnabled(false);
-        loadGameButton.setToolTipText(
-                "Available after Story 3 integration"
-        );
         add(loadGameButton, gbc);
 
         gbc.gridy = 3;
@@ -73,8 +70,6 @@ public class TitleView extends JPanel {
 
     public void addLoadGame(PersistenceController controller, PersistenceViewModel feedback){
         loadGameButton.setEnabled(true);
-        loadGameButton.setToolTipText(null);
-
         loadGameButton.addActionListener(e -> controller.load());
 
         feedback.addPropertyChangeListener(event -> {
