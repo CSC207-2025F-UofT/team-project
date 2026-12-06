@@ -16,7 +16,7 @@ import interface_adapter.open_document.OpeningController;
 
 import interface_adapter.spellcheck.SpellcheckController;
 import interface_adapter.spellcheck.SpellcheckViewModel;
-import view.SpellcheckView;
+import view.spellcheck.SpellcheckView;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
