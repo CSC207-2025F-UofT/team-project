@@ -1,0 +1,72 @@
+package view;
+
+import interface_adapter.leave_review.LeaveReviewController;
+import interface_adapter.leave_review.LeaveReviewState;
+import interface_adapter.leave_review.LeaveReviewViewModel;
+import interface_adapter.leave_review.LeaveReviewViewModelListener;
+
+import javax.swing.*;
+
+public class LeaveReviewPanel extends JPanel implements LeaveReviewViewModelListener {
+    private final LeaveReviewViewModel viewModel;
+    private final LeaveReviewController controller;
+    private String usernameReviewer;
+    private String usernameTutor;
+    private final JLabel averageLabel = new JLabel();
+    private final JButton addReviewButton = new JButton("+ Add review");
+    private final JPanel formPanel = new JPanel();
+    private final JComboBox<Integer> ratingBox = new JComboBox<>(new Integer[]{1, 2, 3, 4, 5});
+    private final JTextArea commentsArea = new JTextArea(4, 20);
+    private final JButton saveButton = new JButton("Save");
+    private final JLabel errorLabel = new JLabel(); 
+    private final JLabel reviewLabel = new JLabel();
+    
+    public LeaveReviewPanel(LeaveReviewViewModel viewModel, LeaveReviewController controller) {
+        this.viewModel = viewModel;
+        this.controller = controller;
+        viewModel.addListener(this);
+        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        formPanel.add(ratingBox);
+        formPanel.add(commentsArea);
+        formPanel.add(saveButton);
+        add(averageLabel);
+        add(addReviewButton);
+        add(formPanel);
+        add(errorLabel);
+        formPanel.setVisible(false);
+        add(reviewLabel);
+        
+        addReviewButton.addActionListener(e -> {
+            addReviewButton.setVisible(false);
+            formPanel.setVisible(true);
+        });
+        
+        saveButton.addActionListener(e -> {
+            this.controller.execute(usernameReviewer, usernameTutor, (Integer) ratingBox.getSelectedItem(), commentsArea.getText());
+        });
+    }
+    
+    public void setUsernameReviewer(String usernameReviewer) {
+        this.usernameReviewer = usernameReviewer;
+    }
+    
+    public void setUsernameTutor(String usernameTutor) {
+        this.usernameTutor = usernameTutor;
+    }
+    
+    @Override 
+    public void stateChanged() {
+        final LeaveReviewState state = viewModel.getState();
+        if (state.getErrorMessage() != null) {
+            errorLabel.setText(state.getErrorMessage());
+            formPanel.setVisible(true);
+        }
+        
+        else {
+            errorLabel.setText("");
+            averageLabel.setText("Average: " + state.getAverageRating());
+            formPanel.setVisible(false);
+            reviewLabel.setText("Your review: " + state.getRating() + "/5 - " + state.getContents());
+        }
+    }
+}
