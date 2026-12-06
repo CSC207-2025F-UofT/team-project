@@ -3,6 +3,7 @@ package integration;
 import data_access.InMemoryFoodDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
 import data_access.JsonFoodDataAccessObject;
+import data_access.JsonUserHistoryDataAccessObject;
 import data_access.SaveGeneratedDishDataAccessAdapter;
 import entity.DailyMealPlan;
 import entity.FoodItem;
@@ -16,7 +17,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.opentest4j.TestAbortedException;
 import use_case.create_plan.CreatePlanDataAccessInterface;
 import use_case.edit_meal.PlannedMealDataAccessInterface;
 import use_case.edit_meal.change.ChangePlannedPortionInputData;
@@ -27,7 +27,6 @@ import use_case.edit_meal.remove.RemovePlannedPortionInputData;
 import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
 import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
 import use_case.edit_meal.remove.RemovePlannedPortionOutputData;
-import use_case.food_bank.FoodBankLookup;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputBoundary;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData;
@@ -68,9 +67,9 @@ class SaveGeneratedDishIntegrationTest {
         Path foodsFile = directory.resolve("foods.json");
         Path historyFile = directory.resolve("history.json");
         JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodsFile);
-        PlannedMealDataAccessInterface history = openHistory(historyFile, foodBank);
+        JsonUserHistoryDataAccessObject history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
         foodBank.addFood(SALMON);
-        createPlan((CreatePlanDataAccessInterface) history);
+        createPlan(history);
 
         SaveGeneratedDishInputBoundary save = saveUseCase(history);
         save.execute(new SaveGeneratedDishInputData(DATE, SLOT, DISH));
@@ -89,24 +88,25 @@ class SaveGeneratedDishIntegrationTest {
         assertEquals(1, foodBank.getAllFoods().size());
 
         JsonFoodDataAccessObject reopenedFoodBank = new JsonFoodDataAccessObject(foodsFile);
-        PlannedMealDataAccessInterface reopenedHistory = openHistory(historyFile, reopenedFoodBank);
+        JsonUserHistoryDataAccessObject reopenedHistory =
+                new JsonUserHistoryDataAccessObject(historyFile, reopenedFoodBank);
         assertOriginalAndDishes(portions(reopenedHistory), first.getFoodId(), second.getFoodId());
 
         reopenedFoodBank.updateFood(new FoodItem(SALMON.getId(), "Updated Salmon",
                 new NutritionTotals(350, 12, 4, 18)));
-        assertOriginalAndDishes(portions(openHistory(historyFile, reopenedFoodBank)),
+        assertOriginalAndDishes(portions(new JsonUserHistoryDataAccessObject(historyFile, reopenedFoodBank)),
                 first.getFoodId(), second.getFoodId());
 
         reopenedFoodBank.deleteFood(SALMON.getId());
         JsonFoodDataAccessObject emptyFoodBank = new JsonFoodDataAccessObject(foodsFile);
         assertTrue(emptyFoodBank.getAllFoods().isEmpty());
-        assertOriginalAndDishes(portions(openHistory(historyFile, emptyFoodBank)),
+        assertOriginalAndDishes(portions(new JsonUserHistoryDataAccessObject(historyFile, emptyFoodBank)),
                 first.getFoodId(), second.getFoodId());
 
         new ChangePlannedPortionInteractor(reopenedHistory, output)
                 .execute(new ChangePlannedPortionInputData(DATE, SLOT, 1, 375));
         assertTrue(output.changed);
-        List<FoodPortion> changed = portions(openHistory(historyFile, emptyFoodBank));
+        List<FoodPortion> changed = portions(new JsonUserHistoryDataAccessObject(historyFile, emptyFoodBank));
         assertEquals(3, changed.size());
         assertPortion(changed.get(0), EXISTING.getFoodId(), EXISTING.getFoodName(),
                 EXISTING.getQuantityGrams(), EXISTING.getNutrition());
@@ -117,7 +117,7 @@ class SaveGeneratedDishIntegrationTest {
         new RemovePlannedPortionInteractor(reopenedHistory, output)
                 .execute(new RemovePlannedPortionInputData(DATE, SLOT, 1));
         assertTrue(output.removed);
-        List<FoodPortion> remaining = portions(openHistory(historyFile, emptyFoodBank));
+        List<FoodPortion> remaining = portions(new JsonUserHistoryDataAccessObject(historyFile, emptyFoodBank));
         assertEquals(2, remaining.size());
         assertPortion(remaining.get(0), EXISTING.getFoodId(), EXISTING.getFoodName(),
                 EXISTING.getQuantityGrams(), EXISTING.getNutrition());
@@ -129,8 +129,8 @@ class SaveGeneratedDishIntegrationTest {
         JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(directory.resolve("foods.json"));
         Path historyDir = directory.resolve("history");
         Path historyFile = historyDir.resolve("history.json");
-        PlannedMealDataAccessInterface history = openHistory(historyFile, foodBank);
-        createPlan((CreatePlanDataAccessInterface) history);
+        JsonUserHistoryDataAccessObject history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
+        createPlan(history);
 
         Path backup = Files.move(historyDir, directory.resolve("history-backup"));
         Files.createFile(historyDir); // Block directory creation while leaving the stored history intact.
@@ -140,7 +140,7 @@ class SaveGeneratedDishIntegrationTest {
         assertFalse(output.result.success);
         assertEquals("Could not save the dish.", output.result.message);
         assertOnlyExistingPortion(history);
-        assertOnlyExistingPortion(openHistory(backup.resolve("history.json"), foodBank));
+        assertOnlyExistingPortion(new JsonUserHistoryDataAccessObject(backup.resolve("history.json"), foodBank));
     }
 
     @Test
@@ -225,19 +225,6 @@ class SaveGeneratedDishIntegrationTest {
                                 new DishSnapshot(DISH.title, grams, DISH.nutrition)),
                         "Dish nutrition or weight is incomplete."));
         return Stream.concat(destinations, quantities);
-    }
-
-    private static PlannedMealDataAccessInterface openHistory(Path file, FoodBankLookup foodBank)
-            throws ReflectiveOperationException {
-        // PR #28 predates the JSON history class. Use its real implementation when the base is present.
-        Class<?> historyType;
-        try {
-            historyType = Class.forName("data_access.JsonUserHistoryDataAccessObject");
-        } catch (ClassNotFoundException exception) {
-            throw new TestAbortedException("JSON User History is absent on the standalone PR base.", exception);
-        }
-        return (PlannedMealDataAccessInterface) historyType.getConstructor(Path.class, FoodBankLookup.class)
-                .newInstance(file, foodBank);
     }
 
     private static void createPlan(CreatePlanDataAccessInterface history) throws Exception {
