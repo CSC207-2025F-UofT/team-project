@@ -5,6 +5,7 @@ import interface_adapter.ViewSwitchController;
 import interface_adapter.get_ephemeris.GetEphemerisController;
 import interface_adapter.get_ephemeris.GetEphemerisState;
 import interface_adapter.get_ephemeris.GetEphemerisViewModel;
+import interface_adapter.explore.ExploreController;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
@@ -40,11 +41,13 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
 
     private final LoggedInViewModel loggedInViewModel;
     private final JLabel username = new JLabel();
+    private final JButton exploreButton = new JButton("Explore");
     private final JButton uploadButton = new JButton("Upload");
     private final JButton userButton = new JButton("User");
     private final JPanel contentPanel = new JPanel();
 
     private ViewSwitchController viewSwitchController;
+    private ExploreController exploreController;
 
     private final GetEphemerisViewModel ephemerisViewModel;
 
@@ -75,6 +78,7 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize() * TITLE_FONT_SCALE));
 
         final JPanel userArea = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        userArea.add(exploreButton);
         userArea.add(uploadButton);
         userArea.add(username);
         userArea.add(userButton);
@@ -122,6 +126,8 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         ephemerisPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
         contentPanel.add(ephemerisPanel);
 
+        // Explore goes through its use case, so the latest photos are loaded every time.
+        exploreButton.addActionListener(evt -> exploreController.execute());
         uploadButton.addActionListener(evt -> viewSwitchController.switchTo(UploadViewModel.VIEW_NAME));
         userButton.addActionListener(evt -> viewSwitchController.switchTo(LoggedInViewModel.USER_VIEW_NAME));
 
@@ -137,6 +143,14 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
 
     public void setGetEphemerisController(GetEphemerisController controller) {
         this.ephemerisController = controller;
+    }
+
+    /**
+     * Sets the controller used when the user clicks Explore.
+     * @param exploreController The controller for the Explore Use Case.
+     */
+    public void setExploreController(ExploreController exploreController) {
+        this.exploreController = exploreController;
     }
 
     public void setViewSwitchController(ViewSwitchController viewSwitchController) {
