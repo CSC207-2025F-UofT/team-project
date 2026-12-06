@@ -24,7 +24,7 @@ public class MovieDataAccessObject implements SearchMovieDataAccessInterface {
      */
     @Override
     public List<String[]> getMovie(String movieTitle){
-        GetMovieData data = new GetMovieData(System.getenv("token"));
+        GetMovieData data = new GetMovieData(System.getenv("TMDB_ACCESS_TOKEN"));
 
         try {
             String jsonResponse = data.get(
