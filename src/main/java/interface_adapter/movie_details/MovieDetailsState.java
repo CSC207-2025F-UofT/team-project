@@ -3,7 +3,6 @@ package interface_adapter.movie_details;
 import java.util.List;
 
 public class MovieDetailsState {
-    private String posterURL = "";
     private String title = "";
     private int year;
     private List<String> genres = List.of();
@@ -19,14 +18,6 @@ public class MovieDetailsState {
 
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
-    }
-
-    public String getPosterURL() {
-        return posterURL;
-    }
-
-    public void setPosterURL(String posterURL) {
-        this.posterURL = posterURL;
     }
 
     public String getTitle() {

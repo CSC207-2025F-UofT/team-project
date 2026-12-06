@@ -40,7 +40,7 @@ public class MovieDetailsInteractor implements MovieDetailsInputBoundary {
         Double rating = review == null ? null : review.getRating();
         List<String> genres = movie.getGenres() == null ? List.of() : List.copyOf(movie.getGenres());
         presenter.prepareSuccessView(new MovieDetailsOutputData(
-                movie.getPosterURL(), movie.getTitle(), movie.getReleaseYear(), genres,
+                movie.getTitle(), movie.getReleaseYear(), genres,
                 movie.getDirector(), movie.getCast(), watched, rating));
     }
 }

@@ -29,7 +29,6 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
         this.viewModel = viewModel;
         viewModel.addListener(this);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-        content.add(new JLabel("Poster unavailable"), BorderLayout.WEST);
 
         JPanel details = new JPanel();
         details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));

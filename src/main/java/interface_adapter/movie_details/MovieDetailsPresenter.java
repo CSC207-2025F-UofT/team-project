@@ -15,7 +15,6 @@ public class MovieDetailsPresenter implements MovieDetailsOutputBoundary {
         MovieDetailsState state = new MovieDetailsState();
         state.setTitle(outputData.getTitle());
         state.setYear(outputData.getYear());
-        state.setPosterURL(outputData.getPosterURL());
         state.setGenres(outputData.getGenres());
         state.setDirector(outputData.getDirector());
         state.setCast(outputData.getCast());
