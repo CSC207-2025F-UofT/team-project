@@ -2,7 +2,9 @@ package data_access;
 
 import entities.CognitiveData;
 import org.json.JSONObject;
-import use_case.get_data.get_dataDataAccessInterface;
+import use_case.resercher_data_fetch.ResearcherDataFetchDataAccessInterface;
+import use_case.researcher_graph_stats.ResearcherGraphDataAccessInterface;
+import use_case.view_graph.ViewGraphDataAccessInterface;
 import use_case.MemoryTest.CognitiveTestDataAccessInterface;
 import use_case.add_mood.MoodDataAccessInterface;
 import use_case.add_productivity.ProductivityDataAccessInterface;
@@ -21,8 +23,9 @@ import java.util.TreeMap; // Keeping dates in order
  * Also has lots of comments cause I got confused lol T_T
  */
 // It implements the same interfaces as the SupabaseCognitiveDataAccessObject class, so the interactors can use either one.
-public class InMemoryDataAccessObject implements get_dataDataAccessInterface, CognitiveTestDataAccessInterface,
-        MoodDataAccessInterface, ProductivityDataAccessInterface {
+public class InMemoryDataAccessObject implements CognitiveTestDataAccessInterface,
+        MoodDataAccessInterface, ProductivityDataAccessInterface, ViewGraphDataAccessInterface,
+        ResearcherDataFetchDataAccessInterface, ResearcherGraphDataAccessInterface {
 
     /** username -> (date -> that day's data). TreeMap keeps the dates in order. */
     // A map inside a map: first find the user, then find the date.

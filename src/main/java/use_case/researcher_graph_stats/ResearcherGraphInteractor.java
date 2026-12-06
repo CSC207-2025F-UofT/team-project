@@ -2,7 +2,6 @@ package use_case.researcher_graph_stats;
 
 import entities.CognitiveData;
 
-import use_case.get_data.get_dataDataAccessInterface;
 
 
 import java.util.ArrayList;
@@ -11,10 +10,10 @@ import java.util.List;
 
 
 public class ResearcherGraphInteractor implements ResearcherGraphInputBoundary{
-    private final get_dataDataAccessInterface dao;
+    private final ResearcherGraphDataAccessInterface dao;
     private final ResearcherGraphOutputBoundary presenter;
 
-    public ResearcherGraphInteractor(get_dataDataAccessInterface dao,
+    public ResearcherGraphInteractor(ResearcherGraphDataAccessInterface dao,
                                      ResearcherGraphOutputBoundary presenter){
         this.dao = dao;
         this.presenter = presenter;

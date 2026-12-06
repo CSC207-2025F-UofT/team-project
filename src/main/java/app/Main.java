@@ -28,7 +28,7 @@ public class Main {
                         .addAttentionTestUseCase()
                         .addTestSelectionUseCase()
 
-                        .addGetDataUseCase()
+                        .addLoggedInUseCase()
 
                         .addDataFetchUseCase()
                         .addDataFetchView()
@@ -36,7 +36,7 @@ public class Main {
                         .addAttentionView()
                         .addMemoryView()
                         .addMoodView()
-                        .addGetDataUseCase()
+                        .addLoggedInUseCase()
                         .addGraphNavigation()
                         .addBackNavigationAtt()
                         .build();

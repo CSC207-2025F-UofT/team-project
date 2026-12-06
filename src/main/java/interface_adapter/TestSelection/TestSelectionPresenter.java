@@ -24,8 +24,6 @@ public class TestSelectionPresenter implements TestSelectionOutputBoundary {
     private final LoggedinViewModel loggedInViewModel;
     private final AttentionTestViewModel attentionTestViewModel;
 
-    // private final MemoryTestViewModel mainMenuTestViewModel;
-
     public TestSelectionPresenter(ViewManagerModel viewManagerModel,
                                   TestSelectionViewModel testSelectionViewModel,
                                   MemoryTestViewModel memoryTestViewModel,

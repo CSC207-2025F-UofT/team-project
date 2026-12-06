@@ -110,6 +110,7 @@ public class AttentionTestView extends JPanel implements ActionListener, Attenti
         // Reset craters
         for (JButton crater : craters) {
             crater.setText("🕳️");
+            crater.setFont(crater.getFont().deriveFont(35.0f));
         }
 
         // Display the current object
@@ -121,8 +122,10 @@ public class AttentionTestView extends JPanel implements ActionListener, Attenti
 
                 if (state.isTarget()) {
                     craters[slot].setText("👽");
+                    craters[slot].setFont(craters[slot].getFont().deriveFont(35.0f));
                 } else {
                     craters[slot].setText("🐱");
+                    craters[slot].setFont(craters[slot].getFont().deriveFont(35.0f));
                 }
             }
         }
