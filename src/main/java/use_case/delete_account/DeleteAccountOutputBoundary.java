@@ -5,7 +5,7 @@ package use_case.delete_account;
  */
 public interface DeleteAccountOutputBoundary {
 
-    void prepareSuccessView(DeleteAccountOutputData outputData);
+  void prepareSuccessView(DeleteAccountOutputData outputData);
 
-    void prepareFailView(String error);
+  void prepareFailView(String error);
 }

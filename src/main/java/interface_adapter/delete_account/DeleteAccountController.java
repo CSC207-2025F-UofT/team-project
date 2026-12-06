@@ -6,13 +6,13 @@ import use_case.delete_account.DeleteAccountInputBoundary;
  * The controller for the Delete Account Use Case.
  */
 public class DeleteAccountController {
-    private final DeleteAccountInputBoundary interactor;
+  private final DeleteAccountInputBoundary interactor;
 
-    public DeleteAccountController(DeleteAccountInputBoundary interactor) {
-        this.interactor = interactor;
-    }
+  public DeleteAccountController(DeleteAccountInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    public void execute() {
-        interactor.execute();
-    }
+  public void execute() {
+    interactor.execute();
+  }
 }

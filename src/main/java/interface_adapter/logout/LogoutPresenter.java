@@ -12,9 +12,9 @@ import use_case.logout.LogoutOutputData;
 /** The Presenter for the Logout Use Case. */
 public class LogoutPresenter implements LogoutOutputBoundary {
 
-    private LoggedInViewModel loggedInViewModel;
-    private ViewManagerModel viewManagerModel;
-    private LoginViewModel loginViewModel;
+    private final LoggedInViewModel loggedInViewModel;
+    private final ViewManagerModel viewManagerModel;
+    private final LoginViewModel loginViewModel;
 
     public LogoutPresenter(
             ViewManagerModel viewManagerModel,

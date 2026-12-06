@@ -6,6 +6,10 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 public class LabelHoverZoom {
+    private LabelHoverZoom() {
+        /* This utility class should not be instantiated */
+    }
+
     private static final double EASE = 0.2;
 
     /**

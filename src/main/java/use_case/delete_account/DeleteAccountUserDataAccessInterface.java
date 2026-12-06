@@ -5,12 +5,12 @@ package use_case.delete_account;
  */
 public interface DeleteAccountUserDataAccessInterface {
 
-    String getCurrentUsername();
+  String getCurrentUsername();
 
-    void setCurrentUsername(String username);
+  void setCurrentUsername(String username);
 
-    boolean existsByName(String username);
+  boolean existsByName(String username);
 
-    /** Permanently removes the account from storage. */
-    void deleteUser(String username);
+  /** Permanently removes the account from storage. */
+  void deleteUser(String username);
 }

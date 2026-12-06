@@ -3,13 +3,13 @@ package use_case.change_password;
 /** Output Data for the Change Password Use Case. */
 public class ChangePasswordOutputData {
 
-    private final String username;
+  private final String username;
 
-    public ChangePasswordOutputData(String username) {
-        this.username = username;
-    }
+  public ChangePasswordOutputData(String username) {
+    this.username = username;
+  }
 
-    public String getUsername() {
-        return username;
-    }
+  public String getUsername() {
+    return username;
+  }
 }
