@@ -1,4 +1,3 @@
-
 package app;
 
 import data_access.OpenMeteoWeatherGateway;
@@ -76,6 +75,20 @@ import interface_adapter.activity_scheduling.*;
 import use_case.activity_scheduling.*;
 import view.ActivitySchedulingView;
 
+
+import data_access.GooglePlacesDataAccessObject;
+import data_access.GooglePlacePhotoService;
+
+import use_case.activity_recommendation.PlacesGateway;
+import use_case.activity_recommendation.GetRecommendationsInteractor;
+
+import interface_adapter.activity_recommendation.GetRecommendationsController;
+import interface_adapter.activity_recommendation.GetRecommendationsPresenter;
+import interface_adapter.activity_recommendation.ActivityRecommendationsViewModel;
+
+import view.ActivityRecommendationsView;
+
+
 public class Main {
 
     private static final Path DATA_DIRECTORY = Paths.get("data");
@@ -113,6 +126,29 @@ public class Main {
         ActivityGateway activityGateway =
                 new FileActivityDataAccessObject(
                         DATA_DIRECTORY.resolve("activities.json"));
+
+        // Google Places recommendations. The rest of Roamly remains usable
+        // without an API key; a recommendation search will show an error.
+        String placesApiKey = System.getenv("GOOGLE_PLACES_API_KEY");
+
+        System.out.println(
+                "Google Places API Key detected: "
+                        + (placesApiKey != null
+                        && !placesApiKey.trim().isEmpty())
+        );
+
+        PlacesGateway placesGateway =
+                placesApiKey == null || placesApiKey.trim().isEmpty()
+                        ? destination -> {
+                    throw new IllegalStateException(
+                            "Google Places API key is not configured.");
+                }
+                        : new GooglePlacesDataAccessObject(placesApiKey);
+
+        GooglePlacePhotoService placePhotoService =
+                placesApiKey == null || placesApiKey.trim().isEmpty()
+                        ? null
+                        : new GooglePlacePhotoService(placesApiKey);
 
 
 
@@ -296,6 +332,132 @@ public class Main {
                 );
 
 
+        // Recommendations use case + UI (separate from saved activities).
+        ActivityRecommendationsViewModel recommendationViewModel =
+                new ActivityRecommendationsViewModel();
+
+        GetRecommendationsController recommendationController =
+                new GetRecommendationsController(
+                        new GetRecommendationsInteractor(
+                                tripGateway,
+                                placesGateway,
+                                new GetRecommendationsPresenter(
+                                        recommendationViewModel)));
+
+        ActivityRecommendationsView recommendationsView =
+                new ActivityRecommendationsView(
+                        recommendationController,
+                        recommendationViewModel,
+                        placePhotoService,
+                        userIdSupplier);
+
+        // Reuse US4's activity creation controller for recommended places.
+        recommendationsView.setAddToTrip(activity -> {
+            if (!sessionManager.isLoggedIn()) {
+                JOptionPane.showMessageDialog(
+                        recommendationsView, "Please log in first.");
+                return;
+            }
+
+            String tripId = recommendationsView.getTripId();
+            String userId = userIdSupplier.get();
+            if (tripId == null || tripId.trim().isEmpty()
+                    || userId == null || userId.trim().isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        recommendationsView, "Please select a trip.");
+                return;
+            }
+
+            entity.Trip selectedTrip = tripGateway.findById(tripId);
+            if (selectedTrip == null
+                    || !userId.equals(selectedTrip.getUserId())) {
+                JOptionPane.showMessageDialog(
+                        recommendationsView, "Trip unavailable.");
+                return;
+            }
+
+            // Start within the actual trip dates (not today's date).
+            java.time.LocalDate suggestedDate =
+                    java.time.LocalDate.now();
+            if (suggestedDate.isBefore(selectedTrip.getStartDate())
+                    || suggestedDate.isAfter(selectedTrip.getEndDate())) {
+                suggestedDate = selectedTrip.getStartDate();
+            }
+
+            JTextField nameField = new JTextField(activity.getName(), 22);
+            JTextField dateField = new JTextField(
+                    suggestedDate.toString(), 22);
+            JTextField startField = new JTextField("09:00", 22);
+            JTextField endField = new JTextField("10:00", 22);
+            JTextField locationField = new JTextField(
+                    activity.getAddress(), 22);
+            JTextField descriptionField = new JTextField(
+                    activity.getDescription(), 22);
+
+            JPanel form = new JPanel(new GridLayout(6, 2, 8, 8));
+            form.add(new JLabel("Activity Name:"));
+            form.add(nameField);
+            form.add(new JLabel("Date (yyyy-MM-dd):"));
+            form.add(dateField);
+            form.add(new JLabel("Start Time (HH:mm):"));
+            form.add(startField);
+            form.add(new JLabel("End Time (HH:mm):"));
+            form.add(endField);
+            form.add(new JLabel("Location:"));
+            form.add(locationField);
+            form.add(new JLabel("Description:"));
+            form.add(descriptionField);
+
+            if (JOptionPane.showConfirmDialog(
+                    recommendationsView, form, "Add Recommended Activity",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+                return;
+            }
+
+            try {
+                java.time.LocalDate date = java.time.LocalDate.parse(
+                        dateField.getText().trim());
+                java.time.LocalTime start = java.time.LocalTime.parse(
+                        startField.getText().trim());
+                java.time.LocalTime end = java.time.LocalTime.parse(
+                        endField.getText().trim());
+
+                // Clear a previous presentation error before this call.
+                activityViewModel.setError("");
+                activityViewModel.setSuccessMessage("");
+                createActivityController.execute(
+                        userId, tripId, nameField.getText().trim(), date,
+                        start, end, locationField.getText().trim(),
+                        descriptionField.getText().trim());
+
+                if (!activityViewModel.getError().isEmpty()) {
+                    JOptionPane.showMessageDialog(
+                            recommendationsView, activityViewModel.getError(),
+                            "Unable to Add Activity", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                if (activityViewModel.getSuccessMessage().isEmpty()) {
+                    JOptionPane.showMessageDialog(
+                            recommendationsView, "Activity was not confirmed saved.",
+                            "Unable to Add Activity", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                activitySchedulingView.refreshActivities();
+                cardLayout.show(cards, "activities");
+            } catch (java.time.format.DateTimeParseException e) {
+                JOptionPane.showMessageDialog(
+                        recommendationsView,
+                        "Enter a date (yyyy-MM-dd) and times (HH:mm).",
+                        "Invalid Date or Time", JOptionPane.ERROR_MESSAGE);
+            } catch (RuntimeException e) {
+                JOptionPane.showMessageDialog(
+                        recommendationsView, "Unable to add activity.",
+                        "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
         MyTripsView myTripsView =
                 new MyTripsView(
                         getTripsController,
@@ -327,11 +489,18 @@ public class Main {
         myTripsView.setOpenActivities(selectedTripId -> {
             if (sessionManager.isLoggedIn()) {
                 activitySchedulingView.setTripId(selectedTripId);
+                recommendationsView.setTripId(selectedTripId);
                 cardLayout.show(cards, "activities");
             }
         });
 
 
+
+        activitySchedulingView.setOpenRecommendations(() -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "recommendations");
+            }
+        });
 
         // Login use case.
         LoginViewModel loginViewModel = new LoginViewModel();
@@ -420,7 +589,7 @@ public class Main {
                         weatherController, weatherViewModel);
 
         // Personalized dashboard.
-      
+
         DashboardView dashboardView = new DashboardView(
                 // Open Journal
                 () -> {
@@ -463,6 +632,8 @@ public class Main {
                     sessionManager.logout();
 
                     packingChecklistView.setTripId(null);
+                    activitySchedulingView.setTripId(null);
+                    recommendationsView.setTripId(null);
 
                     packingViewModel.setItems(
                             java.util.Collections.emptyList());
@@ -685,6 +856,22 @@ public class Main {
         activitiesPanel.add(
                 activitySchedulingView, BorderLayout.CENTER);
 
+        // Recommendation results screen and return navigation.
+        JPanel recommendationsPanel = new JPanel(new BorderLayout());
+        JButton recommendationsBackButton =
+                new JButton("Back to Activities");
+        recommendationsBackButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "activities");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+        recommendationsPanel.add(
+                recommendationsBackButton, BorderLayout.NORTH);
+        recommendationsPanel.add(
+                recommendationsView, BorderLayout.CENTER);
+
 // Register all application screens.
         cards.add(loginView, "login");
 
@@ -697,6 +884,7 @@ public class Main {
         cards.add(myTripsPanel, "myTrips");
         cards.add(packingPanel, "packingChecklist");
         cards.add(activitiesPanel, "activities");
+        cards.add(recommendationsPanel, "recommendations");
 
         // Miki US6 and US7
         cards.add(currencyPanel, "currency");
