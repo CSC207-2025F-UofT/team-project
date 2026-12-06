@@ -66,7 +66,9 @@ class OpenAiResumeTailoringServiceTest {
 
   @AfterEach
   void stopServer() {
-    server.stop(0);
+    if (server != null) {
+      server.stop(0);
+    }
   }
 
   private OpenAiResumeTailoringService service(String apiKey) {
@@ -310,5 +312,119 @@ class OpenAiResumeTailoringServiceTest {
     assertEquals(
         "OpenAI returned no readable analysis.",
         exception.getMessage());
+  }
+
+  @Test
+  void testNullApiKey() {
+    IllegalStateException exception = assertThrows(IllegalStateException.class,
+        () -> service(null).analyze("Resume", "Job"));
+    assertEquals("OPENAI_API_KEY is not configured.", exception.getMessage());
+    assertNull(received.get());
+  }
+
+  @Test
+  void testInvalidAnalysisInputsDoNotSendRequest() {
+    OpenAiResumeTailoringService adapter = service("test-api-key");
+    assertThrows(IllegalArgumentException.class, () -> adapter.analyze(null, "Job"));
+    assertThrows(IllegalArgumentException.class, () -> adapter.analyze(" ", "Job"));
+    assertThrows(IllegalArgumentException.class, () -> adapter.analyze("Resume", null));
+    assertThrows(IllegalArgumentException.class, () -> adapter.analyze("Resume", " "));
+    assertNull(received.get());
+  }
+
+  @Test
+  void testMalformedJsonResponse() {
+    responseBody = "{not valid JSON";
+    IllegalStateException exception = assertThrows(IllegalStateException.class,
+        () -> service("test-api-key").analyze("Resume", "Job"));
+    assertEquals("OpenAI returned an invalid response.", exception.getMessage());
+  }
+
+  @Test
+  void testMalformedAnalysisPayload() {
+    responseBody = completedResponse("{\"matchedSkills\":[]}");
+    IllegalStateException exception = assertThrows(IllegalStateException.class,
+        () -> service("test-api-key").analyze("Resume", "Job"));
+    assertEquals("OpenAI returned an invalid response.", exception.getMessage());
+  }
+
+  @Test
+  void testSkipsUnrelatedOutputItemsAndContent() {
+    JSONObject analysis = new JSONObject()
+        .put("matchedSkills", new JSONArray(List.of("Java")))
+        .put("missingSkills", new JSONArray())
+        .put("suggestions", new JSONArray());
+    JSONArray content = new JSONArray()
+        .put("unexpected content")
+        .put(new JSONObject().put("type", "other"))
+        .put(new JSONObject().put("type", "output_text").put("text", analysis.toString()));
+    JSONArray output = new JSONArray()
+        .put("unexpected item")
+        .put(new JSONObject().put("type", "reasoning"))
+        .put(new JSONObject().put("type", "message"))
+        .put(new JSONObject().put("type", "message").put("content", content));
+    responseBody = new JSONObject().put("status", "completed").put("output", output).toString();
+
+    TailorResumeAnalysis result = service("test-api-key").analyze("Java", "Java required");
+    assertEquals(List.of("Java"), result.getMatchedSkills());
+    assertTrue(result.getSuggestions().isEmpty());
+  }
+
+  @Test
+  void testBlankSuggestionsRejectedAndLimitEnforced() {
+    JSONArray suggestions = new JSONArray().put(suggestion(" ", "Unsupported"));
+    for (int index = 1; index <= 5; index++) {
+      suggestions.put(suggestion("Project " + index, "Revised project " + index));
+    }
+    JSONObject analysis = new JSONObject()
+        .put("matchedSkills", new JSONArray())
+        .put("missingSkills", new JSONArray())
+        .put("suggestions", suggestions);
+    responseBody = completedResponse(analysis.toString());
+
+    TailorResumeAnalysis result = service("test-api-key")
+        .analyze("Project 1 Project 2 Project 3 Project 4 Project 5", "Projects required");
+    assertEquals(4, result.getSuggestions().size());
+    for (int index = 0; index < 4; index++) {
+      assertEquals("Project " + (index + 1), result.getSuggestions().get(index).getOriginalText());
+    }
+  }
+
+  @Test
+  void testConnectionFailure() {
+    OpenAiResumeTailoringService adapter = service("test-api-key");
+    server.stop(0);
+    server = null;
+    IllegalStateException exception = assertThrows(IllegalStateException.class,
+        () -> adapter.analyze("Resume", "Job"));
+    assertEquals("Could not connect to OpenAI.", exception.getMessage());
+    assertTrue(exception.getCause() instanceof IOException);
+  }
+
+  @Test
+  void testInterruptedRequestPreservesInterruptFlag() {
+    OpenAiResumeTailoringService adapter = service("test-api-key");
+    Thread.currentThread().interrupt();
+    try {
+      IllegalStateException exception = assertThrows(IllegalStateException.class,
+          () -> adapter.analyze("Resume", "Job"));
+      assertEquals("OpenAI analysis was interrupted.", exception.getMessage());
+      assertTrue(Thread.currentThread().isInterrupted());
+    } finally {
+      Thread.interrupted();
+    }
+  }
+
+  private static JSONObject suggestion(String original, String revised) {
+    return new JSONObject().put("originalText", original).put("suggestedText", revised)
+        .put("explanation", "Clearer wording");
+  }
+
+  private static String completedResponse(String analysis) {
+    JSONObject outputText = new JSONObject().put("type", "output_text").put("text", analysis);
+    JSONObject message = new JSONObject().put("type", "message")
+        .put("content", new JSONArray().put(outputText));
+    return new JSONObject().put("status", "completed")
+        .put("output", new JSONArray().put(message)).toString();
   }
 }

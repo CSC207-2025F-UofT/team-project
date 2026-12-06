@@ -1,0 +1,96 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+hide footbox
+skinparam sequenceParticipantBorderColor #48677A
+skinparam sequenceParticipantBackgroundColor #ECF3F7
+skinparam sequenceLifeLineBorderColor #98ABB5
+skinparam sequenceGroupBorderColor #7494A3
+skinparam sequenceGroupBackgroundColor #EAF3F1
+skinparam sequenceDividerBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign center
+skinparam noteBackgroundColor #FAF6E8
+skinparam noteBorderColor #B7A671
+title UC13 · AI Resume Tailoring
+
+participant "TailorResume\nView" as V
+participant "TailorResume\nAction" as A
+participant "TailorResume\nController" as C
+participant "TailorResume\nInteractor" as I #DDF0E8
+participant "Shortlist\nDAO" as J #FBF1DC
+participant "Resume\nDAO" as R #FBF1DC
+participant "PDF text\nextractor" as E #FBF1DC
+participant "OpenAI\nservice" as S #FBF1DC
+participant "OpenAI\nAPI" as API #FBF1DC
+participant "TailorResume\nPresenter" as P
+participant "TailorResume\nViewModel" as M
+
+== Swing UI thread ==
+note over V,A
+  Precondition: TailorResumeDialogLauncher
+  has loaded resume choices and obtained consent.
+  The user selects a resume and clicks Analyze Resume.
+end note
+V -> M : setState(loadingState)
+M -> V : property-change event
+V -> A : accept(resumeId)
+
+== Dedicated AI worker ==
+A -> A : tailor(resumeId)
+note right of A
+  UiTasks.run() schedules the work.
+  ProfileRepository.loadSnapshot()
+  supplies the saved user's ID.
+end note
+A -> C : execute(userId,\npostingId, resumeId)
+C -> I : execute(inputData)
+I -> J : getSavedPostings(userId)
+J --> I : saved postings
+I -> I : Find matching stable ID
+I -> R : findById(resumeId)
+R --> I : Optional<Resume>
+I -> I : Verify owner and job description
+I -> E : extractText(resume.getPdf())
+E --> I : resumeText
+I -> S : analyze(resumeText,\njobDescription)
+S -> API : POST /v1/responses
+API --> S : response JSON
+S -> S : parseAnalysis(resultText,\nresumeText)
+note over S,API
+  Filter suggestions whose original quote
+  is not found after whitespace normalization.
+  Return at most four suggestions.
+end note
+S --> I : TailorResumeAnalysis
+I -> P : prepareSuccessView(outputData)
+note over I,P
+  Validation, extraction, storage or API failure
+  ends analysis early via prepareFailView(message).
+  No subsequent success step is executed.
+end note
+
+== Swing UI thread ==
+P ->> M : setState(state)\nvia UI executor
+M -> V : property-change event
+V -> V : render(state)
+note over V,M
+  Show matched/missing skills and suggestions.
+  Copy Suggestions copies text to the clipboard.
+  No PDF is modified or new resume saved.
+end note
+
+legend bottom
+  Main success path; representative errors summarized in notes.
+  Shortlist DAO = FileShortlistDataAccessObject; Resume DAO = FileResumeDataAccess.
+  PDF text extractor = PdfBoxResumeTextExtractor; OpenAI service = OpenAiResumeTailoringService.
+  Interactor calls these implementations through its injected interfaces.
+  Profile lookup, consent dialog and executor internals are abbreviated.
+endlegend
+@enduml

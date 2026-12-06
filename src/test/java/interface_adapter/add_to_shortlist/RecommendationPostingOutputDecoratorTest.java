@@ -1,6 +1,7 @@
 package interface_adapter.add_to_shortlist;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -118,6 +119,36 @@ class RecommendationPostingOutputDecoratorTest {
     ui.removeFirst().run();
     assertTrue(model.getState().getRows().isEmpty());
     assertTrue(lookup.findById(visible).isEmpty());
+  }
+
+  @Test
+  void forwardsRefreshProgressAndFailureWithoutClearingPostings() {
+    SearchResultPostingLookup lookup = new SearchResultPostingLookup();
+    RecommendationViewModel model = new RecommendationViewModel();
+    RecommendationPostingOutputDecorator decorator =
+        new RecommendationPostingOutputDecorator(
+            lookup, new RecommendationPresenter(model, Runnable::run));
+    JobPosting posting = posting("101");
+    decorator.presentResults(
+        new RecommendationOutputData(
+            List.of(new InternshipMatch(posting, List.of("Python"))), List.of()));
+
+    decorator.presentRefresh(2, 5, false);
+
+    assertTrue(model.getState().isLoading());
+    assertTrue(model.getState().getMessage().contains("2 of 5 company boards checked"));
+    assertEquals(posting.getStableId(), model.getState().getRows().get(0).getStableId());
+    assertSame(posting, lookup.findById(posting.getStableId()).orElseThrow());
+
+    decorator.presentRefresh(2, 5, true);
+
+    assertFalse(model.getState().isLoading());
+    assertEquals("Showing previous results.", model.getState().getMessage());
+    assertEquals(
+        "Could not refresh job postings. Please try again.",
+        model.getState().getWarning());
+    assertEquals(posting.getStableId(), model.getState().getRows().get(0).getStableId());
+    assertSame(posting, lookup.findById(posting.getStableId()).orElseThrow());
   }
 
   private static JobPosting posting(String id) {
