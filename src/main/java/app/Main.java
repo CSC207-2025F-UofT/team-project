@@ -142,10 +142,20 @@ public final class Main {
   private static void showWindow(
       JobSource source, String sourceLabel, boolean offline) {
 
+    // Handles Finder, Profile, and Shortlist operations.
     ExecutorService worker =
         Executors.newSingleThreadExecutor(
             task -> {
               Thread thread = new Thread(task, "finder-search");
+              thread.setDaemon(true);
+              return thread;
+            });
+
+    // Handles slow OpenAI requests independently.
+    ExecutorService aiWorker =
+        Executors.newSingleThreadExecutor(
+            task -> {
+              Thread thread = new Thread(task, "resume-tailoring-ai");
               thread.setDaemon(true);
               return thread;
             });
@@ -183,6 +193,7 @@ public final class Main {
     DesktopLinkOpener links = new DesktopLinkOpener();
 
     // Assemble the AI resume tailoring use case.
+    // AI requests use their own executor.
     TailorResumeApplication tailoring =
         new TailorResumeApplication(
             profiles,
@@ -190,7 +201,7 @@ public final class Main {
             resumes,
             new PdfBoxResumeTextExtractor(),
             new OpenAiResumeTailoringService(),
-            worker,
+            aiWorker,
             SwingUtilities::invokeLater);
 
     // The launcher needs the tabs, which do not exist yet.
@@ -255,11 +266,13 @@ public final class Main {
 
     window.add(tabs);
 
+    // Shut down both executors when the window closes.
     window.addWindowListener(
         new WindowAdapter() {
           @Override
           public void windowClosed(WindowEvent event) {
             worker.shutdownNow();
+            aiWorker.shutdownNow();
           }
         });
 

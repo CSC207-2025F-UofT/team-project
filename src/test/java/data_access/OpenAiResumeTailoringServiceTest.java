@@ -169,6 +169,79 @@ class OpenAiResumeTailoringServiceTest {
   }
 
   @Test
+  void testSuggestionMatchesWrappedPdfText() {
+    String original = "Built a Java application.";
+    String wrappedResume = "Built a Java\napplication.";
+    String normalResume = "Built a Java application.";
+    String jobDescription = "Java development experience required.";
+
+    JSONObject validSuggestion =
+        new JSONObject()
+            .put("originalText", original)
+            .put("suggestedText", "Developed a Java application.")
+            .put("explanation", "Uses stronger action wording.");
+
+    JSONObject invalidSuggestion =
+        new JSONObject()
+            .put("originalText", "Worked at Google.")
+            .put("suggestedText", "Developed software at Google.")
+            .put("explanation", "Not supported by the resume.");
+
+    JSONObject analysis =
+        new JSONObject()
+            .put("matchedSkills", new JSONArray(List.of("Java")))
+            .put("missingSkills", new JSONArray())
+            .put(
+                "suggestions",
+                new JSONArray()
+                    .put(validSuggestion)
+                    .put(invalidSuggestion));
+
+    JSONObject outputText =
+        new JSONObject()
+            .put("type", "output_text")
+            .put("text", analysis.toString());
+
+    JSONObject message =
+        new JSONObject()
+            .put("type", "message")
+            .put("content", new JSONArray().put(outputText));
+
+    responseBody =
+        new JSONObject()
+            .put("status", "completed")
+            .put("output", new JSONArray().put(message))
+            .toString();
+
+    OpenAiResumeTailoringService service = service("test-api-key");
+
+    TailorResumeAnalysis normalResult =
+        service.analyze(normalResume, jobDescription);
+
+    TailorResumeAnalysis wrappedResult =
+        service.analyze(wrappedResume, jobDescription);
+
+    // Both resume formats should produce the same valid suggestion.
+    assertEquals(1, normalResult.getSuggestions().size());
+    assertEquals(1, wrappedResult.getSuggestions().size());
+
+    assertEquals(
+        original,
+        wrappedResult.getSuggestions().get(0).getOriginalText());
+
+    assertEquals(
+        "Developed a Java application.",
+        wrappedResult.getSuggestions().get(0).getSuggestedText());
+
+    // Unsupported suggestions must still be rejected.
+    assertTrue(
+        wrappedResult.getSuggestions().stream()
+            .noneMatch(
+                suggestion ->
+                    suggestion.getOriginalText().equals("Worked at Google.")));
+  }
+
+  @Test
   void testMissingApiKey() {
     OpenAiResumeTailoringService service = service("");
 
