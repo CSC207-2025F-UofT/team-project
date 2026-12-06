@@ -10,6 +10,29 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class AddQuestionInteractorTest {
 
+    // Method to generate 8 answers
+    private List<String> makeEightAnswers() {
+        List<String> list = new ArrayList<>();
+        for (int i = 1; i <= 8; i++) {
+            list.add("Answer " + i);
+        }
+        return list;
+    }
+
+    // Method to generate 8 scores with 100 points in total
+    private List<Integer> makeEightScores() {
+        return new ArrayList<>(List.of(20, 20, 10, 10, 10, 10, 10, 10));
+    }
+
+    // Method to generate variants
+    private List<List<String>> makeEightVariants() {
+        List<List<String>> list = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            list.add(new ArrayList<>());
+        }
+        return list;
+    }
+
     @Test
     void successTest() {
         InMemoryDataAccessObject dataAccess = new InMemoryDataAccessObject();
@@ -18,7 +41,7 @@ public class AddQuestionInteractorTest {
             @Override
             public void prepareSuccessView(AddQuestionOutputData outputData) {
                 assertEquals("Name a fruit", outputData.getQuestionText());
-                assertEquals(2, outputData.getTotalAnswersCount());
+                assertEquals(8, outputData.getTotalAnswersCount());
                 assertEquals(1, outputData.getQuestionsAdded());
                 assertEquals("Question successfully added and saved!", outputData.getMessage());
             }
@@ -30,10 +53,7 @@ public class AddQuestionInteractorTest {
         };
         AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, successPresenter);
         AddQuestionInputData inputData = new AddQuestionInputData(
-                "Name a fruit",
-                List.of("Apple", "Banana"),
-                List.of(60, 40),
-                List.of(List.of("red apple"), List.of("yellow fruit"))
+                "Name a fruit", makeEightAnswers(), makeEightScores(), makeEightVariants()
         );
         interactor.execute(inputData);
         assertTrue(dataAccess.questionExists("Name a fruit"));
@@ -58,17 +78,14 @@ public class AddQuestionInteractorTest {
 
         AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, failurePresenter);
         AddQuestionInputData inputData = new AddQuestionInputData(
-                "   ",
-                List.of("Apple"),
-                List.of(100),
-                List.of(new ArrayList<>())
+                "  ", makeEightAnswers(), makeEightScores(), makeEightVariants()
         );
 
         interactor.execute(inputData);
     }
 
     @Test
-    void failureEmptyAnswersListTest() {
+    void failureNotEightAnswersTest() {
         InMemoryDataAccessObject dataAccess = new InMemoryDataAccessObject();
 
         AddQuestionOutputBoundary failurePresenter = new AddQuestionOutputBoundary() {
@@ -79,16 +96,16 @@ public class AddQuestionInteractorTest {
 
             @Override
             public void prepareFailView(String errorMessage) {
-                assertEquals("At least one answer must be provided.", errorMessage);
+                assertEquals("Exactly 8 answers must be provided.", errorMessage);
             }
         };
 
         AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, failurePresenter);
         AddQuestionInputData inputData = new AddQuestionInputData(
                 "Name a fruit",
-                new ArrayList<>(),
-                new ArrayList<>(),
-                new ArrayList<>()
+                List.of("Apple"),
+                List.of(100),
+                List.of(new ArrayList<>())
         );
 
         interactor.execute(inputData);
@@ -113,9 +130,9 @@ public class AddQuestionInteractorTest {
         AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, failurePresenter);
         AddQuestionInputData inputData = new AddQuestionInputData(
                 "Name a fruit",
-                List.of("Apple", "Banana"),
-                List.of(100),
-                List.of(new ArrayList<>(), new ArrayList<>())
+                makeEightAnswers(),
+                List.of(20, 20, 10, 10, 10, 10, 20),
+                makeEightVariants()
         );
 
         interactor.execute(inputData);
@@ -138,7 +155,7 @@ public class AddQuestionInteractorTest {
         };
         AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, firstPresenter);
         interactor.execute(new AddQuestionInputData(
-                "Name a fruit", List.of("Apple"), List.of(100), List.of(new ArrayList<>())
+                "Name a fruit", makeEightAnswers(), makeEightScores(), makeEightVariants()
         ));
 
         AddQuestionOutputBoundary duplicatePresenter = new AddQuestionOutputBoundary() {
@@ -155,7 +172,7 @@ public class AddQuestionInteractorTest {
 
         AddQuestionInputBoundary interactor2 = new AddQuestionInteractor(dataAccess, duplicatePresenter);
         interactor2.execute(new AddQuestionInputData(
-                "Name a fruit", List.of("Apple"), List.of(100), List.of(new ArrayList<>())
+                "Name a fruit", makeEightAnswers(), makeEightScores(), makeEightVariants()
         ));
     }
 
@@ -175,12 +192,12 @@ public class AddQuestionInteractorTest {
             }
         };
 
+        List<String> answersWithBlank = makeEightAnswers();
+        answersWithBlank.set(0, "");
+
         AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, failurePresenter);
         AddQuestionInputData inputData = new AddQuestionInputData(
-                "Name a fruit",
-                List.of(""),
-                List.of(50),
-                List.of(new ArrayList<>())
+                "Name a fruit", answersWithBlank, makeEightScores(), makeEightVariants()
         );
 
         interactor.execute(inputData);
@@ -202,12 +219,12 @@ public class AddQuestionInteractorTest {
             }
         };
 
+        List<Integer> scoresWithZero = makeEightScores();
+        scoresWithZero.set(0, 0);
+
         AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, failurePresenter);
         AddQuestionInputData inputData = new AddQuestionInputData(
-                "Name a fruit",
-                List.of("Apple"),
-                List.of(0),
-                List.of(new ArrayList<>())
+                "Name a fruit", makeEightAnswers(), scoresWithZero, makeEightVariants()
         );
 
         interactor.execute(inputData);
@@ -221,6 +238,7 @@ public class AddQuestionInteractorTest {
         AddQuestionOutputBoundary presenter = new AddQuestionOutputBoundary() {
             @Override
             public void prepareSuccessView(AddQuestionOutputData outputData) {
+                assertTrue(outputData.getQuestionsAdded() <= 8);
             }
 
             @Override
@@ -234,14 +252,71 @@ public class AddQuestionInteractorTest {
 
         for (int i = 1; i <= 8; i++) {
             interactor.execute(new AddQuestionInputData(
-                    "Question " + i, List.of("Answer"), List.of(100), List.of(new ArrayList<>())
+                    "Question " + i, makeEightAnswers(), makeEightScores(), makeEightVariants()
             ));
         }
         assertEquals(0, failCount[0]);
 
         interactor.execute(new AddQuestionInputData(
-                "Question 9", List.of("Answer"), List.of(100), List.of(new ArrayList<>())
+                "Question 9", makeEightAnswers(), makeEightScores(), makeEightVariants()
         ));
         assertEquals(1, failCount[0]);
+    }
+
+    @Test
+    void failureTotalScoreNot100Test() {
+        InMemoryDataAccessObject dataAccess = new InMemoryDataAccessObject();
+
+        AddQuestionOutputBoundary failurePresenter = new AddQuestionOutputBoundary() {
+            @Override
+            public void prepareSuccessView(AddQuestionOutputData outputData) {
+                fail("Use case success is unexpected.");
+            }
+
+            @Override
+            public void prepareFailView(String errorMessage) {
+                assertEquals("Total points for all answers must equal 100. Current total: 90", errorMessage);
+            }
+        };
+
+        List<Integer> wrongTotalScores = makeEightScores();
+        wrongTotalScores.set(0, 10);
+
+        AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, failurePresenter);
+        AddQuestionInputData inputData = new AddQuestionInputData(
+                "Name a fruit", makeEightAnswers(), wrongTotalScores, makeEightVariants()
+        );
+
+        interactor.execute(inputData);
+    }
+
+    @Test
+    void failureAnswerConflictsWithVariantTest() {
+        InMemoryDataAccessObject dataAccess = new InMemoryDataAccessObject();
+
+        AddQuestionOutputBoundary failurePresenter = new AddQuestionOutputBoundary() {
+            @Override
+            public void prepareSuccessView(AddQuestionOutputData outputData) {
+                fail("Use case success is unexpected.");
+            }
+
+            @Override
+            public void prepareFailView(String errorMessage) {
+                assertEquals("Duplicate answer or variant conflict: \"Fridge\" is already used.", errorMessage);
+            }
+        };
+
+        List<String> answers = makeEightAnswers();
+        answers.set(0, "Refrigerator");
+        answers.set(1, "Fridge");
+
+        List<List<String>> variants = makeEightVariants();
+        variants.set(0, List.of("fridge"));
+
+        AddQuestionInputBoundary interactor = new AddQuestionInteractor(dataAccess, failurePresenter);
+        AddQuestionInputData inputData = new AddQuestionInputData(
+                "Name something in a kitchen", answers, makeEightScores(), variants
+        );
+        interactor.execute(inputData);
     }
 }
