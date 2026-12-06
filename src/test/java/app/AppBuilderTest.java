@@ -448,6 +448,76 @@ class AppBuilderTest {
   }
 
   @Test
+  void realMode_appReopened_keepsTheWatchlist(@TempDir Path folder) throws Exception {
+    // Sign up and add AAPL from Stock detail, then close the app
+    Path file = folder.resolve("papertrade.db");
+    builder = withEveryFeature(new AppBuilder(new AppConfig(AppConfig.DataMode.REAL), file));
+    builder.showFirstScreen();
+    List<JTextField> usernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> passwords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      usernames.get(1).setText("erin");
+      passwords.get(1).setText(PASSWORD);
+      passwords.get(2).setText(PASSWORD);
+      button(card(ViewNames.LOGIN), "Create account").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
+    openAaplInStockDetail();
+    AbstractButton addToWatchlist = button(card(ViewNames.STOCK_DETAIL), "Add to watchlist");
+    waitUntilEnabled(addToWatchlist);
+    onSwingThread(addToWatchlist::doClick);
+    waitForButtonText(addToWatchlist, "Remove from watchlist");
+
+    // The Dashboard lists it, and a click on the row opens Stock detail
+    onSwingThread(() -> navigateTo(ViewNames.DASHBOARD));
+    AbstractButton row = waitForWatchlistRow("AAPL");
+    onSwingThread(row::doClick);
+    assertEquals(ViewNames.STOCK_DETAIL, builder.getViewManagerModel().getState());
+    builder.close();
+
+    // Open it again and log in: the watchlist is still there
+    builder = withEveryFeature(new AppBuilder(new AppConfig(AppConfig.DataMode.REAL), file));
+    builder.showFirstScreen();
+    List<JTextField> newUsernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> newPasswords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      newUsernames.get(0).setText("erin");
+      newPasswords.get(0).setText(PASSWORD);
+      lastButton(card(ViewNames.LOGIN), "Log in").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
+    waitForWatchlistRow("AAPL");
+    builder.close();
+  }
+
+  @Test
+  void refreshPrices_onDashboard_loadsTheWatchlistAgain() throws Exception {
+    // Sign up and add AAPL
+    builder.showFirstScreen();
+    List<JTextField> usernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> passwords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      usernames.get(1).setText("frank");
+      passwords.get(1).setText(PASSWORD);
+      passwords.get(2).setText(PASSWORD);
+      button(card(ViewNames.LOGIN), "Create account").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
+    openAaplInStockDetail();
+    AbstractButton addToWatchlist = button(card(ViewNames.STOCK_DETAIL), "Add to watchlist");
+    waitUntilEnabled(addToWatchlist);
+    onSwingThread(addToWatchlist::doClick);
+    waitForButtonText(addToWatchlist, "Remove from watchlist");
+    onSwingThread(() -> navigateTo(ViewNames.DASHBOARD));
+    waitForWatchlistRow("AAPL");
+
+    // The refresh's message stays, and the row comes back with its price
+    onSwingThread(builder::refreshPrices);
+    waitForWatchlistRow("AAPL");
+    waitForLabel(card(ViewNames.DASHBOARD), "Added AAPL to your watchlist");
+  }
+
+  @Test
   void fakeMode_withDatabaseFile_createsNoDatabase(@TempDir Path folder) {
     Path file = folder.resolve("papertrade.db");
 
@@ -505,6 +575,7 @@ class AppBuilderTest {
         .addSellUseCase()
         .addTradeHistoryUseCase()
         .addPortfolioUseCase()
+        .addWatchlistUseCase()
         .addLogoutUseCase();
   }
 
@@ -532,6 +603,50 @@ class AppBuilderTest {
     flushSwingThread();
     assertEquals(viewName, builder.getViewManagerModel().getState());
     assertTrue(card(viewName).isVisible());
+  }
+
+  /** Searches for AAPL and opens it in Stock detail. */
+  private void openAaplInStockDetail() throws Exception {
+    onSwingThread(() -> navigateTo(ViewNames.SEARCH));
+    JTextField query = textFields(card(ViewNames.SEARCH)).get(0);
+    onSwingThread(() -> {
+      query.setText("AAPL");
+      query.postActionEvent();
+    });
+    AbstractButton result = all(card(ViewNames.SEARCH), AbstractButton.class).stream()
+        .filter(b -> b.getAccessibleContext().getAccessibleName() != null
+            && b.getAccessibleContext().getAccessibleName().startsWith("AAPL,"))
+        .findFirst()
+        .orElseThrow();
+    onSwingThread(result::doClick);
+    waitForLabelStartingWith(card(ViewNames.STOCK_DETAIL), "Apple");
+  }
+
+  /** Waits for the Dashboard's watchlist to show a row for a ticker, and returns it. */
+  private AbstractButton waitForWatchlistRow(String ticker) throws Exception {
+    String name = ticker + ", watchlist";
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+    while (System.nanoTime() < deadline) {
+      flushSwingThread();
+      List<AbstractButton> rows = all(card(ViewNames.DASHBOARD), AbstractButton.class).stream()
+          .filter(b -> name.equals(b.getAccessibleContext().getAccessibleName()))
+          .toList();
+      if (!rows.isEmpty()) {
+        return rows.get(0);
+      }
+      Thread.sleep(20);
+    }
+    return fail("no watchlist row for " + ticker);
+  }
+
+  /** Waits for a button's text to change after a background request. */
+  private static void waitForButtonText(AbstractButton button, String text) throws Exception {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+    while (!text.equals(button.getText()) && System.nanoTime() < deadline) {
+      Thread.sleep(20);
+      flushSwingThread();
+    }
+    assertEquals(text, button.getText());
   }
 
   /** Waits for a background attempt to show a message. */
