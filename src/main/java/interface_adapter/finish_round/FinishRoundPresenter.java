@@ -26,7 +26,6 @@ public class FinishRoundPresenter implements FinishRoundOutputBoundary {
         state.setCurrentStreak(data.getStreak());
         state.setSaveWarning(data.isSaved() ? null : "Result was not saved");
         state.setCorrectAnswer(data.getCorrectAnswer());
-        state.setLandmark(data.getLandmark());
 
         finishRoundViewModel.notifyStateChanged();
 

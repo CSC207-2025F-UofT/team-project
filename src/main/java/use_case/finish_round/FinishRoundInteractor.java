@@ -48,19 +48,9 @@ public class FinishRoundInteractor implements FinishRoundInputBoundary{
             saved = false;
         }
 
-        boolean won = round.getStatus() == RoundStatus.WON;
-        String landmark = round.getTarget().getLandmark();
-
-        FinishRoundOutputData outputData = new FinishRoundOutputData(
-                player.getName(),
-                pointsChange,
-                player.getPoints(),
-                won,
-                player.getCurrentStreak(),
-                saved,
-                inputData.getCorrectAnswer(),
-                landmark
-        );
+        FinishRoundOutputData outputData = new FinishRoundOutputData(player.getName(),
+                pointsChange, player.getPoints(), round.getStatus() == RoundStatus.WON,
+                player.getCurrentStreak(), saved, inputData.getCorrectAnswer());
         presenter.prepareSuccessView(outputData);
     }
 }

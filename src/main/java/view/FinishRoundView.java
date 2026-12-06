@@ -23,7 +23,6 @@ public class FinishRoundView extends JPanel
     private final JLabel pointsEarnedLabel = new JLabel();
     private final JLabel totalPointsLabel = new JLabel();
     private final JLabel answerLabel = new JLabel();
-    private final JLabel landmarkLabel = new JLabel(" ");
 
     private final JButton viewStatsButton = new JButton("View Stats");
     private final JButton playAgainButton = new JButton("Play Again");
@@ -44,13 +43,8 @@ public class FinishRoundView extends JPanel
 
         resultsLabel.setFont(resultsLabel.getFont().deriveFont(Font.BOLD, 24f));
         resultsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        answerLabel.setFont(answerLabel.getFont().deriveFont(Font.BOLD, 20f));
+        resultsLabel.setFont(resultsLabel.getFont().deriveFont(Font.BOLD, 24f));
         answerLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        landmarkLabel.setFont(landmarkLabel.getFont().deriveFont(Font.ITALIC, 14f));
-        landmarkLabel.setForeground(Color.GRAY);
-        landmarkLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         pointsEarnedLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         totalPointsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -63,8 +57,6 @@ public class FinishRoundView extends JPanel
         content.add(resultsLabel);
         content.add(Box.createVerticalStrut(16));
         content.add(answerLabel);
-        content.add(Box.createVerticalStrut(4));
-        content.add(landmarkLabel);
         content.add(Box.createVerticalStrut(16));
         content.add(pointsEarnedLabel);
         content.add(Box.createVerticalStrut(8));
@@ -104,9 +96,6 @@ public class FinishRoundView extends JPanel
                 state.isWon() ? "Congratulations" : "Better Luck Next Time");
 
         answerLabel.setText("The answer was: " + state.getCorrectAnswer());
-
-        String landmark = state.getLandmark();
-        landmarkLabel.setText(landmark == null || landmark.isBlank() ? " " : landmark);
 
         pointsEarnedLabel.setText("Points Earned: " + state.getPointsChange());
         totalPointsLabel.setText("Total Points: " + state.getTotalPoints());

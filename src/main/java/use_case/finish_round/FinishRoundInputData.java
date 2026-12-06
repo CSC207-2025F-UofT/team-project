@@ -17,9 +17,9 @@ public class FinishRoundInputData {
         this.correctAnswer = correctAnswer;
     }
 
-    public String getUsername() { return username; }
+    public String getUsername() {return username; }
 
-    public Round getRound() { return round; }
+    public Round getRound() { return round;}
 
-    public String getCorrectAnswer() { return correctAnswer; }
+    public String getCorrectAnswer(){return correctAnswer;}
 }

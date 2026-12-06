@@ -11,29 +11,25 @@ public class FinishRoundState {
     private int currentStreak;
     private String saveWarning;
     private String correctAnswer = "";
-    private String landmark = "";
 
-    public String getUsername() { return username; }
-    public void setUsername(String value) { username = value; }
+    public String getUsername() {return username;}
+    public void setUsername(String value) {username = value;}
 
-    public boolean isWon() { return won; }
-    public void setWon(boolean value) { won = value; }
+    public boolean isWon() {return won;}
+    public void setWon(boolean value) {won = value;}
 
-    public int getPointsChange() { return pointsChange; }
-    public void setPointsChange(int value) { pointsChange = value; }
+    public int getPointsChange() {return pointsChange;}
+    public void setPointsChange(int value) {pointsChange = value;}
 
-    public int getTotalPoints() { return totalPoints; }
-    public void setTotalPoints(int value) { totalPoints = value; }
+    public int getTotalPoints() {return totalPoints;}
+    public void setTotalPoints(int value) {totalPoints = value;}
 
-    public int getCurrentStreak() { return currentStreak; }
-    public void setCurrentStreak(int value) { currentStreak = value; }
+    public int getCurrentStreak() {return currentStreak;}
+    public void setCurrentStreak(int value) {currentStreak = value;}
 
-    public String getSaveWarning() { return saveWarning; }
-    public void setSaveWarning(String value) { saveWarning = value; }
+    public String getSaveWarning() {return saveWarning;}
+    public void setSaveWarning(String value) {saveWarning = value;}
 
-    public String getCorrectAnswer() { return correctAnswer; }
-    public void setCorrectAnswer(String value) { correctAnswer = value; }
-
-    public String getLandmark() { return landmark; }
-    public void setLandmark(String landmark) { this.landmark = landmark; }
+    public String getCorrectAnswer() {return correctAnswer;}
+    public void setCorrectAnswer(String value) { correctAnswer = value;}
 }
