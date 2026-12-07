@@ -24,6 +24,9 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 
+/**
+ * Displays user profile information and allows profile updates.
+ */
 public class ProfileView extends JPanel implements PropertyChangeListener {
   private final ProfileViewModel profileViewModel;
   private ProfileController profileController;
@@ -41,7 +44,13 @@ public class ProfileView extends JPanel implements PropertyChangeListener {
   private final Color darkest = Color.decode("#d45776");
   private final Color lightest = Color.decode("#fffcfd");
 
-  public ProfileView(ProfileViewModel profileViewModel) {
+  /**
+   * Constructs the profile view.
+   *
+   * @param profileViewModel the view model containing the profile state
+   */
+  public ProfileView(
+          ProfileViewModel profileViewModel) {
     this.profileViewModel = profileViewModel;
     this.profileViewModel.addPropertyChangeListener(this);
 

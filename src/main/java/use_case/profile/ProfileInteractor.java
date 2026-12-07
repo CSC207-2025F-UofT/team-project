@@ -6,6 +6,9 @@ import java.util.Locale;
 import use_case.sign_up.LocationValidator;
 
 
+/**
+ * Handles profile retrieval, profile updates and logout.
+ */
 public class ProfileInteractor implements ProfileInputBoundary {
 
   private final ProfileAccessInterface userDatabase;
@@ -13,8 +16,19 @@ public class ProfileInteractor implements ProfileInputBoundary {
   private final UserSession userSession;
   private final LocationValidator locationValidator;
 
-  public ProfileInteractor(ProfileAccessInterface userDatabase, ProfileOutputBoundary presenter, UserSession userSession
-      , LocationValidator locationValidator) {
+  /**
+   * Constructs the profile interactor.
+   *
+   * @param userDatabase the profile data access interface
+   * @param presenter the profile output boundary
+   * @param userSession the current user session
+   * @param locationValidator the location validation service
+   */
+  public ProfileInteractor(
+          ProfileAccessInterface userDatabase,
+          ProfileOutputBoundary presenter,
+          UserSession userSession,
+          LocationValidator locationValidator) {
     this.userDatabase = userDatabase;
     this.presenter = presenter;
     this.userSession = userSession;
@@ -49,7 +63,9 @@ public class ProfileInteractor implements ProfileInputBoundary {
     String zipCode = inputData.getZipCode();
     String countryCode = inputData.getCountryCode();
 
-    if (name == null || name.isBlank() || zipCode == null || zipCode.isBlank() || countryCode == null || countryCode.isBlank()) {
+    if (name == null || name.isBlank()
+            || zipCode == null || zipCode.isBlank() || countryCode == null
+            || countryCode.isBlank()) {
       presenter.prepareFailView("Please complete all required fields.");
 
       return;
@@ -83,8 +99,13 @@ public class ProfileInteractor implements ProfileInputBoundary {
       return;
     }
 
-    User updateUser = new User(currentUser.getId(), currentUser.getUsername(), currentUser.getPasswordH(),
-        name, zipCode, countryCode);
+    User updateUser = new User(
+            currentUser.getId(),
+            currentUser.getUsername(),
+            currentUser.getPasswordH(),
+            name,
+            zipCode,
+            countryCode);
 
     try {
       userDatabase.save(updateUser);
@@ -103,8 +124,11 @@ public class ProfileInteractor implements ProfileInputBoundary {
   }
 
   private ProfileOutputData createOutputData(User user) {
-    return new ProfileOutputData(user.getUsername(), user.getName(), user.getZipCode(), user.getCountryCode());
+    return new ProfileOutputData(
+            user.getUsername(),
+            user.getName(),
+            user.getZipCode(),
+            user.getCountryCode());
   }
-
 
 }

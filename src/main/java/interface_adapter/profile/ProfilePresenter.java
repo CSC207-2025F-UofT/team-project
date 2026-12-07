@@ -5,6 +5,9 @@ import interface_adapter.ViewNames;
 import use_case.profile.ProfileOutputBoundary;
 import use_case.profile.ProfileOutputData;
 
+/**
+ * Presents profile information and profile management results.
+ */
 public class ProfilePresenter implements ProfileOutputBoundary {
   private final ProfileViewModel profileViewModel;
   private final ViewManagerModel viewManagerModel;

@@ -1,5 +1,8 @@
 package interface_adapter.profile;
 
+/**
+ * Represents the current state of the user's profile interface.
+ */
 public class ProfileState {
   private String username = "";
   private String name = "";
