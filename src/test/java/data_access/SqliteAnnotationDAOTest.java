@@ -88,4 +88,37 @@ class SqliteAnnotationDAOTest {
 
     assertEquals("Failed to save annotation", exception.getMessage());
   }
+
+  @Test
+  void findsSavedAnnotationsAcrossAllPagesAfterDaoIsReopened() {
+    dao.save(
+        new Annotation(
+            "annotation-page-1",
+            "document-1",
+            1,
+            new AnnotationPosition(0.2, 0.3, null, null),
+            "first note",
+            "manual",
+            null));
+    dao.save(
+        new Annotation(
+            "annotation-page-3",
+            "document-1",
+            3,
+            new AnnotationPosition(0.6, 0.7, null, null),
+            "later note",
+            "manual",
+            null));
+
+    final List<Annotation> reloaded =
+        new SqliteAnnotationDAO(databaseManager).findByDocument("document-1");
+
+    assertEquals(2, reloaded.size());
+    assertEquals("annotation-page-1", reloaded.get(0).getId());
+    assertEquals(1, reloaded.get(0).getPage());
+    assertEquals("first note", reloaded.get(0).getLatex());
+    assertEquals("annotation-page-3", reloaded.get(1).getId());
+    assertEquals(3, reloaded.get(1).getPage());
+    assertEquals(0, dao.findByDocument("another-document").size());
+  }
 }

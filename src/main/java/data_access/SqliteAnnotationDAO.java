@@ -4,6 +4,7 @@ import database.DatabaseManager;
 import entity.Annotation;
 import entity.AnnotationPosition;
 import use_case.add_annotation.AddAnnotationDataAccessInterface;
+import use_case.load_annotations.LoadAnnotationsDataAccessInterface;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,7 +15,7 @@ import java.util.List;
 
 /** Data access object for the SQLite database. */
 public final class SqliteAnnotationDAO
-  implements AddAnnotationDataAccessInterface {
+  implements AddAnnotationDataAccessInterface, LoadAnnotationsDataAccessInterface {
   /** Prepared statement index for the annotation ID. */
   private static final int ID_COLUMN = 1;
   /** Prepared statement index for the document ID. */
@@ -83,12 +84,29 @@ public final class SqliteAnnotationDAO
    */
   public List<Annotation> findByDocumentAndPage(
       final String documentId, final int page) {
-    String sql = "SELECT * FROM annotations WHERE document_id = ? AND page = ?";
+    return findAnnotations(
+        "SELECT * FROM annotations WHERE document_id = ? AND page = ?",
+        documentId,
+        page);
+  }
+
+  @Override
+  public List<Annotation> findByDocument(final String documentId) {
+    return findAnnotations(
+        "SELECT * FROM annotations WHERE document_id = ? ORDER BY page, rowid",
+        documentId,
+        null);
+  }
+
+  private List<Annotation> findAnnotations(
+      final String sql, final String documentId, final Integer page) {
     List<Annotation> annotations = new ArrayList<>();
     try (Connection connection = databaseManager.connect();
         PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setString(1, documentId);
-      statement.setInt(2, page);
+      if (page != null) {
+        statement.setInt(2, page);
+      }
       try (ResultSet rows = statement.executeQuery()) {
         while (rows.next()) {
           annotations.add(
