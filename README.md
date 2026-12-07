@@ -654,6 +654,30 @@ Nobody in the game is a picture file. `view.Portrait` draws a face in a round fr
 - **The player's mood** is worked out in `HudState.getMood()`: a stat at 30 or lower decides it (Energy is worn out, Sanity is frazzled, Academic Survival is worried, and the lowest wins when several are low); with Energy and Sanity at 70 or more and Academic Survival at 60 or more the player is cheerful; otherwise okay. `HudState.getThought()` is one line in the player's voice for that mood. `StatsPanel` shows both, so every presenter that updates the HUD also updates the face.
 - **`SpeechBubble`** is a rounded box with a tail, and **`SpeakerPanel`** is a face with its bubble. `DialogueView` uses one for the character being talked to. When the conversation is over the text is what happened, not something said, so the bubble loses its tail (`setSpoken(false)`).
 
+### The intro (Story 15)
+
+Before Day 1, Sam, the residence don, explains the week in six short pages. The same pages are behind **How to play** on the main menu.
+
+**Content: `src/main/resources/intro.json`**. Rewrite the intro here; no code changes. `{name}` is replaced by the player's username.
+
+```json
+{ "guideName": "Sam, your residence don",
+  "pages": [ { "title": "Welcome to UofT", "text": "Hey {name}! I'm Sam, your residence don. ..." } ] }
+```
+
+**Entity: `entity.IntroPage`** (`title`, `text`). **Data access:** `use_case.view_intro.IntroDataAccessInterface` (`getGuideName()`, `getPages()`, always at least one page), implemented by `data_access.JsonIntroDataAccessObject`, which leaves out a page with no text and refuses a file with no pages.
+
+**Use case: `use_case.view_intro.ViewIntroInteractor`**
+
+- `execute(ViewIntroInputData(beforeNewGame))`: reads the pages, puts the username in (or "there" if nobody is logged in) and presents them. `beforeNewGame` says why the intro was opened, so the screen knows what its last button does.
+- `leave()`: back to the main menu.
+
+**Screens**
+
+- `IntroView` (card `"intro"`) shows the don with one page in a speech bubble, **Back** and **Next**, and "2 of 6". The view only turns the pages. Opened from New Game it has **Skip intro**, and the last page's button is **Start my week**, which calls `NewGameController.executeInBackground(...)`, the same call the menu used to make. Opened from How to play, the last button is **Back to menu**.
+- `TitleView`'s **New Game** opens the intro when it has a `ViewIntroController`; without one (the app built without this story) it starts the game directly, as before.
+- `AppBuilder.addIntroUseCase()` builds all of this; call it after `addNewGameUseCase()`.
+
 ## API Usage
 
 **API Name:** Open-Meteo (weather forecast, free, no API key)
