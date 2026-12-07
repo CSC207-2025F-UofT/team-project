@@ -47,6 +47,16 @@ public class BattleInteractor implements BattleInputBoundary {
         }
     }
 
+    @Override
+    public void castSpell(int fromRow, int fromCol, int toRow, int toCol) {
+        if((blueTurn && (fromRow != 12)) || !blueTurn && fromRow != 0 ){return;}
+        else{
+                board.castSpell(fromRow, fromCol, toRow, toCol);
+                present();
+
+        }
+    }
+
 
     @Override
     public void start() {

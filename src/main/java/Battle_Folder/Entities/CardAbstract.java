@@ -89,6 +89,8 @@ public abstract class CardAbstract {
         hp = Math.max(0, hp + amount);
     }
 
+    public void ModifyAtk(int amount){atk += amount;}
+
     private static String findImage(String name) {
         return "images/" + name + ".png"; // change to match your folder
     }
