@@ -1,6 +1,6 @@
 package app;
 
-import javax.swing.*;
+import javax.swing.JFrame;
 
 /**
  * Starts Sweater Weather: builds every screen with AppBuilder and opens the window.

@@ -3,13 +3,6 @@ package data_access;
 import entity.Category;
 import entity.ClothingItem;
 import entity.user.UserSession;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import use_case.add_clothing.AddClothingDataAccessInterface;
-import use_case.algorithm.AlgorithmDataAccessInterface;
-import use_case.browse_closet.BrowseClosetDataAccessInterface;
-import use_case.questionnaire.QuestionnaireDataAccessInterface;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -19,6 +12,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import use_case.add_clothing.AddClothingDataAccessInterface;
+import use_case.algorithm.AlgorithmDataAccessInterface;
+import use_case.browse_closet.BrowseClosetDataAccessInterface;
+import use_case.questionnaire.QuestionnaireDataAccessInterface;
 
 /**
  * Saves and loads every user's closet to a JSON file (data/closet.json),

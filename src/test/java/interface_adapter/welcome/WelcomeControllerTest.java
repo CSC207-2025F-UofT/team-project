@@ -1,11 +1,11 @@
 package interface_adapter.welcome;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import org.junit.jupiter.api.Test;
 import use_case.welcome.WelcomeInteractor;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests that each welcome button switches to the right screen.

@@ -5,12 +5,27 @@ import interface_adapter.algorithm.AlgorithmController;
 import interface_adapter.algorithm.GeneratedOutfitViewModel;
 import interface_adapter.algorithm.ResultItemDisplayData;
 import interface_adapter.welcome.WelcomeController;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Image;
+import java.awt.Window;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 
 public class GeneratedOutfitView extends JPanel {
   private static final int THUMBNAIL_SIZE = 160;

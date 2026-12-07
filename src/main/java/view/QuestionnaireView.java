@@ -4,10 +4,22 @@ import interface_adapter.ViewNames;
 import interface_adapter.algorithm.AlgorithmController;
 import interface_adapter.questionnaire.QuestionnaireController;
 import interface_adapter.questionnaire.QuestionnaireViewModel;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Image;
 import java.util.Objects;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JToggleButton;
 
 /**
  * The Swing screen for checking the weather and picking a valid outfit (random or personalized).

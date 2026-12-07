@@ -1,27 +1,34 @@
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import interface_adapter.questionnaire.QuestionnaireController;
 import org.junit.jupiter.api.Test;
 import use_case.questionnaire.QuestionnaireInputBoundary;
-import static org.junit.jupiter.api.Assertions.*;
 
 class QuestionnaireControllerTest {
-    private static class FakeInteractor implements QuestionnaireInputBoundary {
-        int reloads;
-        String destination;
-        public void reloadOptions() { reloads++; }
-        public void switchTo(String viewName) { destination = viewName; }
+  private static class FakeInteractor implements QuestionnaireInputBoundary {
+    int reloads;
+    String destination;
+
+    public void reloadOptions() {
+      reloads++;
     }
 
-    @Test
-    void reloadOptionsDelegatesToInteractor() {
-        FakeInteractor fake = new FakeInteractor();
-        new QuestionnaireController(fake).reloadOptions();
-        assertEquals(1, fake.reloads);
+    public void switchTo(String viewName) {
+      destination = viewName;
     }
+  }
 
-    @Test
-    void switchToDelegatesDestination() {
-        FakeInteractor fake = new FakeInteractor();
-        new QuestionnaireController(fake).switchTo("closet");
-        assertEquals("closet", fake.destination);
-    }
+  @Test
+  void reloadOptionsDelegatesToInteractor() {
+    FakeInteractor fake = new FakeInteractor();
+    new QuestionnaireController(fake).reloadOptions();
+    assertEquals(1, fake.reloads);
+  }
+
+  @Test
+  void switchToDelegatesDestination() {
+    FakeInteractor fake = new FakeInteractor();
+    new QuestionnaireController(fake).switchTo("closet");
+    assertEquals("closet", fake.destination);
+  }
 }
