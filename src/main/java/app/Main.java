@@ -22,6 +22,12 @@ import view.CurrencyConversionView;
 
 import data_access.FileJournalDataAccessObject;
 import data_access.FilePhotoStorage;
+import data_access.GeoapifyMapGateway;
+import data_access.HtmlJournalExporter;
+import interface_adapter.journal.*;
+import use_case.journal.*;
+import view.JournalView;
+
 import data_access.FileUserDataAccessObject;
 import data_access.PasswordHasher;
 
@@ -35,19 +41,13 @@ import interface_adapter.register.RegisterPresenter;
 import interface_adapter.register.RegisterState;
 import interface_adapter.register.RegisterViewModel;
 
-import interface_adapter.write_journal_entry.WriteJournalEntryController;
-import interface_adapter.write_journal_entry.WriteJournalEntryPresenter;
-import interface_adapter.write_journal_entry.WriteJournalEntryViewModel;
-
 import use_case.login.LoginInteractor;
 import use_case.register.RegisterInteractor;
-import use_case.write_journal_entry.WriteJournalEntryInteractor;
 
 import view.LoginView;
 import view.RegisterView;
 import view.DashboardView;
 import view.RoamlyStyle;
-import view.WriteJournalEntryView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -96,8 +96,6 @@ import view.ActivityRecommendationsView;
 public class Main {
 
     private static final Path DATA_DIRECTORY = Paths.get("data");
-
-    private static final String DEMO_TRIP_ID = "demo-trip";
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(Main::createAndShow);
@@ -522,6 +520,67 @@ public class Main {
             }
         });
 
+        // Jeff - Journal use cases (write entry, tag location, export).
+        JournalGateway journalGateway =
+                new FileJournalDataAccessObject(
+                        DATA_DIRECTORY.resolve("journal.json"));
+
+        JournalViewModel journalViewModel = new JournalViewModel();
+
+        WriteJournalEntryController writeJournalController =
+                new WriteJournalEntryController(
+                        new WriteJournalEntryInteractor(
+                                journalGateway,
+                                tripGateway,
+                                new FilePhotoStorage(
+                                        DATA_DIRECTORY.resolve("photos")),
+                                new WriteJournalEntryPresenter(
+                                        journalViewModel)));
+
+        // Works without a key; a location search then shows an error.
+        SearchLocationController searchLocationController =
+                new SearchLocationController(
+                        new SearchLocationInteractor(
+                                new GeoapifyMapGateway(
+                                        System.getenv("GEOAPIFY_API_KEY")),
+                                new SearchLocationPresenter(
+                                        journalViewModel)));
+
+        ExportJournalController exportJournalController =
+                new ExportJournalController(
+                        new ExportJournalInteractor(
+                                journalGateway,
+                                tripGateway,
+                                new HtmlJournalExporter(),
+                                new ExportJournalPresenter(
+                                        journalViewModel)));
+
+        JournalView journalView =
+                new JournalView(
+                        writeJournalController,
+                        searchLocationController,
+                        exportJournalController,
+                        journalViewModel,
+                        userIdSupplier);
+
+        myTripsView.setOpenJournal(selectedTripId -> {
+            if (sessionManager.isLoggedIn()) {
+                journalView.setTripId(selectedTripId);
+
+                // Start on today if it is during the trip, otherwise on the trip's first day.
+                entity.Trip trip = tripGateway.findById(selectedTripId);
+                java.time.LocalDate today = java.time.LocalDate.now();
+
+                if (trip != null
+                        && (today.isBefore(trip.getStartDate())
+                        || today.isAfter(trip.getEndDate()))) {
+                    journalView.setDate(trip.getStartDate());
+                }
+
+                cardLayout.show(cards, "journal");
+            }
+        });
+
         // Login use case.
         LoginViewModel loginViewModel = new LoginViewModel();
 
@@ -611,10 +670,11 @@ public class Main {
         // Personalized dashboard.
 
         DashboardView dashboardView = new DashboardView(
-                // Open Journal
+                // Open Journal: pick a trip first, then click its Journal button.
                 () -> {
                     if (sessionManager.isLoggedIn()) {
-                        cardLayout.show(cards, "journal");
+                        myTripsView.refreshTrips();
+                        cardLayout.show(cards, "myTrips");
                     }
                 },
 
@@ -654,6 +714,7 @@ public class Main {
                     packingChecklistView.setTripId(null);
                     activitySchedulingView.setTripId(null);
                     recommendationsView.setTripId(null);
+                    journalView.setTripId(null);
 
                     packingViewModel.setItems(
                             java.util.Collections.emptyList());
@@ -707,37 +768,6 @@ public class Main {
             }
         });
 
-        // Existing journal use case.
-        FileJournalDataAccessObject journalDataAccess =
-                new FileJournalDataAccessObject(
-                        DATA_DIRECTORY.resolve("journal.json"));
-
-        FilePhotoStorage photoStorage =
-                new FilePhotoStorage(
-                        DATA_DIRECTORY.resolve("photos"));
-
-        WriteJournalEntryViewModel journalViewModel =
-                new WriteJournalEntryViewModel();
-
-        journalViewModel.getState().setTripId(DEMO_TRIP_ID);
-
-        WriteJournalEntryPresenter journalPresenter =
-                new WriteJournalEntryPresenter(journalViewModel);
-
-        WriteJournalEntryInteractor journalInteractor =
-                new WriteJournalEntryInteractor(
-                        journalDataAccess,
-                        photoStorage,
-                        journalPresenter);
-
-        WriteJournalEntryController journalController =
-                new WriteJournalEntryController(journalInteractor);
-
-        WriteJournalEntryView journalView =
-                new WriteJournalEntryView(
-                        journalViewModel,
-                        journalController);
-
         Runnable showHome = () -> cardLayout.show(cards,
                 sessionManager.isLoggedIn() ? "dashboard" : "login");
         Runnable showMyTrips = () -> {
@@ -761,7 +791,7 @@ public class Main {
         cards.add(loginView, "login");
         cards.add(registerView, "register");
         cards.add(dashboardView, "dashboard");
-        cards.add(RoamlyStyle.page(journalView, "Back to Home", showHome), "journal");
+        cards.add(RoamlyStyle.page(journalView, "Back to My Trips", showMyTrips), "journal");
         cards.add(RoamlyStyle.page(createTripView, "Back to My Trips", showMyTrips), "createTrip");
         cards.add(RoamlyStyle.page(myTripsView, "Back to Home", showHome), "myTrips");
         cards.add(RoamlyStyle.page(packingChecklistView, "Back to My Trips", showMyTrips), "packingChecklist");

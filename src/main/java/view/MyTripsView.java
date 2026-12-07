@@ -33,6 +33,7 @@ public class MyTripsView extends JPanel
     private Consumer<String> openActivities = tripId -> {};
     private Runnable openCreateTrip = () -> {};
     private final JButton newTripButton = new JButton("New trip");
+    private Consumer<String> openJournal = tripId -> {};
 
     private final JPanel tripsPanel = new JPanel();
     private final JLabel statusLabel = new JLabel(" ");
@@ -115,6 +116,13 @@ public class MyTripsView extends JPanel
 
         this.openActivities =
                 java.util.Objects.requireNonNull(openActivities);
+    }
+
+    public void setOpenJournal(
+            Consumer<String> openJournal) {
+
+        this.openJournal =
+                java.util.Objects.requireNonNull(openJournal);
     }
 
 
@@ -230,8 +238,15 @@ public class MyTripsView extends JPanel
             openActivities.accept(trip.getTripId());
         });
 
+        JButton journalButton = new JButton("Journal");
+
+        journalButton.addActionListener(e -> {
+            openJournal.accept(trip.getTripId());
+        });
+
         buttons.add(packingButton);
         buttons.add(activitiesButton);
+        buttons.add(journalButton);
         buttons.add(editButton);
         buttons.add(deleteButton);
 

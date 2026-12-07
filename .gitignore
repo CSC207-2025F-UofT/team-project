@@ -43,6 +43,9 @@ data/
 ### Local reference notes ###
 docs/course-project.md
 
+### API keys (see README: Running the Project) ###
+.env
+
 # Local application data
 /data/users.json
 /data/journal.json

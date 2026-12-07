@@ -4,56 +4,52 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-class JournalEntryTest {
+public class JournalEntryTest {
+
     private static final LocalDate DAY = LocalDate.of(2026, 7, 1);
 
     @Test
-    void holdsAtMostThreePhotos() {
-        JournalEntry entry = new JournalEntry("trip", DAY, "Text.");
-        entry.addPhoto(new Photo("1.jpg"));
-        entry.addPhoto(new Photo("2.jpg"));
-        assertTrue(entry.canAddPhoto());
-        entry.addPhoto(new Photo("3.jpg"));
+    void testHoldsAtMostThreePhotos() {
+        JournalEntry entry = new JournalEntry("trip-001", DAY, "Text.");
+        entry.addPhotoPath("1.jpg");
+        entry.addPhotoPath("2.jpg");
+        entry.addPhotoPath("3.jpg");
 
-        assertFalse(entry.canAddPhoto());
-        assertThrows(IllegalStateException.class, () -> entry.addPhoto(new Photo("4.jpg")));
-        assertEquals(3, entry.getPhotos().size());
+        assertThrows(IllegalStateException.class,
+                () -> entry.addPhotoPath("4.jpg"));
+        assertEquals(3, entry.getPhotoPaths().size());
     }
 
     @Test
-    void removingPhotoMakesRoom() {
-        JournalEntry entry = new JournalEntry("trip", DAY, "Text.");
-        entry.addPhoto(new Photo("1.jpg"));
-        entry.addPhoto(new Photo("2.jpg"));
-        entry.addPhoto(new Photo("3.jpg"));
+    void testPhotoListCannotBeChangedFromOutside() {
+        JournalEntry entry = new JournalEntry("trip-001", DAY, "Text.");
 
-        entry.removePhoto(new Photo("2.jpg"));
+        entry.getPhotoPaths().add("x.jpg");
 
-        assertTrue(entry.canAddPhoto());
-        assertEquals("3.jpg", entry.getPhotos().get(1).getFilePath());
+        assertTrue(entry.getPhotoPaths().isEmpty());
     }
 
     @Test
-    void photoListCannotBeModifiedFromOutside() {
-        JournalEntry entry = new JournalEntry("trip", DAY, "Text.");
-        assertThrows(UnsupportedOperationException.class, () -> entry.getPhotos().add(new Photo("x.jpg")));
+    void testLocationIsOptional() {
+        JournalEntry entry = new JournalEntry("trip-001", DAY, "Text.");
+        assertNull(entry.getLocation());
+
+        entry.setLocation(new Location("CN Tower", 43.64, -79.39));
+        assertEquals("CN Tower", entry.getLocation().getName());
+
+        entry.setLocation(null);
+        assertNull(entry.getLocation());
     }
 
     @Test
-    void rejectsBlankText() {
-        assertThrows(IllegalArgumentException.class, () -> new JournalEntry("trip", DAY, " "));
-        JournalEntry entry = new JournalEntry("trip", DAY, "Text.");
-        assertThrows(IllegalArgumentException.class, () -> entry.setText(""));
-    }
-
-    @Test
-    void rejectsMissingTripOrDate() {
-        assertThrows(IllegalArgumentException.class, () -> new JournalEntry(null, DAY, "Text."));
-        assertThrows(IllegalArgumentException.class, () -> new JournalEntry("trip", null, "Text."));
+    void testRejectsInvalidValues() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new JournalEntry(null, DAY, "Text."));
+        assertThrows(IllegalArgumentException.class,
+                () -> new JournalEntry("trip-001", null, "Text."));
+        assertThrows(IllegalArgumentException.class,
+                () -> new JournalEntry("trip-001", DAY, "  "));
     }
 }

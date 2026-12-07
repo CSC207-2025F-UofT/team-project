@@ -40,7 +40,7 @@ public class DashboardView extends JPanel {
         JPanel sections = new JPanel(new GridLayout(2, 2, 14, 14));
         sections.setOpaque(false);
         sections.add(section("My Trips", "Manage itineraries and packing lists.", openMyTrips));
-        sections.add(section("Travel Journal", "Write about your trip and attach photos.", openJournal));
+        sections.add(section("Travel Journal", "Choose a trip to write or export its journal.", openJournal));
         sections.add(section("Weather", "Look up a forecast for your destination.", openWeather));
         sections.add(section("Currency Converter", "Check what an amount is worth abroad.", openCurrency));
         content.add(sections, BorderLayout.CENTER);
