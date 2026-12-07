@@ -1,0 +1,76 @@
+Ok this is a bunch of shit that claude told me i need to fix at some point. Just wanted it as a not for myself as it
+is useful for when im cleaning stuff. But the kid said the code 'should' work so like fuck idk. I'm leaving it as it
+is for now.
+
+Primitives and types
+- QuestionInputOutputData: change Boolean correctAnswer to boolean and Integer pointsAwarded to int.
+- LogInputInteractor line 25: change final Boolean correct to boolean.
+- Rename getCorrectAnswer() to isCorrect(), the usual Java name for a boolean getter and the same as GuessRecord.
+
+Naming and variables
+- QuestionInputInteractor: rename points_gained to pointsGained, since Java uses camelCase.
+- It doesn't need to start at 0. Write final int pointsGained = currentQuestion.verifyAnswer(guess);.
+- Likewise, correct can be final boolean correct = pointsGained > 0;, which replaces the false start and the if that sets it.
+- In LogInputInteractor, rename the local question to questionText to match the getter it comes from.
+
+Magic numbers
+- The 3 in getWrongCount() == 3 should be a named constant, e.g. private static final int MAX_WRONG_GUESSES = 3;.
+- Use >= instead of ==, so a count that somehow goes past 3 still blocks input.
+
+Entity design
+- Replace Board.setWrongCount(getWrongCount() + 1) with a board.recordWrongGuess() method, so the rule lives in the entity, the same way Team.addPoints does.
+
+Imports
+- Replace import entity.*; with explicit imports, in the interactor and the data access interface.
+- QuestionInputInputData has an unused import entity.Question;.
+- RoundRecord has import entity.GuessRecord;, which isn't needed because it's in the same package.
+
+Comments and docs
+- Rewrite casual comments before you submit, e.g. "Idk which will actually happen…" and "these 3 are for the log_input basically".
+- The Javadoc on Board.getTeam is wrong; it was copy-pasted from Question.
+- Add Javadoc to the input and output data classes and their constructors, to match the style of the entities.
+
+Redundancy
+- LogInputInputData.questionText duplicates what's already stored in RoundRecord.
+- If QuestionInputDataAccessInterface still has getCurrentRoundRecord(), remove it. That belongs to log_input now.
+
+Formatting
+- QuestionInputOutputBoundary  questionInputPresenter in QuestionInputInteractor has a double space.
+
+Testing
+- Neither interactor has unit tests yet. Fake data access and presenter classes would cover:
+  - a correct guess,
+  - a wrong guess,
+  - a blank guess,
+  - the 3-strike block,
+  - logging with no active round.
+
+
+
+ // TODO (game summary): Add an addLogInputUseCase() method that creates a LogInputPresenter (taking
+      //  gameSummaryViewModel), a LogInputInteractor(dataAccessObject, presenter), and a LogInputController,
+      //  and gives the controller to GameRunningView so Submit can call it.
+      //  DataAccessObject will need to implement LogInputDataAccessInterface.
+
+ // TODO (game summary): Whatever ends the game needs to fill in teamWon/teamLost/questionCount on
+      //  GameSummaryState and switch screens with viewManagerModel.setState(GameSummaryViewModel.VIEW_NAME)
+      //  and viewManagerModel.notifyViewChanged().
+
+
+ Presenter
+
+ 3. Since the success view is the console hand-off for your teammate, print something useful instead of "suck"/"fail". For example: team, guess, correct or not, and points. Print the error message in the fail view.
+ 4. ViewManagerModel is stored but never used, and the GameSummaryViewModel import is unused. You can drop both unless your teammate needs them.
+
+ Cleanups
+
+ 5. points_gained should be pointsGained, since Java uses camelCase and checkstyle will flag the underscore.
+ 6. The two ifs on points_gained can be an if/else. Then correct can simply be pointsGained > 0.
+ 7. import entity.*; is used in both the interactor and the data access interface. Your recent "removed group imports" commit suggests the team avoids wildcard imports, so list the classes explicitly.
+ 8. Boolean/Integer in QuestionInputOutputData can be boolean/int, since they're never null.
+ 9. Reword the "Idk which will actually happen…" comment before you submit.
+
+ Not yours, but worth knowing
+
+ - Guessing an answer that's already been revealed scores again, because verifyAnswer doesn't track revealed answers. You said earlier this belongs to someone else, so just make sure they know.
+ - Nothing updates the board display on a correct guess yet. Whoever picks up your console output will need to change the GameRunningState from the presenter.
