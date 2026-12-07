@@ -4,6 +4,8 @@ import Entities.User;
 import Entities.UserProfile;
 import DataAccess.UserDataAccessInterface;
 import DataAccess.UserProfileDataAccessInterface;
+
+import java.util.Optional;
 import java.sql.SQLException;
 
 public class SignUpInteractor implements SignUpInputBoundary {
@@ -22,13 +24,18 @@ public class SignUpInteractor implements SignUpInputBoundary {
 
     @Override
     public void execute(SignUpInputData signUpInputData) {
+        Optional<User> optUser;
+
         try {
-            if (userDataAccessObject.doesUserExist(signUpInputData.getUsername())) {
-                userPresenter.prepareFailView("Username already exists.");
-            }
+        optUser = userDataAccessObject.findByUsername(signUpInputData.getUsername());
         } catch (SQLException e) {
-            throw new RuntimeException("Could not check whether the username exists.", e);
+           optUser = Optional.empty();
         }
+
+        if (!optUser.isEmpty()) {
+            userPresenter.prepareFailView("Username already exists.");
+        }
+
         if ("".equals(signUpInputData.getUsername())) {
             userPresenter.prepareFailView("Username is required");
         }
