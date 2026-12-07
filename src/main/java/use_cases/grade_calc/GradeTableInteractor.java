@@ -20,7 +20,7 @@ public class GradeTableInteractor implements GradeTableInputBoundary {
         if (dataAccessInterface.courseExists(course.getId())) {
             assessments = dataAccessInterface.get(course.getId());
         } else {
-            System.out.println("no such course");
+            gradeTableOutputBoundary.prepareFailView("Course not found.");
         }
         GradeTableOutputData outputData = new GradeTableOutputData(assessments);
         gradeTableOutputBoundary.update(outputData);

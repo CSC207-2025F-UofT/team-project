@@ -14,7 +14,7 @@ public class GradeCalculatorInteractor implements GradeCalculatorInputBoundary {
         Object[][] rows = data.getData();
         Assessment[] assessments = new Assessment[rows.length];
         if (rows.length == 0) {
-            gradeCalculatorOutputBoundary.prepareFailView("no data entered");
+            gradeCalculatorOutputBoundary.prepareFailView("No data entered");
             return;
         }
         assessmentsLoop:

@@ -17,4 +17,9 @@ public class GradeTablePresenter implements GradeTableOutputBoundary {
         state.setData(data.getAssessmentInfo());
         this.gradeCalculatorViewModel.notifyTableChanged();
     }
+
+    @Override
+    public void prepareFailView(String error) {
+        gradeCalculatorViewModel.notifyError(error);
+    }
 }
