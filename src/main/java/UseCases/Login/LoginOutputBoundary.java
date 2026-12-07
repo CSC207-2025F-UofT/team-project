@@ -6,7 +6,7 @@ public interface LoginOutputBoundary extends OutputBoundary{
     /**
      * Prepares the success view for the login use case.
      */
-    void prepareSuccessView(LoginOutputData outputData);
+    void prepareSuccessView();
 
     /**
      * Prepares the failure view for the login use case.

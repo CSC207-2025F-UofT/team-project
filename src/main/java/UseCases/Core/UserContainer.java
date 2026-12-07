@@ -9,11 +9,14 @@ public class UserContainer {
     private final User user;
     private final UserQuestionnaireData userQuestionnaireData;
     private final UserMatchingData userMatchingData;
+    private final MusicProfile musicProfile;
 
-    public UserContainer(User user, UserQuestionnaireData userQuestionnaireData, UserMatchingData userMatchingData) {
+    public UserContainer(User user, UserQuestionnaireData userQuestionnaireData, UserMatchingData userMatchingData,
+                         MusicProfile musicProfile) {
         this.user = user;
         this.userQuestionnaireData = userQuestionnaireData;
         this.userMatchingData = userMatchingData;
+        this.musicProfile = musicProfile;
     }
 
     /**
@@ -40,4 +43,8 @@ public class UserContainer {
     public UserMatchingData getUserMatchingData() {
         return userMatchingData;
     }
+
+    public MusicProfile getMusicProfile() {return musicProfile;}
+
 }
+

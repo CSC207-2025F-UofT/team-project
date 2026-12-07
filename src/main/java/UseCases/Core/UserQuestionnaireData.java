@@ -45,7 +45,7 @@ public class UserQuestionnaireData {
      * @return whether the key is new
      */
     public boolean updateData(String key, Object value) {
-        boolean keyIsNew = data.containsKey(key);
+        boolean keyIsNew = !data.containsKey(key);
         data.put(key, value);
         return keyIsNew;
     }
