@@ -1,6 +1,5 @@
 package view;
 
-import entity.Job;
 import interface_adapter.job_filter.JobFilterController;
 import interface_adapter.job_filter.JobFilterState;
 import interface_adapter.job_filter.JobFilterViewModel;
@@ -24,6 +23,7 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
+import use_case.job_filter.JobFilterInteractor.FilteredJob;
 
 /**
  * Shows one list of every job for the student, lets them filter it, and lets them add several of
@@ -43,7 +43,7 @@ public class JobFilterView extends JPanel {
   private final JLabel groupStatus = new JLabel(" ");
 
   /** The jobs currently shown, in table row order. */
-  private List<Job> shownJobs = List.of();
+  private List<FilteredJob> shownJobs = List.of();
 
   /**
    * Creates the Job Filter View.
@@ -97,7 +97,7 @@ public class JobFilterView extends JPanel {
     grouping.add(groupStatus);
 
     JButton filter = new JButton("Filter");
-    JButton goBack = new JButton("go back");
+    JButton goBack = new JButton("back");
     goBack.addActionListener(event -> onGoBack.run());
     JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER));
     actions.add(filter);
@@ -129,7 +129,7 @@ public class JobFilterView extends JPanel {
       ArrayList<Integer> selected = new ArrayList<>();
 
       for (int row : table.getSelectedRows()) {
-        selected.add(shownJobs.get(table.convertRowIndexToModel(row)).getId());
+        selected.add(shownJobs.get(table.convertRowIndexToModel(row)).id());
       }
 
       Object name = groupName.getEditor().getItem();
@@ -151,10 +151,10 @@ public class JobFilterView extends JPanel {
     shownJobs = state.getJobs();
     results.setRowCount(0);
 
-    for (Job job : shownJobs) {
+    for (FilteredJob job : shownJobs) {
       results.addRow(
               new Object[] {
-                      job.getTitle(), job.getCompany(), job.getLocations(), job.getDate(), job.getSalary()
+                      job.title(), job.company(), job.locations(), job.date(), job.salary()
               });
     }
 

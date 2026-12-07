@@ -19,6 +19,12 @@ public class JobFilterInteractorTest {
         "https://example.com/" + title);
   }
 
+  private static JobFilterInteractor.FilteredJob expected(Job job) {
+    return new JobFilterInteractor.FilteredJob(
+        job.getId(), job.getTitle(), job.getCompany(), job.getLocations(),
+        job.getDate(), job.getSalary());
+  }
+
   private static Student studentWithJobs(Job... jobs) {
     Student student = new Student("Paul", "password");
     student.addJobGroup(new JobGroup("Saved", new ArrayList<>(List.of(jobs))));
@@ -27,7 +33,7 @@ public class JobFilterInteractorTest {
 
   /** Presenter that records what it was asked to show. */
   private static class RecordingPresenter implements JobFilterOutputBoundary {
-    List<Job> jobs;
+    List<JobFilterInteractor.FilteredJob> jobs;
     String warning;
     String error;
 
@@ -70,7 +76,7 @@ public class JobFilterInteractorTest {
     RecordingPresenter presenter = run(studentWithJobs(a, b), "", "", "", "");
 
     assertNull(presenter.error);
-    assertEquals(List.of(a, b), presenter.jobs);
+    assertEquals(List.of(expected(a), expected(b)), presenter.jobs);
   }
 
   @Test
@@ -80,7 +86,7 @@ public class JobFilterInteractorTest {
     RecordingPresenter presenter = run(studentWithJobs(a, b), "acme", "toronto", "", "");
 
     assertNull(presenter.error);
-    assertEquals(List.of(a), presenter.jobs);
+    assertEquals(List.of(expected(a)), presenter.jobs);
   }
 
   @Test
@@ -90,7 +96,17 @@ public class JobFilterInteractorTest {
     RecordingPresenter presenter = run(studentWithJobs(low, high), "", "", "60000", "");
 
     assertNull(presenter.error);
-    assertEquals(List.of(high), presenter.jobs);
+    assertEquals(List.of(expected(high)), presenter.jobs);
+  }
+
+  @Test
+  public void maximumSalaryIncludesBoundaryAndExcludesHigherSalaryTest() {
+    Job atLimit = job("At limit", "Toronto", "2026-11-20", "$60,000");
+    Job aboveLimit = job("Above limit", "Toronto", "2026-11-20", "$60,001");
+    RecordingPresenter presenter = run(studentWithJobs(atLimit, aboveLimit), "", "", "", "60000");
+
+    assertNull(presenter.error);
+    assertEquals(List.of(expected(atLimit)), presenter.jobs);
   }
 
   @Test
@@ -103,7 +119,7 @@ public class JobFilterInteractorTest {
 
     assertNull(presenter.error);
     assertNull(presenter.warning);
-    assertEquals(List.of(saved, fetched), presenter.jobs);
+    assertEquals(List.of(expected(saved), expected(fetched)), presenter.jobs);
   }
 
   @Test
@@ -118,7 +134,7 @@ public class JobFilterInteractorTest {
             "",
             "");
 
-    assertEquals(List.of(fetched), presenter.jobs);
+    assertEquals(List.of(expected(fetched)), presenter.jobs);
   }
 
   @Test
@@ -135,7 +151,7 @@ public class JobFilterInteractorTest {
             "",
             "");
 
-    assertEquals(List.of(saved), presenter.jobs);
+    assertEquals(List.of(expected(saved)), presenter.jobs);
     assertEquals("offline", presenter.warning);
   }
 

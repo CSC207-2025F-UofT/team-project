@@ -13,6 +13,10 @@ import java.util.regex.Pattern;
 
 /** Filters every job available to the student: their saved jobs plus jobs matching their skills. */
 public class JobFilterInteractor implements JobFilterInputBoundary {
+  /** Job details returned by the filter for display and group selection. */
+  public record FilteredJob(
+      int id, String title, String company, String locations, String date, String salary) {}
+
   private final JobFilterDataAccessInterface studentDataAccessObject;
   private final JobFilterJobDataAccessInterface jobDataAccessObject;
   private final JobFilterOutputBoundary userPresenter;
@@ -49,7 +53,7 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
       userPresenter.prepareFailView(warning == null ? "No jobs found." : warning);
       return;
     }
-    List<Job> result = new ArrayList<>();
+    List<FilteredJob> result = new ArrayList<>();
 
     try {
       LocalDate start =
@@ -71,7 +75,9 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
                     && job.getSkillsNeeded().containsAll(input.getSkillneeded())))
             && matchesDate(job.getDate(), start, end)
             && matchesSalary(job.getSalary(), min, max)) {
-          result.add(job);
+          result.add(new FilteredJob(
+              job.getId(), job.getTitle(), job.getCompany(), job.getLocations(),
+              job.getDate(), job.getSalary()));
         }
       }
     } catch (DateTimeException | NumberFormatException ex) {
