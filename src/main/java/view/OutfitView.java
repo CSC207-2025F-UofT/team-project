@@ -14,6 +14,7 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 public class OutfitView extends JPanel implements PropertyChangeListener {
   private static final String LIST_CARD = "list";
@@ -36,6 +37,7 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
   private final JLabel emptyProductsLabel = Theme.caption("No products in this outfit yet.");
   private final JLabel productsTitle = Theme.heading("");
   private final JTextField nameField = Theme.field(new HintTextField("New outfit name", 18));
+  private Consumer<String> onProductSelected = productId -> { };
 
   public OutfitView(OutfitViewModel viewModel, AddOutfitController addOutfitController,
                     RemoveOutfitController removeOutfitController, GetOutfitsController getOutfitsController,
@@ -115,6 +117,23 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
     getOutfitsController.execute();
   }
 
+  /**
+   * Sets what happens when a product card is clicked.
+   *
+   * @param onProductSelected called with the product ID; null to do nothing
+   */
+  public void setOnProductSelected(Consumer<String> onProductSelected) {
+    this.onProductSelected = onProductSelected == null ? productId -> { } : onProductSelected;
+  }
+
+  /** Reloads the products of the outfit being shown, if any, for example after edits. */
+  public void refreshProducts() {
+    String selectedOutfit = viewModel.getState().getSelectedOutfit();
+    if (selectedOutfit != null) {
+      getOutfitProductsController.execute(selectedOutfit);
+    }
+  }
+
   @Override
   public void propertyChange(PropertyChangeEvent evt) {
     OutfitState state = (OutfitState) evt.getNewValue();
@@ -179,9 +198,9 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
     double displayScale = ProductCardPanel.displayScale(this);
     for (int index = 0; index < products.size(); index++) {
       JPanel column = productColumns[index % COLUMN_COUNT];
-      // No product details page yet, so clicking a card does nothing.
-      JPanel card = ProductCardPanel.create(products.get(index), displayScale, productId -> { },
-              () -> { });
+      // Looked up on click, so a later setOnProductSelected also applies to existing cards.
+      JPanel card = ProductCardPanel.create(products.get(index), displayScale,
+              productId -> onProductSelected.accept(productId), () -> { });
       // Otherwise a column with fewer cards stretches its cards to match the tallest column.
       card.setMaximumSize(new Dimension(ProductCardPanel.CARD_WIDTH, card.getPreferredSize().height));
       column.add(card);

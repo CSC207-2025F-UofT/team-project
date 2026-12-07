@@ -84,7 +84,8 @@ final class ProductCardPanel {
             imageLabel.setText("No image");
         } else {
             imageLabel.setText("Loading...");
-            loadImage(imageUrls, imageLabel, displayScale, onImageSettled);
+            loadImage(imageUrls, imageLabel, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT, displayScale,
+                    onImageSettled);
         }
 
         String title = product.getTitle() == null ? "" : product.getTitle();
@@ -131,8 +132,19 @@ final class ProductCardPanel {
         return card;
     }
 
-    private static void loadImage(List<String> imageUrls, JLabel imageLabel, double displayScale,
-                                  Runnable onImageSettled) {
+    /**
+     * Downloads the first image that loads, in the background, and shows it in the label
+     * fitted inside the given box. Shows "No image" if none loads. Call on the EDT.
+     *
+     * @param imageUrls the URLs to try, in order
+     * @param imageLabel the label to show the image in
+     * @param boxWidth the width the image must fit in
+     * @param boxHeight the height the image must fit in
+     * @param displayScale the value of {@link #displayScale(Component)} for the target screen
+     * @param onImageSettled called on the EDT once the image has loaded or failed
+     */
+    static void loadImage(List<String> imageUrls, JLabel imageLabel, int boxWidth, int boxHeight,
+                          double displayScale, Runnable onImageSettled) {
         new SwingWorker<ProductImageIcon, Void>() {
             @Override
             protected ProductImageIcon doInBackground() throws IOException {
@@ -171,8 +183,7 @@ final class ProductCardPanel {
                 if (source == null) {
                     return null;
                 }
-                return new ProductImageIcon(
-                        source, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT, displayScale);
+                return new ProductImageIcon(source, boxWidth, boxHeight, displayScale);
             }
 
             @Override
@@ -218,7 +229,7 @@ final class ProductCardPanel {
         return title.substring(0, 69) + "...";
     }
 
-    private static String escapeHtml(String text) {
+    static String escapeHtml(String text) {
         return text.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")

@@ -29,8 +29,11 @@ public class GetOutfitSelectionPresenter implements GetOutfitSelectionOutputBoun
     OutfitSelectionState state = viewModel.getState();
     state.setSelection(ordered);
     state.setProductID(productID);
+    state.setProductSaved(outfits.containsValue(Boolean.TRUE));
     state.setSaved(false);
     state.setError(null);
+    state.setOutfitCreated(false);
+    state.setCreateError(null);
     viewModel.setState(state);
     viewModel.firePropertyChanged();
   }

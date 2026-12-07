@@ -15,6 +15,8 @@ public class SaveOutfitSelectionPresenter implements SaveOutfitSelectionOutputBo
     OutfitSelectionState state = viewModel.getState();
     state.setSaved(true);
     state.setError(null);
+    state.setOutfitCreated(false);
+    state.setCreateError(null);
     viewModel.setState(state);
     viewModel.firePropertyChanged();
   }
@@ -24,6 +26,8 @@ public class SaveOutfitSelectionPresenter implements SaveOutfitSelectionOutputBo
     OutfitSelectionState state = viewModel.getState();
     state.setSaved(false);
     state.setError(failMessage);
+    state.setOutfitCreated(false);
+    state.setCreateError(null);
     viewModel.setState(state);
     viewModel.firePropertyChanged();
   }
