@@ -31,6 +31,8 @@ public class MyTripsView extends JPanel
     private final Supplier<String> userIdSupplier;
     private final Consumer<String> openPackingChecklist;
     private Consumer<String> openActivities = tripId -> {};
+    private Runnable openCreateTrip = () -> {};
+    private final JButton newTripButton = new JButton("New trip");
     private Consumer<String> openJournal = tripId -> {};
 
     private final JPanel tripsPanel = new JPanel();
@@ -63,14 +65,20 @@ public class MyTripsView extends JPanel
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
-        JLabel title = new JLabel("My Trips");
-        title.setFont(new Font("SansSerif", Font.BOLD, 26));
+        JLabel title = RoamlyStyle.heading("My Trips", 26);
 
         JButton refreshButton = new JButton("Refresh");
         refreshButton.addActionListener(e -> refreshTrips());
 
         header.add(title, BorderLayout.WEST);
-        header.add(refreshButton, BorderLayout.EAST);
+        JPanel headerActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        headerActions.setOpaque(false);
+        headerActions.add(refreshButton);
+        RoamlyStyle.primary(newTripButton);
+        newTripButton.setVisible(false);
+        newTripButton.addActionListener(e -> openCreateTrip.run());
+        headerActions.add(newTripButton);
+        header.add(headerActions, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
         tripsPanel.setLayout(
@@ -85,10 +93,23 @@ public class MyTripsView extends JPanel
 
         statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
         add(statusLabel, BorderLayout.SOUTH);
-
-        refreshTrips();
     }
 
+    public void setOpenCreateTrip(Runnable openCreateTrip) {
+        this.openCreateTrip = java.util.Objects.requireNonNull(openCreateTrip);
+        newTripButton.setVisible(true);
+    }
+
+    public void showNotice(String message) {
+        if (viewModel.getError().isEmpty()) {
+            statusLabel.setForeground(RoamlyStyle.SUCCESS);
+            statusLabel.setText(message);
+        }
+    }
+
+    public void clearNotice() {
+        statusLabel.setText(" ");
+    }
 
     public void setOpenActivities(
             Consumer<String> openActivities) {
@@ -143,10 +164,14 @@ public class MyTripsView extends JPanel
             statusLabel.setText(" ");
 
             if (viewModel.getTrips().isEmpty()) {
-                JLabel emptyLabel = new JLabel(
-                        "No trips yet. Create your first adventure!");
-                emptyLabel.setForeground(Color.GRAY);
-                tripsPanel.add(emptyLabel);
+                JPanel emptyCard = RoamlyStyle.surface(new BorderLayout(0, 6), 20);
+                emptyCard.add(RoamlyStyle.heading("No trips yet", 18), BorderLayout.NORTH);
+                JLabel hint = new JLabel("Use New trip to add a destination and travel dates.");
+                hint.setForeground(RoamlyStyle.MUTED);
+                emptyCard.add(hint, BorderLayout.CENTER);
+                emptyCard.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+                        emptyCard.getPreferredSize().height));
+                tripsPanel.add(emptyCard);
 
             } else {
                 for (Trip trip : viewModel.getTrips()) {
@@ -162,16 +187,7 @@ public class MyTripsView extends JPanel
 
     private JPanel createTripCard(Trip trip) {
 
-        JPanel card = new JPanel(new BorderLayout(10, 10));
-        card.setBackground(Color.WHITE);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                        new Color(225, 228, 238)),
-                new EmptyBorder(18, 20, 18, 20)
-        ));
-
-        card.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 90));
+        JPanel card = RoamlyStyle.surface(new BorderLayout(0, 10), 16);
 
         JLabel destination = new JLabel(trip.getDestination());
         destination.setFont(
@@ -184,7 +200,7 @@ public class MyTripsView extends JPanel
                         + trip.getEndDate().format(dateFormatter);
 
         JLabel dates = new JLabel(dateText);
-        dates.setForeground(Color.GRAY);
+        dates.setForeground(RoamlyStyle.MUTED);
 
         JPanel information = new JPanel();
         information.setLayout(
@@ -195,7 +211,7 @@ public class MyTripsView extends JPanel
         information.add(Box.createVerticalStrut(6));
         information.add(dates);
 
-        card.add(information, BorderLayout.CENTER);
+        card.add(information, BorderLayout.NORTH);
 
         JButton deleteButton = new JButton("Delete");
         deleteButton.setForeground(new Color(180, 50, 60));
@@ -205,7 +221,7 @@ public class MyTripsView extends JPanel
         JButton editButton = new JButton("Edit");
         editButton.addActionListener(e -> editTrip(trip));
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         buttons.setOpaque(false);
 
 
@@ -235,7 +251,8 @@ public class MyTripsView extends JPanel
         buttons.add(deleteButton);
 
 
-        card.add(buttons, BorderLayout.EAST);
+        card.add(buttons, BorderLayout.SOUTH);
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
 
         return card;
     }
@@ -273,10 +290,7 @@ public class MyTripsView extends JPanel
 
             refreshTrips();
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Trip deleted successfully!"
-            );
+            showNotice("Trip deleted.");
         } else {
             JOptionPane.showMessageDialog(
                     this,
@@ -331,16 +345,20 @@ public class MyTripsView extends JPanel
         form.add(new JLabel("End Date:"));
         form.add(endSpinner);
 
-        int choice = JOptionPane.showConfirmDialog(
-                this,
-                form,
-                "Edit Trip",
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE
-        );
-
-        if (choice != JOptionPane.OK_OPTION) {
-            return;
+        while (true) {
+            int choice = JOptionPane.showConfirmDialog(this, form, "Edit Trip",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (choice != JOptionPane.OK_OPTION) {
+                return;
+            }
+            try {
+                startSpinner.commitEdit();
+                endSpinner.commitEdit();
+                break;
+            } catch (java.text.ParseException e) {
+                JOptionPane.showMessageDialog(this, "Enter dates in yyyy-MM-dd format.",
+                        "Invalid Date", JOptionPane.ERROR_MESSAGE);
+            }
         }
 
         String userId = userIdSupplier.get();
@@ -385,10 +403,7 @@ public class MyTripsView extends JPanel
 
         refreshTrips();
 
-        JOptionPane.showMessageDialog(
-                this,
-                "Trip updated successfully!"
-        );
+        showNotice("Trip updated.");
     }
 
 

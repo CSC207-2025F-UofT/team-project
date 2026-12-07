@@ -16,7 +16,7 @@ public class LoginView extends JPanel
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
 
-    private final JButton loginButton = new JButton("Login");
+    private final JButton loginButton = new JButton("Sign in");
     private final JButton registerButton = new JButton("Create Account");
 
     private final JLabel errorLabel = new JLabel(" ");
@@ -34,17 +34,15 @@ public class LoginView extends JPanel
         loginViewModel.addPropertyChangeListener(this);
 
         setLayout(new GridBagLayout());
+        setBackground(RoamlyStyle.BACKGROUND);
 
-        JPanel form = new JPanel();
+        JPanel form = RoamlyStyle.surface(new BorderLayout(), 30);
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
 
-        JLabel title = new JLabel("Roamly");
-        title.setFont(new Font("SansSerif", Font.BOLD, 32));
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel title = RoamlyStyle.heading("Roamly", 32);
 
-        JLabel subtitle = new JLabel("Welcome back");
-        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel subtitle = new JLabel("Sign in to plan your trips.");
+        subtitle.setForeground(RoamlyStyle.MUTED);
 
         errorLabel.setForeground(Color.RED);
 
@@ -63,18 +61,19 @@ public class LoginView extends JPanel
         form.add(errorLabel);
         form.add(Box.createVerticalStrut(10));
 
-        loginButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        registerButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        RoamlyStyle.primary(loginButton);
 
         form.add(loginButton);
         form.add(Box.createVerticalStrut(10));
         form.add(registerButton);
 
+        RoamlyStyle.alignForm(form);
         add(form);
 
         loginButton.addActionListener(e -> attemptLogin());
 
         passwordField.addActionListener(e -> attemptLogin());
+        usernameField.addActionListener(e -> passwordField.requestFocusInWindow());
 
         registerButton.addActionListener(e -> {
             clearFields();
