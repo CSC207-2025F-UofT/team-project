@@ -2,7 +2,7 @@ import framework_and_drivers.CombinedUserDataAccess;
 import framework_and_drivers.external.ChessAPI;
 import framework_and_drivers.external.FENConverter;
 import framework_and_drivers.external.StockfishAPI;
-import framework_and_drivers.GUI.View;
+import framework_and_drivers.gui.View;
 import framework_and_drivers.storage.FileGameDataAccess;
 import framework_and_drivers.storage.SessionMemory;
 import interface_adapters.AppInitializer;
