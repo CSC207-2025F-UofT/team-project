@@ -139,7 +139,7 @@ public final class JoobleJobSearch implements PagedJobSearchSource {
         .company(company.isEmpty() ? "Company not listed" : company)
         .location(location)
         .descriptionText(description)
-        .workArrangement(WorkArrangementDetector.detect(title, location, description))
+        .workArrangements(WorkArrangementDetector.detect(title, location, description))
         .applicationUrl(link)
         .build();
   }

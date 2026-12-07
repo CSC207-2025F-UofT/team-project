@@ -1,6 +1,7 @@
 package entity;
 
 import java.util.Objects;
+import java.util.Set;
 
 /** An immutable job snapshot shared by Finder, recommendations and saved applications. */
 public final class JobPosting {
@@ -12,7 +13,7 @@ public final class JobPosting {
   private final String location;
   private final String descriptionText;
   private final String applicationUrl;
-  private final WorkArrangement workArrangement;
+  private final Set<WorkArrangement> workArrangements;
 
   private JobPosting(Builder builder) {
     source = identityPart(builder.source);
@@ -23,7 +24,7 @@ public final class JobPosting {
     location = Objects.requireNonNull(builder.location);
     descriptionText = Objects.requireNonNull(builder.descriptionText);
     applicationUrl = required(builder.applicationUrl);
-    workArrangement = Objects.requireNonNull(builder.workArrangement);
+    workArrangements = builder.workArrangements;
   }
 
   private static String required(String value) {
@@ -78,8 +79,16 @@ public final class JobPosting {
     return applicationUrl;
   }
 
+  /** Returns a single mode for callers that cannot represent multiple alternatives. */
   public WorkArrangement getWorkArrangement() {
-    return workArrangement;
+    return workArrangements.size() == 1
+        ? workArrangements.iterator().next()
+        : WorkArrangement.UNKNOWN;
+  }
+
+  /** All explicitly supported alternatives, or an empty set when the mode is unclear. */
+  public Set<WorkArrangement> getWorkArrangements() {
+    return workArrangements;
   }
 
   /** Builds a snapshot without positional arguments for its optional fields. */
@@ -92,7 +101,7 @@ public final class JobPosting {
     private String location = "";
     private String descriptionText = "";
     private String applicationUrl = "";
-    private WorkArrangement workArrangement = WorkArrangement.UNKNOWN;
+    private Set<WorkArrangement> workArrangements = Set.of();
 
     /**
      * Starts a posting identified by its source, company board and external post ID.
@@ -139,7 +148,16 @@ public final class JobPosting {
 
     /** Sets explicitly known work arrangements; the default is UNKNOWN. */
     public Builder workArrangement(WorkArrangement value) {
-      workArrangement = value;
+      workArrangements = value == WorkArrangement.UNKNOWN ? Set.of() : Set.of(value);
+      return this;
+    }
+
+    /** Sets all explicitly advertised modes for this posting. */
+    public Builder workArrangements(Set<WorkArrangement> values) {
+      if (values.contains(WorkArrangement.UNKNOWN)) {
+        throw new IllegalArgumentException("Use an empty set for an unknown arrangement.");
+      }
+      workArrangements = Set.copyOf(values);
       return this;
     }
 

@@ -5,6 +5,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import use_case.search_jobs.SearchJobsInputBoundary;
 import use_case.search_jobs.SearchJobsInputData;
+import use_case.search_jobs.WorkArrangementFilter;
 
 /** Builds input data and schedules use-case work off the UI thread. */
 public final class SearchJobsController {
@@ -37,7 +38,14 @@ public final class SearchJobsController {
 
   /** Searches job keywords with independent company and location filters. */
   public void execute(String query, String company, String location) {
-    submit(SearchJobsInputData.withFilters(query, company, location), "Searching job listings...");
+    execute(query, company, location, WorkArrangementFilter.ANY);
+  }
+
+  /** Submits the criteria for a paginated search. */
+  public void execute(String query, String company, String location, WorkArrangementFilter filter) {
+    submit(
+        SearchJobsInputData.withFilters(query, company, location).withArrangement(filter),
+        "Searching job listings...");
   }
 
   /** Continues the last submitted search, preserving the displayed rows. */
@@ -54,7 +62,15 @@ public final class SearchJobsController {
 
   /** Searches the selected board with an optional location filter. */
   public void executeForBoard(String query, String location, String board) {
-    submit(new SearchJobsInputData(query, location, board), "Searching company boards...");
+    executeForBoard(query, location, board, WorkArrangementFilter.ANY);
+  }
+
+  /** Submits all criteria for the selected company board or the directory. */
+  public void executeForBoard(
+      String query, String location, String board, WorkArrangementFilter filter) {
+    submit(
+        new SearchJobsInputData(query, location, board).withArrangement(filter),
+        "Searching company boards...");
   }
 
   private void submit(SearchJobsInputData input, String message) {

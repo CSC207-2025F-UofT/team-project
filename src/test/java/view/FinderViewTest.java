@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import app.FinderApplication;
 import data_access.DemoJobSource;
 import entity.JobPosting;
+import entity.WorkArrangement;
 import interface_adapter.add_to_shortlist.SearchResultPostingLookup;
 import interface_adapter.search_jobs.SearchJobsController;
 import interface_adapter.search_jobs.SearchJobsPresenter;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -46,8 +48,108 @@ import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
 import use_case.port.PagedJobSearchSource;
 import use_case.search_jobs.SearchJobsInteractor;
+import use_case.search_jobs.WorkArrangementFilter;
 
 class FinderViewTest {
+  @Test
+  void workArrangementAloneFindsEachExplicitOptionAndKeepsUnknownsUnderAny() throws Exception {
+    onEdt(
+        () -> {
+          JobPosting choice =
+              new JobPosting.Builder("greenhouse", "board", "1")
+                  .title("Product Design Intern")
+                  .company("Example")
+                  .location("Remote/Hybrid- New York City")
+                  .workArrangements(Set.of(WorkArrangement.REMOTE, WorkArrangement.HYBRID))
+                  .applicationUrl("https://example.com/1")
+                  .build();
+          JobPosting unknown =
+              new JobPosting.Builder("greenhouse", "board", "2")
+                  .title("Design Intern")
+                  .company("Example")
+                  .location("Toronto")
+                  .applicationUrl("https://example.com/2")
+                  .build();
+          FinderView view =
+              FinderApplication.createView(
+                  () -> new JobFetchResult(List.of(choice, unknown), List.of("board"), List.of()),
+                  Runnable::run,
+                  Runnable::run,
+                  url -> {},
+                  "Company boards");
+          JComboBox<?> filter = components(view, JComboBox.class).get(0);
+          JTable table = components(view, JTable.class).get(0);
+          for (WorkArrangementFilter value :
+              List.of(WorkArrangementFilter.REMOTE, WorkArrangementFilter.HYBRID)) {
+            filter.setSelectedItem(value);
+            button(view, "Search").doClick();
+            assertEquals(1, table.getRowCount());
+            assertEquals("Remote / Hybrid", table.getValueAt(0, 3));
+          }
+          fieldWithLabel(view, "Location (optional)").setText("Canada");
+          button(view, "Search").doClick();
+          assertEquals(0, table.getRowCount());
+          fieldWithLabel(view, "Location (optional)").setText("");
+          filter.setSelectedItem(WorkArrangementFilter.ONSITE);
+          button(view, "Search").doClick();
+          assertEquals(0, table.getRowCount());
+          filter.setSelectedItem(WorkArrangementFilter.ANY);
+          fieldWithLabel(view, "Keywords (optional)").setText("Design");
+          button(view, "Search").doClick();
+          assertEquals(2, table.getRowCount());
+          assertEquals("Not specified", table.getValueAt(1, 3));
+          return null;
+        });
+  }
+
+  @Test
+  void filteredJoobleSearchCanContinuePastPagesWithNoMatchingMode() throws Exception {
+    onEdt(
+        () -> {
+          List<Integer> pages = new ArrayList<>();
+          PagedJobSearchSource provider =
+              (input, page) -> {
+                pages.add(page);
+                WorkArrangement mode = page == 4 ? WorkArrangement.REMOTE : WorkArrangement.ONSITE;
+                JobPosting job =
+                    new JobPosting.Builder("jooble", "ca", String.valueOf(page))
+                        .title("Intern")
+                        .company("Example")
+                        .workArrangement(mode)
+                        .applicationUrl("https://example.com/" + page)
+                        .build();
+                return new PagedJobSearchSource.Page(
+                    new JobFetchResult(List.of(job), List.of("jooble"), List.of()), 4);
+              };
+          JTabbedPane tabs =
+              FinderApplication.createLiveView(
+                  new DemoJobSource(),
+                  Optional.of(provider),
+                  Runnable::run,
+                  Runnable::run,
+                  url -> {},
+                  "Boards");
+          Container panel = (Container) tabs.getSelectedComponent();
+          JComboBox<?> filter = components(panel, JComboBox.class).get(0);
+          filter.setSelectedItem(WorkArrangementFilter.REMOTE);
+          button(panel, "Search").doClick();
+          JTable table = components(panel, JTable.class).get(0);
+          assertEquals(0, table.getRowCount());
+          assertEquals(List.of(1, 2, 3), pages);
+          assertTrue(text(panel).contains("Choose Load more"));
+          JButton more = button(panel, "Load more");
+          assertTrue(more.isEnabled());
+          more.doClick();
+          assertEquals(List.of(1, 2, 3, 4), pages);
+          assertEquals("Remote", table.getValueAt(0, 3));
+          assertFalse(more.isEnabled());
+          filter.setSelectedItem(WorkArrangementFilter.HYBRID);
+          assertEquals(0, table.getRowCount());
+          assertFalse(more.isEnabled());
+          return null;
+        });
+  }
+
   @Test
   void realAssemblyValidatesSearchRendersResultsAndOpensOnlySelectedPosting() throws Exception {
     onEdt(
@@ -59,7 +161,8 @@ class FinderViewTest {
           JButton search = button(view, "Search");
           final JTable table = components(view, JTable.class).get(0);
           search.doClick();
-          assertTrue(text(view).contains("Enter keywords, a company, or a location."));
+          assertTrue(
+              text(view).contains("Enter keywords, a company, a location, or a work arrangement."));
           JTextField location = fieldWithLabel(view, "Location (optional)");
           location.setText("  tOrOnTo  ");
           search.doClick();
@@ -98,6 +201,7 @@ class FinderViewTest {
           CompanyBoardSource source = directory(requests);
           PagedJobSearchSource jooble =
               (input, page) -> {
+                assertEquals(WorkArrangementFilter.REMOTE, input.getArrangement());
                 joobleRequests.add(
                     List.of(input.getQuery(), input.getCompany(), input.getLocation()).toString());
                 return new PagedJobSearchSource.Page(
@@ -129,22 +233,40 @@ class FinderViewTest {
           employer.setText("  lAbS ");
           assertEquals("Alpha Labs", picker.getSelectedItem());
           employer.postActionEvent();
+          components(view, JComboBox.class).get(1).setSelectedItem(WorkArrangementFilter.REMOTE);
           employer.setText("Unknown Startup");
           assertTrue(text(view).contains("not in the Greenhouse directory"));
           assertFalse(button(view, "Search").isEnabled());
           assertTrue(joobleRequests.isEmpty());
-          button(view, "Search on Jooble").doClick();
+          button(view, "Continue in Jooble").doClick();
           assertEquals("Jooble Canada", tabs.getTitleAt(tabs.getSelectedIndex()));
-          assertEquals(List.of("[software, Unknown Startup, TORONTO]"), joobleRequests);
+          assertTrue(joobleRequests.isEmpty());
+          Container destination = (Container) tabs.getSelectedComponent();
+          JTextField joobleQuery = fieldWithLabel(destination, "Keywords (optional)");
+          JTextField joobleCompany = fieldWithLabel(destination, "Company (optional)");
+          JTextField joobleLocation = fieldWithLabel(destination, "Location (optional)");
+          assertEquals("software", joobleQuery.getText());
+          assertEquals("Unknown Startup", joobleCompany.getText());
+          assertEquals("TORONTO", joobleLocation.getText());
+          assertTrue(joobleQuery.isEnabled());
+          assertTrue(joobleCompany.isEnabled());
+          assertTrue(joobleLocation.isEnabled());
+          assertTrue(text(destination).contains("Press Search"));
+          joobleQuery.setText("data");
+          assertTrue(joobleRequests.isEmpty());
+          button(destination, "Search").doClick();
+          assertEquals(List.of("[data, Unknown Startup, TORONTO]"), joobleRequests);
           assertEquals(List.of("all", "opaque-token", "opaque-token"), requests);
           assertEquals("software", keywords.getText());
 
           tabs.setSelectedIndex(tabs.indexOfTab("Company boards"));
           keywords.setText("");
           fieldWithLabel(view, "Location (optional)").setText("");
-          button(view, "Search on Jooble").doClick();
+          button(view, "Continue in Jooble").doClick();
+          assertEquals(List.of("[data, Unknown Startup, TORONTO]"), joobleRequests);
+          button(destination, "Search").doClick();
           assertEquals(
-              List.of("[software, Unknown Startup, TORONTO]", "[, Unknown Startup, ]"),
+              List.of("[data, Unknown Startup, TORONTO]", "[, Unknown Startup, ]"),
               joobleRequests);
           return null;
         });
@@ -290,8 +412,9 @@ class FinderViewTest {
           JTable table = components(panel, JTable.class).get(0);
           assertEquals(1, table.getRowCount());
           assertEquals("An unconfigured startup", table.getValueAt(0, 1));
-          assertEquals(provider, table.getValueAt(0, 3));
-          table.changeSelection(0, 3, false, false);
+          int sourceColumn = table.getColumnModel().getColumnIndex("Source");
+          assertEquals(provider, table.getValueAt(0, sourceColumn));
+          table.changeSelection(0, sourceColumn, false, false);
           table.getActionMap().get("openSelectedLink").actionPerformed(null);
           button(panel, "Open application page").doClick();
           assertEquals(List.of(homepage, intern.getApplicationUrl()), opened);
@@ -343,7 +466,9 @@ class FinderViewTest {
           assertFalse(more.isEnabled());
           company.postActionEvent();
           assertTrue(pages.isEmpty());
-          assertTrue(text(panel).contains("Enter keywords, a company, or a location."));
+          assertTrue(
+              text(panel)
+                  .contains("Enter keywords, a company, a location, or a work arrangement."));
           company.setText("  aMaZoN  ");
           location.setText("Toronto");
           keywords.setText("software");
@@ -662,6 +787,7 @@ class FinderViewTest {
               new JobPosting.Builder("greenhouse", "a", "1")
                   .title("Software Intern")
                   .company("A")
+                  .workArrangement(WorkArrangement.HYBRID)
                   .applicationUrl("https://example.com/a")
                   .build();
 
@@ -669,12 +795,13 @@ class FinderViewTest {
               new JobPosting.Builder("greenhouse", "b", "2")
                   .title("Software Co-op")
                   .company("B")
+                  .workArrangements(Set.of(WorkArrangement.HYBRID, WorkArrangement.REMOTE))
                   .applicationUrl("https://example.com/b")
                   .build();
 
           JobPosting unrelated =
               new JobPosting.Builder("greenhouse", "b", "3")
-                  .title("Software Lead")
+                  .title("Software Onsite Intern")
                   .company("B")
                   .applicationUrl("https://example.com/c")
                   .build();
@@ -734,10 +861,8 @@ class FinderViewTest {
                   saved::add);
 
           screen.set(view);
-
-          fieldWithLabel(view, "Keywords (optional)")
-              .setText("software");
-
+          components(view, JComboBox.class).get(0).setSelectedItem(WorkArrangementFilter.HYBRID);
+          fieldWithLabel(view, "Keywords (optional)").setText("software");
           button(view, "Search").doClick();
 
           JTable table = components(view, JTable.class).get(0);

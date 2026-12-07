@@ -18,7 +18,7 @@ import javax.swing.event.DocumentListener;
 final class CompanySelector extends JPanel {
   private final JTextField name = new JTextField(17);
   private final JComboBox<String> choices = new JComboBox<>();
-  private final JButton jooble = new JButton("Search on Jooble");
+  private final JButton jooble = new JButton();
   private final List<Map.Entry<String, String>> directory;
   private final List<Map.Entry<String, String>> matches = new ArrayList<>();
   private String chosenToken;
