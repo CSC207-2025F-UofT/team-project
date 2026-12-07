@@ -82,7 +82,7 @@ class CastNetworkIntegrationTest {
         await(second.castState(), state -> state.responseRequired());
         assertTrue(first.castState().getState().statusMessage().contains("Magic Missiles"));
         assertFalse(first.castState().getState().responseRequired());
-        assertTrue(second.castState().getState().statusMessage().contains("RIGHT"));
+        assertTrue(second.castState().getState().statusMessage().contains("LEFT"));
         assertFalse(first.controlsState().getState().castEnabled());
         assertFalse(second.controlsState().getState().castEnabled());
         var pending = game.getPendingCast();
@@ -140,9 +140,15 @@ class CastNetworkIntegrationTest {
         await(second.castState(), state -> state.responseRequired());
         assertFalse(other.castState().getState().castPending());
         second.client().closeBlocking();
-        await(first.gameState(), state -> state.gameStatus().contains("Waiting"));
+        await(first.controlsState(), state -> state.hint().contains("Waiting for both"));
+        long departureRevision = first.gameState().getState().movementRevision();
+        room.publishState();
+        await(first.gameState(), state -> state.movementRevision() > departureRevision
+                && state.gameStatus().contains("Player 2 left the match."));
+        assertFalse(first.castState().getState().responseRequired());
         Connection replacement = connect("MAIN");
         await(replacement.castState(), state -> state.responseRequired());
+        await(first.gameState(), state -> state.gameStatus().contains("Your turn"));
         assertTrue(replacement.gameState().getState().gameStatus().startsWith("Player 2"));
         assertTrue(replacement.castState().getState().statusMessage().contains("Fireball"));
         assertFalse(replacement.controlsState().getState().castEnabled());

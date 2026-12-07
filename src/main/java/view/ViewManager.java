@@ -1,6 +1,6 @@
 package view;
 
-import adapters.controller.MenuActions;
+import adapters.controller.LobbyActions;
 import adapters.viewmodel.LobbyViewModel;
 import adapters.viewmodel.Screen;
 import adapters.viewmodel.ViewState;
@@ -25,7 +25,7 @@ public final class ViewManager extends JPanel implements PropertyChangeListener 
     private String nickname = "";
 
     public ViewManager(ViewState<Screen> screenState, ViewState<LobbyViewModel> lobbyState,
-                       GameView game, MenuActions actions) {
+                       JPanel game, LobbyActions actions) {
         this.screenState = screenState;
         this.lobbyState = lobbyState;
         setLayout(layout);
@@ -106,7 +106,7 @@ public final class ViewManager extends JPanel implements PropertyChangeListener 
         waiting.render(lobby);
     }
 
-    private void leaveLobby(MenuActions actions) {
+    private void leaveLobby(LobbyActions actions) {
         showScreen(Screen.PLAY);
         actions.leaveLobby();
     }

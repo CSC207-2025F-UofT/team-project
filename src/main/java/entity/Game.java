@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.function.Function;
 
 public class Game {
+    private static final int HAND_REFILL_SIZE = 3;
     private Board board;
     private HashMap<Player, Deck> drawPiles;
     private HashMap<Player, Deck> discardPiles;
@@ -33,6 +34,7 @@ public class Game {
     private boolean ordinaryCardPlayAllowed = true;
     private boolean ordinaryCardPlayAllowedByPhase = true;
     private boolean finished;
+    private boolean characterPlayedThisTurn;
 
     /// Initializes a new Game
     /// @param playerNames An ArrayList of the names of the players that will be playing this game
@@ -64,8 +66,19 @@ public class Game {
         for (Player player : players) {
             Deck draw = drawPiles.get(player);
             Deck hand = handPiles.get(player);
-            for (int i = 0; i < cardsPerPlayer && !draw.isEmpty(); i++) {
-                hand.addCard(draw.drawCard());
+            int count = Math.min(cardsPerPlayer, draw.size());
+            if (count <= 0) continue;
+            boolean needsCharacter = hand.getCards().stream().noneMatch(CharacterCard.class::isInstance)
+                    && draw.getCards().stream().anyMatch(CharacterCard.class::isInstance);
+            while (true) {
+                List<Card> dealt = new ArrayList<>(count);
+                for (int i = 0; i < count; i++) dealt.add(draw.drawCard());
+                if (!needsCharacter || dealt.stream().anyMatch(CharacterCard.class::isInstance)) {
+                    dealt.forEach(hand::addCard);
+                    break;
+                }
+                dealt.forEach(draw::addCard);
+                draw.shuffle();
             }
         }
     }
@@ -109,24 +122,29 @@ public class Game {
     public synchronized void markFinished() {
         finished = true;
     }
-    /// Ends the current turn
-    /// Ends the current turn: the current player draws one card, then
-    /// beginNextTurn() resets the new player's character actions and advances turn.
-    /// Win-condition checking is delegated to the EndTurnInteractor, which calls finish().
+    /** Refills the active hand to three, draws one extra card, then advances play. */
     public synchronized void endTurn() {
-        if (finished) {
+        endTurn(getCurrentPlayer());
+    }
+
+    public synchronized void endTurn(Player actor) {
+        if (isGameOver()) {
             throw new IllegalStateException("Game has already ended.");
+        }
+        Player current = getCurrentPlayer();
+        if (actor != current) {
+            throw new IllegalMoveException("It is the other player's turn.");
         }
         if (pendingCast != null) {
             throw new IllegalStateException("Resolve the pending cast before ending the turn.");
         }
-        Player current = getCurrentPlayer();
         if (current == null) {
             throw new IllegalStateException("There are no players in this game.");
         }
         Deck draw = drawPiles.get(current);
         Deck hand = handPiles.get(current);
-        if (!draw.isEmpty()) {
+        int cardsToDraw = Math.min(draw.size(), Math.max(0, HAND_REFILL_SIZE - hand.size()) + 1);
+        for (int drawn = 0; drawn < cardsToDraw; drawn++) {
             hand.addCard(draw.drawCard());
         }
         beginNextTurn();
@@ -196,6 +214,7 @@ public class Game {
             throw new IllegalMoveException("Place the character on your starting row or next to a friendly character.");
         }
         transferHandCardToBoard(player, card, x, y);
+        characterPlayedThisTurn = true;
     }
 
     private String characterSelectionFailure(Player player, Card card) {
@@ -205,6 +224,9 @@ public class Game {
         }
         if (!(card instanceof CharacterCard)) {
             return "Character placement requires a Character Card; Sorcery remains unsupported.";
+        }
+        if (characterPlayedThisTurn) {
+            return "You can only play one character per turn.";
         }
         if (isCardOnBoard(card)) {
             return "The selected card is already on the board.";
@@ -415,6 +437,7 @@ public class Game {
             throw new IllegalStateException("There are no players in this game.");
         }
         turn = (turn + 1) % maxTurn;
+        characterPlayedThisTurn = false;
         Player owner = getCurrentPlayer();
         for (int x = 0; x < 6; x++) {
             for (int y = 0; y < 6; y++) {

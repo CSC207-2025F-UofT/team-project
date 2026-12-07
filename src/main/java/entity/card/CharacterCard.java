@@ -9,6 +9,7 @@ public class CharacterCard extends Card {
     private boolean KOd;
     private boolean movedThisTurn;
     private boolean castThisTurn;
+    private int stunnedOwnerTurns;
     private boolean previouslyKnockedOut;
 
     public CharacterCard(Player owner, String name, int hp, int speed) {
@@ -67,12 +68,23 @@ public class CharacterCard extends Card {
         movedThisTurn = true;
     }
 
-    /** Called after a successful cast; does not impose an unconfirmed limit on cast count. */
+    /** Records an accepted cast. Cast eligibility is checked before opening reactions. */
     public void recordCast() { castThisTurn = true; }
+
+    public boolean isStunned() { return stunnedOwnerTurns > 0; }
+
+    /** Stun consumes actions immediately and through the affected owner's next turn. */
+    public void stun() {
+        movedThisTurn = true;
+        castThisTurn = true;
+        // Two owner-turn boundaries: enter the skipped turn, then recover on the following turn.
+        stunnedOwnerTurns = 2;
+    }
 
     /** Called only when this character's owner's next turn begins. */
     public void resetTurnActions() {
-        movedThisTurn = false;
-        castThisTurn = false;
+        stunnedOwnerTurns = Math.max(0, stunnedOwnerTurns - 1);
+        movedThisTurn = isStunned();
+        castThisTurn = isStunned();
     }
 }

@@ -36,6 +36,8 @@ import javax.swing.SwingUtilities;
 import networking.MessageRouter;
 import networking.client.GameClient;
 import networking.client.NetworkBoardActions;
+import networking.protocol.LobbyMessages;
+import networking.protocol.SavedBoard;
 import networking.protocol.MessageCodec;
 import networking.protocol.MessageType;
 import usecase.confirmmove.ConfirmMoveInteractor;
@@ -65,6 +67,10 @@ public final class ClientAppBuilder {
     }
 
     Connection build(URI address, String roomCode, GameView view) {
+        return build(address, MessageType.JOIN_ROOM, roomCode, view, null);
+    }
+
+    Connection build(URI address, MessageType openingAction, Object request, GameView view, ClientMenus menus) {
         var gameState = new ViewState<>(GameViewModel.empty().withGameStatus("Connecting..."));
         var castState = new ViewState<>(CastViewModel.idle());
         var controlsState = new ViewState<>(CastControlsViewModel.empty());
@@ -77,6 +83,8 @@ public final class ClientAppBuilder {
                 input -> sendAction(client, codec, MessageType.CAST_SPELL, input), castPresenter);
         var boardActions = new NetworkBoardActions((type, input) -> sendAction(client, codec, type, input));
         if (view != null) {
+            view.bindMatchActions(boardActions::endTurn, boardActions::canAct,
+                    slot -> sendAction(client, codec, MessageType.SAVE_BOARD, slot));
             view.bindCastController(controller);
             view.bindBoardActions(new ConfirmMoveController(boardActions), new PlayCardController(boardActions));
             view.bindCastReaction(
@@ -96,7 +104,17 @@ public final class ClientAppBuilder {
                 }
                 matchPresenter.present(snapshot, boardActions.receiveMatch(snapshot));
                 controller.receiveMatch(snapshot);
-                if (view != null) view.renderCastReaction(matchPresenter.castReaction(snapshot));
+                if (view != null) {
+                    view.renderCastReaction(matchPresenter.castReaction(snapshot));
+                    view.enableSave(true);
+                }
+                if (menus != null) menus.matchStarted();
+            }
+
+            void opponentLeft(String notice) {
+                // A buffered pre-departure snapshot could otherwise clear the notice when playback ends.
+                deferred = null;
+                matchPresenter.opponentLeft(notice);
             }
 
             void animate(ResolveCastResult result) {
@@ -114,19 +132,37 @@ public final class ClientAppBuilder {
         }
         var updates = new MatchUpdates();
         router.register(MessageType.MATCH_STATE, MatchSnapshot.class, (context, snapshot) -> updates.accept(snapshot));
+        router.register(MessageType.TURN_CLOCK, Integer.class, (context, seconds) ->
+                gameState.setState(gameState.getState().withRemainingTurnSeconds(seconds)));
+        if (menus != null) {
+            router.register(MessageType.LOBBY_STATE, LobbyMessages.Roster.class, (context, roster) -> menus.roster(roster));
+            router.register(MessageType.LOBBY_CLOSED, String.class, (context, reason) -> menus.lobbyClosed(reason));
+        }
+        if (view != null) {
+            var saves = new FileSaveGameDataAccess(ClientMenus.SAVE_DIRECTORY);
+            router.register(MessageType.SAVE_BOARD, SavedBoard.class, (context, saved) -> {
+                try {
+                    saves.save(saved.snapshot(), saved.slot());
+                    view.showFeedback("Saved " + saved.slot() + ". Open Load Save in the Play menu to inspect it.");
+                } catch (IllegalArgumentException | java.io.UncheckedIOException failure) {
+                    view.showFeedback(failure.getMessage());
+                }
+            });
+        }
         router.register(MessageType.RESOLVE_CAST, ResolveCastResult.class, (context, result) -> updates.animate(result));
         router.register(MessageType.CAST_SPELL, CastOutputData.class,
                 (context, output) -> controller.receiveCast(output));
         router.register(MessageType.REQUEST_REJECTED, String.class,
                 (context, reason) -> {
+                    if (menus != null && menus.showLobbyError(reason)) return;
                     if (!boardActions.reject(reason)) controller.requestNotAccepted(reason);
                 });
         router.register(MessageType.PLAYER_DISCONNECTED, String.class,
-                (context, reason) -> castPresenter.presentConnectionUnavailable(reason));
+                (context, reason) -> updates.opponentLeft(reason));
         client.setConnectionListeners(() -> {
             controller.connected();
             try {
-                client.send(codec.encode(MessageType.JOIN_ROOM, roomCode));
+                client.send(codec.encode(openingAction, request));
             } catch (RuntimeException exception) {
                 controller.disconnected("Could not join the match. Reopen the client to reconnect.");
             }
@@ -135,13 +171,17 @@ public final class ClientAppBuilder {
             updates.animating = false;
             boardActions.disconnect();
             controller.disconnected(reason);
-            if (view != null) view.clearCastReaction();
+            if (view != null) {
+                view.clearCastReaction();
+                view.enableSave(false);
+            }
+            if (menus != null) menus.connectionLost(reason);
             gameState.setState(gameState.getState().withGameStatus("Disconnected"));
         });
         return new Connection(client, controller, gameState, castState, controlsState);
     }
 
-    private static void sendAction(GameClient client, MessageCodec codec, MessageType type, Object input) {
+    static void sendAction(GameClient client, MessageCodec codec, MessageType type, Object input) {
         String message = codec.encode(type, input);
         try {
             client.send(message);
@@ -156,12 +196,7 @@ public final class ClientAppBuilder {
         }
         GameView view = new GameView();
         Connection connection = build(address, roomCode, view);
-        connection.gameState().addPropertyChangeListener(view);
-        connection.castState().addPropertyChangeListener(view);
-        connection.controlsState().addPropertyChangeListener(view);
-        view.render(connection.gameState().getState());
-        view.renderCast(connection.castState().getState());
-        view.renderCastControls(connection.controlsState().getState());
+        attach(view, connection);
 
         JFrame frame = new JFrame("Spells to Save the World · " + roomCode);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -181,6 +216,15 @@ public final class ClientAppBuilder {
         frame.setVisible(true);
         connection.client().connect();
         return frame;
+    }
+
+    static void attach(GameView view, Connection connection) {
+        connection.gameState().addPropertyChangeListener(view);
+        connection.castState().addPropertyChangeListener(view);
+        connection.controlsState().addPropertyChangeListener(view);
+        view.render(connection.gameState().getState());
+        view.renderCast(connection.castState().getState());
+        view.renderCastControls(connection.controlsState().getState());
     }
 
     /**
@@ -241,7 +285,8 @@ public final class ClientAppBuilder {
                 presenter,
                 onShowRules,
                 onQuit);
-        view.bindMenuActions(menuActions);
+        view.bindMatchActions(menuActions::endTurn, () -> presenter.getCurrentGame() != null && presenter.getCurrentGame().getCurrentPlayer() == localPlayer, menuActions::saveGame);
+        view.enableSave(true);
         presenter.presentGameStarted(game);
         return new LocalMenuGame(view, presenter, state, menuActions);
     }

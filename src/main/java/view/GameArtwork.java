@@ -5,7 +5,6 @@ import adapters.viewmodel.GameViewModel.CardViewData;
 
 import javax.imageio.ImageIO;
 import javax.swing.Icon;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.FontMetrics;

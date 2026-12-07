@@ -9,6 +9,10 @@ import networking.MessageRouter;
 import networking.protocol.BoardActionRequest;
 import networking.protocol.MessageCodec;
 import networking.protocol.MessageType;
+import networking.protocol.LobbyMessages;
+import networking.protocol.SavedBoard;
+import usecase.savegame.SaveGameInteractor;
+import usecase.startgame.StartGameInteractor;
 import networking.server.GameRoom;
 import networking.server.GameServer;
 import networking.server.RoomManager;
@@ -25,6 +29,11 @@ public final class ServerAppBuilder {
     private final MessageRouter<WebSocket> lobby = new MessageRouter<>();
 
     public ServerAppBuilder() {
+        lobby.register(MessageType.CREATE_ROOM, String.class, rooms::host);
+        lobby.register(MessageType.ENTER_LOBBY, LobbyMessages.Join.class, rooms::enter);
+        lobby.register(MessageType.MATCH_STARTED, String.class, (connection, code) ->
+                rooms.start(connection, code, (roomCode, names) ->
+                        addMatch(roomCode, StartGameInteractor.createMatch(names.getFirst(), names.getLast()))));
         lobby.register(MessageType.JOIN_ROOM, String.class, rooms::join);
     }
 
@@ -40,6 +49,10 @@ public final class ServerAppBuilder {
         room.registerAction(MessageType.RESOLVE_CAST, ResolveCastInput.class, ResolveCastInput::revision,
                 (player, request) -> new ResolveCastInteractor(game, player,
                         result -> room.broadcast(codec.encode(MessageType.RESOLVE_CAST, result))).execute(request));
+        room.registerAction(MessageType.END_TURN, Long.class, Long::longValue,
+                (player, revision) -> game.endTurn(player));
+        room.getRouter().register(MessageType.SAVE_BOARD, String.class, (connection, slot) ->
+                connection.send(codec.encode(MessageType.SAVE_BOARD, new SavedBoard(slot, SaveGameInteractor.snapshot(game)))));
         var boardActions = new GameBoardActions(game);
         room.registerAction(MessageType.PLAY_CARD, BoardActionRequest.Play.class, BoardActionRequest.Play::revision,
                 (player, request) -> boardActions.playFor(player).playCard(request.selection()));

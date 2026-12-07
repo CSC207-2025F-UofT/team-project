@@ -1,6 +1,15 @@
 package networking;
 
 import adapters.data.MatchSnapshot;
+import entity.PendingCast;
+import java.util.concurrent.TimeUnit;
+import networking.protocol.SavedBoard;
+import entity.card.SorceryCard;
+import adapters.presenter.SavedBoardPresenter;
+import adapters.dataaccess.FileSaveGameDataAccess;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
 import app.demo.CastDemoGame;
 import app.ServerAppBuilder;
 import entity.board.Direction;
@@ -169,6 +178,94 @@ class GameRoomActionTest {
         assertNull(responseGame.getPendingCast());
         assertEquals(afterReaction + 1, revision(first));
         assertNull(snapshot(second).pendingCast());
+    }
+
+    @Test void clockPausesDuringReactionsAndDisconnectsAndExpiresExactlyOnce() {
+        var seconds = new AtomicInteger();
+        var timedRoom = new GameRoom(game, new GameSnapshotReader(game)::snapshot,
+                () -> TimeUnit.SECONDS.toNanos(seconds.get()));
+        var first = new SocketProbe();
+        var second = new SocketProbe();
+        timedRoom.join(first.socket);
+        seconds.set(90);
+        timedRoom.join(second.socket);
+        long turnRevision = revision(first);
+        seconds.addAndGet(50);
+        timedRoom.tickClock();
+        assertEquals(70, clock(first));
+        assertEquals(turnRevision, revision(first));
+        var tile = game.getBoard().getTile(2, 3);
+        var owner = game.getCurrentPlayer();
+        game.setPendingCast(new PendingCast(owner, tile.getCharacterCard(), 2, 3,
+                tile.getSpells().getFirst(), Direction.RIGHT));
+        timedRoom.publishState();
+        seconds.addAndGet(300);
+        timedRoom.tickClock();
+        assertEquals(70, clock(second));
+        game.clearPendingCast();
+        timedRoom.publishState();
+        timedRoom.leave(second.socket);
+        seconds.addAndGet(300);
+        timedRoom.join(second.socket);
+        seconds.addAndGet(69);
+        timedRoom.tickClock();
+        assertEquals(1, clock(first));
+        int handSize = game.getHandCards(owner).size();
+        seconds.incrementAndGet();
+        timedRoom.tickClock();
+        timedRoom.tickClock();
+        assertSame(game.getPlayers().getLast(), game.getCurrentPlayer());
+        assertEquals(handSize + 1, game.getHandCards(owner).size());
+        assertEquals(120, clock(second));
+    }
+
+    @Test void saveRequestReturnsAnInspectableBoardWithoutChangingTheTurnOrRevision(@TempDir Path directory) {
+        var builder = new ServerAppBuilder();
+        builder.addMatch("MAIN", game);
+        var server = builder.build(0);
+        var first = new SocketProbe();
+        server.onMessage(first.socket, codec.encode(MessageType.JOIN_ROOM, "MAIN"));
+        long before = revision(first);
+        var mirror = new SorceryCard(game.getPlayers().getLast(), "Mirror", true);
+        mirror.face(Direction.UPLEFT);
+        game.getBoard().playCard(1, 0, mirror);
+        game.getBoard().getTile(2, 3).getCharacterCard().stun();
+        server.onMessage(first.socket, codec.encode(MessageType.SAVE_BOARD, "mid-match"));
+        var saved = codec.decodePayload(codec.decode(first.messages.getLast()), SavedBoard.class);
+        var store = new FileSaveGameDataAccess(directory);
+        store.save(saved.snapshot(), saved.slot());
+        var loaded = store.load("mid-match");
+        assertEquals(saved.snapshot().tiles(), loaded.tiles());
+        var tile = loaded.tiles().get(3 * 6 + 2);
+        assertEquals("Aki", tile.characterName());
+        assertEquals(150, tile.characterHp());
+        assertEquals(List.of("Fireball", "Magic Missiles"), tile.spellNames());
+        assertTrue(tile.stunned());
+        var inspection = SavedBoardPresenter.present(loaded);
+        assertTrue(inspection.tileAt(2, 3).occupant().description().contains("Stunned"));
+        assertTrue(inspection.tileAt(1, 0).opponentControlled());
+        assertTrue(inspection.tileAt(1, 0).occupant().description().contains("UPLEFT"));
+        assertEquals(before, revision(first));
+        assertFalse(game.isGameOver());
+    }
+
+    @Test void oldSaveSlotsStillShowCharactersEquipmentAndSorceries(@TempDir Path directory) throws Exception {
+        Files.writeString(directory.resolve("legacy.txt"), """
+                player1Name=Ada
+                player2Name=Grace
+                tile=2,3,Aki,Ada,50,,Fireball;Magic+Missiles
+                tile=3,3,,,,Mirror,
+                """);
+        var saved = new FileSaveGameDataAccess(directory).load("legacy");
+        var inspection = SavedBoardPresenter.present(saved);
+        assertEquals(50, inspection.tileAt(2, 3).occupant().currentHp());
+        assertEquals("Magic Missiles", inspection.tileAt(2, 3).spells().getLast().name());
+        assertEquals("Mirror", inspection.tileAt(3, 3).occupant().name());
+    }
+
+    private int clock(SocketProbe probe) {
+        return probe.messages.stream().map(codec::decode).filter(m -> m.type() == MessageType.TURN_CLOCK)
+                .map(m -> codec.decodePayload(m, Integer.class)).reduce((previous, current) -> current).orElseThrow();
     }
 
     private int handIndex(SocketProbe probe, String name) {

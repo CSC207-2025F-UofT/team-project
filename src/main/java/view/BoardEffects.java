@@ -118,12 +118,12 @@ final class BoardEffects extends JComponent {
             paintArrow(painter, center(arrow.from()), center(arrow.to()));
         }
         for (Arrow arrow : directionArrows) {
-            var next = new GridTransform(arrow.x(), arrow.y(), arrow.direction()).step();
+            var screenStep = new GridTransform(0, 0, arrow.direction()).step();
             Rectangle tile = tileBounds.apply(new Point(arrow.x(), arrow.y()));
             // Keep the arrow inside the tile, including when it points off the board.
             double x = tile.getCenterX(), y = tile.getCenterY();
-            double dx = (next.x() - arrow.x()) * tile.width * 0.38;
-            double dy = (next.y() - arrow.y()) * tile.height * 0.38;
+            double dx = screenStep.x() * tile.width * 0.38;
+            double dy = screenStep.y() * tile.height * 0.38;
             paintArrow(painter, new Point2D.Double(x - dx, y - dy), new Point2D.Double(x + dx, y + dy));
         }
         for (Trajectory trajectory : trajectories) {

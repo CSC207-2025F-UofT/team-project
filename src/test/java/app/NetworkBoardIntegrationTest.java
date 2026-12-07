@@ -6,8 +6,9 @@ import adapters.viewmodel.ViewState;
 import entity.Game;
 import entity.Player;
 import entity.TestGames;
-import entity.board.BoardPosition;
 import entity.card.Card;
+import entity.card.CharacterCard;
+import entity.board.Direction;
 import networking.MessageRouter;
 import networking.client.GameClient;
 import networking.protocol.BoardActionRequest;
@@ -132,7 +133,65 @@ class NetworkBoardIntegrationTest {
         await(first.connection().castState(), state -> !state.castPending());
         await(second.connection().castState(), state -> !state.castPending());
         assertNull(game.getPendingCast());
-        assertTrue(game.getBoard().getTile(1, 4).getCharacterCard().hasCastThisTurn());
+        var caster = game.getBoard().getTile(1, 4).getCharacterCard();
+        assertTrue(caster.hasCastThisTurn());
+        assertEquals(50, caster.getHP(), "The redirected Fireball bursts at the wall and splashes its caster.");
+    }
+
+    @Test void secondPlayerPlacesMovesAndCastsUpFromTheirOwnHomeRow() throws Exception {
+        game.getBoard().playCard(4, 4, new CharacterCard(firstPlayer, "Target", 300, 1));
+        var host = connectView();
+        await(host.connection().gameState(), state -> state.gameStatus().contains("Waiting"));
+        var guest = connectView();
+        await(host.connection().gameState(), state -> state.gameStatus().contains("Your turn"));
+        SwingUtilities.invokeAndWait(() -> click(host.view(), "cast-pass"));
+        var guestState = guest.connection().gameState();
+        await(guestState, state -> state.gameStatus().contains("Your turn"));
+
+        SwingUtilities.invokeAndWait(() -> {
+            click(guest.view(), "hand-card-" + indexOf(game.getHandCards(secondPlayer), "Aki"));
+            var home = tileOnScreen(guest.view(), 1, 5);
+            assertSame(component(host.view(), "tile-E1"), tileOnScreen(host.view(), 4, 0));
+            assertEquals("tile-E1", home.getName());
+            assertHighlighted(guest.view(), home.getName());
+            home.doClick(0);
+            click(guest.view(), "confirm-move");
+        });
+        await(guestState, state -> occupiedBy(state, 4, 0, "Aki"));
+        SwingUtilities.invokeAndWait(() -> {
+            click(guest.view(), "hand-card-" + indexOf(game.getHandCards(secondPlayer), "Fireball"));
+            tileOnScreen(guest.view(), 1, 5).doClick(0);
+            click(guest.view(), "confirm-move");
+        });
+        await(guestState, state -> state.tileAt(4, 0).spells().size() == 1);
+        SwingUtilities.invokeAndWait(() -> {
+            tileOnScreen(guest.view(), 1, 5).doClick(0);
+            var destination = tileOnScreen(guest.view(), 1, 3);
+            assertHighlighted(guest.view(), destination.getName());
+            destination.doClick(0);
+            click(guest.view(), "confirm-move");
+        });
+        await(guestState, state -> occupiedBy(state, 4, 2, "Aki"));
+        SwingUtilities.invokeAndWait(() -> {
+            ((JComboBox<?>) component(guest.view(), "cast-character")).setSelectedIndex(0);
+            ((JComboBox<?>) component(guest.view(), "cast-spell")).setSelectedIndex(0);
+            ((JComboBox<?>) component(guest.view(), "cast-direction")).setSelectedItem(Direction.UP);
+            click(guest.view(), "cast-submit");
+        });
+        await(host.connection().castState(), state -> state.responseRequired());
+        assertEquals(Direction.DOWN, game.getPendingCast().getDirection());
+        SwingUtilities.invokeAndWait(() -> click(host.view(), "cast-pass"));
+        for (var client : List.of(host, guest)) {
+            await(client.connection().gameState(), state -> state.tileAt(4, 4).occupant().currentHp() == 200
+                    && state.tileAt(4, 2).occupant().currentHp() == 50);
+        }
+    }
+
+    private static JButton tileOnScreen(GameView view, int column, int row) {
+        Container grid = component(view, "tile-A1").getParent();
+        grid.setSize(600, 600);
+        grid.doLayout();
+        return (JButton) grid.getComponentAt(100 * column + 50, 100 * row + 50);
     }
 
     @Test void roomRejectsWrongTurnStaleAndInvalidActionsWithoutRetargetingHandIndex() throws Exception {
@@ -175,8 +234,8 @@ class NetworkBoardIntegrationTest {
         second.nextSnapshot();
         assertSame(hand.get(index), game.getBoard().getTile(1, 4).getCharacterCard());
         assertSame(hand.get(index + 1), game.getHandCards(firstPlayer).get(index));
-        assertTrue(afterMove.playTargets().get(index).contains(new BoardPosition(1, 5)),
-                "Without revision validation the old index would now play a different card");
+        assertTrue(afterMove.playTargets().get(index).isEmpty(),
+                "Playing a character spends this turn's placement");
         first.send(MessageType.PLAY_CARD, play);
         first.rejected("The match changed");
         var afterReplay = first.nextSnapshot();

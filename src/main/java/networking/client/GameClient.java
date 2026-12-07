@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 public class GameClient extends WebSocketClient {
     private final MessageCodec codec = new MessageCodec();
     private final MessageRouter<Void> router;
+    private volatile boolean retired;
     private Runnable connected = () -> { };
     private Consumer<String> unavailable = message -> { };
 
@@ -26,11 +27,24 @@ public class GameClient extends WebSocketClient {
         this.unavailable = unavailable;
     }
 
+    /** A replacement menu session owns the screen from this point forward. */
+    public void retire() {
+        retired = true;
+        close();
+    }
+
+    private void notifyUnavailable(String reason) {
+        SwingUtilities.invokeLater(() -> {
+            if (!retired) unavailable.accept(reason);
+        });
+    }
+
     @Override
     public void onOpen(ServerHandshake handshake) {
         System.out.println("Connected to server.");
         SwingUtilities.invokeLater(() -> {
-            if (isOpen()) connected.run();
+            if (retired) close();
+            else if (isOpen()) connected.run();
         });
     }
 
@@ -40,7 +54,7 @@ public class GameClient extends WebSocketClient {
             Message message = codec.decode(raw);
             SwingUtilities.invokeLater(() -> {
                 try {
-                    if (message != null && message.type() != null && router.hasListener(message.type())) {
+                    if (!retired && message != null && message.type() != null && router.hasListener(message.type())) {
                         router.dispatch(null, message);
                     }
                 } catch (RuntimeException exception) {
@@ -48,7 +62,7 @@ public class GameClient extends WebSocketClient {
                 }
             });
         } catch (RuntimeException exception) {
-            SwingUtilities.invokeLater(() -> unavailable.accept("Could not read the server message."));
+            notifyUnavailable("Could not read the server message.");
         }
     }
 
@@ -56,13 +70,12 @@ public class GameClient extends WebSocketClient {
     public void onClose(
             int code, String reason, boolean remote) {
         System.out.println("Disconnected (Goodbye World!)");
-        SwingUtilities.invokeLater(() -> unavailable.accept("Disconnected. Reopen the client to reconnect."));
+        notifyUnavailable("Disconnected from the server.");
     }
 
     @Override
     public void onError(Exception ex) {
         ex.printStackTrace();
-        SwingUtilities.invokeLater(() -> unavailable.accept(
-                "Connection unavailable. Check the server address and reopen the client."));
+        notifyUnavailable("Connection unavailable. Check the server address and try again.");
     }
 }

@@ -5,9 +5,11 @@ import entity.card.Card;
 import entity.card.SpellCard;
 import entity.card.SorceryCard;
 import entity.board.IllegalMoveException;
+import entity.deck.Deck;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +22,77 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GameTest {
+    @Test
+    void characterlessOpeningHandsAreReturnedAndBothPlayersRedrawFive() {
+        // The fixed deck has only sorceries in its top five cards.
+        var game = TestGames.withFixedDeck(new Player("First"), new Player("Second"));
+        game.dealInitialHands(5);
+        for (var owner : game.getPlayers()) {
+            assertEquals(5, game.getHandCards(owner).size());
+            assertTrue(game.getHandCards(owner).stream().anyMatch(CharacterCard.class::isInstance));
+            assertEquals(31, game.getDrawCount(owner));
+            assertTrue(game.getDiscard(owner).isEmpty());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 4", "1, 4", "2, 4", "3, 4", "5, 6"})
+    void endTurnRefillsToThreeThenDrawsOneExtra(int initialHandSize, int expectedHandSize) {
+        var first = new Player("First");
+        var second = new Player("Second");
+        var game = TestGames.withFixedDeck(first, second);
+        game.dealInitialHands(initialHandSize);
+        var oldHand = game.getHandCards(first);
+        var opponentHand = game.getHandCards(second);
+        int initialDrawCount = game.getDrawCount(first);
+
+        game.endTurn();
+
+        var newHand = game.getHandCards(first);
+        assertEquals(expectedHandSize, newHand.size());
+        assertEquals(oldHand, newHand.subList(0, oldHand.size()));
+        assertEquals(initialDrawCount - (expectedHandSize - initialHandSize), game.getDrawCount(first));
+        assertEquals(opponentHand, game.getHandCards(second));
+        assertSame(second, game.getCurrentPlayer());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 2, 3})
+    void endTurnDrawsOnlyWhatRemainsWhenThePileRunsOut(int cardsRemaining) {
+        var first = new Player("First");
+        var second = new Player("Second");
+        var game = new Game(new ArrayList<>(List.of(first, second)), owner -> {
+            var deck = new Deck();
+            for (int i = 0; i < cardsRemaining; i++) deck.addCard(new SpellCard(owner, "Fireball"));
+            return deck;
+        });
+
+        game.endTurn();
+
+        assertEquals(cardsRemaining, game.getHandCards(first).size());
+        assertEquals(0, game.getDrawCount(first));
+        assertSame(second, game.getCurrentPlayer());
+    }
+
+    @Test
+    void onlySuccessfulPlacementSpendsTheCurrentTurnsCharacterPlay() {
+        var game = TestGames.withFixedDeck(new Player("First"), new Player("Second"));
+        game.dealInitialHands(36);
+        var player = game.getCurrentPlayer();
+        var cards = game.getHandCards(player).stream().filter(CharacterCard.class::isInstance).toList();
+        assertThrows(IllegalMoveException.class, () -> game.placeCharacterFromHand(player, cards.get(0), 0, 3));
+        game.placeCharacterFromHand(player, cards.get(0), 0, 5);
+        assertTrue(game.getCharacterPlacementDestinations(player, cards.get(1)).isEmpty());
+        assertThrows(IllegalMoveException.class, () -> game.placeCharacterFromHand(player, cards.get(1), 1, 5));
+        game.endTurn();
+        var opponent = game.getCurrentPlayer();
+        var other = game.getHandCards(opponent).stream().filter(CharacterCard.class::isInstance).findFirst().orElseThrow();
+        game.placeCharacterFromHand(opponent, other, 0, 0);
+        game.endTurn();
+        game.placeCharacterFromHand(player, cards.get(1), 1, 5);
+        assertSame(cards.get(1), game.getBoard().getTile(1, 5).getCharacterCard());
+    }
+
     @Test
     void startingRowsUseCanonicalOrderRatherThanPlayerNamesOrCurrentTurn() {
         Player first = new Player("Same name");

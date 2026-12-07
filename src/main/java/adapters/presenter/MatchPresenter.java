@@ -15,27 +15,41 @@ import adapters.viewmodel.ViewState;
 /** Converts a server snapshot into local-player display data. */
 public final class MatchPresenter {
     private final ViewState<GameViewModel> state;
+    private String departureNotice;
 
     public MatchPresenter(ViewState<GameViewModel> state) { this.state = state; }
+
+    public void opponentLeft(String notice) {
+        departureNotice = notice;
+        var current = state.getState();
+        state.setState(current.withGameStatus(departureStatus(current.gameOver())));
+    }
+
+    private String departureStatus(boolean gameOver) {
+        return gameOver ? "Game over · " + departureNotice : departureNotice + " Waiting for them to rejoin.";
+    }
 
     public void present(MatchSnapshot snapshot) {
         present(snapshot, "");
     }
 
     public void present(MatchSnapshot snapshot, String boardFeedback) {
+        if (snapshot.ready()) departureNotice = null;
         String status = snapshot.gameOver() ? "Game over" : !snapshot.ready() ? "Waiting for the other player"
                 : snapshot.localPlayer().equals(snapshot.currentPlayer())
                 ? "Your turn" : snapshot.currentPlayer() + "'s turn";
+        String heading = departureNotice == null ? snapshot.localPlayer() + " · " + status
+                : departureStatus(snapshot.gameOver());
         var board = snapshot.board().stream().map(tile -> new TileViewData(
                 card(tile.occupant()), tile.spells().stream().map(this::card).toList(),
                 tile.occupant() != null
                         && !snapshot.localPlayer().equals(tile.occupant().owner()))).toList();
         var discard = snapshot.discard();
-        state.setState(new GameViewModel(snapshot.localPlayer() + " · " + status,
-                0, board, snapshot.hand().stream().map(this::card).toList(),
+        state.setState(new GameViewModel(heading,
+                snapshot.gameOver() ? 0 : state.getState().remainingTurnSeconds(), board, snapshot.hand().stream().map(this::card).toList(),
                 snapshot.drawCount(), discard.size(),
-                discard.isEmpty() ? null : card(discard.getLast()), snapshot.revision(), boardFeedback).withGameOver(snapshot.gameOver())
-                .withCastPending(snapshot.pendingCast() != null));
+                discard.isEmpty() ? null : card(discard.getLast()), snapshot.revision(), boardFeedback, snapshot.gameOver(),
+                snapshot.pendingCast() != null, snapshot.perspective()));
     }
 
     public CastReactionViewModel castReaction(MatchSnapshot snapshot) {
@@ -44,8 +58,9 @@ public final class MatchPresenter {
         var mirrors = new HashSet<Integer>();
         var redirects = new HashSet<Integer>();
         var deflects = new HashSet<Integer>();
+        var perspective = snapshot.perspective();
         var reactions = snapshot.reactions().stream().map(entry -> new CastReactionViewModel.Reaction(
-                entry.id(), entry.name(), entry.owner(), entry.tile(), entry.direction(),
+                entry.id(), entry.name(), entry.owner(), entry.tile(), perspective.orient(entry.direction()),
                 entry.target(), entry.negated())).toList();
         var pending = snapshot.pendingCast();
         boolean canRespond = !snapshot.gameOver() && pending != null && snapshot.ready()
@@ -54,17 +69,19 @@ public final class MatchPresenter {
         for (var tile : snapshot.board()) {
             if (tile.facing() != null && reactions.stream().noneMatch(entry -> entry.negated()
                     && new BoardPosition(tile.x(), tile.y()).equals(entry.tile()))) {
-                arrows.add(new Arrow(tile.x(), tile.y(), tile.facing()));
+                arrows.add(new Arrow(tile.x(), tile.y(), perspective.orient(tile.facing())));
             }
             if (canRespond && tile.occupant() == null && tile.spells().isEmpty()) {
                 destinations.add(new BoardPosition(tile.x(), tile.y()));
             }
         }
         if (pending != null) {
-            arrows.add(new Arrow(pending.getX(), pending.getY(), pending.getDirection()));
-            status = pending.getPlayerName() + " · " + pending.getSpellName() + " · "
-                    + pending.getDirection() + " · " + (canRespond ? "Play Sorcery or Pass"
-                    : "Waiting for " + snapshot.castResponder());
+            var direction = perspective.orient(pending.getDirection());
+            arrows.add(new Arrow(pending.getX(), pending.getY(), direction));
+            if (snapshot.ready()) {
+                status = pending.getPlayerName() + " · " + pending.getSpellName() + " · " + direction + " · "
+                        + (canRespond ? "Play Sorcery or Pass" : "Waiting for " + snapshot.castResponder());
+            }
         }
         if (canRespond) {
             for (int index = 0; index < snapshot.hand().size(); index++) {
@@ -85,13 +102,17 @@ public final class MatchPresenter {
                 java.util.Set.copyOf(redirects), java.util.Set.copyOf(deflects), reactions);
     }
 
+    static String characterDescription(boolean moved, boolean cast, boolean stunned) {
+        if (stunned) return "Character · Stunned";
+        return "Character" + (moved ? " · Moved" : "") + (cast ? " · Cast this turn" : "");
+    }
+
     private CardViewData card(MatchSnapshot.CardData card) {
         if (card == null) return null;
         CardType type = CardType.valueOf(card.kind().name());
         String description = switch (card.kind()) {
             case SPELL -> "Spell · " + card.damage() + " damage · Range " + card.range();
-            case CHARACTER -> "Character" + (card.moved() ? " · Moved" : "")
-                    + (card.cast() ? " · Cast this turn" : "");
+            case CHARACTER -> characterDescription(card.moved(), card.cast(), card.stunned());
             case SORCERY -> "Sorcery";
         };
         return new CardViewData(card.name(), type, description,

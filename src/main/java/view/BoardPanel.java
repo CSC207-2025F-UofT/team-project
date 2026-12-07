@@ -1,5 +1,6 @@
 package view;
 
+import adapters.data.BoardPerspective;
 import adapters.viewmodel.GameViewModel;
 import adapters.viewmodel.GameViewModel.CardViewData;
 import adapters.viewmodel.GameViewModel.TileViewData;
@@ -36,6 +37,7 @@ final class BoardPanel extends JPanel {
     private final JPanel grid = new JPanel(new GridLayout(SIZE, SIZE));
     private final JLayeredPane boardSurface = new JLayeredPane();
     private final BoardEffects effects = new BoardEffects(point -> tiles[point.y][point.x].getBounds());
+    private BoardPerspective perspective = BoardPerspective.FIRST_PLAYER;
     private BufferedImage artwork = GameArtwork.boardBackground();
     private double gridInset = artwork == null ? 0 : ART_GRID_INSET;
     BoardPanel(BiConsumer<Point, Integer> showTile) {
@@ -61,6 +63,18 @@ final class BoardPanel extends JPanel {
     }
 
     void showBoard(GameViewModel model, GameArtwork images) {
+        if (perspective != model.perspective()) {
+            perspective = model.perspective();
+            // Each button keeps its board coordinates and listeners when its screen position changes.
+            grid.removeAll();
+            for (int row = 0; row < SIZE; row++) {
+                for (int col = 0; col < SIZE; col++) {
+                    grid.add(tiles[perspective.axisIndex(row, SIZE)][perspective.axisIndex(col, SIZE)]);
+                }
+            }
+            grid.revalidate();
+            repaint();
+        }
         for (int row = 0; row < SIZE; row++) {
             for (int column = 0; column < SIZE; column++) {
                 tiles[row][column].showContents(model.tileAt(column, row), images);
@@ -129,6 +143,9 @@ final class BoardPanel extends JPanel {
         int side = Math.min(getWidth(), getHeight());
         int left = (getWidth() - side) / 2;
         int top = (getHeight() - side) / 2;
+        if (perspective == BoardPerspective.SECOND_PLAYER) {
+            painter.rotate(Math.PI, left + side / 2.0, top + side / 2.0);
+        }
         painter.clipRect(left, top, side, side);
         double scale = (double) side / Math.min(artwork.getWidth(), artwork.getHeight());
         int width = (int) Math.ceil(artwork.getWidth() * scale);

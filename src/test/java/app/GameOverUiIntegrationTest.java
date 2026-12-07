@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class GameOverUiIntegrationTest {
     @TempDir Path saves;
 
-    @Test void endGameButtonInvalidatesMovementAndPreventsNewActionsButKeepsSavingAvailable() throws Exception {
+    @Test void endingTheGameInvalidatesMovementAndPreventsNewActionsButKeepsSavingAvailable() throws Exception {
         Game game = CastDemoGame.create();
         var character = game.getBoard().getTile(2, 3).getCharacterCard();
         var local = local(game);
@@ -40,19 +40,19 @@ class GameOverUiIntegrationTest {
             click(local.view(), "tile-C4");
             click(local.view(), "tile-B4");
             assertTrue(button(local.view(), "confirm-move").isEnabled());
-            click(local.view(), "end-game");
+            local.menuActions().endGame();
             assertTrue(game.isGameOver());
             assertTrue(local.state().getState().gameOver());
             assertEquals("Game over", local.state().getState().gameStatus());
             assertFalse(button(local.view(), "confirm-move").isEnabled());
-            assertFalse(button(local.view(), "end-turn").isEnabled());
-            assertFalse(button(local.view(), "end-game").isEnabled());
+            assertFalse(button(local.view(), "cast-pass").isEnabled());
+            assertNull(find(local.view(), "end-game"));
             assertTrue(button(local.view(), "save-game").isEnabled());
-            assertTrue(button(local.view(), "load-game").isEnabled());
+            assertNull(find(local.view(), "load-game"));
             click(local.view(), "tile-C4");
             click(local.view(), "tile-B4");
             click(local.view(), "confirm-move");
-            click(local.view(), "end-turn");
+            click(local.view(), "cast-pass");
             assertSame(character, game.getBoard().getTile(2, 3).getCharacterCard());
             assertNull(game.getBoard().getTile(1, 3).getCharacterCard());
             assertFalse(character.hasMovedThisTurn());
@@ -75,7 +75,7 @@ class GameOverUiIntegrationTest {
             click(local.view(), "hand-card-" + index);
             click(local.view(), "tile-A6");
             assertTrue(button(local.view(), "confirm-move").isEnabled());
-            click(local.view(), "end-game");
+            local.menuActions().endGame();
             click(local.view(), "confirm-move");
             click(local.view(), "hand-card-" + index);
             click(local.view(), "tile-A6");
@@ -90,12 +90,12 @@ class GameOverUiIntegrationTest {
         var game = CastDemoGame.create();
         var local = local(game);
         SwingUtilities.invokeAndWait(() -> {
-            click(local.view(), "end-game");
+            local.menuActions().endGame();
             var replacement = TestGames.withFixedDeck(game.getPlayers().toArray(Player[]::new));
             local.presenter().presentGameStarted(replacement);
             assertFalse(local.state().getState().gameOver());
             assertFalse(local.state().getState().gameStatus().contains("Game over"));
-            assertTrue(button(local.view(), "end-turn").isEnabled());
+            assertTrue(button(local.view(), "cast-pass").isEnabled());
         });
     }
 

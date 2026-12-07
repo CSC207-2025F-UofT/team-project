@@ -1,12 +1,13 @@
 package adapters.viewmodel;
 
+import adapters.data.BoardPerspective;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
 /**
  * Presentation snapshot from the local player's perspective. The board is stored
- * in row-major order, and the hand is in display order.
+ * in shared board coordinates and row-major order. The hand is in display order.
  */
 public record GameViewModel(
         String gameStatus,
@@ -19,11 +20,13 @@ public record GameViewModel(
         long movementRevision,
         String moveFeedback,
         boolean gameOver,
-        boolean castPending
+        boolean castPending,
+        BoardPerspective perspective
 ) {
     public static final int BOARD_SIZE = 6;
 
     public GameViewModel {
+        Objects.requireNonNull(perspective);
         Objects.requireNonNull(gameStatus);
         Objects.requireNonNull(moveFeedback);
         board = List.copyOf(board);
@@ -31,6 +34,13 @@ public record GameViewModel(
             throw new IllegalArgumentException("Expected " + (BOARD_SIZE * BOARD_SIZE) + " board tiles in row-major order.");
         }
         hand = List.copyOf(hand);
+    }
+
+    public GameViewModel(String gameStatus, int remainingTurnSeconds, List<TileViewData> board,
+                         List<CardViewData> hand, int drawCount, int discardCount, CardViewData topDiscard,
+                         long movementRevision, String moveFeedback, boolean gameOver, boolean castPending) {
+        this(gameStatus, remainingTurnSeconds, board, hand, drawCount, discardCount, topDiscard,
+                movementRevision, moveFeedback, gameOver, castPending, BoardPerspective.FIRST_PLAYER);
     }
 
     /** Preserves existing callers, including the menu/artwork preview. */
@@ -73,22 +83,22 @@ public record GameViewModel(
 
     public GameViewModel withRemainingTurnSeconds(int seconds) {
         return new GameViewModel(gameStatus, seconds, board, hand, drawCount, discardCount, topDiscard,
-                movementRevision, moveFeedback, gameOver, castPending);
+                movementRevision, moveFeedback, gameOver, castPending, perspective);
     }
 
     public GameViewModel withGameStatus(String status) {
         return new GameViewModel(status, remainingTurnSeconds, board, hand, drawCount, discardCount, topDiscard,
-                movementRevision, moveFeedback, gameOver, castPending);
+                movementRevision, moveFeedback, gameOver, castPending, perspective);
     }
 
     public GameViewModel withGameOver(boolean ended) {
         return new GameViewModel(gameStatus, remainingTurnSeconds, board, hand, drawCount, discardCount, topDiscard,
-                movementRevision, moveFeedback, ended, castPending);
+                movementRevision, moveFeedback, ended, castPending, perspective);
     }
 
     public GameViewModel withCastPending(boolean pending) {
         return new GameViewModel(gameStatus, remainingTurnSeconds, board, hand, drawCount, discardCount, topDiscard,
-                movementRevision, moveFeedback, gameOver, pending);
+                movementRevision, moveFeedback, gameOver, pending, perspective);
     }
 
     /** Presentation invalidation only: this is not an authoritative game/network revision. */
@@ -99,7 +109,7 @@ public record GameViewModel(
     /** Publishes one immutable board/hand snapshot and invalidates either interaction mode. */
     public GameViewModel withGameUpdate(List<TileViewData> updatedBoard, List<CardViewData> updatedHand, String feedback) {
         return new GameViewModel(gameStatus, remainingTurnSeconds, updatedBoard, updatedHand, drawCount,
-                discardCount, topDiscard, movementRevision + 1, feedback, gameOver, castPending);
+                discardCount, topDiscard, movementRevision + 1, feedback, gameOver, castPending, perspective);
     }
 
     /** A tile may have an occupant and attached spells controlled by either player. */

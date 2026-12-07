@@ -11,11 +11,15 @@ import org.java_websocket.server.WebSocketServer;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 
 public class GameServer extends WebSocketServer {
     private final MessageCodec codec = new MessageCodec();
     private final MessageRouter<WebSocket> lobbyRouter;
     private final RoomManager rooms;
+    private final ScheduledExecutorService clocks =
+            Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory());
     private final CountDownLatch started = new CountDownLatch(1);
 
     public GameServer(int port,  MessageRouter<WebSocket> lobbyRouter) {
@@ -51,7 +55,7 @@ public class GameServer extends WebSocketServer {
             }
         } catch (RuntimeException exception) {
             GameRoom room = rooms.getGameRoom(conn);
-            String reason = "The request was not accepted. Refresh the match before trying again.";
+            String reason = "The request was not accepted. " + exception.getMessage();
             if (room != null) room.reject(conn, reason);
             else if (conn.isOpen()) conn.send(codec.encode(MessageType.REQUEST_REJECTED, reason));
             System.err.println("Request error: " + exception.getMessage());
@@ -73,8 +77,15 @@ public class GameServer extends WebSocketServer {
 
     @Override
     public void onStart() {
+        clocks.scheduleAtFixedRate(rooms::tickClocks, 0, 200, TimeUnit.MILLISECONDS);
         started.countDown();
         System.out.println("Server started");
+    }
+
+    @Override
+    public void stop(int timeout, String message) throws InterruptedException {
+        clocks.shutdownNow();
+        super.stop(timeout, message);
     }
 
     public boolean awaitStarted(long timeout, TimeUnit unit) throws InterruptedException {

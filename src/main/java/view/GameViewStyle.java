@@ -49,6 +49,7 @@ final class GameViewStyle {
     static final int HAND_CARD_HEIGHT = 168;
     static final int SPELL_PREVIEW_HEIGHT = 120;
     static final int TRAJECTORY_MILLIS = 450;
+    static final int SHOCKWAVE_RING_MILLIS = 90;
     static final int HIT_FLASH_MILLIS = 380;
 
     private GameViewStyle() {

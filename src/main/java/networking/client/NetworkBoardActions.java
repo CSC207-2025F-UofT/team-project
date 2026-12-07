@@ -67,8 +67,12 @@ public final class NetworkBoardActions implements PlayCardInputBoundary, Confirm
         submitting = true;
     }
 
-    private boolean canAct() {
-        return !submitting && snapshot != null && snapshot.ready() && snapshot.pendingCast() == null
+    public void endTurn() {
+        if (canAct()) submit(MessageType.END_TURN, snapshot.revision());
+    }
+
+    public boolean canAct() {
+        return !submitting && snapshot != null && snapshot.ready() && !snapshot.gameOver() && snapshot.pendingCast() == null
                 && snapshot.localPlayer().equals(snapshot.currentPlayer());
     }
 

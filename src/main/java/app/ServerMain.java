@@ -1,10 +1,8 @@
 package app;
 
 import app.demo.CastDemoGame;
-import entity.Game;
 import networking.server.GameServer;
 import usecase.startgame.StartGameInteractor;
-import usecase.startgame.StartGameOutputBoundary;
 
 import java.util.Arrays;
 
@@ -16,12 +14,7 @@ public class ServerMain {
         if (Arrays.asList(args).contains("--cast-demo")) {
             builder.addMatch("MAIN", CastDemoGame.createResponseDemo());
         } else {
-            new StartGameInteractor(new StartGameOutputBoundary() {
-                @Override public void presentGameStarted(Game game) { builder.addMatch("MAIN", game); }
-                @Override public void presentStartFailure(String reason) {
-                    throw new IllegalStateException(reason);
-                }
-            }).startGame("Player 1", "Player 2");
+            builder.addMatch("MAIN", StartGameInteractor.createMatch("Player 1", "Player 2"));
         }
         GameServer server = builder.build(port);
         server.start();
@@ -29,6 +22,6 @@ public class ServerMain {
             try { server.stop(1000); }
             catch (InterruptedException exception) { Thread.currentThread().interrupt(); }
         }));
-        System.out.println("Match code: MAIN. Connect two clients to port " + port + ".");
+        System.out.println("Host or join from the client menu. Listening on port " + port + ".");
     }
 }

@@ -4,6 +4,12 @@
 \
 **Project Domain:** *Entertainment* 
 
+## Run the game
+
+Use Java 21 or newer. Run `app.ServerMain` once, then run `app.ClientMain` for each player. Choose **Host Game** on one client and **Join Game** on the other. The host starts the match when both names appear. For a remote server, give the client the server's WebSocket address as its first argument.
+
+Run `mvn clean verify` for Checkstyle, the tests, and packaging. [Gameplay changes, controls, and save files](docs/GAMEPLAY_AND_MENUS.md)
+
 ## Presentation Slides
 https://docs.google.com/presentation/d/1pBRYZDzFQ3pc4_ptoJqnJzAn9bj4XCNMbbS5PeD2Y68/edit?usp=sharing 
 
@@ -53,7 +59,7 @@ Andy Li: \
 | Start Game | Player | Previous games have finished by the user and no other games are running | Game is Started by Player | ~ | Players and Board are initialized and cards drawn.|
 | Save Game | Player | Game must have Started | Game is Saved by Player | ~ | Game is saved successfully |
 | Load Game | Player | Saved Game exists | Game is Loaded by Player | ~ | Game is loaded successfully |
-| End Turn | Player | Game must have Started | Turn End Declared by Player | ~ | Win condition is checked. Card(s) (is/are) Drawn, and the next player begins their turn. |
+| End Turn | Player | Game must have Started | Turn End Declared by Player | ~ | The active player refills to three cards, draws one more, then hands off the turn. |
 | Play Card | Player | Card Exists in Hand | Player Plays Card | ~ | Card is removed from hand and put on the board |
 | Move | Player | Game must have Started | Player Picks a Movement Tile | ~ | Card is moved along with its spells to another tile on the board. |
 | Cast | Player | Game must have Started | Player Picks a Spell and Cast Direction | ~ | Casting intent is displayed to Opponent. |
@@ -125,18 +131,7 @@ completion. Final confirmation always revalidates through the relevant interacto
 All local mutations and presenter refreshes must be serialized on the EDT; unpublished
 game changes cannot be detected by a presentation-only hand identity check.
 
-Multiplayer still requires authenticated connection-to-player/match binding,
-authoritative state publication, ordered responses, and a server-validated turn/
-board/hand revision or equivalent token to reject stale coordinate or hand-index
-requests. A changed hand index must not select a different card in delayed requests.
-An index-only replay can currently select the next hand card after removal; for
-example, replaying Character placement can equip the spell that shifts into that
-index. Local UI submission guards and refreshed selections protect its synchronous
-flow, but the core's index-only request is not an idempotent network command.
-All server-side board, action and turn mutations must use the same `Game` lock.
-Cast Spell must record successful casts; End Turn must call `beginNextTurn()` at
-its successful transition. No network protocol or shared revision system is
-implemented by this local preview.
+Network matches bind each connection to a player and use the server's match revision to identify the hand or board selection being submitted. Both players receive fresh snapshots after an accepted action.
 
 ## Character Card Placement rules and integration
 
@@ -157,17 +152,11 @@ spells are immediately available in that list; casting eligibility and resolutio
 remain the Cast owner's responsibility. Equipment for KO'd characters or those with
 existing KO/revival history is temporarily rejected pending team confirmation; this
 is not a confirmed permanent restriction. Queries and execution share these checks.
-Sorcery is not implemented by Play Card. The Cast/Sorcery lifecycle must call
-`Game.setOrdinaryCardPlayAllowed(false)` before entering spell response/resolution
-and reopen it only after that phase ends, under the shared `Game` synchronization
-convention. New games start in ordinary play. This branch has no integrated pending-
-cast lifecycle, so wiring that trusted gate remains a teammate integration task;
-the value must never come from a client request. Turn changes do not reopen it.
+Use the reaction controls to play Sorcery while a cast is pending. Ordinary card play resumes after spell resolution.
 
 Placement uses canonical hand instances and preserves unused character actions.
 The transfer helper restores the original hand order and destination contents if
-placement or hand removal fails. Hand-index requests still need agreed stale-
-selection protection before multiplayer use. The local GUI uses this same query
+placement or hand removal fails. The local GUI uses this same query
 for highlighting and routes confirmation through `PlayCardController`; it has no
 placement geometry of its own.
 
@@ -186,6 +175,7 @@ Yinghao Liu —@Yinghao6699 \
 Yuhang Zhao —@zhaoyuhang93-sys \
 \
 **LLMs Used (Programming & Development by)** \
+OpenAI Codex (GPT-6) \
 GPT6.2-Sol \
 Deepseek \
 Muse\

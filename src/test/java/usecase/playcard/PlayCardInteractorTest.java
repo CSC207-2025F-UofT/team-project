@@ -174,11 +174,12 @@ class PlayCardInteractorTest {
     }
 
     @Test
-    void noUnconfirmedPerTurnPlayLimitIsIntroduced() {
+    void rejectsASecondCharacterOnTheSameTurn() {
         Card first = characterInHand(player);
         assertSuccessfulPlay(player, first, 0, 5);
         presenter.successes.clear();
-        assertSuccessfulPlay(player, characterInHand(player), 1, 5);
+        int index = handIndex(player, characterInHand(player));
+        assertRejected(player, new PlayCardInputData(index, 1, 5), "You can only play one character per turn.");
     }
 
     @Test

@@ -1,5 +1,6 @@
 package frameworks;
 
+import adapters.data.BoardPerspective;
 import adapters.data.MatchSnapshot;
 import adapters.data.MatchSnapshot.CardData;
 import adapters.data.MatchSnapshot.Kind;
@@ -78,7 +79,7 @@ public final class GameSnapshotReader {
                     ready, board, hand,
                     game.getDrawCount(viewer), game.getDiscard(viewer).stream().map(this::card).toList(),
                     pendingData, pending == null ? null : game.getCastResponder().getName(), reactions,
-                    playTargets, moveTargets, game.isGameOver());
+                    playTargets, moveTargets, game.isGameOver(), BoardPerspective.fromStartingRow(game.getStartingRow(viewer)));
         }
     }
 
@@ -86,7 +87,7 @@ public final class GameSnapshotReader {
         if (card == null) return null;
         if (card instanceof CharacterCard character) {
             return new CardData(card.getName(), card.getOwner().getName(), Kind.CHARACTER,
-                    character.getHP(), 0, 0, character.hasMovedThisTurn(), character.hasCastThisTurn());
+                    character.getHP(), 0, 0, character.hasMovedThisTurn(), character.hasCastThisTurn(), character.isStunned());
         }
         if (card instanceof SpellCard spell) {
             return new CardData(card.getName(), card.getOwner().getName(), Kind.SPELL,

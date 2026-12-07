@@ -1,6 +1,10 @@
 package adapters.dataaccess;
 
 import entity.GameResult;
+import entity.board.Direction;
+import java.util.Arrays;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import entity.SavedGameResult;
 import entity.SavedGameResult.TileSnapshot;
 import usecase.savegame.SaveGameDataAccess;
@@ -40,11 +44,23 @@ public class FileSaveGameDataAccess implements SaveGameDataAccess {
             lines.add("tile=" + t.x() + "," + t.y() + ","
                     + enc(t.characterName()) + "," + enc(t.characterOwnerName()) + ","
                     + (t.characterHp() == null ? "" : t.characterHp()) + ","
-                    + enc(t.sorceryName()) + "," + spells);
+                    + enc(t.sorceryName()) + "," + spells + "," + enc(t.sorceryOwner()) + ","
+                    + (t.facing() == null ? "" : t.facing().name()) + ","
+                    + t.moved() + "," + t.cast() + "," + t.stunned());
         }
         try {
             Files.createDirectories(directory);
-            Files.write(file, lines, StandardCharsets.UTF_8);
+            Path temporary = Files.createTempFile(directory, ".board-", ".tmp");
+            try {
+                Files.write(temporary, lines, StandardCharsets.UTF_8);
+                try {
+                    Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException unsupported) {
+                    Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(temporary);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException("Could not save game.", e);
         }
@@ -74,19 +90,24 @@ public class FileSaveGameDataAccess implements SaveGameDataAccess {
                     case "winnerName" -> winner = dec(value);
                     case "endedAt" -> endedAt = value.isEmpty() ? null : LocalDateTime.parse(value);
                     case "tile" -> {
-                        String[] parts = value.split(",", -1);
-                        List<String> spells = parts.length > 6 && !parts[6].isEmpty()
-                                ? java.util.Arrays.stream(parts[6].split(";")).map(FileSaveGameDataAccess::dec).toList()
+                        // Earlier saves end at the spell list. Missing action flags decode as false.
+                        String[] parts = Arrays.copyOf(value.split(",", -1), 12);
+                        List<String> spells = parts[6] != null && !parts[6].isEmpty()
+                                ? Arrays.stream(parts[6].split(";")).map(FileSaveGameDataAccess::dec).toList()
                                 : List.of();
                         tiles.add(new TileSnapshot(
                                 Integer.parseInt(parts[0]), Integer.parseInt(parts[1]),
                                 dec(parts[2]), dec(parts[3]),
                                 parts[4].isEmpty() ? null : Integer.parseInt(parts[4]),
-                                dec(parts[5]), spells));
+                                dec(parts[5]), spells, dec(parts[7]),
+                                parts[8] == null || parts[8].isEmpty() ? null : Direction.valueOf(parts[8]),
+                                Boolean.parseBoolean(parts[9]), Boolean.parseBoolean(parts[10]),
+                                Boolean.parseBoolean(parts[11])));
                     }
                     default -> { }
                 }
             }
+            if (p1 == null || p2 == null) throw new IllegalArgumentException("Missing player names.");
             return new SavedGameResult(new GameResult(p1, p2, s1, s2, winner, endedAt), tiles);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not load game.", e);

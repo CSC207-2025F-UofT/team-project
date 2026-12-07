@@ -12,7 +12,6 @@ import entity.board.BoardPosition;
 import entity.card.Card;
 import entity.card.CharacterCard;
 import entity.card.SorceryCard;
-import entity.card.SpellCard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
