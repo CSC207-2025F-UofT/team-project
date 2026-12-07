@@ -41,6 +41,8 @@ public final class AddAnnotationInteractor
               inputData.getLatex(),
               inputData.getKind(),
               inputData.getRefersTo());
+      // Reject unmatched math delimiters so a note that cannot be displayed is never stored.
+      NoteContentParser.validate(annotation.getLatex());
       annotationDataAccess.save(annotation);
         output.prepareSuccessView(
           new AddAnnotationOutputData(annotation.getId()));
