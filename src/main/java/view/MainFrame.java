@@ -800,8 +800,11 @@ public final class MainFrame extends JFrame
 
   @Override
   public void onSave() {
-    setStatus(
-        "Annotations are saved to SQLite as they are added; a document-level save comes later");
+    if (documentId == null) {
+      setStatus("No document open yet — import a PDF to start taking notes.");
+    } else {
+      setStatus("All changes are saved automatically to the local database as you add or delete notes.");
+    }
   }
 
   @Override
