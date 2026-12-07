@@ -35,6 +35,14 @@
             <version>5.10.2</version>
             <scope>test</scope>
         </dependency>
+
+        <!-- TNoodle, the official WCA scramble generator (used for getting scrambles)-->
+        <dependency>
+            <groupId>org.worldcubeassociation.tnoodle</groupId>
+            <artifactId>lib-scrambles</artifactId>
+            <version>0.20.0</version>
+        </dependency>
+
     </dependencies>
 
     <build>

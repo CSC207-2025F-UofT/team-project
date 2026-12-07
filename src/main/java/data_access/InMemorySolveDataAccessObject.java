@@ -1,7 +1,0 @@
-package data_access;
-
-import use_case.load_scramble.LoadScrambleDataAccessInterface;
-import use_case.submit_solve.SubmitSolveDataAccessInterface;
-
-public class InMemorySolveDataAccessObject implements LoadScrambleDataAccessInterface, SubmitSolveDataAccessInterface {
-}

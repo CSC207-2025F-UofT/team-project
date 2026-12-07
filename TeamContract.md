@@ -1,4 +1,4 @@
-# Team Contract
+**# Team Contract
 
 ---
 
@@ -72,5 +72,6 @@ Team Member Signatures:
 Tanish Ariyur
 Adrian Arrojo
 Hyeokjae Song
+Jiu Lee
 
-Date: 29 September 2026
+Date: 5 December 2026**

@@ -1,0 +1,40 @@
+@startuml
+title Use Case 1a: Load today's scramble
+actor User
+participant DailyScrambleView as View
+participant DailyScrambleController as Ctrl
+participant LoadScrambleInteractor as LSI
+participant MongoSolveDataAccessObject as DAO
+participant MongoDailyScrambleProvider as Prov
+participant TNoodleScrambleProvider as Gen
+participant DailyScramblePresenter as Pres
+participant DailyScrambleViewModel as VM
+
+User -> View : select puzzle in dropdown
+View -> Ctrl : selectPuzzle(puzzleType)
+Ctrl -> LSI : execute(inputData)
+LSI -> DAO : getCurrentUsername()
+DAO --> LSI : username
+alt no user logged in
+  LSI -> Pres : prepareFailView(message)
+else already solved today
+  LSI -> DAO : getSolve(username, puzzleType, today)
+  DAO --> LSI : solve
+  LSI -> Pres : prepareAlreadySolvedView(outputData)
+else not solved yet
+  LSI -> DAO : getSolve(username, puzzleType, today)
+  DAO --> LSI : null
+  LSI -> Prov : getDailyScramble(puzzleType, today)
+  opt no scramble stored for today
+    Prov -> Gen : getDailyScramble(puzzleType, today)
+    Gen --> Prov : new scramble
+    Prov -> Prov : insert into dailyScrambles
+  end
+  Prov --> LSI : scramble
+  LSI -> Pres : prepareScrambleView(outputData)
+end
+Pres -> VM : setState(state)
+Pres -> VM : firePropertyChanged()
+VM -> View : onStateChanged(state)
+View --> User : show scramble, previous time, or error
+@enduml

@@ -56,7 +56,7 @@ The user (player) who wants to solve the Daily Scramble
 Megaminx, Pyraminx, Square-1)
 - The user has not yet attempted the selected Daily Scramble challenge for that day
 #### Trigger
-The user clicks “Solve Daily Scramble”, prompting them to the Daily Scramble view. Then, the user can select the desired challenge (3x3x3 Cube by default) to see the scramble of the day, and hold the space bar for 2 seconds to begin the timer.
+The user clicks “Solve Daily Scramble”, prompting them to the Daily Scramble view. Then, the user can select the desired challenge to see the scramble of the day, and hold the space bar for at least 2 seconds, then release it to begin the timer.
 #### Success Outcome
 When the user ends the timer (by clicking their spacebar while the timer is on), the scramble is deemed “solved”, and the Solve is saved to the user’s account, tracking the scramble and the time taken to solve (i.e. the Solve is recorded as soon as the timer is stopped).
 
@@ -67,8 +67,8 @@ When the user ends the timer (by clicking their spacebar while the timer is on),
     iv. The system checks whether the user has solved the selected challenge for that day. 
         - If yes, "Already Solved" is displayed, with the solve time for that day.
         - If not, the scramble is displayed, and the user may begin the solve. 
-    v. The user holds the spacebar for 2 seconds to begin the solve
-    vi. The system begins the timer once the spacebar is held for 2 consecutive seconds
+    v. The user holds the spacebar for at least 2 seconds, then releases to start the timer.
+    vi. The system begins the timer when the user releases the spacebar (releasing before 2 seconds cancels)
     vii. The user clicks the spacebar once, while the timer is running, to stop the timer.
     viii. The system saves the scramble, and time taken, as a Solve, for the user.
     ix. The system displays the time taken for the user to solve today’s Daily Scramble, for the selected challenge.
@@ -172,6 +172,7 @@ The daily for one puzzle type on one date (puzzle type, date, scramble moves).
 ### PuzzleType
 An enum of the 10 supported WCA events: 2x2x2, 3x3x3, 4x4x4, 5x5x5, 6x6x6, 7x7x7, Skewb, Megaminx, Pyraminx and Square-1.
 ### Timer
+Not a separate entity class: the stopwatch runs in `DailyScrambleView`, and the measured solve time (in milliseconds) is saved on the `Solve`.
 ### Solve
 A user's completed solve of a daily scramble (username, scramble, solve time in milliseconds)
 ### Leaderboard
@@ -179,7 +180,10 @@ A user's completed solve of a daily scramble (username, scramble, solve time in 
 ## API Usage
 **API Name:** TNoodle Library - the official WCA scramble program
 **Documentation:** https://github.com/thewca/tnoodle-lib 
-**How it is used in the program:** TODO
+**How it is used in the program:** `TNoodleScrambleProvider` uses TNoodle's `lib-scrambles` to generate an official WCA scramble for the selected puzzle.
+The first time anyone requests a puzzle's scramble on a given day, `MongoDailyScrambleProvider` generates it with
+TNoodle and stores it in the `dailyScrambles` collection; every later request that day reads the stored scramble,
+so all users solve the same scramble.
 
 
 ## Database
@@ -195,7 +199,18 @@ A user's completed solve of a daily scramble (username, scramble, solve time in 
 ---
 ## Design Diagrams
 ### UML Class Diagram
+
+#### Use Case 1: Solve the daily scramble
+![Use Case 1 class diagram](docs/diagrams/uc1-class-diagram.png)
+
 ### Sequence Diagrams
+
+#### Use Case 1a: Load today's scramble
+![Load scramble sequence diagram](docs/diagrams/uc1-sequence-load-scramble.png)
+
+#### Use Case 1b: Time and submit a Solve
+![Submit solve sequence diagram](docs/diagrams/uc1-sequence-submit-solve.png)
+
 ---
 ## How to Run
 [Instructions for running the program.]

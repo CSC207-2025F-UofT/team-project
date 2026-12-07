@@ -1,0 +1,35 @@
+@startuml
+title Use Case 1b: Time and submit a solve
+actor User
+participant DailyScrambleView as View
+participant DailyScrambleController as Ctrl
+participant SubmitSolveInteractor as SSI
+participant MongoSolveDataAccessObject as DAO
+participant MongoDailyScrambleProvider as Prov
+participant DailyScramblePresenter as Pres
+participant DailyScrambleViewModel as VM
+
+User -> View : hold SPACE >= 2 s, then release
+View -> View : start timer
+User -> View : press SPACE
+View -> View : stop timer, compute solveTime (ms)
+View -> Ctrl : submitSolve(puzzleType, solveTime)
+Ctrl -> SSI : execute(inputData)
+SSI -> DAO : getCurrentUsername()
+DAO --> SSI : username
+alt not logged in / invalid time / already solved today
+  SSI -> Pres : prepareFailView(message)
+else valid first solve
+  SSI -> DAO : getSolve(username, puzzleType, today)
+  DAO --> SSI : null
+  SSI -> Prov : getDailyScramble(puzzleType, today)
+  Prov --> SSI : scramble
+  SSI -> SSI : new Solve(username, scramble, solveTime)
+  SSI -> DAO : save(solve)
+  SSI -> Pres : prepareSuccessView(outputData)
+end
+Pres -> VM : setState(state)
+Pres -> VM : firePropertyChanged()
+VM -> View : onStateChanged(state)
+View --> User : show saved time or error
+@enduml

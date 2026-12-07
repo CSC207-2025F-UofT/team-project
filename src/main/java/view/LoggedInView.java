@@ -1,4 +1,44 @@
 package view;
 
-public class LoggedInView {
+import interface_adapter.logged_in.LoggedInState;
+import interface_adapter.logged_in.LoggedInViewModel;
+import interface_adapter.logged_in.LoggedInViewModelListener;
+import interface_adapter.logout.LogoutController;
+import interface_adapter.daily_scramble.DailyScrambleController;
+
+import javax.swing.*;
+import java.awt.*;
+
+public class LoggedInView extends JPanel implements LoggedInViewModelListener {
+    private final JButton dailyScrambleButton = new JButton("Solve Daily Scramble");
+    private final JButton leaderboardButton = new JButton("Leaderboard");
+    private final JButton logoutButton = new JButton("Log out");
+
+    public LoggedInView(LoggedInViewModel viewModel, LogoutController logoutController,
+                        DailyScrambleController dailyScrambleController,
+                        Runnable openLeaderboard) {
+        viewModel.addListener(this);
+
+        setLayout(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(5, 5, 5, 5);
+
+        c.gridy = 0;
+        add(dailyScrambleButton, c);
+
+        c.gridy = 1;
+        add(leaderboardButton, c);
+
+        c.gridy = 2;
+        add(logoutButton, c);
+
+        dailyScrambleButton.addActionListener(e -> dailyScrambleController.switchToDailyScrambleView());
+        leaderboardButton.addActionListener(e -> openLeaderboard.run());
+        logoutButton.addActionListener(e -> logoutController.execute());
+    }
+
+    @Override
+    public void loggedInStateChanged(LoggedInState state) {
+        String name = state.getUsername();
+    }
 }
