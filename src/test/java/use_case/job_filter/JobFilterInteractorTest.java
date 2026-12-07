@@ -19,8 +19,8 @@ public class JobFilterInteractorTest {
         "https://example.com/" + title);
   }
 
-  private static JobFilterInteractor.FilteredJob expected(Job job) {
-    return new JobFilterInteractor.FilteredJob(
+  private static JobFilterItemOutputData expected(Job job) {
+    return new JobFilterItemOutputData(
         job.getId(), job.getTitle(), job.getCompany(), job.getLocations(),
         job.getDate(), job.getSalary());
   }
@@ -33,7 +33,7 @@ public class JobFilterInteractorTest {
 
   /** Presenter that records what it was asked to show. */
   private static class RecordingPresenter implements JobFilterOutputBoundary {
-    List<JobFilterInteractor.FilteredJob> jobs;
+    List<JobFilterItemOutputData> jobs;
     String warning;
     String error;
 

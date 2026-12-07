@@ -99,7 +99,8 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     column.add(centered(usernameInfo));
     column.add(centered(username));
     column.add(Box.createVerticalStrut(20));
-    final JButton[] buttons = {viewJobs, filterJobs, viewSkills, addCourses, jobGroups, logOut};
+//    final JButton[] buttons = {viewJobs, filterJobs, viewSkills, addCourses, jobGroups, logOut};
+    final JButton[] buttons = {addCourses, viewSkills, viewJobs, jobGroups ,filterJobs, logOut};
     for (JButton button : buttons) {
       button.setMaximumSize(new Dimension(Integer.MAX_VALUE, button.getPreferredSize().height));
       column.add(centered(button));
