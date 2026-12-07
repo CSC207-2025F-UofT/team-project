@@ -79,19 +79,16 @@ public final class MainFrame extends JFrame
     private final double pageX;
     private final double pageY;
     private final String content;
-    private final boolean latex;
 
     PendingRequest(
         final int pageNumber,
         final double normalizedX,
         final double normalizedY,
-        final String text,
-        final boolean isLatex) {
+        final String text) {
       this.page = pageNumber;
       this.pageX = normalizedX;
       this.pageY = normalizedY;
       this.content = text;
-      this.latex = isLatex;
     }
   }
 
@@ -729,7 +726,7 @@ public final class MainFrame extends JFrame
 
   // ----------------------------------------------------------- annotations
 
-  private void requestAnnotation(final String content, final boolean latex) {
+  private void requestAnnotation(final String content) {
     if (annotationController == null) {
       setStatus("Annotation backend is not wired in this preview.");
       return;
@@ -745,7 +742,7 @@ public final class MainFrame extends JFrame
     }
     final Double x = overlay.getPendingX();
     final Double y = overlay.getPendingY();
-    pendingRequest = new PendingRequest(currentPage, x, y, content, latex);
+    pendingRequest = new PendingRequest(currentPage, x, y, content);
     final AddAnnotationControllerPosition position =
         new AddAnnotationControllerPosition(x, y, null, null);
     annotationController.addAnnotation(
@@ -762,9 +759,7 @@ public final class MainFrame extends JFrame
               pendingRequest.pageX,
               pendingRequest.pageY,
               pendingRequest.content));
-      final String prefix = pendingRequest.latex ? "[LaTeX] " : "";
-        sidebarPanel.addSavedEntry(
-          state.getAnnotationId(), prefix + pendingRequest.content);
+      sidebarPanel.addSavedEntry(state.getAnnotationId(), pendingRequest.content);
       sidebarPanel.clearEditor();
       annotationOverlay.clearPendingPosition();
       pendingRequest = null;

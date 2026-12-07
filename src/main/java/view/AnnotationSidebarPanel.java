@@ -1,59 +1,67 @@
 package view;
 
+import interface_adapter.add_annotation.NoteDisplayFormatter;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.FlowLayout;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
-import javax.swing.ButtonGroup;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
+import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
 
-/** Right-hand sidebar containing the annotation editor and the reference-lookup panel. */
+/**
+ * Right-hand sidebar containing the note editor and the reference-lookup panel.
+ *
+ * <p>Notes are plain text with any math between the LaTeX delimiters {@code \( \)} or
+ * {@code \[ \]}. Saved notes are listed with their math drawn.
+ */
 public final class AnnotationSidebarPanel extends JPanel {
   private static final long serialVersionUID = 1L;
   private static final int EDITOR_ROWS = 5;
   private static final int EDITOR_COLUMNS = 24;
   private static final int EDITOR_MARGIN = 8;
+  /** Wrap width of saved notes in the list, in pixels. */
+  private static final int NOTE_WRAP_WIDTH = 270;
+  /** Padding around each saved note in the list, in pixels. */
+  private static final int CELL_PADDING = 4;
 
+  /** A saved note in the list: its persisted ID and its content. */
   private static final class AnnotationEntry {
     private final String id;
-    private final String text;
+    private final String content;
 
-    AnnotationEntry(final String annotationId, final String displayText) {
+    AnnotationEntry(final String annotationId, final String noteContent) {
       this.id = annotationId;
-      this.text = displayText;
+      this.content = noteContent;
     }
 
     @Override
     public String toString() {
-      return text;
+      return content;
     }
   }
 
-  /** Receives a request to add an annotation with the entered content. */
+  /** Receives a request to add a note with the entered content. */
   public interface AddRequestListener {
     /**
-     * Called when the user confirms an annotation.
+     * Called when the user confirms a note.
      *
-     * @param content the entered text or LaTeX content
-     * @param latex true if the content is LaTeX, false for plain text
+     * @param content the note, with any math between LaTeX delimiters
      */
-    void onAddAnnotationRequested(String content, boolean latex);
+    void onAddAnnotationRequested(String content);
   }
 
   private final JTabbedPane tabs = new JTabbedPane();
   private final DefaultListModel<AnnotationEntry> annotationListModel = new DefaultListModel<>();
   private final JList<AnnotationEntry> annotationList = new JList<>(annotationListModel);
   private final JTextArea annotationEditor = new JTextArea(EDITOR_ROWS, EDITOR_COLUMNS);
-  private final JRadioButton textKind = new JRadioButton("Text", true);
-  private final JRadioButton latexKind = new JRadioButton("LaTeX");
   private final Consumer<String> statusSink;
   private final AddRequestListener addRequestListener;
   private final Consumer<String> deleteRequestListener;
@@ -97,16 +105,6 @@ public final class AnnotationSidebarPanel extends JPanel {
   private JPanel buildAnnotationTab() {
     final JPanel tab = new JPanel(new BorderLayout());
     tab.setBackground(UiStyle.PANEL_BACKGROUND);
-
-    final JPanel kindGroup = new JPanel(new FlowLayout(FlowLayout.LEFT));
-    kindGroup.setBackground(UiStyle.PANEL_BACKGROUND);
-    final ButtonGroup group = new ButtonGroup();
-    group.add(textKind);
-    group.add(latexKind);
-    kindGroup.add(textKind);
-    kindGroup.add(latexKind);
-    tab.add(kindGroup, BorderLayout.NORTH);
-
     tab.add(new JScrollPane(annotationEditor), BorderLayout.CENTER);
     annotationEditor.setMargin(
       new java.awt.Insets(EDITOR_MARGIN, EDITOR_MARGIN, EDITOR_MARGIN, EDITOR_MARGIN));
@@ -121,6 +119,7 @@ public final class AnnotationSidebarPanel extends JPanel {
     savedNotes.getViewport().setBackground(UiStyle.SURFACE);
     footer.add(savedNotes, BorderLayout.CENTER);
     annotationList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+    annotationList.setCellRenderer(buildNoteRenderer());
     final JButton deleteButton = new JButton("Delete selected");
     UiStyle.styleButton(deleteButton);
     deleteButton.setEnabled(false);
@@ -133,6 +132,24 @@ public final class AnnotationSidebarPanel extends JPanel {
     footer.add(deleteActions, BorderLayout.SOUTH);
     tab.add(footer, BorderLayout.SOUTH);
     return tab;
+  }
+
+  /** Draws each saved note with its math, separated by a thin line. */
+  private static ListCellRenderer<AnnotationEntry> buildNoteRenderer() {
+    final NoteView cell = new NoteView();
+    cell.setWrapWidth(NOTE_WRAP_WIDTH);
+    cell.setOpaque(true);
+    cell.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createMatteBorder(0, 0, 1, 0, Color.LIGHT_GRAY),
+        BorderFactory.createEmptyBorder(CELL_PADDING, CELL_PADDING, CELL_PADDING,
+            CELL_PADDING)));
+    return (owner, entry, index, selected, focused) -> {
+      cell.setFont(owner.getFont());
+      cell.setBackground(selected ? owner.getSelectionBackground() : owner.getBackground());
+      cell.setForeground(selected ? owner.getSelectionForeground() : owner.getForeground());
+      cell.setNote(NoteDisplayFormatter.format(entry.content));
+      return cell;
+    };
   }
 
   private JPanel buildLookupTab() {
@@ -168,27 +185,26 @@ public final class AnnotationSidebarPanel extends JPanel {
   private void handleAdd() {
     final String content = annotationEditor.getText().trim();
     if (content.isEmpty()) {
-      statusSink.accept("[wireframe] Type a note before adding an annotation");
+      statusSink.accept("Type a note before adding it.");
       return;
     }
-    final boolean latex = latexKind.isSelected();
     if (addRequestListener != null) {
-      addRequestListener.onAddAnnotationRequested(content, latex);
+      addRequestListener.onAddAnnotationRequested(content);
     } else {
-      addSavedEntry(null, (latex ? "LaTeX: " : "Text: ") + content);
+      addSavedEntry(null, content);
       annotationEditor.setText("");
       statusSink.accept("[wireframe] Added an annotation (backend not wired)");
     }
   }
 
   /**
-   * Appends a successfully saved annotation to the display list.
+   * Appends a successfully saved note to the list, where its math is drawn.
    *
    * @param annotationId persisted ID, or null for a standalone preview entry
-   * @param displayText the text to show in the list
+   * @param content the note, with any math between LaTeX delimiters
    */
-  public void addSavedEntry(final String annotationId, final String displayText) {
-    annotationListModel.addElement(new AnnotationEntry(annotationId, displayText));
+  public void addSavedEntry(final String annotationId, final String content) {
+    annotationListModel.addElement(new AnnotationEntry(annotationId, content));
   }
 
   /** Removes the list entry with the supplied persisted ID. */
