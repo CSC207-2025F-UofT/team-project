@@ -27,6 +27,12 @@
             <artifactId>flatlaf</artifactId>
             <version>3.7.1</version>
         </dependency>
+        <!-- High contrast theme for the View > Theme menu -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf-intellij-themes</artifactId>
+            <version>3.7.1</version>
+        </dependency>
 
         <!-- Unit tests for entities and interactors -->
         <dependency>

@@ -8,10 +8,12 @@ import entity.Scene;
 import entity.Terrain;
 import entity.Vector3D;
 
-import com.formdev.flatlaf.FlatLightLaf;
+import view.ThemeMenu;
 
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -29,6 +31,7 @@ public final class Main {
             installLookAndFeel();
             JFrame window = new JFrame("Terrain Physics Simulator");
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            window.setJMenuBar(menuBar());
             window.setContentPane(testingGrounds());
             window.pack();
             window.setLocationRelativeTo(null);
@@ -36,7 +39,10 @@ public final class Main {
         });
     }
 
-    /** Must run before any Swing component is created. Falls back to the default look if FlatLaf can't start. */
+    /**
+     * Must run before any Swing component is created. Uses the theme picked last time,
+     * and falls back to the default look if FlatLaf can't start.
+     */
     private static void installLookAndFeel() {
         UIManager.put("Button.arc", 10);
         UIManager.put("Component.arc", 10);
@@ -45,7 +51,15 @@ public final class Main {
         UIManager.put("ScrollBar.width", 12);
         UIManager.put("Slider.trackWidth", 4);
         UIManager.put("Component.focusWidth", 1);
-        FlatLightLaf.setup();
+        ThemeMenu.install(ThemeMenu.savedTheme());
+    }
+
+    private static JMenuBar menuBar() {
+        JMenu view = new JMenu("View");
+        view.add(ThemeMenu.create());
+        JMenuBar bar = new JMenuBar();
+        bar.add(view);
+        return bar;
     }
 
     static Map<String, Supplier<Scene>> sampleScenes() {
