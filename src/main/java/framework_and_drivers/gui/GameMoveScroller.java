@@ -1,4 +1,4 @@
-package framework_and_drivers.GUI;
+package framework_and_drivers.gui;
 
 import interface_adapters.board.navigate_game.NavigateController;
 import interface_adapters.game_eval.EvaluatePositionController;
