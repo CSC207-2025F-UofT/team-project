@@ -31,6 +31,11 @@ public class QuestionnaireView {
 
   private final QuestionnaireViewModel viewModel;
 
+  /**
+   * Creates the questionnaire view with its associated view model.
+   *
+   * @param viewModel the view model containing the questionnaire state
+   */
   public QuestionnaireView(QuestionnaireViewModel viewModel) {
     this.viewModel = viewModel;
   }
@@ -43,14 +48,17 @@ public class QuestionnaireView {
 
   private final Color darkest = Color.decode("#d45776");
   private final Color lightest = Color.decode("#fffcfd");
-  private final Color darker = Color.decode(("#d45776"));
-
   private AlgorithmController algorithmController;
 
   public void setAlgorithmController(AlgorithmController controller) {
     this.algorithmController = controller;
   }
 
+  /**
+   * Builds the questionnaire screen and configures its event listeners.
+   *
+   * @return the questionnaire panel
+   */
   public JPanel generatePage() {
 
 
@@ -65,7 +73,7 @@ public class QuestionnaireView {
 
     JPanel colorPanel = new JPanel();
     colorPanel.setLayout(new BoxLayout(colorPanel, BoxLayout.Y_AXIS));
-    JLabel colorLabel = new JLabel("Which color are you feeling today?");
+    final JLabel colorLabel = new JLabel("Which color are you feeling today?");
     JPanel colorRow = new JPanel();
     JComboBox<String> topDropdown = new JComboBox<>();
     JComboBox<String> bottomDropdown = new JComboBox<>();
@@ -96,7 +104,7 @@ public class QuestionnaireView {
 
     JPanel layeredPanel = new JPanel();
     layeredPanel.setLayout(new BoxLayout(layeredPanel, BoxLayout.Y_AXIS));
-    JLabel layeredLabel = new JLabel("Do you want a layered outfit?");
+    final JLabel layeredLabel = new JLabel("Do you want a layered outfit?");
     JPanel layeredRow = new JPanel(new java.awt.FlowLayout(
         java.awt.FlowLayout.CENTER, -3, 5));
     JToggleButton yes = new JToggleButton("Yes");
@@ -165,8 +173,10 @@ public class QuestionnaireView {
     errorLabel.setVisible(false);
 
     submitButton.addActionListener(e -> {
-      errorLabel.setVisible(topDropdown.getSelectedIndex() == 0 || bottomDropdown.getSelectedIndex() == 0
-          || styleDropdown.getSelectedIndex() == 0 || (!yes.isSelected() && !no.isSelected()
+      errorLabel.setVisible(topDropdown.getSelectedIndex() == 0
+          || bottomDropdown.getSelectedIndex() == 0
+          || styleDropdown.getSelectedIndex() == 0
+          || (!yes.isSelected() && !no.isSelected()
           && !chooseForMe.isSelected()));
 
       if (!errorLabel.isVisible()) {

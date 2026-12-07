@@ -3,6 +3,9 @@ package data_access;
 import entity.WeatherData;
 import use_case.algorithm.WeatherDataAccessInterface;
 
+/**
+ * Caches weather data to reduce redundant external API calls.
+ */
 public class CachingWeatherData implements WeatherDataAccessInterface {
 
   private final WeatherDataAccessInterface weatherDataAccess;
@@ -13,6 +16,11 @@ public class CachingWeatherData implements WeatherDataAccessInterface {
 
   private static final long CACHE_DURATION = 5 * 60 * 1000;
 
+  /**
+   * Creates a caching wrapper around the weather data access implementation.
+   *
+   * @param weatherDataAccess the underlying weather data access object
+   */
   public CachingWeatherData(WeatherDataAccessInterface weatherDataAccess) {
     this.weatherDataAccess = weatherDataAccess;
   }
