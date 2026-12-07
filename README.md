@@ -5,7 +5,19 @@
 ![Maven](https://img.shields.io/badge/build-Maven-C71A36?logo=apachemaven)
 ![JCuda](https://img.shields.io/badge/JCuda-12.6-blue)
 
+## Team Information
+
+### Team Members
+- Kian Benner
+- Aarav Kolhi
+- Surya Sriram Kumaran
+- David Canelea
+
+## Project Description
+
 **torontorch** is a minimal deep learning library for Java, built around a reverse-mode autograd engine.
+
+### Domain
 
 The library features the following built in components:
 - *Tensors* with automatic differentiation, and arbitrary dimension support
@@ -14,15 +26,55 @@ The library features the following built in components:
 - *Data loaders* for CSVs and MNIST, supporting batched delivery
 - *GUI tools* to visualize system telemetry and loss curves
 
-# User Stories
+## User Stories
+
+| User Story
+| :---
+| Story # 1 
+| Story # 2 
+| Story # 3
+| Story # 4
 
 
-| User Story | Person
-| :--- | :---: 
-| Story # 1 | Person # 1
-| Story # 2 | Person # 2
-| Story # 3 | Person # 3
-| Story # 4 | Person # 4
+## Use Cases
+
+| Use Cases
+| :---
+| Use Case # 1 
+| Use Case # 2 
+| Use Case # 3
+| Use case # 4
+
+## Minimal Viable Product (MVP)
+| Team Member | MVP Use Case |
+|-------------|--------------|
+| Name | Use Case |
+| Name | Use Case |
+| Name | Use Case |
+| Name | Use Case |
+
+## Entities
+### Entity 1
+### Entity 2
+### Entity 3
+
+---
+## API Usage
+**API Name:**
+**Documentation:** [Link]
+**How it is used in the program:**
+---
+## Design Diagrams
+### UML Class Diagram
+### Sequence Diagrams
+---
+
+## How to Run
+[Instructions for running the program.]
+---
+## Notes
+[Any additional project information.]
+
 
 # External API Information
 
