@@ -53,7 +53,7 @@ public final class BrowseInteractor implements BrowseInputBoundary {
             List<ProductSummary> items = new ArrayList<>();
             for (Product product : block.getProducts()) {
                 if (product != null) {
-                    items.add(toSummary(product));
+                    items.add(ProductSummaryMapper.toSummary(product));
                 }
             }
             SearchKind searchKind = filters == null ? SearchKind.ALL : SearchKind.of(filters);
@@ -118,81 +118,5 @@ public final class BrowseInteractor implements BrowseInputBoundary {
             throw new IllegalArgumentException(INVALID_PRICE);
         }
         return price;
-    }
-
-    private ProductSummary toSummary(Product product) {
-        String title = product.getTitle() == null ? "" : product.getTitle();
-        List<String> imageUrls = imageUrls(product.getImages());
-        String imageUrl = imageUrls.isEmpty() ? "" : imageUrls.get(0);
-        return new ProductSummary(product.getId(), title, imageUrl, imageUrls);
-    }
-
-    private List<String> imageUrls(List<Product.Image> images) {
-        if (images == null || images.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        Product.Image chosen = null;
-        for (Product.Image image : images) {
-            if (image != null && Boolean.TRUE.equals(image.getIsMainImage())) {
-                chosen = image;
-                break;
-            }
-        }
-        if (chosen == null) {
-            for (Product.Image image : images) {
-                if (image != null) {
-                    chosen = image;
-                    break;
-                }
-            }
-        }
-
-        Set<String> candidates = new LinkedHashSet<>();
-        addImageUrls(candidates, chosen);
-        for (Product.Image image : images) {
-            if (image != chosen) {
-                addImageUrls(candidates, image);
-            }
-        }
-        return new ArrayList<>(candidates);
-    }
-
-    private void addImageUrls(Set<String> candidates, Product.Image image) {
-        if (image == null) {
-            return;
-        }
-        String cleanedUrl = image.getCleanedUrl();
-        String url = image.getUrl();
-        if (isWebpUrl(cleanedUrl)) {
-            addUrl(candidates, cleanedUrl);
-        }
-        if (isWebpUrl(url)) {
-            addUrl(candidates, url);
-        }
-        addUrl(candidates, cleanedUrl);
-        addUrl(candidates, url);
-    }
-
-    private boolean isWebpUrl(String url) {
-        if (url == null) {
-            return false;
-        }
-        int queryIndex = url.indexOf('?');
-        int fragmentIndex = url.indexOf('#');
-        int suffixIndex = url.length();
-        if (queryIndex >= 0) {
-            suffixIndex = Math.min(suffixIndex, queryIndex);
-        }
-        if (fragmentIndex >= 0) {
-            suffixIndex = Math.min(suffixIndex, fragmentIndex);
-        }
-        return url.substring(0, suffixIndex).toLowerCase(Locale.ROOT).endsWith(".webp");
-    }
-
-    private void addUrl(Set<String> candidates, String url) {
-        if (url != null && !url.trim().isEmpty()) {
-            candidates.add(url.trim());
-        }
     }
 }

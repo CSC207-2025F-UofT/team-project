@@ -2,6 +2,7 @@ package uses.signup;
 
 import entity.User;
 import entity.UserFactory;
+import uses.session.UserSession;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -9,6 +10,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,8 +19,9 @@ class SignupInteractorTest {
 
     private final FakeDataAccess dataAccess = new FakeDataAccess();
     private final RecordingOutput output = new RecordingOutput();
+    private final UserSession session = new UserSession();
     private final SignupInteractor interactor =
-            new SignupInteractor(dataAccess, output, new UserFactory());
+            new SignupInteractor(dataAccess, output, new UserFactory(), session);
 
     @Test
     void validSignupPreparesSuccessViewWithUsername() {
@@ -27,6 +30,20 @@ class SignupInteractorTest {
         assertNull(output.error);
         assertNotNull(output.data);
         assertEquals("alice", output.data.getUsername());
+    }
+
+    @Test
+    void validSignupLogsTheNewUserIn() {
+        signUp("alice", "secret");
+
+        assertEquals("alice", session.getCurrentUser().getUsername());
+    }
+
+    @Test
+    void failedSignupLeavesSessionEmpty() {
+        signUp("", "secret");
+
+        assertFalse(session.isLoggedIn());
     }
 
     @Test

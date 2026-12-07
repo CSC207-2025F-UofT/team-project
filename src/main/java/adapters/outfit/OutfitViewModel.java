@@ -1,0 +1,16 @@
+package adapters.outfit;
+
+import adapters.ViewModel;
+
+public class OutfitViewModel extends ViewModel<OutfitState> {
+  public static final String VIEW_NAME = "outfits";
+
+  public static final String TITLE_LABEL = "My Outfits";
+  public static final String ADD_BUTTON_LABEL = "Add Outfit";
+  public static final String REMOVE_BUTTON_LABEL = "Remove";
+  public static final String BACK_BUTTON_LABEL = "Back";
+
+  public OutfitViewModel() {
+    super(VIEW_NAME, new OutfitState());
+  }
+}
