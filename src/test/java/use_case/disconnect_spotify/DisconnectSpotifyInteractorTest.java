@@ -1,32 +1,40 @@
-
 package use_case.disconnect_spotify;
 
-import data_access.InMemorySpotifyConnectionDataAccessObject;
 import entity.SpotifyConnection;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.common.CurrentUserDataAccessInterface;
+import use_case.connect_spotify.SpotifyConnectionDataAccessInterface;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class DisconnectSpotifyInteractorTest {
 
+    private FakeSpotifyConnectionDataAccessObject dao;
+
+    @BeforeEach
+    void setUp() {
+        dao = new FakeSpotifyConnectionDataAccessObject();
+    }
+
+    private SpotifyConnection createConnection() {
+        return new SpotifyConnection(
+                "spotify-123",
+                "Paul",
+                "access-token",
+                "refresh-token",
+                System.currentTimeMillis() + 3600000,
+                "user-read-private"
+        );
+    }
+
     @Test
     void successfulDisconnectionTest() {
 
-        InMemorySpotifyConnectionDataAccessObject dao =
-                new InMemorySpotifyConnectionDataAccessObject();
-
-        SpotifyConnection connection =
-                new SpotifyConnection(
-                        "spotify-123",
-                        "Paul",
-                        "access-token",
-                        "refresh-token",
-                        System.currentTimeMillis() + 3600000,
-                        "user-read-private"
-                );
-
-        dao.save("user-123", connection);
+        dao.save("user-123", createConnection());
 
         CurrentUserDataAccessInterface currentUser =
                 () -> "user-123";
@@ -40,7 +48,7 @@ class DisconnectSpotifyInteractorTest {
 
                     @Override
                     public void prepareFailView(String error) {
-                        fail("Disconnection should succeed.");
+                        fail("Disconnection should succeed: " + error);
                     }
                 };
 
@@ -56,9 +64,6 @@ class DisconnectSpotifyInteractorTest {
     @Test
     void disconnectWithoutConnectionTest() {
 
-        InMemorySpotifyConnectionDataAccessObject dao =
-                new InMemorySpotifyConnectionDataAccessObject();
-
         CurrentUserDataAccessInterface currentUser =
                 () -> "user-123";
 
@@ -71,7 +76,7 @@ class DisconnectSpotifyInteractorTest {
 
                     @Override
                     public void prepareFailView(String error) {
-                        fail("Disconnecting should be safe.");
+                        fail("Disconnecting should succeed even without an existing connection.");
                     }
                 };
 
@@ -87,8 +92,7 @@ class DisconnectSpotifyInteractorTest {
     @Test
     void noLoggedInUserTest() {
 
-        InMemorySpotifyConnectionDataAccessObject dao =
-                new InMemorySpotifyConnectionDataAccessObject();
+        dao.save("user-123", createConnection());
 
         CurrentUserDataAccessInterface noUser = () -> null;
 
@@ -112,5 +116,31 @@ class DisconnectSpotifyInteractorTest {
                         noUser, dao, presenter);
 
         interactor.execute();
+
+        // The connection should remain untouched.
+        assertNotNull(dao.get("user-123"));
+    }
+
+    private static class FakeSpotifyConnectionDataAccessObject
+            implements SpotifyConnectionDataAccessInterface {
+
+        private final Map<String, SpotifyConnection> connections =
+                new HashMap<>();
+
+        @Override
+        public void save(
+                String userId, SpotifyConnection connection) {
+            connections.put(userId, connection);
+        }
+
+        @Override
+        public SpotifyConnection get(String userId) {
+            return connections.get(userId);
+        }
+
+        @Override
+        public void delete(String userId) {
+            connections.remove(userId);
+        }
     }
 }

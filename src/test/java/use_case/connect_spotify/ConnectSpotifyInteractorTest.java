@@ -1,28 +1,35 @@
+
 package use_case.connect_spotify;
 
-import data_access.InMemorySpotifyConnectionDataAccessObject;
 import data_access.spotify.SpotifyOAuthService;
 import entity.SpotifyConnection;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.common.CurrentUserDataAccessInterface;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ConnectSpotifyInteractorTest {
 
-    private final CurrentUserDataAccessInterface currentUser =
-            () -> "user-123";
+    private CurrentUserDataAccessInterface currentUser;
+    private FakeSpotifyConnectionDataAccessObject dao;
 
-    private final InMemorySpotifyConnectionDataAccessObject dao =
-            new InMemorySpotifyConnectionDataAccessObject();
+    @BeforeEach
+    void setUp() {
+        currentUser = () -> "user-123";
+        dao = new FakeSpotifyConnectionDataAccessObject();
+    }
 
-    private SpotifyConnection createConnection() {
+    private SpotifyConnection createConnection(long expiresAt) {
         return new SpotifyConnection(
                 "spotify-123",
                 "Paul",
                 "access-token",
                 "refresh-token",
-                System.currentTimeMillis() + 3600000,
+                expiresAt,
                 "user-read-private"
         );
     }
@@ -33,7 +40,8 @@ class ConnectSpotifyInteractorTest {
         SpotifyOAuthService oauth = new SpotifyOAuthService("test") {
             @Override
             public SpotifyConnection connect() {
-                return createConnection();
+                return createConnection(
+                        System.currentTimeMillis() + 3600000);
             }
         };
 
@@ -46,7 +54,7 @@ class ConnectSpotifyInteractorTest {
 
                     @Override
                     public void prepareFailView(String error) {
-                        fail("Connection should succeed.");
+                        fail("Connection should succeed: " + error);
                     }
                 };
 
@@ -64,13 +72,22 @@ class ConnectSpotifyInteractorTest {
     @Test
     void existingConnectionDoesNotAuthenticateAgainTest() {
 
-        SpotifyConnection existing = createConnection();
+        SpotifyConnection existing = createConnection(
+                System.currentTimeMillis() + 3600000);
+
         dao.save("user-123", existing);
 
         SpotifyOAuthService oauth = new SpotifyOAuthService("test") {
             @Override
             public SpotifyConnection connect() {
                 fail("Should reuse existing connection.");
+                return null;
+            }
+
+            @Override
+            public SpotifyConnection refresh(
+                    SpotifyConnection connection) {
+                fail("Should not refresh a valid connection.");
                 return null;
             }
         };
@@ -84,7 +101,7 @@ class ConnectSpotifyInteractorTest {
 
                     @Override
                     public void prepareFailView(String error) {
-                        fail("Connection should succeed.");
+                        fail("Connection should succeed: " + error);
                     }
                 };
 
@@ -93,6 +110,57 @@ class ConnectSpotifyInteractorTest {
                         currentUser, dao, oauth, presenter);
 
         interactor.execute();
+
+        assertSame(existing, dao.get("user-123"));
+    }
+
+    @Test
+    void expiredConnectionRefreshesTest() {
+
+        SpotifyConnection expired = createConnection(
+                System.currentTimeMillis() - 3600000);
+
+        dao.save("user-123", expired);
+
+        SpotifyConnection refreshed = createConnection(
+                System.currentTimeMillis() + 3600000);
+
+        SpotifyOAuthService oauth = new SpotifyOAuthService("test") {
+            @Override
+            public SpotifyConnection refresh(
+                    SpotifyConnection connection) {
+
+                assertSame(expired, connection);
+                return refreshed;
+            }
+
+            @Override
+            public SpotifyConnection connect() {
+                fail("Should refresh instead of reconnecting.");
+                return null;
+            }
+        };
+
+        ConnectSpotifyOutputBoundary presenter =
+                new ConnectSpotifyOutputBoundary() {
+                    @Override
+                    public void prepareSuccessView(String name) {
+                        assertEquals("Paul", name);
+                    }
+
+                    @Override
+                    public void prepareFailView(String error) {
+                        fail("Refresh should succeed: " + error);
+                    }
+                };
+
+        ConnectSpotifyInteractor interactor =
+                new ConnectSpotifyInteractor(
+                        currentUser, dao, oauth, presenter);
+
+        interactor.execute();
+
+        assertSame(refreshed, dao.get("user-123"));
     }
 
     @Test
@@ -101,7 +169,13 @@ class ConnectSpotifyInteractorTest {
         CurrentUserDataAccessInterface noUser = () -> null;
 
         SpotifyOAuthService oauth =
-                new SpotifyOAuthService("test");
+                new SpotifyOAuthService("test") {
+                    @Override
+                    public SpotifyConnection connect() {
+                        fail("Should not connect.");
+                        return null;
+                    }
+                };
 
         ConnectSpotifyOutputBoundary presenter =
                 new ConnectSpotifyOutputBoundary() {
@@ -125,5 +199,28 @@ class ConnectSpotifyInteractorTest {
         interactor.execute();
 
         assertNull(dao.get("user-123"));
+    }
+
+    private static class FakeSpotifyConnectionDataAccessObject
+            implements SpotifyConnectionDataAccessInterface {
+
+        private final Map<String, SpotifyConnection> connections =
+                new HashMap<>();
+
+        @Override
+        public void save(
+                String userId, SpotifyConnection connection) {
+            connections.put(userId, connection);
+        }
+
+        @Override
+        public SpotifyConnection get(String userId) {
+            return connections.get(userId);
+        }
+
+        @Override
+        public void delete(String userId) {
+            connections.remove(userId);
+        }
     }
 }
