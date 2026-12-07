@@ -537,14 +537,47 @@ public class LambdaHandler implements RequestStreamHandler {
         item.put("submittedAt", stringValue(submittedAt));
         item.put("status", stringValue("PENDING"));
 
-        DYNAMO.putItem(
-                PutItemRequest.builder()
-                        .tableName(APPLICATIONS_TABLE)
-                        .item(item)
-                        .conditionExpression(
-                                "attribute_not_exists(applicationId)")
-                        .build()
-        );
+        try {
+            DYNAMO.transactWriteItems(
+                    TransactWriteItemsRequest.builder()
+                            .transactItems(List.of(
+                                    TransactWriteItem.builder()
+                                            .conditionCheck(ConditionCheck.builder()
+                                                    .tableName(PETS_TABLE)
+                                                    .key(Map.of(
+                                                            "petId", stringValue(petId)))
+                                                    .conditionExpression(
+                                                            "attribute_exists(petId) AND "
+                                                                    + "(attribute_not_exists(#a)"
+                                                                    + " OR #a = :available)")
+                                                    .expressionAttributeNames(Map.of(
+                                                            "#a", "adoptionStatus"))
+                                                    .expressionAttributeValues(Map.of(
+                                                            ":available", stringValue("AVAILABLE")))
+                                                    .build())
+                                            .build(),
+
+                                    TransactWriteItem.builder()
+                                            .put(Put.builder()
+                                                    .tableName(APPLICATIONS_TABLE)
+                                                    .item(item)
+                                                    .conditionExpression(
+                                                            "attribute_not_exists(applicationId)")
+                                                    .build())
+                                            .build()
+                            ))
+                            .build()
+            );
+        } catch (TransactionCanceledException e) {
+            if (!e.cancellationReasons().isEmpty()
+                    && "ConditionalCheckFailed".equals(
+                    e.cancellationReasons().get(0).code())) {
+                return response(409, Map.of(
+                        "message", "This pet is no longer available for adoption."
+                ));
+            }
+            throw e;
+        }
 
         return response(201, Map.of(
                 "success", true,
@@ -674,10 +707,16 @@ public class LambdaHandler implements RequestStreamHandler {
 
         ScanRequest request = ScanRequest.builder()
                 .tableName(PETS_TABLE)
+                .consistentRead(true)
+                .filterExpression(
+                        "attribute_not_exists(#a) OR #a = :available")
+                .expressionAttributeNames(Map.of(
+                        "#a", "adoptionStatus"))
+                .expressionAttributeValues(Map.of(
+                        ":available", stringValue("AVAILABLE")))
                 .build();
 
         for (ScanResponse page : DYNAMO.scanPaginator(request)) {
-
             for (Map<String, AttributeValue> item : page.items()) {
                 pets.add(toSimpleMap(item));
             }
@@ -750,6 +789,9 @@ public class LambdaHandler implements RequestStreamHandler {
                     "message", "Invalid review status."
             ));
         }
+        if ("APPROVED".equals(status)) {
+            return approveApplication(applicationId);
+        }
 
         try {
             DYNAMO.updateItem(
@@ -779,6 +821,87 @@ public class LambdaHandler implements RequestStreamHandler {
             return response(409, Map.of(
                     "message", "Application does not exist or is no longer pending."
             ));
+        }
+    }
+
+    private Map<String, Object> approveApplication(String applicationId) {
+        Map<String, AttributeValue> application = DYNAMO.getItem(
+                GetItemRequest.builder()
+                        .tableName(APPLICATIONS_TABLE)
+                        .key(Map.of(
+                                "applicationId", stringValue(applicationId)))
+                        .consistentRead(true)
+                        .build()
+        ).item();
+
+        if (application == null || application.isEmpty()) {
+            return response(404, Map.of(
+                    "message", "Application not found."
+            ));
+        }
+
+        String petId = application.get("petId").s();
+
+        try {
+            DYNAMO.transactWriteItems(
+                    TransactWriteItemsRequest.builder()
+                            .transactItems(List.of(
+                                    TransactWriteItem.builder()
+                                            .update(Update.builder()
+                                                    .tableName(APPLICATIONS_TABLE)
+                                                    .key(Map.of(
+                                                            "applicationId",
+                                                            stringValue(applicationId)))
+                                                    .updateExpression(
+                                                            "SET #s = :approved")
+                                                    .conditionExpression(
+                                                            "attribute_exists(applicationId)"
+                                                                    + " AND #s = :pending")
+                                                    .expressionAttributeNames(
+                                                            Map.of("#s", "status"))
+                                                    .expressionAttributeValues(Map.of(
+                                                            ":approved", stringValue("APPROVED"),
+                                                            ":pending", stringValue("PENDING")))
+                                                    .build())
+                                            .build(),
+
+                                    TransactWriteItem.builder()
+                                            .update(Update.builder()
+                                                    .tableName(PETS_TABLE)
+                                                    .key(Map.of(
+                                                            "petId", stringValue(petId)))
+                                                    .updateExpression(
+                                                            "SET #a = :adopted")
+                                                    .conditionExpression(
+                                                            "attribute_exists(petId) AND "
+                                                                    + "(attribute_not_exists(#a)"
+                                                                    + " OR #a = :available)")
+                                                    .expressionAttributeNames(
+                                                            Map.of("#a", "adoptionStatus"))
+                                                    .expressionAttributeValues(Map.of(
+                                                            ":adopted", stringValue("ADOPTED"),
+                                                            ":available", stringValue("AVAILABLE")))
+                                                    .build())
+                                            .build()
+                            ))
+                            .build()
+            );
+
+            return response(200, Map.of(
+                    "success", true,
+                    "applicationId", applicationId,
+                    "status", "APPROVED"
+            ));
+
+        } catch (TransactionCanceledException e) {
+            if (e.cancellationReasons().stream().anyMatch(
+                    reason -> "ConditionalCheckFailed".equals(reason.code()))) {
+                return response(409, Map.of(
+                        "message",
+                        "Application is no longer pending or pet is unavailable."
+                ));
+            }
+            throw e;
         }
     }
 

@@ -12,9 +12,6 @@ import frameworks.data_access.ApiAdopterDataAccessObject;
 import frameworks.data_access.ApiClient;
 import frameworks.data_access.ApiPetDataAccessObject;
 import frameworks.data_access.ApiApplicationDataAccessObject;
-import frameworks.data_access.FileAdminDataAccessObject;
-import frameworks.data_access.FileAdopterDataAccessObject;
-import frameworks.data_access.FilePetDataAccessObject;
 import frameworks.data_access.Sha256PasswordHasher;
 import interface_adapter.filter_pets.FilterPetsController;
 import interface_adapter.filter_pets.FilterPetsPresenter;
@@ -57,6 +54,11 @@ import use_case.admin_login.AdminLoginInteractor;
 import use_case.cancel_application.CancelApplicationInteractor;
 import use_case.submit_application.SubmitApplicationInteractor;
 import use_case.track_application.TrackApplicationInteractor;
+import use_case.view_applications.ViewApplicationsInteractor;
+import use_case.review_application.ReviewApplicationInteractor;
+import use_case.view_pet_details.ViewPetDetailsDataAccessInterface;
+import use_case.view_pet_details.ViewPetDetailsInteractor;
+import use_case.admin_login.AdminLoginDataAccessInterface;
 import frameworks.view.AddPetView;
 import frameworks.view.AdminLoginView;
 import frameworks.view.AdopterLoginView;
@@ -82,14 +84,6 @@ import frameworks.configuration.ApplicationInitializer;
  * knows about every layer.
  */
 public final class Main {
-    private static final String ADOPTERS_FILE = "adopters.csv";
-    private static final String ADMIN_FILE = "admin.txt";
-    private static final String PETS_FILE = "pets.csv";
-    /** Used only the first time, to create admin.txt. Change it before the demo. */
-    private static final String DEFAULT_ADMIN_PASSWORD = "admin123";
-
-    /** true = store adopters and pets on the AWS backend; false = use the local CSV files. */
-    private static final boolean USE_API = true;
     private static final String API_BASE_URL =
             "https://b4x2yy34u3.execute-api.us-east-2.amazonaws.com/dev";
 
@@ -100,30 +94,43 @@ public final class Main {
         SwingUtilities.invokeLater(Main::buildAndShow);
     }
 
+
     private static void buildAndShow() {
-        // Outer layer: storage + hashing
-        final PasswordHasher hasher = new Sha256PasswordHasher();
-        final FileAdminDataAccessObject adminDao =
-                new FileAdminDataAccessObject(ADMIN_FILE, DEFAULT_ADMIN_PASSWORD, hasher);
 
-        // Adopters and pets: AWS backend when USE_API is true, local CSV files otherwise.
-        final AdopterDataAccessInterface adopterDao;
-        final PetDataAccessInterface petDao;
-        final ApiClient apiClient = new ApiClient(API_BASE_URL);
+        // Shared API client
+        final ApiClient apiClient =
+                new ApiClient(API_BASE_URL);
 
-        if (USE_API) {
-            adopterDao = new ApiAdopterDataAccessObject(apiClient);
-            petDao = new ApiPetDataAccessObject(apiClient);
-        } else {
-            adopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
-            petDao = new FilePetDataAccessObject(PETS_FILE);
-        }
-        final FilterPetsDataAccessInterface filterPetsDao = petDao;
-        final Function<String, Pet> petLookup = petDao::get;
+        // Password hashing
+        final PasswordHasher hasher =
+                new Sha256PasswordHasher();
 
-        final ApiApplicationDataAccessObject applicationDao = new ApiApplicationDataAccessObject(apiClient);
+        // Account data access
+        final AdopterDataAccessInterface adopterDao =
+                new ApiAdopterDataAccessObject(apiClient);
+
+        // Shared pet data access
+        final ApiPetDataAccessObject apiPetDao =
+                new ApiPetDataAccessObject(apiClient);
+
+        final PetDataAccessInterface petDao =
+                new ApiPetDataAccessObject(apiClient);
+
+        final FilterPetsDataAccessInterface filterPetsDao =
+                petDao;
+
+        final ViewPetDetailsDataAccessInterface detailsDao =
+                petDao;
+
+        final Function<String, Pet> petLookup =
+                petDao::get;
+
+        // Application data access
+        final ApiApplicationDataAccessObject applicationDao =
+                new ApiApplicationDataAccessObject(apiClient);
 
         // View models
+        // Keep all your existing code below this point.
         final ViewManagerModel viewManagerModel = new ViewManagerModel();
         final AdopterLoginViewModel loginViewModel = new AdopterLoginViewModel();
         final AdopterSignupViewModel signupViewModel = new AdopterSignupViewModel();
@@ -140,16 +147,13 @@ public final class Main {
         // Use cases: presenter -> interactor -> controller
         final AdopterSignupController signupController = new AdopterSignupController(
                 new AdopterSignupInteractor(adopterDao,
-                        new AdopterSignupPresenter(viewManagerModel, signupViewModel, loginViewModel),
+                        new AdopterSignupPresenter(viewManagerModel, signupViewModel, loginViewModel,
+                                loggedInViewModel, adopterViewModel),
                         hasher));
         final AdopterLoginController loginController = new AdopterLoginController(
                 new AdopterLoginInteractor(adopterDao,
                         new AdopterLoginPresenter(viewManagerModel, loginViewModel, loggedInViewModel,
                                 adopterViewModel), hasher));
-        final AdminLoginController adminLoginController = new AdminLoginController(
-                new AdminLoginInteractor(adminDao,
-                        new AdminLoginPresenter(viewManagerModel, adminLoginViewModel, loggedInViewModel),
-                        hasher));
         final AddPetController addPetController = new AddPetController(
                 new AddPetInteractor(petDao, new AddPetPresenter(addPetViewModel)));
         final CancelApplicationController cancelApplicationController = new CancelApplicationController(
@@ -182,7 +186,17 @@ public final class Main {
         final CardLayout cardLayout = new CardLayout();
         final JPanel cards = new JPanel(cardLayout);
 
-        final PetGalleryView petGalleryView = new PetGalleryView();
+        // Constructing PetGalleryView
+        final PetGalleryView petGalleryView =
+                new PetGalleryView(
+                        viewModel -> new ViewPetDetailsController(
+                                new ViewPetDetailsInteractor(
+                                        detailsDao,
+                                        new ViewPetDetailsPresenter(
+                                                viewModel)
+                                )
+                        )
+                );
         petGalleryView.setFilterPetsController(filterPetsController);
         petGalleryView.setFilterPetsViewModel(filterPetsViewModel);
         ApplicationInitializer.connectRemovePet(petGalleryView, petDao);
@@ -217,8 +231,6 @@ public final class Main {
                 AdopterLoginViewModel.VIEW_NAME);
         cards.add(new AdopterSignupView(signupViewModel, signupController, navigationController),
                 AdopterSignupViewModel.VIEW_NAME);
-        cards.add(new AdminLoginView(adminLoginViewModel, adminLoginController, navigationController),
-                AdminLoginViewModel.VIEW_NAME);
         cards.add(new AddPetView(addPetViewModel, addPetController, navigationController),
                 AddPetViewModel.VIEW_NAME);
         cards.add(new LoggedInView(loggedInViewModel, navigationController), LoggedInViewModel.VIEW_NAME);
@@ -252,6 +264,7 @@ public final class Main {
         filterPetsController.execute("Breed", "Size", "Age", "Gender");
         petGalleryView.reloadViewModel();
 
+
         viewManagerModel.addPropertyChangeListener(evt -> {
             final Object newValue = evt.getNewValue();
 
@@ -275,11 +288,26 @@ public final class Main {
                 petGalleryView.reloadViewModel();
                 viewManagerModel.setState(filterPetsViewModel.getViewName());
                 viewManagerModel.firePropertyChanged();
+            } else if (loggedInViewModel.getViewName().equals(newValue)
+                    && LoggedInState.ROLE_ADOPTER.equals(loggedInViewModel.getState().getRole())) {
+                // when adopter signs up or logs in successfully, go straight to the pet gallery
+                petGalleryView.setRole(PetGalleryView.Role.ADOPTER);
+
+                // "Adopter Portal" opens the adopter's own page (their applications).
+                petGalleryView.setPortalButtonAction(
+                        event -> viewManagerModel.switchTo(adopterViewModel.getViewName()));
+
+                if (filterPetsController != null) {
+                    filterPetsController.execute("Breed", "Size", "Age", "Gender");
+                }
+                petGalleryView.reloadViewModel();
+                viewManagerModel.setState(filterPetsViewModel.getViewName());
+                viewManagerModel.firePropertyChanged();
             } else if (adopterViewModel.getViewName().equals(newValue)) {
                 adopterView.refreshApplications();
             } else if (filterPetsViewModel.getViewName().equals(newValue)) {
-                // Refresh the gallery view when returning to it after navigating to another screen.
-                petGalleryView.reloadViewModel();
+                // Retrieve the latest pet data when returning to the gallery.
+                petGalleryView.refreshPets();
             }
         });
 

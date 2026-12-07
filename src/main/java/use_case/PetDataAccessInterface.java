@@ -4,8 +4,9 @@ import java.util.List;
 
 import entity.Pet;
 import use_case.add_pet.AddPetDataAccessInterface;
-import use_case.filter_pets.FilterPetsDataAccessInterface;
 import use_case.remove_pet.RemovePetDataAccessInterface;
+import use_case.filter_pets.FilterPetsDataAccessInterface;
+import use_case.view_pet_details.ViewPetDetailsDataAccessInterface;
 
 /**
  * Everything the app needs from pet storage.
@@ -18,9 +19,11 @@ import use_case.remove_pet.RemovePetDataAccessInterface;
  *
  * <p>Implemented by ApiPetDataAccessObject (AWS) and FilePetDataAccessObject (CSV).</p>
  */
-public interface PetDataAccessInterface
-        extends AddPetDataAccessInterface, RemovePetDataAccessInterface,
-        FilterPetsDataAccessInterface {
+public interface PetDataAccessInterface extends
+        AddPetDataAccessInterface,
+        RemovePetDataAccessInterface,
+        FilterPetsDataAccessInterface,
+        ViewPetDetailsDataAccessInterface {
 
     /** Returns the pet with this id, or null if there is no such pet. */
     Pet get(String petId);
