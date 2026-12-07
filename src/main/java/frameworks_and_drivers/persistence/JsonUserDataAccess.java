@@ -3,10 +3,8 @@ import entity.UserProfile;
 import frameworks_and_drivers.PasswordUtils;
 import use_case.signup.SignUpDataAccessInterface;
 import use_case.login.LoginDataAccessInterface;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -3,8 +3,10 @@ package data_access;
 import entity.UserProfile;
 import use_case.signup.SignUpDataAccessInterface;
 import use_case.login.LoginDataAccessInterface;
+
 import java.util.HashMap;
 import java.util.Map;
+
 public class InMemoryUserDataAccessObject implements SignUpDataAccessInterface,
         LoginDataAccessInterface{
     //Fake DataAccessObject
