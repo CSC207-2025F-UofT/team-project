@@ -42,6 +42,7 @@ import data_access.HtmlJournalExporter;
 import interface_adapter.journal.*;
 import use_case.journal.*;
 import view.JournalView;
+import view.JournalHubView;
 
 import data_access.FileUserDataAccessObject;
 import data_access.PasswordHasher;
@@ -586,8 +587,53 @@ public class Main {
                         journalViewModel,
                         userIdSupplier);
 
+        // Track where the Journal editor was opened from.
+        final boolean[] journalOpenedFromHub = {false};
+
+        // Travel Journal Hub: select a trip before writing.
+        JournalHubView journalHubView = new JournalHubView(
+            () -> {
+                String userId = userIdSupplier.get();
+
+                if (userId == null) {
+                    return java.util.Collections.emptyList();
+                }
+
+                return tripGateway.findByUserId(userId);
+            },
+            selectedTripId -> {
+                if (!sessionManager.isLoggedIn()) {
+                    cardLayout.show(cards, "login");
+                    return;
+                }
+
+                journalOpenedFromHub[0] = true;
+
+                // Reuse Jeff's existing Journal editor.
+                journalView.setTripId(selectedTripId);
+
+                // Choose a valid date for the selected trip.
+                entity.Trip selectedTrip =
+                    tripGateway.findById(selectedTripId);
+
+                java.time.LocalDate today =
+                    java.time.LocalDate.now();
+
+                if (selectedTrip != null
+                    && (today.isBefore(selectedTrip.getStartDate())
+                    || today.isAfter(selectedTrip.getEndDate()))) {
+                    journalView.setDate(
+                        selectedTrip.getStartDate());
+                }
+
+                cardLayout.show(cards, "journal");
+            }
+        );
+
+
         myTripsView.setOpenJournal(selectedTripId -> {
             if (sessionManager.isLoggedIn()) {
+                journalOpenedFromHub[0] = false;
                 journalView.setTripId(selectedTripId);
 
                 // Start on today if it is during the trip, otherwise on the trip's first day.
@@ -778,15 +824,17 @@ public class Main {
         // Personalized dashboard.
         DashboardView dashboardView = new DashboardView(
                 // Open Journal: pick a trip first, then click its Journal button.
+
+                // Travel Journal -> Journey Cards
                 () -> {
                     if (sessionManager.isLoggedIn()) {
-                        tripTabs.setSelectedIndex(0);
-                        myTripsView.refreshTrips();
-                        cardLayout.show(cards, "myTrips");
+                        journalHubView.refreshTrips();
+                        cardLayout.show(cards, "journalHub");
                     }
                 },
 
-                // Open Create Trip
+
+            // Open Create Trip
                 () -> {
                     if (sessionManager.isLoggedIn()) {
                         cardLayout.show(cards, "createTrip");
@@ -1166,11 +1214,28 @@ public class Main {
         cards.add(registerView, "register");
         cards.add(dashboardView, "dashboard");
 
+        // Travel Journal trip selection page.
+        cards.add(
+            RoamlyStyle.page(
+                journalHubView,
+                "Back to Home",
+                () -> cardLayout.show(cards, "dashboard")
+            ),
+            "journalHub"
+        );
+
         cards.add(
             RoamlyStyle.page(
                 journalView,
-                "Back to My Trips",
-                showMyTrips),
+                "Back",
+                () -> {
+                    if (journalOpenedFromHub[0]) {
+                        journalHubView.refreshTrips();
+                        cardLayout.show(cards, "journalHub");
+                    } else {
+                        showMyTrips.run();
+                    }
+                }),
             "journal");
 
         cards.add(
