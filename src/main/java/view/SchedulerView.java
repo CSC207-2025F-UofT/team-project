@@ -103,6 +103,15 @@ public class SchedulerView extends JPanel implements PropertyChangeListener {
 
     // copies the state onto the screen
     private void showState(SchedulerState state) {
+        SchedulerState.FormValues values = state.getFormValues();
+        if (values != null) {   // only set when the last successful Generate's values are loaded
+            setIfPresent(startDateField, values.getStartDate());
+            setIfPresent(daysField, values.getNumberOfDays());
+            setIfPresent(dayStartField, values.getDayStart());
+            setIfPresent(dayEndField, values.getDayEnd());
+            setIfPresent(focusField, values.getFocusLength());
+            setIfPresent(breakField, values.getBreakLength());
+        }
         blockListModel.clear();
         for (String row : state.getBlockRows()) {
             blockListModel.addElement(row);
@@ -113,5 +122,11 @@ public class SchedulerView extends JPanel implements PropertyChangeListener {
         }
         statusLabel.setText(state.getStatus());
         errorLabel.setText(state.getError() == null ? " " : state.getError());
+    }
+
+    private static void setIfPresent(JTextField field, String text) {
+        if (text != null) {
+            field.setText(text);
+        }
     }
 }
