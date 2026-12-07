@@ -44,6 +44,7 @@ public final class BankOfCanadaDataAccess {
             throws IOException, InterruptedException {
         validateRequest(currencyCode, startDate, endDate);
 
+
         NavigableMap<LocalDate, BigDecimal> rates = new TreeMap<>();
         if ("CAD".equals(currencyCode)) {
             for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
@@ -93,6 +94,7 @@ public final class BankOfCanadaDataAccess {
             throw new IOException("No valid exchange-rate observations were returned for "
                 + currencyCode + " between " + startDate + " and " + endDate + ".");
           }
+
           return rates;
 
         } catch (IOException e) {

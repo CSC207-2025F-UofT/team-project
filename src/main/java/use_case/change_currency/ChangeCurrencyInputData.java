@@ -13,8 +13,8 @@ public final class ChangeCurrencyInputData {
     private final LocalDate startDate;
     private final LocalDate endDate;
 
-    private ChangeCurrencyInputData(Action action, int userProfileId, String accountSelection,
-            String currencyCode, LocalDate startDate, LocalDate endDate) {
+    public ChangeCurrencyInputData(Action action, int userProfileId, String accountSelection,
+                                   String currencyCode, LocalDate startDate, LocalDate endDate) {
         this.action = action; this.userProfileId = userProfileId; this.accountSelection = accountSelection;
         this.currencyCode = currencyCode; this.startDate = startDate; this.endDate = endDate;
     }
