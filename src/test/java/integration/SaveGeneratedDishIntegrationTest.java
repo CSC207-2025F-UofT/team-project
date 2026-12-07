@@ -1,10 +1,10 @@
 package integration;
 
-import data_access.InMemoryFoodDataAccessObject;
-import data_access.InMemoryMealPlanDataAccessObject;
-import data_access.JsonFoodDataAccessObject;
-import data_access.JsonUserHistoryDataAccessObject;
-import data_access.SaveGeneratedDishDataAccessAdapter;
+import data_access.food_bank.InMemoryFoodBankDataAccessObject;
+import data_access.user_history.InMemoryMealPlanDataAccessObject;
+import data_access.food_bank.JsonFoodBankDataAccessObject;
+import data_access.user_history.JsonUserHistoryDataAccessObject;
+import data_access.meal_generator.SaveGeneratedDishDataAccessObject;
 import entity.DailyMealPlan;
 import entity.FoodItem;
 import entity.FoodPortion;
@@ -18,16 +18,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import use_case.create_plan.CreatePlanDataAccessInterface;
-import use_case.edit_meal.PlannedMealDataAccessInterface;
-import use_case.edit_meal.change.ChangePlannedPortionInputData;
-import use_case.edit_meal.change.ChangePlannedPortionInteractor;
-import use_case.edit_meal.change.ChangePlannedPortionOutputBoundary;
-import use_case.edit_meal.change.ChangePlannedPortionOutputData;
-import use_case.edit_meal.remove.RemovePlannedPortionInputData;
-import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
-import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
-import use_case.edit_meal.remove.RemovePlannedPortionOutputData;
+import use_case.planned_meal.create_plan.CreatePlanDataAccessInterface;
+import use_case.planned_meal.PlannedMealDataAccessInterface;
+import use_case.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionInputData;
+import use_case.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionInteractor;
+import use_case.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionOutputBoundary;
+import use_case.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionOutputData;
+import use_case.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionInputData;
+import use_case.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionInteractor;
+import use_case.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionOutputBoundary;
+import use_case.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionOutputData;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputBoundary;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData;
@@ -72,7 +72,7 @@ class SaveGeneratedDishIntegrationTest {
     void requiresAcknowledgementAndPersistsKnownZeroSeparatelyFromUnknown(@TempDir Path directory) throws Exception {
         Path foodsFile = directory.resolve("foods.json");
         Path historyFile = directory.resolve("history.json");
-        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodsFile);
+        JsonFoodBankDataAccessObject foodBank = new JsonFoodBankDataAccessObject(foodsFile);
         foodBank.addFood(SALMON);
         byte[] foodsBefore = Files.readAllBytes(foodsFile);
         JsonUserHistoryDataAccessObject history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
@@ -107,7 +107,7 @@ class SaveGeneratedDishIntegrationTest {
     void restartsWithBothDishesAndSupportsExistingPortionEdits(@TempDir Path directory) throws Exception {
         Path foodsFile = directory.resolve("foods.json");
         Path historyFile = directory.resolve("history.json");
-        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodsFile);
+        JsonFoodBankDataAccessObject foodBank = new JsonFoodBankDataAccessObject(foodsFile);
         JsonUserHistoryDataAccessObject history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
         foodBank.addFood(SALMON);
         byte[] originalFoods = Files.readAllBytes(foodsFile);
@@ -130,7 +130,7 @@ class SaveGeneratedDishIntegrationTest {
         assertEquals(1, foodBank.getAllFoods().size());
         assertArrayEquals(originalFoods, Files.readAllBytes(foodsFile));
 
-        JsonFoodDataAccessObject reopenedFoodBank = new JsonFoodDataAccessObject(foodsFile);
+        JsonFoodBankDataAccessObject reopenedFoodBank = new JsonFoodBankDataAccessObject(foodsFile);
         JsonUserHistoryDataAccessObject reopenedHistory =
                 new JsonUserHistoryDataAccessObject(historyFile, reopenedFoodBank);
         assertOriginalAndDishes(portions(reopenedHistory), first.getFoodId(), second.getFoodId());
@@ -141,7 +141,7 @@ class SaveGeneratedDishIntegrationTest {
                 first.getFoodId(), second.getFoodId());
 
         reopenedFoodBank.deleteFood(SALMON.getId());
-        JsonFoodDataAccessObject emptyFoodBank = new JsonFoodDataAccessObject(foodsFile);
+        JsonFoodBankDataAccessObject emptyFoodBank = new JsonFoodBankDataAccessObject(foodsFile);
         assertTrue(emptyFoodBank.getAllFoods().isEmpty());
         assertOriginalAndDishes(portions(new JsonUserHistoryDataAccessObject(historyFile, emptyFoodBank)),
                 first.getFoodId(), second.getFoodId());
@@ -170,7 +170,7 @@ class SaveGeneratedDishIntegrationTest {
     @Test
     void reportsJsonWriteFailureWithoutPublishingTheNewPortion(@TempDir Path directory) throws Exception {
         Path foodsFile = directory.resolve("foods.json");
-        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodsFile);
+        JsonFoodBankDataAccessObject foodBank = new JsonFoodBankDataAccessObject(foodsFile);
         foodBank.addFood(SALMON);
         byte[] originalFoods = Files.readAllBytes(foodsFile);
         Path historyDir = directory.resolve("history");
@@ -194,7 +194,7 @@ class SaveGeneratedDishIntegrationTest {
     @ValueSource(ints = {0, 1})
     void savesTodayOrLaterIntoAnExistingSlotWithoutAPlannedMeal(int daysAhead) throws Exception {
         LocalDate date = DATE.plusDays(daysAhead);
-        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodDataAccessObject());
+        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodBankDataAccessObject());
         history.save(new DailyMealPlan("plan", date), schedule());
 
         SaveGeneratedDishInputBoundary save = saveUseCase(history);
@@ -212,7 +212,7 @@ class SaveGeneratedDishIntegrationTest {
     @Test
     void rejectsSavingToAnExistingPastPlanAndLeavesItsPortionsIntact() throws Exception {
         LocalDate pastDate = DATE.minusDays(1);
-        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodDataAccessObject());
+        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodBankDataAccessObject());
         var meal = new PlannedMeal("dinner-meal", SLOT, List.of(EXISTING));
         history.save(new DailyMealPlan("plan", pastDate, List.of(meal)), schedule());
 
@@ -231,7 +231,7 @@ class SaveGeneratedDishIntegrationTest {
 
     @Test
     void rejectsAValidSnapshotThatWouldOverflowPlanNutrition() throws Exception {
-        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodDataAccessObject());
+        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodBankDataAccessObject());
         history.save(new DailyMealPlan("plan", DATE), schedule());
         var hugeDish = new DishSnapshot("Dish", 1, new NutritionTotals(Double.MAX_VALUE, 0, 0, 0));
 
@@ -249,7 +249,7 @@ class SaveGeneratedDishIntegrationTest {
     @MethodSource("invalidRequests")
     void rejectsInvalidRequestsWithoutUpdatingThePlan(SaveGeneratedDishInputData input, String message)
             throws Exception {
-        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodDataAccessObject());
+        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodBankDataAccessObject());
         createPlan(history);
         SaveGeneratedDishInputBoundary save = saveUseCase(history);
 
@@ -263,14 +263,14 @@ class SaveGeneratedDishIntegrationTest {
 
     @Test
     void publishesAnEmptySlotListForAnInvalidDate() {
-        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodDataAccessObject());
+        var history = new InMemoryMealPlanDataAccessObject(new InMemoryFoodBankDataAccessObject());
         saveUseCase(history).loadMealSlots(null);
         assertTrue(output.choices.options.isEmpty());
         assertEquals("Enter a date in YYYY-MM-DD format.", output.choices.message);
     }
 
     private SaveGeneratedDishInputBoundary saveUseCase(PlannedMealDataAccessInterface history) {
-        return new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(history), output, CLOCK);
+        return new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessObject(history), output, CLOCK);
     }
 
     private static Stream<Arguments> invalidRequests() {
