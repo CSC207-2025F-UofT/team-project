@@ -3,6 +3,7 @@
 package app;
 
 import entity.Pet;
+import frameworks.configuration.ApplicationInitializer;
 import frameworks.view.PetGalleryView;
 import interface_adapter.filter_pets.FilterPetsController;
 import interface_adapter.filter_pets.FilterPetsPresenter;
@@ -17,10 +18,10 @@ import frameworks.data_access.ApiClient;
 import frameworks.data_access.ApiPetDataAccessObject;
 import frameworks.data_access.ApiClient;
 import frameworks.data_access.ApiPetDataAccessObject;
-
 import javax.swing.*;
 import java.awt.*;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import entity.Pet;
 
@@ -80,6 +81,14 @@ public class GuiPreviewMain {
 
         galleryView.setFilterPetsController(controller);
         galleryView.setFilterPetsViewModel(viewModel);
+
+            // Enable pet removal only when using local sample data.
+            if (!useApi) {
+                    ApplicationInitializer.connectRemovePet(
+                            galleryView,
+                            petID -> samplePets.removeIf(pet -> petID.equals(pet.getPetId()))
+                    );
+            }
 
         // initial whole list and update view
         controller.execute("Breed", "Size", "Age", "Gender");

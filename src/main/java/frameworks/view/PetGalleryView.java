@@ -8,6 +8,7 @@ import interface_adapter.filter_pets.FilterPetsViewModel;
 import interface_adapter.filter_pets.FilterPetsState;
 import java.awt.event.ActionListener;
 import java.util.List;
+import java.util.ArrayList;
 import interface_adapter.navigation.NavigationController;
 import entity.Pet;
 import java.util.List;
@@ -35,6 +36,7 @@ public class PetGalleryView extends JPanel {
 
     private FilterPetsController filterPetsController;
     private FilterPetsViewModel filterPetsViewModel;
+    private RemovePetHandler removePetHandler; // handles removal requests from admin pet card
 
     // the main panel that contains the pets cards, and it is scrollable.
     private final ScrollablePanel petCardsContainer = new ScrollablePanel();
@@ -139,6 +141,10 @@ public class PetGalleryView extends JPanel {
 
     public void setFilterPetsViewModel(FilterPetsViewModel viewModel) {
         this.filterPetsViewModel = viewModel;
+    }
+
+    public void setRemovePetHandler(RemovePetHandler removePetHandler) {
+        this.removePetHandler = removePetHandler;
     }
 
     public void setPortalButtonAction(ActionListener listener) {

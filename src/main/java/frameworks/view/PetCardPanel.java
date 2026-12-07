@@ -8,6 +8,7 @@ import interface_adapter.view_pet_details.ViewPetDetailsController;
 import interface_adapter.view_pet_details.ViewPetDetailsViewModel;
 import interface_adapter.view_pet_details.ViewPetDetailsState;
 import use_case.view_pet_details.ViewPetDetailsOutputData;
+import java.util.function.Consumer;
 
 public class PetCardPanel extends JPanel {
     // expandable panel with pet details (you can expand and collapse this panel by clicking the button)
@@ -74,6 +75,23 @@ public class PetCardPanel extends JPanel {
         rightTopPanel.setBackground(Color.WHITE);
         removeButton.setPreferredSize(new Dimension(34, 28));
         removeButton.setVisible(isAdmin); // remove button is shown only when isAdmin is true
+        removeButton.setEnabled(false); // disable the remove button until the removal action is connected.
+        removeButton.addActionListener(e -> {
+            if (isAdmin && removePetAction != null) {
+                int choice = JOptionPane.showConfirmDialog(
+                        this,
+                        "Are you sure you want to remove " + name
+                        + " (ID: " + petID + ")?",
+                        "Confirm Removal",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE
+                );
+                // only execute the removal action if the admin confirms the removal
+                if (choice == JOptionPane.YES_OPTION) {
+                    removePetAction.accept(petID);
+                }
+            }
+        });
         rightTopPanel.add(removeButton);
 
         mainRow.add(petImage, BorderLayout.WEST);
@@ -120,6 +138,13 @@ public class PetCardPanel extends JPanel {
         // arranging the two main components
         add(mainRow, BorderLayout.CENTER);
         add(bottomSection, BorderLayout.SOUTH);
+    }
+
+    // sets the removal action for this pet card and enables the remove button
+    //only when a removal action is available.
+    public void setRemovePetAction(Consumer<String> removePetAction) {
+        this.removePetAction = removePetAction;
+        removeButton.setEnabled(removePetAction != null);
     }
 
     // method that is called when expand button is clicked

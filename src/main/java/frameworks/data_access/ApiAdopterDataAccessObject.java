@@ -2,8 +2,6 @@ package frameworks.data_access;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -23,7 +21,8 @@ import use_case.AdopterDataAccessInterface;
  * Only the hashed password is ever sent; the raw password never leaves the app.
  */
 public class ApiAdopterDataAccessObject implements AdopterDataAccessInterface {
-    private static final String ADOPTERS_PATH = "/adopters";
+    private static final String SIGNUP_PATH = "/auth/signup";
+    private static final String LOGIN_PATH = "/auth/login";
 
     private final ApiClient apiClient;
 
@@ -47,7 +46,7 @@ public class ApiAdopterDataAccessObject implements AdopterDataAccessInterface {
         body.addProperty("username", adopter.getUsername());
         body.addProperty("passwordHash", adopter.getPasswordHash());
         try {
-            apiClient.post(ADOPTERS_PATH, body.toString());
+            apiClient.post(SIGNUP_PATH, body.toString());
         }
         catch (IOException e) {
             throw new UncheckedIOException("Could not save adopter " + adopter.getUsername(), e);
@@ -61,7 +60,9 @@ public class ApiAdopterDataAccessObject implements AdopterDataAccessInterface {
     /** Returns the adopter, or null if the server says it doesn't exist (404). */
     private Adopter fetch(String username) {
         try {
-            final String json = apiClient.get(ADOPTERS_PATH + "/" + encode(username));
+            final JsonObject body = new JsonObject();
+            body.addProperty("username", username);
+            final String json = apiClient.post(LOGIN_PATH, body.toString());
             final JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
             return new Adopter(obj.get("username").getAsString(),
                     obj.get("passwordHash").getAsString());
@@ -79,9 +80,5 @@ public class ApiAdopterDataAccessObject implements AdopterDataAccessInterface {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while loading adopter", e);
         }
-    }
-
-    private static String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
     }
 }
