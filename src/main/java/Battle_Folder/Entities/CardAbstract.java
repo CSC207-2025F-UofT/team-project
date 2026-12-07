@@ -10,6 +10,7 @@ public abstract class CardAbstract {
     private int charges;
     private int abilityCost;
     private boolean ranged;
+    private String battleClass;
 
     public boolean isRanged() {
         return ranged;
@@ -19,7 +20,7 @@ public abstract class CardAbstract {
         this.ranged = ranged;
     }
 
-    protected CardAbstract(String name, int hp, int atk, int cost, boolean owner, int abilityCost, boolean ranged) {
+    protected CardAbstract(String name, int hp, int atk, int cost, boolean owner, int abilityCost, boolean ranged, String battleClass) {
         this.name = name;
         this.hp = hp;
         this.atk = atk;
@@ -28,6 +29,7 @@ public abstract class CardAbstract {
         this.image = findImage(name);
         this.abilityCost = abilityCost;
         this.ranged = ranged;
+        this.battleClass = battleClass;
     }
 
     public int getAbilityCost() {
@@ -40,7 +42,8 @@ public abstract class CardAbstract {
 
     /** Copies a card when it changes phase, so damage and charges carry over. */
     protected CardAbstract(CardAbstract other) {
-        this(other.name, other.hp, other.atk, other.cost, other.owner, other.abilityCost, other.isRanged());
+        this(other.name, other.hp, other.atk, other.cost, other.owner,
+                other.abilityCost, other.isRanged(), other.getBattleClass());
         this.charges = other.charges;
     }
 
@@ -70,6 +73,7 @@ public abstract class CardAbstract {
     public String getImage() {
         return image;
     }
+    public String getBattleClass(){return battleClass;}
 
     public int getCharges() {
         return charges;

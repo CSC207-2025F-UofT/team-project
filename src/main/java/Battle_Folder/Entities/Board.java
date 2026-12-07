@@ -78,6 +78,7 @@ public class Board {
             slots[row][col].setCard(card);
         }
         else{
+
             if (prepTurn.getMana() >= cost){
                 boolean blue = row >= ROWS / 2;
                 HandCard picked = new HandCard(HandCardFactory.makeCard(name, blue));
@@ -130,6 +131,19 @@ public class Board {
         if (selected == null || target.getCard() != null) {
             return;
         }
+
+        String selectedClass = selected.getCard().getBattleClass();
+        if(!selectedClass.equals("General")){
+            if(toCol == 0 || toCol == 4){return;}
+        }
+        if(selectedClass.equals("Archer") || selectedClass.equals("Mage")){
+            if ((toRow != 2 && toRow != 10)){return;}
+        }
+
+        if(selectedClass.equals("Infantry")){
+            if(toRow != 4 && toRow != 8){return;}
+        }
+
         int cost = 0;
         if (selected instanceof HandCard) {
             HandCard hand = (HandCard) selected;
