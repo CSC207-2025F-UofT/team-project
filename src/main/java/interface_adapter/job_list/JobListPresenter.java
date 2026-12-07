@@ -21,7 +21,14 @@ public class JobListPresenter implements JobMatchOutputBoundary {
   @Override
   public void prepareSuccessView(JobMatchOutputData response) {
     final JobListState jobListState = jobListViewModel.getState();
-    jobListState.setJobs(response.getJobs());
+    jobListState.setTitles(response.getTitles());
+    jobListState.setCompanies(response.getCompanies());
+    jobListState.setLocations(response.getLocations());
+    jobListState.setDates(response.getDates());
+    jobListState.setSalaries(response.getSalaries());
+    jobListState.setSkills(response.getSkills());
+    jobListState.setDescriptions(response.getDescriptions());
+    jobListState.setUrls(response.getUrls());
     jobListState.setError(null);
     jobListViewModel.notifyStateChanged();
 
@@ -32,7 +39,14 @@ public class JobListPresenter implements JobMatchOutputBoundary {
   @Override
   public void prepareFailView(String errorMessage) {
     final JobListState jobListState = jobListViewModel.getState();
-    jobListState.setJobs(new ArrayList<>());
+    jobListState.setTitles(new ArrayList<>());
+    jobListState.setCompanies(new ArrayList<>());
+    jobListState.setLocations(new ArrayList<>());
+    jobListState.setDates(new ArrayList<>());
+    jobListState.setSalaries(new ArrayList<>());
+    jobListState.setSkills(new ArrayList<>());
+    jobListState.setDescriptions(new ArrayList<>());
+    jobListState.setUrls(new ArrayList<>());
     jobListState.setError(errorMessage);
     jobListViewModel.notifyStateChanged();
 
