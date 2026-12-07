@@ -12,8 +12,7 @@ import use_case.PasswordHasher;
 
 class AdminLoginInteractorTest {
     private final PasswordHasher hasher = new Sha256PasswordHasher();
-    private final Admin admin = new Admin(hasher.hash("admin123"));
-    private final AdminLoginDataAccessInterface dao = () -> admin;
+    private final AdminLoginDataAccessInterface fakeDao = token -> "admin123".equals(token);
 
     @Test
     void successWithCorrectPassword() {
@@ -29,18 +28,18 @@ class AdminLoginInteractorTest {
                 fail("Unexpected failure: " + errorMessage);
             }
         };
-        new AdminLoginInteractor(dao, presenter, hasher).execute(new AdminLoginInputData("admin123"));
+        new AdminLoginInteractor(fakeDao, presenter).execute(new AdminLoginInputData("admin123"));
         assertTrue(succeeded[0]);
     }
 
     @Test
     void failsWithWrongPassword() {
-        expectFailure("nope", "Incorrect admin password.");
+        expectFailure("nope", "Incorrect admin access token.");
     }
 
     @Test
     void failsWhenEmpty() {
-        expectFailure("", "Please enter the admin password.");
+        expectFailure("", "Please enter the admin access token.");
     }
 
     private void expectFailure(String password, String expectedError) {
@@ -55,6 +54,6 @@ class AdminLoginInteractorTest {
                 assertEquals(expectedError, errorMessage);
             }
         };
-        new AdminLoginInteractor(dao, presenter, hasher).execute(new AdminLoginInputData(password));
+        new AdminLoginInteractor(fakeDao, presenter).execute(new AdminLoginInputData(password));
     }
 }

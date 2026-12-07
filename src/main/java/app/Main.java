@@ -41,6 +41,8 @@ import interface_adapter.track_application.TrackApplicationController;
 import interface_adapter.track_application.TrackApplicationPresenter;
 import interface_adapter.navigation.NavigationController;
 import interface_adapter.role_select.RoleSelectViewModel;
+import interface_adapter.view_pet_details.ViewPetDetailsController;
+import interface_adapter.view_pet_details.ViewPetDetailsPresenter;
 import use_case.filter_pets.FilterPetsDataAccessInterface;
 import use_case.filter_pets.FilterPetsInputBoundary;
 import use_case.filter_pets.FilterPetsInteractor;
@@ -69,6 +71,8 @@ import frameworks.view.LoggedInView;
 import frameworks.view.RoleSelectView;
 import frameworks.view.ViewManager;
 import frameworks.view.AdminApplicationsView;
+import frameworks.configuration.ApplicationInitializer;
+import frameworks.data_access.EnvironmentAdminDataAccessObject;
 import interface_adapter.view_applications.ViewApplicationsController;
 import interface_adapter.view_applications.ViewApplicationsPresenter;
 import interface_adapter.view_applications.ViewApplicationsViewModel;
@@ -77,7 +81,7 @@ import interface_adapter.review_application.ReviewApplicationPresenter;
 import interface_adapter.review_application.ReviewApplicationViewModel;
 import use_case.view_applications.ViewApplicationsInteractor;
 import use_case.review_application.ReviewApplicationInteractor;
-import frameworks.configuration.ApplicationInitializer;
+
 
 /**
  * Builds all the objects and connects them. This is the only class that
@@ -105,16 +109,19 @@ public final class Main {
         final PasswordHasher hasher =
                 new Sha256PasswordHasher();
 
-        // Account data access
+        // Adopter account data access
         final AdopterDataAccessInterface adopterDao =
                 new ApiAdopterDataAccessObject(apiClient);
+
+        // Admin data access
+        final AdminLoginDataAccessInterface adminDao =
+                new EnvironmentAdminDataAccessObject();
 
         // Shared pet data access
         final ApiPetDataAccessObject apiPetDao =
                 new ApiPetDataAccessObject(apiClient);
 
-        final PetDataAccessInterface petDao =
-                new ApiPetDataAccessObject(apiClient);
+        final PetDataAccessInterface petDao = apiPetDao;
 
         final FilterPetsDataAccessInterface filterPetsDao =
                 petDao;
@@ -154,6 +161,17 @@ public final class Main {
                 new AdopterLoginInteractor(adopterDao,
                         new AdopterLoginPresenter(viewManagerModel, loginViewModel, loggedInViewModel,
                                 adopterViewModel), hasher));
+        final AdminLoginController adminLoginController =
+                new AdminLoginController(
+                        new AdminLoginInteractor(
+                                adminDao,
+                                new AdminLoginPresenter(
+                                        viewManagerModel,
+                                        adminLoginViewModel,
+                                        loggedInViewModel
+                                )
+                        )
+                );
         final AddPetController addPetController = new AddPetController(
                 new AddPetInteractor(petDao, new AddPetPresenter(addPetViewModel)));
         final CancelApplicationController cancelApplicationController = new CancelApplicationController(
@@ -226,15 +244,36 @@ public final class Main {
 
         cards.add(adminApplicationsView, ViewApplicationsViewModel.VIEW_NAME);
 
-        cards.add(new RoleSelectView(navigationController), RoleSelectViewModel.VIEW_NAME);
-        cards.add(new AdopterLoginView(loginViewModel, loginController, navigationController),
-                AdopterLoginViewModel.VIEW_NAME);
-        cards.add(new AdopterSignupView(signupViewModel, signupController, navigationController),
-                AdopterSignupViewModel.VIEW_NAME);
-        cards.add(new AddPetView(addPetViewModel, addPetController, navigationController),
-                AddPetViewModel.VIEW_NAME);
-        cards.add(new LoggedInView(loggedInViewModel, navigationController), LoggedInViewModel.VIEW_NAME);
-        final AdopterView adopterView = new AdopterView(adopterViewModel, applicationFormViewModel, viewManagerModel);
+        cards.add(
+                new RoleSelectView(navigationController),
+                RoleSelectViewModel.VIEW_NAME
+        );
+        cards.add(
+                new AdopterLoginView(loginViewModel, loginController, navigationController),
+                AdopterLoginViewModel.VIEW_NAME
+        );
+        cards.add(
+                new AdminLoginView(
+                        adminLoginViewModel,
+                        adminLoginController,
+                        navigationController
+                ),
+                AdminLoginViewModel.VIEW_NAME
+        );
+        cards.add(
+                new AdopterSignupView(signupViewModel, signupController, navigationController),
+                AdopterSignupViewModel.VIEW_NAME
+        );
+        cards.add(
+                new AddPetView(addPetViewModel, addPetController, navigationController),
+                AddPetViewModel.VIEW_NAME
+        );
+        cards.add(
+                new LoggedInView(loggedInViewModel, navigationController),
+                LoggedInViewModel.VIEW_NAME
+        );
+        final AdopterView adopterView =
+                new AdopterView(adopterViewModel, applicationFormViewModel, viewManagerModel);
         adopterView.setTrackApplicationController(trackApplicationController);
         adopterView.setCancelApplicationController(cancelApplicationController);
 

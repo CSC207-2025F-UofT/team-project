@@ -34,6 +34,7 @@ public class PetGalleryView extends JPanel {
     private final JButton addPetButton = new JButton("+ Add pet"); // for admin
     private final JButton portalButton = new JButton("login/signup"); // for visitors
 
+    private boolean updatingBreedOptions = false;
     private FilterPetsController filterPetsController;
     private FilterPetsViewModel filterPetsViewModel;
     private RemovePetHandler removePetHandler; // handles removal requests from admin pet card
@@ -184,37 +185,49 @@ public class PetGalleryView extends JPanel {
 
     // recreate pet cards list
     public void reloadViewModel() {
-        if (filterPetsViewModel == null || filterPetsViewModel.getState() == null) {
+
+        if (filterPetsViewModel == null
+                || filterPetsViewModel.getState() == null) {
             return;
         }
 
         FilterPetsState state = filterPetsViewModel.getState();
-        if (state.getErrorMessage() != null && !state.getErrorMessage().isBlank()) {
-            JOptionPane.showMessageDialog(this, state.getErrorMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+
+        if (state.getErrorMessage() != null
+                && !state.getErrorMessage().isBlank()) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    state.getErrorMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+
             return;
         }
 
         updateBreedOptions(state.getBreedOptions());
-        loadPetCards();
+
+        // Synchronize gallery with filtered results.
+        setPets(state.getPets());
     }
 
     // connect event to 4 filter dropdowns (breed, size, age, gender), and whenever user changes selection,
     // call controller and update reloadViewModel.
     private void attachFilterListeners() {
-        // when item is selected from the combobox
+
         ActionListener selected = event -> {
-            if (((JComboBox<?>) event.getSource()).getSelectedItem() == null) {
+
+            if (updatingBreedOptions) {
                 return;
             }
-            if (filterPetsController != null) {
-                filterPetsController.execute(
-                        (String) breedFilterDropdown.getSelectedItem(),
-                        (String) sizeFilterDropdown.getSelectedItem(),
-                        (String) ageFilterDropdown.getSelectedItem(),
-                        (String) genderFilterDropdown.getSelectedItem()
-                );
+
+            if (((JComboBox<?>) event.getSource())
+                    .getSelectedItem() == null) {
+                return;
             }
-            reloadViewModel();
+
+            refreshPets();
         };
 
         breedFilterDropdown.addActionListener(selected);
@@ -223,20 +236,41 @@ public class PetGalleryView extends JPanel {
         genderFilterDropdown.addActionListener(selected);
     }
 
+
     // based on available breeds from FilterPetsState, update the breed filter dropdown
     private void updateBreedOptions(List<String> breeds) {
-        Object currentSelection = breedFilterDropdown.getSelectedItem(); // currently selected breed
-        breedFilterDropdown.removeAllItems();
-        breedFilterDropdown.addItem("Breed");
-        if (breeds != null) {
-            for (String breed : breeds) {
-                breedFilterDropdown.addItem(breed);
+
+        updatingBreedOptions = true;
+
+        try {
+            Object currentSelection =
+                    breedFilterDropdown.getSelectedItem();
+
+            breedFilterDropdown.removeAllItems();
+            breedFilterDropdown.addItem("Breed");
+            if (breeds != null) {
+                for (String breed : breeds) {
+                    breedFilterDropdown.addItem(breed);
+                }
             }
-        }
-        if (currentSelection != null) {
-            breedFilterDropdown.setSelectedItem(currentSelection);
+
+            if (currentSelection != null
+                    && (currentSelection.equals("Breed")
+                    || (breeds != null
+                    && breeds.contains(currentSelection)))) {
+
+                breedFilterDropdown.setSelectedItem(
+                        currentSelection);
+
+            } else {
+                breedFilterDropdown.setSelectedItem("Breed");
+            }
+
+        } finally {
+            updatingBreedOptions = false;
         }
     }
+
 
     private void loadPetCards() {
 
@@ -246,42 +280,30 @@ public class PetGalleryView extends JPanel {
 
         for (Pet pet : displayedPets) {
 
-    // based on pets from FilterPetsState, remove previous pet cards and create a new
-    // pet card panel and show it on the view
-    private void newPetCards(List<entity.Pet> pets) {
-        petCardsContainer.removeAll();
-        boolean isAdmin = (currentRole == Role.ADMIN);
-
-        if (pets != null) {
-            for (entity.Pet pet : pets) {
-                PetCardPanel card = new PetCardPanel(
-                        pet.getPetID(),
-                        pet.getName(),
-                        pet.getBreed(),
-                        pet.getGender(),
-                        pet.getVaccine(),
-                        pet.getAge(),
-                        (int) pet.getWeight(),
-                        pet.getImagePath(),
-                        isAdmin
-                );
-                // enable pet removal only for admins when the handler is available
-                if (isAdmin && removePetHandler != null) {
-                    card.setRemovePetAction(removePetHandler::removePet);
-                }
+            ViewPetDetailsViewModel detailsViewModel =
+                    new ViewPetDetailsViewModel();
 
             ViewPetDetailsController detailsController =
                     detailsControllerFactory.apply(
-                            detailsViewModel);
+                            detailsViewModel
+                    );
 
             PetCardPanel card = new PetCardPanel(
                     pet.getPetId(),
                     pet.getName(),
                     pet.getBreed(),
+                    pet.getImagePath(),
                     isAdmin,
                     detailsController,
                     detailsViewModel
             );
+
+            // Connect removal functionality for admin.
+            if (isAdmin && removePetHandler != null) {
+                card.setRemovePetAction(
+                        removePetHandler::removePet
+                );
+            }
 
             addCard(card);
         }
@@ -290,12 +312,27 @@ public class PetGalleryView extends JPanel {
         petCardsContainer.repaint();
     }
 
+
     public void setPets(List<Pet> pets) {
 
         this.displayedPets = new ArrayList<>(pets);
 
-        // Temporarily for testing
-        System.out.println("Gallery received " + displayedPets.size() + " pets");
+        loadPetCards();
+    }
+
+    public void removePetFromGallery(String petId) {
+
+        displayedPets.removeIf(
+                pet -> petId.equals(pet.getPetId())
+        );
+
+        if (filterPetsViewModel != null
+                && filterPetsViewModel.getState() != null) {
+
+            filterPetsViewModel.getState().setPets(
+                    new ArrayList<>(displayedPets)
+            );
+        }
 
         loadPetCards();
     }
