@@ -3,18 +3,16 @@ package framework_and_drivers.GUI;
 import interface_adapters.board.BoardViewModel;
 import interface_adapters.board.load_game.LoadGameController;
 import interface_adapters.board.navigate_game.NavigateController;
+import interface_adapters.game_eval.EvaluatePositionController;
 import interface_adapters.game_eval.GameEvalViewModel;
 import interface_adapters.load.game_list.GamesListViewModel;
 import interface_adapters.load.load_user.LoadUserController;
 import interface_adapters.load.month_list.MonthListController;
 import interface_adapters.load.month_list.MonthListViewModel;
 import interface_adapters.player_cards.PlayerCardsViewModel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
+
+import javax.swing.*;
+import java.awt.*;
 
 public class View {
     private final JFrame frame = new JFrame();
@@ -57,6 +55,12 @@ public class View {
         chessBoard = new ChessBoard(boardViewModel);
         analysisBar = new AnalysisBar(gameEvalViewModel);
 
+        // Centering within inputPanel
+        userLoader.setAlignmentX(Component.CENTER_ALIGNMENT);
+        monthSelector.setAlignmentX(Component.CENTER_ALIGNMENT);
+        gameSelector.setAlignmentX(Component.CENTER_ALIGNMENT);
+        gameMoveScroller.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         inputPanel.setLayout(new BoxLayout(inputPanel, BoxLayout.Y_AXIS));
         inputPanel.setBackground(new Color(45, 52, 54));
         inputPanel.setBorder(BorderFactory.createEmptyBorder(20, 15, 20, 15));
@@ -89,15 +93,19 @@ public class View {
      * @param monthLoadController loads a month's games (month list)
      * @param gameLoadController  opens a game (Load Game button)
      * @param replayController    moves through the game (previous and next buttons)
+     * @param evaluateController  evaluates the position shown on the board
      */
     public void setControllers(LoadUserController userLoadController,
                                MonthListController monthLoadController,
                                LoadGameController gameLoadController,
-                               NavigateController replayController) {
+                               NavigateController replayController,
+                               EvaluatePositionController evaluateController) {
         userLoader.setController(userLoadController);
         monthSelector.setController(monthLoadController);
         gameSelector.setController(gameLoadController);
         gameMoveScroller.setController(replayController);
+        gameSelector.setEvaluateController(evaluateController);
+        gameMoveScroller.setEvaluateController(evaluateController);
     }
 
     /**

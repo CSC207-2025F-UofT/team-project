@@ -1,7 +1,6 @@
 package usecases.navigate_game;
 
 import entities.ChessGame;
-import usecases.evaluate_position.EvaluatePositionInputBoundary;
 // TODO: Requires the IActiveGameStorage and IUserStorage interfaces.
 import usecases.storage_interfaces.IActiveGameStorage;
 import usecases.storage_interfaces.IUserStorage;
@@ -12,24 +11,20 @@ public class NavigateGameInteractor implements NavigateGameInputBoundary {
     private final NavigateGameOutputBoundary presenter;
     private final IActiveGameStorage activeGameStorage;
     private final IUserStorage userStorage;
-    private final EvaluatePositionInputBoundary evaluatePositionInteractor;
 
     /**
-     * Creates the use case with its output, evaluation and storage dependencies.
+     * Creates the use case with its output and storage dependencies.
      *
-     * @param evaluatePositionInteractor input boundary for evaluating selected positions
      * @param presenter output boundary for navigation results
      * @param activeGameStorage storage for the active game and its current position index
      * @param userStorage storage for the selected username
      */
-    public NavigateGameInteractor(EvaluatePositionInputBoundary evaluatePositionInteractor,
-                                  NavigateGameOutputBoundary presenter,
+    public NavigateGameInteractor(NavigateGameOutputBoundary presenter,
                                   IActiveGameStorage activeGameStorage,
                                   IUserStorage userStorage) {
         this.activeGameStorage = activeGameStorage;
         this.presenter = presenter;
         this.userStorage = userStorage;
-        this.evaluatePositionInteractor = evaluatePositionInteractor;
     }
 
     /**
@@ -51,7 +46,7 @@ public class NavigateGameInteractor implements NavigateGameInputBoundary {
     }
 
     /**
-     * Selects and publishes a position, then requests its evaluation.
+     * Selects and publishes a position.
      * The active game, its position list and the selected username must be available.
      * An out-of-range index publishes a failure and leaves the stored index unchanged.
      *
@@ -72,7 +67,6 @@ public class NavigateGameInteractor implements NavigateGameInputBoundary {
             boolean isBlack = username.equalsIgnoreCase(game.getBlackUser());
 
             presenter.setBoardState(new NavigateGameOutputData(fenMove, isWhite, isBlack, true));
-            evaluatePositionInteractor.execute(fenMove);
         }
     }
 }
