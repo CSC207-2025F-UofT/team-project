@@ -234,7 +234,7 @@ A workout that is still being created or edited. It holds the working `Workout`,
 
 ## How to Run
 
-**Requirements:** JDK 11 or newer, and Maven (bundled with IntelliJ IDEA). The exercise search needs an internet connection.
+**Requirements:** JDK 16 or newer, and Maven (bundled with IntelliJ IDEA). The exercise search needs an internet connection.
 
 1. Clone the repository:
    ```
