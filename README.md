@@ -144,6 +144,8 @@ This API supports the dynamic font family offerings of the text editor. Requests
 
 ### Sequence Diagrams
 
+<img width="2356" height="988" alt="image" src="https://github.com/user-attachments/assets/2e2e1d24-7504-40bf-9b75-0aedf74e187e" />
+
 ---
 
 ## How to Run
