@@ -1,5 +1,11 @@
 package app;
 
+import data_access.CosineCompatibilityScorer;
+import interface_adapter.suggestion.SuggestionController;
+import interface_adapter.suggestion.SuggestionPresenter;
+import interface_adapter.suggestion.SuggestionViewModel;
+import use_case.suggest_clothing.SuggestClothingInputBoundary;
+import use_case.suggest_clothing.SuggestClothingInteractor;
 import data_access.FakeClothingEmbedder;
 import data_access.LegacyWardrobeMigration;
 import data_access.LocalImageStore;
@@ -47,6 +53,13 @@ public final class Main {
             OutfitPresenter outfitPresenter = new OutfitPresenter(outfitModel);
             OutfitInputBoundary outfitInteractor = new OutfitInteractor(repository, outfitPresenter);
             OutfitController outfitController = new OutfitController(outfitInteractor, outfitModel);
+
+            // Switch to web API adapter later.
+            // TODO: Pass the suggestionModel and suggestionController into the outfit editor.
+            SuggestionViewModel suggestionModel = new SuggestionViewModel();
+            SuggestClothingInputBoundary suggestInteractor = new SuggestClothingInteractor(
+                    repository, new CosineCompatibilityScorer(), new SuggestionPresenter(suggestionModel));
+            SuggestionController suggestionController = new SuggestionController(suggestInteractor, suggestionModel);
 
             JTabbedPane tabs = new JTabbedPane();
             tabs.addTab("Wardrobe", new WardrobeView(wardrobeController, wardrobeModel));
