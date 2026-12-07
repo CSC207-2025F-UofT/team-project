@@ -83,7 +83,7 @@ public class StatsView extends JPanel implements StatsViewModelListener {
     @Override
     public void stateChanged() {
         final StatsState state = statsViewModel.getState();
-        totalMoviesLabel.setText("Movies watched: " + state.getTotalMoviesWatched());
+        totalMoviesLabel.setText("Movies saved: " + state.getTotalMoviesWatched());
         averageRatingLabel.setText(String.format("Average rating: %.1f", state.getAverageRating()));
         topGenreLabel.setText("Highest rated genre: "
                 + (state.getHighestRatedGenre() == null ? "N/A" : state.getHighestRatedGenre()));
