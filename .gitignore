@@ -36,3 +36,17 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Local IntelliJ IDEA configuration ###
+.idea/.gitignore
+.idea/encodings.xml
+.idea/misc.xml
+.idea/vcs.xml
+.idea/checkstyle-idea.xml
+
+### NutriTrack runtime persistence ###
+
+# Track only the presentation databases.
+/data/*
+!/data/food_bank.json
+!/data/user_history.json
