@@ -158,10 +158,7 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         scorePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
         this.add(title);
         this.add(scorePanel);
-        // adding boxes between, makes it so they dont get squished when new question added.
-        this.add(Box.createRigidArea(new Dimension(0, 20)));
         this.add(questionPanel);
-        this.add(Box.createRigidArea(new Dimension(0, 20)));
         this.add(answers);
         this.add(inputPanel);
         this.add(loadQuestionButtonPanel);
