@@ -25,12 +25,12 @@ public class LoadUserInteractor implements LoadUserInputBoundary {
 
     public LoadUserInteractor(LoadMonthListInputBoundary loadMonthListInteractor,
                               LoadGamesListInputBoundary loadGamesListInteractor, LoadUserOutputBoundary presenter,
-                              IChessRepo chessRepo, IGameArchiveStorage storage, IUserStorage userStorage,
+                              IChessRepo combinedRepo, IGameArchiveStorage storage, IUserStorage userStorage,
                               IGameDataAccess gameDataAccess) {
         this.loadMonthListInteractor = loadMonthListInteractor;
         this.loadGamesListInteractor = loadGamesListInteractor;
         this.presenter = presenter;
-        this.chessRepo = chessRepo;
+        this.chessRepo = combinedRepo;
         this.storage = storage;
         this.userStorage = userStorage;
         this.gameDataAccess = gameDataAccess;
@@ -39,15 +39,15 @@ public class LoadUserInteractor implements LoadUserInputBoundary {
     @Override
     public void execute(LoadUserInputData inputData) {
         String username = inputData.getUsername();
-        boolean isMemory = chessRepo.getSource().equalsIgnoreCase("Memory");
         if (username.equalsIgnoreCase(userStorage.getUsername())) {
             loadMonthListInteractor.execute(new LoadMonthListInputData(true));
             presenter.userLoaded(new LoadUserOutputData("User already loaded", false, true));
             return;
         }
 
-
         ArrayList<ChessGame> games = chessRepo.getGames(username);
+        boolean isMemory = chessRepo.getSource().equalsIgnoreCase("Memory");
+
         if (games.isEmpty()) {
             loadMonthListInteractor.execute(new LoadMonthListInputData(true));
             presenter.userLoaded(new LoadUserOutputData(isMemory ? "" : "User not found", false, false));

@@ -1,3 +1,4 @@
+import framework_and_drivers.CombinedUserDataAccess;
 import framework_and_drivers.external.ChessAPI;
 import framework_and_drivers.external.FENConverter;
 import framework_and_drivers.external.StockfishAPI;
@@ -42,13 +43,14 @@ public class Main {
             // Utils
             FENConverter fenConverter = new FENConverter();
 
-            // External
+            // Data Access
             ChessAPI chessAPI = new ChessAPI(fenConverter, client);
             StockfishAPI stockfishAPI = new StockfishAPI(client);
-
-            // Memory
-            SessionMemory sessionMemory = new SessionMemory();
             FileGameDataAccess gameDataAccess = new FileGameDataAccess("data");
+            CombinedUserDataAccess combinedUserDataAccess = new CombinedUserDataAccess(gameDataAccess, chessAPI, gameDataAccess);
+
+            // Session Memory
+            SessionMemory sessionMemory = new SessionMemory();
 
             // View Models
             BoardViewModel navigateGameViewModel = new BoardViewModel();
@@ -73,15 +75,14 @@ public class Main {
             LoadGameInteractor loadGameInteractor = new LoadGameInteractor(navigateGameInteractor, loadPlayerCardsInteractor, sessionMemory, sessionMemory);
             LoadMonthListInteractor loadMonthListInteractor = new LoadMonthListInteractor(monthListPresenter);
             LoadGamesListInteractor loadGamesListInteractor = new LoadGamesListInteractor(sessionMemory, sessionMemory, gamesListPresenter);
-            LoadUserInteractor loadUserRemoteInteractor = new LoadUserInteractor(loadMonthListInteractor, loadGamesListInteractor, loadUserPresenter, chessAPI, sessionMemory, sessionMemory, gameDataAccess);
-            LoadUserInteractor loadUserLocalInteractor = new LoadUserInteractor(loadMonthListInteractor, loadGamesListInteractor, loadUserPresenter, gameDataAccess, sessionMemory, sessionMemory, gameDataAccess);
+            LoadUserInteractor loadUserInteractor = new LoadUserInteractor(loadMonthListInteractor, loadGamesListInteractor, loadUserPresenter, combinedUserDataAccess, sessionMemory, sessionMemory, gameDataAccess);
 
 
             // Controllers
             NavigateController navigateController = new NavigateController(navigateGameInteractor);
             LoadGameController gameLoadController = new LoadGameController(loadGameInteractor);
             MonthListController monthListController = new MonthListController(loadGamesListInteractor);
-            LoadUserController userLoadController = new LoadUserController(loadUserRemoteInteractor);
+            LoadUserController userLoadController = new LoadUserController(loadUserInteractor);
             EvaluatePositionController evaluateController = new EvaluatePositionController(evaluatePositionInteractor);
 
             // Views
@@ -98,7 +99,7 @@ public class Main {
                     evaluateController);
 
             // Start the app
-            AppInitializer appInitializer = new AppInitializer(view, gameDataAccess, loadUserLocalInteractor, navigateGameInteractor);
+            AppInitializer appInitializer = new AppInitializer(view, gameDataAccess, loadUserInteractor, navigateGameInteractor);
             appInitializer.start();
         });
     }
