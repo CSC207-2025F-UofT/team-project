@@ -1,0 +1,46 @@
+@startuml solid2
+!include style.iuml
+skinparam nodesep 60
+skinparam ranksep 60
+class SaveRecipeInteractor <<use case>> {
+  -recipeDataAccess : SaveRecipeDataAccessInterface
+  -recipeDetailsGateway : RecipeDetailsGateway
+  -presenter : SaveRecipeOutputBoundary
+  +execute(...)
+}
+class MealDbApiGateway <<framework>> {
+  +searchByName(...)
+  +searchByIngredient(...)
+  +fetchById(...)
+}
+class SqliteRecipeDataAccessObject <<framework>> {
+  +existsByApiId(...)
+  +save(...)
+}
+class SaveRecipePresenter <<adapter>> {
+  -saveRecipeViewModel : SaveRecipeViewModel
+  +prepareSuccessView(...)
+  +prepareFailView(...)
+}
+interface RecipeDetailsGateway <<use case>> {
+  +fetchById(...)
+}
+interface SaveRecipeDataAccessInterface <<use case>> {
+  +existsByApiId(...)
+  +save(...)
+}
+interface SaveRecipeOutputBoundary <<use case>> {
+  +prepareSuccessView(...)
+  +prepareFailView(...)
+}
+SaveRecipeInteractor --> RecipeDetailsGateway
+SaveRecipeInteractor --> SaveRecipeDataAccessInterface
+SaveRecipeInteractor --> SaveRecipeOutputBoundary
+RecipeDetailsGateway <|.. MealDbApiGateway
+SaveRecipeDataAccessInterface <|.. SqliteRecipeDataAccessObject
+SaveRecipeOutputBoundary <|.. SaveRecipePresenter
+note right of SaveRecipeInteractor : changes only if\nthe saving rules change
+note bottom of MealDbApiGateway : changes only if\nTheMealDB changes
+note bottom of SqliteRecipeDataAccessObject : changes only if\nstorage changes
+note bottom of SaveRecipePresenter : changes only if\nthe screen changes
+@enduml

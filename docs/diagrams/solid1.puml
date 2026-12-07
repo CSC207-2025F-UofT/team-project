@@ -1,0 +1,37 @@
+@startuml solid1
+!include style.iuml
+skinparam nodesep 18
+skinparam ranksep 80
+class SaveRecipeInteractor <<use case>>
+class ViewSavedRecipesInteractor <<use case>>
+class AddMealToPlanInteractor <<use case>>
+class EditSavedRecipeInteractor <<use case>>
+interface SaveRecipeDataAccessInterface <<use case>> {
+  +existsByApiId(...)
+  +save(...)
+}
+interface ViewSavedRecipesDataAccessInterface <<use case>> {
+  +getSavedRecipes(...)
+}
+interface SavedRecipeLookup <<use case>> {
+  +getSavedRecipe(...)
+}
+interface EditSavedRecipeDataAccessInterface <<use case>> {
+  +getSavedRecipe(...)
+  +save(...)
+}
+SaveRecipeInteractor --> SaveRecipeDataAccessInterface
+ViewSavedRecipesInteractor --> ViewSavedRecipesDataAccessInterface
+AddMealToPlanInteractor --> SavedRecipeLookup
+EditSavedRecipeInteractor --> EditSavedRecipeDataAccessInterface
+class InMemoryRecipeDataAccessObject <<test only>>
+class SqliteRecipeDataAccessObject <<framework>>
+SaveRecipeDataAccessInterface <|.. InMemoryRecipeDataAccessObject
+ViewSavedRecipesDataAccessInterface <|.. InMemoryRecipeDataAccessObject
+SavedRecipeLookup <|.. InMemoryRecipeDataAccessObject
+EditSavedRecipeDataAccessInterface <|.. InMemoryRecipeDataAccessObject
+SaveRecipeDataAccessInterface <|.. SqliteRecipeDataAccessObject
+ViewSavedRecipesDataAccessInterface <|.. SqliteRecipeDataAccessObject
+SavedRecipeLookup <|.. SqliteRecipeDataAccessObject
+EditSavedRecipeDataAccessInterface <|.. SqliteRecipeDataAccessObject
+@enduml

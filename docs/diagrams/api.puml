@@ -1,0 +1,30 @@
+@startuml api
+!include style.iuml
+allowmixing
+skinparam nodesep 40
+skinparam ranksep 60
+class "SearchRecipes\nInteractor" as SI <<use case>>
+class "SaveRecipe\nInteractor" as SV <<use case>>
+class "ViewRecipeDetails\nInteractor" as VD <<use case>>
+interface "SearchRecipesGateway" as SG <<use case>> {
+  searchByName()
+  searchByIngredient()
+}
+interface "RecipeDetailsGateway" as RG <<use case>> {
+  fetchById()
+}
+interface "ViewRecipeDetailsGateway" as VG <<use case>> {
+  fetchById()
+}
+class "MealDbApiGateway" as GW <<framework>> {
+  HTTP + JSON parsing
+}
+cloud "TheMealDB" as DB
+SI -down-> SG
+SV -down-> RG
+VD -down-> VG
+SG <|.down. GW
+RG <|.down. GW
+VG .down.> GW : wired to fetchById\nin AppBuilder
+GW -down-> DB : search.php, filter.php, lookup.php
+@enduml

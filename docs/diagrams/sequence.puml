@@ -1,0 +1,38 @@
+@startuml sequence
+!include style.iuml
+skinparam ParticipantPadding 12
+skinparam BoxPadding 8
+hide footbox
+actor User as U
+box "Frameworks & Drivers" #FFFFFF
+participant "GroceryListView" as V
+end box
+box "Interface Adapters" #D3DEF3
+participant "Controller" as C
+participant "Presenter" as P
+participant "ViewModel" as VM
+end box
+box "Use Cases" #A9C0EA
+participant "Interactor" as I
+participant "«interface»\nDataAccessInterface" as DAI
+end box
+box "Frameworks & Drivers" #FFFFFF
+participant "SqliteGrocery\nListDAO" as D
+end box
+U -> V : clicks Generate
+V -> C : (1) execute()
+C -> I : (2) execute()  [via InputBoundary]
+I -> DAI : (3) getMealPlan()
+DAI -> D
+D --> I : MealPlan
+alt (4) plan is empty
+  I -> P : prepareFailView("Add meals to your plan first.")
+else plan has meals
+  I -> I : (5) merge ingredients by name\n(ignore case, keep every measure)
+  I -> DAI : (6) saveGroceryList(items)
+  DAI -> D
+  I -> P : (7) prepareSuccessView(OutputData)\n[via OutputBoundary]
+end
+P -> VM : (8) update state, notifyStateChanged()
+VM -> V : (9) stateChanged() → table redraws
+@enduml

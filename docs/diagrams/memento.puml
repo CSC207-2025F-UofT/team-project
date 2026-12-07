@@ -1,0 +1,35 @@
+@startuml memento
+!include style.iuml
+skinparam nodesep 50
+skinparam ranksep 70
+class Recipe <<entity>> {
+  - servings
+  - userNotes
+  - ingredients
+  + createMemento() : Memento
+  + restore(Memento)
+}
+class "Recipe.Memento" as M <<entity>> {
+  - servings
+  - userNotes
+  - ingredients
+  //no public methods//
+}
+interface RecipeSnapshotRecorder <<use case>> {
+  record(apiId, snapshot)
+}
+interface RecipeSnapshotHistory <<use case>> {
+  takeLatest(apiId) : Memento
+}
+class InMemoryRecipeEditHistory <<framework>> {
+  a stack of snapshots per recipe
+}
+class EditSavedRecipeInteractor <<use case>>
+class UndoEditInteractor <<use case>>
+Recipe ..> M : creates / restores from
+EditSavedRecipeInteractor --> RecipeSnapshotRecorder : before each edit
+UndoEditInteractor --> RecipeSnapshotHistory : on Undo
+RecipeSnapshotRecorder <|.. InMemoryRecipeEditHistory
+RecipeSnapshotHistory <|.. InMemoryRecipeEditHistory
+InMemoryRecipeEditHistory o-- M : stores (can't read)
+@enduml

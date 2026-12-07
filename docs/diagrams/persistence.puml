@@ -1,0 +1,43 @@
+@startuml persistence
+!include style.iuml
+set separator none
+skinparam nodesep 40
+skinparam ranksep 50
+left to right direction
+package "solid_meals.db (one SQLite file)" as DB {
+  class recipes <<table>> {
+    api_id : TEXT {PK}
+    saved_order : INTEGER
+    name : TEXT
+    category : TEXT
+    instructions : TEXT
+    image_url : TEXT
+    servings : INTEGER
+    user_notes : TEXT
+  }
+  class recipe_ingredients <<table>> {
+    api_id : TEXT {PK}
+    position : INTEGER {PK}
+    name : TEXT
+    measure : TEXT
+  }
+  class meal_plan_entries <<table>> {
+    day : TEXT {PK}
+    meal_type : TEXT {PK}
+    recipe_api_id : TEXT
+  }
+  class grocery_items <<table>> {
+    position : INTEGER {PK}
+    ingredient_name : TEXT
+    checked : INTEGER
+  }
+  class grocery_item_measures <<table>> {
+    item_position : INTEGER {PK}
+    position : INTEGER {PK}
+    measure : TEXT
+  }
+}
+recipes "1" --- "*" recipe_ingredients
+meal_plan_entries "*" ..> "1" recipes : stores only the id,\nloads the saved recipe
+grocery_items "1" -- "*" grocery_item_measures
+@enduml

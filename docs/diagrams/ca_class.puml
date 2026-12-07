@@ -1,0 +1,44 @@
+@startuml ca_class
+!include style.iuml
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam packageStyle rectangle
+skinparam PackageBorderThickness 0
+skinparam PackageFontSize 15
+package "Frameworks & Drivers" as FW #FFFFFF {
+  class GroceryListView <<framework>>
+  class SqliteGroceryListDataAccessObject <<framework>>
+}
+package "Interface Adapters" as IA #D3DEF3 {
+  class GenerateGroceryListController <<adapter>>
+  class GroceryListViewModel <<adapter>>
+  class GenerateGroceryListPresenter <<adapter>>
+}
+package "Use Cases" as UC #A9C0EA {
+  interface GenerateGroceryListInputBoundary <<use case>>
+  class GenerateGroceryListInteractor <<use case>>
+  interface GenerateGroceryListOutputBoundary <<use case>>
+  class GenerateGroceryListOutputData <<use case>>
+  interface GenerateGroceryListDataAccessInterface <<use case>>
+}
+package "Entities" as EN #7F9FDC {
+  class MealPlan <<entity>>
+  class Recipe <<entity>>
+  class GroceryItem <<entity>>
+}
+GroceryListView -down-> GenerateGroceryListController
+GroceryListView -down-> GroceryListViewModel
+GenerateGroceryListPresenter -left-> GroceryListViewModel
+GenerateGroceryListController -down-> GenerateGroceryListInputBoundary
+GenerateGroceryListInputBoundary <|.right. GenerateGroceryListInteractor
+GenerateGroceryListInteractor -right-> GenerateGroceryListOutputBoundary
+GenerateGroceryListOutputBoundary <|.up. GenerateGroceryListPresenter
+GenerateGroceryListInteractor -down-> GenerateGroceryListDataAccessInterface
+GenerateGroceryListInteractor -down-> GenerateGroceryListOutputData
+GenerateGroceryListDataAccessInterface <|.up. SqliteGroceryListDataAccessObject
+GenerateGroceryListInteractor -down-> MealPlan
+GenerateGroceryListInteractor -down-> GroceryItem
+MealPlan -right-> Recipe
+GenerateGroceryListOutputData -[hidden]down- GroceryItem
+GenerateGroceryListDataAccessInterface -[hidden]down- MealPlan
+@enduml

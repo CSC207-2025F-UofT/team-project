@@ -1,0 +1,70 @@
+!$cobalt = "#1B4DA6"
+!$ink = "#12346F"
+!$cream = "#F5EFE0"
+!$tomato = "#E2553D"
+!$L_ent = "#1B4DA6"
+!$L_uc = "#A9C0EA"
+!$L_ad = "#D3DEF3"
+!$L_fw = "#FFFFFF"
+skinparam backgroundColor transparent
+skinparam defaultFontName "DM Sans"
+skinparam defaultFontSize 22
+skinparam defaultFontColor $ink
+skinparam shadowing false
+skinparam roundCorner 16
+skinparam ArrowColor $cobalt
+skinparam ArrowThickness 2
+skinparam ArrowFontColor $ink
+skinparam ArrowFontSize 19
+skinparam ClassAttributeIconSize 0
+skinparam ClassBorderColor $cobalt
+skinparam ClassBorderThickness 2
+skinparam ClassBackgroundColor $L_fw
+skinparam ClassHeaderBackgroundColor transparent
+skinparam ClassFontStyle bold
+skinparam ClassStereotypeFontColor $ink
+skinparam ClassStereotypeFontSize 12
+skinparam ClassBackgroundColor<<entity>> $L_ent
+skinparam ClassFontColor<<entity>> $cream
+skinparam ClassAttributeFontColor<<entity>> $cream
+skinparam ClassStereotypeFontColor<<entity>> $cream
+skinparam ClassBackgroundColor<<use case>> $L_uc
+skinparam ClassBackgroundColor<<adapter>> $L_ad
+skinparam ClassBackgroundColor<<framework>> $L_fw
+skinparam ClassBackgroundColor<<test only>> #EFEFEF
+skinparam ClassBorderColor<<test only>> #8A93A8
+skinparam ClassFontColor<<test only>> #5A6378
+skinparam NoteBackgroundColor $cream
+skinparam NoteBorderColor $cobalt
+skinparam NoteFontSize 19
+skinparam PackageBorderColor $cobalt
+skinparam PackageFontColor $ink
+skinparam RectangleBorderColor $cobalt
+skinparam RectangleFontColor $ink
+skinparam ComponentBorderColor $cobalt
+skinparam ComponentBackgroundColor $L_ad
+skinparam CloudBorderColor $cobalt
+skinparam CloudBackgroundColor $cream
+skinparam ParticipantBorderColor $cobalt
+skinparam SequenceLifeLineBorderColor $cobalt
+skinparam SequenceArrowThickness 2
+skinparam SequenceGroupBorderColor $cobalt
+skinparam ActivityBorderColor $cobalt
+skinparam ActivityBackgroundColor $L_ad
+skinparam ActivityDiamondBackgroundColor $cream
+skinparam ActivityDiamondBorderColor $cobalt
+skinparam DatabaseBorderColor $cobalt
+skinparam DatabaseBackgroundColor $cream
+hide empty members
+hide circle
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantFontColor $ink
+skinparam ActorBorderColor $cobalt
+skinparam ActorBackgroundColor $cream
+skinparam ClassBackgroundColor<<table>> #FFFFFF
+skinparam PackageBorderThickness 1
+skinparam PackageBorderColor #9DB2DC
+hide <<table>> stereotype
+hide stereotype
+skinparam ClassFontSize 22
+skinparam PackageFontSize 22
