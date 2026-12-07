@@ -47,8 +47,6 @@ import view.LoginView;
 import view.SignupView;
 import view.SongCollectionView;
 import view.ViewManager;
-import java.io.InputStream;
-import java.util.Properties;
 
 import javax.swing.*;
 import java.awt.*;
@@ -58,6 +56,9 @@ public class AppBuilder {
      * How many songs a search shows: Spotify's per-request maximum, which also
      * fits in the Logged In View's results table without scrolling.
      */
+    private static final String SPOTIFY_CLIENT_ID =
+            "7ffc436c98c0423fac9d1175aeebad3f";
+
     private static final int SEARCH_RESULT_LIMIT =
             SpotifyTrackSearchDataAccessObject.MAX_RESULTS_PER_REQUEST;
 
@@ -85,36 +86,6 @@ public class AppBuilder {
     private LoginView loginView;
     private SongCollectionViewModel songCollectionViewModel;
     private SongCollectionView songCollectionView;
-    private String loadSpotifyClientId() {
-        Properties properties = new Properties();
-
-        try (InputStream input = getClass()
-                .getClassLoader()
-                .getResourceAsStream("spotify.properties")) {
-
-            if (input == null) {
-                throw new IllegalStateException(
-                        "spotify.properties was not found.");
-            }
-
-            properties.load(input);
-
-            String clientId = properties.getProperty(
-                    "spotify.client.id");
-
-            if (clientId == null || clientId.trim().isEmpty()
-                    || clientId.equals("YOUR_SPOTIFY_CLIENT_ID")) {
-                throw new IllegalStateException(
-                        "Configure the Spotify Client ID.");
-            }
-
-            return clientId.trim();
-
-        } catch (java.io.IOException ex) {
-            throw new IllegalStateException(
-                    "Could not load Spotify configuration.", ex);
-        }
-    }
 
 
     public AppBuilder() {
@@ -224,7 +195,7 @@ public class AppBuilder {
                 new ConnectSpotifyInteractor(
                         (CurrentUserDataAccessInterface) userDataAccessObject,
                         spotifyConnectionDataAccessObject,
-                        new SpotifyOAuthService(loadSpotifyClientId()),
+                        new SpotifyOAuthService(SPOTIFY_CLIENT_ID),
                         connectPresenter);
 
         final ConnectSpotifyController connectController =
@@ -280,7 +251,7 @@ public class AppBuilder {
 
         application.add(cardPanel);
 
-        viewManagerModel.setState(SignupViewModel.VIEW_NAME);
+        viewManagerModel.setState(LoginViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
 
         return application;

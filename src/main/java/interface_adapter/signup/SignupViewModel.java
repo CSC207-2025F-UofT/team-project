@@ -14,9 +14,7 @@ public class SignupViewModel {
     public static final String REPEAT_PASSWORD_LABEL = "Enter password again";
 
     public static final String SIGNUP_BUTTON_LABEL = "Sign up";
-    public static final String CANCEL_BUTTON_LABEL = "Cancel";
-
-    public static final String TO_LOGIN_BUTTON_LABEL = "Go to Login";
+    public static final String TO_LOGIN_BUTTON_LABEL = "Login";
 
     private final List<SignupViewModelListener> listeners = new ArrayList<>();
 

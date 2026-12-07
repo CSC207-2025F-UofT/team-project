@@ -1,4 +1,3 @@
-
 package use_case.login;
 
 import entity.User;
@@ -13,9 +12,6 @@ public class LoginInteractor implements LoginInputBoundary {
     private final LoginOutputBoundary loginPresenter;
     private final SpotifyConnectionDataAccessInterface spotifyConnectionDAO;
 
-    /**
-     * Constructor used when Spotify connection data access is not provided.
-     */
     public LoginInteractor(
             LoginUserDataAccessInterface userDataAccessInterface,
             LoginOutputBoundary loginOutputBoundary) {
@@ -23,9 +19,6 @@ public class LoginInteractor implements LoginInputBoundary {
         this(userDataAccessInterface, loginOutputBoundary, null);
     }
 
-    /**
-     * Constructor used when Spotify connection data access is provided.
-     */
     public LoginInteractor(
             LoginUserDataAccessInterface userDataAccessInterface,
             LoginOutputBoundary loginOutputBoundary,
@@ -75,5 +68,10 @@ public class LoginInteractor implements LoginInputBoundary {
                 new LoginOutputData(user.getName(), spotifyDisplayName);
 
         loginPresenter.prepareSuccessView(loginOutputData);
+    }
+
+    @Override
+    public void switchToSignupView() {
+        loginPresenter.switchToSignupView();
     }
 }

@@ -3,6 +3,7 @@ package interface_adapter.login;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
+import interface_adapter.signup.SignupViewModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 
@@ -26,12 +27,10 @@ public class LoginPresenter implements LoginOutputBoundary {
     @Override
     public void prepareSuccessView(LoginOutputData response) {
 
-        // Update the logged-in user's state.
         final LoggedInState loggedInState = loggedInViewModel.getState();
 
         loggedInState.setUsername(response.getUsername());
 
-        // Restore the Spotify connection status.
         String spotifyDisplayName = response.getSpotifyDisplayName();
 
         loggedInState.setSpotifyConnected(
@@ -42,14 +41,11 @@ public class LoginPresenter implements LoginOutputBoundary {
                 spotifyDisplayName == null ? "" : spotifyDisplayName
         );
 
-        // Notify the view only after ALL state updates are complete.
         loggedInViewModel.notifyStateChanged();
 
-        // Clear everything from the LoginViewModel's state.
         this.loginViewModel.setState(new LoginState());
         this.loginViewModel.notifyStateChanged();
 
-        // Switch to the logged-in view.
         this.viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
     }
@@ -59,5 +55,11 @@ public class LoginPresenter implements LoginOutputBoundary {
         final LoginState loginState = loginViewModel.getState();
         loginState.setLoginError(error);
         loginViewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void switchToSignupView() {
+        viewManagerModel.setState(SignupViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
     }
 }
