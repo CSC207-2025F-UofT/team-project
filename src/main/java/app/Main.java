@@ -1,10 +1,10 @@
 package app;
 
-import data_access.JsonFoodDataAccessObject;
-import data_access.JsonUserHistoryDataAccessObject;
-import view.DailySummaryView;
-import view.DietHistoryView;
-import view.GenerateMealView;
+import data_access.food_bank.JsonFoodBankDataAccessObject;
+import data_access.user_history.JsonUserHistoryDataAccessObject;
+import view.daily_summary.DailySummaryView;
+import view.diet_history.DietHistoryView;
+import view.meal_generator.GenerateMealView;
 import view.food_bank.FoodBankView;
 
 import javax.swing.JFrame;
@@ -27,8 +27,8 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             final AppBuilder appBuilder;
             try {
-                JsonFoodDataAccessObject foodBank =
-                        new JsonFoodDataAccessObject(Path.of("data", "food_bank.json"));
+                JsonFoodBankDataAccessObject foodBank =
+                        new JsonFoodBankDataAccessObject(Path.of("data", "food_bank.json"));
                 JsonUserHistoryDataAccessObject userHistory =
                         new JsonUserHistoryDataAccessObject(
                                 Path.of("data", "user_history.json"), foodBank);

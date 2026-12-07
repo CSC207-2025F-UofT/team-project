@@ -1,6 +1,6 @@
 package integration;
 
-import data_access.JsonUserHistoryDataAccessObject;
+import data_access.user_history.JsonUserHistoryDataAccessObject;
 import entity.DailyFoodLog;
 import entity.DailyMealPlan;
 import entity.FoodItem;
@@ -12,15 +12,12 @@ import entity.PlannedMeal;
 import entity.RecordedMeal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import use_case.actual_meal.slot.AddActualMealSlotInputData;
-import use_case.actual_meal.slot.AddActualMealSlotInteractor;
-import use_case.actual_meal.slot.AddActualMealSlotOutputBoundary;
-import use_case.actual_meal.slot.AddActualMealSlotOutputData;
-import use_case.actual_meal.slot.RemoveActualMealSlotInputData;
-import use_case.actual_meal.slot.RemoveActualMealSlotInteractor;
-import use_case.actual_meal.slot.RemoveActualMealSlotOutputBoundary;
-import use_case.actual_meal.slot.RemoveActualMealSlotOutputData;
-import use_case.food_bank.FoodBankLookup;
+import use_case.actual_meal.actual_meal_slot.add_actual_meal_slot.*;
+import use_case.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotInputData;
+import use_case.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotInteractor;
+import use_case.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotOutputBoundary;
+import use_case.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotOutputData;
+import use_case.food_bank.FoodBankLookupDataAccessInterface;
 import use_case.daily_summary.DailySummaryInputData;
 import use_case.daily_summary.DailySummaryInteractor;
 import use_case.daily_summary.DailySummaryOutputBoundary;
@@ -41,7 +38,7 @@ class ActualMealSlotPersistenceIntegrationTest {
             throws Exception {
         Path file = directory.resolve("user_history.json");
         LocalDate date = LocalDate.of(2026, 12, 5);
-        FoodBankLookup foodBank = new FoodBankLookup() {
+        FoodBankLookupDataAccessInterface foodBank = new FoodBankLookupDataAccessInterface() {
             @Override
             public List<FoodItem> getAllFoods() {
                 return List.of();
@@ -143,7 +140,7 @@ class ActualMealSlotPersistenceIntegrationTest {
         private String error;
 
         @Override
-        public void prepareOptions(List<use_case.actual_meal.slot.ActualMealSlotOption> options) {
+        public void prepareOptions(List<ActualMealSlotOption> options) {
             // This test exercises the mutation path only.
         }
 

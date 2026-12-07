@@ -1,6 +1,6 @@
 package integration;
 
-import data_access.InMemoryFoodDataAccessObject;
+import data_access.food_bank.InMemoryFoodBankDataAccessObject;
 
 import entity.FoodItem;
 
@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class SearchFoodIntegrationTest {
 
     /** Shared in-memory food repository. */
-    private InMemoryFoodDataAccessObject foodDataAccess;
+    private InMemoryFoodBankDataAccessObject foodDataAccess;
 
     /** Controller for adding foods. */
     private AddFoodController addFoodController;
@@ -77,7 +77,7 @@ public class SearchFoodIntegrationTest {
      */
     @BeforeEach
     void setUp() {
-        foodDataAccess = new InMemoryFoodDataAccessObject();
+        foodDataAccess = new InMemoryFoodBankDataAccessObject();
 
         // Build Add Food dependencies.
         addFoodViewModel = new AddFoodViewModel();

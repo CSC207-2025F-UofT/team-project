@@ -1,7 +1,7 @@
 package integration;
 
-import data_access.InMemoryFoodDataAccessObject;
-import data_access.JsonUserHistoryDataAccessObject;
+import data_access.food_bank.InMemoryFoodBankDataAccessObject;
+import data_access.user_history.JsonUserHistoryDataAccessObject;
 import entity.DailyFoodLog;
 import entity.DailyMealPlan;
 import entity.FoodPortion;
@@ -12,10 +12,10 @@ import entity.PlannedMeal;
 import entity.RecordedMeal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import use_case.edit_meal.swap.SwapPlannedMealsInputData;
-import use_case.edit_meal.swap.SwapPlannedMealsInteractor;
-import use_case.edit_meal.swap.SwapPlannedMealsOutputBoundary;
-import use_case.edit_meal.swap.SwapPlannedMealsOutputData;
+import use_case.planned_meal.swap_planned_meals.SwapPlannedMealsInputData;
+import use_case.planned_meal.swap_planned_meals.SwapPlannedMealsInteractor;
+import use_case.planned_meal.swap_planned_meals.SwapPlannedMealsOutputBoundary;
+import use_case.planned_meal.swap_planned_meals.SwapPlannedMealsOutputData;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -34,7 +34,7 @@ class SwapPlannedMealsPersistenceIntegrationTest {
             @TempDir Path directory) throws Exception {
         Path file = directory.resolve("user_history.json");
         LocalDate date = LocalDate.of(2026, 12, 6);
-        InMemoryFoodDataAccessObject foodBank = new InMemoryFoodDataAccessObject();
+        InMemoryFoodBankDataAccessObject foodBank = new InMemoryFoodBankDataAccessObject();
         JsonUserHistoryDataAccessObject repository =
                 new JsonUserHistoryDataAccessObject(file, foodBank);
 
