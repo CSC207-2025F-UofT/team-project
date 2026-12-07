@@ -4,6 +4,10 @@ import javax.swing.*;
 import java.awt.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import interface_adapter.view_pet_details.ViewPetDetailsController;
+import interface_adapter.view_pet_details.ViewPetDetailsViewModel;
+import interface_adapter.view_pet_details.ViewPetDetailsState;
+import use_case.view_pet_details.ViewPetDetailsOutputData;
 import java.util.function.Consumer;
 
 public class PetCardPanel extends JPanel {
@@ -12,14 +16,24 @@ public class PetCardPanel extends JPanel {
     private final JButton expandButton = new JButton("+");
     private final JButton removeButton = new JButton("-");
     private boolean isExpanded = false;
-    private Consumer<String> removePetAction; // stores the action to perform when the admin confirms the removal of a pet.
+    private final String petId;
+    private final ViewPetDetailsController detailsController;
+    private final ViewPetDetailsViewModel detailsViewModel;
 
     // the pet card panel consists of two main components, and I will call them:
     // 1. main row: row with image, animal type, name
     // 2. detail panel: this is the expandable panel that contains detailed info about pets
 
-    public PetCardPanel(String petID, String name, String breed, String gender, String vaccine,
-                        int age, int weight , boolean isAdmin) {
+    public PetCardPanel(
+            String petID,
+            String name,
+            String breed,
+            boolean isAdmin,
+            ViewPetDetailsController detailsController,
+            ViewPetDetailsViewModel detailsViewModel) {
+        this.petId = petID;
+        this.detailsController = detailsController;
+        this.detailsViewModel = detailsViewModel;
 
         // setup for the whole pet card (main row and expandable panel)
         setLayout(new BorderLayout());
@@ -104,12 +118,15 @@ public class PetCardPanel extends JPanel {
                 BorderFactory.createMatteBorder(1, 0, 0, 0, Color.LIGHT_GRAY),
                 new EmptyBorder(10, 15, 10, 15)
         ));
-        detailsPanel.add(new JLabel("Pet ID: " + petID));
-        detailsPanel.add(new JLabel("Gender: " + gender));
-        detailsPanel.add(new JLabel("Age: " + age + " yrs"));
-        detailsPanel.add(new JLabel("Weight: " + weight + " kg"));
-        detailsPanel.add(new JLabel("Vaccine: " + vaccine));
         detailsPanel.setVisible(false); // this panel is invisible at the start
+
+        detailsViewModel.addPropertyChangeListener(event -> {
+
+            ViewPetDetailsState state =
+                    (ViewPetDetailsState) event.getNewValue();
+
+            SwingUtilities.invokeLater(() -> updateDetails(state));
+        });
 
         // when expand button is clicked, it calls the displayDetails (either expanding or collapsing the detail panel)
         // here, displayDetails method does not require any event info(action event), so just used actionevent for name
@@ -132,11 +149,138 @@ public class PetCardPanel extends JPanel {
 
     // method that is called when expand button is clicked
     private void displayDetails() {
-        isExpanded = !isExpanded; // it reverses the state (if currently isExpanded = true, then change it to isExpanded = false and vice versa)
-        detailsPanel.setVisible(isExpanded);
 
-        // this is for adjusting layout (since the card height changes as it expands and collapses)
+        if (isExpanded) {
+
+            isExpanded = false;
+
+            detailsPanel.setVisible(false);
+            expandButton.setText("+");
+
+            revalidate();
+            repaint();
+
+            return;
+        }
+
+        isExpanded = true;
+
+        detailsPanel.removeAll();
+        detailsPanel.add(new JLabel("Loading pet details..."));
+        detailsPanel.setVisible(true);
+
+        expandButton.setText("Loading...");
+        expandButton.setEnabled(false);
+
+        revalidate();
+        repaint();
+
+        SwingWorker<Void, Void> worker =
+                new SwingWorker<Void, Void>() {
+
+                    @Override
+                    protected Void doInBackground() {
+
+                        detailsController.execute(petId);
+                        return null;
+                    }
+
+                    @Override
+                    protected void done() {
+
+                        try {
+                            get();
+                        }
+                        catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            showLoadingError();
+                        }
+                        catch (java.util.concurrent.ExecutionException e) {
+                            showLoadingError();
+                        }
+                        finally {
+                            expandButton.setEnabled(true);
+                            expandButton.setText("-");
+                        }
+                    }
+                };
+
+        worker.execute();
+    }
+
+    // HELPER METHOD
+    private void showLoadingError() {
+
+        detailsPanel.removeAll();
+
+        detailsPanel.add(
+                new JLabel("Unable to load pet details."));
+
         revalidate();
         repaint();
     }
+
+
+    private void updateDetails(ViewPetDetailsState state) {
+
+        if (!isExpanded) {
+            return;
+        }
+
+        detailsPanel.removeAll();
+
+        if (state.getErrorMessage() != null) {
+
+            JLabel errorLabel =
+                    new JLabel(state.getErrorMessage());
+
+            errorLabel.setForeground(Color.RED);
+
+            detailsPanel.add(errorLabel);
+        }
+        else {
+
+            ViewPetDetailsOutputData pet =
+                    state.getPetDetails();
+
+            if (pet == null) {
+                return;
+            }
+
+            detailsPanel.add(new JLabel(
+                    "Pet ID: " + pet.getPetId()));
+
+            detailsPanel.add(new JLabel(
+                    "Name: " + pet.getName()));
+
+            detailsPanel.add(new JLabel(
+                    "Breed: " + pet.getBreed()));
+
+            detailsPanel.add(new JLabel(
+                    "Gender: " + pet.getGender()));
+
+            detailsPanel.add(new JLabel(
+                    "Age: " + pet.getAge() + " yrs"));
+
+            detailsPanel.add(new JLabel(
+                    "Weight: " + pet.getWeight() + " kg"));
+
+            detailsPanel.add(new JLabel(
+                    "Vaccinated: "
+                            + (pet.isVaccinated() ? "Yes" : "No")));
+
+            detailsPanel.add(new JLabel(
+                    "Image: "
+                            + (pet.getImagePath().isBlank()
+                            ? "Not available"
+                            : pet.getImagePath())));
+        }
+
+        detailsPanel.setVisible(true);
+
+        revalidate();
+        repaint();
+    }
+
+
 }
