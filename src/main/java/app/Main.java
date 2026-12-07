@@ -76,7 +76,6 @@ import interface_adapter.review_application.ReviewApplicationViewModel;
 import use_case.view_applications.ViewApplicationsInteractor;
 import use_case.review_application.ReviewApplicationInteractor;
 import frameworks.configuration.ApplicationInitializer;
-import use_case.remove_pet.RemovePetDataAccessInterface;
 
 /**
  * Builds all the objects and connects them. This is the only class that
@@ -141,7 +140,8 @@ public final class Main {
         // Use cases: presenter -> interactor -> controller
         final AdopterSignupController signupController = new AdopterSignupController(
                 new AdopterSignupInteractor(adopterDao,
-                        new AdopterSignupPresenter(viewManagerModel, signupViewModel, loginViewModel),
+                        new AdopterSignupPresenter(viewManagerModel, signupViewModel, loginViewModel,
+                                loggedInViewModel, adopterViewModel),
                         hasher));
         final AdopterLoginController loginController = new AdopterLoginController(
                 new AdopterLoginInteractor(adopterDao,
@@ -253,6 +253,21 @@ public final class Main {
                         adminApplicationsView.refreshApplications();
                     }
                 });
+
+                if (filterPetsController != null) {
+                    filterPetsController.execute("Breed", "Size", "Age", "Gender");
+                }
+                petGalleryView.reloadViewModel();
+                viewManagerModel.setState(filterPetsViewModel.getViewName());
+                viewManagerModel.firePropertyChanged();
+            } else if (loggedInViewModel.getViewName().equals(newValue)
+                    && LoggedInState.ROLE_ADOPTER.equals(loggedInViewModel.getState().getRole())) {
+                // when adopter signs up or logs in successfully, go straight to the pet gallery
+                petGalleryView.setRole(PetGalleryView.Role.ADOPTER);
+
+                // "Adopter Portal" opens the adopter's own page (their applications).
+                petGalleryView.setPortalButtonAction(
+                        event -> viewManagerModel.switchTo(adopterViewModel.getViewName()));
 
                 if (filterPetsController != null) {
                     filterPetsController.execute("Breed", "Size", "Age", "Gender");
