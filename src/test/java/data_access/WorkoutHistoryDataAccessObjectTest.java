@@ -24,11 +24,11 @@ class WorkoutHistoryDataAccessObjectTest {
         Path file = writeJson("[\n"
                 + "  {\"name\": \"Push Day\", \"loggedAt\": \"2026-11-20T18:30:00\", \"exercises\": [\n"
                 + "    {\"name\": \"Bench Press\", \"loggedAt\": \"2026-11-20T18:35:00\","
-                + "     \"sets\": 3, \"repsOrTime\": 8, \"weightOrPace\": 60.0}\n"
+                + "     \"sets\": 3, \"repsOrDistance\": 8, \"weightOrTime\": 60.0}\n"
                 + "  ]},\n"
                 + "  {\"name\": \"Morning Run\", \"loggedAt\": \"2026-11-15T07:00:00\", \"exercises\": [\n"
                 + "    {\"name\": \"Treadmill\", \"loggedAt\": \"2026-11-15T07:01:00\","
-                + "     \"sets\": 1, \"repsOrTime\": 30, \"weightOrPace\": 5.5}\n"
+                + "     \"sets\": 1, \"repsOrDistance\": 30, \"weightOrTime\": 5.5}\n"
                 + "  ]}\n"
                 + "]");
 
@@ -61,7 +61,7 @@ class WorkoutHistoryDataAccessObjectTest {
     void exerciseWithoutDateUsesItsWorkoutsDate() throws IOException {
         // mock temporary json file
         Path file = writeJson("[{\"name\": \"Legs\", \"loggedAt\": \"2026-11-01T09:00:00\","
-                + " \"exercises\": [{\"name\": \"Squat\", \"sets\": 5, \"repsOrTime\": 5, \"weightOrPace\": 100}]}]");
+                + " \"exercises\": [{\"name\": \"Squat\", \"sets\": 5, \"repsOrDistance\": 5, \"weightOrTime\": 100}]}]");
 
         Workout legs = new WorkoutHistoryDataAccessObject(file).getAllWorkouts().get(0);
         assertEquals(LocalDateTime.of(2026, 11, 1, 9, 0), legs.getExercises().get(0).getLoggedAt());
