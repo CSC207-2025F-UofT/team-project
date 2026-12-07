@@ -23,6 +23,7 @@ public class FoodPortion {
 
     // Quantity of the food in grams.
     private final double quantityGrams;
+    private final boolean partialWeight;
 
     // Nutritional information for this specific quantity.
     private final NutritionTotals nutrition;
@@ -39,6 +40,12 @@ public class FoodPortion {
     public FoodPortion(String foodId, String foodName,
                        double quantityGrams, NutritionTotals nutrition) {
 
+        this(foodId, foodName, quantityGrams, nutrition, false);
+    }
+
+    /** Creates a dish snapshot whose known weight may cover only part of the dish. */
+    public FoodPortion(String foodId, String foodName, double quantityGrams,
+                       NutritionTotals nutrition, boolean partialWeight) {
         if (foodId == null || foodId.isBlank()) {
             throw new IllegalArgumentException(
                     "Food ID cannot be empty.");
@@ -49,8 +56,7 @@ public class FoodPortion {
                     "Food name cannot be empty.");
         }
 
-        // A food portion must have a positive, finite quantity.
-        if (!Double.isFinite(quantityGrams) || quantityGrams <= 0) {
+        if (!Double.isFinite(quantityGrams) || quantityGrams < 0 || (quantityGrams == 0 && !partialWeight)) {
             throw new IllegalArgumentException(
                     "Food quantity must be positive and finite.");
         }
@@ -63,6 +69,7 @@ public class FoodPortion {
         this.foodId = foodId;
         this.foodName = foodName;
         this.quantityGrams = quantityGrams;
+        this.partialWeight = partialWeight;
         this.nutrition = nutrition;
     }
 
@@ -121,6 +128,10 @@ public class FoodPortion {
      */
     public double getQuantityGrams() {
         return quantityGrams;
+    }
+
+    public boolean hasPartialWeight() {
+        return partialWeight;
     }
 
     /**

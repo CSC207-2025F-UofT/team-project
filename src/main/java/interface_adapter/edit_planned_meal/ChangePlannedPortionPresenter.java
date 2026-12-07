@@ -23,8 +23,9 @@ public class ChangePlannedPortionPresenter
             ChangePlannedPortionOutputData outputData) {
         String message = String.format(
                 Locale.US,
-                "Portion updated. Meal total: %.1f kcal, "
+                "Portion updated. %s: %.1f kcal, "
                         + "%.1f g protein.",
+                outputData.isComplete() ? "Meal total" : "Partial meal total",
                 outputData.getCalories(),
                 outputData.getProtein());
 

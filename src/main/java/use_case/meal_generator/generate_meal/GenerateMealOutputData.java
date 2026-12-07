@@ -89,16 +89,22 @@ public final class GenerateMealOutputData {
         }
     }
 
-    /** Complete calculated nutrition for a generated dish. */
+    /** The known weight and nutrition contributions for a generated dish. */
     public static final class GeneratedDish {
         public final String title;
         public final double grams;
         public final NutritionTotals nutrition;
+        public final boolean partialWeight;
 
-        GeneratedDish(String title, double grams, NutritionTotals nutrition) {
+        GeneratedDish(String title, double grams, NutritionTotals nutrition, boolean partialWeight) {
             this.title = title;
             this.grams = grams;
             this.nutrition = nutrition;
+            this.partialWeight = partialWeight;
+        }
+
+        public boolean isIncomplete() {
+            return partialWeight || !nutrition.isComplete();
         }
     }
 
@@ -109,15 +115,24 @@ public final class GenerateMealOutputData {
         public final Double protein;
         public final Double carbs;
         public final Double fat;
+        public final NutritionTotals knownNutrition;
+        public final double knownGrams;
 
         public MainIngredients(List<Row> rows, Double grams, Double calories,
                                Double protein, Double carbs, Double fat) {
+            this(rows, grams, calories, protein, carbs, fat, null, 0);
+        }
+
+        MainIngredients(List<Row> rows, Double grams, Double calories, Double protein, Double carbs, Double fat,
+                        NutritionTotals knownNutrition, double knownGrams) {
             this.rows = List.copyOf(rows);
             this.grams = grams;
             this.calories = calories;
             this.protein = protein;
             this.carbs = carbs;
             this.fat = fat;
+            this.knownNutrition = knownNutrition;
+            this.knownGrams = knownGrams;
         }
 
         public String saveUnavailableReason() {

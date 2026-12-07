@@ -152,13 +152,13 @@ public final class BrowseDietHistoryInteractor
 
         for (DailyNutritionHistoryData record : records) {
 
-            if (record.hasPlannedData()) {
+            if (record.hasPlannedCalories()) {
                 totalPlannedCalories += record
                         .getPlannedNutrition().getCalories();
                 plannedDays++;
             }
 
-            if (record.hasActualData()) {
+            if (record.hasActualCalories()) {
                 totalActualCalories += record
                         .getActualNutrition().getCalories();
                 actualDays++;

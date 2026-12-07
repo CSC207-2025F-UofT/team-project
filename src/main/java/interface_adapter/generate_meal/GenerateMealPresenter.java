@@ -6,6 +6,7 @@ import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputBounda
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData;
 
 import use_case.meal_generator.generate_meal.recipe_search.RecipeNutrition;
+import entity.NutritionTotals;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -107,10 +108,9 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
             summary = result.calories == null ? "Complete nutrition unavailable."
                     : "Recipe total · " + format(result.calories) + " kcal";
         } else if (result.calories == null) {
-            summary = "Calorie target unavailable. The table shows original recipe amounts.";
+            summary = "Calorie target not applied";
         } else {
-            summary = "Adjusted serving · " + totals(result.mainIngredients)
-                    + (result.generatedDish == null ? " · Ingredient nutrition is incomplete." : "");
+            summary = "Adjusted serving · " + totals(result.mainIngredients);
         }
         String missingIngredients = result.missingIngredientNames.isEmpty()
                 ? ""
@@ -140,26 +140,27 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
         List<String> dishPreview = new ArrayList<>();
 
         if (result.generatedDish != null) {
+            dishPreview.add((result.calories == null ? "Original recipe · " : "Adjusted serving · ") + totals(main));
             for (GenerateMealOutputData.Row row : main.rows) {
-                dishPreview.add(row.ingredient + " — " + format(row.grams) + " g");
+                dishPreview.add(row.ingredient + " — " + (row.grams == null ? "weight unknown" : format(row.grams) + " g"));
             }
-            dishPreview.add("Adjusted serving · " + format(main.grams) + " g · "
-                    + format(main.calories) + " kcal");
-            dishPreview.add("Protein " + format(main.protein) + " g · "
-                    + "Carbs " + format(main.carbs) + " g · "
-                    + "Fat " + format(main.fat) + " g");
         }
 
         List<GenerateMealViewModel.IngredientDetails> details = result.nutrition == null ? List.of()
                 : result.nutrition.ingredients.stream().map(this::formatIngredientDetails).collect(Collectors.toList());
         return new GenerateMealViewModel.Recipe(result.title, recipeTitle, tableTitle,
                 summary, missingIngredients, rows, result.instructions, dishPreview,
-                result.generatedDish, result.saveUnavailableReason, originalSummary, details, result.nutrition);
+                result.generatedDish, result.saveUnavailableReason, originalSummary, result.calories != null,
+                details, result.nutrition);
     }
 
     private String totals(GenerateMealOutputData.MainIngredients totals) {
-        return formatNutrient(totals.calories) + " kcal · Protein " + formatNutrient(totals.protein)
-                + " g · Carbs " + formatNutrient(totals.carbs) + " g · Fat " + formatNutrient(totals.fat) + " g";
+        NutritionTotals known = totals.knownNutrition;
+        if (known == null) {
+            return "Totals unavailable";
+        }
+        return format(known.getCalories()) + " kcal · Protein " + format(known.getProtein())
+                + " g · Carbs " + format(known.getCarbs()) + " g · Fat " + format(known.getFat()) + " g";
     }
 
     private GenerateMealViewModel.IngredientDetails formatIngredientDetails(RecipeNutrition.Ingredient ingredient) {
@@ -193,7 +194,6 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
             nutritionStatus += " (user edited)";
         }
         return new GenerateMealViewModel.IngredientDetails(ingredient.measure,
-                ingredient.grams == null ? "—" : format(ingredient.grams) + " g",
                 weightStatus, nutritionStatus, List.of(input(ingredient.grams), input(ingredient.caloriesPer100g),
                 input(ingredient.macrosPer100g.protein), input(ingredient.macrosPer100g.carbs),
                 input(ingredient.macrosPer100g.fat)));

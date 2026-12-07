@@ -114,13 +114,14 @@ public final class GenerateMealViewModel {
         public final List<Row> rows;
         public final String instructions;
         public final String originalSummary;
+        public final boolean adjusted;
         public final List<IngredientDetails> ingredientDetails;
         final RecipeNutrition nutrition;
 
         Recipe(String tabTitle, String title, String tableTitle, String summary,
                String missingIngredients, List<Row> rows, String instructions,
                List<String> dishPreview, GeneratedDish generatedDish, String saveUnavailableReason,
-               String originalSummary, List<IngredientDetails> ingredientDetails, RecipeNutrition nutrition) {
+               String originalSummary, boolean adjusted, List<IngredientDetails> ingredientDetails, RecipeNutrition nutrition) {
             this.tabTitle = tabTitle;
             this.title = title;
             this.tableTitle = tableTitle;
@@ -130,10 +131,15 @@ public final class GenerateMealViewModel {
             this.instructions = instructions;
             this.dishPreview = List.copyOf(dishPreview);
             this.originalSummary = originalSummary;
+            this.adjusted = adjusted;
             this.ingredientDetails = List.copyOf(ingredientDetails);
             this.nutrition = nutrition;
             this.generatedDish = generatedDish;
             this.saveUnavailableReason = saveUnavailableReason;
+        }
+
+        public boolean isIncomplete() {
+            return generatedDish != null && generatedDish.isIncomplete();
         }
 
         public boolean canSave() {
@@ -144,14 +150,12 @@ public final class GenerateMealViewModel {
     /** Display data and editable references for one original recipe row. */
     public static final class IngredientDetails {
         public final String measure;
-        public final String weight;
         public final String weightStatus;
         public final String nutritionStatus;
         public final List<String> inputs;
 
-        IngredientDetails(String measure, String weight, String weightStatus, String nutritionStatus, List<String> inputs) {
+        IngredientDetails(String measure, String weightStatus, String nutritionStatus, List<String> inputs) {
             this.measure = measure;
-            this.weight = weight;
             this.weightStatus = weightStatus;
             this.nutritionStatus = nutritionStatus;
             this.inputs = List.copyOf(inputs);

@@ -100,11 +100,11 @@ public final class RecipeNutrition {
     Recipe calculate() {
         MainIngredients original = portions(1);
         MainIngredients adjusted = null;
-        if (original.grams != null && original.calories != null && positive(original.calories)) {
+        if (original.validRange && original.grams != null && original.calories != null && positive(original.calories)) {
             double factor = target / original.calories;
             if (positive(factor)) {
                 MainIngredients candidate = portions(factor);
-                if (candidate.grams != null && candidate.calories != null && positive(candidate.calories)) {
+                if (candidate.validRange && candidate.grams != null && candidate.calories != null && positive(candidate.calories)) {
                     adjusted = candidate;
                 }
             }
@@ -124,14 +124,22 @@ public final class RecipeNutrition {
         Double grams = 0.0;
         Double calories = 0.0;
         Macros macros = new Macros(0.0, 0.0, 0.0);
+        boolean validRange = true;
         for (Ingredient ingredient : ingredients) {
             Row row = ingredient.portion(factor);
             rows.add(row);
+            if (ingredient.grams != null) {
+                validRange &= row.grams != null
+                        && (ingredient.caloriesPer100g == null || row.calories != null)
+                        && (ingredient.macrosPer100g.protein == null || row.macros.protein != null)
+                        && (ingredient.macrosPer100g.carbs == null || row.macros.carbs != null)
+                        && (ingredient.macrosPer100g.fat == null || row.macros.fat != null);
+            }
             grams = sum(grams, row.grams);
             calories = sum(calories, row.calories);
             macros = macros.plus(row.macros);
         }
-        return new MainIngredients(rows, grams, calories, macros);
+        return new MainIngredients(rows, grams, calories, macros, validRange);
     }
 
     private static Double sum(Double first, Double second) {

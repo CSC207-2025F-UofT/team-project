@@ -67,7 +67,8 @@ public class AddPlannedMealPresenter
             AddPlannedMealOutputData outputData) {
         String message = String.format(
                 Locale.US,
-                "Food added. Meal total: %.1f kcal, %.1f g protein.",
+                "Food added. %s: %.1f kcal, %.1f g protein.",
+                outputData.isComplete() ? "Meal total" : "Partial meal total",
                 outputData.getCalories(),
                 outputData.getProtein());
 

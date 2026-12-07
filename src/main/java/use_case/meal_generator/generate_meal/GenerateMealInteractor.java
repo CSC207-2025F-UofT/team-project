@@ -109,12 +109,10 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
 
         GenerateMealOutputData.MainIngredients mainIngredients = toTotals(recipe.mainIngredients);
         String saveUnavailableReason = resultSaveUnavailableReason(recipe, mainIngredients);
-        GeneratedDish generatedDish = null;
-        if (saveUnavailableReason.isEmpty()) {
-            NutritionTotals nutrition = new NutritionTotals(mainIngredients.calories,
-                    mainIngredients.protein, mainIngredients.carbs, mainIngredients.fat);
-            generatedDish = new GeneratedDish(recipe.title, mainIngredients.grams, nutrition);
-        }
+        GeneratedDish generatedDish = saveUnavailableReason.isEmpty()
+                ? new GeneratedDish(recipe.title, mainIngredients.knownGrams,
+                        mainIngredients.knownNutrition, mainIngredients.grams == null)
+                : null;
 
         return new GenerateMealOutputData.Recipe(recipe.source,
                 recipe.title == null ? "" : recipe.title,
@@ -128,23 +126,41 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
         if (recipe.title == null || recipe.title.isBlank()) {
             return "The recipe title is missing.";
         }
-        if (recipe.nutrition != null) {
-            if (recipe.calories == null) {
-                return "A calorie-adjusted serving is required to save this dish.";
-            }
-            if (!recipe.mainIngredients.macros.isComplete()) {
-                return "Complete ingredient nutrition is required to save this dish.";
+        if (totals.rows.isEmpty()) {
+            return "No ingredient data is available.";
+        }
+        if (recipe.nutrition == null) {
+            String reason = totals.saveUnavailableReason();
+            if (!reason.isEmpty()) {
+                return reason;
             }
         }
-        String incomplete = totals.saveUnavailableReason();
-        return incomplete.isEmpty() && recipe.calories == null
-                ? "A calorie-adjusted serving is required to save this dish." : incomplete;
+        return totals.knownNutrition == null ? "Recipe weight or nutrition is out of range." : "";
     }
 
     private static GenerateMealOutputData.MainIngredients toTotals(RecipeSearchOutputData.MainIngredients totals) {
-        return new GenerateMealOutputData.MainIngredients(
-                totals.rows.stream().map(GenerateMealInteractor::toGeneratedRow).collect(Collectors.toList()),
-                totals.grams, totals.calories, totals.macros.protein, totals.macros.carbs, totals.macros.fat);
+        List<GenerateMealOutputData.Row> rows =
+                totals.rows.stream().map(GenerateMealInteractor::toGeneratedRow).collect(Collectors.toList());
+        double knownGrams = 0;
+        NutritionTotals nutrition = new NutritionTotals(0, 0, 0, 0);
+        try {
+            for (GenerateMealOutputData.Row row : rows) {
+                if (row.grams != null) {
+                    if (!Double.isFinite(row.grams) || row.grams <= 0) {
+                        throw new IllegalArgumentException("Ingredient weight is out of range.");
+                    }
+                    knownGrams += row.grams;
+                }
+                nutrition = nutrition.add(NutritionTotals.fromKnown(row.calories, row.protein, row.carbs, row.fat));
+            }
+        } catch (IllegalArgumentException exception) {
+            nutrition = null;
+        }
+        if (!totals.validRange || !Double.isFinite(knownGrams)) {
+            nutrition = null;
+        }
+        return new GenerateMealOutputData.MainIngredients(rows, totals.grams, totals.calories,
+                totals.macros.protein, totals.macros.carbs, totals.macros.fat, nutrition, knownGrams);
     }
 
     private static GenerateMealOutputData.Row toGeneratedRow(RecipeSearchOutputData.Row row) {

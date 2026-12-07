@@ -226,7 +226,8 @@ public class AddPlannedMealInteractor implements AddPlannedMealInputBoundary {
                             totals.getCalories(),
                             totals.getProtein(),
                             totals.getCarbs(),
-                            totals.getFat()));
+                            totals.getFat(),
+                            totals.isComplete()));
 
         }
         catch (PlannedMealDataAccessException exception) {

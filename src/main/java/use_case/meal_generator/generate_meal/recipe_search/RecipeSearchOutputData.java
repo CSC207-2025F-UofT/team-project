@@ -83,12 +83,18 @@ public final class RecipeSearchOutputData {
         public final Double grams;
         public final Double calories;
         public final Macros macros;
+        public final boolean validRange;
 
         public MainIngredients(List<Row> rows, Double grams, Double calories, Macros macros) {
+            this(rows, grams, calories, macros, true);
+        }
+
+        MainIngredients(List<Row> rows, Double grams, Double calories, Macros macros, boolean validRange) {
             this.rows = List.copyOf(rows);
             this.grams = grams;
             this.calories = calories;
             this.macros = Objects.requireNonNull(macros);
+            this.validRange = validRange;
         }
     }
 

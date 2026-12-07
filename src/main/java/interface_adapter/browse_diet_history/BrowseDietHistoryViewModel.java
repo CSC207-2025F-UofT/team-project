@@ -146,16 +146,16 @@ public final class BrowseDietHistoryViewModel {
      */
     public static final class ChartNutrition {
 
-        private final double calories;
-        private final double protein;
-        private final double carbs;
-        private final double fat;
+        private final Double calories;
+        private final Double protein;
+        private final Double carbs;
+        private final Double fat;
 
-        public ChartNutrition(
-                double calories,
-                double protein,
-                double carbs,
-                double fat) {
+        public ChartNutrition(double calories, double protein, double carbs, double fat) {
+            this(Double.valueOf(calories), Double.valueOf(protein), Double.valueOf(carbs), Double.valueOf(fat));
+        }
+
+        ChartNutrition(Double calories, Double protein, Double carbs, Double fat) {
 
             this.calories = calories;
             this.protein = protein;
@@ -163,7 +163,11 @@ public final class BrowseDietHistoryViewModel {
             this.fat = fat;
         }
 
-        public double getValue(Nutrient nutrient) {
+        boolean isPartial() {
+            return calories == null || protein == null || carbs == null || fat == null;
+        }
+
+        public Double getValue(Nutrient nutrient) {
 
             switch (nutrient) {
                 case CALORIES:
@@ -218,6 +222,10 @@ public final class BrowseDietHistoryViewModel {
             return actual == null
                     ? null
                     : actual.getValue(nutrient);
+        }
+
+        public boolean hasPartialNutrition() {
+            return (planned != null && planned.isPartial()) || (actual != null && actual.isPartial());
         }
 
         public boolean hasPlannedData() {

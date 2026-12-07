@@ -245,7 +245,7 @@ public class MealDisplayPanel extends JPanel {
         removeSlotButton.setEnabled(!meals.isEmpty());
 
         totalCaloriesLabel.setText(
-                "Total: " + format(total.getCalories()) + " kcal"
+                (total.isComplete() ? "Total: " : "Partial nutrition: ") + format(total.getCalories()) + " kcal"
         );
 
         proteinLabel.setText(
@@ -326,7 +326,7 @@ public class MealDisplayPanel extends JPanel {
         );
 
         JLabel caloriesLabel = new JLabel(
-                format(total.getCalories()) + " kcal"
+                format(total.getCalories()) + " kcal" + (total.isComplete() ? "" : " · partial nutrition")
         );
 
         JButton toggleButton = new JButton("▶");
@@ -462,7 +462,9 @@ public class MealDisplayPanel extends JPanel {
 
         JLabel foodLabel = new JLabel(
                 portion.getFoodName() + " — "
-                        + format(portion.getQuantityGrams()) + " g"
+                        + (portion.hasPartialWeight() && portion.getQuantityGrams() == 0
+                        ? "weight unknown" : format(portion.getQuantityGrams()) + " g"
+                                + (portion.hasPartialWeight() ? " known weight" : ""))
         );
 
         JLabel calorieLabel = new JLabel(
@@ -475,15 +477,9 @@ public class MealDisplayPanel extends JPanel {
 
         panel.add(foodLabel, BorderLayout.WEST);
         panel.add(calorieLabel, BorderLayout.EAST);
-        if (portion.getFoodId().startsWith("dish-")) {
-            JPanel nutritionDetails = new JPanel();
-            nutritionDetails.setLayout(new BoxLayout(nutritionDetails, BoxLayout.Y_AXIS));
-            nutritionDetails.setOpaque(false);
-            nutritionDetails.add(new JLabel("Nutrition estimate includes main ingredients only."));
-            nutritionDetails.add(macrosLabel);
-            panel.add(nutritionDetails, BorderLayout.SOUTH);
-        } else {
-            panel.add(macrosLabel, BorderLayout.SOUTH);
+        panel.add(macrosLabel, BorderLayout.SOUTH);
+        if (!nutrition.isComplete()) {
+            calorieLabel.setText(calorieLabel.getText() + " · partial nutrition");
         }
 
         panel.setMaximumSize(new Dimension(

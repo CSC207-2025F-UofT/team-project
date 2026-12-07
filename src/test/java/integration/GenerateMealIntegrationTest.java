@@ -27,6 +27,7 @@ import interface_adapter.generate_meal.GenerateMealPresenter;
 import interface_adapter.generate_meal.GenerateMealViewModel.MealSlotChoices;
 import interface_adapter.generate_meal.GenerateMealViewModel.SaveResult;
 import interface_adapter.generate_meal.GenerateMealViewModel;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
@@ -51,7 +52,10 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import javax.swing.CellRendererPane;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JToggleButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -529,6 +533,74 @@ class GenerateMealIntegrationTest {
         }
     }
 
+    @Test
+    void commitsPendingWeightAndRequiresConfirmationBeforeSavingPartialDish(@TempDir Path directory) throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a desktop display");
+        Path foodFile = directory.resolve("foods.json");
+        Path historyFile = directory.resolve("history.json");
+        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodFile);
+        foodBank.addFood(salmon());
+        LocalDate date = LocalDate.now();
+        var history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
+        history.save(new DailyMealPlan("plan", date), new MealSchedule(List.of(new MealSlot("dinner", "Dinner"))));
+        byte[] originalFoods = Files.readAllBytes(foodFile);
+        byte[] originalHistory = Files.readAllBytes(historyFile);
+        GenerateMealView[] view = new GenerateMealView[1];
+        JFrame[] frame = new JFrame[1];
+        SwingUtilities.invokeAndWait(() -> {
+            RecipeSearchHelper search = service(terms -> List.of(recipe(
+                    new RecipeSearchDataAccessInterface.Ingredient("Oil", "to taste", null))));
+            view[0] = new AppBuilder(foodBank, history).buildGenerateMealView(search);
+            frame[0] = new JFrame();
+            frame[0].setContentPane(view[0]);
+            frame[0].pack();
+            frame[0].setVisible(true);
+            prepareSearch(view[0]);
+        });
+
+        try {
+            clickAndWait(view[0], "Generate meal");
+            AtomicReference<Throwable> dialogFailure = new AtomicReference<>();
+            SwingUtilities.invokeAndWait(() -> {
+                find(view[0], JTabbedPane.class, ignored -> true).setSelectedIndex(0);
+                JTable table = find(view[0], JTable.class, ignored -> true);
+                assertTrue(table.editCellAt(0, 1));
+                ((JTextField) table.getEditorComponent()).setText("150");
+                SwingUtilities.invokeLater(() -> {
+                    try {
+                        JDialog dialog = findOwnedSaveDialog(frame[0]);
+                        JButton save = find(dialog, JButton.class, button -> "Save Dish".equals(button.getText()));
+                        JCheckBox confirm = find(dialog, JCheckBox.class, ignored -> true);
+                        assertFalse(save.isEnabled());
+                        assertFalse(confirm.isSelected());
+                        assertArrayEquals(originalHistory, Files.readAllBytes(historyFile));
+                        confirm.doClick(0);
+                        assertTrue(save.isEnabled());
+                        save.doClick(0);
+                        assertFalse(dialog.isShowing(), "Successful save closes the dialog");
+                    } catch (Throwable failure) {
+                        dialogFailure.set(failure);
+                        for (Window window : frame[0].getOwnedWindows()) {
+                            window.dispose();
+                        }
+                    }
+                });
+                click(view[0], "Add Dish to Meal Plan");
+                assertEquals("150.0", table.getValueAt(0, 1));
+            });
+            assertNull(dialogFailure.get());
+            var reopened = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
+            FoodPortion dish = reopened.findPlanByDate(date).getMealBySlotId("dinner").getPortions().get(0);
+            assertEquals(150, dish.getQuantityGrams(), 1e-9);
+            assertEquals(300, dish.getNutrition().getCalories(), 1e-9);
+            assertTrue(dish.hasPartialWeight());
+            assertFalse(dish.getNutrition().isKnown(NutritionTotals.MISSING_CALORIES));
+            assertArrayEquals(originalFoods, Files.readAllBytes(foodFile));
+        } finally {
+            SwingUtilities.invokeAndWait(() -> frame[0].dispose());
+        }
+    }
+
     private static JDialog findOwnedSaveDialog(JFrame owner) {
         for (Window window : owner.getOwnedWindows()) {
             if (window.isShowing() && window instanceof JDialog) {
@@ -549,7 +621,7 @@ class GenerateMealIntegrationTest {
 
         GenerateMealViewModel.Recipe selected = viewModel.getRecipes().get(0);
         assertFalse(selected.canSave());
-        assertEquals("Complete ingredient nutrition is required to save this dish.", selected.saveUnavailableReason);
+        assertEquals("Recipe weight or nutrition is out of range.", selected.saveUnavailableReason);
     }
 
     @ParameterizedTest
@@ -678,17 +750,14 @@ class GenerateMealIntegrationTest {
             tabs.setSelectedIndex(0);
             JTable table = find(generator[0], JTable.class, ignored -> true);
             assertEquals(2, table.getRowCount());
-            assertEquals("100 g", table.getValueAt(0, 1));
-            assertEquals("200", table.getValueAt(0, 2));
-            assertEquals("Protein (g)", table.getColumnName(3));
-            assertEquals("Carbs (g)", table.getColumnName(4));
-            assertEquals("Fat (g)", table.getColumnName(5));
-            assertEquals("20", table.getValueAt(0, 3));
-            assertEquals("0", table.getValueAt(0, 4));
-            assertEquals("10", table.getValueAt(0, 5));
-            assertEquals("5 g", table.getValueAt(1, 1));
-            assertEquals("45", table.getValueAt(1, 2));
-            assertEquals("0", table.getValueAt(1, 3));
+            assertEquals("100 g", table.getValueAt(0, 2));
+            assertEquals("200", table.getValueAt(0, 3));
+            assertEquals("200.0", table.getValueAt(0, 1));
+            assertEquals("20.0", table.getValueAt(0, 5));
+            assertEquals("0.0", table.getValueAt(0, 6));
+            assertEquals("10.0", table.getValueAt(0, 7));
+            assertEquals("5 g", table.getValueAt(1, 2));
+            assertEquals("45", table.getValueAt(1, 3));
 
             LocalDate date = LocalDate.of(2026, 1, 15);
             CreatePlanView createPlan = app.buildCreatePlanView();
@@ -697,7 +766,7 @@ class GenerateMealIntegrationTest {
             assertLabel(createPlan, "Plan created for " + date);
 
             AddPlannedMealView plannedMeal = app.buildAddPlannedMealView();
-            String grams = table.getValueAt(0, 1).toString().replace(" g", "");
+            String grams = table.getValueAt(0, 2).toString().replace(" g", "");
             setFields(plannedMeal, List.of(date.toString(), grams, ""));
             click(plannedMeal, "Load Options");
             JComboBox<?> foodOptions = find(plannedMeal, JComboBox.class,
@@ -763,13 +832,18 @@ class GenerateMealIntegrationTest {
 
             tabs.setSelectedIndex(1);
             assertLabel(view[0], "Lemon Salmon (Test source)");
-            assertLabel(view[0], "Missing ingredients: Lemon");
-            assertEquals("125 g", table.getValueAt(0, 1));
+            assertEquals("125 g", table.getValueAt(0, 2));
             assertEquals("Serve with lemon.", steps.getText());
+            JToggleButton disclosure = find(view[0], JToggleButton.class,
+                    button -> "Show cooking instructions".equals(button.getText()));
+            assertFalse(isVisibleInView(steps));
+            disclosure.doClick(0);
+            assertTrue(isVisibleInView(steps));
 
             tabs.setSelectedIndex(2);
             assertEquals("150 g", table.getValueAt(0, 1));
-            assertEquals("Cooking steps are unavailable for this recipe.", steps.getText());
+            assertEquals("—", table.getValueAt(0, 2));
+            assertFalse(disclosure.isVisible());
         });
         assertEquals(1, requests.get());
         assertFalse(renderedOffEdt.get(), "Recipe rows must be rendered on the EDT");
@@ -796,7 +870,7 @@ class GenerateMealIntegrationTest {
 
         assertTrue(viewModel.getRecipeTitle().contains("Grilled Salmon"));
         assertTrue(viewModel.getMissingIngredients().contains("Needs correction · Olive Oil"));
-        assertTrue(viewModel.getStatus().contains("Calorie target unavailable"));
+        assertTrue(viewModel.getStatus().contains("Calorie target not applied"));
         assertEquals("200 g", viewModel.getRows().get(0).amount);
         assertEquals("10 g", viewModel.getRows().get(1).amount);
     }
@@ -830,15 +904,16 @@ class GenerateMealIntegrationTest {
         searchAndWait(controller, 500);
 
         assertEquals("Original recipe amounts", viewModel.getTableTitle());
-        assertTrue(viewModel.getStatus().contains("Calorie target unavailable"));
+        assertTrue(viewModel.getStatus().contains("Calorie target not applied"));
         assertEquals("200 g", viewModel.getRows().get(0).amount);
         assertEquals("50 g", viewModel.getRows().get(1).amount);
         assertEquals("—", viewModel.getRows().get(1).calories);
-        assertFalse(viewModel.getRecipes().get(0).canSave());
+        assertTrue(viewModel.getRecipes().get(0).canSave());
+        assertTrue(viewModel.getRecipes().get(0).isIncomplete());
         SwingUtilities.invokeAndWait(() -> {
             find(view.get(), JTabbedPane.class, tabs -> true).setSelectedIndex(0);
-            assertLabel(view.get(), "A calorie-adjusted serving is required to save this dish.");
-            assertFalse(find(view.get(), JButton.class,
+            assertLabel(view.get(), "Incomplete · totals include known values only");
+            assertTrue(find(view.get(), JButton.class,
                     button -> "Add Dish to Meal Plan".equals(button.getText())).isEnabled());
         });
     }
@@ -885,43 +960,51 @@ class GenerateMealIntegrationTest {
             JTabbedPane tabs = find(view[0], JTabbedPane.class, ignored -> true);
             tabs.setSelectedIndex(0);
             JTable table = find(view[0], JTable.class, ignored -> true);
-            table.setRowSelectionInterval(1, 1);
+            table.changeSelection(1, 1, false, false);
             JButton save = find(view[0], JButton.class, button -> "Add Dish to Meal Plan".equals(button.getText()));
-            assertFalse(save.isEnabled());
+            assertTrue(save.isEnabled());
+            assertTrue(viewModel.getRecipes().get(0).isIncomplete());
             assertEquals("Original recipe amounts", viewModel.getTableTitle());
-            assertEquals("Unresolved", table.getValueAt(1, 8));
+            assertEquals("", table.getValueAt(1, 1));
+            assertEquals("900.0", table.getValueAt(1, 4));
+            assertFalse(table.isCellEditable(1, 2));
+            Color missing = table.prepareRenderer(table.getCellRenderer(1, 6), 1, 6).getBackground();
+            assertFalse(table.getBackground().equals(missing));
 
-            click(view[0], "Edit selected ingredient");
-            JTextField weight = field(view[0], "Original weight (g)");
-            assertEquals("", weight.getText());
-            assertEquals("900.0", field(view[0], "kcal / 100 g").getText());
-            weight.setText("-10");
-            click(view[0], "Apply correction");
+            editCell(table, 1, 1, "-10");
             assertLabel(view[0],
                     "Enter a positive weight and nonnegative nutrition values, or leave unknown fields blank.");
-            assertEquals("Unresolved", table.getValueAt(1, 8));
+            assertEquals("", table.getValueAt(1, 1));
 
-            weight.setText("10");
-            click(view[0], "Apply correction");
+            editCell(table, 1, 1, "10");
             assertEquals(0, tabs.getSelectedIndex());
-            assertEquals("100 g", table.getValueAt(0, 1));
-            assertEquals("5 g", table.getValueAt(1, 1));
-            assertEquals("45", table.getValueAt(1, 2));
-            assertEquals("10 g", table.getValueAt(1, 7));
-            assertEquals("User-provided", table.getValueAt(1, 8));
-            assertEquals("—", table.getValueAt(1, 4));
-            assertFalse(save.isEnabled());
-            assertTrue(viewModel.getStatus().contains("Ingredient nutrition is incomplete."));
+            assertEquals(1, table.getSelectedRow());
+            assertEquals(1, table.getSelectedColumn());
+            assertEquals("100 g", table.getValueAt(0, 2));
+            assertEquals("5 g", table.getValueAt(1, 2));
+            assertEquals("45", table.getValueAt(1, 3));
+            assertEquals("10.0", table.getValueAt(1, 1));
+            assertEquals("", table.getValueAt(1, 6));
+            assertTrue(viewModel.getRecipes().get(0).isIncomplete());
+            assertLabel(view[0], "Incomplete · totals include known values only");
 
-            click(view[0], "Edit selected ingredient");
-            field(view[0], "Carbs / 100 g").setText("0");
-            field(view[0], "kcal / 100 g").setText("800");
-            click(view[0], "Apply correction");
+            table.changeSelection(1, 6, false, false);
+            assertTrue(table.editCellAt(1, 6));
+            ((JTextField) table.getEditorComponent()).setText("0");
+            Object tabAction = table.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                    .get(KeyStroke.getKeyStroke("TAB"));
+            table.getActionMap().get(tabAction).actionPerformed(new ActionEvent(table, ActionEvent.ACTION_PERFORMED, ""));
+            assertFalse(table.isEditing());
+            assertEquals("0.0", table.getValueAt(1, 6));
+            assertFalse(viewModel.getRecipes().get(0).isIncomplete());
+            editCell(table, 1, 4, "NaN");
+            assertEquals("900.0", table.getValueAt(1, 4));
+            editCell(table, 1, 4, "800");
             assertTrue(save.isEnabled());
             assertTrue(viewModel.getStatus().contains("Adjusted serving · 245 kcal"));
             assertTrue(viewModel.getRecipes().get(0).originalSummary.contains("480 kcal"));
-            assertEquals("102.08 g", table.getValueAt(0, 1));
-            assertEquals("5.1 g", table.getValueAt(1, 1));
+            assertEquals("102.08 g", table.getValueAt(0, 2));
+            assertEquals("5.1 g", table.getValueAt(1, 2));
             assertTrue(plans.findPlanByDate(date).getMealBySlotId("dinner").getPortions().isEmpty());
 
             controller.saveDish(date, "dinner", viewModel.getRecipes().get(0));
@@ -932,15 +1015,23 @@ class GenerateMealIntegrationTest {
             assertEquals(40 * adjustedRatio, dish.getNutrition().getProtein(), 1e-9);
             assertEquals(30 * adjustedRatio, dish.getNutrition().getFat(), 1e-9);
 
-            click(view[0], "Edit selected ingredient");
-            field(view[0], "Original weight (g)").setText("");
-            click(view[0], "Apply correction");
-            assertFalse(save.isEnabled());
+            editCell(table, 1, 1, "");
+            assertTrue(save.isEnabled());
+            assertTrue(viewModel.getRecipes().get(0).isIncomplete());
+            assertEquals("—", table.getValueAt(0, 2));
             assertEquals("Original recipe amounts", viewModel.getTableTitle());
         });
         assertEquals(1, searches.get());
         assertEquals(1, lookups.get());
         assertEquals(1, foodBank.getAllFoods().size());
+    }
+
+    private static void editCell(JTable table, int row, int column, String value) {
+        assertTrue(table.editCellAt(row, column));
+        JTextField editor = (JTextField) table.getEditorComponent();
+        editor.setText(value);
+        editor.postActionEvent();
+        assertFalse(table.isEditing());
     }
 
     @Test
@@ -956,7 +1047,7 @@ class GenerateMealIntegrationTest {
         assertEquals("200 g", viewModel.getRows().get(0).amount);
         assertEquals("a pinch", viewModel.getRows().get(1).amount);
         assertEquals("—", viewModel.getRows().get(2).calories);
-        assertFalse(viewModel.getRecipes().get(0).canSave());
+        assertTrue(viewModel.getRecipes().get(0).isIncomplete());
     }
 
     /**

@@ -11,10 +11,17 @@ public class ChangePlannedPortionOutputData {
     private final double protein;
     private final double carbs;
     private final double fat;
+    private final boolean complete;
 
     public ChangePlannedPortionOutputData(
             LocalDate date, String mealId, String mealSlotId,
             double calories, double protein, double carbs, double fat) {
+        this(date, mealId, mealSlotId, calories, protein, carbs, fat, true);
+    }
+
+    public ChangePlannedPortionOutputData(
+            LocalDate date, String mealId, String mealSlotId,
+            double calories, double protein, double carbs, double fat, boolean complete) {
         this.date = date;
         this.mealId = mealId;
         this.mealSlotId = mealSlotId;
@@ -22,6 +29,7 @@ public class ChangePlannedPortionOutputData {
         this.protein = protein;
         this.carbs = carbs;
         this.fat = fat;
+        this.complete = complete;
     }
 
     public LocalDate getDate() {
@@ -34,6 +42,10 @@ public class ChangePlannedPortionOutputData {
 
     public String getMealSlotId() {
         return mealSlotId;
+    }
+
+    public boolean isComplete() {
+        return complete;
     }
 
     public double getCalories() {

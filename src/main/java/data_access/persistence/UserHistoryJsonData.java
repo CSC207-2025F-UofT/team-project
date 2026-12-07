@@ -55,6 +55,7 @@ public final class UserHistoryJsonData {
         public String foodId;
         public String foodName;
         public Double quantityGrams;
+        public Boolean partialWeight;
         public NutritionData nutrition;
     }
 
@@ -63,5 +64,6 @@ public final class UserHistoryJsonData {
         public Double protein;
         public Double carbs;
         public Double fat;
+        public Integer missingNutrients;
     }
 }

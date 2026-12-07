@@ -42,6 +42,7 @@ final class IngredientPicker extends JPanel {
     private final JLabel noMatches = new JLabel("No ingredients match your search.");
     private final JPanel dropdown = new JPanel(new BorderLayout());
     private final JPanel cards = new JPanel();
+    private final JScrollPane selectedList;
     private final JLabel selectedCount = new JLabel();
     private final JButton clearAll = new JButton("Clear All");
 
@@ -74,8 +75,7 @@ final class IngredientPicker extends JPanel {
         cards.setLayout(new BoxLayout(cards, BoxLayout.Y_AXIS));
         JPanel selectedArea = new JPanel(new BorderLayout());
         selectedArea.add(cards, BorderLayout.NORTH);
-        JScrollPane selectedList = new JScrollPane(selectedArea);
-        selectedList.setPreferredSize(new Dimension(460, 100));
+        selectedList = new JScrollPane(selectedArea);
         selectedList.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         selectedList.getAccessibleContext().setAccessibleName("Selected ingredients");
 
@@ -239,6 +239,8 @@ final class IngredientPicker extends JPanel {
         }
         selectedCount.setText(selectedIds.size() + " selected");
         clearAll.setEnabled(!selectedIds.isEmpty());
+        selectedList.setVisible(cards.getComponentCount() > 0);
+        selectedList.setPreferredSize(new Dimension(460, Math.min(96, cards.getPreferredSize().height + 4)));
         cards.revalidate();
         cards.repaint();
     }

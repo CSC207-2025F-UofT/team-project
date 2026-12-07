@@ -37,10 +37,15 @@ public final class GenerateMealController {
     }
 
     public void saveDish(LocalDate date, String mealSlotId, GenerateMealViewModel.Recipe recipe) {
+        saveDish(date, mealSlotId, recipe, false);
+    }
+
+    public void saveDish(LocalDate date, String mealSlotId, GenerateMealViewModel.Recipe recipe,
+                         boolean incompleteConfirmed) {
         GeneratedDish generated = recipe.generatedDish;
         DishSnapshot snapshot = generated == null ? null
-                : new DishSnapshot(generated.title, generated.grams, generated.nutrition);
-        saveGeneratedDish.execute(new SaveGeneratedDishInputData(date, mealSlotId, snapshot));
+                : new DishSnapshot(generated.title, generated.grams, generated.nutrition, generated.partialWeight);
+        saveGeneratedDish.execute(new SaveGeneratedDishInputData(date, mealSlotId, snapshot, incompleteConfirmed));
     }
 
     public void searchRecipes(List<String> foodIds, double targetCalories)

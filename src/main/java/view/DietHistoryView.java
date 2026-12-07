@@ -406,8 +406,9 @@ public final class DietHistoryView extends JPanel
 
         } else {
 
-            statusMessage.setText(
-                    "Missing records are excluded from weekly averages.");
+            statusMessage.setText(records.stream().anyMatch(DailyChartData::hasPartialNutrition)
+                    ? "Incomplete nutrients are omitted from charts. Partial calories are excluded from averages."
+                    : "Missing records are excluded from weekly averages.");
         }
     }
 
