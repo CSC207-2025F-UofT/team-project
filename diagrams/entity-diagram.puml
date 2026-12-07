@@ -1,0 +1,124 @@
+@startuml
+title Free Food Tracker - Entity Class Diagram
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "entity" {
+
+    class Building {
+        - buildingId: String
+        - buildingName: String
+        - latitude: double
+        - longitude: double
+        + getBuildingId(): String
+        + getBuildingName(): String
+        + getLatitude(): double
+        + getLongitude(): double
+    }
+
+    class Location {
+        - building: Building
+        - roomNumber: String
+        + getBuilding(): Building
+        + getRoomNumber(): String
+    }
+
+    class FoodEvent {
+        - eventId: String
+        - title: String
+        - description: String
+        - location: Location
+        - foodTypes: Set<FoodType>
+        - relatedSubjects: Set<Subject>
+        - registrationRequired: boolean
+        - createdAt: LocalDateTime
+        - expiresAt: LocalDateTime
+        + getEventId(): String
+        + getTitle(): String
+        + getDescription(): String
+        + getLocation(): Location
+        + getFoodTypes(): Set<FoodType>
+        + getRelatedSubjects(): Set<Subject>
+        + isRegistrationRequired(): boolean
+        + getCreatedAt(): LocalDateTime
+        + getExpiresAt(): LocalDateTime
+    }
+
+    class Notification {
+        - notificationId: String
+        - foodEvent: FoodEvent
+        - createdAt: LocalDateTime
+        - isRead: boolean
+        + getNotificationId(): String
+        + getFoodEvent(): FoodEvent
+        + getCreatedAt(): LocalDateTime
+        + isRead(): boolean
+        + markAsRead(): void
+    }
+
+    class NotificationPreference {
+        - foodTypes: Set<FoodType>
+        - relatedSubjects: Set<Subject>
+        - buildingNames: Set<String>
+        - noRegistrationOnly: boolean
+        + getFoodTypes(): Set<FoodType>
+        + getRelatedSubjects(): Set<Subject>
+        + getBuildingNames(): Set<String>
+        + isNoRegistrationOnly(): boolean
+    }
+
+    class Report {
+        - reportId: String
+        - eventId: String
+        - reason: ReportReason
+        - customReason: String
+        - reportedAt: LocalDateTime
+        + getReportId(): String
+        + getEventId(): String
+        + getReason(): ReportReason
+        + getCustomReason(): String
+        + getReportedAt(): LocalDateTime
+    }
+
+    enum FoodType {
+        MEAL
+        SNACK
+        DESSERT
+        DRINK
+        OTHER
+    }
+
+    enum Subject {
+        COMPUTER_SCIENCE
+        MATHEMATICS
+        STATISTICS
+        ENGINEERING
+        PHYSICS
+        CHEMISTRY
+        BIOLOGY
+        GENERAL
+        OTHER
+    }
+
+    enum ReportReason {
+        INCORRECT_FOOD_INFORMATION
+        NO_LONGER_AVAILABLE
+        OTHER
+    }
+}
+
+
+Location o--> "*" Building : building
+FoodEvent o--> "1" Location : location
+
+FoodEvent o--> "*" FoodType : foodTypes
+FoodEvent o--> "*" Subject : relatedSubjects
+
+Notification o--> "1" FoodEvent : foodEvent
+
+NotificationPreference o--> "*" FoodType : foodTypes
+NotificationPreference o--> "*" Subject : relatedSubjects
+
+Report o--> "1" ReportReason : reason
+@enduml

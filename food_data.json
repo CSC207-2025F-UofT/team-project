@@ -1,0 +1,217 @@
+
+{
+  "foodEvents": [
+    {
+      "eventId": "a6e87151-7300-462a-8cd8-dc8852516788",
+      "title": "Victoria College Pizza Night",
+      "description": "Take a study break and enjoy free pizza with fellow students. Vegetarian options available. Registration required.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL"
+      ],
+      "relatedSubjects": [
+        "COMPUTER_SCIENCE"
+      ],
+      "registrationRequired": true,
+      "createdAt": "2026-12-04T10:00:00",
+      "expiresAt": "2026-12-30T18:30"
+    },
+    {
+      "eventId": "31d7f51e-1364-4196-afd3-783763bac829",
+      "title": "Community Lunch",
+      "description": "Free sandwiches, wraps, and refreshments for students. Drop in while supplies last.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL"
+      ],
+      "relatedSubjects": [
+        "COMPUTER_SCIENCE"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-04T10:30:00",
+      "expiresAt": "2026-12-30T18:30"
+    },
+    {
+      "eventId": "b02a29c3-030f-4470-a7ee-30f67cc4e20e",
+      "title": "Statistics Exam Study Jam",
+      "description": "Prepare for your statistics final with other students. Free pizza and snacks provided.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL",
+        "SNACK"
+      ],
+      "relatedSubjects": [
+        "STATISTICS"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-04T11:00:00",
+      "expiresAt": "2026-12-30T18:30"
+    },
+    {
+      "eventId": "f526ca45-8537-4782-9f37-db1df442427a",
+      "title": "Chemistry Student Social",
+      "description": "Meet fellow chemistry students over chips, crackers, and granola bars.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "SNACK"
+      ],
+      "relatedSubjects": [
+        "CHEMISTRY"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-04T11:30:00",
+      "expiresAt": "2026-12-30T18:50"
+    },
+    {
+      "eventId": "f0616ffd-0fda-4930-bfb3-091dc473ff93",
+      "title": "Coding and Coffee",
+      "description": "Drop in for a collaborative coding session with free coffee, muffins, and snacks.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:080",
+          "buildingName": "Bahen Centre for Information Technology",
+          "latitude": 43.6596276,
+          "longitude": -79.3974546
+        },
+        "roomNumber": "BA 1170"
+      },
+      "foodTypes": [
+        "SNACK",
+        "DRINK"
+      ],
+      "relatedSubjects": [
+        "COMPUTER_SCIENCE"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-04T12:00:00",
+      "expiresAt": "2026-12-30T18:50"
+    },
+    {
+      "eventId": "e47ab35a-a19b-4e23-9a1b-aad94c4b51df",
+      "title": "Biology Research Mixer",
+      "description": "Learn about undergraduate research opportunities while enjoying cookies and brownies.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:011",
+          "buildingName": "C. David Naylor Building",
+          "latitude": 43.6603681,
+          "longitude": -79.3918819
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "DESSERT"
+      ],
+      "relatedSubjects": [
+        "BIOLOGY"
+      ],
+      "registrationRequired": true,
+      "createdAt": "2026-12-04T12:30:00",
+      "expiresAt": "2026-12-30T18:10"
+    },
+    {
+      "eventId": "620e3df6-4710-4cc5-a864-b63dc721c4ca",
+      "title": "Math Final Exam Review",
+      "description": "Join a group review session for upcoming mathematics exams. Free pizza provided.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL"
+      ],
+      "relatedSubjects": [
+        "MATHEMATICS"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-04T13:00:00",
+      "expiresAt": "2026-12-30T18:00"
+    },
+    {
+      "eventId": "b2aa7e13-1118-4cb7-a7eb-d410c4a6b634",
+      "title": "Interdisciplinary Winter Social",
+      "description": "Celebrate the end of the semester with cupcakes, cookies, and hot chocolate.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:079",
+          "buildingName": "Anthropology Building",
+          "latitude": 43.6598666,
+          "longitude": -79.3984688
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "DESSERT",
+        "DRINK"
+      ],
+      "relatedSubjects": [
+        "PHYSICS"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-04T13:30:00",
+      "expiresAt": "2026-12-30T19:00"
+    },
+    {
+      "eventId": "2894efd2-4429-4245-a5b0-b92cf109cbbb",
+      "title": "CS End-of-Semester Pizza Party",
+      "description": "Celebrate finishing your computer science projects with free pizza and soft drinks. No registration required.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:080",
+          "buildingName": "Bahen Centre for Information Technology",
+          "latitude": 43.6596276,
+          "longitude": -79.3974546
+        },
+        "roomNumber": "BA 1160"
+      },
+      "foodTypes": [
+        "MEAL",
+        "DRINK"
+      ],
+      "relatedSubjects": [
+        "COMPUTER_SCIENCE"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-04T14:00:00",
+      "expiresAt": "2026-12-30T18:00"
+    }
+  ],
+  "reports": []
+}
