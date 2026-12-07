@@ -27,17 +27,25 @@ public class GeoapifyMapGateway implements MapGateway {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private final String apiKey;
+    private final String geocodeUrl;
+    private final String staticMapUrl;
     private final HttpClient httpClient =
             HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
 
     // apiKey may be null; searches then fail with a message saying so.
     public GeoapifyMapGateway(String apiKey) {
+        this(apiKey, GEOCODE_URL, STATIC_MAP_URL);
+    }
+
+    GeoapifyMapGateway(String apiKey, String geocodeUrl, String staticMapUrl) {
         this.apiKey = apiKey;
+        this.geocodeUrl = geocodeUrl;
+        this.staticMapUrl = staticMapUrl;
     }
 
     @Override
     public Location findPlace(String query) throws IOException {
-        String url = GEOCODE_URL
+        String url = geocodeUrl
                 + "?text=" + encode(query)
                 + "&limit=1&format=json"
                 + "&apiKey=" + encode(requireKey());
@@ -50,7 +58,7 @@ public class GeoapifyMapGateway implements MapGateway {
         String lonLat = String.format(Locale.ROOT, "lonlat:%.6f,%.6f",
                 location.getLongitude(), location.getLatitude());
 
-        String url = STATIC_MAP_URL
+        String url = staticMapUrl
                 + "?style=osm-bright&format=png&width=400&height=220&zoom=14"
                 + "&center=" + encode(lonLat)
                 + "&marker=" + encode(lonLat + ";color:#d33f3f;size:medium")

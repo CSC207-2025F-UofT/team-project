@@ -6,7 +6,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.concurrent.ExecutionException;
 
 import org.json.JSONObject;
 import use_case.currency_conversion.CurrencyConversionGateway;
@@ -14,12 +13,21 @@ import use_case.currency_conversion.CurrencyConversionGateway;
 public class FrankfurterCurrencyGateway
         implements CurrencyConversionGateway {
 
+    private final String rateUrl;
+
+    public FrankfurterCurrencyGateway() {
+        this("https://api.frankfurter.dev/v2/rate");
+    }
+
+    FrankfurterCurrencyGateway(String rateUrl) {
+        this.rateUrl = rateUrl;
+    }
+
     @Override
     public double getExchangeRate(
             String fromCurrency,
             String toCurrency){
-        String url = "https://api.frankfurter.dev/v2/rate/"
-                + fromCurrency + "/" + toCurrency;
+        String url = rateUrl + "/" + fromCurrency + "/" + toCurrency;
         HttpClient client = HttpClient.newHttpClient();
 
         HttpRequest request = HttpRequest.newBuilder()

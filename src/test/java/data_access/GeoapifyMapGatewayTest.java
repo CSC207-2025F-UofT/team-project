@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class GeoapifyMapGatewayTest {
 
@@ -42,21 +41,38 @@ public class GeoapifyMapGatewayTest {
                 error.getMessage());
     }
 
-    // Calls the real Geoapify API. Skipped unless GEOAPIFY_API_KEY is set.
     @Test
-    void testRealApiFindsPlaceAndDrawsMap() throws IOException {
-        String key = System.getenv("GEOAPIFY_API_KEY");
-        assumeTrue(key != null && !key.trim().isEmpty(), "GEOAPIFY_API_KEY is not set");
+    void requestsPlaceAndReturnsMapBytes() throws IOException {
+        try (FixtureHttpServer server = new FixtureHttpServer()) {
+            server.respond("/search", 200,
+                    "{\"results\":[{\"formatted\":\"CN Tower\",\"lat\":43.64,\"lon\":-79.39}]}");
+            byte[] map = {(byte) 0x89, 'P', 'N', 'G'};
+            server.respond("/map", 200, map);
+            GeoapifyMapGateway gateway = new GeoapifyMapGateway(
+                    "test-key", server.url("/search"), server.url("/map"));
 
-        GeoapifyMapGateway gateway = new GeoapifyMapGateway(key);
+            Location place = gateway.findPlace("CN Tower & Toronto");
 
-        Location place = gateway.findPlace("CN Tower, Toronto");
-        assertNotNull(place);
-        assertEquals(43.64, place.getLatitude(), 0.05);
+            assertEquals(new Location("CN Tower", 43.64, -79.39), place);
+            assertEquals("text=CN+Tower+%26+Toronto&limit=1&format=json&apiKey=test-key",
+                    server.nextRequest().getRawQuery());
+            assertArrayEquals(map, gateway.getMapImage(place));
+            String query = server.nextRequest().getQuery();
+            assertTrue(query.contains("format=png"));
+            assertTrue(query.contains("center=lonlat:-79.390000,43.640000"));
+        }
+    }
 
-        // Every PNG file starts with the bytes 0x89 'P' 'N' 'G'.
-        byte[] map = gateway.getMapImage(place);
-        assertEquals((byte) 0x89, map[0]);
-        assertEquals('P', map[1]);
+    @Test
+    void reportsHttpErrorWithoutExposingApiKey() throws IOException {
+        try (FixtureHttpServer server = new FixtureHttpServer()) {
+            server.respond("/search", 403, "Forbidden");
+            GeoapifyMapGateway gateway = new GeoapifyMapGateway(
+                    "test-key", server.url("/search"), server.url("/map"));
+
+            IOException error = assertThrows(IOException.class, () -> gateway.findPlace("Toronto"));
+
+            assertEquals("The map service returned an error (HTTP 403).", error.getMessage());
+        }
     }
 }
