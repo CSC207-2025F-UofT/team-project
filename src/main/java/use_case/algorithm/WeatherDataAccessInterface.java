@@ -3,16 +3,16 @@ package use_case.algorithm;
 import entity.WeatherData;
 
 /**
- * Defines the operations required to retrieve weather data.
+ * Gateway interface for retrieving current weather data by location.
  */
 public interface WeatherDataAccessInterface {
 
   /**
-   * Retrieves weather data for the specified location.
+   * Retrieves weather information for the specified location.
    *
-   * @param zipCode the postal or zip code of the location
-   * @param countryCode the two-letter country code
-   * @return the weather data for the specified location
+   * @param zipCode     postal or zip code
+   * @param countryCode ISO country code
+   * @return current {@link WeatherData}, or {@code null} if unavailable
    */
   WeatherData getWeather(String zipCode, String countryCode);
 }

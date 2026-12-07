@@ -1,14 +1,13 @@
 package use_case.algorithm;
 
 import entity.ClothingItem;
-
 import java.util.List;
 
 /**
  * Data access interface for retrieving clothing items from the closet.
  */
-
 public interface AlgorithmDataAccessInterface {
+
   /**
    * Every item in one user's closet.
    *
@@ -25,5 +24,4 @@ public interface AlgorithmDataAccessInterface {
    * @return the item, or null if there's no such id
    */
   ClothingItem getItemById(String username, String itemId);
-
 }
