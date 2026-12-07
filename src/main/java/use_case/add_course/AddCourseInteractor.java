@@ -5,6 +5,7 @@ import entity.StudentFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import use_case.undo.CommandHistory;
 
 /** The Interactor for the Add Course Use Case. */
 public class AddCourseInteractor implements AddCourseInputBoundary {
@@ -14,6 +15,7 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
   private final FileCourseDataAccessInterface fileDataAccessObject;
   private final MemoryCourseDataAccessInterface memoryDataAccessObject;
   private final AddCourseOutputBoundary addCoursePresenter;
+  private final CommandHistory commandHistory;
   private final StudentFactory studentFactory;
 
   /** Creates an interactor with the given data access objects and presenter. */
@@ -21,13 +23,14 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
           FileCourseDataAccessInterface fileDataAccessObject,
           MemoryCourseDataAccessInterface memoryDataAccessObject,
           AddCourseOutputBoundary addCoursePresenter,
-          StudentFactory studentFactory) {
+          StudentFactory studentFactory,
+          CommandHistory commandHistory) {
     this.fileDataAccessObject = fileDataAccessObject;
     this.memoryDataAccessObject = memoryDataAccessObject;
     this.addCoursePresenter = addCoursePresenter;
     this.studentFactory = studentFactory;
+    this.commandHistory = commandHistory;
   }
-
   @Override
   public void execute(AddCourseInputData addCourseInputData) {
     final String username = fileDataAccessObject.getCurrentUsername();
@@ -49,6 +52,7 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
       if (code.isEmpty()) {
         continue;
       }
+      Pattern COURSE_CODE = Pattern.compile("^[A-Z]{3}\\d{3}([HY]\\d)?$");
       boolean validity = COURSE_CODE.matcher(code).matches();
 
       if (!validity) {
@@ -87,7 +91,7 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
             allCourses,
             student.getSkills(),
             student.getJobGroups());
-    fileDataAccessObject.save(updatedStudent);
+    commandHistory.run(new AddCourseCommand(fileDataAccessObject, student, updatedStudent));
 
     addCoursePresenter.prepareSuccessView(
         new AddCourseOutputData(addedCourses, rejectedCourses, allCourses));

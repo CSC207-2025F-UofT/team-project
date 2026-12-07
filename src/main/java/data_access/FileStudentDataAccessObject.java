@@ -28,6 +28,7 @@ import use_case.job_match.JobMatchStudentDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
+import use_case.undo.UndoDataAccessInterface;
 
 /**
  * DAO for student data implemented using files to persist the data.
@@ -44,7 +45,8 @@ public class FileStudentDataAccessObject
         CreateJobGroupDataAccessInterface,
         JobMatchStudentDataAccessInterface,
         JobFilterDataAccessInterface,
-        FileCourseDataAccessInterface {
+        FileCourseDataAccessInterface,
+        UndoDataAccessInterface {
 
   private static final String HEADER = "username,password";
 

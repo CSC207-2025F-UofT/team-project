@@ -4,6 +4,8 @@ import interface_adapter.add_course.AddCourseController;
 import interface_adapter.add_course.AddCourseState;
 import interface_adapter.add_course.AddCourseViewModel;
 import interface_adapter.add_course.AddCourseViewModelListener;
+import interface_adapter.undo.UndoController;
+
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -37,6 +39,7 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
   private final JLabel messageLabel = new JLabel(" ");
   private final DefaultListModel<String> coursesListModel = new DefaultListModel<>();
   private final JList<String> coursesList = new JList<>(coursesListModel);
+  private UndoController undoController;
   private AddCourseController addCourseController;
 
   /** Creates the view and binds it to the given view model. */
@@ -66,6 +69,7 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
         addCourseController.switchToLoggedInView();
       }
     });
+
     final JPanel footer = new JPanel(new BorderLayout());
     footer.setBackground(Color.WHITE);
     footer.add(backButton, BorderLayout.WEST);
@@ -110,17 +114,32 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
       }
     });
 
+    final JButton undoButton = new JButton("Undo");
+    undoButton.addActionListener(evt -> {
+      if (undoController != null) {
+        undoController.execute();
+      }
+    });
+
+    // One row: [Add] [Undo]
+    final JPanel buttonRow = new JPanel();
+    buttonRow.setLayout(new BoxLayout(buttonRow, BoxLayout.X_AXIS));
+    buttonRow.setBackground(Color.WHITE);
+    buttonRow.add(addButton);
+    buttonRow.add(Box.createHorizontalStrut(8));
+    buttonRow.add(undoButton);
+
     final JPanel form = new JPanel();
     form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
     form.setBackground(Color.WHITE);
-    for (JComponent c : new JComponent[] {formTitle, coursesInfo, addButton, messageLabel}) {
+    for (JComponent c : new JComponent[] {formTitle, coursesInfo, buttonRow, messageLabel}) {
       c.setAlignmentX(Component.LEFT_ALIGNMENT);
     }
     form.add(formTitle);
     form.add(Box.createVerticalStrut(10));
     form.add(coursesInfo);
     form.add(Box.createVerticalStrut(6));
-    form.add(addButton);
+    form.add(buttonRow);
     form.add(Box.createVerticalStrut(10));
     form.add(messageLabel);
 
@@ -172,5 +191,8 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
       card.add(title, BorderLayout.CENTER);
       return card;
     }
+  }
+  public void setUndoController(UndoController undoController) {
+    this.undoController = undoController;
   }
 }
