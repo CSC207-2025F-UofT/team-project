@@ -297,6 +297,9 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     if (!input.getDayEnd().isAfter(input.getDayStart())) {
       return "The end of the working day must be after the start.";
     }
+    if (input.getNumberOfDays() > 7) {
+      return "Number of days can be at most 7 (the calendar shows one week).";
+    }
     return null;
   }
 
