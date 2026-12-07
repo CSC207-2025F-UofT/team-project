@@ -1,0 +1,668 @@
+{
+  "nextUserId": 4,
+  "profiles": [
+    {
+      "createdAt": "2026-12-03T17:54:15.206238500",
+      "name": "testing",
+      "id": 1,
+      "accounts": [
+        {
+          "income": [
+            {
+              "date": "2026-12-01",
+              "amount": 1800,
+              "description": "Part-time job salary",
+              "currency": "CAD",
+              "id": 1
+            },
+            {
+              "date": "2026-12-02",
+              "amount": 500,
+              "description": "Freelance programming",
+              "currency": "CAD",
+              "id": 2
+            },
+            {
+              "date": "2026-12-03",
+              "amount": 100,
+              "description": "Selling old textbooks",
+              "currency": "CAD",
+              "id": 3
+            },
+            {
+              "date": "2026-12-04",
+              "amount": 250,
+              "description": "Tutoring income",
+              "currency": "CAD",
+              "id": 7
+            },
+            {
+              "date": "2026-12-05",
+              "amount": 120,
+              "description": "Gift from family",
+              "currency": "CAD",
+              "id": 8
+            },
+            {
+              "date": "2026-12-06",
+              "amount": 400,
+              "description": "Freelance website project",
+              "currency": "CAD",
+              "id": 9
+            }
+          ],
+          "createdAt": "2026-12-03T17:54:42.532358900",
+          "balance": "770.00",
+          "name": "Main Chequing",
+          "overdraftLimit": "0",
+          "currency": "CAD",
+          "id": 1,
+          "type": "CHEQUING",
+          "expenses": [
+            {
+              "date": "2026-12-01",
+              "amount": 850,
+              "description": "Monthly rent",
+              "currency": "CAD",
+              "id": 4
+            },
+            {
+              "date": "2026-12-02",
+              "amount": 950,
+              "description": "Tuition payment",
+              "currency": "CAD",
+              "id": 5
+            },
+            {
+              "date": "2026-12-03",
+              "amount": 300,
+              "description": "Groceries and essentials",
+              "currency": "CAD",
+              "id": 6
+            },
+            {
+              "date": "2026-12-04",
+              "amount": 85,
+              "description": "Phone bill",
+              "currency": "CAD",
+              "id": 7
+            },
+            {
+              "date": "2026-12-05",
+              "amount": 45,
+              "description": "Transit pass",
+              "currency": "CAD",
+              "id": 8
+            },
+            {
+              "date": "2026-12-06",
+              "amount": 220,
+              "description": "Textbooks and supplies",
+              "currency": "CAD",
+              "id": 9
+            }
+          ]
+        },
+        {
+          "income": [
+            {
+              "date": "2026-12-01",
+              "amount": 1200,
+              "description": "International freelance project",
+              "currency": "USD",
+              "id": 1
+            },
+            {
+              "date": "2026-12-02",
+              "amount": 300,
+              "description": "Online consulting",
+              "currency": "USD",
+              "id": 2
+            }
+          ],
+          "createdAt": "2026-12-03T17:55:14.090490100",
+          "balance": "0.00",
+          "name": "Cheuqing USD",
+          "overdraftLimit": "0",
+          "currency": "VND",
+          "id": 2,
+          "type": "CHEQUING",
+          "expenses": [
+            {
+              "date": "2026-12-02",
+              "amount": 1000,
+              "description": "Software subscription",
+              "currency": "USD",
+              "id": 3
+            },
+            {
+              "date": "2026-12-03",
+              "amount": 500,
+              "description": "Online purchases",
+              "currency": "USD",
+              "id": 4
+            }
+          ]
+        },
+        {
+          "income": [{
+            "date": "2026-12-01",
+            "amount": 1500,
+            "description": "Initial savings deposit",
+            "currency": "CAD",
+            "id": 1
+          }],
+          "createdAt": "2026-12-03T17:55:25.045954400",
+          "balance": "0.00",
+          "annualInterestRate": "0.05",
+          "name": "Main Saving",
+          "currency": "NOK",
+          "id": 3,
+          "type": "SAVINGS",
+          "expenses": [{
+            "date": "2026-12-05",
+            "amount": 1500,
+            "description": "Test",
+            "currency": "CAD",
+            "id": 37
+          }]
+        },
+        {
+          "income": [
+            {
+              "date": "2026-12-05",
+              "amount": 1500,
+              "description": "test",
+              "currency": "NZD",
+              "id": 44
+            },
+            {
+              "date": "2026-11-04",
+              "amount": 1500,
+              "description": "test",
+              "currency": "NZD",
+              "id": 45
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 19.19,
+              "description": "Interest Income",
+              "currency": "BRL",
+              "id": 55
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 19.23,
+              "description": "Interest Income",
+              "currency": "BRL",
+              "id": 56
+            }
+          ],
+          "createdAt": "2026-12-03T20:00",
+          "balance": "3037.40",
+          "annualInterestRate": "0.025",
+          "name": "Emergency Fund",
+          "currency": "BRL",
+          "id": 4,
+          "type": "SAVINGS",
+          "expenses": [
+            {
+              "date": "2026-11-30",
+              "amount": 0.51,
+              "description": "Overdraft Interest",
+              "currency": "BRL",
+              "id": 52
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.51,
+              "description": "Overdraft Interest",
+              "currency": "BRL",
+              "id": 53
+            }
+          ]
+        },
+        {
+          "income": [],
+          "createdAt": "2026-12-03T20:05",
+          "balance": "0.00",
+          "name": "Wallet",
+          "storageLocation": "Wallet",
+          "currency": "SGD",
+          "id": 5,
+          "type": "CASH",
+          "expenses": []
+        },
+        {
+          "income": [],
+          "createdAt": "2026-12-03T20:10",
+          "balance": "0.00",
+          "name": "Empty Test Account",
+          "storageLocation": "Wallet",
+          "currency": "CAD",
+          "id": 6,
+          "type": "CASH",
+          "expenses": []
+        },
+        {
+          "createdAt": "2026-12-04T11:47:57.686597",
+          "balance": "0",
+          "name": "Testing - Savings",
+          "overdraftLimit": "0",
+          "currency": "EUR",
+          "id": 10,
+          "type": "CHEQUING"
+        },
+        {
+          "createdAt": "2026-12-04T11:48:15.585566900",
+          "balance": "0",
+          "annualInterestRate": "0.43",
+          "name": "Testing",
+          "currency": "CAD",
+          "id": 11,
+          "type": "SAVINGS"
+        },
+        {
+          "createdAt": "2026-12-04T12:07:07.821422800",
+          "balance": "0",
+          "annualInterestRate": "0",
+          "name": "test",
+          "currency": "CAD",
+          "id": 12,
+          "type": "SAVINGS"
+        },
+        {
+          "createdAt": "2026-12-04T12:07:19.296583500",
+          "balance": "0",
+          "name": "test tester",
+          "overdraftLimit": "0",
+          "currency": "CAD",
+          "id": 13,
+          "type": "CHEQUING"
+        },
+        {
+          "income": [
+            {
+              "date": "2026-12-05",
+              "amount": 500,
+              "description": "TEST",
+              "currency": "NOK",
+              "id": 10
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.3,
+              "description": "Interest Income",
+              "currency": "CAD",
+              "id": 11
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 12
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 13
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 14
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 15
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.21,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 16
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 17
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 18
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 19
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 20
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 21
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 22
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 23
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 24
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 25
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 26
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.22,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 27
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 0.23,
+              "description": "Interest Income",
+              "currency": "USD",
+              "id": 54
+            }
+          ],
+          "createdAt": "2026-12-05T12:51:41.051718800",
+          "balance": "504.00",
+          "annualInterestRate": "0.05",
+          "name": "MyAccount",
+          "currency": "USD",
+          "id": 14,
+          "type": "SAVINGS"
+        },
+        {
+          "income": [
+            {
+              "date": "2026-12-05",
+              "amount": 500,
+              "description": "Test Income",
+              "currency": "SGD",
+              "id": 28
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 6.87,
+              "description": "Interest Income",
+              "currency": "CAD",
+              "id": 29
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 96.61,
+              "description": "Interest Income",
+              "currency": "MXN",
+              "id": 30
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 97.82,
+              "description": "Interest Income",
+              "currency": "MXN",
+              "id": 31
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 99.04,
+              "description": "Interest Income",
+              "currency": "MXN",
+              "id": 32
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 172.35,
+              "description": "Interest Income",
+              "currency": "THB",
+              "id": 33
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 174.5,
+              "description": "Interest Income",
+              "currency": "THB",
+              "id": 34
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 176.68,
+              "description": "Interest Income",
+              "currency": "THB",
+              "id": 35
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 845.3,
+              "description": "Interest Income",
+              "currency": "JPY",
+              "id": 36
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 4.51,
+              "description": "Interest Income",
+              "currency": "CHF",
+              "id": 39
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 4.57,
+              "description": "Interest Income",
+              "currency": "CHF",
+              "id": 40
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 4.65,
+              "description": "Interest Income",
+              "currency": "CHF",
+              "id": 41
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 4.71,
+              "description": "Interest Income",
+              "currency": "CHF",
+              "id": 42
+            },
+            {
+              "date": "2026-11-30",
+              "amount": 4.77,
+              "description": "Interest Income",
+              "currency": "CHF",
+              "id": 43
+            }
+          ],
+          "createdAt": "2026-12-05T12:55:58.980080800",
+          "balance": "2192.38",
+          "annualInterestRate": "0.15",
+          "name": "My Savings",
+          "currency": "CHF",
+          "id": 15,
+          "type": "SAVINGS",
+          "expenses": []
+        },
+        {
+          "createdAt": "2026-12-05T13:02:58.324058900",
+          "balance": "0",
+          "annualInterestRate": "0.05",
+          "name": "QWERTY",
+          "currency": "CAD",
+          "id": 16,
+          "type": "SAVINGS"
+        }
+      ],
+      "passwordHash": "pbkdf2-sha256:600000:B0awS3j9lRlerUVd9B6N9A==:ilgIXr8A9qybS4PB8KX6JPNov9SyPU25Rcf12Rg4AdA="
+    },
+    {
+      "createdAt": "2026-12-03T19:37:58.921307700",
+      "name": "testing2",
+      "id": 2,
+      "accounts": [
+        {
+          "income": [
+            {
+              "date": "2026-12-04",
+              "amount": 3000,
+              "description": "Monthly salary",
+              "currency": "USD",
+              "id": 1
+            },
+            {
+              "date": "2026-12-05",
+              "amount": 250,
+              "description": "Freelance design",
+              "currency": "USD",
+              "id": 2
+            }
+          ],
+          "createdAt": "2026-12-03T20:15:00",
+          "balance": "2750.00",
+          "name": "US Chequing",
+          "overdraftLimit": "500",
+          "currency": "USD",
+          "id": 7,
+          "type": "CHEQUING",
+          "expenses": [{
+            "date": "2026-12-05",
+            "amount": 500,
+            "description": "Rent contribution",
+            "currency": "USD",
+            "id": 3
+          }]
+        },
+        {
+          "income": [{
+            "date": "2026-12-04",
+            "amount": 800,
+            "description": "Monthly savings contribution",
+            "currency": "USD",
+            "id": 1
+          }],
+          "createdAt": "2026-12-03T20:20:00",
+          "balance": "800.00",
+          "annualInterestRate": "0.035",
+          "name": "Travel Savings",
+          "currency": "USD",
+          "id": 8,
+          "type": "SAVINGS",
+          "expenses": []
+        },
+        {
+          "income": [{
+            "date": "2026-12-05",
+            "amount": 200,
+            "description": "Cash withdrawal",
+            "currency": "HKD",
+            "id": 1
+          }],
+          "createdAt": "2026-12-03T20:25:00",
+          "balance": "170.00",
+          "name": "HKD Wallet",
+          "currency": "HKD",
+          "id": 9,
+          "type": "CASH",
+          "expenses": [{
+            "date": "2026-12-06",
+            "amount": 30,
+            "description": "Snacks",
+            "currency": "HKD",
+            "id": 2
+          }]
+        }
+      ],
+      "passwordHash": "pbkdf2-sha256:600000:4QPFPnXaglm/K5zpN5Fc6Q==:PaA7Wm+Q9qJzf5F3z6FyPeWsFUa/FjwUGL6lmad+CzU="
+    },
+    {
+      "createdAt": "2026-12-05T15:43:23.236474100",
+      "name": "sandra",
+      "id": 3,
+      "accounts": [{
+        "income": [{
+          "date": "2026-06-19",
+          "amount": 2037.5,
+          "description": "Maple Street Consulting LLC",
+          "currency": "USD",
+          "id": 57
+        }],
+        "createdAt": "2026-12-05T15:43:52.907860900",
+        "balance": "1705.48",
+        "name": "Main Debit",
+        "overdraftLimit": "0",
+        "currency": "USD",
+        "id": 17,
+        "type": "CHEQUING",
+        "expenses": [
+          {
+            "date": "2025-04-09",
+            "amount": 55,
+            "description": "JOHNS BAR & RESTAURANT",
+            "currency": "EUR",
+            "id": 58
+          },
+          {
+            "date": "2026-12-07",
+            "amount": 277.02,
+            "description": "EPIC STEAKHOUSE",
+            "currency": "USD",
+            "id": 59
+          }
+        ]
+      }],
+      "passwordHash": "pbkdf2-sha256:600000:1GpGafmmDPiKdsCIm1kylg==:CwNxoXRm+QtUjKq5dY37K+swuba+EUPWVdBzo/fPbQg="
+    }
+  ],
+  "nextAccountId": 18
+}
