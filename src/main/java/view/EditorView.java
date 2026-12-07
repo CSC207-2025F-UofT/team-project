@@ -14,6 +14,12 @@ import interface_adapter.open_document.OpeningViewModel;
 import interface_adapter.open_document.OpeningController;
 // End
 
+import interface_adapter.spellcheck.SpellcheckController;
+import interface_adapter.spellcheck.SpellcheckViewModel;
+import view.spellcheck.SpellcheckView;
+
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import javax.swing.*;
 import javax.swing.text.*;
 import java.awt.*;
@@ -37,6 +43,10 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
     private final JButton saveBtn = new JButton("Save Document");
     private final JButton createDocBtn = new JButton("Create Document");
     private final JComboBox<String> openDocBox = new JComboBox<>(new String[]{"Open Document"});
+
+    private final JButton spellcheckBtn = new JButton("Spellcheck");
+    private SpellcheckController spellcheckController;
+    private SpellcheckView spellcheckView;
 
     private String currentDocumentName;
     private String currentUser;
@@ -165,6 +175,15 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
         });
         //
 
+        spellcheckBtn.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (spellcheckController != null) {
+                    spellcheckController.execute(textPane.getText());
+                }
+            }
+        });
+
         textPane.addCaretListener(e -> SwingUtilities.invokeLater(this::reportStyle));
 
         JToolBar bar = new JToolBar();
@@ -179,6 +198,8 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
         bar.add(createDocBtn);
         bar.add(openDocBox);
         //
+
+        bar.add(spellcheckBtn);
 
         add(bar, BorderLayout.NORTH);
         add(new JScrollPane(textPane), BorderLayout.CENTER);
@@ -207,6 +228,15 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
         if (openingController != null && currentUser != null) {
             openingController.loadAccessibleDocuments(currentUser);
         }
+    }
+
+    public void setSpellcheckController(SpellcheckController spellcheckController,
+                                        SpellcheckViewModel spellcheckViewModel) {
+        this.spellcheckController = spellcheckController;
+        this.spellcheckView = new SpellcheckView(spellcheckViewModel, this.textPane);
+        this.spellcheckView.setVisible(false);
+        add(this.spellcheckView, BorderLayout.EAST);
+        revalidate();
     }
 
     public void setCurrentDocumentName(String currentDocumentName) {
