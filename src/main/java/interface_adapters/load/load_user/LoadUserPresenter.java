@@ -15,6 +15,7 @@ public class LoadUserPresenter implements LoadUserOutputBoundary {
         viewModel.getState().setFailFlag(!outputData.isSuccess());
         viewModel.getState().setMessage(outputData.getMessage());
         viewModel.getState().setSameUser(outputData.isSameUser());
+        viewModel.getState().setUsername(outputData.getUsername());
 
         viewModel.notifyStateChanged();
     }

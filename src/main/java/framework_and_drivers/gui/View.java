@@ -1,4 +1,4 @@
-package framework_and_drivers.GUI;
+package framework_and_drivers.gui;
 
 import interface_adapters.board.BoardViewModel;
 import interface_adapters.board.load_game.LoadGameController;
