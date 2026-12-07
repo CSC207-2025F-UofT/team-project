@@ -3,7 +3,6 @@ package InterfaceAdapter.Login;
 import InterfaceAdapter.LoggedIn.LoggedInState;
 import InterfaceAdapter.LoggedIn.LoggedInViewModel;
 import UseCases.Login.LoginOutputBoundary;
-import UseCases.Login.LoginOutputData;
 
 public class LoginPresenter implements LoginOutputBoundary {
     private final LoginViewModel loginViewModel;
@@ -17,9 +16,10 @@ public class LoginPresenter implements LoginOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(LoginOutputData outputData) {
+    public void prepareSuccessView() { // TODO: Send directly to Home Page view
+        // TODO: fetch data for Domain as well
         LoggedInState loggedInState = new LoggedInState();
-        loggedInState.setUsername(outputData.getUsername());
+        // loggedInState.setUsername(outputData.getUsername());
         loggedInViewModel.setState(loggedInState);
         loggedInViewModel.notifyStateChanged();
 
