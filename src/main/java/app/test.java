@@ -1,9 +1,9 @@
 
 package app;
 
-import interface_adapter.Search.SearchBarViewModel;
-import interface_adapter.Search.SearchedViewModel;
-import interface_adapter.Search.SearchState;
+import interface_adapter.search.SearchBarViewModel;
+import interface_adapter.search.SearchedViewModel;
+import interface_adapter.search.SearchState;
 import view.SearchPageView;
 import view.SearchedResultsPageView;
 

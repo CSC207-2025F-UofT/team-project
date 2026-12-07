@@ -2,10 +2,10 @@ package view;
 
 import interface_adapter.ManageWatchlist.ManageWatchlistController;
 import interface_adapter.Favorite.FavoriteController;
-import interface_adapter.Search.SearchBarViewModel;
-import interface_adapter.Search.SearchState;
-import interface_adapter.Search.SearchViewModelListener;
-import interface_adapter.Search.SearchController;
+import interface_adapter.search.SearchBarViewModel;
+import interface_adapter.search.SearchState;
+import interface_adapter.search.SearchViewModelListener;
+import interface_adapter.search.SearchController;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -17,7 +17,8 @@ import java.awt.event.ActionListener;
 /**
  * The View for when the initial search page.
  */
-public class SearchPageView extends JPanel implements ActionListener, SearchViewModelListener {
+public class SearchPageView extends JPanel
+        implements ActionListener, SearchViewModelListener {
 
     private final SearchBarViewModel searchBarViewModel;
 
@@ -34,12 +35,13 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
     private ManageWatchlistController watchlistController = null;
 
     /**
-     * The class constructor which takes the search view model, and loads the Java Swing visual user interface
-     * @param searchBarViewModel the view model for the initial search page
+     * The class constructor which takes the
+     * search view model, and loads the Java Swing visual user interface
+     * @param newSearchBarViewModel the view model for the initial search page
      */
-    public SearchPageView(SearchBarViewModel searchBarViewModel) {
+    public SearchPageView(final SearchBarViewModel newSearchBarViewModel) {
 
-        this.searchBarViewModel = searchBarViewModel;
+        this.searchBarViewModel = newSearchBarViewModel;
         this.searchBarViewModel.addListener(this);
 
         this.setBackground(new Color(240, 249, 250));
@@ -54,7 +56,8 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
         searchInfo.setOpaque(false);
         searchInfo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 2));
+        final JPanel buttons
+                = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 2));
         buttons.setAlignmentX(Component.CENTER_ALIGNMENT);
         buttons.setOpaque(false);
         search = new JButton("Search");
@@ -71,28 +74,28 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
 
         logout = new JButton("Log out");
         logout.setFont(new Font("SanSerif", Font.PLAIN, 16));
-        buttons. add(logout);
+        buttons.add(logout);
 
         searchErrorField.setAlignmentX(Component.CENTER_ALIGNMENT);
         searchErrorField.setFont(new Font("SansSerif", Font.PLAIN, 16));
 
         search.addActionListener(
                 new ActionListener() {
-                    public void actionPerformed(ActionEvent evt) {
+                    public void actionPerformed(final ActionEvent evt) {
                         if (evt.getSource().equals(search)) {
-                            final SearchState currentState = searchBarViewModel.getState();
+                            final SearchState currentState
+                                    = searchBarViewModel.getState();
 
                             searchController.execute(
                                     currentState.getTitle()
                             );
                         }
-
                     }
                 }
         );
 
-        searchInputField.getDocument().addDocumentListener(new DocumentListener() {
-
+        searchInputField.getDocument().addDocumentListener(
+                new DocumentListener() {
             private void documentListenerHelper() {
                 final SearchState currentState = searchBarViewModel.getState();
                 currentState.setTitle(searchInputField.getText());
@@ -100,17 +103,17 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
             }
 
             @Override
-            public void insertUpdate(DocumentEvent e) {
+            public void insertUpdate(final DocumentEvent e) {
                 documentListenerHelper();
             }
 
             @Override
-            public void removeUpdate(DocumentEvent e) {
+            public void removeUpdate(final DocumentEvent e) {
                 documentListenerHelper();
             }
 
             @Override
-            public void changedUpdate(DocumentEvent e) {
+            public void changedUpdate(final DocumentEvent e) {
                 documentListenerHelper();
             }
         });
@@ -143,20 +146,22 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
      * React to a button click that results in evt.
      * @param evt the ActionEvent to react to
      */
-    public void actionPerformed(ActionEvent evt) {
+    public void actionPerformed(final ActionEvent evt) {
         System.out.println("Click " + evt.getActionCommand());
     }
 
     @Override
     public void stateChanged() {
         setFields(searchBarViewModel.getState());
-        searchErrorField.setText(searchBarViewModel.getState().getSearchError());
+        searchErrorField.setText(
+                searchBarViewModel.getState().getSearchError());
     }
 
     /**
      * Sets the movie title stored in the state in the search input field
+     * @param state the state
      */
-    private void setFields(SearchState state) {
+    private void setFields(final SearchState state) {
         searchInputField.setText(state.getTitle());
     }
 
@@ -165,44 +170,51 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
      *
      * @param action navigation action to run when Favorites is clicked
      */
-    public void onOpenFavorites(Runnable action) {
+    public void onOpenFavorites(final Runnable action) {
         favourites.addActionListener(event -> action.run());
     }
 
     /**
      * Runs the watchlist use case when watchlist button gets clicked
+     * @param action the action
      */
-    public void onOpenWatchlist(Runnable action) {
+    public void onOpenWatchlist(final Runnable action) {
         watchlist.addActionListener(event -> action.run());
     }
 
     /**
      * Sets the search controller
+     * @param newSearchController the search controller
      */
-    public void setSearchController(SearchController searchController) {
-        this.searchController = searchController;
+    public void setSearchController(
+            final SearchController newSearchController) {
+        this.searchController = newSearchController;
     }
 
     /**
      * Sets the watchlist controller
+     * @param newWatchlistController the watchlist controller
      */
-    public void setWatchlistController(ManageWatchlistController watchlistController) {
-        this.watchlistController = watchlistController;
+    public void setWatchlistController(
+            final ManageWatchlistController newWatchlistController) {
+        this.watchlistController = newWatchlistController;
     }
 
     /**
      * Stores the controller for adding a favorite.
      *
-     * @param favouriteController controller for add-to-favorites requests
+     * @param newFavouriteController controller for add-to-favorites requests
      */
-    public void setFavouriteController(FavoriteController favouriteController) {
-        this.favouriteController = favouriteController;
+    public void setFavouriteController(
+            final FavoriteController newFavouriteController) {
+        this.favouriteController = newFavouriteController;
     }
 
     /**
      * Runs the logout use case when logout button gets clicked
+     * @param action the action to perform
      */
-    public void onLogout(Runnable action){
+    public void onLogout(final Runnable action) {
         logout.addActionListener(e -> action.run());
     }
 }

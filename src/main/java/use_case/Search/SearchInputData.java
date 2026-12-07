@@ -5,18 +5,22 @@ package use_case.Search;
  */
 public class SearchInputData {
 
+    /**
+     * The title of the movie
+     */
     private final String title;
 
     /**
      * Takes in user data and converts into input data.
-     * @param title the user inputted "title"
+     * @param movieTitle the user inputted "title"
      */
-    public SearchInputData(String title) {
-        this.title = title;
+    public SearchInputData(final String movieTitle) {
+        this.title = movieTitle;
     }
 
     /**
      * Getter method to return the store movie title.
+     * @return the title of the movie
      */
     String getTitle() {
         return title;

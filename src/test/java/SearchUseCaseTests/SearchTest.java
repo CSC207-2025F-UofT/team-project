@@ -9,20 +9,22 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class SearchTest{
+class SearchTest {
 
     @Test
     void successTest() {
         SearchInputData inputData = new SearchInputData("Now you see me");
-        SearchMovieDataAccessInterface searchMovieDataAccessInterface = new MovieDataAccessObject();
+        SearchMovieDataAccessInterface searchMovieDataAccessInterface
+                = new MovieDataAccessObject();
 
         MovieDataAccessObject testResults = new MovieDataAccessObject();
-        final List<String[]> moviesOutputList = testResults.getMovie("Now you see me");
+        final List<String[]> moviesOutputList
+                = testResults.getMovie("Now you see me");
 
         String[][] outputList = new String[moviesOutputList.size()][];
         int index = 0;
         //{name, release date, poster path, movie id}
-        for(String[] movie: moviesOutputList){
+        for (String[] movie: moviesOutputList) {
             outputList[index] = new String[]{
                     movie[0],
                     movie[2],
