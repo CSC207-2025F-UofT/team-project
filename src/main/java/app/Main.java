@@ -28,6 +28,9 @@ public class Main {
                     .addAddWaypointUseCase()
                     .addSignupUseCase(userDataAccess)
                     .addLoginUseCase(userDataAccess)
+                    .addSearchUsersUseCase(userDataAccess)
+                    .addAddFriendUseCase(userDataAccess)
+                    .addListFriendsUseCase(userDataAccess)
                     .build();
 
             application.pack();

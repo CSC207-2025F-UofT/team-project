@@ -4,21 +4,30 @@ import entity.Route;
 import entity.User;
 import interface_adapter.add_waypoint.AddWaypointController;
 import interface_adapter.add_waypoint.AddWaypointPresenter;
+import use_case.add_friend.AddFriendDataAccessInterface;
+import use_case.add_friend.AddFriendInteractor;
 import use_case.add_waypoint.AddWaypointInputBoundary;
 import use_case.add_waypoint.AddWaypointInteractor;
 import use_case.add_waypoint.AddWaypointOutputBoundary;
+import use_case.list_friends.ListFriendsDataAccessInterface;
+import use_case.list_friends.ListFriendsInteractor;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginUserDataAccessInterface;
+import use_case.search_users.SearchUsersDataAccessInterface;
+import use_case.search_users.SearchUsersInteractor;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupUserDataAccessInterface;
+import views.FriendsView;
 import views.LandingView;
 import views.LoginView;
 import views.MapView;
+import views.StatsView;
 
 import javax.swing.*;
 import java.awt.*;
 
-// Builds the application and switches between its screens: Login -> Landing -> Map.
+// Builds the application and switches between its screens:
+// Login -> Landing -> Map / Stats / Friends (each with a Back button).
 public class AppBuilder {
 
     private static final String APP_NAME = "StravaClone";
@@ -28,6 +37,9 @@ public class AppBuilder {
     private MapView mapView;
     private SignupInteractor signupInteractor;
     private LoginInteractor loginInteractor;
+    private SearchUsersInteractor searchUsersInteractor;
+    private AddFriendInteractor addFriendInteractor;
+    private ListFriendsInteractor listFriendsInteractor;
 
     public AppBuilder addMapView() {
         mapView = new MapView();
@@ -51,6 +63,21 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addSearchUsersUseCase(SearchUsersDataAccessInterface userDataAccess) {
+        searchUsersInteractor = new SearchUsersInteractor(userDataAccess);
+        return this;
+    }
+
+    public AppBuilder addAddFriendUseCase(AddFriendDataAccessInterface userDataAccess) {
+        addFriendInteractor = new AddFriendInteractor(userDataAccess);
+        return this;
+    }
+
+    public AppBuilder addListFriendsUseCase(ListFriendsDataAccessInterface userDataAccess) {
+        listFriendsInteractor = new ListFriendsInteractor(userDataAccess);
+        return this;
+    }
+
     // Starts on the login screen. Without the sign-up/log-in use cases
     // (e.g. testing the map with no database), it goes straight to the map.
     public JFrame build() {
@@ -64,20 +91,40 @@ public class AppBuilder {
         return application;
     }
 
-    // Screen 1: sign up / log in. Getting in goes to the landing page.
+    // Sign up / log in. Getting in goes to the landing page.
     private void showLogin() {
         application.setTitle(APP_NAME);
         show(new LoginView(signupInteractor, loginInteractor, this::showLanding));
     }
 
-    // Screen 2: the landing page for a logged-in user.
+    // The landing page for a logged-in user.
     private void showLanding(User user) {
         application.setTitle(APP_NAME + " - " + user.username());
-        show(new LandingView(user, () -> showMap(user), this::showLogin));
+        show(new LandingView(user,
+                () -> showMap(user),
+                () -> showStats(user),
+                () -> showFriends(user),
+                this::showLogin));
     }
 
-    // Screen 3: the route-planning map, with a Back button to the landing page.
+    // The route-planning map.
     private void showMap(User user) {
+        show(withBackButton(mapView, user));
+    }
+
+    // Your stats and your friends' progress. Built fresh each time, so newly added friends appear.
+    private void showStats(User user) {
+        show(withBackButton(new StatsView(user, listFriendsInteractor), user));
+    }
+
+    // Search for people and add them as friends.
+    private void showFriends(User user) {
+        show(withBackButton(
+                new FriendsView(user, searchUsersInteractor, addFriendInteractor, listFriendsInteractor), user));
+    }
+
+    // Puts a Back button (to the landing page) above a screen.
+    private JPanel withBackButton(JPanel content, User user) {
         final JButton backButton = new JButton("Back");
         backButton.addActionListener(e -> showLanding(user));
         final JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -85,8 +132,8 @@ public class AppBuilder {
 
         final JPanel screen = new JPanel(new BorderLayout());
         screen.add(topBar, BorderLayout.NORTH);
-        screen.add(mapView, BorderLayout.CENTER);
-        show(screen);
+        screen.add(content, BorderLayout.CENTER);
+        return screen;
     }
 
     // Replaces whatever is in the window with the given screen.
