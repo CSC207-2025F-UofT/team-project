@@ -1,10 +1,13 @@
-// use_case/use_case3_scheduler/ScheduledBlockData.java
 package usecase.scheduler;
 
 import java.time.LocalDateTime;
 
-// Copy of one TimeBlock (Event or FocusBlock) for the presenter/view.
-// Same idea as TaskData (UC1) and EventData (UC2): no entities leave the use case.
+/**
+ * A plain copy of one TimeBlock (Event or FocusBlock), used to send the schedule to the presenter
+ * and view.
+ *
+ * <p>Same idea as TaskData (use case 1) and EventData (use case 2): no entities leave the use case.
+ */
 public class SchedulerBlockData {
   private final String id;
   private final String title;
@@ -14,6 +17,17 @@ public class SchedulerBlockData {
   private final boolean fixed; // true = imported Event, false = generated FocusBlock
   private final String taskId; // null for Events
 
+  /**
+   * Creates the copy.
+   *
+   * @param id the block's id
+   * @param title the block's title
+   * @param description the block's details
+   * @param start when the block begins
+   * @param end when the block ends
+   * @param fixed true for an imported Event, false for a generated FocusBlock
+   * @param taskId the task a focus block is for, or null for an Event
+   */
   public SchedulerBlockData(
       String id,
       String title,

@@ -9,11 +9,20 @@ import usecase.importcalendar.EventData;
 import usecase.importcalendar.ImportCalendarOutputBoundary;
 import usecase.importcalendar.ImportCalendarOutputData;
 
+/**
+ * Turns the calendar import use case's results into text the screen can show, and puts it in the
+ * view model.
+ */
 public class ImportCalendarPresenter implements ImportCalendarOutputBoundary {
   private static final DateTimeFormatter DATE_TIME_FORMATTER =
       DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
   private final ViewModel<ImportCalendarState> viewModel;
 
+  /**
+   * Creates the presenter.
+   *
+   * @param viewModel the view model of the import screen
+   */
   public ImportCalendarPresenter(ViewModel<ImportCalendarState> viewModel) {
     this.viewModel = viewModel;
   }
@@ -43,6 +52,7 @@ public class ImportCalendarPresenter implements ImportCalendarOutputBoundary {
     viewModel.setState(viewModel.getState().withError(errorMessage));
   }
 
+  /** Turns a number of minutes into text for the screen, e.g. 90 into "1 h 30 min". */
   static String formatDuration(long minutes) {
     long hours = minutes / 60;
     long remainingMinutes = minutes % 60;

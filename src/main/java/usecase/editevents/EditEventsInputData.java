@@ -3,6 +3,7 @@ package usecase.editevents;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 
+/** The new details of a block, as typed by the student in the event editor. */
 public class EditEventsInputData {
   private final String eventId;
   private final String title;
@@ -11,6 +12,16 @@ public class EditEventsInputData {
   private final DayOfWeek weekday;
   private final int durationMinutes;
 
+  /**
+   * Creates the input data.
+   *
+   * @param eventId id of the block being viewed or edited
+   * @param title the new title
+   * @param description the new details; may be ""
+   * @param time the new start time
+   * @param weekday the new day of the week
+   * @param durationMinutes the new length in minutes
+   */
   public EditEventsInputData(
       String eventId,
       String title,

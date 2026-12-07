@@ -2,20 +2,22 @@ package interfaceadapters.scheduler;
 
 import java.util.List;
 
-// What the schedule generator screen shows: the generated focus blocks as text rows,
-// the tasks that did not fit, a status line and an error.
-// Only holds Strings, so it does not depend on the use case layer.
-
+/**
+ * What the schedule generator screen shows: the generated focus blocks as text rows, the tasks that
+ * did not fit, a status line and an error.
+ *
+ * <p>It only holds Strings, so it does not depend on the use case layer.
+ */
 public class SchedulerState {
 
   private final List<String> blockRows; // e.g. "Tue Dec 1  09:00-09:50  Essay"
-  private final List<String>
-      unscheduledRows; // titles of tasks (or leftover parts) that did not fit
+  // titles of tasks (or leftover parts) that did not fit
+  private final List<String> unscheduledRows;
   private final String status; // e.g. "Scheduled 7 focus blocks over 3 days"
   private final String error;
   private final FormValues formValues; // values to put into the form, null to leave the form alone
 
-  // The six form fields as text. A null field means "keep what the form already shows".
+  /** The six form fields as text. A null field means "keep what the form already shows". */
   public static class FormValues {
     private final String startDate;
     private final String numberOfDays;
@@ -24,6 +26,16 @@ public class SchedulerState {
     private final String focusLength;
     private final String breakLength;
 
+    /**
+     * Creates the form values. Any of them may be null.
+     *
+     * @param startDate first day, e.g. "2026-12-01"
+     * @param numberOfDays how many days
+     * @param dayStart when each day begins, e.g. "09:00"
+     * @param dayEnd when each day ends
+     * @param focusLength the longest focus block in minutes
+     * @param breakLength the break between blocks in minutes
+     */
     public FormValues(
         String startDate,
         String numberOfDays,
@@ -64,11 +76,28 @@ public class SchedulerState {
     }
   }
 
+  /**
+   * Creates a state that leaves the form's fields alone.
+   *
+   * @param blockRows the focus blocks as text (day, start and end time, title)
+   * @param unscheduledRows the tasks that did not fit
+   * @param status a summary line
+   * @param error the error to show, or null if the last action worked
+   */
   public SchedulerState(
       List<String> blockRows, List<String> unscheduledRows, String status, String error) {
     this(blockRows, unscheduledRows, status, error, null);
   }
 
+  /**
+   * Creates a state.
+   *
+   * @param blockRows the focus blocks as text (day, start and end time, title)
+   * @param unscheduledRows the tasks that did not fit
+   * @param status a summary line
+   * @param error the error to show, or null if the last action worked
+   * @param formValues values to put into the form, or null to leave the form alone
+   */
   public SchedulerState(
       List<String> blockRows,
       List<String> unscheduledRows,
@@ -82,17 +111,32 @@ public class SchedulerState {
     this.formValues = formValues;
   }
 
-  // What screen shows before student has done anything
+  /**
+   * Returns what the screen shows before the student has done anything.
+   *
+   * @return a state with no blocks and no error
+   */
   public static SchedulerState empty() {
     return new SchedulerState(List.of(), List.of(), "No schedule generated yet.", null);
   }
 
-  // creates a new object with values same as old SchedulerState but with an errorMessage
+  /**
+   * Returns a copy of this state with an error message added.
+   *
+   * @param message the error to show
+   * @return the new state; this one is not changed
+   */
   public SchedulerState withError(String message) {
     return new SchedulerState(blockRows, unscheduledRows, status, message);
   }
 
-  // same state, but asking the form to show these values (used when the saved settings are loaded)
+  /**
+   * Returns a copy of this state that asks the form to show these values. Used when the saved
+   * settings are loaded.
+   *
+   * @param values the values to put into the form
+   * @return the new state; this one is not changed
+   */
   public SchedulerState withFormValues(FormValues values) {
     return new SchedulerState(blockRows, unscheduledRows, status, error, values);
   }
@@ -110,12 +154,20 @@ public class SchedulerState {
     return status;
   }
 
-  // returns null if no error to show
+  /**
+   * Returns the error message to show.
+   *
+   * @return the message, or null if there is no error to show
+   */
   public String getError() {
     return error;
   }
 
-  // returns null if the form should keep what it shows
+  /**
+   * Returns the values the form should show.
+   *
+   * @return the values, or null if the form should keep what it shows
+   */
   public FormValues getFormValues() {
     return formValues;
   }

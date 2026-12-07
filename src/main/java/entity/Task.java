@@ -1,8 +1,10 @@
 package entity;
 
-// One item on student's to-do list
-// Immutable: editing a task means saving a new Task with the same id
-
+/**
+ * One item on the student's to-do list.
+ *
+ * <p>Tasks are immutable: editing a task means saving a new Task with the same id.
+ */
 public class Task {
   private final String id;
   private final String title;
@@ -10,6 +12,16 @@ public class Task {
   private final String description; // optional, "" if user didn't input any
   private final String completed; // has to be "NA", "YES" or "NO" stripped and in uppercase
 
+  /**
+   * Creates a task, cleaning up the text fields.
+   *
+   * @param id unique id of the task
+   * @param title name of the task; must not be blank
+   * @param estimatedMinutes how long the task should take; must be greater than 0
+   * @param description optional details; null is stored as ""
+   * @param completed "YES", "NO" or "NA" (case and surrounding spaces are ignored)
+   * @throws IllegalArgumentException if any value is missing or invalid
+   */
   public Task(String id, String title, int estimatedMinutes, String description, String completed) {
     if (id == null) {
       throw new IllegalArgumentException("Task id is required");

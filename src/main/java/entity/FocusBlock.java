@@ -2,10 +2,27 @@ package entity;
 
 import java.time.LocalDateTime;
 
+/**
+ * A study session for one task, placed on the calendar by the scheduler.
+ *
+ * <p>Unlike an Event, a focus block is not fixed: the scheduler creates it, and the student can
+ * move it to a new time in use case 4.
+ */
 public class FocusBlock extends TimeBlock {
 
   private final String taskId; // which Task this session is for
 
+  /**
+   * Creates a focus block.
+   *
+   * @param id unique id of the block
+   * @param taskId id of the task this session is for; must not be null
+   * @param title name shown on the calendar
+   * @param description optional details; null is stored as ""
+   * @param start when the session begins
+   * @param end when the session ends; must be after {@code start}
+   * @throws IllegalArgumentException if {@code taskId} is null or the times are invalid
+   */
   public FocusBlock(
       String id,
       String taskId,
@@ -25,8 +42,15 @@ public class FocusBlock extends TimeBlock {
     return false;
   }
 
-  // Returns a copy of this block starting at the new Start, keeping everything else the same.
-  // Method for Use Case 4, used when student drags a new block to a new time
+  /**
+   * Returns a copy of this block that starts at a new time and keeps the same length.
+   *
+   * <p>Used in use case 4 when the student drags a block to a new time. The original block is not
+   * changed, because blocks are immutable.
+   *
+   * @param newStart the new start time
+   * @return a new focus block with the same id, task, title and length
+   */
   public FocusBlock movedTo(LocalDateTime newStart) {
     LocalDateTime newEnd = newStart.plusMinutes(getDurationMinutes());
     return new FocusBlock(getId(), taskId, getTitle(), getDescription(), newStart, newEnd);

@@ -11,7 +11,12 @@ import usecase.EventDataAccessInterface;
 import usecase.ScheduleDataAccessInterface;
 import usecase.TaskDataAccessInterface;
 
-// this will be the shared storage to store all the entities
+/**
+ * Storage that keeps everything in memory only, so nothing is saved when the app closes.
+ *
+ * <p>Useful for tests and quick experiments. Like FileDataAccessObject, one object implements every
+ * data access interface, so all use cases share the same data.
+ */
 public class InMemoryDataAccessObject
     implements TaskDataAccessInterface,
         EventDataAccessInterface,

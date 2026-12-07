@@ -4,14 +4,34 @@ import interfaceadapters.ViewModel;
 import interfaceadapters.managetasks.TaskController;
 import interfaceadapters.managetasks.TaskListState;
 import interfaceadapters.managetasks.TaskRow;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
+/**
+ * The to-do list screen (use case 1): a table of tasks, a form to add or edit one, and the total
+ * estimated time.
+ *
+ * <p>The table can't be edited directly; every change goes through the form and the controller. The
+ * screen redraws whenever the view model's state changes.
+ */
 public class TaskListView extends JPanel implements PropertyChangeListener {
 
   private static final String[] COLUMNS = {
@@ -49,6 +69,12 @@ public class TaskListView extends JPanel implements PropertyChangeListener {
   // variable to store all the current rows displayed on the screen
   private List<TaskRow> currentRows = new ArrayList<>();
 
+  /**
+   * Builds the screen and shows the current state.
+   *
+   * @param viewModel where the screen's state comes from
+   * @param controller where button clicks are sent
+   */
   public TaskListView(ViewModel<TaskListState> viewModel, TaskController controller) {
     this.viewModel = viewModel;
     this.controller = controller;
@@ -112,8 +138,7 @@ public class TaskListView extends JPanel implements PropertyChangeListener {
     add(bottom, BorderLayout.SOUTH); // whole panel goes under the table
   }
 
-  // User action -> Controller
-  // Connecting buttons to methods
+  /** Connects each button, and clicks on table rows, to the method that handles it. */
   public void connectActions() {
     addButton.addActionListener(
         e -> onAdd()); // addActionListener runs every time the button is clicked
@@ -174,6 +199,11 @@ public class TaskListView extends JPanel implements PropertyChangeListener {
     showState(viewModel.getState());
   }
 
+  /**
+   * Rebuilds the table from the state, or shows the error message if the last action failed.
+   *
+   * @param state the state to show
+   */
   public void showState(TaskListState state) {
     if (state.getError()
         != null) { // ran if presenter sends an error (prepareFailview) with the message

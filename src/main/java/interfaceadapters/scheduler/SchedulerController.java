@@ -1,10 +1,5 @@
 package interfaceadapters.scheduler;
 
-// Turns the raw text from the form into SchedulerInputData and passes it onto the interactor
-// via SchedulerInputBoundary. Text that cannot be read becomes null / -1, so the interactor's
-// validate() rejects it and the error reaches the screen through the presenter like any other
-// error.
-
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -12,6 +7,13 @@ import java.time.format.DateTimeParseException;
 import usecase.scheduler.SchedulerInputBoundary;
 import usecase.scheduler.SchedulerInputData;
 
+/**
+ * Turns the raw text from the generator form into SchedulerInputData and passes it to the
+ * interactor through SchedulerInputBoundary.
+ *
+ * <p>Text that cannot be read becomes null or -1, so the interactor's validation rejects it and the
+ * error reaches the screen through the presenter like any other error.
+ */
 public class SchedulerController {
 
   private static final DateTimeFormatter TIME_FORMAT =
@@ -20,10 +22,25 @@ public class SchedulerController {
 
   private final SchedulerInputBoundary interactor;
 
+  /**
+   * Creates the controller.
+   *
+   * @param interactor the use case to call
+   */
   public SchedulerController(SchedulerInputBoundary interactor) {
     this.interactor = interactor;
   }
 
+  /**
+   * Generates a schedule from the form's text fields.
+   *
+   * @param startDate first day, e.g. "2026-12-01"
+   * @param numberOfDays how many days, e.g. "7"
+   * @param dayStart when each day begins, e.g. "9:00" or "09:00"
+   * @param dayEnd when each day ends, e.g. "21:00"
+   * @param focusLength the longest focus block in minutes, e.g. "50"
+   * @param breakLength the break between blocks in minutes, e.g. "10"
+   */
   public void generateSchedule(
       String startDate,
       String numberOfDays,
@@ -38,7 +55,11 @@ public class SchedulerController {
             parseInt(focusLength), parseInt(breakLength)));
   }
 
-  // "2026-12-01" -> LocalDate, or null if it cannot be read
+  /**
+   * Reads a date such as "2026-12-01".
+   *
+   * @return the date, or null if the text cannot be read
+   */
   static LocalDate parseDate(String text) {
     try {
       return LocalDate.parse(text.strip());
@@ -47,7 +68,11 @@ public class SchedulerController {
     }
   }
 
-  // "9:00" -> LocalTime, or null if it cannot be read
+  /**
+   * Reads a time such as "9:00".
+   *
+   * @return the time, or null if the text cannot be read
+   */
   static LocalTime parseTime(String text) {
     try {
       return LocalTime.parse(text.strip(), TIME_FORMAT);
@@ -56,7 +81,11 @@ public class SchedulerController {
     }
   }
 
-  // "50" -> 50, or -1 if it is not a whole number
+  /**
+   * Reads a whole number such as "50".
+   *
+   * @return the number, or -1 if the text is not a whole number
+   */
   static int parseInt(String text) {
     try {
       return Integer.parseInt(text.strip());

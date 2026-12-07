@@ -9,6 +9,10 @@ import usecase.scheduler.SchedulerBlockData;
 import usecase.scheduler.SchedulerOutputBoundary;
 import usecase.scheduler.SchedulerOutputData;
 
+/**
+ * Turns the schedule generator's results into text the screen can show, and puts it in the view
+ * model.
+ */
 public class SchedulerPresenter implements SchedulerOutputBoundary {
 
   private static final DateTimeFormatter DAY =
@@ -17,6 +21,11 @@ public class SchedulerPresenter implements SchedulerOutputBoundary {
 
   private final ViewModel<SchedulerState> viewModel;
 
+  /**
+   * Creates the presenter.
+   *
+   * @param viewModel the view model of the scheduler screen
+   */
   public SchedulerPresenter(ViewModel<SchedulerState> viewModel) {
     this.viewModel = viewModel;
   }
@@ -25,8 +34,8 @@ public class SchedulerPresenter implements SchedulerOutputBoundary {
   public void prepareSuccessView(SchedulerOutputData output) {
     List<String> rows = new ArrayList<>();
     for (SchedulerBlockData b : output.getBlocks()) {
-      if (!b.isFixed()) { // only list generated focus blocks; imported events are shown on the
-        // calendar
+      // only list generated focus blocks; imported events are shown on the calendar
+      if (!b.isFixed()) {
         rows.add(formatBlock(b));
       }
     }
@@ -35,13 +44,13 @@ public class SchedulerPresenter implements SchedulerOutputBoundary {
             rows, output.getUnscheduledTaskTitles(), output.getStatusMessage(), null));
   }
 
-  // displays the old SchedulerState but with an errorMessage added
+  /** Shows the error message, keeping what was already on the screen. */
   @Override
   public void prepareFailView(String errorMessage) {
     viewModel.setState(viewModel.getState().withError(errorMessage));
   }
 
-  // turns one block into a presentable String for screen, e.g. "Tue Dec 1  09:00-09:50  Essay"
+  /** Turns one block into a line of text for the screen: its day, start and end time, and title. */
   static String formatBlock(SchedulerBlockData b) {
     return b.getStart().format(DAY)
         + "  "

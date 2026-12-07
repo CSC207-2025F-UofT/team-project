@@ -22,5 +22,12 @@ public interface CalendarSourceGateway {
    */
   List<Event> fetchEvents(ImportCalendarInputData input) throws CalendarImportException;
 
+  /**
+   * Signs out of the calendar source by deleting any saved login.
+   *
+   * <p>Sources without a login (such as an .ics file) can keep this default, which does nothing.
+   *
+   * @throws CalendarImportException if the saved login could not be deleted
+   */
   default void clearCredentials() throws CalendarImportException {}
 }

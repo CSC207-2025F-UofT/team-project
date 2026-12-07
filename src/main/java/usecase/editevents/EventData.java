@@ -3,10 +3,12 @@ package usecase.editevents;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 
-// copy of an Event (or FocusBlock) object
-// Used as a buffer for UC4, only used for presentation purposes in presenter and view
-// Helps with loose coupling
-
+/**
+ * A plain copy of an Event or FocusBlock, used to send block details to the presenter and view.
+ *
+ * <p>The outer layers get this copy instead of the entity itself, which keeps them loosely coupled
+ * to the entities.
+ */
 public class EventData {
   private final String id; // kept so the view can send it back for edit/delete
   private final String title;
@@ -16,6 +18,17 @@ public class EventData {
   private final int durationMinutes;
   private final boolean fixed; // true for an Event, false for a FocusBlock
 
+  /**
+   * Creates the copy.
+   *
+   * @param id the block's id, kept so the view can send it back for editing
+   * @param title the block's title
+   * @param description details, or "" if none
+   * @param time the start time
+   * @param weekday the day of the week
+   * @param durationMinutes the length in minutes
+   * @param fixed true for an Event, false for a FocusBlock
+   */
   public EventData(
       String id,
       String title,

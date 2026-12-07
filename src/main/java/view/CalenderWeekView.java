@@ -26,9 +26,12 @@ import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
 
-// Draws the week as seven day columns with the time down the left side, one box per block
-// Clicking a box asks the controller to view that event, then opens the event editor on it
-
+/**
+ * The week calendar (use case 4): seven day columns with the time down the left side, and one box
+ * per block.
+ *
+ * <p>Clicking a box asks the controller to view that block, then opens the event editor on it.
+ */
 public class CalenderWeekView extends JPanel implements PropertyChangeListener {
 
   private static final String[] DAYS = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
@@ -60,6 +63,12 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
   private boolean
       openEditorOnNextState; // true only while a click is waiting for the presenter's answer
 
+  /**
+   * Builds the calendar and shows the current state.
+   *
+   * @param viewModel where the calendar's state comes from
+   * @param controller where clicks on blocks are sent
+   */
   public CalenderWeekView(ViewModel<CalenderState> viewModel, Controller controller) {
     this.viewModel = viewModel;
     this.controller = controller;
@@ -110,6 +119,14 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
     showState(viewModel.getState());
   }
 
+  /**
+   * Redraws the week from the state.
+   *
+   * <p>If the state has an error, the last good week stays on screen (the event editor shows the
+   * error). If a click is waiting for an answer, this also opens the event editor.
+   *
+   * @param state the state to show
+   */
   public void showState(CalenderState state) {
     if (state.getError() != null) { // errors are shown by the form, keep drawing the last good week
       return;
@@ -243,7 +260,7 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
 
       // hour lines and time labels
       for (int h = firstHour; h <= lastHour; h++) {
-        int y = yOfMinute(h * 60, firstHour, lastHour);
+        int y = minuteToY(h * 60, firstHour, lastHour);
         g.setColor(GRID_COLOR);
         g.drawLine(TIME_COLUMN_WIDTH, y, getWidth(), y);
         g.setColor(Color.GRAY);
@@ -306,7 +323,7 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
       return last;
     }
 
-    private int yOfMinute(int minute, int firstHour, int lastHour) {
+    private int minuteToY(int minute, int firstHour, int lastHour) {
       return HEADER_HEIGHT + (int) ((minute - firstHour * 60) * (hourHeight() / 60.0));
     }
 
@@ -314,9 +331,9 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
     private java.awt.Rectangle boundsOf(CalenderState.BlockRow block, int firstHour, int lastHour) {
       double columnWidth = columnWidth();
       int x = (int) (TIME_COLUMN_WIDTH + (block.getWeekdayIndex() - 1) * columnWidth) + 2;
-      int top = yOfMinute(block.getStartMinute(), firstHour, lastHour);
+      int top = minuteToY(block.getStartMinute(), firstHour, lastHour);
       int endMinute = Math.min(block.getStartMinute() + block.getDurationMinutes(), 24 * 60);
-      int bottom = yOfMinute(endMinute, firstHour, lastHour);
+      int bottom = minuteToY(endMinute, firstHour, lastHour);
       return new java.awt.Rectangle(
           x, top + 1, (int) columnWidth - 4, Math.max(bottom - top - 2, 4));
     }

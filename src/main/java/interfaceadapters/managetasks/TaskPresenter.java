@@ -7,10 +7,19 @@ import usecase.managetasks.ManageTasksOutputBoundary;
 import usecase.managetasks.ManageTasksOutputData;
 import usecase.managetasks.TaskData;
 
+/**
+ * Turns the to-do list use case's results into text the screen can show, and puts it in the view
+ * model.
+ */
 public class TaskPresenter implements ManageTasksOutputBoundary {
 
   private final ViewModel<TaskListState> viewModel;
 
+  /**
+   * Creates the presenter.
+   *
+   * @param viewModel the view model of the to-do list screen
+   */
   public TaskPresenter(ViewModel<TaskListState> viewModel) {
     this.viewModel = viewModel;
   }
@@ -33,13 +42,13 @@ public class TaskPresenter implements ManageTasksOutputBoundary {
     viewModel.setState(new TaskListState(rows, total, null));
   }
 
-  // displays the old TaskListState but with an errorMessage added
+  /** Shows the error message, keeping the rows that were already on the screen. */
   @Override
   public void prepareFailView(String errorMessage) {
     viewModel.setState(viewModel.getState().withError(errorMessage));
   }
 
-  // turns an int value into a presentable Sting for screen
+  /** Turns a number of minutes into text for the screen, e.g. 90 into "1 h 30 min". */
   static String formatMinutes(int minutes) {
     int hours = minutes / 60;
     int rest = minutes % 60;
@@ -52,7 +61,7 @@ public class TaskPresenter implements ManageTasksOutputBoundary {
     return hours + " h" + rest + " min";
   }
 
-  // turns stored completed status into words for screen
+  /** Turns the stored completed status into words for the screen, e.g. "YES" into "Done". */
   static String formatStatus(String completed) {
     if (completed.equals("YES")) {
       return "Done";

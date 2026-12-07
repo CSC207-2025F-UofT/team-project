@@ -5,15 +5,39 @@ import interfaceadapters.ViewModel;
 import interfaceadapters.importcalendar.EventRow;
 import interfaceadapters.importcalendar.ImportCalendarController;
 import interfaceadapters.importcalendar.ImportCalendarState;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 
+/**
+ * The calendar import screen (use case 2): buttons to import from an .ics file or Google Calendar,
+ * sign out or clear, and a table of the imported events.
+ *
+ * <p>Google Calendar imports run in the background (with SwingWorker), so the window doesn't freeze
+ * while the student logs in.
+ */
 public class ImportCalendarView extends JPanel implements PropertyChangeListener {
   private static final String[] COLUMNS = {"Title", "Start", "End", "Duration", "Description"};
 
@@ -40,6 +64,12 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
   private final JLabel statusLabel = new JLabel();
   private final JLabel errorLabel = new JLabel(" ");
 
+  /**
+   * Builds the screen and shows the current state.
+   *
+   * @param viewModel where the screen's state comes from
+   * @param controller where button clicks are sent
+   */
   public ImportCalendarView(
       ViewModel<ImportCalendarState> viewModel, ImportCalendarController controller) {
     this.viewModel = viewModel;
@@ -100,7 +130,9 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
     int choice =
         JOptionPane.showConfirmDialog(
             this,
-            "Replace existing events?\nYes: Replace existing events\nNo: Keep existing events and add new ones",
+            "Replace existing events?\n"
+                + "Yes: Replace existing events\n"
+                + "No: Keep existing events and add new ones",
             "Import Options",
             JOptionPane.YES_NO_CANCEL_OPTION);
 

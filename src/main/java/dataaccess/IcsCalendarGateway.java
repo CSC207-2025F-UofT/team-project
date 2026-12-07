@@ -5,7 +5,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.*;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +19,12 @@ import usecase.importcalendar.CalendarSourceGateway;
 import usecase.importcalendar.ImportCalendarInputData;
 import usecase.importcalendar.ImportSourceType;
 
+/**
+ * Reads events from an .ics file, the standard calendar file format that Google Calendar, Outlook
+ * and Apple Calendar can export.
+ *
+ * <p>Events whose times can't be read are skipped instead of stopping the whole import.
+ */
 public class IcsCalendarGateway implements CalendarSourceGateway {
   private static final DateTimeFormatter DATE_TIME_FORMAT =
       DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");

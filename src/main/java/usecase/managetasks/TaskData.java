@@ -1,10 +1,11 @@
 package usecase.managetasks;
 
-// copy of a Task object
-// Used as a buffer for UC1 to Task objects, only used for presentation purposes in presenter and
-// view
-// Helps with loose coupling
-
+/**
+ * A plain copy of a Task, used to send task details to the presenter and view.
+ *
+ * <p>The outer layers get this copy instead of the Task entity itself, which keeps them loosely
+ * coupled to the entity.
+ */
 public class TaskData {
   private final String id; // kept so the view can send it back for edit/delete
   private final String title;
@@ -12,6 +13,15 @@ public class TaskData {
   private final String description; // "" if none (Task never stores null)
   private final String completed; // "NA", "YES" or "NO", always in capitals
 
+  /**
+   * Creates the copy.
+   *
+   * @param id the task's id, kept so the view can send it back for edit or delete
+   * @param title the task's title
+   * @param estimatedMinutes how long the task should take
+   * @param description details, or "" if none
+   * @param completed "NA", "YES" or "NO"
+   */
   public TaskData(
       String id, String title, int estimatedMinutes, String description, String completed) {
     this.id = id;

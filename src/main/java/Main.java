@@ -40,8 +40,20 @@ import view.ImportCalendarView;
 import view.SchedulerView;
 import view.TaskListView;
 
+/**
+ * Starts the Timetable Builder app.
+ *
+ * <p>This is the outermost layer of Clean Architecture: the only place that knows about every
+ * class. It creates the storage, connects each use case's controller, interactor, presenter, view
+ * model and view, and lays out the window.
+ */
 public class Main {
 
+  /**
+   * Opens the app's window.
+   *
+   * @param args not used
+   */
   public static void main(String[] args) {
     Locale.setDefault(Locale.ENGLISH); // English month/day names in the date pickers
 
@@ -72,7 +84,7 @@ public class Main {
     ViewModel<TaskListState> taskViewModel = new ViewModel<>(TaskListState.empty());
     TaskController taskController =
         new TaskController(new ManageTasksInteractor(new TaskPresenter(taskViewModel), storage));
-    TaskListView taskView = new TaskListView(taskViewModel, taskController);
+    final TaskListView taskView = new TaskListView(taskViewModel, taskController);
 
     // 3. Use case 2: import calendar (shown later, in a pop-up)
     ViewModel<ImportCalendarState> importViewModel = new ViewModel<>(ImportCalendarState.empty());
@@ -82,7 +94,7 @@ public class Main {
                 storage,
                 new ImportCalendarPresenter(importViewModel),
                 List.of(new IcsCalendarGateway(), new GoogleCalendarGateway())));
-    ImportCalendarView importView = new ImportCalendarView(importViewModel, importController);
+    final ImportCalendarView importView = new ImportCalendarView(importViewModel, importController);
 
     // 4. Use case 3: generate the schedule
     ViewModel<SchedulerState> schedulerViewModel = new ViewModel<>(SchedulerState.empty());
@@ -91,18 +103,19 @@ public class Main {
             new SchedulerInteractor(
                 storage, storage, storage, storage, new SchedulerPresenter(schedulerViewModel)));
     //    The form's values are remembered between runs: saved after each successful Generate,
-    // loaded below.
+    //    loaded below.
     SchedulerSettingsController schedulerSettingsController =
         new SchedulerSettingsController(
             new SchedulerSettingsInteractor(
                 storage, new SchedulerSettingsPresenter(schedulerViewModel)));
-    SchedulerView schedulerView = new SchedulerView(schedulerViewModel, schedulerController);
+    final SchedulerView schedulerView = new SchedulerView(schedulerViewModel, schedulerController);
 
     // 5. Use case 4: view and edit the schedule on the week calendar
     ViewModel<CalenderState> calendarViewModel = new ViewModel<>(CalenderState.empty());
     Controller calendarController =
         new Controller(new EditEventsInteractor(new Presenter(calendarViewModel), storage));
-    CalenderWeekView calendarView = new CalenderWeekView(calendarViewModel, calendarController);
+    final CalenderWeekView calendarView =
+        new CalenderWeekView(calendarViewModel, calendarController);
 
     // 6. Keep the screens in sync. This wiring lives here, in the outermost layer,
     //    so no use case has to know about another one.
@@ -128,8 +141,8 @@ public class Main {
 
     JSplitPane allThree =
         new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, schedulerAndCalendar, taskView);
-    allThree.setResizeWeight(
-        1.0); // extra width goes to the left side (the calendar), not the task list
+    // extra width goes to the left side (the calendar), not the task list
+    allThree.setResizeWeight(1.0);
 
     // 8. Top bar: the import button, clear storage button, and a reminder of what the colours mean
     JButton importButton = new JButton("Import calendar...");
@@ -155,7 +168,8 @@ public class Main {
     JLabel hint =
         new JLabel(
             "<html><font color='#4285F4'>Blue</font> = event, "
-                + "<font color='#34A853'>green</font> = focus block. Click a block to edit it.</html>");
+                + "<font color='#34A853'>green</font> = focus block. "
+                + "Click a block to edit it.</html>");
 
     JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
     topBar.add(importButton);

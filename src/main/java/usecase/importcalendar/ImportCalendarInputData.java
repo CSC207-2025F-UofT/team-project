@@ -2,6 +2,7 @@ package usecase.importcalendar;
 
 import java.time.LocalDateTime;
 
+/** What the student chose on the import screen, passed from the controller to the interactor. */
 public class ImportCalendarInputData {
   private final ImportSourceType sourceType;
   private final String sourceIdentifier;
@@ -32,6 +33,13 @@ public class ImportCalendarInputData {
     this.replaceExisting = replaceExisting;
   }
 
+  /**
+   * Creates input data that imports every date (no date range).
+   *
+   * @param sourceType the type of calendar source to import from
+   * @param sourceIdentifier the identifier for the source (e.g. file path for .ics)
+   * @param replaceExisting true to clear previously stored events before importing
+   */
   public ImportCalendarInputData(
       ImportSourceType sourceType, String sourceIdentifier, boolean replaceExisting) {
     this(sourceType, sourceIdentifier, replaceExisting, null, null);
@@ -49,7 +57,7 @@ public class ImportCalendarInputData {
   }
 
   /**
-   * Returns the identifier locating the calendar source
+   * Returns the identifier locating the calendar source.
    *
    * @return the source identifier string
    */

@@ -38,6 +38,12 @@ import usecase.importcalendar.CalendarSourceGateway;
 import usecase.importcalendar.ImportCalendarInputData;
 import usecase.importcalendar.ImportSourceType;
 
+/**
+ * Reads events from the student's Google Calendar through the Google Calendar API.
+ *
+ * <p>The first import opens a browser window so the student can log in. The login is then saved in
+ * the "tokens" folder, so later imports don't ask again until the student signs out.
+ */
 public class GoogleCalendarGateway implements CalendarSourceGateway {
   /** Application name. */
   private static final String APPLICATION_NAME = "Clean Merge";
@@ -64,7 +70,7 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
     return ImportSourceType.GOOGLE_CALENDAR;
   }
 
-  private Credential getCredentials(final NetHttpTransport HTTP_TRANSPORT) throws IOException {
+  private Credential getCredentials(final NetHttpTransport httpTransport) throws IOException {
     stopActiveReceiver();
     // Load client secrets.
     InputStream in = GoogleCalendarGateway.class.getResourceAsStream(CREDENTIALS_FILE_PATH);
@@ -76,7 +82,7 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
 
     // Build flow and trigger user authorization request.
     GoogleAuthorizationCodeFlow flow =
-        new GoogleAuthorizationCodeFlow.Builder(HTTP_TRANSPORT, JSON_FACTORY, clientSecrets, SCOPES)
+        new GoogleAuthorizationCodeFlow.Builder(httpTransport, JSON_FACTORY, clientSecrets, SCOPES)
             .setDataStoreFactory(new FileDataStoreFactory(new java.io.File(TOKENS_DIRECTORY_PATH)))
             .setAccessType("offline")
             .setApprovalPrompt("force")
@@ -128,6 +134,7 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
       try {
         previous.stop();
       } catch (IOException ignored) {
+        // The old login window may already be closed; nothing else to do.
       }
     }
   }
@@ -141,17 +148,17 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
 
     try {
       // Build a new authorized API client service.
-      final NetHttpTransport HTTP_TRANSPORT = GoogleNetHttpTransport.newTrustedTransport();
+      final NetHttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
       Events events;
       try {
-        events = executeEventsRequest(HTTP_TRANSPORT, input);
+        events = executeEventsRequest(httpTransport, input);
       } catch (TokenResponseException e) {
         clearStoredTokens();
-        events = executeEventsRequest(HTTP_TRANSPORT, input);
+        events = executeEventsRequest(httpTransport, input);
       } catch (GoogleJsonResponseException e) {
         if (e.getStatusCode() == 401) {
           clearStoredTokens();
-          events = executeEventsRequest(HTTP_TRANSPORT, input);
+          events = executeEventsRequest(httpTransport, input);
         } else {
           throw e;
         }

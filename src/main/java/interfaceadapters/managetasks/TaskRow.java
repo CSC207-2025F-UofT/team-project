@@ -1,7 +1,6 @@
 package interfaceadapters.managetasks;
 
-// One row on the to-do list screen
-
+/** One row on the to-do list screen, with every value already turned into display text. */
 public class TaskRow {
 
   private final String taskId; // not shown, it is sent back to controller for edit/delete task
@@ -12,6 +11,17 @@ public class TaskRow {
   private final String completed;
   private final String statusLabel;
 
+  /**
+   * Creates a row.
+   *
+   * @param taskId the task's id; not shown, but sent back to the controller for edit or delete
+   * @param title the task's title
+   * @param description the task's details
+   * @param estimatedMinutes the estimate as a number, used to fill the edit form
+   * @param durationLabel the estimate as display text, e.g. "1 h 30 min"
+   * @param completed the stored status: "YES", "NO" or "NA"
+   * @param statusLabel the status as display text, e.g. "Done"
+   */
   public TaskRow(
       String taskId,
       String title,

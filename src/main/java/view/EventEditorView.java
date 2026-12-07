@@ -3,7 +3,10 @@ package view;
 import interfaceadapters.ViewModel;
 import interfaceadapters.editevents.CalenderState;
 import interfaceadapters.editevents.Controller;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.time.DayOfWeek;
@@ -11,8 +14,20 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.time.format.TextStyle;
 import java.util.Locale;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
 
+/**
+ * The event editor form (use case 4): shows one block's details and lets the student change its
+ * title, description, day, start time and length.
+ *
+ * <p>It redraws whenever the view model's state changes.
+ */
 public class EventEditorView extends JPanel implements PropertyChangeListener {
 
   private final ViewModel<CalenderState> viewModel;
@@ -32,6 +47,12 @@ public class EventEditorView extends JPanel implements PropertyChangeListener {
   private final JButton saveButton = new JButton("Save changes");
   private final JLabel errorLabel = new JLabel(" "); // " " keeps its height when its empty
 
+  /**
+   * Builds the form and shows the current state.
+   *
+   * @param viewModel where the form's state comes from
+   * @param controller where button clicks are sent
+   */
   public EventEditorView(ViewModel<CalenderState> viewModel, Controller controller) {
     this.viewModel = viewModel;
     this.controller = controller;
@@ -128,6 +149,11 @@ public class EventEditorView extends JPanel implements PropertyChangeListener {
     showState(viewModel.getState());
   }
 
+  /**
+   * Fills the form from the state, or shows the error message if the last action failed.
+   *
+   * @param state the state to show
+   */
   public void showState(CalenderState state) {
     if (state.getError()
         != null) { // ran if presenter sends an error (prepareFailview) with the message

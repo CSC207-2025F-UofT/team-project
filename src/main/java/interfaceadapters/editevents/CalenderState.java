@@ -2,13 +2,15 @@ package interfaceadapters.editevents;
 
 import java.util.List;
 
-// What the calendar screen shows: the week's blocks, plus the event being viewed or edited
-// Only holds Strings, ints, booleans and its own nested BlockRow, so it does not depend on any
-// other class
-
+/**
+ * What the calendar screen shows: the week's blocks, plus the event being viewed or edited.
+ *
+ * <p>It only holds Strings, ints, booleans and its own nested BlockRow, so it does not depend on
+ * any other class.
+ */
 public class CalenderState {
 
-  // One block (event or focus block) as the week grid draws it
+  /** One block (event or focus block) as the week grid draws it. */
   public static class BlockRow {
     private final String id;
     private final String title;
@@ -18,6 +20,17 @@ public class CalenderState {
     private final String timeLabel; // e.g. "09:05"
     private final boolean fixed; // true for an Event, false for a FocusBlock
 
+    /**
+     * Creates a row.
+     *
+     * @param id the block's id
+     * @param title the block's title
+     * @param weekdayIndex the day: 1 = Monday ... 7 = Sunday
+     * @param startMinute when the block starts, in minutes after midnight
+     * @param durationMinutes the length in minutes
+     * @param timeLabel the start time as text, e.g. "09:05"
+     * @param fixed true for an Event, false for a FocusBlock
+     */
     public BlockRow(
         String id,
         String title,
@@ -77,6 +90,22 @@ public class CalenderState {
   private final int dayEndMinute; // minutes after midnight when each day ends
   private final String error;
 
+  /**
+   * Creates the state. The list is copied, so later changes to it have no effect.
+   *
+   * @param eventId the selected block's id, or null if none has been viewed yet; not shown, but
+   *     sent back to the controller for editing
+   * @param title the selected block's title
+   * @param description the selected block's details
+   * @param weekdayLabel the selected block's day, e.g. "Monday"
+   * @param timeLabel the selected block's start time, e.g. "14:30"
+   * @param durationLabel the selected block's length, e.g. "1 h 30 min"
+   * @param durationMinutes the selected block's length as a number, used to fill the edit form
+   * @param blocks every block in the week
+   * @param dayStartMinute when each day starts, in minutes after midnight
+   * @param dayEndMinute when each day ends, in minutes after midnight
+   * @param error the error to show, or null if the last action worked
+   */
   public CalenderState(
       String eventId,
       String title,
@@ -102,12 +131,21 @@ public class CalenderState {
     this.error = error; // null if last action worked
   }
 
-  // What screen shows before student has done anything
+  /**
+   * Returns what the screen shows before the student has done anything.
+   *
+   * @return a state with no blocks and no error
+   */
   public static CalenderState empty() {
     return new CalenderState(null, "", "", "", "", "", 0, List.of(), 9 * 60, 21 * 60, null);
   }
 
-  // creates a new object with values same as old CalenderState but with an errorMessage
+  /**
+   * Returns a copy of this state with an error message added.
+   *
+   * @param message the error to show
+   * @return the new state; this one is not changed
+   */
   public CalenderState withError(String message) {
     return new CalenderState(
         eventId,
@@ -164,7 +202,11 @@ public class CalenderState {
     return dayEndMinute;
   }
 
-  // returns null if no error to show
+  /**
+   * Returns the error message to show.
+   *
+   * @return the message, or null if there is no error to show
+   */
   public String getError() {
     return error;
   }

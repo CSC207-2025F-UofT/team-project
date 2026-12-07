@@ -7,12 +7,26 @@ import java.util.List;
 import java.util.Map;
 import usecase.EventDataAccessInterface;
 
+/**
+ * The calendar import use case (use case 2): imports, clears and lists calendar events.
+ *
+ * <p>Each calendar source (an .ics file, Google Calendar, ...) has its own gateway. The interactor
+ * picks the right one for the source the student chose, so adding a new source needs a new gateway
+ * but no change here.
+ */
 public class ImportCalendarInteractor implements ImportCalendarInputBoundary {
   private final EventDataAccessInterface eventStorage;
   private final ImportCalendarOutputBoundary importCalendarPresenter;
   private final Map<ImportSourceType, CalendarSourceGateway> gateways =
       new EnumMap<>(ImportSourceType.class);
 
+  /**
+   * Creates the interactor.
+   *
+   * @param eventStorage where imported events are saved
+   * @param importCalendarPresenter where results and error messages are sent
+   * @param calendarGateways one gateway per supported source; null entries are skipped
+   */
   public ImportCalendarInteractor(
       EventDataAccessInterface eventStorage,
       ImportCalendarOutputBoundary importCalendarPresenter,

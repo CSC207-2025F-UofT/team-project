@@ -3,12 +3,27 @@ package view;
 import interfaceadapters.ViewModel;
 import interfaceadapters.scheduler.SchedulerController;
 import interfaceadapters.scheduler.SchedulerState;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.time.LocalDate;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 
+/**
+ * The schedule generator screen (use case 3): a form for the planning settings, a Generate button,
+ * and lists of the focus blocks made and the tasks that did not fit.
+ *
+ * <p>It redraws whenever the view model's state changes.
+ */
 public class SchedulerView extends JPanel implements PropertyChangeListener {
 
   private final ViewModel<SchedulerState> viewModel;
@@ -29,6 +44,12 @@ public class SchedulerView extends JPanel implements PropertyChangeListener {
   private final JLabel statusLabel = new JLabel(" ");
   private final JLabel errorLabel = new JLabel(" "); // " " keeps its height when its empty
 
+  /**
+   * Builds the screen and shows the current state.
+   *
+   * @param viewModel where the screen's state comes from
+   * @param controller where button clicks are sent
+   */
   public SchedulerView(ViewModel<SchedulerState> viewModel, SchedulerController controller) {
     this.viewModel = viewModel;
     this.controller = controller;

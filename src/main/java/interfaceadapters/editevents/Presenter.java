@@ -11,10 +11,19 @@ import usecase.editevents.EditEventsOutputBoundary;
 import usecase.editevents.EditEventsOutputData;
 import usecase.editevents.EventData;
 
+/**
+ * Turns the view and edit schedule use case's results into what the calendar screen shows, and puts
+ * it in the view model.
+ */
 public class Presenter implements EditEventsOutputBoundary {
 
   private final ViewModel<CalenderState> viewModel;
 
+  /**
+   * Creates the presenter.
+   *
+   * @param viewModel the view model of the calendar screen
+   */
   public Presenter(ViewModel<CalenderState> viewModel) {
     this.viewModel = viewModel;
   }
@@ -71,23 +80,23 @@ public class Presenter implements EditEventsOutputBoundary {
             null));
   }
 
-  // displays the old CalenderState but with an errorMessage added
+  /** Shows the error message, keeping what was already on the screen. */
   @Override
   public void prepareFailView(String errorMessage) {
     viewModel.setState(viewModel.getState().withError(errorMessage));
   }
 
-  // turns a DayOfWeek into a presentable String for screen, e.g. "Monday"
+  /** Turns a day into text for the screen, e.g. "Monday". */
   static String formatWeekday(DayOfWeek weekday) {
     return weekday.getDisplayName(TextStyle.FULL, Locale.ENGLISH);
   }
 
-  // turns a LocalTime into a presentable String for screen, e.g. "14:30"
+  /** Turns a time into text for the screen, e.g. "14:30". */
   static String formatTime(LocalTime time) {
     return String.format("%02d:%02d", time.getHour(), time.getMinute());
   }
 
-  // turns an int value into a presentable String for screen
+  /** Turns a number of minutes into text for the screen, e.g. 90 into "1 h 30 min". */
   static String formatMinutes(int minutes) {
     int hours = minutes / 60;
     int rest = minutes % 60;

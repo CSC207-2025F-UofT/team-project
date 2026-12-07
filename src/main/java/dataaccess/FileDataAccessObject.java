@@ -25,6 +25,13 @@ import usecase.TaskDataAccessInterface;
 import usecase.schedulersettings.SchedulerSettings;
 import usecase.schedulersettings.SchedulerSettingsDataAccessInterface;
 
+/**
+ * The app's storage: keeps every task, event, the schedule and the generator's form values in
+ * memory, and saves them to a JSON file after every change.
+ *
+ * <p>This one class implements every data access interface, so all use cases share the same data.
+ * The use cases only see the interfaces, so they don't know the data is stored in a file.
+ */
 public class FileDataAccessObject
     implements TaskDataAccessInterface,
         EventDataAccessInterface,
@@ -38,9 +45,16 @@ public class FileDataAccessObject
   private final Map<String, Task> tasks = new LinkedHashMap<>();
   private final Map<String, Event> events = new LinkedHashMap<>();
   private Schedule schedule;
-  private SchedulerSettings
-      settings; // the schedule generator's form values, null until first saved
+  // the schedule generator's form values, null until first saved
+  private SchedulerSettings settings;
 
+  /**
+   * Creates the storage and loads any data already saved in the file.
+   *
+   * <p>If the file is missing or can't be read, the app starts with empty data.
+   *
+   * @param filePath where the JSON file is, e.g. data/storage.json
+   */
   public FileDataAccessObject(Path filePath) {
     this.filePath = filePath;
     load();
@@ -128,7 +142,9 @@ public class FileDataAccessObject
     save();
   }
 
-  // Clears tasks, events and the schedule. The generator's form values are kept.
+  /**
+   * Deletes every task, event and the schedule, and saves. The generator's form values are kept.
+   */
   public void clearAll() {
     tasks.clear();
     events.clear();
@@ -136,7 +152,12 @@ public class FileDataAccessObject
     save();
   }
 
-  // Edited by Jack, according to Claude's suggestion and confirmation with You Wu
+  /**
+   * Reads the JSON file into memory. Anything that can't be read is skipped with a message, so one
+   * bad entry doesn't lose the rest.
+   *
+   * <p>Edited by Jack, according to Claude's suggestion and confirmation with You Wu.
+   */
   private void load() {
     if (!Files.exists(filePath)) {
       return;
@@ -182,6 +203,11 @@ public class FileDataAccessObject
     }
   }
 
+  /**
+   * Writes everything in memory to the JSON file.
+   *
+   * @throws RuntimeException if the file can't be written
+   */
   private void save() {
     StoredData data = new StoredData();
     for (Task task : tasks.values()) {
@@ -209,6 +235,7 @@ public class FileDataAccessObject
     }
   }
 
+  /** The shape of the whole JSON file. Gson turns this into JSON and back. */
   private static class StoredData {
     List<TaskDto> tasks = new ArrayList<>();
     List<EventDto> events = new ArrayList<>();
@@ -216,7 +243,7 @@ public class FileDataAccessObject
     SettingsDto settings;
   }
 
-  // The schedule generator's form values. Anything missing stays null.
+  /** The schedule generator's form values as stored in the file. Anything missing stays null. */
   private static class SettingsDto {
     String startDate; // e.g. "2026-12-06"
     Integer numberOfDays;
@@ -247,6 +274,7 @@ public class FileDataAccessObject
     }
   }
 
+  /** A task as stored in the file. */
   private static class TaskDto {
     String id;
     String title;
@@ -269,6 +297,7 @@ public class FileDataAccessObject
     }
   }
 
+  /** An event as stored in the file. Times are stored as text, e.g. "2026-12-07T09:00". */
   private static class EventDto {
     String id;
     String title;
@@ -322,6 +351,7 @@ public class FileDataAccessObject
   //
   //    }
 
+  /** The schedule as stored in the file, including all its blocks. */
   private static class ScheduleDto {
     String id;
     String start;
@@ -361,7 +391,11 @@ public class FileDataAccessObject
     }
   }
 
-  // Files saved before dayStart/dayEnd were added have no value, so use the default.
+  /**
+   * Reads a time, or returns the default if there is none.
+   *
+   * <p>Files saved before dayStart and dayEnd were added have no value, so the default is used.
+   */
   private static LocalTime parseTimeOrDefault(String text, LocalTime defaultTime) {
     if (text == null) {
       return defaultTime;
@@ -369,6 +403,7 @@ public class FileDataAccessObject
     return LocalTime.parse(text);
   }
 
+  /** One block (Event or FocusBlock) as stored in the file. {@code type} says which kind it is. */
   private static class TimeBlockDto {
     String type;
     String id;

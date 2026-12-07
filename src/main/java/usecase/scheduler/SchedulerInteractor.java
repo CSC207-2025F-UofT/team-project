@@ -18,6 +18,12 @@ import usecase.TaskDataAccessInterface;
 import usecase.schedulersettings.SchedulerSettings;
 import usecase.schedulersettings.SchedulerSettingsDataAccessInterface;
 
+/**
+ * The schedule generator use case (use case 3).
+ *
+ * <p>It places the student's unfinished tasks into the free time around their events, as focus
+ * blocks with breaks in between, and saves the result as the new schedule.
+ */
 public class SchedulerInteractor implements SchedulerInputBoundary {
   // A focus block will be 20 minutes of length at minimum, unless a task has less than 20min left.
   static final int MIN_BLOCK_MINUTES = 20;
@@ -35,6 +41,14 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
   // Presenter
   private final SchedulerOutputBoundary presenter;
 
+  /**
+   * Creates an interactor that does not remember the form values.
+   *
+   * @param taskDataAccess where the tasks are loaded from
+   * @param eventDataAccess where the events are loaded from
+   * @param scheduleDataAccess where the new schedule is saved
+   * @param presenter where results and error messages are sent
+   */
   public SchedulerInteractor(
       TaskDataAccessInterface taskDataAccess,
       EventDataAccessInterface eventDataAccess,
@@ -43,7 +57,16 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     this(taskDataAccess, eventDataAccess, scheduleDataAccess, null, presenter);
   }
 
-  // With settingsDataAccess, the form values of every successful Generate are saved for next time
+  /**
+   * Creates an interactor that saves the form values of every successful Generate, so they are
+   * still there the next time the app opens.
+   *
+   * @param taskDataAccess where the tasks are loaded from
+   * @param eventDataAccess where the events are loaded from
+   * @param scheduleDataAccess where the new schedule is saved
+   * @param settingsDataAccess where the form values are saved; null to not save them
+   * @param presenter where results and error messages are sent
+   */
   public SchedulerInteractor(
       TaskDataAccessInterface taskDataAccess,
       EventDataAccessInterface eventDataAccess,
@@ -59,13 +82,18 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
   }
 
   /**
-   * (Greedy, earliest-fit algorithm): 1. Validate the input 2. Assuming that the list is ordered on
-   * priority, iterate through every incompleted task. 3. Create bounds for the Schedule 4. Treat
-   * every Event overlapping that range as busy, add a task to Schedule avoiding that conflict
-   * (because an error will be thrown if the insertion isn't valid) 5. For each day, the free gaps
-   * are the working window, minus all busy intervals 6. Fill gaps in time order with FocusBlocks of
-   * at most 'focusLength' minutes. Then, edit the gap time shrinks, and starts at blockEnd +
-   * breakLength 7. Save the Schedule, then send the SchedulerBlockData to the presenter.
+   * Builds a new schedule using a greedy, earliest-fit algorithm.
+   *
+   * <ol>
+   *   <li>Validate the input.
+   *   <li>Get every unfinished task. The to-do list order is treated as the priority order.
+   *   <li>Create an empty schedule covering whole days.
+   *   <li>Treat every event overlapping that range as busy, and add it to the schedule.
+   *   <li>For each day, the free gaps are the working window minus every busy interval.
+   *   <li>Fill the gaps in time order with focus blocks of at most {@code focusLength} minutes.
+   *       After each block, the gap shrinks to start at the block's end plus {@code breakLength}.
+   *   <li>Save the schedule, then send the blocks to the presenter.
+   * </ol>
    */
   @Override
   public void generateSchedule(SchedulerInputData input) {
@@ -94,7 +122,7 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
 
       // Step 4: events are busy time; add them to the schedule when the entity allows it
       List<Event> busyEvents = new ArrayList<>();
-      int skippedEvents = addEventsToSchedule(schedule, busyEvents);
+      final int skippedEvents = addEventsToSchedule(schedule, busyEvents);
 
       // Steps 5 and 6: only when there is something to place
       List<String> unscheduled = new ArrayList<>();
@@ -155,7 +183,7 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     }
   }
 
-  // Step 2 helper: every task that is not marked "YES", keeping the to-do list order.
+  /** Step 2 helper: returns every task that is not marked "YES", keeping the to-do list order. */
   private List<Task> getUnfinishedTasks() {
     List<Task> unfinished = new ArrayList<>();
     for (Task task : taskDataAccess.getAllTasks()) {
@@ -166,10 +194,13 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     return unfinished;
   }
 
-  // Step 4 helper: puts every event that overlaps the schedule's range into busyEvents,
-  // and adds it to the schedule when the entity accepts it.
-  // Returns how many events were busy but could not be stored (overlapping or sticking out of the
-  // range).
+  /**
+   * Step 4 helper: puts every event that overlaps the schedule's range into {@code busyEvents}, and
+   * adds it to the schedule when the entity accepts it.
+   *
+   * @return how many events were busy but could not be stored (overlapping or sticking out of the
+   *     range)
+   */
   private int addEventsToSchedule(Schedule schedule, List<Event> busyEvents) {
     int skipped = 0;
     for (Event event : eventDataAccess.getAllEvents()) {
@@ -186,9 +217,13 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     return skipped;
   }
 
-  // Step 6 helper: fills the earliest gaps with focus blocks for one task.
-  // Gaps shrink as blocks are placed. Returns the minutes of the task that did not fit (0 if all
-  // fit).
+  /**
+   * Step 6 helper: fills the earliest gaps with focus blocks for one task.
+   *
+   * <p>Gaps shrink as blocks are placed.
+   *
+   * @return the minutes of the task that did not fit (0 if all of it fit)
+   */
   private int placeTask(Task task, List<Gap> gaps, Schedule schedule, SchedulerInputData input) {
     int remaining = task.getEstimatedMinutes();
     for (Gap gap : gaps) {
@@ -221,7 +256,12 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     return remaining;
   }
 
-  // " 2 overlapping or out-of-range events were kept free but not shown." or "" if none.
+  /**
+   * Builds the note about events that were kept free but not shown.
+   *
+   * <p>For example " 2 overlapping or out-of-range events were kept free but not shown.", or "" if
+   * there are none.
+   */
   private String skippedEventsSuffix(int skippedEvents) {
     if (skippedEvents == 0) {
       return "";
@@ -233,8 +273,11 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
         + " kept free but not shown.";
   }
 
-  // Returns an error message, or null if the input is valid. Used to validate the input to
-  // generatedSchedule()
+  /**
+   * Checks the input to {@link #generateSchedule}.
+   *
+   * @return an error message, or null if the input is valid
+   */
   private String validate(SchedulerInputData input) {
     if (input == null
         || input.getStartDate() == null
@@ -257,7 +300,10 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     return null;
   }
 
-  // Working window of each day minus every event padded by breakLength on both sides.
+  /**
+   * Returns the free time: each day's working window minus every event, padded by the break length
+   * on both sides.
+   */
   private List<Gap> buildGaps(SchedulerInputData input, List<Event> busyEvents) {
     // Padded busy intervals, sorted by start time
     List<LocalDateTime[]> busy = new ArrayList<>();
@@ -316,6 +362,7 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     return gaps;
   }
 
+  /** Copies one block into a SchedulerBlockData for the presenter. */
   private SchedulerBlockData toBlockData(TimeBlock block) {
     String taskId = null;
     if (block instanceof FocusBlock) {
@@ -331,6 +378,10 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
         taskId);
   }
 
+  /**
+   * Builds the summary shown after a successful Generate, e.g. "Scheduled 7 focus blocks (5 h 30
+   * min) over 3 days."
+   */
   private String buildStatusMessage(
       int blocksPlaced, long minutesPlaced, int days, int unscheduledCount, int skippedEvents) {
     StringBuilder message = new StringBuilder();
@@ -370,7 +421,7 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     return message.toString();
   }
 
-  // A free interval [start, end) that shrinks from the front as blocks are placed in it.
+  /** A free interval [start, end) that shrinks from the front as blocks are placed in it. */
   private static class Gap {
     private LocalDateTime start;
     private final LocalDateTime end;

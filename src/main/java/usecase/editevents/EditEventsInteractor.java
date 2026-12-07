@@ -13,6 +13,12 @@ import java.util.List;
 import java.util.Locale;
 import usecase.ScheduleDataAccessInterface;
 
+/**
+ * The view and edit schedule use case (use case 4).
+ *
+ * <p>It shows the generated schedule, and lets the student change a block's title, day, time or
+ * length. An edit that would overlap another block is rejected and the schedule is left unchanged.
+ */
 public class EditEventsInteractor implements EditEventsInputBoundary {
   private static final String NO_SCHEDULE = "There is no schedule to edit yet";
   private static final String EVENT_NOT_FOUND = "That event no longer exists";
@@ -23,6 +29,12 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
   private final EditEventsOutputBoundary presenter;
   private final ScheduleDataAccessInterface eventStorage;
 
+  /**
+   * Creates the interactor.
+   *
+   * @param presenter where results and error messages are sent
+   * @param eventStorage where the schedule is loaded from and saved to
+   */
   public EditEventsInteractor(
       EditEventsOutputBoundary presenter, ScheduleDataAccessInterface eventStorage) {
     this.presenter = presenter;
@@ -95,7 +107,11 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
 
   // helper functions
 
-  // returns null if the schedule has no block with this id
+  /**
+   * Finds the block with the given id.
+   *
+   * @return the block, or null if the schedule has no block with this id
+   */
   private TimeBlock findBlock(Schedule schedule, String eventId) {
     for (TimeBlock block : schedule.getTimeBlocks()) {
       if (block.getId().equals(eventId)) {
@@ -105,7 +121,11 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
     return null;
   }
 
-  // returns an error message, or null if the input is fine
+  /**
+   * Checks the student's input.
+   *
+   * @return an error message, or null if the input is fine
+   */
   private String validate(EditEventsInputData input) {
     if (input.getTitle() == null || input.getTitle().isBlank()) {
       return TITLE_REQUIRED;
@@ -119,13 +139,14 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
     return null;
   }
 
-  // Builds the edited copy of old, keeping its id and type (an Event stays an Event, a FocusBlock
-  // stays a FocusBlock).
-  // The input has a weekday but no date, so the weekday is looked up in the schedule's own 7-day
-  // week that
-  // holds the old block. Weeks are counted from the schedule's start date (which may be any day,
-  // e.g. a Sunday),
-  // not from Monday, so the new date stays inside the schedule's range.
+  /**
+   * Builds the edited copy of {@code old}, keeping its id and type.
+   *
+   * <p>An Event stays an Event and a FocusBlock stays a FocusBlock. The input has a weekday but no
+   * date, so the weekday is looked up in the schedule's own 7-day week that holds the old block.
+   * Weeks are counted from the schedule's start date (which may be any day, e.g. a Sunday), not
+   * from Monday, so the new date stays inside the schedule's range.
+   */
   private TimeBlock buildUpdatedBlock(Schedule schedule, TimeBlock old, EditEventsInputData input) {
     LocalDate scheduleStart = schedule.getStart().toLocalDate();
     LocalDate oldDate = old.getStart().toLocalDate();
@@ -145,7 +166,12 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
     return new Event(old.getId(), title, input.getDescription(), start, end);
   }
 
-  // e.g. "That day is outside the schedule, which runs from Sunday Dec 6 to Saturday Dec 12."
+  /**
+   * Builds the error shown when an edit moves a block outside the schedule.
+   *
+   * <p>For example: "That day is outside the schedule, which runs from Sunday Dec 6 to Saturday Dec
+   * 12."
+   */
   private String outsideRangeMessage(Schedule schedule) {
     DateTimeFormatter format = DateTimeFormatter.ofPattern("EEEE MMM d", Locale.ENGLISH);
     LocalDate first = schedule.getStart().toLocalDate();
@@ -157,7 +183,7 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
         + ".";
   }
 
-  // copies every block in the schedule into an EventData, in the schedule's order
+  /** Packs the given event and every block in the schedule, in time order, into output data. */
   private EditEventsOutputData output(EventData event, Schedule schedule) {
     return new EditEventsOutputData(
         event, allEvents(schedule), schedule.getDayStart(), schedule.getDayEnd());

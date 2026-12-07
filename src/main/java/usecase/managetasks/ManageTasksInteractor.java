@@ -6,12 +6,24 @@ import java.util.List;
 import java.util.UUID;
 import usecase.TaskDataAccessInterface;
 
+/**
+ * The to-do list use case (use case 1): adds, edits, deletes and lists tasks.
+ *
+ * <p>After every change it sends the whole updated list to the presenter, so the view always shows
+ * exactly what is stored.
+ */
 public class ManageTasksInteractor implements ManageTasksInputBoundary {
   private static final String TASK_NOT_FOUND = "That task no longer exists";
 
   private final ManageTasksOutputBoundary presenter;
   private final TaskDataAccessInterface taskStorage;
 
+  /**
+   * Creates the interactor.
+   *
+   * @param presenter where results and error messages are sent
+   * @param taskStorage where tasks are saved and loaded
+   */
   public ManageTasksInteractor(
       ManageTasksOutputBoundary presenter, TaskDataAccessInterface taskStorage) {
     this.presenter = presenter;
@@ -53,6 +65,15 @@ public class ManageTasksInteractor implements ManageTasksInputBoundary {
 
   // helper functions
 
+  /**
+   * Builds a task from the input, saves it and shows the updated list.
+   *
+   * <p>If the input is invalid (for example a blank title), the error message is shown instead and
+   * nothing is saved.
+   *
+   * @param id the id to save the task under
+   * @param input the task's details
+   */
   public void saveAndPresentTask(String id, ManageTasksInputData input) {
     Task task;
     try {
@@ -71,6 +92,7 @@ public class ManageTasksInteractor implements ManageTasksInputBoundary {
     presentTaskList();
   }
 
+  /** Sends every stored task, plus their total estimated time, to the presenter. */
   public void presentTaskList() {
     List<TaskData> rows = new ArrayList<>();
     int totalMinutes = 0;
