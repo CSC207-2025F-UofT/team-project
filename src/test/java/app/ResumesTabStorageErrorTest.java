@@ -106,8 +106,9 @@ class ResumesTabStorageErrorTest {
 
   private static JTabbedPane createTabs(FileProfileDataAccess profiles) {
     return ProfileApplication.createTabs(
-        new DemoJobSource(), profiles, Runnable::run, Runnable::run, url -> {},
-        "Offline test listings");
+        new DemoJobSource(), profiles,
+        ApplicationExecutors.shared(Runnable::run, Runnable::run),
+        url -> {}, "Offline test listings", null, null, null);
   }
 
   @Test

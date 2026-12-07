@@ -1,0 +1,62 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 16
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+skinparam classBorderColor #466273
+skinparam classAttributeIconSize 0
+skinparam nodesep 18
+skinparam ranksep 35
+hide empty members
+hide circle
+top to bottom direction
+title UC13 · Persistence and External Services
+
+class TailorResumeInteractor #EAF4EE
+interface TailorResumeJobDataAccessInterface #EAF4EE {
+  + getSavedPostings(userId)
+}
+interface TailorResumeDataAccessInterface #EAF4EE {
+  + findById(resumeId)
+}
+interface ResumeTextExtractor #EAF4EE {
+  + extractText(pdfBytes)
+}
+interface ResumeTailoringService #EAF4EE {
+  + analyze(resumeText, jobDescription)
+}
+class FileShortlistDataAccessObject #F6F1E6
+class FileResumeDataAccess #F6F1E6
+class PdfBoxResumeTextExtractor #F6F1E6
+class OpenAiResumeTailoringService #F6F1E6
+
+TailorResumeInteractor -right-> TailorResumeJobDataAccessInterface
+TailorResumeInteractor -right-> TailorResumeDataAccessInterface
+TailorResumeInteractor -right-> ResumeTextExtractor
+TailorResumeInteractor -right-> ResumeTailoringService
+
+FileShortlistDataAccessObject .left.|> TailorResumeJobDataAccessInterface
+FileResumeDataAccess .left.|> TailorResumeDataAccessInterface
+PdfBoxResumeTextExtractor .left.|> ResumeTextExtractor
+OpenAiResumeTailoringService .left.|> ResumeTailoringService
+
+TailorResumeJobDataAccessInterface -[hidden]down-> TailorResumeDataAccessInterface
+TailorResumeDataAccessInterface -[hidden]down-> ResumeTextExtractor
+ResumeTextExtractor -[hidden]down-> ResumeTailoringService
+FileShortlistDataAccessObject -[hidden]down-> FileResumeDataAccess
+FileResumeDataAccess -[hidden]down-> PdfBoxResumeTextExtractor
+PdfBoxResumeTextExtractor -[hidden]down-> OpenAiResumeTailoringService
+
+legend bottom
+  Green: Use Cases; beige: Frameworks and Drivers.
+  Solid arrow: reference; dashed triangle: interface realization.
+  Four injected ports isolate storage, PDF extraction and AI.
+  UC13 reads saved data; it does not modify the original PDF.
+  Method signatures abbreviated; see companion control diagram.
+endlegend
+@enduml

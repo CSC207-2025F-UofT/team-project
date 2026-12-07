@@ -25,7 +25,7 @@ import javax.swing.table.DefaultTableModel;
 public final class RecommendationView extends JPanel {
   private final DefaultTableModel rows =
       new DefaultTableModel(
-          new String[] {"Position", "Company", "Location", "Skill match"},
+          new String[] {"Position", "Company", "Location", "Catalog skill match"},
           0) {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -33,15 +33,16 @@ public final class RecommendationView extends JPanel {
         }
       };
   private final JTable table = new JTable(rows);
+  private final JScrollPane results = new JScrollPane(table);
+  private final JLabel source = new JLabel();
   private final JLabel status = new JLabel();
   private final JLabel warning = new JLabel();
-  private final JTextArea comparison = new JTextArea(6, 40);
+  private final JTextArea comparison = new JTextArea(8, 40);
   private final JTextField url = new JTextField();
   private final JButton open = new JButton("Open application page");
-  private final JButton refresh = new JButton("Refresh recommendations");
+  private final JButton refresh = new JButton("Refresh job postings");
   private final JButton saveToShortlist = new JButton("Save to Shortlist");
   private final Consumer<String> onSaveToShortlist;
-  private boolean loading;
   private List<RecommendationRow> displayed = List.of();
 
   /** Builds the Recommendations page with an optional shortlist action. */
@@ -57,15 +58,22 @@ public final class RecommendationView extends JPanel {
     setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
     JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-    header.add(new JLabel(sourceLabel));
+    source.setText(sourceLabel);
+    header.add(source);
+    status.setToolTipText(sourceLabel);
     header.add(status);
+    JLabel ranking = new JLabel("Ranked by matching skills and gaps.");
+    ranking.setToolTipText(
+        "More matches improve the rank, including custom keywords. Missing catalog skills"
+            + " lower it. Postings with fewer than three detected catalog skills get less weight.");
+    header.add(ranking);
     header.add(warning);
     add(header, BorderLayout.NORTH);
     table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
     table.setFillsViewportHeight(true);
     table.setRowHeight(30);
     table.getAccessibleContext().setAccessibleName("Recommended internships and matched skills");
-    int[] widths = {330, 190, 220, 165};
+    int[] widths = {330, 190, 200, 185};
     for (int column = 0; column < widths.length; column++) {
       table.getColumnModel().getColumn(column).setPreferredWidth(widths[column]);
     }
@@ -78,7 +86,6 @@ public final class RecommendationView extends JPanel {
             setToolTipText(getText());
           }
         });
-    JScrollPane results = new JScrollPane(table);
     results.setColumnHeaderView(table.getTableHeader());
     add(results, BorderLayout.CENTER);
     url.setEditable(false);
@@ -96,17 +103,9 @@ public final class RecommendationView extends JPanel {
       actions.add(saveToShortlist);
       saveToShortlist.addActionListener(
           event -> {
-            int selected = table.getSelectedRow();
-            if (selected < 0 || loading) {
-              return;
-            }
-
-            int index = table.convertRowIndexToModel(selected);
-            if (index >= 0 && index < displayed.size()) {
-              String stableId = displayed.get(index).getStableId();
-              if (stableId != null && !stableId.isBlank()) {
-                onSaveToShortlist.accept(stableId);
-              }
+            RecommendationRow row = selectedRow();
+            if (hasStableId(row)) {
+              onSaveToShortlist.accept(row.getStableId());
             }
           });
     }
@@ -136,14 +135,27 @@ public final class RecommendationView extends JPanel {
     refresh.addActionListener(event -> controller.execute());
     edit.addActionListener(event -> editProfile.run());
     model.addPropertyChangeListener(event -> render(model.getState()));
+    selectRow();
     render(model.getState());
   }
 
   private void render(RecommendationViewModel.State state) {
-    loading = state.isLoading();
+    if (!displayed.equals(state.getRows())) {
+      replaceRows(state.getRows());
+    }
+    source.setVisible(!state.isLoading());
+    status.setText(state.getMessage());
+    warning.setText(state.getWarning());
+    warning.setVisible(!state.getWarning().isEmpty());
+    refresh.setEnabled(!state.isLoading());
+  }
+
+  private void replaceRows(List<RecommendationRow> next) {
+    final int scroll = results.getVerticalScrollBar().getValue();
+    final RecommendationRow previous = selectedRow();
     table.clearSelection();
     rows.setRowCount(0);
-    displayed = state.getRows();
+    displayed = next;
     for (RecommendationRow row : displayed) {
       rows.addRow(
           new Object[] {
@@ -153,45 +165,54 @@ public final class RecommendationView extends JPanel {
             row.getCoverage()
           });
     }
+    // Board updates can reorder the table. Keep the same posting selected by identity.
+    if (hasStableId(previous)) {
+      for (int index = 0; index < displayed.size(); index++) {
+        if (previous.getStableId().equals(displayed.get(index).getStableId())) {
+          int visible = table.convertRowIndexToView(index);
+          if (visible >= 0) {
+            table.setRowSelectionInterval(visible, visible);
+          }
+          break;
+        }
+      }
+    }
     selectRow();
-    status.setText(state.getMessage());
-    warning.setText(state.getWarning());
-    warning.setVisible(!state.getWarning().isEmpty());
-    refresh.setEnabled(!state.isLoading());
+    results.getVerticalScrollBar().setValue(scroll);
+  }
+
+  private RecommendationRow selectedRow() {
+    int selected = table.getSelectedRow();
+    int index = selected < 0 ? -1 : table.convertRowIndexToModel(selected);
+    return index >= 0 && index < displayed.size() ? displayed.get(index) : null;
+  }
+
+  private static boolean hasStableId(RecommendationRow row) {
+    return row != null && row.getStableId() != null && !row.getStableId().isBlank();
   }
 
   private void selectRow() {
-    int selected = table.getSelectedRow();
-    int index = selected < 0 ? -1 : table.convertRowIndexToModel(selected);
-    boolean valid = index >= 0 && index < displayed.size();
-
-    if (valid) {
-      RecommendationRow row = displayed.get(index);
+    RecommendationRow row = selectedRow();
+    if (row != null) {
       String gaps =
           row.getGaps().isEmpty()
-              ? "Your profile includes every skill we detected."
-              : "Skills to learn or add: " + row.getGaps();
+              ? "No additional skills detected."
+              : "Not listed in your profile: " + row.getGaps();
       comparison.setText(
           "Work arrangement: " + row.getArrangement()
-              + "\nSkill match: " + row.getCoverage()
-              + "\nIn your profile: " + row.getSkills()
+              + "\nCatalog skill match: " + row.getCoverage()
+              + "\nMatching profile keywords: " + row.getSkills()
               + "\n" + gaps
-              + "\n\nSome skills may be optional. Check the posting for requirements.");
+              + (row.getExcerpt().isEmpty() ? "" : "\nPosting excerpt: “" + row.getExcerpt() + "”")
+              + "\n\nKeyword matches can miss requirements or include optional skills. "
+              + "Check the original posting for details.");
     } else {
       comparison.setText(
           displayed.isEmpty() ? "" : "Select an internship to see details.");
     }
     comparison.setCaretPosition(0);
-    url.setText(valid ? displayed.get(index).getUrl() : "");
-    open.setEnabled(valid);
-
-    boolean canSave =
-        valid
-            && !loading
-            && onSaveToShortlist != null
-            && displayed.get(index).getStableId() != null
-            && !displayed.get(index).getStableId().isBlank();
-
-    saveToShortlist.setEnabled(canSave);
+    url.setText(row == null ? "" : row.getUrl());
+    open.setEnabled(row != null);
+    saveToShortlist.setEnabled(onSaveToShortlist != null && hasStableId(row));
   }
 }

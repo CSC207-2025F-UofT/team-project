@@ -22,6 +22,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import use_case.ai_resume_tailor.TailorResumeDataAccessInterface;
 import use_case.resume.create_resume.CreateResumeDataAccessInterface;
 import use_case.resume.delete_resume.DeleteResumeDataAccessInterface;
 import use_case.resume.import_resume.ImportResumeDataAccessInterface;
@@ -30,9 +31,10 @@ import use_case.resume.view_resume.ViewResumeDataAccessInterface;
 /** Stores every saved resume as one UTF-8 JSON array, using whole-file replacement. */
 public final class FileResumeDataAccess
     implements CreateResumeDataAccessInterface,
-    ImportResumeDataAccessInterface,
-    DeleteResumeDataAccessInterface,
-    ViewResumeDataAccessInterface {
+        ImportResumeDataAccessInterface,
+        DeleteResumeDataAccessInterface,
+        ViewResumeDataAccessInterface,
+        TailorResumeDataAccessInterface {
   private final Path path;
 
   /** Uses the supplied file, creating its parent directory on the first save. */

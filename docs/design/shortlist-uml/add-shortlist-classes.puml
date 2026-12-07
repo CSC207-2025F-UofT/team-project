@@ -1,0 +1,80 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+skinparam classBorderColor #466273
+skinparam classBackgroundColor #F0F5F8
+skinparam classAttributeIconSize 0
+skinparam nodesep 22
+skinparam ranksep 30
+hide empty members
+hide circle
+top to bottom direction
+title Shortlist · UC8 Add to Shortlist
+
+package "Frameworks & Drivers" #F6F1E6 {
+  class FinderView
+  class RecommendationView
+  class SaveToShortlistAction
+  class FileShortlistDataAccessObject
+  interface "Consumer<String>"
+}
+package "Interface Adapters" #EDF3F7 {
+  class AddToShortlistController
+  class AddToShortlistPresenter
+  class AddToShortlistViewModel
+  class SearchResultPostingLookup
+}
+package "Use Cases" #EAF4EE {
+  interface AddToShortlistInputBoundary
+  class AddToShortlistInteractor
+  interface AddToShortlistOutputBoundary
+  interface AddToShortlistDataAccessInterface {
+    + saveIfAbsent(userId, posting) : boolean
+    + getSavedPostings(userId) : List<JobPosting>
+  }
+  interface ProfileRepository
+}
+package "Entities" #E8EDF8 {
+  class Shortlist
+  class JobPosting
+}
+
+SaveToShortlistAction --> AddToShortlistController
+SaveToShortlistAction ..> ProfileRepository
+SaveToShortlistAction ..> AddToShortlistOutputBoundary : error feedback
+AddToShortlistController --> AddToShortlistInputBoundary
+AddToShortlistInteractor ..|> AddToShortlistInputBoundary
+AddToShortlistInteractor --> AddToShortlistOutputBoundary
+AddToShortlistInteractor --> AddToShortlistDataAccessInterface
+AddToShortlistPresenter ..|> AddToShortlistOutputBoundary
+AddToShortlistPresenter --> AddToShortlistViewModel
+FileShortlistDataAccessObject ..|> AddToShortlistDataAccessInterface
+FileShortlistDataAccessObject ..> Shortlist
+Shortlist --> "0..*" JobPosting : saved postings
+AddToShortlistDataAccessInterface ..> JobPosting
+SaveToShortlistAction --> SearchResultPostingLookup
+SearchResultPostingLookup ..> JobPosting
+FinderView -[hidden]down-> AddToShortlistController
+RecommendationView -[hidden]down-> AddToShortlistPresenter
+AddToShortlistController -[hidden]down-> AddToShortlistInteractor
+AddToShortlistInteractor -[hidden]down-> Shortlist
+FinderView --> "Consumer<String>"
+RecommendationView --> "Consumer<String>"
+SaveToShortlistAction ..|> "Consumer<String>"
+
+legend bottom
+  Solid arrow: reference / association
+  Dashed arrow: dependency
+  Dashed triangle: interface realization
+  Finder and Recommendations receive an injected save callback.
+  ProfileApplication observes the add view model to show feedback.
+  DTOs, secondary dependencies and composition root omitted.
+endlegend
+@enduml

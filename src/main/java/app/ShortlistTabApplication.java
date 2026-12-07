@@ -7,6 +7,7 @@ import interface_adapter.view_shortlist.ViewShortlistPresenter;
 import interface_adapter.view_shortlist.ViewShortlistViewModel;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.swing.JTabbedPane;
@@ -48,7 +49,8 @@ public final class ShortlistTabApplication {
         worker,
         ui,
         links,
-        viewModel -> null);
+        viewModel -> null,
+        null);
   }
 
   /**
@@ -71,6 +73,39 @@ public final class ShortlistTabApplication {
       Executor ui,
       LinkOpener links) {
 
+    addTab(
+        tabs,
+        profiles,
+        shortlist,
+        removal,
+        worker,
+        ui,
+        links,
+        null);
+  }
+
+  /**
+   * Adds a Shortlist tab supporting viewing, removal, and AI tailoring.
+   *
+   * @param tabs the application's tabbed pane
+   * @param profiles the profile repository
+   * @param shortlist the shortlist repository
+   * @param removal the removal data-access interface
+   * @param worker the background executor
+   * @param ui the Swing UI executor
+   * @param links the application link opener
+   * @param onTailor action receiving the selected posting ID and title
+   */
+  public static void addTab(
+      JTabbedPane tabs,
+      ProfileRepository profiles,
+      AddToShortlistDataAccessInterface shortlist,
+      RemoveFromShortlistDataAccessInterface removal,
+      Executor worker,
+      Executor ui,
+      LinkOpener links,
+      BiConsumer<String, String> onTailor) {
+
     Objects.requireNonNull(removal);
 
     addTabInternal(
@@ -85,14 +120,20 @@ public final class ShortlistTabApplication {
               new RemoveFromShortlistPresenter(viewModel, ui);
 
           RemoveFromShortlistInteractor removeInteractor =
-              new RemoveFromShortlistInteractor(removal, removePresenter);
+              new RemoveFromShortlistInteractor(
+                  removal, removePresenter);
 
           RemoveFromShortlistController removeController =
               new RemoveFromShortlistController(removeInteractor);
 
           return new RemoveFromShortlistAction(
-              profiles, removeController, removePresenter, worker, ui);
-        });
+              profiles,
+              removeController,
+              removePresenter,
+              worker,
+              ui);
+        },
+        onTailor);
   }
 
   private static void addTabInternal(
@@ -102,7 +143,8 @@ public final class ShortlistTabApplication {
       Executor worker,
       Executor ui,
       LinkOpener links,
-      Function<ViewShortlistViewModel, Consumer<String>> removalFactory) {
+      Function<ViewShortlistViewModel, Consumer<String>> removalFactory,
+      BiConsumer<String, String> onTailor) {
 
     Objects.requireNonNull(tabs);
     Objects.requireNonNull(profiles);
@@ -112,25 +154,39 @@ public final class ShortlistTabApplication {
     Objects.requireNonNull(links);
     Objects.requireNonNull(removalFactory);
 
-    ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+    ViewShortlistViewModel viewModel =
+        new ViewShortlistViewModel();
 
     ViewShortlistPresenter presenter =
         new ViewShortlistPresenter(viewModel, ui);
 
     ViewShortlistInteractor interactor =
-        new ViewShortlistInteractor(shortlist::getSavedPostings, presenter);
+        new ViewShortlistInteractor(
+            shortlist::getSavedPostings,
+            presenter);
 
     ViewShortlistController controller =
         new ViewShortlistController(interactor);
 
     ViewShortlistAction action =
         new ViewShortlistAction(
-            profiles, controller, presenter, viewModel, worker, ui);
+            profiles,
+            controller,
+            presenter,
+            viewModel,
+            worker,
+            ui);
 
-    Consumer<String> removeAction = removalFactory.apply(viewModel);
+    Consumer<String> removeAction =
+        removalFactory.apply(viewModel);
 
     ShortlistView view =
-        new ShortlistView(viewModel, links, action, removeAction);
+        new ShortlistView(
+            viewModel,
+            links,
+            action,
+            removeAction,
+            onTailor);
 
     tabs.addTab("Shortlist", view);
 

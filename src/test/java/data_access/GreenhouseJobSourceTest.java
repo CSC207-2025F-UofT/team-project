@@ -106,6 +106,35 @@ class GreenhouseJobSourceTest {
   }
 
   @Test
+  void inferredOnsiteArrangementUsesOfficeCity() throws Exception {
+    JSONObject post =
+          new JSONObject()
+              .put("id", 42)
+              .put("title", "Software Intern")
+              .put("content", "This is an on-site role. Java required.")
+              .put("offices",
+                  new JSONArray().put(
+                      new JSONObject().put("location", "Toronto")))
+              .put("absolute_url", "https://example.com/jobs/42");
+
+    respond(
+          "good",
+          200,
+          new JSONObject()
+              .put("jobs", new JSONArray().put(post))
+              .toString());
+
+    JobPosting job =
+          source(Duration.ofSeconds(2), "good")
+              .fetch()
+              .getJobs()
+              .get(0);
+
+    assertEquals(WorkArrangement.ONSITE, job.getWorkArrangement());
+    assertEquals("Toronto", job.getLocation());
+  }
+
+  @Test
   void partialHttpFailureKeepsSuccessfulEmptyBoard() throws Exception {
     respond("empty", 200, "{\"jobs\":[]}");
     respond("down", 503, "unavailable");
@@ -239,6 +268,33 @@ class GreenhouseJobSourceTest {
   }
 
   @Test
+  void failedRefreshPreservesFinderResultsUntilTheirOriginalExpiry() throws Exception {
+    AtomicLong clock = new AtomicLong();
+    GreenhouseJobSource source =
+        new GreenhouseJobSource(
+            HttpClient.newHttpClient(),
+            base,
+            List.of(new JobBoard("example", "Example")),
+            Duration.ofSeconds(2),
+            clock::get);
+    respond(
+        "example",
+        200,
+        "{\"jobs\":[{\"id\":7,\"title\":\"Software Intern\","
+            + "\"absolute_url\":\"https://example.com/jobs/7\"}]}");
+    final String id = source.fetchCompany("example").getJobs().get(0).getStableId();
+
+    clock.set(Duration.ofMinutes(10).toNanos());
+    server.removeContext("/boards/example/jobs");
+    respond("example", 503, "Unavailable");
+    assertThrows(JobSourceException.class, () -> source.refresh((jobs, done, total) -> {}));
+    assertEquals(id, source.fetchCompany("example").getJobs().get(0).getStableId());
+
+    clock.set(Duration.ofMinutes(15).toNanos());
+    assertThrows(JobSourceException.class, () -> source.fetchCompany("example"));
+  }
+
+  @Test
   void directoryAndSelectedBoardReuseSuccessesAndRetryFailuresUntilExpiry() throws Exception {
     AtomicInteger good = new AtomicInteger();
     AtomicInteger flaky = new AtomicInteger();
@@ -277,6 +333,10 @@ class GreenhouseJobSourceTest {
     source.fetch();
     assertEquals(2, good.get());
     assertEquals(2, flaky.get());
+    source.refresh((jobs, done, total) -> {});
+    source.fetch();
+    assertEquals(3, good.get());
+    assertEquals(3, flaky.get());
   }
 
   @Test
