@@ -4,13 +4,28 @@ import data_visualizer_app.interface_adapter.customize_data.CustomizeDataControl
 import data_visualizer_app.interface_adapter.customize_data.CustomizeDataState;
 import data_visualizer_app.interface_adapter.customize_data.CustomizeDataViewModel;
 import data_visualizer_app.interface_adapter.customize_data.CustomizeDataViewModelListener;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JColorChooser;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 
 /**
  * Lets the user pick a colour and shape for each category of a column. The column and category
@@ -36,6 +51,11 @@ public class CustomizeDataView extends JPanel implements CustomizeDataViewModelL
   private Map<String, List<String>> shownOptions = new LinkedHashMap<>();
   private boolean updatingDropdowns;
 
+  /**
+   * Builds the screen.
+   *
+   * @param customizeDataViewModel the view model this screen shows
+   */
   public CustomizeDataView(CustomizeDataViewModel customizeDataViewModel) {
     this.customizeDataViewModel = customizeDataViewModel;
     this.customizeDataViewModel.addListener(this);

@@ -69,6 +69,7 @@ public class DataToVisualizationState {
     return seriesShapes;
   }
 
+  /** Removes all series, before a new chart is drawn. */
   public void clearSeries() {
     seriesNames = new ArrayList<>();
     seriesPoints = new ArrayList<>();
@@ -76,6 +77,14 @@ public class DataToVisualizationState {
     seriesShapes = new ArrayList<>();
   }
 
+  /**
+   * Adds one group of points to draw.
+   *
+   * @param name the series name shown in the legend
+   * @param points the points as [x, y] pairs
+   * @param colourHex the colour as "#RRGGBB", or null for the default
+   * @param shapeName the marker shape name, or null for the default
+   */
   public void addSeries(
       String name, List<List<Double>> points, String colourHex, String shapeName) {
     seriesNames.add(name);

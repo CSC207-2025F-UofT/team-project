@@ -16,6 +16,13 @@ public class CustomizeDataPresenter implements CustomizeDataOutputBoundary {
   private final DataToVisualizationViewModel dataToVisualizationViewModel;
   private final ViewManagerModel viewManagerModel;
 
+  /**
+   * Creates the presenter.
+   *
+   * @param customizeDataViewModel the view model of the customize screen
+   * @param dataToVisualizationViewModel the view model of the graph screen
+   * @param viewManagerModel switches between screens
+   */
   public CustomizeDataPresenter(
       CustomizeDataViewModel customizeDataViewModel,
       DataToVisualizationViewModel dataToVisualizationViewModel,

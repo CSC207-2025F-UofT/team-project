@@ -22,6 +22,7 @@ public class DataToVisualizationViewModel {
     listeners.add(listener);
   }
 
+  /** Tells every listener that the state changed. */
   public void notifyStateChanged() {
     for (DataToVisualizationViewModelListener listener : listeners) {
       listener.stateChanged();

@@ -12,6 +12,13 @@ public class CustomizeDataController {
     this.customizeDataInteractor = customizeDataInteractor;
   }
 
+  /**
+   * Sends the user's colour and shape choices to the use case.
+   *
+   * @param columnName the column whose values are the categories
+   * @param colourByCategory category to colour as "#RRGGBB"
+   * @param shapeByCategory category to shape name
+   */
   public void execute(
       String columnName,
       Map<String, String> colourByCategory,

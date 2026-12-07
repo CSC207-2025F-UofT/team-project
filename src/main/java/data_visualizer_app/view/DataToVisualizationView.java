@@ -12,13 +12,24 @@ import data_visualizer_app.interface_adapter.room.RoomState;
 import data_visualizer_app.interface_adapter.room.RoomViewModel;
 import data_visualizer_app.interface_adapter.room.RoomViewModelListener;
 import data_visualizer_app.use_case.export.ExportDataFetcher;
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Polygon;
+import java.awt.Shape;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -30,6 +41,9 @@ import org.jfree.data.xy.XYDataset;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 
+/**
+ * The graph screen: shows the data as a scatter plot, and has the buttons for the other use cases.
+ */
 public class DataToVisualizationView extends JPanel
     implements DataToVisualizationViewModelListener, RoomViewModelListener {
 
@@ -68,6 +82,11 @@ public class DataToVisualizationView extends JPanel
   private final ChartPanel chartPanel = new ChartPanel(null);
   private final JLabel errorLabel = new JLabel(" ");
 
+  /**
+   * Builds the screen.
+   *
+   * @param viewModel the view model this screen shows
+   */
   public DataToVisualizationView(DataToVisualizationViewModel viewModel) {
     this.viewModel = viewModel;
     this.viewModel.addListener(this);
@@ -310,7 +329,7 @@ public class DataToVisualizationView extends JPanel
   }
 
   /**
-   * Draw a trend line from the room roomCode with the coefficients in trendLine
+   * Draw a trend line from the room roomCode with the coefficients in trendLine.
    *
    * @param roomCode The room code the user is currently in
    * @param trendLine The coefficients of the trend line
@@ -437,6 +456,11 @@ public class DataToVisualizationView extends JPanel
     this.roomController = controller;
   }
 
+  /**
+   * Connects the room view model, so room results are drawn on the chart.
+   *
+   * @param roomViewModel the room view model
+   */
   public void setRoomViewModel(RoomViewModel roomViewModel) {
     this.roomViewModel = roomViewModel;
     if (this.roomViewModel != null) {

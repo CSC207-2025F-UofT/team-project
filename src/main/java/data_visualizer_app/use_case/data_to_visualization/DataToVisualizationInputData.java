@@ -9,6 +9,13 @@ public class DataToVisualizationInputData {
   private final String yColumn;
   private final String categoryColumn;
 
+  /**
+   * Creates the input data. Blank columns mean "use the default".
+   *
+   * @param xColumn the column for the X axis
+   * @param yColumn the column for the Y axis
+   * @param categoryColumn the column to colour by, or blank for none
+   */
   public DataToVisualizationInputData(String xColumn, String yColumn, String categoryColumn) {
     this.xColumn = xColumn;
     this.yColumn = yColumn;

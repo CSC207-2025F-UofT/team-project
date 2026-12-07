@@ -43,6 +43,11 @@ public class CustomizeDataState {
     return categoryOptions;
   }
 
+  /**
+   * Sets the columns that can be used as categories, and their values.
+   *
+   * @param categoryOptions column name to its category labels
+   */
   public void setCategoryOptions(Map<String, List<String>> categoryOptions) {
     this.categoryOptions = new LinkedHashMap<>();
     for (Map.Entry<String, List<String>> entry : categoryOptions.entrySet()) {
@@ -60,6 +65,8 @@ public class CustomizeDataState {
   }
 
   /**
+   * Returns the error message of the last attempt.
+   *
    * @return the error to show, or null if the last attempt succeeded
    */
   public String getErrorMessage() {

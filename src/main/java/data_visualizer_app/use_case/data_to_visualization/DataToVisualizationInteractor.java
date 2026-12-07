@@ -23,6 +23,13 @@ public class DataToVisualizationInteractor implements DataToVisualizationInputBo
   private final ChartStyleDataAccessInterface styleDataAccessObject;
   private final DataToVisualizationOutputBoundary presenter;
 
+  /**
+   * Creates the interactor.
+   *
+   * @param dataAccessObject gives the imported data
+   * @param styleDataAccessObject gives the colours and shapes the user chose
+   * @param presenter shows the result
+   */
   public DataToVisualizationInteractor(
       DataToVisualizationDataAccessInterface dataAccessObject,
       ChartStyleDataAccessInterface styleDataAccessObject,

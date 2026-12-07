@@ -9,6 +9,13 @@ public class CustomizeDataOutputData {
   private final Map<String, String> colourByCategory;
   private final Map<String, String> shapeByCategory;
 
+  /**
+   * Creates the output data.
+   *
+   * @param columnName the column whose values are the categories
+   * @param colourByCategory category to colour as "#RRGGBB"
+   * @param shapeByCategory category to shape name
+   */
   public CustomizeDataOutputData(
       String columnName,
       Map<String, String> colourByCategory,

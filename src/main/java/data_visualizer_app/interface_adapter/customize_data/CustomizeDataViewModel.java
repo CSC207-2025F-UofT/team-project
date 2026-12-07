@@ -23,6 +23,7 @@ public class CustomizeDataViewModel {
     listeners.add(listener);
   }
 
+  /** Tells every listener that the state changed. */
   public void notifyStateChanged() {
     for (CustomizeDataViewModelListener listener : listeners) {
       listener.stateChanged();

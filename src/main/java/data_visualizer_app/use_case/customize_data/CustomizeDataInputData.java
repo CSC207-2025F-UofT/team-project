@@ -10,6 +10,8 @@ public class CustomizeDataInputData {
   private final Map<String, String> shapeByCategory;
 
   /**
+   * Creates the input data.
+   *
    * @param columnName the column whose values are the categories
    * @param colourByCategory category to colour as "#RRGGBB"
    * @param shapeByCategory category to shape name, e.g. "Circle"

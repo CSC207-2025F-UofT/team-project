@@ -25,6 +25,13 @@ public class CustomizeDataInteractor implements CustomizeDataInputBoundary {
   private final CategoryDataAccessInterface categoryDataAccessObject;
   private final CustomizeDataOutputBoundary customizeDataPresenter;
 
+  /**
+   * Creates the interactor.
+   *
+   * @param styleDataAccessObject saves the chosen styles
+   * @param categoryDataAccessObject gives the imported data
+   * @param customizeDataPresenter shows the result
+   */
   public CustomizeDataInteractor(
       StyleDataAccessInterface styleDataAccessObject,
       CategoryDataAccessInterface categoryDataAccessObject,

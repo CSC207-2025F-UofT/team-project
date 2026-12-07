@@ -11,6 +11,15 @@ public class DataToVisualizationOutputData {
   private final List<String> columnNames;
   private final List<ChartSeriesData> series;
 
+  /**
+   * Creates the output data.
+   *
+   * @param xLabel the X axis label
+   * @param yLabel the Y axis label
+   * @param categoryColumn the column used for colours, or blank for none
+   * @param columnNames all column names of the data
+   * @param series the groups of points to draw
+   */
   public DataToVisualizationOutputData(
       String xLabel,
       String yLabel,

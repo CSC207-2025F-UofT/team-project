@@ -22,6 +22,9 @@ public class StyleMapping {
   }
 
   /**
+   * Returns the style chosen for one category.
+   *
+   * @param category the category label
    * @return the style for the category, or null if none was chosen
    */
   public CategoryStyle getStyle(String category) {

@@ -13,6 +13,14 @@ public class ChartSeriesData {
   private final String colourHex;
   private final String shapeName;
 
+  /**
+   * Creates one series of the chart.
+   *
+   * @param name the series name shown in the legend
+   * @param points the points as [x, y] pairs
+   * @param colourHex the colour as "#RRGGBB", or null for the default
+   * @param shapeName the marker shape name, or null for the default
+   */
   public ChartSeriesData(
       String name, List<List<Double>> points, String colourHex, String shapeName) {
     this.name = name;
