@@ -23,6 +23,31 @@ import use_case.logged_in.LoggedInInteractor;
 import use_case.profile_creation.ProfileCreationInteractor;
 import view.*;
 
+import data_access.FileUserDataAccessObject;
+
+import interface_adapter.login.LoginController;
+import interface_adapter.login.LoginPresenter;
+import interface_adapter.login.LoginViewModel;
+
+import interface_adapter.logout.LogoutController;
+import interface_adapter.logout.LogoutPresenter;
+
+import interface_adapter.signup.SignupController;
+import interface_adapter.signup.SignupPresenter;
+import interface_adapter.signup.SignupViewModel;
+
+import use_case.login.LoginInputBoundary;
+import use_case.login.LoginInteractor;
+import use_case.login.LoginOutputBoundary;
+
+import use_case.logout.LogoutInputBoundary;
+import use_case.logout.LogoutInteractor;
+import use_case.logout.LogoutOutputBoundary;
+
+import use_case.signup.SignupInputBoundary;
+import use_case.signup.SignupInteractor;
+import use_case.signup.SignupOutputBoundary;
+
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
@@ -31,24 +56,93 @@ public class AppBuilder {
     private final StudentLoggedInViewModel studentLoggedInViewModel = new StudentLoggedInViewModel();
     private final TutorLoggedInViewModel tutorLoggedInViewModel = new TutorLoggedInViewModel();
     private final ProfileCreationViewModel profileCreationViewModel = new ProfileCreationViewModel();
-    
+
     private final LeaveReviewViewModel leaveReviewViewModel = new LeaveReviewViewModel();
     private final EditReviewViewModel editReviewViewModel = new EditReviewViewModel();
 
     private final InMemoryUserDataAccessObject profileDataAccessObject =
             new InMemoryUserDataAccessObject();
     private final UserFactory userFactory = new UserFactory();
-    private final InMemoryReviewDataAccessObject reviewDataAccessObject = 
+    private final InMemoryReviewDataAccessObject reviewDataAccessObject =
             new InMemoryReviewDataAccessObject();
 
     private MakeProfileView profileCreationView;
-    
+
     private LeaveReviewPanel leaveReviewPanel;
     private EditReviewPanel editReviewPanel;
+
+    private final entity.UserFactory authUserFactory = new entity.UserFactory();
+
+    private final FileUserDataAccessObject userDataAccessObject =
+            new FileUserDataAccessObject("users.csv", authUserFactory);
+
+    private SignupView signupView;
+    private SignupViewModel signupViewModel;
+
+    private LoginView loginView;
+    private LoginViewModel loginViewModel;
+
+    private LoggedInView loggedInView;
+    private LoggedInViewModel loggedInViewModel;
+
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
+    }
+
+    public AppBuilder addSignupView() {
+        signupViewModel = new SignupViewModel();
+        signupView = new SignupView(signupViewModel);
+        cardPanel.add(signupView, SignupViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addLoginView() {
+        loginViewModel = new LoginViewModel();
+        loginView = new LoginView(loginViewModel);
+        cardPanel.add(loginView, LoginViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addLoggedInView() {
+        loggedInViewModel = new LoggedInViewModel();
+        loggedInView = new LoggedInView(loggedInViewModel);
+        cardPanel.add(loggedInView, LoggedInViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addSignupUseCase() {
+        final SignupOutputBoundary signupOutputBoundary =
+                new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
+        final SignupInputBoundary userSignupInteractor =
+                new SignupInteractor(userDataAccessObject, signupOutputBoundary, authUserFactory);
+        SignupController controller = new SignupController(userSignupInteractor);
+        signupView.setSignupController(controller);
+        return this;
+    }
+
+    public AppBuilder addLoginUseCase() {
+        final LoginOutputBoundary loginOutputBoundary =
+                new LoginPresenter(viewManagerModel, studentLoggedInViewModel, loginViewModel);
+        final LoginInputBoundary loginInteractor =
+                new LoginInteractor(userDataAccessObject, loginOutputBoundary);
+        LoginController loginController = new LoginController(loginInteractor);
+        loginView.setLoginController(loginController);
+        return this;
+    }
+
+    public AppBuilder addLogoutUseCase() {
+        final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel,
+                studentLoggedInViewModel, tutorLoggedInViewModel, loginViewModel);
+
+        final LogoutInputBoundary logoutInteractor =
+                new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
+
+        final LogoutController logoutController = new LogoutController(logoutInteractor);
+        studentLoggedInView.setLogoutController(logoutController);
+        tutorLoggedInView.setLogoutController(logoutController);
+        return this;
     }
 
     private StudentLoggedInView studentLoggedInView;
@@ -93,32 +187,32 @@ public class AppBuilder {
         profileCreationView.setProfileCreationController(controller);
         return this;
     }
-    
+
     public AppBuilder addLeaveReviewUseCase() {
-        final LeaveReviewPresenter presenter = new LeaveReviewPresenter(leaveReviewViewModel, 
+        final LeaveReviewPresenter presenter = new LeaveReviewPresenter(leaveReviewViewModel,
                 editReviewViewModel);
-        final LeaveReviewInteractor interactor = new LeaveReviewInteractor(reviewDataAccessObject, 
+        final LeaveReviewInteractor interactor = new LeaveReviewInteractor(reviewDataAccessObject,
                 presenter);
         final LeaveReviewController controller = new LeaveReviewController(interactor);
         leaveReviewPanel = new LeaveReviewPanel(leaveReviewViewModel, controller);
-        
+
         return this;
     }
-    
+
     public AppBuilder addEditReviewUseCase() {
-        final EditReviewPresenter presenter = new EditReviewPresenter(editReviewViewModel, 
+        final EditReviewPresenter presenter = new EditReviewPresenter(editReviewViewModel,
                 leaveReviewViewModel);
-        final EditReviewInteractor interactor = new EditReviewInteractor(reviewDataAccessObject, 
+        final EditReviewInteractor interactor = new EditReviewInteractor(reviewDataAccessObject,
                 presenter);
         final EditReviewController controller = new EditReviewController(interactor);
         editReviewPanel = new EditReviewPanel(editReviewViewModel, controller);
-        
+
         JPanel reviewSection = new JPanel();
         reviewSection.setLayout(new BoxLayout(reviewSection, BoxLayout.Y_AXIS));
         reviewSection.add(leaveReviewPanel);
         reviewSection.add(editReviewPanel);
         cardPanel.add(reviewSection, leaveReviewViewModel.getViewName());
-        
+
         return this;
     }
 
@@ -129,10 +223,7 @@ public class AppBuilder {
         frame.setLocationRelativeTo(null);
         frame.add(cardPanel);
 
-        // THIS IS TEMPORARY!! pretending someone's logged in until integrated with login system.
-        studentLoggedInViewModel.getState().setUsername("testuser");
-
-        viewManagerModel.setState(studentLoggedInViewModel.getViewName());
+        viewManagerModel.setState(SignupViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
         return frame;
     }
