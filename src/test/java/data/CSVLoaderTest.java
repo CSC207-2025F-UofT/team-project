@@ -3,6 +3,7 @@ package data;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tensor.Device;
+import tensor.HardwareConfig;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,8 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
 
 public class CSVLoaderTest {
+    @BeforeAll
+    static void setUp() {
+        HardwareConfig.initialize();
+    }
+
     private static final int ROWS = 10;
 
     @TempDir

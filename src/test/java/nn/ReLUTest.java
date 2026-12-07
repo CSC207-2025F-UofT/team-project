@@ -3,12 +3,19 @@ package nn;
 import org.junit.jupiter.api.Test;
 import tensor.Device;
 import tensor.Tensor;
+import tensor.HardwareConfig;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
 
 public class ReLUTest {
+    @BeforeAll
+    static void setUp() {
+        HardwareConfig.initialize();
+    }
+
     private static Tensor column(boolean requiresGrad, float... data) {
         return new Tensor(new int[]{data.length, 1}, data, requiresGrad);
     }

@@ -2,12 +2,19 @@ package nn;
 
 import org.junit.jupiter.api.Test;
 import tensor.Tensor;
+import tensor.HardwareConfig;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
 
 public class SoftmaxTest {
+    @BeforeAll
+    static void setUp() {
+        HardwareConfig.initialize();
+    }
+
     private static Tensor vec(float... data) {
         return new Tensor(new int[]{data.length}, data);
     }
