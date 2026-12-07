@@ -183,6 +183,31 @@ public final class QuestionnaireView extends JPanel {
       interestBoxes.add(box);
       boxesPanel.add(box);
     }
+    add(optionPanel);
+    return y + 26 + rows * ROW_HEIGHT + SECTION_GAP;
+  }
+
+  // ----- Submit -------------------------------------------------------------------------
+
+  private void submit() {
+    List<String> interests = new ArrayList<>();
+    for (JCheckBox box : interestBoxes) {
+      if (box.isSelected()) {
+        interests.add(box.getActionCommand());
+      }
+    }
+    controller.execute(interests, selectedValue(activityGroup),
+        selectedValue(timeGroup), selectedValue(budgetGroup));
+  }
+
+  private static String selectedValue(ButtonGroup group) {
+    ButtonModel selection = group.getSelection();
+    return selection == null ? null : selection.getActionCommand();
+  }
+
+  private static String capitalize(String text) {
+    return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
+  }
 
     JScrollPane scrollPane = new JScrollPane(boxesPanel) {
       @Override
