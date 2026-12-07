@@ -525,7 +525,7 @@ sequenceDiagram
    cd team-project
    ```
 2. Open the project in IntelliJ IDEA as a Maven project, so that it downloads the dependencies (Gson, FlatLaf and JUnit).
-3. Run `app.Main`. The window opens on the **Routines** tab. Use the bar at the bottom to switch between **Routines**, **Workout** and **History**.
+3. Run `app.Main`. The window opens on the **Workout Homepage** tab. Use the bar at the bottom to switch between **Routines**, **Workout Homepage** and **Workout History**.
 4. To run the tests:
    ```
    mvn test
