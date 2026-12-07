@@ -3,13 +3,16 @@ package interface_adapter.signup;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The ViewModel for the Signup View.
+ */
 public class SignupViewModel {
     public static final String TITLE_LABEL = "TITLE";
     public static final String USERNAME_LABEL = "Username";
     public static final String PASSWORD_LABEL = "Password";
     public static final String PASSWORD_CONFIRM_LABEL = "Password Confirmation";
 
-    public static final String TO_LOGIN_BUTTON_LABEL = "Login";
+    public static final String TO_LOGIN_BUTTON_LABEL = "Go to Login";
     public static final String SIGNUP_BUTTON_LABEL = "Sign up";
     public static final String CANCEL_BUTTON_LABEL = "Cancel";
 

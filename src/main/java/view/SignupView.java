@@ -24,14 +24,14 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
     private SignupController signupController = null;
 
     private final JButton signUp;
-    private final JButton cancel;
     private final JButton toLogin;
 
     public SignupView(SignupViewModel signupViewModel) {
         this.signupViewModel = signupViewModel;
         signupViewModel.addListener(this);
 
-        final JLabel title = new JLabel(SignupViewModel.TITLE_LABEL);
+        final JLabel title = new JLabel("Find My Tutor");
+        title.setFont(new Font("Times", Font.ITALIC, 40));
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         final LabelTextPanel usernameInfo = new LabelTextPanel(
@@ -46,8 +46,6 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
         buttons.add(toLogin);
         signUp = new JButton(SignupViewModel.SIGNUP_BUTTON_LABEL);
         buttons.add(signUp);
-        cancel = new JButton(SignupViewModel.CANCEL_BUTTON_LABEL);
-        buttons.add(cancel);
 
         signUp.addActionListener(
                 // This creates an anonymous subclass of ActionListener and instantiates it.
@@ -74,19 +72,32 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
                 }
         );
 
-        cancel.addActionListener(this);
-
         addUsernameListener();
         addPasswordListener();
         addConfirmPasswordListener();
 
-        this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
-        this.add(title);
-        this.add(usernameInfo);
-        this.add(passwordInfo);
-        this.add(confirmPasswordInfo);
-        this.add(buttons);
+        panel.add(Box.createRigidArea(new Dimension(0, 30)));
+        panel.add(title);
+        panel.add(Box.createRigidArea(new Dimension(0, 5)));
+        JLabel subtitle = new JLabel("Sign up");
+        subtitle.setFont(new Font("Times", Font.ITALIC, 20));
+        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panel.add(subtitle);
+        panel.add(Box.createRigidArea(new Dimension(0, 20)));
+        panel.add(usernameInfo);
+        panel.add(Box.createRigidArea(new Dimension(0, 10)));
+        panel.add(passwordInfo);
+        panel.add(Box.createRigidArea(new Dimension(0, 10)));
+        panel.add(confirmPasswordInfo);
+        panel.add(Box.createRigidArea(new Dimension(0, 20)));
+        panel.add(buttons);
+
+        this.setLayout(new BorderLayout());
+        this.add(panel, BorderLayout.NORTH);
+
     }
 
     private void addUsernameListener() {

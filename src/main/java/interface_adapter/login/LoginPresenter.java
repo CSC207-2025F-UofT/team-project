@@ -1,10 +1,11 @@
 package interface_adapter.login;
 
 import interface_adapter.ViewManagerModel;
-import interface_adapter.logged_in.LoggedInState;
-import interface_adapter.logged_in.LoggedInViewModel;
+import interface_adapter.logged_in.StudentLoggedInState;
+import interface_adapter.logged_in.StudentLoggedInViewModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
+import interface_adapter.signup.SignupViewModel;
 
 /**
  * The Presenter for the Login Use Case.
@@ -12,30 +13,30 @@ import use_case.login.LoginOutputData;
 public class LoginPresenter implements LoginOutputBoundary {
 
     private final LoginViewModel loginViewModel;
-    private final LoggedInViewModel loggedInViewModel;
+    private final StudentLoggedInViewModel studentLoggedInViewModel;
     private final ViewManagerModel viewManagerModel;
 
     public LoginPresenter(ViewManagerModel viewManagerModel,
-                          LoggedInViewModel loggedInViewModel,
+                          StudentLoggedInViewModel studentLoggedInViewModel,
                           LoginViewModel loginViewModel) {
         this.viewManagerModel = viewManagerModel;
-        this.loggedInViewModel = loggedInViewModel;
+        this.studentLoggedInViewModel = studentLoggedInViewModel;
         this.loginViewModel = loginViewModel;
     }
 
     @Override
     public void prepareSuccessView(LoginOutputData response) {
         // On success, update the loggedInViewModel's state
-        final LoggedInState loggedInState = loggedInViewModel.getState();
-        loggedInState.setUsername(response.getUsername());
-        this.loggedInViewModel.notifyStateChanged();
+        final StudentLoggedInState studentLoggedInState = studentLoggedInViewModel.getState();
+        studentLoggedInState.setUsername(response.getUsername());
+        this.studentLoggedInViewModel.notifyStateChanged();
 
         // and clear everything from the LoginViewModel's state
         this.loginViewModel.setState(new LoginState());
         this.loginViewModel.notifyStateChanged();
 
         // switch to the logged in view
-        this.viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+        this.viewManagerModel.setState(StudentLoggedInViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
     }
 
@@ -44,5 +45,11 @@ public class LoginPresenter implements LoginOutputBoundary {
         final LoginState loginState = loginViewModel.getState();
         loginState.setLoginError(error);
         loginViewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void switchToSignupView() {
+        this.viewManagerModel.setState(SignupViewModel.VIEW_NAME);
+        this.viewManagerModel.notifyViewChanged();
     }
 }

@@ -124,7 +124,7 @@ public class AppBuilder {
 
     public AppBuilder addLoginUseCase() {
         final LoginOutputBoundary loginOutputBoundary =
-                new LoginPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
+                new LoginPresenter(viewManagerModel, studentLoggedInViewModel, loginViewModel);
         final LoginInputBoundary loginInteractor =
                 new LoginInteractor(userDataAccessObject, loginOutputBoundary);
         LoginController loginController = new LoginController(loginInteractor);
@@ -134,13 +134,14 @@ public class AppBuilder {
 
     public AppBuilder addLogoutUseCase() {
         final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel,
-                loggedInViewModel, loginViewModel);
+                studentLoggedInViewModel, tutorLoggedInViewModel, loginViewModel);
 
         final LogoutInputBoundary logoutInteractor =
                 new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
 
         final LogoutController logoutController = new LogoutController(logoutInteractor);
-        loggedInView.setLogoutController(logoutController);
+        studentLoggedInView.setLogoutController(logoutController);
+        tutorLoggedInView.setLogoutController(logoutController);
         return this;
     }
 

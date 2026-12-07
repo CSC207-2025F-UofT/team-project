@@ -1,5 +1,5 @@
 package interface_adapter.logged_in;
-//TESTING YJ 2
+
 import java.util.ArrayList;
 import java.util.List;
 

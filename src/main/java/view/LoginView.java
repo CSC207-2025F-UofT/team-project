@@ -33,7 +33,8 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
         this.loginViewModel = loginViewModel;
         this.loginViewModel.addListener(this);
 
-        final JLabel title = new JLabel("Login Screen");
+        final JLabel title = new JLabel("Find My Tutor");
+        title.setFont(new Font("Times", Font.ITALIC, 40));
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         final LabelTextPanel usernameInfo = new LabelTextPanel(
@@ -42,9 +43,9 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
                 new JLabel("Password"), passwordInputField);
 
         final JPanel buttons = new JPanel();
-        logIn = new JButton("log in");
+        logIn = new JButton("Login");
         buttons.add(logIn);
-        cancel = new JButton("cancel");
+        cancel = new JButton("Cancel");
         buttons.add(cancel);
 
         logIn.addActionListener(
@@ -62,7 +63,7 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
                 }
         );
 
-        cancel.addActionListener(this);
+        cancel.addActionListener(e -> loginController.switchToSignupView());
 
         usernameInputField.getDocument().addDocumentListener(new DocumentListener() {
 
@@ -114,11 +115,30 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
             }
         });
 
-        this.add(title);
-        this.add(usernameInfo);
-        this.add(loginErrorField);
-        this.add(passwordInfo);
-        this.add(buttons);
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+
+        panel.add(Box.createRigidArea(new Dimension(0, 30)));
+        panel.add(title);
+        panel.add(Box.createRigidArea(new Dimension(0, 5)));
+
+        JLabel subtitle = new JLabel("Login");
+        subtitle.setFont(new Font("Times", Font.ITALIC, 20));
+        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panel.add(subtitle);
+
+        panel.add(Box.createRigidArea(new Dimension(0, 20)));
+        panel.add(usernameInfo);
+        loginErrorField.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginErrorField.setForeground(Color.RED);
+        panel.add(loginErrorField);
+        panel.add(Box.createRigidArea(new Dimension(0, 10)));
+        panel.add(passwordInfo);
+        panel.add(Box.createRigidArea(new Dimension(0, 20)));
+        panel.add(buttons);
+
+        this.setLayout(new BorderLayout());
+        this.add(panel, BorderLayout.NORTH);
     }
 
     /**

@@ -1,5 +1,4 @@
 package view;
-//TESTING YJ 4
 
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;

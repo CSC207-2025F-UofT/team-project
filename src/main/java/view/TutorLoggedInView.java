@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.logged_in.*;
+import interface_adapter.logout.LogoutController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -8,6 +9,7 @@ import java.awt.*;
 public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelListener {
     private final TutorLoggedInViewModel tutorLoggedInViewModel;
     private LoggedInController loggedInController;
+    private LogoutController logoutController;
     private final JLabel welcome = new JLabel("Welcome, Tutor!");
 
     public TutorLoggedInView(TutorLoggedInViewModel tutorLoggedInViewModel) {
@@ -51,6 +53,7 @@ public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelL
         JButton logout = new JButton("Log Out");
         logout.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         logout.setSize(30, 20);
+        logout.addActionListener(e -> logoutController.execute());
         panel.add(logout);
         panel.add(Box.createRigidArea(new Dimension(0, 10)));
 
@@ -74,6 +77,10 @@ public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelL
 
     public void setLoggedInController(LoggedInController controller) {
         this.loggedInController = controller;
+    }
+
+    public void setLogoutController(LogoutController controller) {
+        this.logoutController = controller;
     }
 
     @Override

@@ -1,5 +1,5 @@
 package interface_adapter.logged_in;
-//TESTING YJ 1
+
 public class LoggedInState {
     private String username = "";
 
