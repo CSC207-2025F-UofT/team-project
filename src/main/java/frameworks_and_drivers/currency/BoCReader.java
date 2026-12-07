@@ -23,7 +23,7 @@ public class BoCReader {
     List<String> lines = Files.readAllLines(
         Path.of(source));
 
-    String headers = lines.get(32);
+    String headers = lines.get(43).replace("\"", "");
     String[] allHeaders = headers.split(",");
 
     String[] allCurrencies = Arrays.copyOfRange(allHeaders, 1, allHeaders.length);
@@ -35,11 +35,11 @@ public class BoCReader {
     this.allCurrencies = allCurrencies;
 
     ArrayList<LocalDate> allDates = new ArrayList<>();
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/yyyy");
-    int startRow = 33;
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    int startRow = 44;
 
     for (int i = startRow; i < lines.size(); i++) {
-      String[] allValues = lines.get(i).split(",", -1);
+      String[] allValues = lines.get(i).replace("\"", "").split(",", -1);
       LocalDate date = LocalDate.parse(allValues[0], formatter);
       allDates.add(date);
     }
@@ -53,7 +53,7 @@ public class BoCReader {
       ArrayList<BigDecimal> allCurrency = new ArrayList<>();
       allRatesList.add(allCurrency);
       for (int i = startRow; i < lines.size(); i++) {
-        String[] allRates = lines.get(i).split(",", -1);
+        String[] allRates = lines.get(i).replace("\"", "").split(",", -1);
         if (allRates[j].isEmpty()) {
           if (i == startRow) {
             allCurrency.add(null);

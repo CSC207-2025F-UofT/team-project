@@ -81,14 +81,38 @@ public final class FinanceTracker {
             });
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            try {
-                FinanceTracker.launch();
-            } catch (IOException | InterruptedException exception) {
-                if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
-                throw new RuntimeException(exception);
-            }
-        });
+  public static void main(String[] args) {
+    try {
+      ProcessBuilder process = new ProcessBuilder(
+          "powershell.exe",
+          "-Command",
+          "Invoke-WebRequest -Uri 'https://www.bankofcanada.ca/valet/observations/group/FX_RATES_DAILY/csv' -OutFile 'data/ExchangeRatesNew.csv'"
+      );
+
+      if (process.inheritIO().start().waitFor() == 0) {
+        java.nio.file.Files.move(
+            java.nio.file.Path.of("data/ExchangeRatesNew.csv"),
+            java.nio.file.Path.of("data/ExchangeRates.csv"),
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING
+        );
+      } else {
+        System.out.println("Exchange rate update failed.");
+      }
+
+    } catch (IOException exception) {
+      System.out.println("Could not update exchange rates.");
+    } catch (InterruptedException exception) {
+      Thread.currentThread().interrupt();
     }
+
+    SwingUtilities.invokeLater(() -> {
+      try {
+        FinanceTracker.launch();
+      } catch (IOException | InterruptedException exception) {
+        if (exception instanceof InterruptedException)
+          Thread.currentThread().interrupt();
+        throw new RuntimeException(exception);
+      }
+    });
+  }
 }
