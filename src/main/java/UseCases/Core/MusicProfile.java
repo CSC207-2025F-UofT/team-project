@@ -1,6 +1,4 @@
-package Entities;
-
-import java.awt.*;
+package UseCases.Core;
 
 public class MusicProfile {
     private final String userId;
@@ -9,7 +7,7 @@ public class MusicProfile {
     private String topTrackArtist;
     private String topGenre;
 
-    public MusicProfile(String userId, String topTrack, String topArtist, String topTrackArtist, List topGenre) {
+    public MusicProfile(String userId, String topTrack, String topArtist, String topTrackArtist, String topGenre) {
         this.userId = userId;
         this.topTrack = topTrack;
         this.topArtist = topArtist;

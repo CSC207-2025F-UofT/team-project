@@ -1,7 +1,6 @@
 package UseCases.SpotifyAuthorization.CompleteSpotifyAuth;
 
-import Entities.MusicProfile;
-import Entities.User;
+import UseCases.Core.MusicProfile;
 import DataAccess.SpotifyDataAccessInterface;
 import DataAccess.UserDataAccessInterface;
 

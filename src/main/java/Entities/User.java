@@ -1,5 +1,7 @@
 package Entities;
 
+import UseCases.Core.MusicProfile;
+
 import java.util.HashMap;
 
 public class User {
@@ -7,7 +9,6 @@ public class User {
     private final String password;
     private UserProfile profile;
     private Organization organization;
-    private MusicProfile musicProfile;
 
     private User(String username, String password, UserProfile profile) {
         this.username = username;
@@ -79,11 +80,5 @@ public class User {
 
         return new User(username, password, profile);
     }
-
-    public void updateMusicProfile(MusicProfile musicProfile) {
-        this.musicProfile = musicProfile;
-    }
-
-    public MusicProfile getMusicProfile() {return musicProfile;}
 
 }

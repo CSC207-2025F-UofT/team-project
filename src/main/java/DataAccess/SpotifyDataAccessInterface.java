@@ -1,6 +1,6 @@
 package DataAccess;
 
-import Entities.MusicProfile;
+import UseCases.Core.MusicProfile;
 
 
 public interface SpotifyDataAccessInterface {
