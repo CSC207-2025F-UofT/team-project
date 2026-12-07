@@ -30,8 +30,6 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSeparator;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -47,7 +45,8 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
   private final JLabel director = new JLabel();
   private final JTextArea cast = new JTextArea();
   private final JLabel runtime = new JLabel();
-  private final JTextArea overview = new JTextArea(3, 28);
+  private final JTextArea overview = new JTextArea();
+  private final JPanel summaryPanel = new JPanel(new BorderLayout(0, 6));
   private final JLabel watched = new JLabel();
   private final JLabel rating = new JLabel();
   private final JButton addToWatchlistButton = new JButton("Add to Watchlist");
@@ -75,9 +74,15 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     cast.setWrapStyleWord(true);
     cast.setForeground(director.getForeground());
     overview.setEditable(false);
+    overview.setOpaque(false);
+    overview.setBorder(BorderFactory.createEmptyBorder());
     overview.setLineWrap(true);
     overview.setWrapStyleWord(true);
     overview.setFont(metadata.getFont());
+    overview.setForeground(director.getForeground());
+    summaryPanel.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
+    summaryPanel.add(new JLabel("Overview"), BorderLayout.NORTH);
+    summaryPanel.add(overview, BorderLayout.CENTER);
 
     GridBagConstraints header = new GridBagConstraints();
     header.gridx = 0;
@@ -87,16 +92,14 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     content.add(title, header);
     header.gridy = 1;
     header.insets = new Insets(4, 0, 0, 0);
+    runtime.setFont(metadata.getFont());
+    content.add(runtime, header);
+    header.gridy = 2;
     content.add(metadata, header);
-    addDetailRow(2, "Director", director, 20);
-    addDetailRow(3, "Cast", cast, 8);
-    addDetailRow(4, "Runtime", runtime, 8);
-    addDetailRow(5, "Overview", new JScrollPane(overview), 8);
-    header.gridy = 6;
-    header.insets = new Insets(20, 0, 0, 0);
-    content.add(new JSeparator(), header);
-    addDetailRow(7, "Watched", watched, 20);
-    addDetailRow(8, "Your rating", rating, 8);
+    addDetailRow(3, "Director", director, 20);
+    addDetailRow(4, "Cast", cast, 8);
+    addDetailRow(5, "Watched", watched, 16);
+    addDetailRow(6, "Your rating", rating, 8);
 
     final JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     addToWatchlistButton.setVisible(false);
@@ -105,16 +108,19 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     actionPanel.add(addToWatchlistButton);
     actionPanel.add(Box.createHorizontalStrut(12));
     actionPanel.add(watchlistStatusLabel);
-    header.gridy = 9;
+    header.gridy = 7;
     header.insets = new Insets(16, 0, 0, 0);
     content.add(actionPanel, header);
 
     JPanel details = new JPanel(new BorderLayout(20, 0));
     poster.setVerticalAlignment(JLabel.TOP);
     details.add(poster, BorderLayout.WEST);
-    details.add(content, BorderLayout.CENTER);
+    JPanel info = new JPanel(new BorderLayout());
+    info.add(content, BorderLayout.NORTH);
+    info.add(errorLabel, BorderLayout.CENTER);
+    details.add(info, BorderLayout.CENTER);
     add(details, BorderLayout.NORTH);
-    add(errorLabel, BorderLayout.CENTER);
+    add(summaryPanel, BorderLayout.CENTER);
     stateChanged();
   }
 
@@ -239,6 +245,7 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     boolean hasError = error != null && !error.isBlank();
     errorLabel.setText(error);
     errorLabel.setVisible(hasError);
+    summaryPanel.setVisible(!hasError);
     content.setVisible(!hasError);
     poster.setIcon(null);
     poster.setVisible(false);
@@ -252,7 +259,7 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
         ? year : year + " · " + String.join(", ", state.getGenres()));
     director.setText(state.getDirector());
     int minutes = state.getRuntimeMinutes();
-    runtime.setText(minutes > 0 ? minutes + " min" : "Unknown");
+    runtime.setText(minutes > 0 ? minutes + " min" : "Runtime unknown");
     String summary = state.getOverview();
     overview.setText(summary.isBlank() ? "No overview available." : summary);
     overview.setCaretPosition(0);
