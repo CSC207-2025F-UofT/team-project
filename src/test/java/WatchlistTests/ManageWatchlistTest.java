@@ -4,33 +4,55 @@ import entities.WatchlistMovie;
 import entities.WatchlistMovieFactory;
 import org.junit.jupiter.api.Test;
 
-import use_case.ManageWatchlist.*;
-import use_case.DisplayWatchlist.*;
+import use_case.ManageWatchlist.ManageWatchlistDataAccessInterface;
+import use_case.ManageWatchlist.ManageWatchlistInputData;
+import use_case.ManageWatchlist.ManageWatchlistInteractor;
+import use_case.ManageWatchlist.ManageWatchlistOutputBoundary;
+import use_case.ManageWatchlist.ManageWatchlistOutputData;
+
+import use_case.DisplayWatchlist.DisplayWatchlistDataAccessInterface;
+import use_case.DisplayWatchlist.DisplayWatchlistInputData;
+import use_case.DisplayWatchlist.DisplayWatchlistInteractor;
+import use_case.DisplayWatchlist.DisplayWatchlistOutputBoundary;
+import use_case.DisplayWatchlist.DisplayWatchlistOutputData;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class WatchlistTest {
+/**
+ * Tests for managing and displaying user watchlists.
+ */
+class ManageWatchlistTest {
 
+    /** In-memory storage for watchlist tests. */
     private final MemoryStore store = new MemoryStore();
 
+    /** Records manage watchlist results. */
     private final RecordingManagePresenter managePresenter =
             new RecordingManagePresenter();
 
+    /** Records display watchlist results. */
     private final RecordingDisplayPresenter displayPresenter =
             new RecordingDisplayPresenter();
 
+    /** Factory for creating watchlist movies. */
     private final WatchlistMovieFactory factory =
             new WatchlistMovieFactory();
 
+    /** Interactor for adding and removing movies. */
     private final ManageWatchlistInteractor manage =
             new ManageWatchlistInteractor(
                     store, managePresenter, factory);
 
+    /** Interactor for displaying saved movies. */
     private final DisplayWatchlistInteractor display =
             new DisplayWatchlistInteractor(
                     store, displayPresenter);
@@ -306,18 +328,21 @@ class WatchlistTest {
     private static final class RecordingManagePresenter
             implements ManageWatchlistOutputBoundary {
 
+        /** Stores the successful manage watchlist result. */
         private ManageWatchlistOutputData success;
+
+        /** Stores the error message. */
         private String error;
 
         @Override
         public void prepareSuccessView(
-                ManageWatchlistOutputData outputData) {
+                final ManageWatchlistOutputData outputData) {
             success = outputData;
             error = null;
         }
 
         @Override
-        public void prepareFailView(String errorMessage) {
+        public void prepareFailView(final String errorMessage) {
             error = errorMessage;
             success = null;
         }
@@ -326,18 +351,21 @@ class WatchlistTest {
     private static final class RecordingDisplayPresenter
             implements DisplayWatchlistOutputBoundary {
 
+        /** Stores the successful display watchlist result. */
         private DisplayWatchlistOutputData success;
+
+        /** Stores the error message. */
         private String error;
 
         @Override
         public void prepareSuccessView(
-                DisplayWatchlistOutputData outputData) {
+                final DisplayWatchlistOutputData outputData) {
             success = outputData;
             error = null;
         }
 
         @Override
-        public void prepareFailView(String errorMessage) {
+        public void prepareFailView(final String errorMessage) {
             error = errorMessage;
             success = null;
         }
@@ -352,12 +380,13 @@ class WatchlistTest {
             implements ManageWatchlistDataAccessInterface,
             DisplayWatchlistDataAccessInterface {
 
+        /** Stores watchlist movies for each user. */
         private final Map<String, List<WatchlistMovie>> entries =
                 new HashMap<>();
 
         @Override
         public boolean isInWatchlist(
-                String username, String movieId) {
+                final String username, final String movieId) {
 
             for (WatchlistMovie movie : getWatchlist(username)) {
                 if (movie.getId().equals(movieId)) {
@@ -370,7 +399,7 @@ class WatchlistTest {
 
         @Override
         public void addToWatchlist(
-                String username, WatchlistMovie movie) {
+                final String username, final WatchlistMovie movie) {
 
             entries.computeIfAbsent(
                     username, key -> new ArrayList<>()
@@ -379,7 +408,7 @@ class WatchlistTest {
 
         @Override
         public void removeFromWatchlist(
-                String username, String movieId) {
+                final String username, final String movieId) {
 
             List<WatchlistMovie> movies = entries.get(username);
 
@@ -390,7 +419,7 @@ class WatchlistTest {
         }
 
         @Override
-        public List<WatchlistMovie> getWatchlist(String username) {
+        public List<WatchlistMovie> getWatchlist(final String username) {
             return new ArrayList<>(
                     entries.getOrDefault(
                             username, new ArrayList<>()));
