@@ -31,10 +31,9 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 
 /**
- * A pop-up that shows one recipe: picture, name, category, servings,
- * ingredients, instructions and, for a saved recipe, the user's notes. Opens
- * itself when its view model reports a recipe; shows a message box instead when
- * the view model reports an error. The picture loads in the background.
+ * A pop-up that shows one recipe: picture, name, category, servings, ingredients, instructions and,
+ * for a saved recipe, the user's notes. Opens itself when its view model reports a recipe; shows a
+ * message box instead when the view model reports an error. The picture loads in the background.
  */
 public class RecipeDetailsDialog extends JDialog implements RecipeDetailsViewModelListener {
 
@@ -70,17 +69,15 @@ public class RecipeDetailsDialog extends JDialog implements RecipeDetailsViewMod
     recipeDetailsViewModel.addListener(this);
   }
 
-  /**
-   * Shows the error in a message box, or fills the dialog and shows it.
-   */
+  /** Shows the error in a message box, or fills the dialog and shows it. */
   @Override
   public void stateChanged() {
     final RecipeDetailsState state = recipeDetailsViewModel.getState();
-    final Window activeWindow = KeyboardFocusManager.getCurrentKeyboardFocusManager()
-        .getActiveWindow();
+    final Window activeWindow =
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
     if (state.getErrorMessage() != null) {
-      JOptionPane.showMessageDialog(activeWindow, state.getErrorMessage(), TITLE,
-          JOptionPane.ERROR_MESSAGE);
+      JOptionPane.showMessageDialog(
+          activeWindow, state.getErrorMessage(), TITLE, JOptionPane.ERROR_MESSAGE);
       return;
     }
     fillFields(state);
@@ -107,8 +104,8 @@ public class RecipeDetailsDialog extends JDialog implements RecipeDetailsViewMod
   }
 
   /**
-   * Shows the loading text, then downloads the picture on a background thread
-   * so the Swing thread never waits on the network.
+   * Shows the loading text, then downloads the picture on a background thread so the Swing thread
+   * never waits on the network.
    */
   private void loadImage(String imageUrl) {
     currentImageUrl = imageUrl;

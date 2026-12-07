@@ -16,11 +16,12 @@ import use_case.generate_grocery_list.GenerateGroceryListDataAccessInterface;
 import use_case.load_grocery_list.LoadGroceryListDataAccessInterface;
 
 /**
- * Keeps the grocery list in a SQLite database file, so the last generated list
- * and its checked items are still there after the app closes. A drop-in for
- * {@link InMemoryGroceryListDataAccessObject}.
+ * Keeps the grocery list in a SQLite database file, so the last generated list and its checked
+ * items are still there after the app closes. A drop-in for {@link
+ * InMemoryGroceryListDataAccessObject}.
  *
- * <p>Schema:</p>
+ * <p>Schema:
+ *
  * <pre>
  * grocery_items(position INTEGER PRIMARY KEY, ingredient_name TEXT NOT NULL,
  *               checked INTEGER NOT NULL)
@@ -29,15 +30,16 @@ import use_case.load_grocery_list.LoadGroceryListDataAccessInterface;
  *                       PRIMARY KEY (item_position, position))
  * </pre>
  *
- * <p>The plan is not stored here. Like the in-memory version, each
- * {@link #getMealPlan()} asks the given source again.</p>
+ * <p>The plan is not stored here. Like the in-memory version, each {@link #getMealPlan()} asks the
+ * given source again.
  *
- * <p>Each method opens its own connection and closes it before returning. Every
- * {@link SQLException} is rethrown as a {@link GroceryListStorageException}.</p>
+ * <p>Each method opens its own connection and closes it before returning. Every {@link
+ * SQLException} is rethrown as a {@link GroceryListStorageException}.
  */
 public class SqliteGroceryListDataAccessObject
-    implements GenerateGroceryListDataAccessInterface, LoadGroceryListDataAccessInterface,
-    CheckOffGroceryItemDataAccessInterface {
+    implements GenerateGroceryListDataAccessInterface,
+        LoadGroceryListDataAccessInterface,
+        CheckOffGroceryItemDataAccessInterface {
 
   private static final String CREATE_ITEMS_TABLE =
       "CREATE TABLE IF NOT EXISTS grocery_items ("
@@ -73,19 +75,18 @@ public class SqliteGroceryListDataAccessObject
   private final Supplier<MealPlan> mealPlanSource;
 
   /**
-   * Opens (or creates) the database at the given URL and makes sure both tables
-   * exist.
+   * Opens (or creates) the database at the given URL and makes sure both tables exist.
    *
-   * @param url            a JDBC URL such as {@code "jdbc:sqlite:solid_meals.db"}
-   * @param mealPlanSource gives the current plan each time it is called, such as
-   *                       {@code mealPlanDataAccess::getMealPlan}
+   * @param url a JDBC URL such as {@code "jdbc:sqlite:solid_meals.db"}
+   * @param mealPlanSource gives the current plan each time it is called, such as {@code
+   *     mealPlanDataAccess::getMealPlan}
    * @throws GroceryListStorageException if the database cannot be opened
    */
   public SqliteGroceryListDataAccessObject(String url, Supplier<MealPlan> mealPlanSource) {
     this.url = url;
     this.mealPlanSource = mealPlanSource;
     try (Connection connection = DriverManager.getConnection(url);
-         Statement statement = connection.createStatement()) {
+        Statement statement = connection.createStatement()) {
       statement.execute(CREATE_ITEMS_TABLE);
       statement.execute(CREATE_MEASURES_TABLE);
     } catch (SQLException e) {
@@ -104,8 +105,8 @@ public class SqliteGroceryListDataAccessObject
   }
 
   /**
-   * Replaces the saved list with the given items, keeping their order and
-   * checked state. Either the whole list is saved or nothing changes.
+   * Replaces the saved list with the given items, keeping their order and checked state. Either the
+   * whole list is saved or nothing changes.
    *
    * @param items the items of the new list, in display order
    */
@@ -129,15 +130,16 @@ public class SqliteGroceryListDataAccessObject
   public List<GroceryItem> getGroceryList() {
     List<GroceryItem> items = new ArrayList<>();
     try (Connection connection = DriverManager.getConnection(url);
-         PreparedStatement statement = connection.prepareStatement(SELECT_LIST);
-         ResultSet row = statement.executeQuery()) {
+        PreparedStatement statement = connection.prepareStatement(SELECT_LIST);
+        ResultSet row = statement.executeQuery()) {
       int currentPosition = -1;
       GroceryItem current = null;
       while (row.next()) {
         int position = row.getInt("position");
         if (current == null || position != currentPosition) {
-          current = new GroceryItem(row.getString("ingredient_name"), List.of(),
-              row.getInt("checked") != 0);
+          current =
+              new GroceryItem(
+                  row.getString("ingredient_name"), List.of(), row.getInt("checked") != 0);
           items.add(current);
           currentPosition = position;
         }
@@ -152,8 +154,8 @@ public class SqliteGroceryListDataAccessObject
   /** Deletes every saved row, then inserts the given items and their measures. */
   private void replaceList(Connection connection, List<GroceryItem> items) throws SQLException {
     try (Statement delete = connection.createStatement();
-         PreparedStatement insertItem = connection.prepareStatement(INSERT_ITEM);
-         PreparedStatement insertMeasure = connection.prepareStatement(INSERT_MEASURE)) {
+        PreparedStatement insertItem = connection.prepareStatement(INSERT_ITEM);
+        PreparedStatement insertMeasure = connection.prepareStatement(INSERT_MEASURE)) {
       delete.executeUpdate(DELETE_MEASURES);
       delete.executeUpdate(DELETE_ITEMS);
 

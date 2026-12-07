@@ -13,9 +13,9 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 /**
- * Shows the recipe the user picked, buttons to see its details or save it,
- * and the result of the save. Details passes the picked recipe's apiId to the
- * hook set with {@link #setOnViewDetails(Consumer)}.
+ * Shows the recipe the user picked, buttons to see its details or save it, and the result of the
+ * save. Details passes the picked recipe's apiId to the hook set with {@link
+ * #setOnViewDetails(Consumer)}.
  */
 public class SaveRecipePanel extends JPanel implements SaveRecipeViewModelListener {
 
@@ -31,7 +31,7 @@ public class SaveRecipePanel extends JPanel implements SaveRecipeViewModelListen
   private final JLabel messageLabel = new JLabel(EMPTY_MESSAGE);
 
   private String selectedApiId;
-  private Consumer<String> onViewDetails = apiId -> { };
+  private Consumer<String> onViewDetails = apiId -> {};
 
   /**
    * Creates the panel with no recipe picked.
@@ -39,8 +39,8 @@ public class SaveRecipePanel extends JPanel implements SaveRecipeViewModelListen
    * @param saveRecipeViewModel the view model that holds the save result
    * @param saveRecipeController the controller called when Save is clicked
    */
-  public SaveRecipePanel(SaveRecipeViewModel saveRecipeViewModel,
-                         SaveRecipeController saveRecipeController) {
+  public SaveRecipePanel(
+      SaveRecipeViewModel saveRecipeViewModel, SaveRecipeController saveRecipeController) {
     this.saveRecipeViewModel = saveRecipeViewModel;
     this.saveRecipeController = saveRecipeController;
 
@@ -75,9 +75,7 @@ public class SaveRecipePanel extends JPanel implements SaveRecipeViewModelListen
     this.onViewDetails = apiIdHandler;
   }
 
-  /**
-   * Shows the success or error message of the last save.
-   */
+  /** Shows the success or error message of the last save. */
   @Override
   public void stateChanged() {
     final SaveRecipeState state = saveRecipeViewModel.getState();

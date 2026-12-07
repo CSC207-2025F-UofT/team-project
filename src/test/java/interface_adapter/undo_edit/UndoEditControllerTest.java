@@ -7,14 +7,14 @@ import use_case.undo_edit.UndoEditInputData;
 
 class UndoEditControllerTest {
 
-    private UndoEditInputData received;
+  private UndoEditInputData received;
 
-    @Test
-    void sendsTheRecipesApiIdToTheUseCase() {
-        UndoEditController controller = new UndoEditController(input -> received = input);
+  @Test
+  void sendsTheRecipesApiIdToTheUseCase() {
+    UndoEditController controller = new UndoEditController(input -> received = input);
 
-        controller.execute("52772");
+    controller.execute("52772");
 
-        assertEquals("52772", received.getApiId());
-    }
+    assertEquals("52772", received.getApiId());
+  }
 }

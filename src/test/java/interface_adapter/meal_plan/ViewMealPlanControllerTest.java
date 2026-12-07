@@ -1,20 +1,19 @@
 package interface_adapter.meal_plan;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
 
 class ViewMealPlanControllerTest {
 
-    private int calls;
+  private int calls;
 
-    @Test
-    void runsTheUseCaseOnce() {
-        ViewMealPlanController controller = new ViewMealPlanController(() -> calls++);
+  @Test
+  void runsTheUseCaseOnce() {
+    ViewMealPlanController controller = new ViewMealPlanController(() -> calls++);
 
-        controller.execute();
+    controller.execute();
 
-        assertEquals(1, calls);
-    }
+    assertEquals(1, calls);
+  }
 }
-

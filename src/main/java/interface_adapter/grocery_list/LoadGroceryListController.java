@@ -2,10 +2,7 @@ package interface_adapter.grocery_list;
 
 import use_case.load_grocery_list.LoadGroceryListInputBoundary;
 
-/**
- * Asks for the saved grocery list, so the grocery list screen shows it at
- * startup.
- */
+/** Asks for the saved grocery list, so the grocery list screen shows it at startup. */
 public class LoadGroceryListController {
 
   private final LoadGroceryListInputBoundary interactor;
@@ -19,9 +16,7 @@ public class LoadGroceryListController {
     this.interactor = interactor;
   }
 
-  /**
-   * Shows the grocery list saved last.
-   */
+  /** Shows the grocery list saved last. */
   public void execute() {
     interactor.execute();
   }

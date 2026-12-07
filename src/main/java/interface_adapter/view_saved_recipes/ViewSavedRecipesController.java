@@ -3,8 +3,8 @@ package interface_adapter.view_saved_recipes;
 import use_case.view_saved_recipes.ViewSavedRecipesInputBoundary;
 
 /**
- * The Controller for the View Saved Recipes use case. Turns "show my saved
- * recipes" from the view into a call on the input boundary.
+ * The Controller for the View Saved Recipes use case. Turns "show my saved recipes" from the view
+ * into a call on the input boundary.
  */
 public class ViewSavedRecipesController {
 
@@ -19,9 +19,7 @@ public class ViewSavedRecipesController {
     this.viewSavedRecipesInteractor = viewSavedRecipesInteractor;
   }
 
-  /**
-   * Executes the View Saved Recipes use case.
-   */
+  /** Executes the View Saved Recipes use case. */
   public void execute() {
     viewSavedRecipesInteractor.execute();
   }

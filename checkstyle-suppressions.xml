@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+    "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<suppressions>
+    <!-- Package names follow the course's Clean Architecture convention
+         (interface_adapter, use_case.save_recipe, ...), which uses underscores. -->
+    <suppress checks="PackageName" files=".*"/>
+</suppressions>

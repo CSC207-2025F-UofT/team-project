@@ -1,8 +1,8 @@
 package use_case.check_off_grocery_item;
 
 /**
- * Output boundary for the Check Off Grocery Item use case. The presenter
- * implements this to update the grocery list screen.
+ * Output boundary for the Check Off Grocery Item use case. The presenter implements this to update
+ * the grocery list screen.
  */
 public interface CheckOffGroceryItemOutputBoundary {
 

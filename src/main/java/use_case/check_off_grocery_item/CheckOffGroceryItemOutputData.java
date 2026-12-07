@@ -1,8 +1,6 @@
 package use_case.check_off_grocery_item;
 
-/**
- * The item that was changed and its new checked state. Immutable.
- */
+/** The item that was changed and its new checked state. Immutable. */
 public class CheckOffGroceryItemOutputData {
 
   private final String ingredientName;
@@ -12,7 +10,7 @@ public class CheckOffGroceryItemOutputData {
    * Creates the output data.
    *
    * @param ingredientName the item's ingredient name, spelled as on the saved list
-   * @param checked        the item's checked state after the change
+   * @param checked the item's checked state after the change
    */
   public CheckOffGroceryItemOutputData(String ingredientName, boolean checked) {
     this.ingredientName = ingredientName;

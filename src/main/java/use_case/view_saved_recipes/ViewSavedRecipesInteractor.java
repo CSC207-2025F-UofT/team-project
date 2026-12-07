@@ -5,8 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The interactor for the View Saved Recipes use case. Turns each saved recipe
- * into a summary and keeps the saved order.
+ * The interactor for the View Saved Recipes use case. Turns each saved recipe into a summary and
+ * keeps the saved order.
  */
 public class ViewSavedRecipesInteractor implements ViewSavedRecipesInputBoundary {
 
@@ -17,17 +17,16 @@ public class ViewSavedRecipesInteractor implements ViewSavedRecipesInputBoundary
    * Creates the interactor.
    *
    * @param recipeDataAccess the user's saved-recipe collection
-   * @param presenter        receives the list of saved recipes
+   * @param presenter receives the list of saved recipes
    */
-  public ViewSavedRecipesInteractor(ViewSavedRecipesDataAccessInterface recipeDataAccess,
-                                    ViewSavedRecipesOutputBoundary presenter) {
+  public ViewSavedRecipesInteractor(
+      ViewSavedRecipesDataAccessInterface recipeDataAccess,
+      ViewSavedRecipesOutputBoundary presenter) {
     this.recipeDataAccess = recipeDataAccess;
     this.presenter = presenter;
   }
 
-  /**
-   * Lists every saved recipe, or an empty list when nothing is saved.
-   */
+  /** Lists every saved recipe, or an empty list when nothing is saved. */
   @Override
   public void execute() {
     List<Recipe> recipes = recipeDataAccess.getSavedRecipes();

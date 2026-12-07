@@ -2,10 +2,7 @@ package use_case.load_grocery_list;
 
 import java.util.List;
 
-/**
- * The saved grocery list as plain data for the presenter, in display order.
- * Immutable.
- */
+/** The saved grocery list as plain data for the presenter, in display order. Immutable. */
 public class LoadGroceryListOutputData {
 
   private final List<SavedGroceryItem> items;

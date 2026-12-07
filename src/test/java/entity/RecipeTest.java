@@ -15,11 +15,19 @@ class RecipeTest {
 
   @Test
   void fullConstructorStoresEveryField() {
-    List<Ingredient> ingredients = List.of(
-        new Ingredient("Chicken", "500 g"), new Ingredient("Soy Sauce", "3/4 cup"));
+    List<Ingredient> ingredients =
+        List.of(new Ingredient("Chicken", "500 g"), new Ingredient("Soy Sauce", "3/4 cup"));
 
-    Recipe recipe = new Recipe("52772", "Teriyaki Chicken", "Chicken", ingredients,
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg", 4, "Use less sugar.");
+    Recipe recipe =
+        new Recipe(
+            "52772",
+            "Teriyaki Chicken",
+            "Chicken",
+            ingredients,
+            "Bake for 30 minutes.",
+            "https://example.com/teriyaki.jpg",
+            4,
+            "Use less sugar.");
 
     assertEquals("52772", recipe.getApiId());
     assertEquals("Teriyaki Chicken", recipe.getName());
@@ -35,8 +43,14 @@ class RecipeTest {
 
   @Test
   void shortConstructorUsesOneServingAndNoNotes() {
-    Recipe recipe = new Recipe("52772", "Teriyaki Chicken", "Chicken", List.of(),
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg");
+    Recipe recipe =
+        new Recipe(
+            "52772",
+            "Teriyaki Chicken",
+            "Chicken",
+            List.of(),
+            "Bake for 30 minutes.",
+            "https://example.com/teriyaki.jpg");
 
     assertEquals(1, recipe.getServings());
     assertEquals("", recipe.getUserNotes());
@@ -44,8 +58,7 @@ class RecipeTest {
 
   @Test
   void nullOptionalTextBecomesEmpty() {
-    Recipe recipe = new Recipe("52772", "Teriyaki Chicken", null, List.of(),
-        null, null, 4, null);
+    Recipe recipe = new Recipe("52772", "Teriyaki Chicken", null, List.of(), null, null, 4, null);
 
     assertEquals("", recipe.getCategory());
     assertEquals("", recipe.getInstructions());
@@ -57,53 +70,104 @@ class RecipeTest {
 
   @Test
   void nullApiIdThrows() {
-    assertThrows(IllegalArgumentException.class, () -> new Recipe(
-        null, "Teriyaki Chicken", "Chicken", List.of(),
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Recipe(
+                null,
+                "Teriyaki Chicken",
+                "Chicken",
+                List.of(),
+                "Bake for 30 minutes.",
+                "https://example.com/teriyaki.jpg"));
   }
 
   @Test
   void blankApiIdThrows() {
-    assertThrows(IllegalArgumentException.class, () -> new Recipe(
-        "   ", "Teriyaki Chicken", "Chicken", List.of(),
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Recipe(
+                "   ",
+                "Teriyaki Chicken",
+                "Chicken",
+                List.of(),
+                "Bake for 30 minutes.",
+                "https://example.com/teriyaki.jpg"));
   }
 
   @Test
   void nullNameThrows() {
-    assertThrows(IllegalArgumentException.class, () -> new Recipe(
-        "52772", null, "Chicken", List.of(),
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Recipe(
+                "52772",
+                null,
+                "Chicken",
+                List.of(),
+                "Bake for 30 minutes.",
+                "https://example.com/teriyaki.jpg"));
   }
 
   @Test
   void blankNameThrows() {
-    assertThrows(IllegalArgumentException.class, () -> new Recipe(
-        "52772", "   ", "Chicken", List.of(),
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Recipe(
+                "52772",
+                "   ",
+                "Chicken",
+                List.of(),
+                "Bake for 30 minutes.",
+                "https://example.com/teriyaki.jpg"));
   }
 
   @Test
   void nullIngredientsThrows() {
-    assertThrows(IllegalArgumentException.class, () -> new Recipe(
-        "52772", "Teriyaki Chicken", "Chicken", null,
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Recipe(
+                "52772",
+                "Teriyaki Chicken",
+                "Chicken",
+                null,
+                "Bake for 30 minutes.",
+                "https://example.com/teriyaki.jpg"));
   }
 
   @Test
   void ingredientsContainingNullThrows() {
     List<Ingredient> ingredients = Arrays.asList(new Ingredient("Salt", "1 tsp"), null);
 
-    assertThrows(IllegalArgumentException.class, () -> new Recipe(
-        "52772", "Teriyaki Chicken", "Chicken", ingredients,
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Recipe(
+                "52772",
+                "Teriyaki Chicken",
+                "Chicken",
+                ingredients,
+                "Bake for 30 minutes.",
+                "https://example.com/teriyaki.jpg"));
   }
 
   @Test
   void zeroServingsThrows() {
-    assertThrows(IllegalArgumentException.class, () -> new Recipe(
-        "52772", "Teriyaki Chicken", "Chicken", List.of(),
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg", 0, ""));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Recipe(
+                "52772",
+                "Teriyaki Chicken",
+                "Chicken",
+                List.of(),
+                "Bake for 30 minutes.",
+                "https://example.com/teriyaki.jpg",
+                0,
+                ""));
   }
 
   // Group 3: protected ingredient list
@@ -218,17 +282,31 @@ class RecipeTest {
 
   /** Creates a valid recipe with 4 servings, notes and the given ingredients. */
   private static Recipe createRecipe(List<Ingredient> ingredients) {
-    return new Recipe("52772", "Teriyaki Chicken", "Chicken", ingredients,
-        "Bake for 30 minutes.", "https://example.com/teriyaki.jpg", 4, "Use less sugar.");
+    return new Recipe(
+        "52772",
+        "Teriyaki Chicken",
+        "Chicken",
+        ingredients,
+        "Bake for 30 minutes.",
+        "https://example.com/teriyaki.jpg",
+        4,
+        "Use less sugar.");
   }
 
   // Group: Memento (undo an edit)
 
   @Test
   void restoreBringsBackServingsNotesAndIngredients() {
-    Recipe recipe = new Recipe("52772", "Teriyaki Chicken", "Chicken",
+    Recipe recipe =
+        new Recipe(
+            "52772",
+            "Teriyaki Chicken",
+            "Chicken",
             List.of(new Ingredient("Chicken", "500 g"), new Ingredient("Soy Sauce", "3/4 cup")),
-            "Bake for 30 minutes.", "", 2, "Original notes");
+            "Bake for 30 minutes.",
+            "",
+            2,
+            "Original notes");
     Recipe.Memento before = recipe.createMemento();
 
     recipe.setServings(6);
@@ -239,14 +317,20 @@ class RecipeTest {
     assertEquals(2, recipe.getServings());
     assertEquals("Original notes", recipe.getUserNotes());
     assertEquals(
-            List.of(new Ingredient("Chicken", "500 g"), new Ingredient("Soy Sauce", "3/4 cup")),
-            recipe.getIngredients());
+        List.of(new Ingredient("Chicken", "500 g"), new Ingredient("Soy Sauce", "3/4 cup")),
+        recipe.getIngredients());
   }
 
   @Test
   void mementoIsNotChangedByLaterEdits() {
-    Recipe recipe = new Recipe("52772", "Teriyaki Chicken", "Chicken",
-            List.of(new Ingredient("Chicken", "500 g")), "", "");
+    Recipe recipe =
+        new Recipe(
+            "52772",
+            "Teriyaki Chicken",
+            "Chicken",
+            List.of(new Ingredient("Chicken", "500 g")),
+            "",
+            "");
     Recipe.Memento before = recipe.createMemento();
     recipe.replaceIngredientAt(0, new Ingredient("Tofu", "400 g"));
     Recipe.Memento after = recipe.createMemento();
@@ -259,14 +343,30 @@ class RecipeTest {
   }
 
   @Test
-  void restoreWorksOnAFreshlyLoadedCopyOfTheSameRecipe() {
+  void restoreWorksOnFreshlyLoadedCopyOfSameRecipe() {
     // The SQLite DAO returns a new Recipe object on every load, so Undo restores
     // onto a different object than the one that made the snapshot.
-    Recipe loadedBeforeEdit = new Recipe("52772", "Teriyaki Chicken", "Chicken",
-            List.of(new Ingredient("Chicken", "500 g")), "", "", 2, "Original notes");
+    Recipe loadedBeforeEdit =
+        new Recipe(
+            "52772",
+            "Teriyaki Chicken",
+            "Chicken",
+            List.of(new Ingredient("Chicken", "500 g")),
+            "",
+            "",
+            2,
+            "Original notes");
     Recipe.Memento before = loadedBeforeEdit.createMemento();
-    Recipe loadedAfterEdit = new Recipe("52772", "Teriyaki Chicken", "Chicken",
-            List.of(new Ingredient("Tofu", "400 g")), "", "", 5, "Edited notes");
+    Recipe loadedAfterEdit =
+        new Recipe(
+            "52772",
+            "Teriyaki Chicken",
+            "Chicken",
+            List.of(new Ingredient("Tofu", "400 g")),
+            "",
+            "",
+            5,
+            "Edited notes");
 
     loadedAfterEdit.restore(before);
 
@@ -284,12 +384,11 @@ class RecipeTest {
 
   @Test
   void restoreSnapshotOfAnotherRecipeThrowsAndKeepsState() {
-    Recipe teriyaki = new Recipe("52772", "Teriyaki Chicken", "Chicken", List.of(), "", "",
-            3, "Mine");
+    Recipe teriyaki =
+        new Recipe("52772", "Teriyaki Chicken", "Chicken", List.of(), "", "", 3, "Mine");
     Recipe pancakes = new Recipe("52854", "Pancakes", "Dessert", List.of(), "", "");
 
-    assertThrows(IllegalArgumentException.class,
-            () -> teriyaki.restore(pancakes.createMemento()));
+    assertThrows(IllegalArgumentException.class, () -> teriyaki.restore(pancakes.createMemento()));
     assertEquals(3, teriyaki.getServings());
     assertEquals("Mine", teriyaki.getUserNotes());
   }

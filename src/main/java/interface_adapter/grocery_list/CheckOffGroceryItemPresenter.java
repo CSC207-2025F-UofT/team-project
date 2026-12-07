@@ -3,9 +3,7 @@ package interface_adapter.grocery_list;
 import use_case.check_off_grocery_item.CheckOffGroceryItemOutputBoundary;
 import use_case.check_off_grocery_item.CheckOffGroceryItemOutputData;
 
-/**
- * Turns Check Off Grocery Item results into grocery list screen state.
- */
+/** Turns Check Off Grocery Item results into grocery list screen state. */
 public class CheckOffGroceryItemPresenter implements CheckOffGroceryItemOutputBoundary {
 
   private final GroceryListViewModel viewModel;
@@ -33,8 +31,8 @@ public class CheckOffGroceryItemPresenter implements CheckOffGroceryItemOutputBo
   }
 
   /**
-   * Shows why the item could not be changed. The lines stay as they were, so
-   * the view puts the checkbox back.
+   * Shows why the item could not be changed. The lines stay as they were, so the view puts the
+   * checkbox back.
    *
    * @param error a message for the user
    */

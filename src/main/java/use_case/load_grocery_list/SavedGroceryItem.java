@@ -3,8 +3,8 @@ package use_case.load_grocery_list;
 import java.util.List;
 
 /**
- * One saved grocery item as plain data for the presenter, so the presenter
- * never sees a {@link entity.GroceryItem}. Immutable.
+ * One saved grocery item as plain data for the presenter, so the presenter never sees a {@link
+ * entity.GroceryItem}. Immutable.
  */
 public final class SavedGroceryItem {
 
@@ -16,8 +16,8 @@ public final class SavedGroceryItem {
    * Creates the item from a copy of the given measures.
    *
    * @param ingredientName the ingredient name
-   * @param measures       every measure for the ingredient; must not contain null
-   * @param checked        whether the user has checked the item off
+   * @param measures every measure for the ingredient; must not contain null
+   * @param checked whether the user has checked the item off
    */
   public SavedGroceryItem(String ingredientName, List<String> measures, boolean checked) {
     this.ingredientName = ingredientName;

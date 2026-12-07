@@ -11,8 +11,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for {@link CheckOffGroceryItemInteractor}, using a storage double that
- * counts saves and a presenter that records what it receives.
+ * Tests for {@link CheckOffGroceryItemInteractor}, using a storage double that counts saves and a
+ * presenter that records what it receives.
  */
 class CheckOffGroceryItemInteractorTest {
 
@@ -69,8 +69,9 @@ class CheckOffGroceryItemInteractorTest {
   @Test
   void checkingAnItemSavesTheTick() {
     // Arrange: a list of two unchecked items
-    CountingDataAccess dataAccess = new CountingDataAccess(
-        new GroceryItem("Onion", List.of("1")), new GroceryItem("Garlic", List.of("2")));
+    CountingDataAccess dataAccess =
+        new CountingDataAccess(
+            new GroceryItem("Onion", List.of("1")), new GroceryItem("Garlic", List.of("2")));
 
     // Act: tick Garlic
     new CheckOffGroceryItemInteractor(dataAccess, presenter)

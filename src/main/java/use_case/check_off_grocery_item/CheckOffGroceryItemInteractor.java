@@ -4,13 +4,12 @@ import entity.GroceryItem;
 import java.util.List;
 
 /**
- * Checks a grocery item off as bought, or unchecks it, and saves the list so
- * the tick is still there after the app restarts (post-MVP use case: Check
- * Off Grocery Item).
+ * Checks a grocery item off as bought, or unchecks it, and saves the list so the tick is still
+ * there after the app restarts (post-MVP use case: Check Off Grocery Item).
  *
- * <p>Items are matched by ingredient name, ignoring case, the same way
- * Generate Grocery List combines them, so names on a list are unique. The
- * checked state changes only through {@link GroceryItem#toggleChecked()}.</p>
+ * <p>Items are matched by ingredient name, ignoring case, the same way Generate Grocery List
+ * combines them, so names on a list are unique. The checked state changes only through {@link
+ * GroceryItem#toggleChecked()}.
  */
 public class CheckOffGroceryItemInteractor implements CheckOffGroceryItemInputBoundary {
 
@@ -21,10 +20,11 @@ public class CheckOffGroceryItemInteractor implements CheckOffGroceryItemInputBo
    * Creates the interactor.
    *
    * @param dataAccess where the grocery list is read from and saved to
-   * @param presenter  where the result is sent
+   * @param presenter where the result is sent
    */
-  public CheckOffGroceryItemInteractor(CheckOffGroceryItemDataAccessInterface dataAccess,
-                                       CheckOffGroceryItemOutputBoundary presenter) {
+  public CheckOffGroceryItemInteractor(
+      CheckOffGroceryItemDataAccessInterface dataAccess,
+      CheckOffGroceryItemOutputBoundary presenter) {
     this.dataAccess = dataAccess;
     this.presenter = presenter;
   }
@@ -34,8 +34,7 @@ public class CheckOffGroceryItemInteractor implements CheckOffGroceryItemInputBo
     List<GroceryItem> items = dataAccess.getGroceryList();
     GroceryItem item = find(items, inputData.getIngredientName());
     if (item == null) {
-      presenter.prepareFailView(
-          inputData.getIngredientName() + " is not on your grocery list.");
+      presenter.prepareFailView(inputData.getIngredientName() + " is not on your grocery list.");
       return;
     }
 
