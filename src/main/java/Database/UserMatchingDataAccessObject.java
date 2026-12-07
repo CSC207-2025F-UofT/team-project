@@ -61,8 +61,8 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
                 UserMatchingData matchingData = new UserMatchingData(results.getString("username"));
                 matchingData.setSeenOthers(readValues(results, "seen"));
                 matchingData.setCollisions(readValues(results, "collisions"));
-                matchingData.setOutgoing(readValues(results, "outgoing"));
-                matchingData.setIncoming(readValues(results, "incoming"));
+                matchingData.setOutgoings(readValues(results, "outgoing"));
+                matchingData.setIncomings(readValues(results, "incoming"));
                 return Optional.of(matchingData);
             }
         }
