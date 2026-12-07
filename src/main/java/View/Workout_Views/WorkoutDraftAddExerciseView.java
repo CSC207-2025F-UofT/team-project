@@ -522,13 +522,26 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
         repsWheel.setValue(0);
         weightWheel.setValue(0);
         durationPicker.setSeconds(0);
-        if  (presetState) {
+        if (presetState) {
+            final WorkoutDraftAddExerciseState currentViewModelState = viewModel.getState();
+            currentViewModelState.setSets(0);
+            currentViewModelState.setRepsOrDistance(0);
+            currentViewModelState.setWeightOrTime(0);
+            requestInstructions(currentViewModelState.getExerciseName());
             viewModel.notifyStateChanged();
         } else {
             viewModel.setState(new WorkoutDraftAddExerciseState());
             viewModel.notifyStateChanged();
         }
         setVisible(true);
+        // Request instructions AFTER the form has been populated.
+        if (presetState) {
+            String exerciseName = viewModel.getState().getExerciseName();
+
+            if (exerciseName != null && !exerciseName.isBlank()) {
+                requestInstructions(exerciseName);
+            }
+        }
         SwingUtilities.invokeLater(() -> {
             if (isShowing()) {
                 titleField.requestFocusInWindow();
