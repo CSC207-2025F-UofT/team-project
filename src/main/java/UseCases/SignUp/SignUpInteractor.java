@@ -73,7 +73,8 @@ public class SignUpInteractor implements SignUpInputBoundary {
                 signUpInputData.getOccupation(),
                 signUpInputData.getBiography(),
                 signUpInputData.getContactUrl(),
-                signUpInputData.getProfilePictureUrl());
+                signUpInputData.getProfilePictureUrl(),
+                null);
         
         final User user = User.UserFactory(signUpInputData.getUsername(), signUpInputData.getPassword(), profile);
         try {

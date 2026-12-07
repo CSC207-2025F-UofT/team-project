@@ -26,11 +26,12 @@ public class UserTest {
         }
 
         UserProfile profile = UserProfile.UserProfileFactory(
-                "alice", "Alice", "A", 30, "Other", "Engineer", "", "", "");
+                "alice", "Alice", "A", 30, "Other", "Engineer", "", "", "", "spotify-alice");
         User user = User.UserFactory("alice", "password", profile);
         assertEquals("alice", user.getUsername());
         assertEquals("password", user.getPassword());
         assertSame(profile, user.getUserProfile());
+        assertEquals("spotify-alice", user.getUserProfile().getSpotifyUserId());
         assertNull(user.getOrganization());
     }
 
