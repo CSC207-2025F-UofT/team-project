@@ -28,7 +28,7 @@ Type your Chess.com username and load it. Pick a month, then pick one of the gam
 ## User Stories
 
 ### User Story 1
-As a player, I want to load my Chess.com games by entering my username, so that I can find all of my games I want to look back on.
+As a player, I want to load my Chess.com games by entering my username, so that I can find the games I want to look back on.
 
 ### User Story 2
 As a player, I want my games organised by month, so that I can quickly find a game I played at a particular time.
@@ -51,7 +51,7 @@ As a player, I want the app to remember my games, so that I can come back later 
 
 Each use case follows the lightweight format from the course notes.
 
-### Use Case 1: Load a player's games
+### Use Case 1: Load a user
 
 **User story:** 1, 6
 
@@ -60,28 +60,28 @@ Each use case follows the lightweight format from the course notes.
 **Preconditions:**
 - None.
 
-**Trigger:** The player asks to load the games of a Chess.com username, or the last session is reopened (Use Case 7).
+**Trigger:** The player asks to load a Chess.com username, or the player opens the app.
 
-**Success outcome:** The player sees every month in which the named player has games, with the first month's games listed, and those games are remembered for next time.
+**Success outcome:** The user's games are loaded and remembered for next time.
 
 **Main success scenario:**
-1. The player enters a Chess.com username and asks to load its games.
-2. The system gets all of that player's games: the remembered copy if the player was loaded before, otherwise the games from Chess.com, which it then remembers.
-3. The system lists the months in which the player has games, oldest first.
-4. The system tells the player whether the games came from the remembered copy ("Loaded from saved games") or were newly fetched ("Downloaded from Chess.com and saved").
-5. The system shows the games from the first month (Use Case 2).
-6. The system remembers this player as the last one loaded.
+1. The player enters a Chess.com username and asks to load it.
+2. The system gets the user's games: the remembered copy if the user was loaded before, otherwise the games from Chess.com, which it then remembers along with this user as the last one loaded.
+3. The system tells the player where the games came from ("Loaded from saved games" or "Downloaded from Chess.com API and saved").
+4. The system shows the user's months (Use Case 7) and the first month's games (Use Case 2).
 
 **Extensions:**
-- **1a.** The use case was started by Use Case 7.
-  1. The system fills in the remembered username for the player.
+- **1a.** The player opens the app, and a user was loaded the last time it was used.
+  1. The system uses that username, without the player entering anything.
   2. The use case continues at step 2.
-- **1b.** The same player is already shown.
-  1. Nothing changes, and the use case ends.
-- **2a.** The username doesn't exist, or the player has no games.
+- **1b.** The same user is already loaded.
+  1. The system tells the player that the user is already loaded, and nothing else changes.
+- **1c.** The player opens the app for the first time.
+  1. Nothing is loaded, and the use case ends.
+- **2a.** The username doesn't exist, or the user has no games.
   1. The system tells the player that the user was not found.
-  2. The months, games and last player stay as they were, and the use case ends.
-- **2b.** Some of the player's games use rules the app doesn't support (for example, the Crazyhouse variant), or have no moves.
+  2. The months, games and last user stay as they were, and the use case ends.
+- **2b.** Some of the user's games use rules the app doesn't support (for example, the Crazyhouse variant), or have no moves.
   1. The system leaves those games out and continues with the rest.
 
 ### Use Case 2: Show a month's games
@@ -196,26 +196,25 @@ Each use case follows the lightweight format from the course notes.
 - **2a.** One side can force checkmate.
   1. The system fills the bar completely with that side's colour.
 
-### Use Case 7: Reopen the last player
+### Use Case 7: Show the months
 
-**User story:** 6
+**User story:** 2
 
 **Primary actor:** Player
 
 **Preconditions:**
 - None.
 
-**Trigger:** The player opens the app.
+**Trigger:** Use Case 1 finishes trying to load a player's games.
 
-**Success outcome:** The app shows the same player, with their months and games, as when it was last closed.
+**Success outcome:** The player sees every month in which they have games.
 
 **Main success scenario:**
-1. The system finds which player was shown when the app was last closed.
-2. The system loads that player's games without the player entering anything (Use Case 1).
+1. The system lists the months in which the player has games, oldest first.
 
 **Extensions:**
-- **1a.** No player has been loaded before (for example, the first time the app is opened).
-  1. Nothing is loaded, the username is left empty, and the use case ends.
+- **1a.** The player's games could not be loaded (Use Case 1, extension 2a).
+  1. The list of months stays as it was, and the use case ends.
 
 ---
 
@@ -225,8 +224,8 @@ All seven use cases are part of the MVP:
 
 | Team Member | Leads | Also responsible for |
 |-------------|-------|----------------------|
-| Caleb Chang | Use Case 1: Load a player's games; Use Case 7: Reopen the last player | Data Storage|
-| Levi He | Use Case 2: Show a month's games | Remembering games between sessions |
+| Caleb Chang | Use Case 1: Load a user; Use Case 7: Show the months | Choosing between saved games and Chess.com |
+| Levi He | Use Case 2: Show a month's games | Saving games between sessions |
 | Enoch Wang | Use Case 3: Open a game; Use Case 4: Show the players | The main window's layout |
 | Samuele Bonardi | Use Case 5: Step through a game | Starting the app and connecting its parts |
 | Ryan Chan | Use Case 6: Show who is winning | Getting data from Chess.com and the chess computer |
