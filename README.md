@@ -797,16 +797,6 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 
 ---
 
-## Design Diagrams
-
-### UML Class Diagram
-
-### Sequence Diagrams
-
-[Back to top](#linked-out)
-
----
-
 ## How to Run 
 ### Requirements
 - Java Development Kit (JDK) 11
