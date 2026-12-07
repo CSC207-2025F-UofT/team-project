@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.hud.Mood;
 import interface_adapter.result.ResultState;
 import interface_adapter.result.ResultViewModel;
 
@@ -18,7 +19,7 @@ import javax.swing.JTextArea;
 
 /**
  * The screen at the end of a game: whether the week was won or lost,
- * why, and what happened last. From here the player can read the run's
+ * why, what happened last, and a word from the don. From here the player can read the run's
  * transcript or go back to the main menu.
  */
 public class ResultView extends JPanel implements PropertyChangeListener {
@@ -30,6 +31,10 @@ public class ResultView extends JPanel implements PropertyChangeListener {
     /** What ended the game, e.g. a character's last reply. A text area, not an HTML
      *  label, so the text is never read as markup (the reply can come from the LLM). */
     private final JTextArea lastEventArea = Theme.readOnlyText();
+    /** The don's face is this many pixels wide and high. */
+    private static final int FACE_SIZE = 64;
+    /** Sam, the residence don, with a last word on how the week went. */
+    private final SpeakerPanel donPanel = new SpeakerPanel(Portraits.DON_ID, FACE_SIZE);
     private final JButton backButton = Theme.primaryButton("Back to Main Menu");
     private final JButton transcriptButton = Theme.button("View Transcript");
 
@@ -43,6 +48,9 @@ public class ResultView extends JPanel implements PropertyChangeListener {
         lastEventArea.setColumns(34);
         lastEventArea.setVisible(false);
 
+        donPanel.setTextRows(2);
+        donPanel.setVisible(false);
+
         JPanel buttons = Theme.clearPanel();
         buttons.add(transcriptButton);
         buttons.add(backButton);
@@ -52,12 +60,15 @@ public class ResultView extends JPanel implements PropertyChangeListener {
         titleLabel.setAlignmentX(CENTER_ALIGNMENT);
         messageLabel.setAlignmentX(CENTER_ALIGNMENT);
         lastEventArea.setAlignmentX(CENTER_ALIGNMENT);
+        donPanel.setAlignmentX(CENTER_ALIGNMENT);
         buttons.setAlignmentX(CENTER_ALIGNMENT);
         card.add(titleLabel);
         card.add(Box.createVerticalStrut(12));
         card.add(messageLabel);
         card.add(Box.createVerticalStrut(12));
         card.add(lastEventArea);
+        card.add(Box.createVerticalStrut(16));
+        card.add(donPanel);
         card.add(Box.createVerticalStrut(16));
         card.add(buttons);
         card.setMinimumSize(new Dimension(520, 0));
@@ -73,10 +84,14 @@ public class ResultView extends JPanel implements PropertyChangeListener {
         if (state.isWon()) {
             titleLabel.setText("YOU WIN!");
             titleLabel.setForeground(Theme.GOOD);
+            donPanel.setMood(Mood.CHEERFUL);
         } else {
             titleLabel.setText("GAME OVER");
             titleLabel.setForeground(Theme.BAD);
+            donPanel.setMood(Mood.WORRIED);
         }
+        donPanel.setText(state.getDonLine());
+        donPanel.setVisible(!state.getDonLine().isEmpty());
 
         messageLabel.setText(state.getMessage());
         lastEventArea.setText(state.getLastEvent());

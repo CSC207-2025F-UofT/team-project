@@ -14,9 +14,16 @@ public class ResultState {
             "That was the last straw. One of your stats has hit 0, and your semester is over.";
     public static final String LOW_ACADEMIC_TEXT = "Your Academic Survival is below 60.";
 
+    /** What the don says to the player at the end, for each way a game can finish (Story 16). */
+    public static final String WON_DON_LINE = "You made it. I knew you would. Mostly.";
+    public static final String STAT_ZERO_DON_LINE =
+            "That was a rough one. Sleep, eat something, then come and find me. We go again.";
+    public static final String LOW_ACADEMIC_DON_LINE = "So close. Next week we start at Robarts, deal?";
+
     private boolean won;
     private String message = "";
     private String lastEvent = "";
+    private String donLine = "";
 
     /**
      * Builds the result for a game that has just been won or lost.
@@ -29,10 +36,13 @@ public class ResultState {
         state.setWon(status == GameStatus.WON);
         if (state.isWon()) {
             state.setMessage(WON_TEXT);
+            state.setDonLine(WON_DON_LINE);
         } else if (energy == 0 || sanity == 0 || academicSurvival == 0) {
             state.setMessage(STAT_ZERO_TEXT);
+            state.setDonLine(STAT_ZERO_DON_LINE);
         } else {
             state.setMessage(LOW_ACADEMIC_TEXT);
+            state.setDonLine(LOW_ACADEMIC_DON_LINE);
         }
         return state;
     }
@@ -51,6 +61,15 @@ public class ResultState {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    /** The don's last word on how the week went. Empty until a game has finished. */
+    public String getDonLine() {
+        return donLine;
+    }
+
+    public void setDonLine(String donLine) {
+        this.donLine = donLine;
     }
 
     /** What happened just before the game ended, e.g. the NPC's last reply. Empty if nothing. */
