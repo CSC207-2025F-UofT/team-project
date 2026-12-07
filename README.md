@@ -676,25 +676,16 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 
 [UC4 search, pagination, and result display](docs/design/finder.md#runtime-sequence)
 
-### Resume — Class Diagrams
+### Resume — UC1, UC2, UC3 and UC9
 
-![UC2 Import Resume class diagram](resume-uml/svg/01_import_resume_classes.svg)
+The class diagrams show the use-case boundaries, controllers, presenters, data access interfaces, and shared domain entities. The sequence diagrams show user actions, validation, persistence and UI feedback.
 
-![UC3 Create Resume class diagram](resume-uml/svg/02_create_resume_classes.svg)
-
-![View Saved Resumes class diagram](resume-uml/svg/03_view_resume_classes.svg)
-
-![Delete Resume class diagram](resume-uml/svg/04_delete_resume_classes.svg)
-
-### Resume — Sequence Diagrams
-
-![UC2 Import Resume sequence](resume-uml/svg/05_import_resume_sequence.svg)
-
-![UC3 Create Resume sequence](resume-uml/svg/06_create_resume_sequence.svg)
-
-![View Saved Resumes sequence](resume-uml/svg/07_view_resume_sequence.svg)
-
-![Delete Resume sequence](resume-uml/svg/08_delete_resume_sequence.svg)
+| Use case | UML class diagram | UML sequence diagram |
+| --- | --- | --- |
+| UC1 View Resume | [SVG](docs/design/resume-uml/view-resume-classes.svg) · [PlantUML](docs/design/resume-uml/view-resume-classes.puml) | [SVG](docs/design/resume-uml/view-resume.svg) · [PlantUML](docs/design/resume-uml/view-resume.puml) |
+| UC2 Import Resume | [SVG](docs/design/resume-uml/import-resume-classes.svg) · [PlantUML](docs/design/resume-uml/import-resume-classes.puml) | [SVG](docs/design/resume-uml/import-resume.svg) · [PlantUML](docs/design/resume-uml/import-resume.puml) |
+| UC3 Build Resume | [SVG](docs/design/resume-uml/build-resume-classes.svg) · [PlantUML](docs/design/resume-uml/build-resume-classes.puml) | [SVG](docs/design/resume-uml/build-resume.svg) · [PlantUML](docs/design/resume-uml/build-resume.puml) |
+| UC9 Delete Resume | [SVG](docs/design/resume-uml/delete-resume-classes.svg) · [PlantUML](docs/design/resume-uml/delete-resume-classes.puml) | [SVG](docs/design/resume-uml/delete-resume.svg) · [PlantUML](docs/design/resume-uml/delete-resume.puml) |
 
 ### Shortlist — UC8, UC11 and UC12
 
