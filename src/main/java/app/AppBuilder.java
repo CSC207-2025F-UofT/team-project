@@ -4,7 +4,7 @@ import java.awt.CardLayout;
 import javax.swing.*;
 
 import database.InMemoryReviewDataAccessObject;
-import database.InMemoryUserDataAccessObject;
+import data_access.InMemoryUserDataAccessObject;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.edit_review.EditReviewController;

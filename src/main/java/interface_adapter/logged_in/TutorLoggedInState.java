@@ -11,6 +11,7 @@ public class TutorLoggedInState {
     private ArrayList<String> courses = new ArrayList<>();
     private String description = "";
     private String contact = "";
+    private ArrayList<String> reviews = new ArrayList<>();
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -35,4 +36,7 @@ public class TutorLoggedInState {
 
     public ArrayList<String> getCourses() { return courses; }
     public void setCourses(ArrayList<String> courses) { this.courses = courses; }
+
+    public ArrayList<String> getReviews() {return reviews;}
+    public void setReviews(ArrayList<String> reviews) {this.reviews = reviews;}
 }

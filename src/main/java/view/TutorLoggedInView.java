@@ -1,6 +1,12 @@
 package view;
 
+import app.TutorProfileViewFactory;
+import data_access.InMemoryUserDataAccessObject;
+import database.InMemoryReviewDataAccessObject;
+import interface_adapter.leave_review.LeaveReviewController;
+import interface_adapter.leave_review.LeaveReviewViewModel;
 import interface_adapter.logged_in.*;
+import use_case.leave_review.LeaveReviewDataAccessInterface;
 
 import javax.swing.*;
 import java.awt.*;
@@ -56,9 +62,22 @@ public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelL
 
         view.addActionListener(e -> {
             final TutorLoggedInState s = tutorLoggedInViewModel.getState();
-            final TutorProfilePanel panel1 = new TutorProfilePanel();
-            panel1.showProfile(s.getName(), s.getProgram(), s.getYear(), (int) s.getRate(),
-                    s.getCourses(), s.getDescription(), s.getContact());
+
+            // Call your factory (pass in your data access object instance)
+            LeaveReviewDataAccessInterface inMemoryReviewDataAccessObject = new InMemoryReviewDataAccessObject();
+            final TutorProfilePanel panel1 = TutorProfileViewFactory.create(inMemoryReviewDataAccessObject);
+
+            panel1.showProfile(
+                    s.getName(),
+                    s.getProgram(),
+                    s.getYear(),
+                    (int) s.getRate(),
+                    s.getRating(),
+                    s.getCourses(),
+                    s.getDescription(),
+                    s.getContact(),
+                    s.getReviews());
+
             JOptionPane.showMessageDialog(this, panel1, "Profile", JOptionPane.PLAIN_MESSAGE);
         });
 
