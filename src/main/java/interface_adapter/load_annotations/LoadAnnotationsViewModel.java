@@ -3,7 +3,7 @@ package interface_adapter.load_annotations;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.Collections;
-import use_case.load_annotations.LoadAnnotationsOutputData;
+import java.util.List;
 
 /** Publishes annotation-load results to the view. */
 public final class LoadAnnotationsViewModel {
@@ -24,13 +24,14 @@ public final class LoadAnnotationsViewModel {
   }
 
   /** Publishes successfully loaded annotations. */
-  public void showSuccess(final LoadAnnotationsOutputData outputData) {
+  public void showSuccess(
+      final String documentId, final List<LoadAnnotationsViewModelState.AnnotationState> annotations) {
     updateState(
         new LoadAnnotationsViewModelState(
             true,
-            outputData.getDocumentId(),
-            "Loaded " + outputData.getAnnotations().size() + " saved annotations",
-            outputData.getAnnotations()));
+            documentId,
+            "Loaded " + annotations.size() + " saved annotations",
+            annotations));
   }
 
   /** Publishes a load failure. */

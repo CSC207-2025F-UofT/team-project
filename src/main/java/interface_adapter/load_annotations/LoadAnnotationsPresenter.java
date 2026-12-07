@@ -2,6 +2,8 @@ package interface_adapter.load_annotations;
 
 import use_case.load_annotations.LoadAnnotationsOutputBoundary;
 import use_case.load_annotations.LoadAnnotationsOutputData;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Converts load use-case results into view-model state. */
 public final class LoadAnnotationsPresenter implements LoadAnnotationsOutputBoundary {
@@ -18,7 +20,13 @@ public final class LoadAnnotationsPresenter implements LoadAnnotationsOutputBoun
 
   @Override
   public void prepareSuccessView(final LoadAnnotationsOutputData outputData) {
-    viewModel.showSuccess(outputData);
+    final List<LoadAnnotationsViewModelState.AnnotationState> annotations = new ArrayList<>();
+    for (LoadAnnotationsOutputData.AnnotationData annotation : outputData.getAnnotations()) {
+      annotations.add(
+          new LoadAnnotationsViewModelState.AnnotationState(
+              annotation.getPage(), annotation.getX(), annotation.getY(), annotation.getLatex()));
+    }
+    viewModel.showSuccess(outputData.getDocumentId(), annotations);
   }
 
   @Override

@@ -18,7 +18,6 @@ import interface_adapter.select_text.SelectTextController;
 import interface_adapter.select_text.SelectTextViewModel;
 import interface_adapter.select_text.TextLayerViewModelState;
 import entity.PdfDocument;
-import entity.Annotation;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -382,7 +381,7 @@ public final class MainFrame extends JFrame
     if (!state.getDocumentId().equals(documentId)) {
       return;
     }
-    for (Annotation annotation : state.getAnnotations()) {
+    for (LoadAnnotationsViewModelState.AnnotationState annotation : state.getAnnotations()) {
       final double x = annotation.getX() == null ? 0.5 : annotation.getX();
       final double y = annotation.getY() == null ? 0.5 : annotation.getY();
       viewerPanel.getOverlay().addMarker(

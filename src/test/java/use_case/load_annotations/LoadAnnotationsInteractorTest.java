@@ -28,7 +28,13 @@ class LoadAnnotationsInteractorTest {
     interactor.loadAnnotations("document-1");
 
     assertEquals("document-1", output.outputData.getDocumentId());
-    assertEquals(Collections.singletonList(saved), output.outputData.getAnnotations());
+    assertEquals(1, output.outputData.getAnnotations().size());
+    assertEquals("annotation-1", output.outputData.getAnnotations().get(0).getId());
+    assertEquals("document-1", output.outputData.getAnnotations().get(0).getDocumentId());
+    assertEquals(2, output.outputData.getAnnotations().get(0).getPage());
+    assertEquals(0.4, output.outputData.getAnnotations().get(0).getX());
+    assertEquals(0.5, output.outputData.getAnnotations().get(0).getY());
+    assertEquals("persisted note", output.outputData.getAnnotations().get(0).getLatex());
     assertNull(output.error);
     interactor.loadAnnotations(" ");
     assertEquals("documentId must not be blank", output.error);

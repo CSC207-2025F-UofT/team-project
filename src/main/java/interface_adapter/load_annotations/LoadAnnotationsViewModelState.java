@@ -1,6 +1,5 @@
 package interface_adapter.load_annotations;
 
-import entity.Annotation;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -10,14 +9,14 @@ public final class LoadAnnotationsViewModelState {
   private final boolean success;
   private final String documentId;
   private final String message;
-  private final List<Annotation> annotations;
+  private final List<AnnotationState> annotations;
 
   /** Creates a load result snapshot. */
   public LoadAnnotationsViewModelState(
       final boolean loaded,
       final String requestedDocumentId,
       final String statusMessage,
-      final List<Annotation> savedAnnotations) {
+      final List<AnnotationState> savedAnnotations) {
     this.success = loaded;
     this.documentId = requestedDocumentId;
     this.message = statusMessage;
@@ -41,7 +40,30 @@ public final class LoadAnnotationsViewModelState {
   }
 
   /** Returns the loaded annotations. */
-  public List<Annotation> getAnnotations() {
+  public List<AnnotationState> getAnnotations() {
     return annotations;
+  }
+
+  /** UI-facing values needed to display one saved annotation. */
+  public static final class AnnotationState {
+    private final int page;
+    private final Double x;
+    private final Double y;
+    private final String latex;
+
+    /** Creates the display data for one saved annotation. */
+    public AnnotationState(
+        final int pageNumber, final Double coordinateX, final Double coordinateY,
+        final String latexContent) {
+      this.page = pageNumber;
+      this.x = coordinateX;
+      this.y = coordinateY;
+      this.latex = latexContent;
+    }
+
+    public int getPage() { return page; }
+    public Double getX() { return x; }
+    public Double getY() { return y; }
+    public String getLatex() { return latex; }
   }
 }

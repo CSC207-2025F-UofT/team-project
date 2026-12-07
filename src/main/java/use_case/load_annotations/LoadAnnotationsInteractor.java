@@ -1,6 +1,7 @@
 package use_case.load_annotations;
 
 import entity.Annotation;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Loads saved annotations for a document. */
@@ -28,7 +29,23 @@ public final class LoadAnnotationsInteractor implements LoadAnnotationsInputBoun
     }
     try {
       final List<Annotation> annotations = dataAccess.findByDocument(documentId);
-      output.prepareSuccessView(new LoadAnnotationsOutputData(documentId, annotations));
+      final List<LoadAnnotationsOutputData.AnnotationData> outputAnnotations =
+          new ArrayList<>();
+      for (Annotation annotation : annotations) {
+        outputAnnotations.add(
+            new LoadAnnotationsOutputData.AnnotationData(
+                annotation.getId(),
+                annotation.getDocumentId(),
+                annotation.getPage(),
+                annotation.getX(),
+                annotation.getY(),
+                annotation.getWidth(),
+                annotation.getHeight(),
+                annotation.getLatex(),
+                annotation.getKind(),
+                annotation.getRefersTo()));
+      }
+      output.prepareSuccessView(new LoadAnnotationsOutputData(documentId, outputAnnotations));
     } catch (RuntimeException exception) {
       final String message = exception.getMessage();
       output.prepareFailView(
