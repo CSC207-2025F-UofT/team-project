@@ -17,6 +17,8 @@ import use_case.search_users.SearchUsersDataAccessInterface;
 import use_case.search_users.SearchUsersInteractor;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupUserDataAccessInterface;
+import use_case.view_stats.ViewStatsDataAccessInterface;
+import use_case.view_stats.ViewStatsInteractor;
 import views.FriendsView;
 import views.LandingView;
 import views.LoginView;
@@ -40,6 +42,7 @@ public class AppBuilder {
     private SearchUsersInteractor searchUsersInteractor;
     private AddFriendInteractor addFriendInteractor;
     private ListFriendsInteractor listFriendsInteractor;
+    private ViewStatsInteractor viewStatsInteractor;
 
     public AppBuilder addMapView() {
         mapView = new MapView();
@@ -78,6 +81,11 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addViewStatsUseCase(ViewStatsDataAccessInterface dataAccess) {
+        viewStatsInteractor = new ViewStatsInteractor(dataAccess);
+        return this;
+    }
+
     // Starts on the login screen. Without the sign-up/log-in use cases
     // (e.g. testing the map with no database), it goes straight to the map.
     public JFrame build() {
@@ -112,9 +120,9 @@ public class AppBuilder {
         show(withBackButton(mapView, user));
     }
 
-    // Your stats and your friends' progress. Built fresh each time, so newly added friends appear.
+    // Your stats and your friends' progress. Built fresh each time, so the numbers are always current.
     private void showStats(User user) {
-        show(withBackButton(new StatsView(user, listFriendsInteractor), user));
+        show(withBackButton(new StatsView(user, viewStatsInteractor), user));
     }
 
     // Search for people and add them as friends.

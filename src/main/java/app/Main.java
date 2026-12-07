@@ -31,6 +31,7 @@ public class Main {
                     .addSearchUsersUseCase(userDataAccess)
                     .addAddFriendUseCase(userDataAccess)
                     .addListFriendsUseCase(userDataAccess)
+                    .addViewStatsUseCase(userDataAccess)
                     .build();
 
             application.pack();

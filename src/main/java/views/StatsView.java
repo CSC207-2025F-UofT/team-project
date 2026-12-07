@@ -1,20 +1,17 @@
 package views;
 
 import entity.User;
-import use_case.list_friends.ListFriendsInteractor;
+import use_case.view_stats.UserStats;
+import use_case.view_stats.ViewStatsInteractor;
+import use_case.view_stats.ViewStatsResult;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.List;
 
-/**
- * The stats page: your streak, total distance and total time walking, plus your friends' progress.
- * Walk data isn't stored yet, so every number shows NO_DATA until walk tracking is built.
- */
+/** The stats page: your streak, total distance and total time walking, plus your friends' progress. */
 public class StatsView extends JPanel {
-    private static final String NO_DATA = "—";
 
-    public StatsView(User user, ListFriendsInteractor listFriendsInteractor) {
+    public StatsView(User user, ViewStatsInteractor viewStatsInteractor) {
         super(new BorderLayout(10, 15));
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         setPreferredSize(new Dimension(500, 420));
@@ -23,26 +20,28 @@ public class StatsView extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
         add(title, BorderLayout.NORTH);
 
+        ViewStatsResult stats;
+        try {
+            stats = viewStatsInteractor.execute(user.username());
+        } catch (RuntimeException e) {
+            e.printStackTrace(); // full details in the IntelliJ Run console
+            add(greyMessage("Couldn't load your stats right now."), BorderLayout.CENTER);
+            return;
+        }
+
         JPanel content = new JPanel(new BorderLayout(10, 15));
-        content.add(myStatsPanel(), BorderLayout.NORTH);
-        content.add(friendsPanel(user, listFriendsInteractor), BorderLayout.CENTER);
+        content.add(myStatsPanel(stats.you()), BorderLayout.NORTH);
+        content.add(friendsPanel(stats), BorderLayout.CENTER);
         add(content, BorderLayout.CENTER);
     }
 
     /** Three boxes side by side: streak, distance, time. */
-    private JPanel myStatsPanel() {
+    private static JPanel myStatsPanel(UserStats you) {
         JPanel tiles = new JPanel(new GridLayout(1, 3, 10, 0));
-        tiles.add(statTile("Current streak", NO_DATA + " days"));
-        tiles.add(statTile("Total distance", NO_DATA + " km"));
-        tiles.add(statTile("Time walking", NO_DATA));
-
-        JLabel note = new JLabel("Walk tracking is coming soon.", SwingConstants.CENTER);
-        note.setForeground(Color.GRAY);
-
-        JPanel panel = new JPanel(new BorderLayout(0, 5));
-        panel.add(tiles, BorderLayout.CENTER);
-        panel.add(note, BorderLayout.SOUTH);
-        return panel;
+        tiles.add(statTile("Current streak", formatStreak(you.streakDays())));
+        tiles.add(statTile("Total distance", formatDistance(you.totalDistanceMeters())));
+        tiles.add(statTile("Time walking", formatTime(you.totalTimeSeconds())));
+        return tiles;
     }
 
     private static JPanel statTile(String label, String value) {
@@ -59,23 +58,14 @@ public class StatsView extends JPanel {
     }
 
     /** A table of friends with their streak and distance, or a hint if there are no friends yet. */
-    private JComponent friendsPanel(User user, ListFriendsInteractor listFriendsInteractor) {
+    private static JComponent friendsPanel(ViewStatsResult stats) {
         JPanel panel = new JPanel(new BorderLayout(0, 8));
         JLabel heading = new JLabel("Friends' progress");
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 15f));
         panel.add(heading, BorderLayout.NORTH);
 
-        List<String> friends;
-        try {
-            friends = listFriendsInteractor.execute(user.username());
-        } catch (RuntimeException e) {
-            e.printStackTrace(); // full details in the IntelliJ Run console
-            panel.add(centredMessage("Couldn't load your friends right now."), BorderLayout.CENTER);
-            return panel;
-        }
-
-        if (friends.isEmpty()) {
-            panel.add(centredMessage("Add friends to see their progress"), BorderLayout.CENTER);
+        if (stats.friends().isEmpty()) {
+            panel.add(greyMessage("Add friends to see their progress"), BorderLayout.CENTER);
             return panel;
         }
 
@@ -83,10 +73,10 @@ public class StatsView extends JPanel {
         rows.add(bold("Friend"));
         rows.add(bold("Streak"));
         rows.add(bold("Distance"));
-        for (String friend : friends) {
-            rows.add(new JLabel(friend));
-            rows.add(new JLabel(NO_DATA + " days"));
-            rows.add(new JLabel(NO_DATA + " km"));
+        for (UserStats friend : stats.friends()) {
+            rows.add(new JLabel(friend.username()));
+            rows.add(new JLabel(formatStreak(friend.streakDays())));
+            rows.add(new JLabel(formatDistance(friend.totalDistanceMeters())));
         }
         // Keep the rows at the top and let a long friends list scroll.
         JPanel top = new JPanel(new BorderLayout());
@@ -95,7 +85,26 @@ public class StatsView extends JPanel {
         return panel;
     }
 
-    private static JLabel centredMessage(String text) {
+    /** "1 day" or "5 days". */
+    static String formatStreak(int days) {
+        return days + (days == 1 ? " day" : " days");
+    }
+
+    /** Metres shown as kilometres with one decimal, e.g. 1845 -> "1.8 km". */
+    static String formatDistance(double meters) {
+        return String.format("%.1f km", meters / 1000);
+    }
+
+    /** Seconds shown as "20 min" or "1 h 5 min". */
+    static String formatTime(long seconds) {
+        long minutes = seconds / 60;
+        if (minutes < 60) {
+            return minutes + " min";
+        }
+        return (minutes / 60) + " h " + (minutes % 60) + " min";
+    }
+
+    private static JLabel greyMessage(String text) {
         JLabel label = new JLabel(text, SwingConstants.CENTER);
         label.setForeground(Color.GRAY);
         return label;

@@ -1,11 +1,13 @@
 package data_access;
 
+import entity.Route;
 import entity.User;
 import use_case.add_friend.AddFriendDataAccessInterface;
 import use_case.list_friends.ListFriendsDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.search_users.SearchUsersDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
+import use_case.view_stats.ViewStatsDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,10 +24,12 @@ import java.util.TreeSet;
 public class InMemoryUserDataAccessObject
         implements SignupUserDataAccessInterface, LoginUserDataAccessInterface,
                    SearchUsersDataAccessInterface, AddFriendDataAccessInterface,
-                   ListFriendsDataAccessInterface {
+                   ListFriendsDataAccessInterface, ViewStatsDataAccessInterface {
     private final Map<String, User> users = new HashMap<>();
     // username -> their friends' usernames (a TreeSet keeps them sorted and without duplicates)
     private final Map<String, TreeSet<String>> friends = new HashMap<>();
+    // username -> the routes they have completed
+    private final Map<String, List<Route>> savedRoutes = new HashMap<>();
 
     @Override
     public boolean existsByUsername(String username) {
@@ -59,5 +63,15 @@ public class InMemoryUserDataAccessObject
     @Override
     public void addFriend(String username, String friendUsername) {
         friends.computeIfAbsent(username, name -> new TreeSet<>()).add(friendUsername);
+    }
+
+    @Override
+    public List<Route> getSavedRoutes(String username) {
+        return new ArrayList<>(savedRoutes.getOrDefault(username, new ArrayList<>()));
+    }
+
+    /** Records that a user completed a route (no use case does this yet; tests use it to set up data). */
+    public void addSavedRoute(String username, Route route) {
+        savedRoutes.computeIfAbsent(username, name -> new ArrayList<>()).add(route);
     }
 }
