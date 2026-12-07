@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.PaperLibrary;
+import use_case.LibraryStorageException;
 
 import java.io.IOException;
 import java.nio.file.Path;

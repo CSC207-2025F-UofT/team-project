@@ -5,6 +5,7 @@ import entity.PdfFile;
 import entity.PdfLibrary;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import use_case.LibraryStorageException;
 
 import java.io.IOException;
 import java.nio.file.Files;

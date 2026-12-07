@@ -8,6 +8,8 @@ import data_access.InMemoryPaperLibraryDataAccess;
 import data_access.InMemoryPdfLibraryDataAccess;
 import data_access.Pbkdf2PasswordService;
 import data_access.PdfLibraryDataAccess;
+import use_case.LibraryStorageException;
+
 import java.nio.file.Path;
 
 /** Connects login and logout to the team's workspace. */
@@ -16,7 +18,7 @@ public final class TeamIntegrationMain {
         Main.main(args);
     }
 
-    /** @throws data_access.LibraryStorageException if data/papers or data/pdfs can't be used */
+    /** @throws LibraryStorageException if data/papers or data/pdfs can't be used */
     static AccountAppBuilder createWorkspace(Path directory) {
         FileUserDataAccessObject users = new FileUserDataAccessObject(directory.resolve("accounts.properties"));
         // Saved papers (data/papers) and PDFs (data/pdfs) are kept after the app closes.

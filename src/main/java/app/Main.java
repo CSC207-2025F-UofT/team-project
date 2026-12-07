@@ -7,7 +7,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import java.nio.file.Path;
-import data_access.LibraryStorageException;
+import use_case.LibraryStorageException;
 
 public class Main {
     public static void main(String[] args) {
@@ -23,8 +23,6 @@ public class Main {
                 application.setSize(1000, 650);
                 application.setLocationRelativeTo(null);
                 application.setVisible(true);
-            } catch (AccountStorageException error) {
-                JOptionPane.showMessageDialog(null, "Could not open the local account file.");
             } catch (AccountStorageException error) {
                 JOptionPane.showMessageDialog(null, "Could not open the local account file.");
             } catch (LibraryStorageException error) {

@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import use_case.LibraryStorageException;
+
 /**
  * Keeps PDFs after the app closes.
  *

@@ -1,4 +1,4 @@
-package data_access;
+package use_case;
 
 /**
  * Thrown when the saved papers or PDFs can't be read from, or written to, their folder on disk.
