@@ -1,19 +1,38 @@
-# Team Project
+# torontorch
 
-Please keep this up-to-date with information about your project throughout the term.
+![Java](https://img.shields.io/badge/Java-11+-orange?logo=openjdk)
+![CUDA](https://img.shields.io/badge/CUDA-Ampere+-76B900?logo=nvidia)
+![Maven](https://img.shields.io/badge/build-Maven-C71A36?logo=apachemaven)
+![JCuda](https://img.shields.io/badge/JCuda-12.6-blue)
 
-The readme should include information such as:
+**torontorch** is a minimal deep learning library for Java, built around a reverse-mode autograd engine.
 
-- a summary of what your application is all about
-- a list of the user stories, along with who is responsible for each one
-- information about the API (s) that your project uses
-- screenshots or animations demonstrating current functionality
+The library features the following built in components:
+- *Tensors* with automatic differentiation, and arbitrary dimension support
+- *CPU and CUDA backends* that allow you to manipulate Tensors on either a CPU, or an NVIDIA GPU (Ampere or newer)
+- *Neural network building blocks* that allow you to easily define neural networks without worrying about the mathematics behind them. Saving utilities are also included.
+- *Data loaders* for CSVs and MNIST, supporting batched delivery
+- *GUI tools* to visualize system telemetry and loss curves
 
-By keeping this README up-to-date,
-your team will find it easier to prepare for the final presentation
-at the end of the term.
+# User Stories
 
-# Infodump
+
+| User Story | Person
+| :--- | :---: 
+| Story # 1 | Person # 1
+| Story # 2 | Person # 2
+| Story # 3 | Person # 3
+| Story # 4 | Person # 4
+
+# External API Information
+
+## JCUDA
+
+## TODO: ADD YOURS
+
+# Demos
+
+# Legacy - Infodump
 
 Our tensor is a multidimensional matrix of floats supporting a variety of mathematical operations with corresponding
 gradient
