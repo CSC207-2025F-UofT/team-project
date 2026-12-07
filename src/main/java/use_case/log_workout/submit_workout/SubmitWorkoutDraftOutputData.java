@@ -1,21 +1,22 @@
 package use_case.log_workout.submit_workout;
 
 import entity.Workout;
+import use_case.log_workout.WorkoutData;
 
 /**
  * Holds the output data produced after successfully submitting a workout draft.
  */
 public class SubmitWorkoutDraftOutputData {
 
-    private final Workout workout;
+    private final WorkoutData workoutData;
 
     /**
      * Constructs output data containing the submitted workout.
      *
-     * @param workout the workout that was submitted
+     * @param workoutData the workout that was submitted
      */
-    public SubmitWorkoutDraftOutputData(Workout workout) {
-        this.workout = workout;
+    public SubmitWorkoutDraftOutputData(WorkoutData workoutData) {
+        this.workoutData = workoutData;
     }
 
     /**
@@ -23,7 +24,7 @@ public class SubmitWorkoutDraftOutputData {
      *
      * @return the submitted workout
      */
-    public Workout getWorkout() {
-        return workout;
+    public WorkoutData getWorkoutData() {
+        return workoutData;
     }
 }

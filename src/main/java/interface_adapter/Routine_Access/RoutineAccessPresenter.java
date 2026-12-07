@@ -1,36 +1,30 @@
 package interface_adapter.Routine_Access;
 
-import use_case.routine.RoutineData;
-import use_case.routine.get.GetRoutinesOutputBoundary;
-import use_case.routine.get.GetRoutinesOutputData;
-import interface_adapter.Routine_Access.RoutineAccessState;
+import interface_adapter.MasterViewManager;
+import use_case.routine.get_single.GetRoutineOutputBoundary;
+import use_case.routine.get_single.GetRoutineOutputData;
 
-import java.util.List;
-import java.util.stream.Collectors;
-
-public class RoutineAccessPresenter implements GetRoutinesOutputBoundary {
-
-    private final RoutineAccessViewModel routineAccessViewModel;
-
-    public RoutineAccessPresenter(RoutineAccessViewModel routineAccessViewModel) {
-        this.routineAccessViewModel = routineAccessViewModel;
+/** Uses the existing Get Routine use case, but targets the access card. */
+public final class RoutineAccessPresenter implements GetRoutineOutputBoundary {
+    private final RoutineAccessViewModel viewModel;
+    private final MasterViewManager manager;
+    public RoutineAccessPresenter(RoutineAccessViewModel viewModel, MasterViewManager manager) {
+        this.viewModel = viewModel;
+        this.manager = manager;
     }
-
-    /**
-     *
-     * @param outputData that contains a list of routine names that are passed to the
-     *                      AccessViewModel for display.
-     */
-    @Override
-    public void prepareSuccessView(GetRoutinesOutputData outputData) {
-        // Update routine access view with routines if they exist, otherwise display no routines
-        final RoutineAccessState state = routineAccessViewModel.getState();
-
-        List<String> routineNames = outputData.getRoutines().stream()
-                .map(RoutineData::getName)
-                .collect(Collectors.toList());
-
-        state.setRoutines(routineNames);
-        routineAccessViewModel.notifyStateChanged();
+    @Override public void prepareSuccessView(GetRoutineOutputData outputData) {
+        RoutineAccessState state = new RoutineAccessState();
+        state.setRoutineId(outputData.getRoutine().getId());
+        state.setRoutineName(outputData.getRoutine().getName());
+        state.setExercises(outputData.getRoutine().getExercises());
+        viewModel.setState(state);
+        viewModel.notifyStateChanged();
+        if (!RoutineAccessViewModel.VIEW_NAME.equals(manager.getCurrentViewName())) {
+            manager.setState(RoutineAccessViewModel.VIEW_NAME);
+            manager.notifyViewChanged();
+        }
     }
+    // Also supports a failure callback if the current boundary defines it.
+    public void prepareFailView(String message) { throw new IllegalStateException(message); }
 }
+

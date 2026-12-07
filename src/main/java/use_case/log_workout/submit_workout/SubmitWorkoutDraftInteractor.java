@@ -1,10 +1,15 @@
 package use_case.log_workout.submit_workout;
 
 import data_access.WorkoutDraftDataAccessInterface;
+import entity.Exercise;
+import use_case.log_workout.ExerciseData;
+import use_case.log_workout.WorkoutData;
 import use_case.workout_history.WorkoutHistoryDataAccessInterface;
 import entity.Workout;
 import entity.WorkoutDraft;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -53,16 +58,16 @@ public class SubmitWorkoutDraftInteractor implements SubmitWorkoutDraftInputBoun
             return;
         }
 
-        Workout workout = draft.getWorkout();
+        WorkoutData workoutData = convertToData(draft);
 
-        if (workout.getExercises().isEmpty()) {
+        if (workoutData.getExercises().isEmpty()) {
             workoutPresenter.prepareFailView(
                     "A workout must contain at least one exercise before it can be submitted.");
             return;
         }
 
         try {
-            workoutHistoryDataAccess.saveWorkout(workout);
+            workoutHistoryDataAccess.saveWorkout(draft.getWorkout());
         } catch (RuntimeException exception) {
             workoutPresenter.prepareFailView(
                     "Unable to save workout to history: " + exception.getMessage());
@@ -72,6 +77,27 @@ public class SubmitWorkoutDraftInteractor implements SubmitWorkoutDraftInputBoun
         workoutDraftDataAccess.clearDraft();
 
         workoutPresenter.prepareSuccessView(
-                new SubmitWorkoutDraftOutputData(workout));
+                new SubmitWorkoutDraftOutputData(workoutData));
+    }
+
+    private WorkoutData convertToData(WorkoutDraft draft) {
+
+        Workout workout = draft.getWorkout();
+        List<ExerciseData> exerciseDataList = new ArrayList<>();
+
+        for (Exercise exercise : workout.getExercises()) {
+            exerciseDataList.add(new ExerciseData(
+                    exercise.getName(),
+                    exercise.getSets(),
+                    exercise.getRepsOrDistance(),
+                    exercise.getWeightOrTime()
+            ));
+        }
+
+        return new WorkoutData(
+                workout.getName(),
+                workout.getLoggedAt(),
+                exerciseDataList
+        );
     }
 }

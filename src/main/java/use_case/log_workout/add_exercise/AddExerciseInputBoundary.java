@@ -1,5 +1,6 @@
 package use_case.log_workout.add_exercise;
 
+
 /**
  * Input Boundary for the Add Exercise Use Case.
  */

@@ -9,21 +9,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class AddExerciseInteractorTest {
     private InMemoryRoutineRepository repository;
-    private AddExerciseInteractor interactor;
-    private TestAddExercisePresenter outputBoundary;
+    private RoutineAddExerciseInteractor interactor;
+    private TestRoutineAddExercisePresenter outputBoundary;
 
     @BeforeEach
     void setup() {
         repository = new InMemoryRoutineRepository();
-        outputBoundary = new TestAddExercisePresenter();
-        interactor = new AddExerciseInteractor(repository, outputBoundary);
+        outputBoundary = new TestRoutineAddExercisePresenter();
+        interactor = new RoutineAddExerciseInteractor(repository, outputBoundary);
     }
 
     @Test
     void testAddExerciseSuccess() {
         Routine routine = new Routine("1", "Chest Day");
         repository.save(routine);
-        AddExerciseInputData inputData = new AddExerciseInputData(
+        RoutineAddExerciseInputData inputData = new RoutineAddExerciseInputData(
                 "Chest Day", "Bench Press");
         interactor.execute(inputData);
 
@@ -35,7 +35,7 @@ public class AddExerciseInteractorTest {
 
     @Test
     void testAddExerciseNoRoutine() {
-        AddExerciseInputData inputData = new AddExerciseInputData(
+        RoutineAddExerciseInputData inputData = new RoutineAddExerciseInputData(
                 "Chest Day", "Bench Press");
         interactor.execute(inputData);
 
@@ -50,7 +50,7 @@ public class AddExerciseInteractorTest {
         Routine routine = new Routine("1", "Chest Day");
         routine.addExercise("Bench Press");
         repository.save(routine);
-        AddExerciseInputData inputData = new AddExerciseInputData(
+        RoutineAddExerciseInputData inputData = new RoutineAddExerciseInputData(
                 "Chest Day", "Bench Press");
         interactor.execute(inputData);
 
@@ -65,11 +65,11 @@ public class AddExerciseInteractorTest {
         Routine routine = new Routine("1", "Boulder Shoulders");
         repository.save(routine);
 
-        AddExerciseInputData inputData1 = new AddExerciseInputData(
+        RoutineAddExerciseInputData inputData1 = new RoutineAddExerciseInputData(
                 "Boulder Shoulders", "");
-        AddExerciseInputData inputData2 = new AddExerciseInputData(
+        RoutineAddExerciseInputData inputData2 = new RoutineAddExerciseInputData(
                 "Boulder Shoulders", null);
-        AddExerciseInputData inputData3 = new AddExerciseInputData(
+        RoutineAddExerciseInputData inputData3 = new RoutineAddExerciseInputData(
                 "Boulder Shoulders", "   ");
 
         interactor.execute(inputData1);

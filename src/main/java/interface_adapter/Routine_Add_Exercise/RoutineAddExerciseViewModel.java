@@ -1,14 +1,19 @@
 package interface_adapter.Routine_Add_Exercise;
 
-import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseState;
-import interface_adapter.Routine_Creation.RoutineCreationViewModelListener;
-
 import java.util.ArrayList;
 import java.util.List;
 
 public class RoutineAddExerciseViewModel {
 
     public static final String VIEW_NAME = "routine add exercise";
+
+    public static final String EXERCISE_LABEL = "Exercise";
+
+    public static final String SET_LABEL = "Sets";
+
+    public static final String ADD_EXERCISE_LABEL = "+Add Exercise";
+
+    public static final String CANCEL_BUTTON_LABEL = "cancel";
 
     private final List<RoutineAddExerciseViewModelListener> listeners = new ArrayList<>();
 

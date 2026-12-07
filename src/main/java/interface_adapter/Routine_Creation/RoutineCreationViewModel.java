@@ -2,7 +2,6 @@ package interface_adapter.Routine_Creation;
 
 import java.util.ArrayList;
 import java.util.List;
-import interface_adapter.Routine_Creation.RoutineCreationState;
 /**
  * The ViewModel for the Routine Creation View
  */
@@ -11,6 +10,8 @@ public class RoutineCreationViewModel {
     public static final String TITLE_INPUT_LABEL = "Title";
 
     public static final String SUBMIT_BUTTON_LABEL = "Submit";
+
+    public static final String CANCEL_BUTTON_LABEL = "cancel";
 
     private final List<RoutineCreationViewModelListener> listeners = new ArrayList<>();
 

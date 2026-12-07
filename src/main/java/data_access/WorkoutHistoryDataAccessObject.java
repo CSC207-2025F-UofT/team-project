@@ -40,10 +40,22 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
      * @param jsonFile the path to the JSON file storing workout history
      */
     public WorkoutHistoryDataAccessObject(Path jsonFile) {
-        this.jsonFile = Objects.requireNonNull(jsonFile, "jsonFile");
-        this.gson = new GsonBuilder()
-                .registerTypeAdapter(LocalDateTime.class, new LocalDateTimeAdapter().nullSafe())
-                .create();
+        this.jsonFile = jsonFile;
+        this.gson = new GsonBuilder().setPrettyPrinting().create();
+
+        try {
+            Path parent = jsonFile.getParent();
+
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+
+            if (Files.notExists(jsonFile)) {
+                Files.writeString(jsonFile, "[]");
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override
@@ -126,8 +138,8 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
             exerciseRecord.name = exercise.getName();
             exerciseRecord.loggedAt = exercise.getLoggedAt();
             exerciseRecord.sets = exercise.getSets();
-            exerciseRecord.repsOrTime = exercise.getRepsOrTime();
-            exerciseRecord.weightOrPace = exercise.getWeightOrPace();
+            exerciseRecord.repsOrTime = exercise.getRepsOrDistance();
+            exerciseRecord.weightOrPace = exercise.getWeightOrTime();
 
             record.exercises.add(exerciseRecord);
         }

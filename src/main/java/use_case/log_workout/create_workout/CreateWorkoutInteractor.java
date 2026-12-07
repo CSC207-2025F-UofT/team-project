@@ -1,11 +1,18 @@
 package use_case.log_workout.create_workout;
 
 import data_access.WorkoutDraftDataAccessInterface;
+import entity.Exercise;
 import entity.Workout;
 import entity.WorkoutDraft;
+import use_case.log_workout.ExerciseData;
+import use_case.log_workout.WorkoutData;
+import use_case.log_workout.WorkoutDraftData;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * Handles the creation of a new workout.
@@ -57,7 +64,7 @@ public class CreateWorkoutInteractor implements CreateWorkoutInputBoundary {
 
         if (existingDraft != null) {
             CreateWorkoutOutputData outputData =
-                    new CreateWorkoutOutputData(existingDraft);
+                    new CreateWorkoutOutputData(convertToData(existingDraft));
 
             workoutPresenter.prepareSuccessView(outputData);
             return;
@@ -71,15 +78,48 @@ public class CreateWorkoutInteractor implements CreateWorkoutInputBoundary {
             return;
         }
 
-        String name = dateTime.toString();
+        String name = dateTime.format(DateTimeFormatter.ofPattern("MMM d, uuuu 'at' h:mm a", Locale.ENGLISH));
         Workout workout = new Workout(name, dateTime, new ArrayList<>());
         WorkoutDraft draft = new WorkoutDraft(workout, true, null);
 
         workoutDraftDataAccess.saveDraft(draft);
 
         CreateWorkoutOutputData outputData =
-                new CreateWorkoutOutputData(draft);
+                new CreateWorkoutOutputData(convertToData(draft));
 
         workoutPresenter.prepareSuccessView(outputData);
+    }
+
+    /**
+     * Converts a WorkoutDraft entity into its corresponding data wrapper.
+     *
+     * @param draft the workout draft entity to convert
+     * @return the workout draft represented as data wrappers
+     */
+    private WorkoutDraftData convertToData(WorkoutDraft draft) {
+
+        Workout workout = draft.getWorkout();
+        List<ExerciseData> exerciseDataList = new ArrayList<>();
+
+        for (Exercise exercise : workout.getExercises()) {
+            exerciseDataList.add(new ExerciseData(
+                    exercise.getName(),
+                    exercise.getSets(),
+                    exercise.getRepsOrDistance(),
+                    exercise.getWeightOrTime()
+            ));
+        }
+
+        WorkoutData workoutData = new WorkoutData(
+                workout.getName(),
+                workout.getLoggedAt(),
+                exerciseDataList
+        );
+
+        return new WorkoutDraftData(
+                workoutData,
+                draft.isNewWorkout(),
+                draft.getOriginalDateTime()
+        );
     }
 }

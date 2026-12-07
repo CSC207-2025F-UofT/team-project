@@ -107,6 +107,6 @@ public class WorkoutHistoryInteractor implements WorkoutHistoryInputBoundary {
      */
     private static ExerciseEntry toExerciseEntry(Exercise exercise) {
         return new ExerciseEntry(exercise.getName(), exercise.getLoggedAt(), exercise.getSets(),
-                exercise.getRepsOrTime(), exercise.getWeightOrPace());
+                exercise.getRepsOrDistance(), exercise.getWeightOrTime());
     }
 }

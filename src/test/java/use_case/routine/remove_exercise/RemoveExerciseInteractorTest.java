@@ -4,7 +4,6 @@ import data_access.InMemoryRoutineRepository;
 import entity.Routine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import use_case.routine.add_exercise.AddExerciseInputData;
 
 import java.util.List;
 
@@ -12,14 +11,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class RemoveExerciseInteractorTest {
     private InMemoryRoutineRepository repository;
-    private RemoveExerciseInteractor interactor;
-    private TestRemoveExercisePresenter outputBoundary;
+    private RoutineRemoveExerciseInteractor interactor;
+    private TestRoutineRemoveExercisePresenter outputBoundary;
 
     @BeforeEach
     void setup() {
         repository = new InMemoryRoutineRepository();
-        outputBoundary = new TestRemoveExercisePresenter();
-        interactor = new RemoveExerciseInteractor(repository, outputBoundary);
+        outputBoundary = new TestRoutineRemoveExercisePresenter();
+        interactor = new RoutineRemoveExerciseInteractor(repository, outputBoundary);
     }
 
     @Test
@@ -28,7 +27,7 @@ public class RemoveExerciseInteractorTest {
         routine.addExercise("Bench");
         repository.save(routine);
 
-        RemoveExerciseInputData inputData = new RemoveExerciseInputData(
+        RoutineRemoveExerciseInputData inputData = new RoutineRemoveExerciseInputData(
                 "Chest Day",
                 "Bench"
         );
@@ -43,7 +42,7 @@ public class RemoveExerciseInteractorTest {
 
     @Test
     void testRemoveExerciseNoRoutine() {
-        RemoveExerciseInputData inputData = new RemoveExerciseInputData(
+        RoutineRemoveExerciseInputData inputData = new RoutineRemoveExerciseInputData(
                 "Chest Day", "Bench Press");
         interactor.execute(inputData);
 
@@ -59,7 +58,7 @@ public class RemoveExerciseInteractorTest {
         routine.addExercise("Bench");
         repository.save(routine);
 
-        RemoveExerciseInputData inputData = new RemoveExerciseInputData(
+        RoutineRemoveExerciseInputData inputData = new RoutineRemoveExerciseInputData(
                 "Chest Day",
                 "Fly's"
         );
@@ -81,11 +80,11 @@ public class RemoveExerciseInteractorTest {
         routine.addExercise("Military Press");
         repository.save(routine);
 
-        RemoveExerciseInputData inputData1 = new RemoveExerciseInputData(
+        RoutineRemoveExerciseInputData inputData1 = new RoutineRemoveExerciseInputData(
                 "Boulder Shoulders", "");
-        RemoveExerciseInputData inputData2 = new RemoveExerciseInputData(
+        RoutineRemoveExerciseInputData inputData2 = new RoutineRemoveExerciseInputData(
                 "Boulder Shoulders", null);
-        RemoveExerciseInputData inputData3 = new RemoveExerciseInputData(
+        RoutineRemoveExerciseInputData inputData3 = new RoutineRemoveExerciseInputData(
                 "Boulder Shoulders", "   ");
 
         interactor.execute(inputData1);

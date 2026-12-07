@@ -1,8 +1,8 @@
 package interface_adapter.Routine_Creation;
 
 import interface_adapter.MasterViewManager;
-import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseViewModel;
-import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseState;
+import interface_adapter.Routine_Editing.RoutineEditingState;
+import interface_adapter.Routine_Editing.RoutineEditingViewModel;
 import use_case.routine.create.CreateRoutineOutputBoundary;
 import use_case.routine.create.CreateRoutineOutputData;
 
@@ -13,14 +13,14 @@ public class RoutineCreationPresenter implements CreateRoutineOutputBoundary {
 
     private final RoutineCreationViewModel routineCreationViewModel;
     private final MasterViewManager masterViewManager;
-    private final RoutineAddExerciseViewModel routineAddExerciseViewModel;
+    private final RoutineEditingViewModel routineEditingViewModel;
 
     public RoutineCreationPresenter(MasterViewManager masterViewManager,
                           RoutineCreationViewModel routineCreationViewModel,
-                                    RoutineAddExerciseViewModel routineAddExerciseViewModel) {
+                                    RoutineEditingViewModel routineEditingViewModel) {
         this.masterViewManager = masterViewManager;
         this.routineCreationViewModel = routineCreationViewModel;
-        this.routineAddExerciseViewModel = routineAddExerciseViewModel;
+        this.routineEditingViewModel = routineEditingViewModel;
     }
 
     /**
@@ -30,17 +30,16 @@ public class RoutineCreationPresenter implements CreateRoutineOutputBoundary {
     @Override
     public void prepareSuccessView(CreateRoutineOutputData response) {
         // On success, switch to the routine add exercise view.
-        RoutineAddExerciseState routineAddExerciseState = new RoutineAddExerciseState();
-        routineAddExerciseState.setRoutineID(response.getId());
-        routineAddExerciseState.setRoutineName(response.getName());
-        routineAddExerciseViewModel.setState(routineAddExerciseState);
-        routineAddExerciseViewModel.notifyStateChanged();
+        RoutineEditingState routineEditingState = new RoutineEditingState();
+        routineEditingState.setCurrentRoutineName(response.getName());
+        routineEditingViewModel.setState(routineEditingState);
+        routineEditingViewModel.notifyStateChanged();
 
         routineCreationViewModel.setState(
                 new RoutineCreationState()
         );
 
-        masterViewManager.setState(routineAddExerciseViewModel.VIEW_NAME);
+        masterViewManager.setState(routineEditingViewModel.VIEW_NAME);
         masterViewManager.notifyViewChanged();
     }
 
