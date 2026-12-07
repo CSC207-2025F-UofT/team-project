@@ -1,13 +1,27 @@
 target/
+
+# Local paper discussions and their writer lock
+/data/comments.json
+/data/comments.json.lock
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# Local data created by the signed-in application
+/data/accounts.properties
+/data/accounts.properties.lock
+/data/accounts-*.tmp
+/data/profiles/
+
 ### IntelliJ IDEA ###
-.idea/modules.xml
-.idea/jarRepositories.xml
-.idea/compiler.xml
-.idea/libraries/
+# Everything in .idea/ is personal (JDK name, plugins, window layout) except the
+# allowlisted files below, which are identical on every machine. Do not commit
+# other .idea files: e.g. misc.xml names *your* JDK and breaks teammates' setups.
+# IdeSettingsNotTrackedTest fails if any other .idea file is tracked.
+.idea/*
+!.idea/.gitignore
+!.idea/vcs.xml
+!.idea/encodings.xml
 *.iws
 *.iml
 *.ipr

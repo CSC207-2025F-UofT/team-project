@@ -1,0 +1,31 @@
+@startuml
+skinparam dpi 300
+skinparam classAttributeIconSize 0
+hide empty members
+
+class SearchPaperInteractor
+interface SearchPaperDataAccessInterface {
+  +searchPaper(query, maxCount)
+}
+abstract class AbstractPaperDataAccessObject {
+  +{final} searchPaper(query, maxCount)
+  #{abstract} fetchRawPapers(query, maxCount)
+  #enrichWithSourceAnnotations(papers)
+}
+class ArxivPaperDataAccessObject {
+  #fetchRawPapers(query, maxCount)
+}
+class PubMedDataAccessObject {
+  #fetchRawPapers(query, maxCount)
+  #enrichWithSourceAnnotations(papers)
+}
+class "New source" as NewSource #EAF1FD;line.dashed {
+  #fetchRawPapers(query, maxCount)
+}
+
+SearchPaperInteractor --> SearchPaperDataAccessInterface
+SearchPaperDataAccessInterface <|.. AbstractPaperDataAccessObject
+AbstractPaperDataAccessObject <|-- ArxivPaperDataAccessObject
+AbstractPaperDataAccessObject <|-- PubMedDataAccessObject
+AbstractPaperDataAccessObject <|-- NewSource
+@enduml
