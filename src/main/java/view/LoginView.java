@@ -24,6 +24,9 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
+/**
+ * Displays the login interface and collects user credentials.
+ */
 public class LoginView extends JPanel implements PropertyChangeListener {
   private final LoginViewModel viewModel;
   private LoginController loginController;
@@ -36,6 +39,11 @@ public class LoginView extends JPanel implements PropertyChangeListener {
 
   private final JLabel messageLabel = new JLabel("");
 
+  /**
+   * Constructs the login view.
+   *
+   * @param viewModel the view model containing the login state
+   */
   public LoginView(LoginViewModel viewModel) {
     this.viewModel = viewModel;
     viewModel.addPropertyChangeListener(this);
@@ -57,7 +65,7 @@ public class LoginView extends JPanel implements PropertyChangeListener {
     messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
     Color darkest = Color.decode("#d45776");
-    Color lightest = Color.decode("#fffcfd");
+    final Color lightest = Color.decode("#fffcfd");
     loginButton.setForeground(darkest);
     signUpButton.setForeground(darkest);
 

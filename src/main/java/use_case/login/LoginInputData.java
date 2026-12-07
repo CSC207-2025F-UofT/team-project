@@ -1,5 +1,9 @@
 package use_case.login;
 
+/**
+ * Handles user authentication and session initialization.
+ */
+
 public class LoginInputData {
   private final String username;
   private final String password;

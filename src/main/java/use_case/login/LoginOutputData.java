@@ -1,5 +1,9 @@
 package use_case.login;
 
+/**
+ * Stores authenticated user information.
+ */
+
 public class LoginOutputData {
   private final String userId;
   private final String username;
@@ -7,7 +11,21 @@ public class LoginOutputData {
   private final String zipCode;
   private final String countryCode;
 
-  public LoginOutputData(String userId, String username, String name, String zipCode, String countryCode) {
+  /**
+   * Constructs the login output data.
+   *
+   * @param userId the unique user identifier
+   * @param username the authenticated username
+   * @param name the user's name
+   * @param zipCode the user's postal code
+   * @param countryCode the user's country code
+   */
+  public LoginOutputData(
+          String userId,
+          String username,
+          String name,
+          String zipCode,
+          String countryCode) {
     this.userId = userId;
     this.username = username;
     this.name = name;

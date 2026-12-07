@@ -1,5 +1,8 @@
 package interface_adapter.login;
 
+/**
+ * Represents the current state of the login interface.
+ */
 public class LoginState {
   private String username = "";
   private String errorMessage = "";
