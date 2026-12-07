@@ -49,8 +49,10 @@ public class LoginView extends JPanel implements LoginViewModelListener {
 
         final JButton login = new JButton("Log In");
         final JButton signup = new JButton("Sign Up");
+        final JButton back = new JButton("Back");
 
         buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.X_AXIS));
+        buttonPanel.add(back);
         buttonPanel.add(login);
         buttonPanel.add(signup);
         buttonPanel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
@@ -81,6 +83,12 @@ public class LoginView extends JPanel implements LoginViewModelListener {
             }
         });
 
+        back.addActionListener(e -> {
+            clear();
+            viewManagerModel.setState("Start View");
+            viewManagerModel.notifyViewChanged();
+        });
+
         signup.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -94,13 +102,21 @@ public class LoginView extends JPanel implements LoginViewModelListener {
 
     }
 
+    private void clear() {
+        loginViewModel.setState(new LoginState());
+        loginViewModel.notifyStateChanged();
+    }
+
     public void setLoginController(LoginController loginController) {
         this.loginController = loginController;
     }
 
     @Override
     public void stateChanged() {
-        errorField.setText(loginViewModel.getState().getErrorMessage());
+        final LoginState state = loginViewModel.getState();
+        usernameField.setText(state.getUsername());
+        passwordField.setText(state.getPassword());
+        errorField.setText(state.getErrorMessage());
     }
 
 }

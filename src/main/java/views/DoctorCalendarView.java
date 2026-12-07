@@ -4,6 +4,7 @@ import interface_adapter.doctor_calendar.CalendarViewModel;
 import interface_adapter.doctor_calendar.CalendarViewModelListener;
 import interface_adapter.doctor_calendar.DoctorCalendarState;
 import interface_adapter.doctor_calendar.ViewDoctorCalendarController;
+import interface_adapter.logout.LogoutController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -17,6 +18,7 @@ public class DoctorCalendarView extends JPanel implements CalendarViewModelListe
     private final CalendarViewModel calendarViewModel;
 
     private ViewDoctorCalendarController viewDoctorCalendarController;
+    private LogoutController logoutController;
 
     private final JComboBox<YearMonth> monthBox = new JComboBox<>();
     private final JPanel calendarPanel = new JPanel(new GridLayout(0, 7));
@@ -41,8 +43,16 @@ public class DoctorCalendarView extends JPanel implements CalendarViewModelListe
             }
         });
 
+        final JButton logoutButton = new JButton("Log Out");
+        logoutButton.addActionListener(e -> {
+            if (logoutController != null) {
+                logoutController.execute();
+            }
+        });
+
         final JLabel title = new JLabel(CalendarViewModel.TITLE_LABEL, SwingConstants.CENTER);
         final JPanel top = new JPanel(new BorderLayout());
+        top.add(logoutButton, BorderLayout.WEST);
         top.add(title, BorderLayout.CENTER);
         top.add(monthBox, BorderLayout.EAST);
 
@@ -118,5 +128,9 @@ public class DoctorCalendarView extends JPanel implements CalendarViewModelListe
 
     public void setViewDoctorCalendarController(ViewDoctorCalendarController viewDoctorCalendarController) {
         this.viewDoctorCalendarController = viewDoctorCalendarController;
+    }
+
+    public void setLogoutController(LogoutController logoutController) {
+        this.logoutController = logoutController;
     }
 }
