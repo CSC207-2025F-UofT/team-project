@@ -98,7 +98,7 @@ public class ImportCalendarInteractor implements ImportCalendarInputBoundary {
         int count = eventStorage.getAllEvents().size();
         String statusMessage;
         if (count == 0) {
-            statusMessage = "No events to imported yet.";
+            statusMessage = "No events imported yet.";
         } else {
             statusMessage = "Loaded " + count + " saved events.";
         }

@@ -1,10 +1,9 @@
-package use_case1_interactor;
+package use_case.use_case1_manage_tasks;
 
 import entity.Task;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.TaskDataAccessInterface;
-import use_case.use_case1_manage_tasks.*;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

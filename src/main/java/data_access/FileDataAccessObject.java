@@ -136,30 +136,47 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
         save();
     }
 
+    // Edited by Jack, according to Claude's suggestion and confirmation with You Wu
     private void load() {
         if (!Files.exists(filePath)) {
             return;
         }
+        StoredData data;
         try {
-            String json = Files.readString(filePath, StandardCharsets.UTF_8);
-            StoredData data = gson.fromJson(json, StoredData.class);
-            if (data == null) {
-                return;
-            }
-            if (data.tasks != null) {
-                for (TaskDto taskDto : data.tasks) {
+            data = gson.fromJson(Files.readString(filePath, StandardCharsets.UTF_8), StoredData.class);
+        } catch (IOException | JsonParseException e) {
+            System.err.println("Could not read " + filePath + ", starting with empty data: " + e.getMessage());
+            return;
+        }
+        if (data == null) {
+            return;
+        }
+        if (data.tasks != null) {
+            for (TaskDto taskDto : data.tasks) {
+                try {
                     Task task = taskDto.toTask();
                     tasks.put(task.getId(), task);
+                } catch (RuntimeException e) {
+                    System.err.println("Skipped an unreadable task: " + e.getMessage());
                 }
             }
-            if (data.events != null) {
-                for (EventDto eventDto : data.events) {
+        }
+        if (data.events != null) {
+            for (EventDto eventDto : data.events) {
+                try {
                     Event event = eventDto.toEvent();
                     events.put(event.getId(), event);
+                } catch (RuntimeException e) {
+                    System.err.println("Skipped an unreadable event: " + e.getMessage());
                 }
             }
-            if (data.schedule != null) {
+        }
+        if (data.schedule != null) {
+            try {
                 this.schedule = data.schedule.toSchedule();
+            } catch (RuntimeException e) {
+                // tasks and events are kept; the student can press Generate again
+                System.err.println("Saved schedule could not be restored: " + e.getMessage());
             }
             if (data.settings != null) {
                 this.settings = data.settings.toSettings();
