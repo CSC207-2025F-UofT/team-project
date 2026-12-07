@@ -159,10 +159,11 @@ Configure API_NINJAS_KEY and GOOGLE_FONTS_API_KEY environment variables in your 
 
 Using the program:
 
+Documents must be created and named to be saved.
+
 An open spellcheck sidebar **must be closed** before running spellcheck again.
 
-Documents must be created and named to be saved.
 
 APIs:
 
-Requests to Api Ninjas' Spell Check API are limited to 50 characters each, for a total of 3,000/month, for users on the free tier. Running SpellcheckDataAccessTest online tests uses up these requests, though negligibly. A cache of misspellings is kept to limit excessive, redundant API calls.
+Requests to Api Ninjas' Spell Check API are limited to 50 characters each, for a total of 3,000/month, for users on the free tier. Running SpellcheckDataAccessTest online tests uses up these requests, though negligibly. A cache of misspellings limits redundant API calls.
