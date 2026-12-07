@@ -115,6 +115,24 @@ public class OrganizationTest {
     }
 
     @Test
+    public void bulkOperationsContinueAfterAnInvalidMember() {
+        Organization organization = Organization.OrganizationFactory("Acme", null);
+        User alice = User.UserFactory("alice", "password", null);
+        User outsider = User.UserFactory("outsider", "password", null);
+        Department engineering = new Department("Engineering", organization);
+        organization.addMember(alice);
+        organization.addDepartment(engineering);
+
+        assertFalse(organization.assignDepartment(
+                new User[] {outsider, alice}, new Department[] {engineering}));
+        assertSame(engineering, organization.getDepartments(alice).get("Engineering"));
+
+        assertFalse(organization.unassignDepartment(
+                new User[] {outsider, alice}, new Department[] {engineering}));
+        assertTrue(organization.getDepartments(alice).isEmpty());
+    }
+
+    @Test
     public void removingMemberOrDepartmentRemovesTheAssociationFromBothSides() {
         Organization organization = Organization.OrganizationFactory("Acme", null);
         User user = User.UserFactory("alice", "password", null);
@@ -150,6 +168,24 @@ public class OrganizationTest {
         assertSame(department, organization.getDepartments().get("Research"));
         assertSame(department, organization.getDepartments(user).get("Research"));
         assertSame(user, organization.getMembers(department).get("alice"));
+    }
+
+    @Test
+    public void renameReturnsFalseIfDepartmentIsNoLongerRegisteredBeforeRemoval() {
+        Organization organization = Organization.OrganizationFactory("Acme", null);
+        Department changingName = new Department("Engineering", organization) {
+            private int nameReads;
+
+            @Override
+            public String getName() {
+                nameReads++;
+                return nameReads == 3 ? "Changed" : "Engineering";
+            }
+        };
+        organization.addDepartment(changingName);
+
+        assertFalse(organization.renameDepartment(changingName, "Research"));
+        assertSame(changingName, organization.getDepartments().get("Engineering"));
     }
 
     @Test
