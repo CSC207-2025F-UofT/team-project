@@ -1,22 +1,16 @@
 package interface_adapters.load.load_user;
 
 import usecases.load_user.LoadUserInputBoundary;
+import usecases.load_user.LoadUserInputData;
 
 public class LoadUserController {
-    private final LoadUserInputBoundary loadUserArchivesInteractor;
+    private final LoadUserInputBoundary loadUserInteractor;
 
-    public LoadUserController(LoadUserInputBoundary loadUserArchivesInteractor) {
-        this.loadUserArchivesInteractor = loadUserArchivesInteractor;
+    public LoadUserController(LoadUserInputBoundary loadUserInteractor) {
+        this.loadUserInteractor = loadUserInteractor;
     }
 
     public void accept(String username) {
-        loadUserArchivesInteractor.execute(username);
-    }
-
-    /**
-     * Loads the last user from the previous session, if there is one.
-     */
-    public void loadLastUser() {
-        loadUserArchivesInteractor.loadLastUser();
+        loadUserInteractor.execute(new LoadUserInputData(username));
     }
 }

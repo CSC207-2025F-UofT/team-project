@@ -7,6 +7,7 @@ import interface_adapters.game_eval.EvaluatePositionController;
 import interface_adapters.game_eval.GameEvalViewModel;
 import interface_adapters.load.game_list.GamesListViewModel;
 import interface_adapters.load.load_user.LoadUserController;
+import interface_adapters.load.load_user.LoadUserViewModel;
 import interface_adapters.load.month_list.MonthListController;
 import interface_adapters.load.month_list.MonthListViewModel;
 import interface_adapters.player_cards.PlayerCardsViewModel;
@@ -35,13 +36,14 @@ public class View {
      * @param gameEvalViewModel    view model for the evaluation bar
      */
     public View(BoardViewModel boardViewModel,
+                LoadUserViewModel loadUserViewModel,
                 MonthListViewModel monthListViewModel,
                 GamesListViewModel gamesListViewModel,
                 PlayerCardsViewModel playerCardsViewModel,
                 GameEvalViewModel gameEvalViewModel) {
         // User input panel
         JPanel inputPanel = new JPanel();
-        userLoader = new UserLoader(monthListViewModel);
+        userLoader = new UserLoader(loadUserViewModel);
         monthSelector = new MonthSelector(monthListViewModel);
         gameSelector = new GameSelector(gamesListViewModel);
         gameMoveScroller = new GameMoveScroller();
@@ -96,8 +98,8 @@ public class View {
      * @param evaluateController  evaluates the position shown on the board
      */
     public void setControllers(LoadUserController userLoadController,
-                               MonthListController monthLoadController,
                                LoadGameController gameLoadController,
+                               MonthListController monthLoadController,
                                NavigateController replayController,
                                EvaluatePositionController evaluateController) {
         userLoader.setController(userLoadController);
