@@ -24,6 +24,9 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
+/**
+ * Displays the registration interface and collects new user information.
+ */
 public class SignUpView extends JPanel implements PropertyChangeListener {
   private final SignUpViewModel signUpViewModel;
   private SignUpController signUpController;
@@ -42,7 +45,13 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
   private final Color darkest = Color.decode("#d45776");
   private final Color lightest = Color.decode("#fffcfd");
 
-  public SignUpView(SignUpViewModel signUpViewModel) {
+  /**
+   * Constructs the sign up view.
+   *
+   * @param signUpViewModel the view model containing the registration state
+   */
+  public SignUpView(
+          SignUpViewModel signUpViewModel) {
     this.signUpViewModel = signUpViewModel;
     this.signUpViewModel.addPropertyChangeListener(this);
 

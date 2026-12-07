@@ -1,17 +1,29 @@
 package use_case.sign_up;
 
 import entity.user.User;
-
 import java.util.Locale;
 import java.util.UUID;
 
+/**
+ * Handles user registration, input validation and account creation.
+ */
 public class SignUpInteractor implements SignUpInputBoundary {
   private final SignUpAccessInterface userDatabase;
   private final SignUpOutputBoundary presenter;
   private final PasswordHasher passwordHasher;
   private final LocationValidator locationValidator;
 
-  public SignUpInteractor(SignUpAccessInterface userDatabase, SignUpOutputBoundary presenter, PasswordHasher passwordHasher,
+  /**
+   * Constructs the sign up interactor.
+   *
+   * @param userDatabase the user data access interface
+   * @param presenter the sign up output boundary
+   * @param passwordHasher the password hashing service
+   * @param locationValidator the location validation service
+   */
+  public SignUpInteractor(SignUpAccessInterface userDatabase,
+                          SignUpOutputBoundary presenter,
+                          PasswordHasher passwordHasher,
                           LocationValidator locationValidator) {
     this.userDatabase = userDatabase;
     this.presenter = presenter;
@@ -22,8 +34,8 @@ public class SignUpInteractor implements SignUpInputBoundary {
   @Override
   public void execute(SignUpInputData inputData) {
     String username = inputData.getUsername();
-    String password = inputData.getPassword();
-    String confirmPassword = inputData.getConfirmPassword();
+    final String password = inputData.getPassword();
+    final String confirmPassword = inputData.getConfirmPassword();
     String name = inputData.getName();
     String zipCode = inputData.getZipCode();
     String countryCode = inputData.getCountryCode();
@@ -51,7 +63,10 @@ public class SignUpInteractor implements SignUpInputBoundary {
       return;
     }
 
-    if (zipCode == null || zipCode.isBlank() || zipCode.codePoints().anyMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c))) {
+    if (zipCode == null
+            || zipCode.isBlank()
+            || zipCode.codePoints().anyMatch(c -> Character.isWhitespace(c)
+            || Character.isSpaceChar(c))) {
       presenter.prepareFailView("Zip Code is required and cannot have spaces.");
       return;
     }

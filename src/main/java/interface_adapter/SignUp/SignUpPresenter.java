@@ -5,6 +5,9 @@ import interface_adapter.ViewNames;
 import use_case.sign_up.SignUpOutputBoundary;
 import use_case.sign_up.SignUpOutputData;
 
+/**
+ * Presents registration results and manages view navigation.
+ */
 public class SignUpPresenter implements SignUpOutputBoundary {
   private final SignUpViewModel signUpViewModel;
   private final ViewManagerModel viewManagerModel;

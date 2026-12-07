@@ -1,5 +1,8 @@
 package interface_adapter.SignUp;
 
+/**
+ * Represents the current state of the user registration interface.
+ */
 public class SignUpState {
   private String username = "";
   private String name = "";

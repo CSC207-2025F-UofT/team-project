@@ -1,5 +1,8 @@
 package use_case.sign_up;
 
+/**
+ * Stores the information returned after successful registration.
+ */
 public class SignUpOutputData {
   private final String userId;
   private final String username;
