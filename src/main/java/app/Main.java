@@ -12,6 +12,7 @@ public class Main {
                     .addMoveWaypointUseCase()
                     .addFindPathUseCase()
                     .addLookUpPlaceNameUseCase()
+                    .addSaveRouteUseCase()
                     .build();
 
             application.pack();

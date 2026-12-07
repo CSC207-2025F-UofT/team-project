@@ -7,6 +7,7 @@ import interface_adapter.route_planner.MoveWaypointController;
 import interface_adapter.route_planner.RoutePlannerState;
 import interface_adapter.route_planner.RoutePlannerViewModel;
 import interface_adapter.route_planner.RoutePlannerViewModelListener;
+import interface_adapter.route_planner.SaveRouteController;
 import interface_adapter.route_planner.WaypointItem;
 
 import javax.swing.*;
@@ -17,19 +18,21 @@ import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 // The route planner screen: the map on the left, the draggable waypoint list on the right.
-// Network work (paths and place names) runs on background threads so the screen never freezes.
+// Network work (paths, saving and place names) runs on background threads so the screen never freezes.
 public class MapView extends JPanel implements RoutePlannerViewModelListener {
 
     private final RoutePlannerViewModel viewModel;
     private final RouteMap map = new RouteMap(this::addWaypoint);
-    private final WaypointListPanel waypointList = new WaypointListPanel(this::moveWaypoint);
-    private final ExecutorService pathFinding = backgroundThread("path-finding");
+    private final WaypointListPanel waypointList = new WaypointListPanel(this::moveWaypoint, this::saveRoute);
+    // Path finding and saving share one thread, so a save always includes the path for the latest waypoints.
+    private final ExecutorService routeTasks = backgroundThread("route-tasks");
     private final ExecutorService placeNameLookups = backgroundThread("place-name-lookups");
     private Future<?> pendingPath;
     private AddWaypointController addWaypointController;
     private MoveWaypointController moveWaypointController;
     private FindPathController findPathController;
     private LookUpPlaceNameController lookUpPlaceNameController;
+    private SaveRouteController saveRouteController;
 
     public MapView(RoutePlannerViewModel viewModel) {
         super(new BorderLayout());
@@ -57,6 +60,10 @@ public class MapView extends JPanel implements RoutePlannerViewModelListener {
         this.lookUpPlaceNameController = lookUpPlaceNameController;
     }
 
+    public void setSaveRouteController(SaveRouteController saveRouteController) {
+        this.saveRouteController = saveRouteController;
+    }
+
     // Updates can come from background threads, so redrawing is always handed to the Swing thread.
     @Override
     public void stateChanged() {
@@ -74,7 +81,7 @@ public class MapView extends JPanel implements RoutePlannerViewModelListener {
         map.showPath(state.getPath());
         map.showSummary(state.getRouteSummary());
         waypointList.display(state.getWaypoints().stream().map(state::labelOf).collect(Collectors.toList()),
-                state.getError());
+                state.getError(), state.getSaveStatus());
 
         for (WaypointItem waypoint : state.getWaypoints()) {
             if (state.startPlaceNameLookup(waypoint.getLatitude(), waypoint.getLongitude())) {
@@ -99,7 +106,15 @@ public class MapView extends JPanel implements RoutePlannerViewModelListener {
         if (pendingPath != null) {
             pendingPath.cancel(false);
         }
-        pendingPath = pathFinding.submit(findPathController::execute);
+        pendingPath = routeTasks.submit(findPathController::execute);
+    }
+
+    // Asks for a name (cancel does nothing), then saves after any path still being found.
+    private void saveRoute() {
+        final String name = JOptionPane.showInputDialog(this, "Route name:", viewModel.getState().getRouteName());
+        if (name != null) {
+            routeTasks.submit(() -> saveRouteController.execute(name));
+        }
     }
 
     private static ExecutorService backgroundThread(String name) {

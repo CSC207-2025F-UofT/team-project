@@ -57,6 +57,7 @@ public class RoutePlannerPresenter
         }
         final RoutePlannerState state = viewModel.getState();
         state.setWaypoints(items);
+        state.setSaveStatus(null); // the route changed since it was last saved
         state.setError(null);
         viewModel.notifyStateChanged();
     }

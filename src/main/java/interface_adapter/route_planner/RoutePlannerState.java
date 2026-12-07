@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 // The state for the Route Planner View Model: the main waypoints in order, their place names, the path line,
-// the time/distance summary and the last error.
+// the time/distance summary, the saved name and save message, and the last error.
 // Place names and the path arrive from background threads; place names are only kept here, not in the database.
 public class RoutePlannerState {
 
@@ -16,6 +16,8 @@ public class RoutePlannerState {
     private final Map<List<Double>, String> placeNames = new ConcurrentHashMap<>();
     private List<MapPoint> path = List.of();
     private String routeSummary;
+    private String routeName = "";
+    private String saveStatus;
     private String error;
 
     public List<WaypointItem> getWaypoints() {
@@ -57,6 +59,24 @@ public class RoutePlannerState {
 
     public void setRouteSummary(String routeSummary) {
         this.routeSummary = routeSummary;
+    }
+
+    // The name the route was last saved under, or "" if it has not been saved.
+    public String getRouteName() {
+        return routeName;
+    }
+
+    public void setRouteName(String routeName) {
+        this.routeName = routeName;
+    }
+
+    // e.g. "Saved "Morning loop"", or null when there is nothing to report.
+    public String getSaveStatus() {
+        return saveStatus;
+    }
+
+    public void setSaveStatus(String saveStatus) {
+        this.saveStatus = saveStatus;
     }
 
     public String getError() {
