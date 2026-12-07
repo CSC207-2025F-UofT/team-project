@@ -39,15 +39,16 @@ final class GreenhouseJobMapper {
       String title = post.getString("title");
       String description = plainText(optionalText(post, "content"));
       WorkArrangement mode = arrangement(location);
-      if (mode == WorkArrangement.UNKNOWN) {
-        mode = WorkArrangementDetector.detect(title, location, description);
-      }
+      Set<WorkArrangement> modes =
+          mode == WorkArrangement.UNKNOWN
+              ? WorkArrangementDetector.detect(title, location, description)
+              : Set.of(mode);
       jobs.add(
           new JobPosting.Builder("greenhouse", board.getToken(), id)
               .title(title)
               .company(board.getCompany())
-              .location(postingLocation(post, location, mode))
-              .workArrangement(mode)
+              .location(postingLocation(post, location, modes))
+              .workArrangements(modes)
               .descriptionText(description)
               .applicationUrl(url)
               .build());
@@ -72,7 +73,7 @@ final class GreenhouseJobMapper {
     }
   }
 
-  private static String postingLocation(JSONObject post, String label, WorkArrangement mode) {
+  private static String postingLocation(JSONObject post, String label, Set<WorkArrangement> modes) {
     if (!label.isBlank() && arrangement(label) == WorkArrangement.UNKNOWN) {
       return label;
     }
@@ -90,7 +91,7 @@ final class GreenhouseJobMapper {
         }
       }
     }
-    if (places.isEmpty() && (mode == WorkArrangement.ONSITE || mode == WorkArrangement.HYBRID)) {
+    if (places.isEmpty() && !modes.isEmpty() && !modes.contains(WorkArrangement.REMOTE)) {
       for (Object office : post.optJSONArray("offices", new JSONArray())) {
         if (office instanceof JSONObject) {
           addPlace(places, ((JSONObject) office).opt("location"));

@@ -15,6 +15,8 @@ import use_case.port.SourceFailure;
 /** Remembers the fetched pages and undisplayed matches for one Finder search. */
 final class PagedInternshipSearch {
   private static final int BATCH_SIZE = 10;
+  // A selective local filter can encounter many pages with no matching arrangement.
+  private static final int FILTERED_PAGES_PER_BATCH = 3;
   private final PagedJobSearchSource source;
   private final SearchJobsInputData criteria;
   private final String companyFilter;
@@ -35,10 +37,15 @@ final class PagedInternshipSearch {
 
   SearchJobsOutputData nextBatch() throws JobSourceException {
     final int target = displayed + BATCH_SIZE;
+    int pagesFetched = 0;
+    boolean filtered = criteria.getArrangement() != WorkArrangementFilter.ANY;
     try {
-      while (!exhausted && matches.size() < target) {
+      while (!exhausted
+          && matches.size() < target
+          && (!filtered || pagesFetched < FILTERED_PAGES_PER_BATCH)) {
         consume(source.fetchPage(criteria, nextPage));
         nextPage++;
+        pagesFetched++;
       }
     } catch (JobSourceException exception) {
       if (nextPage == 1) {
@@ -55,7 +62,8 @@ final class PagedInternshipSearch {
     for (JobPosting job : result.getJobs()) {
       if (seenIds.add(job.getStableId())
           && InternshipClassifier.isInternship(job.getTitle())
-          && matchesCompany(job)) {
+          && matchesCompany(job)
+          && criteria.getArrangement().matches(job)) {
         matches.add(job);
       }
     }

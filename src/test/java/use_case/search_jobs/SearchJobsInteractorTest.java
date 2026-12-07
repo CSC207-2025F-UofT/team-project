@@ -37,7 +37,7 @@ class SearchJobsInteractorTest {
     new SearchJobsInteractor(source, output)
         .execute(new SearchJobsInputData(query, "\t", "\u00a0"));
     assertEquals(0, fetches.get());
-    assertEquals("Enter keywords, a company, or a location.", output.error);
+    assertEquals("Enter keywords, a company, a location, or a work arrangement.", output.error);
     assertNull(output.success);
   }
 

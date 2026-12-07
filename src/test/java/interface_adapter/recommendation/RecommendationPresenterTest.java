@@ -5,6 +5,7 @@ import entity.User;
 import entity.WorkArrangement;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import use_case.profile.ProfileData;
@@ -78,6 +79,31 @@ class RecommendationPresenterTest {
     Assertions.assertEquals("Hybrid", model.getState().getRows().get(0).getArrangement());
     Assertions.assertEquals(
         "1 of 1 · Limited info", model.getState().getRows().get(0).getCoverage());
+  }
+
+  @Test
+  void showsAllArrangementsAndMarksOnlyAnAdvertisedPreference() {
+    JobPosting posting =
+        new JobPosting.Builder("greenhouse", "example", "1")
+            .title("Intern")
+            .company("Example")
+            .workArrangements(Set.of(WorkArrangement.HYBRID, WorkArrangement.REMOTE))
+            .applicationUrl("https://example.com/jobs/1")
+            .build();
+    List<InternshipMatch> matches = List.of(new InternshipMatch(posting, List.of("Java")));
+    RecommendationViewModel model = new RecommendationViewModel();
+    RecommendationPresenter presenter = new RecommendationPresenter(model, Runnable::run);
+
+    for (WorkArrangement mode : posting.getWorkArrangements()) {
+      presenter.presentResults(new RecommendationOutputData(matches, List.of(), Optional.of(mode)));
+      Assertions.assertEquals("Remote / Hybrid (matches your preference)",
+          model.getState().getRows().get(0).getArrangement());
+    }
+    presenter.presentResults(new RecommendationOutputData(matches, List.of()));
+    Assertions.assertEquals("Remote / Hybrid", model.getState().getRows().get(0).getArrangement());
+    presenter.presentResults(
+        new RecommendationOutputData(matches, List.of(), Optional.of(WorkArrangement.ONSITE)));
+    Assertions.assertEquals("Remote / Hybrid", model.getState().getRows().get(0).getArrangement());
   }
 
   @Test

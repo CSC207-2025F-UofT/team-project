@@ -65,9 +65,22 @@ public final class SearchJobsState {
     private final String company;
     private final String location;
     private final String applicationUrl;
+    private final String arrangement;
+
+    /** Creates a row when a source has no known arrangement. */
+    public Row(String id, String title, String company, String location, String applicationUrl) {
+      this(id, title, company, location, "Not specified", applicationUrl);
+    }
 
     /** Retains stable identity alongside the formatted text and original application URL. */
-    public Row(String id, String title, String company, String location, String applicationUrl) {
+    public Row(
+        String id,
+        String title,
+        String company,
+        String location,
+        String arrangement,
+        String applicationUrl) {
+      this.arrangement = arrangement;
       this.id = id;
       this.title = title;
       this.company = company;
@@ -89,6 +102,10 @@ public final class SearchJobsState {
 
     public String getLocation() {
       return location;
+    }
+
+    public String getArrangement() {
+      return arrangement;
     }
 
     public String getApplicationUrl() {

@@ -92,7 +92,7 @@ closes the worker when the window closes.
 
 ## Search behaviour
 
-- Both tabs require at least one nonblank field among keywords, company and location. Greenhouse uses the selected board as the company criterion. Jooble defaults the location to Canada after validation.
+- Both tabs accept a keyword, company, location, or work arrangement on its own or in combination. Greenhouse uses the selected board as the company criterion. Jooble defaults the location to Canada after validation.
 - The Company selector defaults to all configured boards. Each search captures the current board
   on the UI thread. `CompanyBoardSource.fetchCompany` retrieves a selected token or the board
   identified by a hosted URL. Shared callers continue to use `JobSource.fetch()` for all configured boards.
@@ -107,9 +107,10 @@ closes the worker when the window closes.
   A company without job keywords uses employer-name search; a location alone sends empty keywords.
   A blank location searches Canada. If the optional company field is filled, Finder checks
   the employer name for that text (case-insensitive substring) before counting a match.
+- Remote, hybrid and on-site filters use the arrangements offered by the posting. A listing that explicitly offers alternatives matches each one. **Any** also includes unspecified arrangements.
 - Each Jooble search keeps its original criteria, next page, seen IDs, and qualifying jobs.
   Finder displays up to 10 at a time in provider order. **Load more** first uses any undisplayed
-  matches from the previous page, then fetches more pages as needed. A failed page can be retried
+  matches from the previous page, then fetches more pages as needed. When filtering by arrangement, one action fetches up to three new pages. A failed page can be retried
   without losing existing rows. An empty page or reaching the reported total ends retrieval.
 - Titles must contain an explicit intern/internship/co-op indicator with word
   boundaries. "Internal", "International" and "Internet" do not qualify.
@@ -117,7 +118,7 @@ closes the worker when the window closes.
 - Partial failures retain available matches and display failed-board warnings,
   including when there are zero matches.
 - Total retrieval failure is an error with retry available.
-- Results display title, company and location. Selecting a row exposes its
+- Results display title, company, location and work arrangement. Selecting a row exposes its
   copyable application URL and enables the browser button. Table sorting preserves
   the association between the displayed row and its original URL.
 - Opening a link only asks the browser to open an HTTP(S) URL. It does not save,

@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -62,7 +63,7 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
       if (!InternshipClassifier.isInternship(job.getTitle())
           || !allows(roles, job.getTitle())
           || !allows(locations, job.getLocation())
-          || !allowsArrangement(profile, job.getWorkArrangement())) {
+          || !allowsArrangement(profile, job.getWorkArrangements())) {
         continue;
       }
       if (!matches.containsKey(job.getStableId())) {
@@ -175,9 +176,10 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
     return Character.isWhitespace(character) || Character.isSpaceChar(character);
   }
 
-  private static boolean allowsArrangement(QualificationProfile profile, WorkArrangement mode) {
-    return mode == WorkArrangement.UNKNOWN
-        || profile.getPreferredArrangement().orElse(mode) == mode;
+  private static boolean allowsArrangement(
+      QualificationProfile profile, Set<WorkArrangement> arrangements) {
+    return arrangements.isEmpty()
+        || profile.getPreferredArrangement().map(arrangements::contains).orElse(true);
   }
 
   private static boolean mentionsSkill(JobPosting posting, Pattern skill) {

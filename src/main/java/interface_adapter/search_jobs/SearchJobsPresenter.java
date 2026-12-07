@@ -1,6 +1,7 @@
 package interface_adapter.search_jobs;
 
 import entity.JobPosting;
+import entity.WorkArrangement;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
@@ -27,6 +28,7 @@ public final class SearchJobsPresenter implements SearchJobsOutputBoundary {
                     job.getTitle(),
                     job.getCompany(),
                     job.getLocation().isBlank() ? "Not specified" : job.getLocation(),
+                    WorkArrangement.labelFor(job.getWorkArrangements()),
                     job.getApplicationUrl()))
         .collect(Collectors.toList());
   }
@@ -49,10 +51,7 @@ public final class SearchJobsPresenter implements SearchJobsOutputBoundary {
   @Override
   public void prepareSuccessView(SearchJobsOutputData output) {
     List<SearchJobsState.Row> rows = rows(output.getJobs());
-    String message =
-        rows.isEmpty()
-            ? "0 matches. No matching internships were found in the retrieved postings."
-            : rows.size() + (rows.size() == 1 ? " matching internship." : " matching internships.");
+    String message = matchCount(rows.size(), output.hasMore());
     String unavailable =
         output.getFailures().stream()
             .map(failure -> failure.getSourceId() + " (" + failure.getReason().name() + ")")
@@ -65,6 +64,15 @@ public final class SearchJobsPresenter implements SearchJobsOutputBoundary {
         () ->
             viewModel.setState(
                 new SearchJobsState(rows, message, warning, false, false, output.hasMore())));
+  }
+
+  private static String matchCount(int count, boolean hasMore) {
+    if (count == 0) {
+      return hasMore
+          ? "No matches on the pages checked. Choose Load more to keep searching."
+          : "0 matches. No matching internships were found in the retrieved postings.";
+    }
+    return count + (count == 1 ? " matching internship." : " matching internships.");
   }
 
   @Override

@@ -46,12 +46,17 @@ public final class SearchJobsInteractor implements SearchJobsInputBoundary {
     String location = normalize(input.getLocation());
     boolean paged = jobs instanceof PagedJobSearchSource;
     String company = normalize(paged ? input.getCompany() : input.getBoard());
-    if (query.isEmpty() && company.isEmpty() && location.isEmpty()) {
-      output.prepareFailView("Enter keywords, a company, or a location.");
+    WorkArrangementFilter arrangement = input.getArrangement();
+    if (query.isEmpty()
+        && company.isEmpty()
+        && location.isEmpty()
+        && arrangement == WorkArrangementFilter.ANY) {
+      output.prepareFailView("Enter keywords, a company, a location, or a work arrangement.");
       return;
     }
     if (paged) {
-      SearchJobsInputData criteria = SearchJobsInputData.withFilters(query, company, location);
+      SearchJobsInputData criteria =
+          SearchJobsInputData.withFilters(query, company, location).withArrangement(arrangement);
       activeSearch = new PagedInternshipSearch((PagedJobSearchSource) jobs, criteria);
       publishNextBatch();
       return;
@@ -59,28 +64,37 @@ public final class SearchJobsInteractor implements SearchJobsInputBoundary {
     try {
       String board = company.isEmpty() ? null : company;
       JobFetchResult fetched =
-          jobs.search(new SearchJobsInputData(query, location, board), new SearchProgress());
-      List<JobPosting> matches = internships(fetched.getJobs());
+          jobs.search(
+              new SearchJobsInputData(query, location, board).withArrangement(arrangement),
+              new SearchProgress(arrangement));
+      List<JobPosting> matches = internships(fetched.getJobs(), arrangement);
       output.prepareSuccessView(new SearchJobsOutputData(matches, fetched.getFailures()));
     } catch (JobSourceException exception) {
       output.prepareFailView(exception.getMessage());
     }
   }
 
-  private static List<JobPosting> internships(List<JobPosting> jobs) {
+  private static List<JobPosting> internships(
+      List<JobPosting> jobs, WorkArrangementFilter arrangement) {
     return jobs.stream()
         .filter(job -> InternshipClassifier.isInternship(job.getTitle()))
+        .filter(arrangement::matches)
         .collect(Collectors.toList());
   }
 
   private final class SearchProgress implements BoardProgress {
     private final List<JobPosting> preview = new ArrayList<>();
+    private final WorkArrangementFilter arrangement;
     private long lastUpdate;
+
+    SearchProgress(WorkArrangementFilter arrangement) {
+      this.arrangement = arrangement;
+    }
 
     @Override
     public void onBoard(List<JobPosting> jobs, int completed, int total) {
       boolean previouslyEmpty = preview.isEmpty();
-      preview.addAll(internships(jobs));
+      preview.addAll(internships(jobs, arrangement));
       long now = System.nanoTime();
       if (completed < total
           && (completed == 1

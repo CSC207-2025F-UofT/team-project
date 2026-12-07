@@ -140,7 +140,7 @@ Owner: Yuheng Liu
 
 **MVP.** Search one employer or all 500 boards in the default Greenhouse directory. Students can start reviewing matches while the remaining boards are still being checked.
 
-**Beyond the MVP.** Search employers outside that directory through Jooble Canada and load more matching internships without repeating the search.
+**Beyond the MVP.** Filter internships by work arrangement on either tab. Search employers outside the directory through Jooble Canada and load more matching internships without repeating the search.
 
 Implementation: [Finder architecture and verification](docs/design/finder.md).
 Shared integration contract: [Job source and Ling compatibility review](docs/design/shared-job-contract.md).
@@ -159,14 +159,15 @@ Primary actor: A user looking for internship opportunities.
 
 **Main success scenario**
 
-1. Open **Company boards**. Choose an employer to search its board, or leave **Company** blank to search the whole directory by keyword or location.
+1. Open **Company boards**. Choose an employer to search its board, or leave **Company** blank to search the whole directory by keyword, location, or work arrangement.
 2. Press **Search**. Finder keeps postings whose titles contain an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
-3. Review the match count and each posting’s title, company, and location. A missing location appears as **Not specified**.
+3. Review the match count and each posting’s title, company, location, and work arrangement. A missing location appears as **Not specified**.
 4. Select a row to copy its URL or choose **Open application page** to visit the listing. To keep it for later, choose **Save to Shortlist**, which passes the selected posting to [UC8](#use-case-8-add-an-internship-posting-to-the-shortlist).
 
 **Extensions**
 
-- **Empty search.** Finder asks for at least one of keywords, company, or location before requesting postings.
+- **Empty search.** Enter a keyword, company, or location, or choose a work arrangement.
+- **Work arrangement.** On either tab, choose **Any**, **Remote**, **Hybrid**, or **On-site**. A listing offering remote or hybrid work matches either choice. Listings with an unspecified arrangement appear under **Any**.
 - **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
 - **Greenhouse directory search.** The progress indicator shows how many boards Finder has checked, including boards with no matches.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
@@ -180,7 +181,7 @@ Primary actor: A user looking for internship opportunities.
 
 Students can also find internships at employers outside the configured Greenhouse directory through **Jooble Canada**. Live searches require a Canada-issued `JOOBLE_API_KEY`.
 
-1. Open **Jooble Canada** and enter at least one keyword, company, or location, then press **Search**. If a company is missing from **Company boards**, choose **Search on Jooble** to run the search with the same criteria. Without a key, **Jooble setup** opens the setup instructions.
+1. Open **Jooble Canada** and enter search criteria or choose a work arrangement, then press **Search**. If a company is missing from **Company boards**, choose **Continue in Jooble** to copy your criteria into the Jooble tab. Review or edit them, then press **Search**. Without a key, **Jooble setup** opens the setup instructions.
 2. Review up to 10 distinct matching internships. **Load more** shows up to 10 additional matches, using any already fetched before requesting another page. A posting that appears on several pages is shown once.
 3. Choose **Open application page** to visit the selected listing. The **Source** link opens Jooble’s homepage.
 
@@ -563,7 +564,7 @@ and external API/data-access services.
 |Lingnan Meng| UC7: View Personalized Internship Recommendations, supported by UC5: Create a Qualification Profile and UC6: Update a Qualification Profile |
 ---
 ## Entities
-- **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
+- **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. Finder reads `getWorkArrangements()` for the available modes. The single-value accessor `getWorkArrangement()` returns `UNKNOWN` for unspecified or multiple modes. `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
 - **`User`** represents a student and has fields for their user ID, name, and email.
 - **`Resume`** represents one version of a student's resume, identified by an ID and described by a name and date.
 - **`QualificationProfile`** stores the student’s program, optional graduation year, skills, and internship preferences. Recommendations (UC7) and skill gap analysis (UC10) use the same saved profile. [Profile design](docs/design/profile.md)
@@ -632,9 +633,9 @@ When job keywords are present, Finder sends them with `companysearch: false`. In
 
 A live check on November 30, 2026 confirmed that Jooble Canada accepts both an employer-name search for Tenstorrent and a Toronto search with an empty keyword string.
 
-**Search** starts at page 1, even if the fields are unchanged. Finder reads pages in order and skips duplicate posting IDs until it has 10 matching internships or runs out of results. The final batch can contain fewer than 10.
+**Search** starts at page 1, even if the fields are unchanged. Finder reads pages in order and skips duplicate posting IDs until it has 10 matching internships or runs out of results. With a work arrangement selected, each click checks up to three new pages. **Load more** continues from the next page even if the current batch has no matches.
 
-**Load more** shows matches already fetched but not yet displayed. If it can fill the batch from those matches, it makes no API request. Otherwise it continues from the next unread page, making one request per additional page. Finder disables **Load more** once it reaches the end and has shown every match. Editing Keywords, Company, or Location clears the displayed results.
+**Load more** shows matches already fetched but not yet displayed. If it can fill the batch from those matches, it makes no API request. Otherwise it continues from the next unread page, making one request per additional page. Finder disables **Load more** once it reaches the end and has shown every match. Changing Jooble’s keywords, company, location, or work arrangement clears the displayed results.
 
 ---
 

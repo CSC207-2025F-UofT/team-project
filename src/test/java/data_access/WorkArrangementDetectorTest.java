@@ -3,6 +3,9 @@ package data_access;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import entity.WorkArrangement;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -30,7 +33,7 @@ class WorkArrangementDetectorTest {
         "Intern|''|On-site parking and remote interviews.|UNKNOWN",
         "Remote Sensing Intern|Toronto|''|UNKNOWN",
         "Intern (Remote)|Onsite|''|UNKNOWN",
-        "Intern|''|This role is remote or hybrid.|UNKNOWN",
+        "Intern|''|This role is remote or hybrid.|REMOTE/HYBRID",
         "Intern|Toronto|Employees cannot work remotely. Java required.|UNKNOWN",
         "Intern|Toronto|You will not be working remotely. Java required.|UNKNOWN",
         "Intern|Toronto|You will be working remotely. Java required.|REMOTE",
@@ -46,11 +49,22 @@ class WorkArrangementDetectorTest {
         "Intern|Toronto|This is an on-site role. Interviews may be remote or in person."
             + " Java required.|ONSITE",
         "Intern|Toronto|Remote or in-person interviews. This is a hybrid role.|HYBRID",
-        "Intern|Toronto|This role is remote or in person. Java required.|UNKNOWN",
+        "Intern|Toronto|This role is remote or in person. Java required.|REMOTE/ONSITE",
+        "Intern|Remote/Hybrid- New York City|''|REMOTE/HYBRID",
+        "Intern|Remote/Hybrid/Onsite|''|REMOTE/HYBRID/ONSITE",
+        "Intern|Hybrid / Remote – New York City|''|REMOTE/HYBRID",
+        "Intern|''|This internship can be remote or hybrid.|REMOTE/HYBRID",
+        "Intern|''|This role is not remote or hybrid.|UNKNOWN",
         "Intern|Toronto|''|UNKNOWN"
       },
       delimiter = '|')
-  void detectsArrangement(String title, String location, String description, WorkArrangement mode) {
-    assertEquals(mode, WorkArrangementDetector.detect(title, location, description));
+  void detectsArrangement(String title, String location, String description, String expected) {
+    Set<WorkArrangement> modes =
+        "UNKNOWN".equals(expected)
+            ? Set.of()
+            : Arrays.stream(expected.split("/"))
+                .map(WorkArrangement::valueOf)
+                .collect(Collectors.toSet());
+    assertEquals(modes, WorkArrangementDetector.detect(title, location, description));
   }
 }

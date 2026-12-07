@@ -8,6 +8,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
@@ -19,6 +20,8 @@ import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -34,6 +37,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
+import use_case.search_jobs.WorkArrangementFilter;
 
 /** Swing Finder screen: controls, results, accessible status text and application links. */
 public final class FinderView extends JPanel {
@@ -43,7 +47,7 @@ public final class FinderView extends JPanel {
     JOOBLE(
         "Jooble",
         "https://ca.jooble.org/",
-        "Enter keywords, a company, or a location. Load up to 10 matching internships at a time.");
+        "Choose at least one search criterion. Load up to 10 matching internships at a time.");
 
     private final String label;
     private final String homepage;
@@ -60,6 +64,8 @@ public final class FinderView extends JPanel {
   private final JButton more = new JButton("Load more");
   private final JTextField query = new JTextField(22);
   private final JTextField location = new JTextField(13);
+  private final JComboBox<WorkArrangementFilter> arrangement =
+      new JComboBox<>(WorkArrangementFilter.values());
   private final Source source;
   private final CompanySelector companies;
   private final JButton search = new JButton("Search");
@@ -71,7 +77,7 @@ public final class FinderView extends JPanel {
   private final JTextArea status = new JTextArea();
   private final JTextArea warning = new JTextArea();
   private final DefaultTableModel model =
-      new DefaultTableModel(new String[] {"Title", "Company", "Location"}, 0) {
+      new DefaultTableModel(new String[] {"Title", "Company", "Location", "Work arrangement"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
           return false;
@@ -128,6 +134,10 @@ public final class FinderView extends JPanel {
     if (source != Source.BOARDS) {
       addAttribution(linkOpener);
     }
+    table.getColumn("Title").setPreferredWidth(320);
+    table.getColumn("Company").setPreferredWidth(220);
+    table.getColumn("Location").setPreferredWidth(190);
+    table.getColumn("Work arrangement").setPreferredWidth(130);
     JScrollPane results = new JScrollPane(table);
     results.setColumnHeaderView(table.getTableHeader());
     add(results, BorderLayout.CENTER);
@@ -149,26 +159,32 @@ public final class FinderView extends JPanel {
     if (companies != null) {
       header.add(companies);
     }
-    JPanel form = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
-    form.add(labeledField("Keywords (optional)", query));
+    JPanel fields = new JPanel(new GridLayout(1, 0, 8, 0));
+    fields.add(labeledField("Keywords (optional)", query));
     if (source == Source.JOOBLE) {
-      form.add(labeledField("Company (optional)", company));
+      fields.add(labeledField("Company (optional)", company));
     }
-    form.add(labeledField("Location (optional)", location));
-    form.add(search);
+    fields.add(labeledField("Location (optional)", location));
+    fields.add(labeledField("Work arrangement", arrangement));
+    JPanel form = new JPanel(new BorderLayout(8, 0));
+    form.add(fields, BorderLayout.CENTER);
+    JPanel action = new JPanel(new GridBagLayout());
+    action.add(search);
+    form.add(action, BorderLayout.LINE_END);
     header.add(form);
     header.add(new JLabel(source.hint));
     search.addActionListener(
         event -> {
+          WorkArrangementFilter filter = arrangement.getItemAt(arrangement.getSelectedIndex());
           if (source == Source.JOOBLE) {
-            controller.execute(query.getText(), company.getText(), location.getText());
+            controller.execute(query.getText(), company.getText(), location.getText(), filter);
           } else if (companies != null) {
             String token = companies.selectedBoard();
             if (token != null || companies.companyName().isEmpty()) {
-              controller.executeForBoard(query.getText(), location.getText(), token);
+              controller.executeForBoard(query.getText(), location.getText(), token, filter);
             }
           } else {
-            controller.executeForBoard(query.getText(), location.getText(), null);
+            controller.executeForBoard(query.getText(), location.getText(), null, filter);
           }
         });
     query.addActionListener(event -> search.doClick());
@@ -198,7 +214,7 @@ public final class FinderView extends JPanel {
       return;
     }
     companies.enableJooble(
-        "Search on Jooble",
+        "Continue in Jooble",
         () -> {
           if (destination.loading) {
             status.setText("Jooble is searching. Try again when it finishes.");
@@ -207,12 +223,13 @@ public final class FinderView extends JPanel {
           destination.query.setText(query.getText());
           destination.company.setText(companies.companyName());
           destination.location.setText(location.getText());
+          destination.arrangement.setSelectedItem(arrangement.getSelectedItem());
           selectTab.run();
-          destination.search.doClick();
+          destination.query.requestFocusInWindow();
         });
   }
 
-  private static JPanel labeledField(String text, JTextField field) {
+  private static JPanel labeledField(String text, JComponent field) {
     JPanel panel = new JPanel(new BorderLayout(0, 3));
     JLabel label = new JLabel(text);
     label.setLabelFor(field);
@@ -247,6 +264,7 @@ public final class FinderView extends JPanel {
             reset.run();
           }
         };
+    arrangement.addActionListener(event -> reset.run());
     query.getDocument().addDocumentListener(listener);
     location.getDocument().addDocumentListener(listener);
     company.getDocument().addDocumentListener(listener);
@@ -384,9 +402,18 @@ public final class FinderView extends JPanel {
       SearchJobsState.Row row = rows.get(index);
       if (source != Source.BOARDS) {
         model.addRow(
-            new Object[] {row.getTitle(), row.getCompany(), row.getLocation(), source.label});
+            new Object[] {
+              row.getTitle(),
+              row.getCompany(),
+              row.getLocation(),
+              row.getArrangement(),
+              source.label
+            });
       } else {
-        model.addRow(new Object[] {row.getTitle(), row.getCompany(), row.getLocation()});
+        model.addRow(
+            new Object[] {
+              row.getTitle(), row.getCompany(), row.getLocation(), row.getArrangement()
+            });
       }
     }
     if (selection != null) {
@@ -408,6 +435,7 @@ public final class FinderView extends JPanel {
       companies.setSearchEnabled(!state.isLoading());
     }
     location.setEnabled(!state.isLoading());
+    arrangement.setEnabled(!state.isLoading());
     status.setText(state.getMessage());
     status.setForeground(state.isError() ? new Color(160, 30, 30) : getForeground());
     warning.setText(state.getWarning());
