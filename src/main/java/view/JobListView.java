@@ -1,6 +1,5 @@
 package view;
 
-import entity.Job;
 import interface_adapter.job_list.JobListController;
 import interface_adapter.job_list.JobListState;
 import interface_adapter.job_list.JobListViewModel;
@@ -39,8 +38,8 @@ public class JobListView extends JPanel implements JobListViewModelListener {
   private static final Color TEXT_COLOR = new Color(35, 40, 45);
   private static final Color MUTED_COLOR = new Color(95, 105, 115);
   private final JobListViewModel jobListViewModel;
-  private final DefaultListModel<Job> jobsListModel = new DefaultListModel<>();
-  private final JList<Job> jobsList = new JList<>(jobsListModel);
+  private final DefaultListModel<String> jobsListModel = new DefaultListModel<>();
+  private final JList<String> jobsList = new JList<>(jobsListModel);
 
   private final JLabel errorLabel = new JLabel(" ");
   private final JLabel detailTitle = new JLabel("Select a job to see details");
@@ -114,7 +113,7 @@ public class JobListView extends JPanel implements JobListViewModelListener {
     jobsList.setCellRenderer(new JobListCellRenderer());
     jobsList.addListSelectionListener(event -> {
       if (!event.getValueIsAdjusting() && !updatingJobs) {
-        showJobDetails(jobsList.getSelectedValue());
+        showJobDetails(jobsList.getSelectedIndex());
       }
     });
 
@@ -209,40 +208,31 @@ public class JobListView extends JPanel implements JobListViewModelListener {
   @Override
   public void stateChanged() {
     final JobListState state = jobListViewModel.getState();
-    final Job selectedJob = jobsList.getSelectedValue();
-    final int selectedJobId = selectedJob == null ? -1 : selectedJob.getId();
-    final ArrayList<Job> jobs = state.getJobs();
+    int selectedIndex = jobsList.getSelectedIndex();
 
     updatingJobs = true;
     jobsListModel.clear();
-    for (Job job : jobs) {
-      jobsListModel.addElement(job);
+    for (String title : state.getTitles()) {
+      jobsListModel.addElement(title);
     }
 
-    int selectedIndex = -1;
-    for (int i = 0; i < jobsListModel.size(); i++) {
-      if (jobsListModel.get(i).getId() == selectedJobId) {
-        selectedIndex = i;
-        break;
-      }
-    }
-    if (selectedIndex < 0 && !jobsListModel.isEmpty()) {
-      selectedIndex = 0;
+    if (selectedIndex < 0 || selectedIndex >= jobsListModel.size()) {
+      selectedIndex = jobsListModel.isEmpty() ? -1 : 0;
     }
     jobsList.setSelectedIndex(selectedIndex);
     updatingJobs = false;
 
     final String error = state.getError();
     errorLabel.setText(error == null || error.isBlank() ? " " : error);
-    showJobDetails(jobsList.getSelectedValue());
+    showJobDetails(jobsList.getSelectedIndex());
   }
 
   public void setJobListController(JobListController jobListController) {
     this.jobListController = jobListController;
   }
 
-  private void showJobDetails(Job job) {
-    if (job == null) {
+  private void showJobDetails(int index) {
+    if (index < 0) {
       detailTitle.setText("Select a job to see details");
       detailCompany.setText(" ");
       detailLocation.setText(" ");
@@ -254,15 +244,16 @@ public class JobListView extends JPanel implements JobListViewModelListener {
       return;
     }
 
-    detailTitle.setText(displayValue(job.getTitle()));
-    detailCompany.setText(displayValue(job.getCompany()));
-    detailLocation.setText("Location: " + displayValue(job.getLocations()));
-    detailDate.setText("Posted: " + displayValue(job.getDate()));
-    detailSalary.setText("Salary: " + displayValue(job.getSalary()));
-    detailSkills.setText("Skills: " + formatSkills(job.getSkillsNeeded()));
-    detailDescription.setText(displayValue(job.getDescription()));
+    final JobListState state = jobListViewModel.getState();
+    detailTitle.setText(displayValue(state.getTitles().get(index)));
+    detailCompany.setText(displayValue(state.getCompanies().get(index)));
+    detailLocation.setText("Location: " + displayValue(state.getLocations().get(index)));
+    detailDate.setText("Posted: " + displayValue(state.getDates().get(index)));
+    detailSalary.setText("Salary: " + displayValue(state.getSalaries().get(index)));
+    detailSkills.setText("Skills: " + formatSkills(state.getSkills().get(index)));
+    detailDescription.setText(displayValue(state.getDescriptions().get(index)));
     detailDescription.setCaretPosition(0);
-    setJobLink(job.getUrl());
+    setJobLink(state.getUrls().get(index));
   }
 
   /** Shows the job link as underlined, clickable text, or "Not specified" if there is no link. */
@@ -318,11 +309,11 @@ public class JobListView extends JPanel implements JobListViewModelListener {
     return value == null || value.isBlank() ? "Not specified" : value;
   }
 
-  private static class JobListCellRenderer extends DefaultListCellRenderer {
+  private class JobListCellRenderer extends DefaultListCellRenderer {
     @Override
     public Component getListCellRendererComponent(
         JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-      final Job job = (Job) value;
+      final JobListState state = jobListViewModel.getState();
       final JPanel card = new JPanel(new BorderLayout(0, 5));
       card.setOpaque(true);
       card.setBackground(isSelected ? new Color(232, 242, 250) : Color.WHITE);
@@ -331,15 +322,15 @@ public class JobListView extends JPanel implements JobListViewModelListener {
               BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(225, 229, 233)),
               BorderFactory.createEmptyBorder(12, 14, 12, 14)));
 
-      final JLabel title = new JLabel(displayValue(job.getTitle()));
+      final JLabel title = new JLabel(displayValue(state.getTitles().get(index)));
       title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
       title.setForeground(LINKEDIN_BLUE);
 
-      final JLabel company = new JLabel(displayValue(job.getCompany()));
+      final JLabel company = new JLabel(displayValue(state.getCompanies().get(index)));
       company.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
       company.setForeground(TEXT_COLOR);
 
-      final JLabel location = new JLabel(displayValue(job.getLocations()));
+      final JLabel location = new JLabel(displayValue(state.getLocations().get(index)));
       location.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
       location.setForeground(MUTED_COLOR);
 

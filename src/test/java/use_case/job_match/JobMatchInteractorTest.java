@@ -129,8 +129,12 @@ class JobMatchInteractorTest {
 
     assertEquals(2, presenter.successes.size());
     assertTrue(presenter.failures.isEmpty());
-    assertTrue(presenter.successes.get(0).getJobs().isEmpty());
-    assertEquals(List.of(job1, job2), presenter.successes.get(1).getJobs());
+    assertTrue(presenter.successes.get(0).getTitles().isEmpty());
+    JobMatchOutputData output = presenter.successes.get(1);
+    assertEquals(List.of("Backend Developer", "Data Analyst"), output.getTitles());
+    assertEquals(List.of("Acme", "Globex"), output.getCompanies());
+    assertEquals(List.of(job1.getUrl(), job2.getUrl()), output.getUrls());
+    assertEquals(List.of(List.of("Java"), List.of("Java")), output.getSkills());
     assertSame(student, jobDao.receivedStudent);
   }
 
@@ -147,7 +151,7 @@ class JobMatchInteractorTest {
 
     assertEquals(List.of("No matching jobs found."), presenter.failures);
     assertEquals(1, presenter.successes.size()); // only the initial empty view
-    assertTrue(presenter.successes.get(0).getJobs().isEmpty());
+    assertTrue(presenter.successes.get(0).getTitles().isEmpty());
   }
 
   @Test
