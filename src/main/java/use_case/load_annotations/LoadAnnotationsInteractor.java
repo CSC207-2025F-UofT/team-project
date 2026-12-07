@@ -4,8 +4,9 @@ import entity.Annotation;
 import java.util.List;
 
 /** Loads saved annotations for a document. */
-public final class LoadAnnotationsInteractor {
+public final class LoadAnnotationsInteractor implements LoadAnnotationsInputBoundary {
   private final LoadAnnotationsDataAccessInterface dataAccess;
+  private final LoadAnnotationsOutputBoundary output;
 
   /**
    * Creates the interactor.
@@ -13,15 +14,26 @@ public final class LoadAnnotationsInteractor {
    * @param annotationDataAccess annotation persistence
    */
   public LoadAnnotationsInteractor(
-      final LoadAnnotationsDataAccessInterface annotationDataAccess) {
+      final LoadAnnotationsDataAccessInterface annotationDataAccess,
+      final LoadAnnotationsOutputBoundary outputBoundary) {
     this.dataAccess = annotationDataAccess;
+    this.output = outputBoundary;
   }
 
-  /** Returns saved annotations for a document. */
-  public List<Annotation> loadForDocument(final String documentId) {
+  @Override
+  public void loadAnnotations(final String documentId) {
     if (documentId == null || documentId.trim().isEmpty()) {
-      throw new IllegalArgumentException("documentId must not be blank");
+      output.prepareFailView(documentId, "documentId must not be blank");
+      return;
     }
-    return dataAccess.findByDocument(documentId);
+    try {
+      final List<Annotation> annotations = dataAccess.findByDocument(documentId);
+      output.prepareSuccessView(new LoadAnnotationsOutputData(documentId, annotations));
+    } catch (RuntimeException exception) {
+      final String message = exception.getMessage();
+      output.prepareFailView(
+          documentId,
+          message == null || message.isEmpty() ? "Could not load annotations." : message);
+    }
   }
 }

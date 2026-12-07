@@ -1,17 +1,16 @@
 package use_case.load_annotations;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import entity.Annotation;
 import entity.AnnotationPosition;
 import java.util.Collections;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class LoadAnnotationsInteractorTest {
   @Test
-  void returnsSavedAnnotationsForRequestedDocument() {
+  void presentsSavedAnnotationsForRequestedDocument() {
     final Annotation saved =
         new Annotation(
             "annotation-1",
@@ -21,19 +20,34 @@ class LoadAnnotationsInteractorTest {
             "persisted note",
             "manual",
             null);
+    final RecordingOutput output = new RecordingOutput();
     final LoadAnnotationsInteractor interactor =
-        new LoadAnnotationsInteractor(documentId -> Collections.singletonList(saved));
+        new LoadAnnotationsInteractor(
+            documentId -> Collections.singletonList(saved), output);
 
-    final List<Annotation> result = interactor.loadForDocument("document-1");
+    interactor.loadAnnotations("document-1");
 
-    assertEquals(Collections.singletonList(saved), result);
+    assertEquals("document-1", output.outputData.getDocumentId());
+    assertEquals(Collections.singletonList(saved), output.outputData.getAnnotations());
+    assertNull(output.error);
+    interactor.loadAnnotations(" ");
+    assertEquals("documentId must not be blank", output.error);
+    assertNull(output.outputData);
   }
 
-  @Test
-  void rejectsBlankDocumentId() {
-    final LoadAnnotationsInteractor interactor =
-        new LoadAnnotationsInteractor(documentId -> Collections.emptyList());
+  private static final class RecordingOutput implements LoadAnnotationsOutputBoundary {
+    private LoadAnnotationsOutputData outputData;
+    private String error;
 
-    assertThrows(IllegalArgumentException.class, () -> interactor.loadForDocument(" "));
+    @Override
+    public void prepareSuccessView(final LoadAnnotationsOutputData result) {
+      outputData = result;
+    }
+
+    @Override
+    public void prepareFailView(final String documentId, final String message) {
+      outputData = null;
+      error = message;
+    }
   }
 }

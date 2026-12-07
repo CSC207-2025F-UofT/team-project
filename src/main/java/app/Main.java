@@ -10,6 +10,9 @@ import interface_adapter.add_annotation.AddAnnotationViewModel;
 import interface_adapter.import_pdf.ImportPdfController;
 import interface_adapter.import_pdf.ImportPdfPresenter;
 import interface_adapter.import_pdf.ImportPdfViewModel;
+import interface_adapter.load_annotations.LoadAnnotationsController;
+import interface_adapter.load_annotations.LoadAnnotationsPresenter;
+import interface_adapter.load_annotations.LoadAnnotationsViewModel;
 import interface_adapter.navigate_page.NavigatePageController;
 import interface_adapter.navigate_page.NavigatePagePresenter;
 import interface_adapter.navigate_page.NavigatePageViewModel;
@@ -23,6 +26,7 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import use_case.add_annotation.AddAnnotationInteractor;
 import use_case.import_pdf.ImportPdfInteractor;
+import use_case.load_annotations.LoadAnnotationsInteractor;
 import use_case.navigate_page.NavigatePageInteractor;
 import use_case.select_text.SelectTextInteractor;
 import view.MainFrame;
@@ -53,12 +57,19 @@ public final class Main {
             // open document is parsed once and shared.
             final PdfBoxDocumentSource pdfSource = new PdfBoxDocumentSource();
 
+            final SqliteAnnotationDAO annotationDAO = new SqliteAnnotationDAO(database);
             final AddAnnotationViewModel annotationViewModel = new AddAnnotationViewModel();
             final AddAnnotationController annotationController =
                 new AddAnnotationController(
                     new AddAnnotationInteractor(
-                        new SqliteAnnotationDAO(database),
+                        annotationDAO,
                         new AddAnnotationPresenter(annotationViewModel)));
+            final LoadAnnotationsViewModel loadAnnotationsViewModel =
+                new LoadAnnotationsViewModel();
+            final LoadAnnotationsController loadAnnotationsController =
+                new LoadAnnotationsController(
+                    new LoadAnnotationsInteractor(
+                        annotationDAO, new LoadAnnotationsPresenter(loadAnnotationsViewModel)));
 
             final ImportPdfViewModel importViewModel = new ImportPdfViewModel();
             final SqliteDocumentDAO documentDAO = new SqliteDocumentDAO(database);
@@ -90,7 +101,9 @@ public final class Main {
                     navigateViewModel,
                     selectTextController,
                     selectTextViewModel,
-                    documentDAO.findAll())
+                    documentDAO.findAll(),
+                    loadAnnotationsController,
+                    loadAnnotationsViewModel)
                 .setVisible(true);
           } catch (Exception exception) {
             JOptionPane.showMessageDialog(

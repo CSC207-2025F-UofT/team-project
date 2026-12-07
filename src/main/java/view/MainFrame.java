@@ -7,6 +7,9 @@ import interface_adapter.add_annotation.AddAnnotationViewModelState;
 import interface_adapter.import_pdf.ImportPdfController;
 import interface_adapter.import_pdf.ImportPdfViewModel;
 import interface_adapter.import_pdf.ImportPdfViewModelState;
+import interface_adapter.load_annotations.LoadAnnotationsController;
+import interface_adapter.load_annotations.LoadAnnotationsViewModel;
+import interface_adapter.load_annotations.LoadAnnotationsViewModelState;
 import interface_adapter.navigate_page.NavigatePageController;
 import interface_adapter.navigate_page.NavigatePageControllerRequest;
 import interface_adapter.navigate_page.NavigatePageViewModel;
@@ -15,6 +18,7 @@ import interface_adapter.select_text.SelectTextController;
 import interface_adapter.select_text.SelectTextViewModel;
 import interface_adapter.select_text.TextLayerViewModelState;
 import entity.PdfDocument;
+import entity.Annotation;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -96,6 +100,7 @@ public final class MainFrame extends JFrame
   private final JLabel statusLabel = new JLabel("Ready");
   private final transient AddAnnotationController annotationController;
   private final transient ImportPdfController importController;
+  private final transient LoadAnnotationsController loadAnnotationsController;
   private final transient NavigatePageController navigateController;
   private final transient SelectTextController selectTextController;
   private final List<PdfDocument> savedDocuments;
@@ -187,9 +192,63 @@ public final class MainFrame extends JFrame
         final SelectTextController textController,
         final SelectTextViewModel textViewModel,
         final List<PdfDocument> savedDocuments) {
+      this(
+          addAnnotationController,
+          addAnnotationViewModel,
+          importPdfController,
+          importPdfViewModel,
+          pageController,
+          pageViewModel,
+          textController,
+          textViewModel,
+          savedDocuments,
+          null,
+          null);
+    }
+
+    /** Creates the wired window with persistence for loading saved annotations. */
+    public MainFrame(
+        final AddAnnotationController addAnnotationController,
+        final AddAnnotationViewModel addAnnotationViewModel,
+        final ImportPdfController importPdfController,
+        final ImportPdfViewModel importPdfViewModel,
+        final NavigatePageController pageController,
+        final NavigatePageViewModel pageViewModel,
+        final SelectTextController textController,
+        final SelectTextViewModel textViewModel,
+        final List<PdfDocument> savedDocuments,
+        final LoadAnnotationsController annotationsController) {
+        this(
+          addAnnotationController,
+          addAnnotationViewModel,
+          importPdfController,
+          importPdfViewModel,
+          pageController,
+          pageViewModel,
+          textController,
+          textViewModel,
+          savedDocuments,
+          annotationsController,
+          null);
+      }
+
+      /** Creates the wired window with annotation loading controller and state. */
+      public MainFrame(
+        final AddAnnotationController addAnnotationController,
+        final AddAnnotationViewModel addAnnotationViewModel,
+        final ImportPdfController importPdfController,
+        final ImportPdfViewModel importPdfViewModel,
+        final NavigatePageController pageController,
+        final NavigatePageViewModel pageViewModel,
+        final SelectTextController textController,
+        final SelectTextViewModel textViewModel,
+        final List<PdfDocument> savedDocuments,
+        final LoadAnnotationsController annotationsController,
+        final LoadAnnotationsViewModel annotationsViewModel) {
     super(APP_TITLE);
     this.annotationController = addAnnotationController;
     this.importController = importPdfController;
+      this.loadAnnotationsController = annotationsController;
     this.navigateController = pageController;
     this.selectTextController = textController;
     this.savedDocuments = savedDocuments;
@@ -201,6 +260,14 @@ public final class MainFrame extends JFrame
     if (importPdfViewModel != null) {
       importPdfViewModel.addPropertyChangeListener(
           event -> onEdt(() -> onImportState((ImportPdfViewModelState) event.getNewValue())));
+    }
+    if (annotationsViewModel != null) {
+      annotationsViewModel.addPropertyChangeListener(
+        event ->
+          onEdt(
+            () ->
+              onLoadAnnotationsState(
+                (LoadAnnotationsViewModelState) event.getNewValue())));
     }
     if (pageViewModel != null) {
       pageViewModel.addPropertyChangeListener(
@@ -293,8 +360,36 @@ public final class MainFrame extends JFrame
     cardLayout.show(cardPanel, VIEWER_CARD);
     viewerPanel.getOverlay().setPage(1);
     updatePageControls();
+    loadSavedAnnotations(documentId);
     // Lay out the viewer first so fit-to-width sees its real width.
     SwingUtilities.invokeLater(() -> requestPage(1, ZoomAction.FIT_WIDTH));
+  }
+
+  private void loadSavedAnnotations(final String openedDocumentId) {
+    if (loadAnnotationsController == null) {
+      return;
+    }
+    pdfWorker.execute(() -> loadAnnotationsController.loadForDocument(openedDocumentId));
+  }
+
+  private void onLoadAnnotationsState(final LoadAnnotationsViewModelState state) {
+    if (!state.isSuccess()) {
+      if (state.getDocumentId() != null && state.getDocumentId().equals(documentId)) {
+        setStatus("Could not load saved annotations: " + state.getMessage());
+      }
+      return;
+    }
+    if (!state.getDocumentId().equals(documentId)) {
+      return;
+    }
+    for (Annotation annotation : state.getAnnotations()) {
+      final double x = annotation.getX() == null ? 0.5 : annotation.getX();
+      final double y = annotation.getY() == null ? 0.5 : annotation.getY();
+      viewerPanel.getOverlay().addMarker(
+          new AnnotationOverlayPanel.PlacedAnnotation(
+              annotation.getPage(), x, y, annotation.getLatex(), false));
+      sidebarPanel.addSavedEntry(annotation.getLatex());
+    }
   }
 
   private void openSelectedDocument(final PdfDocument document) {

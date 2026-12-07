@@ -1,24 +1,22 @@
 package interface_adapter.load_annotations;
 
-import entity.Annotation;
-import java.util.List;
-import use_case.load_annotations.LoadAnnotationsInteractor;
+import use_case.load_annotations.LoadAnnotationsInputBoundary;
 
 /** Controller for loading a document's saved annotations. */
 public final class LoadAnnotationsController {
-  private final LoadAnnotationsInteractor interactor;
+  private final LoadAnnotationsInputBoundary inputBoundary;
 
   /**
    * Creates the controller.
    *
    * @param loadInteractor annotation loading use case
    */
-  public LoadAnnotationsController(final LoadAnnotationsInteractor loadInteractor) {
-    this.interactor = loadInteractor;
+  public LoadAnnotationsController(final LoadAnnotationsInputBoundary boundary) {
+    this.inputBoundary = boundary;
   }
 
-  /** Loads all saved annotations for a document. */
-  public List<Annotation> loadForDocument(final String documentId) {
-    return interactor.loadForDocument(documentId);
+  /** Requests loading all saved annotations for a document. */
+  public void loadForDocument(final String documentId) {
+    inputBoundary.loadAnnotations(documentId);
   }
 }
