@@ -46,9 +46,6 @@ As a user, I want to track runs by time and pace, so that I can monitor my runni
 As a user, I want to view, search and sort my workout history, so that I can see whether I have improved over time.
 
 ### User Story 9
-As a user, I want to edit a previous workout, so that I can fix mistakes in what I logged.
-
-### User Story 10
 As a user, I want one dashboard that ties all of these features together, so that I can reach everything from one place.
 
 ---
