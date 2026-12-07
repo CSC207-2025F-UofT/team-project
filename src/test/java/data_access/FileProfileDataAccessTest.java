@@ -28,6 +28,18 @@ class FileProfileDataAccessTest {
   @TempDir Path directory;
 
   @Test
+  void reportsSaveFailureWhenParentPathIsFileWithoutOverwritingIt() throws Exception {
+    Path parent = Files.writeString(directory.resolve("blocked"), "keep me");
+    FileProfileDataAccess store = new FileProfileDataAccess(parent.resolve("profile.json"));
+    QualificationProfile profile =
+        new ProfileData("Math", "", "SQL", "", "", "ANY").toProfile(new User());
+    ProfileStorageException error =
+        assertThrows(ProfileStorageException.class, () -> store.create(profile));
+    assertTrue(error.getMessage().contains("Could not save"));
+    assertEquals("keep me", Files.readString(parent));
+  }
+
+  @Test
   void restoresIdentityAndNormalizedQualificationsAcrossNewInstances() throws Exception {
     Path path = directory.resolve("nested/profile.json");
     FileProfileDataAccess first = new FileProfileDataAccess(path);

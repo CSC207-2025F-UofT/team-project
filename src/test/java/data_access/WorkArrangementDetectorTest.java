@@ -11,6 +11,7 @@ class WorkArrangementDetectorTest {
   @ParameterizedTest
   @CsvSource(
       value = {
+        "Intern|Toronto|Work from home|REMOTE",
         "Intern|REMOTE - Canada|''|REMOTE",
         "Intern (Hybrid)|Toronto|This role is remote.|HYBRID",
         "Intern|Toronto|Work arrangement: on-site|ONSITE",

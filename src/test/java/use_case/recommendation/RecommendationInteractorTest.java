@@ -70,6 +70,49 @@ class RecommendationInteractorTest {
     assertSame(weak, output.results.getMatches().get(1).getPosting());
   }
 
+  @Test
+  void usesLatestProfileBeforeFirstBoardAndShowsFirstMatchBetweenProgressUpdates() {
+    MemoryProfiles profiles = new MemoryProfiles();
+    SavedProfile original = profiles.create(profile("Java"));
+    Output output = new Output();
+    JobPosting java = internship("1", "Java");
+    JobPosting sql = internship("2", "SQL");
+
+    class SlowSource implements JobSource {
+      private Runnable reopen;
+
+      @Override
+      public JobFetchResult fetch() {
+        return new JobFetchResult(List.of(java, sql), List.of("board"), List.of());
+      }
+
+      @Override
+      public JobFetchResult fetch(BoardProgress progress) {
+        profiles.update(profile("SQL"), original);
+        reopen.run();
+        assertNull(output.results);
+        progress.onBoard(List.of(java), 1, 4);
+        assertTrue(output.results.getMatches().isEmpty());
+        reopen.run();
+        progress.onBoard(List.of(), 2, 4);
+        progress.onBoard(List.of(sql), 3, 4);
+        assertEquals(3, output.results.getCompletedBoards());
+        assertSame(sql, output.results.getMatches().get(0).getPosting());
+        return fetch();
+      }
+    }
+
+    SlowSource source = new SlowSource();
+    RecommendationInteractor interactor =
+        new RecommendationInteractor(profiles, source, new KeywordInternshipMatcher(), output);
+    source.reopen = () -> interactor.execute(false);
+    interactor.execute(false);
+    assertNull(output.error);
+    assertEquals(0, output.results.getTotalBoards());
+    assertEquals(1, output.results.getMatches().size());
+    assertSame(sql, output.results.getMatches().get(0).getPosting());
+  }
+
   private static JobPosting internship(String id, String skills) {
     return new JobPosting.Builder("greenhouse", "board", id)
         .title("Intern")
@@ -100,6 +143,7 @@ class RecommendationInteractorTest {
       public JobFetchResult refresh(BoardProgress progress) {
         progress.onBoard(List.of(), 1, 2);
         duringRefresh.run();
+        progress.onBoard(List.of(fresh), 2, 2);
         return new JobFetchResult(List.of(fresh), List.of("board"), List.of());
       }
     }
