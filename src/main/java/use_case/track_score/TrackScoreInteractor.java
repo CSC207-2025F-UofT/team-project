@@ -15,8 +15,8 @@ public class TrackScoreInteractor implements TrackScoreInputBoundary {
 
     @Override
     public void execute(TrackScoreInputData inputData) {
-        final Team teamOne = dataAccess.getTeam(inputData.getTeamOneName());
-        final Team teamTwo = dataAccess.getTeam(inputData.getTeamTwoName());
+        final Team teamOne = dataAccess.findTeam(inputData.getTeamOneName());
+        final Team teamTwo = dataAccess.findTeam(inputData.getTeamTwoName());
 
         if (teamOne == null || teamTwo == null) {
             presenter.prepareFailView("team could not be found");

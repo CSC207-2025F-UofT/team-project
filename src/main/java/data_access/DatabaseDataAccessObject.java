@@ -14,6 +14,7 @@ import use_case.load_question.LoadQuestionDataAccessInterface;
 import use_case.log_input.LogInputDataAccessInterface;
 import use_case.question_input.QuestionInputDataAccessInterface;
 import use_case.start_game.StartGameDataAccessInterface;
+import use_case.track_score.TrackScoreDataAccessInterface;
 
 import java.util.ArrayList;
 
@@ -21,7 +22,7 @@ import java.util.ArrayList;
 // TODO: mutated and store complicated nested data. I think we should have a choice to push everything to the database
 // TODO: for permanent storage at the end of the game, rather than constantly updating it.
 
-public class DatabaseDataAccessObject implements AddQuestionDataAccessInterface, LoadQuestionDataAccessInterface, LogInputDataAccessInterface, QuestionInputDataAccessInterface, StartGameDataAccessInterface {
+public class DatabaseDataAccessObject implements AddQuestionDataAccessInterface, LoadQuestionDataAccessInterface, LogInputDataAccessInterface, QuestionInputDataAccessInterface, StartGameDataAccessInterface, TrackScoreDataAccessInterface {
     MongoClient mongoClient;
     MongoDatabase database;
     MongoCollection<Document> questionCollection;
@@ -165,5 +166,26 @@ public class DatabaseDataAccessObject implements AddQuestionDataAccessInterface,
         }
         this.currentBoard.setTeam1(this.getTeam(team1));
         this.currentBoard.setTeam2(this.getTeam(team2));
+    }
+
+    public Team findTeam(String teamName) {
+        final Team teamOne = this.currentBoard.getTeam(1);
+        final Team teamTwo = this.currentBoard.getTeam(2);
+
+        if (teamOne != null && teamName.equals(teamOne.getName())) {
+            return teamOne;
+        }
+        if (teamTwo != null && teamName.equals(teamTwo.getName())) {
+            return teamTwo;
+        }
+        return null;
+    }
+
+    @Override
+    public void saveTeam(Team team) {
+        this.teamCollection.updateOne(
+                Filters.eq("name", team.getName()),
+                Updates.set("score", team.getScore())
+        );
     }
 }

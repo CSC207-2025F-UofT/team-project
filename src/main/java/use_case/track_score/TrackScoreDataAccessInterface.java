@@ -8,7 +8,7 @@ public interface TrackScoreDataAccessInterface {
      * @param teamName the name of the team to look up
      * @return the Team, or null if no team has that name
      */
-    Team getTeam(String teamName);
+    Team findTeam(String teamName);
 
     /**
      * Saves the given team and its score.

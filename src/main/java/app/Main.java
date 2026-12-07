@@ -13,6 +13,7 @@ public class Main {
                 .addCreateTeamView()
                 .addLogInputUseCase()
                 .addStartGameUseCase()
+                .addTrackScoreUseCase()
                 .addMainMenuView()
                 .addAddQuestionView()
                 .addAddQuestionUseCase()
