@@ -20,7 +20,7 @@
 Our Meal Planner is a Java Swing desktop app that helps users decide what to cook and what to buy. Users search an online recipe database, save recipes to their own collection (with personal notes and edits), place saved recipes into a weekly meal plan, and generate a grocery list from that plan. Saved recipes, meal plans and grocery lists are stored locally in a SQLite database so they persist between sessions.
 
 ### Specification
-A user searches for recipes by name or ingredient. Each result shows the recipe's name, category and image. The user can save a recipe, which stores its full details (ingredients, measures, instructions) in their collection. Saved recipes can be edited or deleted. The user can assign a saved recipe to a day of the week and a meal slot (breakfast, lunch or dinner) in their weekly plan, and remove or move entries. From the weekly plan, the user can generate a grocery list that groups ingredients across all planned meals, and check items off while shopping.
+A user searches for recipes by name or ingredient. Each result shows the recipe's name, category and image. The user can open any recipe's full details in a pop-up, and save a recipe, which stores its full details (ingredients, measures, instructions) in their collection. Saved recipes can be edited (servings, notes, ingredients), and each edit can be undone. The user can assign a saved recipe to a day of the week and a meal slot (breakfast, lunch or dinner) in their weekly plan. From the weekly plan, the user can generate a grocery list that groups ingredients across all planned meals, and check items off while shopping.
 
 ---
 
@@ -116,11 +116,18 @@ As a user, I want a grocery list generated from my weekly plan that I can check 
     2. No list is created, and the use case ends.
 
 ### Use Cases After MVP
-- **Edit Saved Recipe:** update notes, ingredients or servings of a saved recipe.
-- **Delete Saved Recipe:** remove a recipe from the collection (and from any plan entries).
-- **Remove or Move Plan Entry:** change or clear a meal slot.
-- **Check Off Grocery Item:** mark items as bought; state persists.
-- **Random Recipe:** "Inspire me" button that shows a random recipe.
+
+| Use case | What it does | Status |
+|----------|--------------|--------|
+| Edit Saved Recipe | Change the servings, notes or ingredients of a saved recipe. | Built |
+| Undo Edit | Undo edits to a saved recipe one at a time, newest first (Memento pattern). | Built |
+| View Recipe Details | Show a recipe's image, ingredients and instructions in a pop-up, from Saved Recipes (View) or from search results (Details). | Built |
+| Check Off Grocery Item | Mark items as bought; the ticks are saved. | Built |
+| Delete Saved Recipe | Remove a recipe from the collection (and from any plan entries). | Not built (#57, #58) |
+| Remove or Move Plan Entry | Clear or move a meal slot. | Not built (#60) |
+| Random Recipe | "Inspire me" button that shows a random recipe. | Not built (#59) |
+
+Supporting use cases that load data for a screen: View Saved Recipes, View Meal Plan, Load Grocery List.
 
 ---
 
@@ -128,18 +135,19 @@ As a user, I want a grocery list generated from my weekly plan that I can check 
 
 | Team Member | MVP Use Case | Also Responsible For | Post-MVP Use Case |
 |-------------|--------------|----------------------|-------------------|
-| [Member A] | Search Recipes | API gateway, app builder, view manager | Random Recipe |
-| [Member B] | Save Recipe | Recipe/Ingredient entities, recipe DAO, saved recipes view | Edit and Delete Saved Recipe |
-| [Member C] | Add Meal to Plan | MealPlan/MealPlanEntry entities, plan DAO, meal plan view | Remove or Move Plan Entry |
-| [Member D] | Generate Grocery List | GroceryItem entity, grocery DAO, grocery list view | Check Off Grocery Item |
+| Fathir (A) | Search Recipes | API gateway, app builder, view manager | Random Recipe (not built) |
+| Clifford (B) | Save Recipe | Recipe/Ingredient entities, recipe DAO, saved recipes view | Edit Saved Recipe, View Recipe Details |
+| Fauzan (C) | Add Meal to Plan | MealPlan/MealPlanEntry entities, plan DAO, meal plan view | Undo Edit (Memento) |
+| Alang (D) | Generate Grocery List | GroceryItem entity, grocery DAO, grocery list view | Check Off Grocery Item |
 
 ---
 
 ## Entities
 
 ### Recipe
-- **Instance variables:** `id`, `apiId`, `name`, `category`, `ingredients: List<Ingredient>`, `instructions`, `imageUrl`, `servings`, `userNotes`
-- **Methods:** getters, `updateNotes(String)`, `replaceIngredient(Ingredient, Ingredient)`, `setServings(int)`
+- **Instance variables:** `apiId`, `name`, `category`, `ingredients: List<Ingredient>`, `instructions`, `imageUrl`, `servings`, `userNotes`
+- **Methods:** getters, `updateNotes(String)`, `replaceIngredientAt(int, Ingredient)`, `setServings(int)`, `createMemento()`, `restore(Memento)`
+- **Nested class:** `Recipe.Memento`, a snapshot of `apiId`, `servings`, `userNotes` and `ingredients` that only `Recipe` can read (see Design Pattern)
 
 ### Ingredient
 - **Instance variables:** `name`, `measure`
@@ -171,18 +179,17 @@ As a user, I want a grocery list generated from my weekly plan that I can check 
 **How it is used in the program:**
 - `search.php?s={name}` to search recipes by name (Use Case 1)
 - `filter.php?i={ingredient}` to search recipes by a single ingredient (Use Case 1)
-- `lookup.php?i={id}` to fetch full recipe details before saving (Use Case 2)
-- `random.php` for the "Inspire me" feature (post-MVP)
+- `lookup.php?i={id}` to fetch full recipe details before saving (Use Case 2) and for the details pop-up of a recipe that isn't saved yet
 
 We use the free developer test key (`1`). Multi-ingredient filtering is a paid feature, so we only support single-ingredient search.
 
-**Status:** Not yet called from our Java program. [Update once tested.]
+**Status:** Working. All three endpoints are called through one class, `data_access/MealDbApiGateway`. No use case knows the API exists; each depends on a small gateway interface it owns (`SearchRecipesGateway`, `RecipeDetailsGateway`, `ViewRecipeDetailsGateway`). `random.php` is not used, since Random Recipe was not built.
 
 ---
 
 ## Data Persistence
 
-Data is stored locally in a SQLite database using the `sqlite-jdbc` library.
+Data is stored locally in one SQLite file, `solid_meals.db`, using the `sqlite-jdbc` library. The file is created in the project root the first time the app runs (it is in `.gitignore`). Each kind of data has its own SQLite data access object: `SqliteRecipeDataAccessObject`, `SqliteMealPlanDataAccessObject` and `SqliteGroceryListDataAccessObject`.
 
 | Table | Stores |
 |-------|--------|
@@ -194,6 +201,28 @@ Data is stored locally in a SQLite database using the `sqlite-jdbc` library.
 
 Edited recipes are stored in our database, so user changes are never overwritten by the API.
 
+- Saving a recipe writes `recipes` and `recipe_ingredients` in one transaction: all or nothing. `position` keeps the ingredients in order.
+- The meal plan stores only each recipe's `recipe_api_id` and loads the recipe from the saved collection, so an edited recipe shows up in the plan with its edits.
+- Undo history is kept in memory only, so it is lost when the app closes.
+
+Diagram of all five tables: [`docs/diagrams/persistence.svg`](docs/diagrams/persistence.svg).
+
+---
+
+## Design Pattern: Memento
+
+Undo Edit uses the Memento pattern (not one of the six patterns in the course notes).
+
+| Role | Class | Job |
+|------|-------|-----|
+| Originator | `entity.Recipe` | `createMemento()` takes a snapshot of its own state; `restore(Memento)` puts it back. |
+| Memento | `entity.Recipe.Memento` | Holds `apiId`, `servings`, `userNotes` and `ingredients`. Has no public methods, so only `Recipe` can read it. |
+| Caretaker | `data_access.InMemoryRecipeEditHistory` | Keeps a stack of snapshots per recipe. Stores them but never looks inside. |
+
+Before every edit, `EditSavedRecipeInteractor` records a snapshot through `RecipeSnapshotRecorder`. `UndoEditInteractor` takes the latest one back through `RecipeSnapshotHistory` and asks the recipe to restore itself. Each interactor depends only on its own small interface; the caretaker implements both.
+
+Diagram: [`docs/diagrams/memento.svg`](docs/diagrams/memento.svg).
+
 ---
 
 ## Architecture
@@ -202,8 +231,8 @@ We follow Clean Architecture, mirroring the structure of the `ca-login` example 
 
 ```
 src/main/java/
-├── app/                 AppBuilder, Main
-├── entity/              Recipe, Ingredient, MealPlan, MealPlanEntry, GroceryItem
+├── app/                 AppBuilder, MealPlanUseCaseFactory, Main
+├── entity/              Recipe, Ingredient, MealPlan, MealPlanEntry, MealType, GroceryItem
 ├── use_case/            one package per use case (interactor, boundaries, data, DAO interface)
 ├── interface_adapter/   controllers, presenters, view models, ViewManagerModel
 ├── data_access/         MealDbApiGateway, SQLite DAOs, in-memory DAOs for testing
@@ -216,25 +245,41 @@ Dependencies point inward: `view` → `interface_adapter` → `use_case` → `en
 
 ## Design Diagrams
 
-### UML Class Diagram
-[To be added. PlantUML source will live in `docs/`.]
+PlantUML sources and rendered SVGs are in [`docs/diagrams/`](docs/diagrams/). Shared styling is in `style.iuml`. To re-render after an edit: `java -jar plantuml.jar -tsvg <name>.puml` in that folder.
 
-### Sequence Diagrams
-[To be added for each MVP use case.]
+| Diagram | Shows |
+|---------|-------|
+| [`ca_class.svg`](docs/diagrams/ca_class.svg) | Generate Grocery List across the four Clean Architecture layers; every arrow points inward |
+| [`sequence.svg`](docs/diagrams/sequence.svg) | Flow of control for Generate Grocery List, from the button click to the redrawn table |
+| [`memento.svg`](docs/diagrams/memento.svg) | The Memento pattern behind Edit and Undo Edit |
+| [`solid1.svg`](docs/diagrams/solid1.svg) | Interface Segregation and Dependency Inversion: one small data access interface per use case, implemented by the in-memory and SQLite recipe DAOs |
+| [`solid2.svg`](docs/diagrams/solid2.svg) | Single Responsibility in Save Recipe: interactor, gateway, DAO and presenter each have one reason to change |
+| [`persistence.svg`](docs/diagrams/persistence.svg) | The five SQLite tables in `solid_meals.db` |
+| [`api.svg`](docs/diagrams/api.svg) | How the use cases reach TheMealDB through `MealDbApiGateway` |
 
 ---
 
 ## How to Run
 
-[To be completed once the project builds.]
+Requirements: JDK 11 or newer, Maven, and an internet connection (recipes come from TheMealDB).
 
-1. Clone the repository.
-2. Open the project in IntelliJ IDEA.
-3. Run `app.Main`.
+1. Clone the repository and open it in IntelliJ IDEA as a Maven project.
+2. Run `app.Main`. The app opens on the home screen, with buttons for Search, Saved Recipes, Meal Plan and Grocery List. `solid_meals.db` is created in the project root on first run.
+3. Run the tests and Checkstyle with `mvn clean verify` (250 tests; entity and use case layers at 100% line coverage).
 
 ---
 
 ## Notes
 
-- All changes go through pull requests; at least one teammate reviews each PR.
+- All changes go through pull requests, and two teammates review each PR (TeamContract.md).
+- CI runs `mvn verify` (tests and Checkstyle with Google style) on every pull request and on pushes to `main`.
+- Code follows Google Java Style. Format before opening a PR: `mvn com.spotify.fmt:fmt-maven-plugin:2.21.1:format` (JDK 11 or 17). `PackageName` is suppressed in `checkstyle-suppressions.xml` because our package names follow the course's `ca-login` example.
 - Each PR updates this README if it changes a use case, entity or API status.
+
+---
+
+## Known Limitations
+
+- Search runs on the Swing thread, so the window freezes during a slow search (#80).
+- The weekly plan does not reset when a new week starts (#78).
+- Undo history is lost when the app closes (it is kept in memory only).
