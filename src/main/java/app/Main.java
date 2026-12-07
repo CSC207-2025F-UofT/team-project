@@ -292,8 +292,8 @@ public final class Main {
             } else if (adopterViewModel.getViewName().equals(newValue)) {
                 adopterView.refreshApplications();
             } else if (filterPetsViewModel.getViewName().equals(newValue)) {
-                // Refresh the gallery view when returning to it after navigating to another screen.
-                petGalleryView.reloadViewModel();
+                // Retrieve the latest pet data when returning to the gallery.
+                petGalleryView.refreshPets();
             }
         });
 
