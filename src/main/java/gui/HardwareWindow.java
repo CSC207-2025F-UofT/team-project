@@ -19,6 +19,12 @@ import java.util.concurrent.TimeUnit;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 
+/**
+ * A display window that monitors and displays hardware usage.
+ * Displays process CPU usage, system RAM usage, JVM heap usage,
+ * GPU usage, and GPU VRAM usage, refreshed and polled every second.
+ * Monitoring is tied to the window and stops when closed.
+ */
 public class HardwareWindow extends DisplayWindow {
 
     private final OperatingSystemMXBean os = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean.class);
@@ -36,6 +42,10 @@ public class HardwareWindow extends DisplayWindow {
         return t;
     });
 
+    /**
+     * Creates a hardware usage window, initializing its metric displays
+     * (separate progress indicators for each metric) and the update timer.
+     */
     HardwareWindow() {
         super("Hardware Usage");
 
@@ -65,6 +75,10 @@ public class HardwareWindow extends DisplayWindow {
         });
     }
 
+    /**
+     * {@inheritDoc}
+     * Starts the timers responsible for updating hardware metrics.
+     */
     @Override
     public void show() {
         super.show();
@@ -72,6 +86,11 @@ public class HardwareWindow extends DisplayWindow {
         gpuPoller.scheduleAtFixedRate(this::pollGpu, 0, 1, TimeUnit.SECONDS);
     }
 
+    /**
+     * {@inheritDoc}
+     * Stops the hardware monitoring timers and shuts down the GPU polling
+     * executor before disposing.
+     */
     @Override
     public void dispose() {
         timer.stop();
