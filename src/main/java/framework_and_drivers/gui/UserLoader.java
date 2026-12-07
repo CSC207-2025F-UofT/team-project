@@ -1,19 +1,19 @@
 package framework_and_drivers.GUI;
 
 import interface_adapters.load.load_user.LoadUserController;
-import interface_adapters.load.month_list.MonthListViewModel;
-import interface_adapters.load.month_list.MonthListViewModelListener;
+import interface_adapters.load.load_user.LoadUserViewModel;
+import interface_adapters.load.load_user.LoadUserViewModelListener;
 
 import javax.swing.*;
 import java.awt.*;
 
-public class UserLoader extends JPanel implements MonthListViewModelListener {
-    private final JLabel userNotFoundWarning;
+public class UserLoader extends JPanel implements LoadUserViewModelListener {
+    private final JLabel message;
     private final JTextField userInput;
-    private final MonthListViewModel viewModel;
+    private final LoadUserViewModel viewModel;
     private LoadUserController controller;
 
-    public UserLoader(MonthListViewModel viewModel) {
+    public UserLoader(LoadUserViewModel viewModel) {
         this.viewModel = viewModel;
         this.controller = null;
         viewModel.addListener(this);
@@ -25,7 +25,6 @@ public class UserLoader extends JPanel implements MonthListViewModelListener {
         usernameInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
         usernameInfo.setFont(viewModel.getState().getFont());
         usernameInfo.setForeground(Color.WHITE);
-
 
         // Username input bar
         userInput = new JTextField();
@@ -40,12 +39,10 @@ public class UserLoader extends JPanel implements MonthListViewModelListener {
         ));
         userInput.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // No user found warning
-        userNotFoundWarning = new JLabel("User not found");
-        userNotFoundWarning.setForeground(viewModel.getState().getWarningColor());
-        userNotFoundWarning.setAlignmentX(Component.LEFT_ALIGNMENT);
-        userNotFoundWarning.setVisible(false);
-        userNotFoundWarning.setBackground(viewModel.getState().getBackground());
+        // Says whether the games were loaded from disk or downloaded and saved
+        message = new JLabel(" ");
+        message.setForeground(new Color(150, 200, 150));
+        message.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JButton enterUser = new JButton("Load Archives");
         enterUser.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -56,7 +53,7 @@ public class UserLoader extends JPanel implements MonthListViewModelListener {
         add(userInput);
         add(Box.createVerticalStrut(10));
         add(enterUser);
-        add(userNotFoundWarning);
+        add(message);
 
         enterUser.addActionListener(e -> {
             controller.accept(this.getUsername());
@@ -71,20 +68,19 @@ public class UserLoader extends JPanel implements MonthListViewModelListener {
         return userInput.getText();
     }
 
-    public void showNoUserFoundWarning() {
-        userNotFoundWarning.setVisible(true);
-    }
-
-    public void hideNoUserFoundWarning() {
-        userNotFoundWarning.setVisible(false);
-    }
-
     @Override
-    public void monthListChanged() {
+    public void userLoaded() {
+        String outputMessage = viewModel.getState().getMessage();
         if (viewModel.getState().isFailFlag()) {
-            showNoUserFoundWarning();
+            // TODO: swap out for viewmodel stuff
+            message.setForeground(Color.red);
+        } else if(viewModel.getState().isSameUser()){
+            message.setForeground(Color.yellow);
         } else {
-            hideNoUserFoundWarning();
+            message.setForeground(Color.green);
+            // Shows the username when a user is loaded automatically at startup
+            userInput.setText(viewModel.getState().getUsername());
         }
+        this.message.setText(outputMessage.isEmpty() ? " " : outputMessage);
     }
 }
