@@ -5,9 +5,14 @@ import data_access.FileSceneDataAccess.TerrainMapper;
 import data_access.InMemorySceneDataAccess;
 import data_access.LlmTerrainSource;
 import data_access.OfflineTerrainSource;
+import data_access.SkyboxImages;
+import data_access.SkyboxRepository;
 import entity.Scene;
 import entity.BallFactory;
 import entity.SimplePhysicsEngine;
+import interface_adapter.change_skybox.ChangeSkyboxController;
+import interface_adapter.change_skybox.ChangeSkyboxPresenter;
+import interface_adapter.change_skybox.SkyboxViewModel;
 import interface_adapter.drop_object.DropObjectController;
 import interface_adapter.drop_object.DropObjectPresenter;
 import interface_adapter.drop_object.DropObjectViewModel;
@@ -22,6 +27,7 @@ import interface_adapter.simulation.ScenePresenter;
 import interface_adapter.simulation.SimulationController;
 import interface_adapter.simulation.SimulationState;
 import interface_adapter.simulation.SimulationViewModel;
+import use_case.change_skybox.ChangeSkyboxInteractor;
 import use_case.generate_terrain.GenerateTerrainInteractor;
 import use_case.generate_terrain.TerrainSource;
 import use_case.load_scene.LoadSceneInteractor;
@@ -36,10 +42,20 @@ import use_case.simulation.SetSpeedInteractor;
 import use_case.simulation.StepInteractor;
 import use_case.simulation.StopInteractor;
 import view.ScenePanel;
+import view.SkyTexture;
 
 import javax.swing.SwingUtilities;
+import java.awt.image.BufferedImage;
+import java.util.List;
+import java.util.Random;
 
 public final class AppBuilder {
+    /**
+     * One per app run, shared by every scene built in it: switching scenes keeps the sky the user chose
+     * and reuses its decoded pictures. A new run starts with no sky chosen, so it gets a random one.
+     */
+    private static final SkyboxRepository SKYBOXES = new SkyboxRepository();
+
     private final ScenePanel app;
 
     public AppBuilder(Scene initialScene, TerrainMapper terrainMapper) {
@@ -85,6 +101,31 @@ public final class AppBuilder {
     public AppBuilder addSimulationView() {
         app.addSimulationView();
         return this;
+    }
+
+    /** Adds the sky picker and draws a sky behind the terrain: random on app start, the user's choice after. */
+    public AppBuilder addSkyboxUseCase() {
+        return addSkyboxUseCase(SKYBOXES, new Random());
+    }
+
+    AppBuilder addSkyboxUseCase(SkyboxRepository skyboxes, Random random) {
+        SkyboxViewModel viewModel = new SkyboxViewModel();
+        ChangeSkyboxController controller = new ChangeSkyboxController(
+                new ChangeSkyboxInteractor(skyboxes, new ChangeSkyboxPresenter(viewModel), random));
+        app.addSkyboxControls(controller, viewModel, id -> skyboxes.loadImages(id).map(AppBuilder::skyTexture));
+        controller.startUp();
+        return this;
+    }
+
+    /** Adapts the pictures read by data access to the view's sky texture. */
+    static SkyTexture skyTexture(SkyboxImages images) {
+        if (!images.isCubemap()) {
+            return SkyTexture.panorama(images.panorama());
+        }
+        List<BufferedImage> faces = images.cubeFaces();
+        return SkyTexture.cubemap(faces.get(SkyboxImages.FRONT), faces.get(SkyboxImages.RIGHT),
+                faces.get(SkyboxImages.BACK), faces.get(SkyboxImages.LEFT),
+                faces.get(SkyboxImages.UP), faces.get(SkyboxImages.DOWN));
     }
 
     public AppBuilder addSaveSceneUseCase() {

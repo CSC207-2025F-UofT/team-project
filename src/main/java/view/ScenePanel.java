@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.change_skybox.ChangeSkyboxController;
+import interface_adapter.change_skybox.SkyboxViewModel;
 import interface_adapter.simulation.CameraPose;
 import interface_adapter.simulation.ScenePresenter;
 import interface_adapter.simulation.SceneView;
@@ -45,6 +47,8 @@ public final class ScenePanel extends JPanel implements SceneView {
      */
     private static final double MAX_TICK_SECONDS = 0.1;
 
+    /** The top bar: the status line on the left, sky controls on the right. Added once either is. */
+    private final JPanel topBar = new JPanel(new BorderLayout());
     private final JPanel statusBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
     /** Holds the template picker above the prompt box; empty until {@link #showTemplatePicker} is called. */
     private final JPanel templateSlot = new JPanel(new BorderLayout(0, 6));
@@ -148,9 +152,17 @@ public final class ScenePanel extends JPanel implements SceneView {
         add(dropObjects, BorderLayout.EAST);
     }
 
-    /** Shows the status line (scene name, saved/loaded messages) above the simulation. */
+    /** Adds the sky picker to the top bar and draws the chosen sky behind the 3D terrain. */
+    public void addSkyboxControls(ChangeSkyboxController controller, SkyboxViewModel viewModel,
+                                  SkyTextureSource textures) {
+        topBar.add(new SkyboxPanel(controller, viewModel, textures, terrain::setSkybox), BorderLayout.EAST);
+        add(topBar, BorderLayout.NORTH);
+    }
+
+    /** Shows the status line (scene name, saved/loaded messages) in the top bar, above the simulation. */
     public void addFileControls() {
-        add(statusBar, BorderLayout.NORTH);
+        topBar.add(statusBar, BorderLayout.CENTER);
+        add(topBar, BorderLayout.NORTH);
     }
 
     /**

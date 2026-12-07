@@ -109,6 +109,7 @@ public final class Main {
     static ScenePanel createPreview(Scene scene) {
         return new AppBuilder(scene, new SceneTerrainMapper())
                 .addSimulationView()
+                .addSkyboxUseCase()
                 .addSaveSceneUseCase()
                 .addSimulationControlUseCases()
                 .addGenerateTerrainUseCase()

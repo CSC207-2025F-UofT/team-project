@@ -27,6 +27,7 @@ Generation will run in the background. Invalid responses, timeouts, or network f
 - The prompt panel's Generate button describes a landscape through an LLM (OpenRouter, via `LlmTerrainSource`) when `LLM_API_KEY` is set, or the offline keyword-based source otherwise. Rewind is still planned.
 - `SampleTerrains.hills()`, `SampleTerrains.city()` and `SampleTerrains.town()` provide offline terrain for development and tests.
 - Terrains can hold buildings and trees (`Obstacle`). Balls bounce off walls, trunks and canopies and can roll on roofs. Buildings are drawn with lit and dark windows, trees with a trunk and round canopy, and both appear on the mini-map.
+- A sky is drawn behind the 3D view. It turns with the camera's yaw and tilts with its pitch. Each app start picks a random sky; use the **Sky** picker or **Random sky** at the top right to change it. Switching scenes keeps the chosen sky. The skies are 16 cubemaps plus one panorama, listed in `src/main/resources/texture/skyboxes.txt`. The change-skybox use case lives in `use_case/change_skybox`, `SkyboxRepository` (data_access) reads the index and pictures, and `Skybox`/`SkyboxPanel` (view) draw the sky and the controls.
 - The app opens on the Town scene. Use the scene picker at the top to switch to Rolling hills, Simple city or Flat (debug). Saving a scene does not keep its buildings and trees yet.
 
 ## Run the preview
