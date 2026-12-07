@@ -1,25 +1,36 @@
+
 package use_case.Logout;
 
 /**
- * Clears the active user session and reports the logout result
+ * Clears the active user session and reports the logout result.
  */
-public class LogoutInteractor implements LogoutInputBoundary{
+public class LogoutInteractor implements LogoutInputBoundary {
+
+    /**
+     * The data access interface for user session operations.
+     */
     private LogoutUserDataAccessInterface userDataAccessObject;
+
+    /**
+     * The output boundary for the Logout Use Case.
+     */
     private LogoutOutputBoundary logoutPresenter;
 
     /**
-     * Creates LogoutInteractor with the dependencies required for its operation
-     * @param logoutUserDataAccessInterface the session data access interface for logout
+     * Creates a LogoutInteractor with the required dependencies.
+     *
+     * @param logoutUserDataAccessInterface the session data access interface
      * @param logoutOutputBoundary the output boundary for the Logout Use Case
      */
-    public LogoutInteractor(LogoutUserDataAccessInterface logoutUserDataAccessInterface,
-                            LogoutOutputBoundary logoutOutputBoundary){
+    public LogoutInteractor(
+            final LogoutUserDataAccessInterface logoutUserDataAccessInterface,
+            final LogoutOutputBoundary logoutOutputBoundary) {
         this.userDataAccessObject = logoutUserDataAccessInterface;
         this.logoutPresenter = logoutOutputBoundary;
     }
 
     /**
-     * Executes the Logout Use Case
+     * Executes the Logout Use Case.
      */
     @Override
     public void execute() {

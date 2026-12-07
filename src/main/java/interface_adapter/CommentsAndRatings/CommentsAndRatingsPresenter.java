@@ -1,3 +1,4 @@
+
 package interface_adapter.CommentsAndRatings;
 
 import use_case.CommentsAndRatings.CommentsAndRatingsOutputBoundary;
@@ -7,40 +8,54 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Formats the results of the CommentsAndRatings Use Case and updates the reviews view model
+ * Formats the results of the CommentsAndRatings Use Case
+ * and updates the reviews view model.
  */
-public class CommentsAndRatingsPresenter implements CommentsAndRatingsOutputBoundary {
+public class CommentsAndRatingsPresenter
+        implements CommentsAndRatingsOutputBoundary {
+
+    /**
+     * The view model that receives formatted reviews and errors.
+     */
     private final CommentsAndRatingsViewModel viewModel;
 
     /**
-     * Creates a presenter that updates the supplied reviews view model
+     * Creates a presenter that updates the supplied reviews view model.
      *
-     * @param viewModel the view model that receives formatted reviews and errors
+     * @param model the view model that receives formatted reviews and errors
      */
-    public CommentsAndRatingsPresenter(CommentsAndRatingsViewModel viewModel){
-        this.viewModel = viewModel;
+    public CommentsAndRatingsPresenter(
+            final CommentsAndRatingsViewModel model) {
+        this.viewModel = model;
     }
 
     /**
-     * Formats the retrieved reviews and notifies listeners of the updated state
-     * CommentsAndRatings without a rating are displayed as "No rating"
+     * Formats the retrieved reviews and notifies listeners
+     * of the updated state.
+     * CommentsAndRatings without a rating are displayed as "No rating".
      *
      * @param outputData the retrieved movie reviews
      */
     @Override
-    public void prepareSuccessView(CommentsAndRatingsOutputData outputData){
+    public void prepareSuccessView(
+            final CommentsAndRatingsOutputData outputData) {
         List<String> formattedCommentsAndRatings = new ArrayList<>();
-        for(CommentsAndRatingsOutputData.CommentEntry review : outputData.getCommentsAndRatings()){
+
+        for (CommentsAndRatingsOutputData.CommentEntry review
+                : outputData.getCommentsAndRatings()) {
             String ratingText;
-            if(review.getRating() == null) {
+            if (review.getRating() == null) {
                 ratingText = "No rating";
             } else {
                 ratingText = review.getRating().toString();
             }
 
-            String formattedReview = review.getAuthor() + " (" + ratingText + ")\n" + review.getContent();
+            String formattedReview = review.getAuthor()
+                    + " (" + ratingText + ")\n"
+                    + review.getContent();
             formattedCommentsAndRatings.add(formattedReview);
         }
+
         CommentsAndRatingsState state = new CommentsAndRatingsState();
         state.setCommentsAndRatings(formattedCommentsAndRatings);
 
@@ -49,12 +64,13 @@ public class CommentsAndRatingsPresenter implements CommentsAndRatingsOutputBoun
     }
 
     /**
-     * Updates the view model with a review retrieval error and notifies its listeners
+     * Updates the view model with a review retrieval error
+     * and notifies its listeners.
      *
      * @param errorMessage the message to display when review retrieval fails
      */
     @Override
-    public void prepareFailView(String errorMessage) {
+    public void prepareFailView(final String errorMessage) {
         CommentsAndRatingsState state = new CommentsAndRatingsState();
         state.setErrorMessage(errorMessage);
         viewModel.setState(state);

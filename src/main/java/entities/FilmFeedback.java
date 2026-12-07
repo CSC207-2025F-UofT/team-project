@@ -1,28 +1,43 @@
+
 package entities;
 
 /**
- * Represents a movie review with an author, content, and optional rating
+ * Represents a movie review with an author, content, and optional rating.
  */
 public class FilmFeedback {
+
+    /**
+     * The name of the reviewer.
+     */
     private final String author;
+
+    /**
+     * The text of the movie review.
+     */
     private final String content;
+
+    /**
+     * The optional numeric rating of the review.
+     */
     private final Double rating;
 
     /**
-     * Creates a new movie review
+     * Creates a new movie review.
      *
-     * @param author the name of the reviewer
-     * @param content the review comment
-     * @param rating the individual reviewer rating, or null if no rating exists.
+     * @param reviewerName the name of the reviewer
+     * @param reviewContent the review comment
+     * @param reviewRating the reviewer rating, or null if none exists
      */
-    public FilmFeedback(String author, String content, Double rating){
-        this.author = author;
-        this.content = content;
-        this.rating = rating;
+    public FilmFeedback(final String reviewerName,
+                        final String reviewContent,
+                        final Double reviewRating) {
+        this.author = reviewerName;
+        this.content = reviewContent;
+        this.rating = reviewRating;
     }
 
     /**
-     * Returns the author of this movie review
+     * Returns the author of this movie review.
      *
      * @return the reviewer name
      */
@@ -31,7 +46,7 @@ public class FilmFeedback {
     }
 
     /**
-     * Returns the text of this movie review
+     * Returns the text of this movie review.
      *
      * @return the review text
      */
@@ -40,7 +55,7 @@ public class FilmFeedback {
     }
 
     /**
-     * Returns the optional numeric rating for this review
+     * Returns the optional numeric rating for this review.
      *
      * @return the numeric rating, or null when the review has no rating
      */
@@ -48,4 +63,3 @@ public class FilmFeedback {
         return rating;
     }
 }
-
