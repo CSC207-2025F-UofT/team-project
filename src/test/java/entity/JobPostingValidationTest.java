@@ -1,10 +1,19 @@
 package entity;
 
+import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /** Tests validation of job posting fields and identifiers. */
 class JobPostingValidationTest {
+
+  @Test
+  void rejectsUnknownMixedWithAnAdvertisedWorkArrangement() {
+    JobPosting.Builder builder = new JobPosting.Builder("greenhouse", "example", "101");
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () -> builder.workArrangements(Set.of(WorkArrangement.UNKNOWN, WorkArrangement.REMOTE)));
+  }
 
   @Test
   void testRejectsBlankRequiredField() {
