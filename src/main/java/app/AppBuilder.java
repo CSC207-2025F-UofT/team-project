@@ -395,7 +395,12 @@ public class AppBuilder {
         }
         routineEditingViewModel = new RoutineEditingViewModel();
         routineAddExerciseViewModel = new RoutineAddExerciseViewModel();
-        routineEditingView = new RoutineEditingView(masterViewManager, routineEditingViewModel, routineAddExerciseViewModel);
+        routineEditingView = new RoutineEditingView(
+                masterViewManager,
+                routineEditingViewModel,
+                routineAddExerciseViewModel,
+                exerciseAccessViewModel
+        );
         cardPanel.add(routineEditingView, RoutineEditingView.VIEW_NAME);
         return this;
     }
@@ -461,6 +466,8 @@ public class AppBuilder {
         final GetRoutineController getRoutineController = new GetRoutineController(interactor);
 
         routineEditingView.setRoutineEditingController(getRoutineController);
+
+        routineAccessView.setRoutineEditingController(getRoutineController);
 
         return this;
     }
@@ -769,8 +776,11 @@ public class AppBuilder {
         if (routineExerciseDeleteUseCaseAdded) {
             throw new IllegalStateException("Exercise delete use case already added.");
         }
-        final RoutineRemoveExerciseOutputBoundary outputBoundary = new RoutineRemoveExercisePresenter(
-                masterViewManager);
+        final RoutineRemoveExerciseOutputBoundary outputBoundary =
+                new RoutineRemoveExercisePresenter(
+                        masterViewManager,
+                        exerciseAccessViewModel
+                );
         final RoutineRemoveExerciseInputBoundary interactor = new RoutineRemoveExerciseInteractor(
                 routineRepository, outputBoundary);
         final RoutineRemoveExerciseController controller = new RoutineRemoveExerciseController(interactor);

@@ -1,5 +1,7 @@
 package View.Routine_Views;
 
+import interface_adapter.Exercise_Access.ExerciseAccessState;
+import interface_adapter.Exercise_Access.ExerciseAccessViewModel;
 import interface_adapter.MasterViewListener;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseController;
@@ -16,8 +18,8 @@ import interface_adapter.Search_exercise.SearchExerciseViewModel;
 import javax.swing.*;
 import java.awt.*;
 import java.util.List;
+import java.util.Objects;
 // TODO: ADD OPTIONS BUTTON (THREE DOTS) top right to delete current routine
-// TODO: MAKE EXERCISES CLICKABLE
 public class RoutineEditingView extends JPanel implements MasterViewListener, RoutineEditingViewModelListener {
 
     public static final String VIEW_NAME = "routine editing";
@@ -27,6 +29,8 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
 
     private final MasterViewManager masterViewManager;
     private final RoutineEditingViewModel routineEditingViewModel;
+    private final ExerciseAccessViewModel exerciseAccessViewModel;
+    private boolean refreshing;
     private final JLabel heading = new JLabel();
     private final JButton backButton = new JButton("\u2190 Back");
     private final JPanel exerciseContainer = new JPanel();
@@ -37,9 +41,11 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
 
     public RoutineEditingView(MasterViewManager masterViewManager,
                               RoutineEditingViewModel routineEditingViewModel,
-                              RoutineAddExerciseViewModel routineAddExerciseViewModel) {
+                              RoutineAddExerciseViewModel routineAddExerciseViewModel,
+                              ExerciseAccessViewModel exerciseAccessViewModel) {
         this.masterViewManager = masterViewManager;
         this.routineEditingViewModel = routineEditingViewModel;
+        this.exerciseAccessViewModel = Objects.requireNonNull(exerciseAccessViewModel);
         setLayout(new BorderLayout());
 
         JPanel mainContent = buildMainContent();
@@ -65,10 +71,10 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
         add(layers, BorderLayout.CENTER);
 
         addExerciseButton.addActionListener(event -> {
-            addExerciseButton.setEnabled(false);
-            backButton.setEnabled(false);
+            if (!addExerciseButton.isEnabled() || !active()) return;
             routineAddExerciseView.open(
                     routineEditingViewModel.getState().getCurrentRoutineName());
+            updateButtons();
         });
         masterViewManager.addListener(this);
         routineEditingViewModel.addListener(this);
@@ -109,7 +115,8 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
         backButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         backButton.setToolTipText("Return to routines");
         backButton.addActionListener(event -> {
-            // Use the registered RoutineAccessView card name.
+            if (!backButton.isEnabled() || !active()) return;
+            // Return to the routines list.
             masterViewManager.setState("routines access");
             masterViewManager.notifyViewChanged();
         });
@@ -144,35 +151,79 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
             exerciseContainer.add(empty);
         }
         for (String exerciseName : exerciseNames) {
-            JPanel card = new JPanel(new BorderLayout()) {
+            JButton card = new JButton(exerciseName) {
                 @Override
                 protected void paintComponent(Graphics g) {
                     Graphics2D copy = (Graphics2D) g.create();
                     copy.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                             RenderingHints.VALUE_ANTIALIAS_ON);
-                    copy.setColor(Color.WHITE);
+                    copy.setColor(getModel().isPressed() ? new Color(255, 225, 208)
+                            : getModel().isRollover() ? new Color(255, 241, 233) : Color.WHITE);
                     copy.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+                    if (isFocusOwner()) {
+                        copy.setColor(ACCENT);
+                        copy.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 18, 18);
+                    }
                     copy.dispose();
                     super.paintComponent(g);
                 }
             };
+            card.putClientProperty("html.disable", Boolean.TRUE);
             card.setOpaque(false);
+            card.setContentAreaFilled(false);
+            card.setBorderPainted(false);
+            card.setRolloverEnabled(true);
+            card.setHorizontalAlignment(SwingConstants.LEFT);
             card.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
             card.setAlignmentX(Component.LEFT_ALIGNMENT);
-            card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
-            card.setPreferredSize(new Dimension(240, 72));
-            card.add(new JLabel(exerciseName), BorderLayout.CENTER);
+            card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+            card.setPreferredSize(new Dimension(240, 60));
+            card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            card.setToolTipText("View exercise details");
+            card.addActionListener(event -> openExercise(exerciseName));
             exerciseContainer.add(card);
             exerciseContainer.add(Box.createVerticalStrut(12));
         }
+        updateButtons();
         exerciseContainer.revalidate();
         exerciseContainer.repaint();
     }
 
+    private boolean active() {
+        return VIEW_NAME.equals(masterViewManager.getCurrentViewName());
+    }
+
+    private void openExercise(String exerciseName) {
+        if (!active() || refreshing || routineAddExerciseView.isVisible()
+                || exerciseName == null || exerciseName.isBlank()) return;
+        String routineName = routineEditingViewModel.getState().getCurrentRoutineName();
+        if (routineName == null || routineName.isBlank()) return;
+
+        ExerciseAccessState state = new ExerciseAccessState();
+        // Routines store names only, not workout measurements.
+        state.setRoutineName(routineName);
+        state.setRoutineExerciseName(exerciseName);
+        state.setViewCaller(VIEW_NAME);
+        exerciseAccessViewModel.setState(state);
+        exerciseAccessViewModel.notifyStateChanged();
+        masterViewManager.setState(ExerciseAccessViewModel.VIEW_NAME);
+        masterViewManager.notifyViewChanged();
+    }
+
+    private void updateButtons() {
+        boolean available = !refreshing && !routineAddExerciseView.isVisible();
+        String name = routineEditingViewModel.getState().getCurrentRoutineName();
+        boolean selected = name != null && !name.isBlank();
+        addExerciseButton.setEnabled(available && selected);
+        backButton.setEnabled(available);
+        for (Component child : exerciseContainer.getComponents()) {
+            if (child instanceof JButton card) card.setEnabled(available && selected);
+        }
+    }
+
     private void closeAddExerciseView() {
         routineAddExerciseView.close();
-        addExerciseButton.setEnabled(true);
-        backButton.setEnabled(true);
+        updateButtons();
         if (isShowing()) {
             addExerciseButton.requestFocusInWindow();
         }
@@ -182,11 +233,17 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
     public void viewChanged() {
         // The add-exercise presenter notifies even when returning to this same card.
         closeAddExerciseView();
-        if (VIEW_NAME.equals(masterViewManager.getCurrentViewName())
-                && getRoutineController != null) {
+        if (active() && getRoutineController != null && !refreshing) {
             String routineName = routineEditingViewModel.getState().getCurrentRoutineName();
             if (routineName != null && !routineName.isBlank()) {
-                getRoutineController.execute(routineName);
+                refreshing = true;
+                updateButtons();
+                try {
+                    getRoutineController.execute(routineName);
+                } finally {
+                    refreshing = false;
+                    updateButtons();
+                }
             }
         }
     }

@@ -34,7 +34,7 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
     private RoutineAddExerciseController controller;
     private final RoutineAddExerciseViewModel viewModel;
     private final JTextField titleField = new JTextField(22);
-    private final JTextField descriptionField = new JTextField(22);
+    private final JTextArea descriptionField = new JTextArea(5, 22);
     private final ExerciseSearchView exerciseSearchView = new ExerciseSearchView(
             "routine add exercise", RoutineAddExerciseViewModel.EXERCISE_LABEL, titleField);
     private SearchExerciseInstructionsViewModel instructionsViewModel;
@@ -84,6 +84,20 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
 
         JPanel form = new JPanel() {
             @Override
+            public Dimension getPreferredSize() {
+                Dimension preferred = super.getPreferredSize();
+                // Fit the preferred card inside the overlay before GridBagLayout
+                // can fall back to the much smaller minimum size.
+                int width = Math.max(360, Math.min(420, preferred.width));
+                int height = preferred.height;
+                int availableWidth = RoutineAddExerciseView.this.getWidth();
+                int availableHeight = RoutineAddExerciseView.this.getHeight();
+                if (availableWidth > 0) width = Math.min(width, Math.max(1, availableWidth - 32));
+                if (availableHeight > 0) height = Math.min(height, Math.max(1, availableHeight - 32));
+                return new Dimension(width, height);
+            }
+
+            @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D copy = (Graphics2D) g.create();
                 copy.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
@@ -106,14 +120,14 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
         form.add(heading, BorderLayout.NORTH);
 
         // Stack labeled fields vertically inside the centered overlay.
-        JPanel fields = new JPanel();
+        JPanel fields = new ScrollableFields();
         fields.setLayout(new BoxLayout(fields, BoxLayout.Y_AXIS));
         fields.setOpaque(false);
         titleField.putClientProperty("JTextField.placeholderText", "e.g. Bench Press");
         descriptionField.putClientProperty("JTextField.placeholderText", "Exercise description");
         fields.add(exerciseSearchView);
         fields.add(Box.createVerticalStrut(8));
-        addField(fields, "Description", descriptionField);
+        addDescriptionField(fields);
         addField(fields, RoutineAddExerciseViewModel.SET_LABEL, setsField);
         repsOrDistanceCards.setOpaque(false);
         repsOrDistanceCards.add(wheelRow(repsWheel), "Reps");
@@ -168,14 +182,13 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
         GridBagConstraints formConstraints = new GridBagConstraints();
         formConstraints.weightx = 1.0;
         formConstraints.weighty = 1.0;
-        formConstraints.insets = new Insets(12, 12, 12, 12);
+        formConstraints.insets = new Insets(16, 16, 16, 16);
         add(form, formConstraints);
 
         // Action listeners attached to each component of JPanel
         submitButton.addActionListener(event -> submit());
-        // Enter in any text field submits the complete form.
-        for (JTextField field : new JTextField[]{titleField, descriptionField,
-                setsField}) {
+        // Enter submits from single-line fields; in the description it inserts a newline.
+        for (JTextField field : new JTextField[]{titleField, setsField}) {
             field.addActionListener(event -> submit());
         }
         cancelButton.addActionListener(event -> onCancel.run());
@@ -276,14 +289,37 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
         pendingInstructionRequest = null;
         String instructions = state.getExerciseInstructions();
         if (instructions != null && !instructions.isBlank()) {
-            String text = instructions.replaceAll("[\\r\\n]+", " ");
-            descriptionField.setText(text);
+            descriptionField.setText(instructions);
+            descriptionField.setCaretPosition(0);
             autoFilledDescription = descriptionField.getText();
         }
     }
 
     public void setRoutineAddExerciseController(RoutineAddExerciseController routineAddExerciseController) {
         this.controller = routineAddExerciseController;
+    }
+
+    /** A bounded, multiline description with its own vertical scrollbar. */
+    private void addDescriptionField(JPanel fields) {
+        JPanel row = new JPanel(new BorderLayout(8, 4));
+        row.setOpaque(false);
+        JLabel label = new JLabel("Description");
+        label.setLabelFor(descriptionField);
+        row.add(label, BorderLayout.NORTH);
+
+        descriptionField.setLineWrap(true);
+        descriptionField.setWrapStyleWord(true);
+        descriptionField.setFont(titleField.getFont());
+        descriptionField.setMargin(new Insets(6, 8, 6, 8));
+
+        JScrollPane descriptionScroll = new JScrollPane(descriptionField,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        descriptionScroll.getVerticalScrollBar().setUnitIncrement(16);
+        // Keep the editor at five visible rows even when instructions are long.
+        descriptionScroll.setPreferredSize(descriptionScroll.getPreferredSize());
+        row.add(descriptionScroll, BorderLayout.CENTER);
+        addFormRow(fields, row);
     }
 
     private void addField(JPanel fields, String label, JTextField field) {
@@ -309,6 +345,21 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
         row.add(header, BorderLayout.NORTH);
         row.add(cards, BorderLayout.CENTER);
         addFormRow(fields, row);
+    }
+
+    /** The form follows the viewport width instead of clipping its right edge. */
+    private static final class ScrollableFields extends JPanel implements Scrollable {
+        @Override public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+        @Override public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return 16;
+        }
+        @Override public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return Math.max(16, (orientation == SwingConstants.VERTICAL ? visible.height : visible.width) - 16);
+        }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() { return false; }
     }
 
     private void addFormRow(JPanel fields, JPanel row) {
@@ -530,6 +581,7 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
         RoutineAddExerciseState state = viewModel.getState();
         exerciseSearchView.setSearchTextSilently(state.getExerciseName());
         descriptionField.setText(state.getExerciseDescription());
+        descriptionField.setCaretPosition(0);
         setsField.setText(Integer.toString(state.getSets()));
         repsOrDistanceSelector.setSelectedItem(state.getRepsOrDistanceLabel());
         weightOrTimeSelector.setSelectedItem(state.getWeightOrTimeLabel());
