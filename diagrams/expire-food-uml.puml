@@ -1,0 +1,114 @@
+@startuml
+title Expire Food Alert - Clean Architecture
+
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 13
+skinparam nodesep 20
+skinparam ranksep 30
+hide circle
+
+package "Frameworks & Drivers" #E4E7EF {
+
+  class BrowseFoodView {
+    -controller: BrowseFoodController
+    -executeSearch(): void
+  }
+
+  package "Interface Adapters" #EDF1F5 {
+
+    class BrowseFoodController {
+      -interactor: BrowseFoodInputBoundary
+      -expireInteractor: ExpireFoodEventInputBoundary
+      +execute(...): void
+    }
+
+    class ExpireFoodEventPresenter {
+      +prepareSuccessView(outputData): void
+    }
+
+    package "Use Cases" #F5F6F8 {
+
+      interface BrowseFoodInputBoundary {
+        +execute(inputData: BrowseFoodInputData): void
+      }
+
+      interface ExpireFoodEventInputBoundary {
+        +execute(inputData: ExpireFoodEventInputData): void
+      }
+
+      class ExpireFoodEventInteractor {
+        -dataAccess: ExpireFoodEventDataAccessInterface
+        -presenter: ExpireFoodEventOutputBoundary
+        -clock: Clock
+        +execute(inputData: ExpireFoodEventInputData): void
+      }
+
+      interface ExpireFoodEventOutputBoundary {
+        +prepareSuccessView(outputData): void
+      }
+
+      class ExpireFoodEventInputData {
+        +ExpireFoodEventInputData()
+      }
+
+      interface ExpireFoodEventDataAccessInterface {
+        +getAllActiveEvents(): List<FoodEvent>
+        +removeFromActiveListings(eventId: String): void
+      }
+
+      class ExpireFoodEventOutputData {
+        +ExpireFoodEventOutputData()
+      }
+
+      package "Entities" #FFFFFF {
+
+        class FoodEvent {
+          -eventId: String
+          -expiresAt: LocalDateTime
+          +getEventId(): String
+          +getExpiresAt(): LocalDateTime
+        }
+      }
+    }
+  }
+
+  class JsonFoodEventRepository {
+    -foodEvents: List<FoodEvent>
+    +getAllActiveEvents(): List<FoodEvent>
+    +removeFromActiveListings(eventId: String): void
+    -saveToFile(): void
+  }
+}
+
+' View and controller
+BrowseFoodView -down-> BrowseFoodController
+
+' Controller dependencies
+BrowseFoodController -down-> BrowseFoodInputBoundary
+BrowseFoodController -down-> ExpireFoodEventInputBoundary
+
+BrowseFoodController -[hidden]right- ExpireFoodEventPresenter
+
+' Input and output boundaries
+ExpireFoodEventInteractor .left.|> ExpireFoodEventInputBoundary
+ExpireFoodEventInteractor -right-> ExpireFoodEventOutputBoundary
+ExpireFoodEventPresenter .down.|> ExpireFoodEventOutputBoundary
+
+' Data classes
+ExpireFoodEventInputBoundary .down.> ExpireFoodEventInputData
+ExpireFoodEventInteractor -down-> ExpireFoodEventDataAccessInterface
+ExpireFoodEventOutputBoundary .down.> ExpireFoodEventOutputData
+
+ExpireFoodEventInputData -[hidden]right- ExpireFoodEventDataAccessInterface
+ExpireFoodEventDataAccessInterface -[hidden]right- ExpireFoodEventOutputData
+
+' Entity dependencies
+ExpireFoodEventDataAccessInterface .down.> FoodEvent
+
+' Repository implementation
+JsonFoodEventRepository .up.|> ExpireFoodEventDataAccessInterface
+
+@enduml

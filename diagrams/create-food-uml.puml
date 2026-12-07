@@ -1,0 +1,210 @@
+
+@startuml
+
+skinparam backgroundColor white
+skinparam defaultFontName "League Spartan"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #26374A
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #64748B
+skinparam classFontStyle bold
+
+skinparam packageBackgroundColor #F1F5F9
+skinparam packageBorderColor #94A3B8
+skinparam packageStyle rectangle
+skinparam packageTitleAlignment left
+
+skinparam arrowColor #475569
+skinparam linetype ortho
+skinparam nodesep 15
+skinparam ranksep 20
+
+hide circle
+hide empty members
+
+top to bottom direction
+
+package "Frameworks & Drivers" #E5EBF2 {
+
+    class CreateFoodView {
+        - viewModel: CreateFoodViewModel
+        - controller: CreateFoodController
+        --
+        - createFoodEvent(): void
+        - getExpirationTime(): LocalDateTime
+        - clearForm(): void
+    }
+
+    package "Interface Adapters" #EDF1F5 {
+
+        class CreateFoodController {
+            - interactor: CreateFoodInputBoundary
+            --
+            + execute(...): void
+        }
+
+        class CreateFoodViewModel {
+            - message: String
+            - eventId: String
+            - success: boolean
+            --
+            + getMessage(): String
+            + setMessage(message: String): void
+            + getEventId(): String
+            + setEventId(eventId: String): void
+            + isSuccess(): boolean
+            + setSuccess(success: boolean): void
+        }
+
+        class CreateFoodPresenter {
+            - viewModel: CreateFoodViewModel
+            --
+            + prepareSuccessView(outputData: CreateFoodOutputData): void
+            + prepareFailView(errorMessage: String): void
+        }
+
+        package "Use Cases" #F6F8FA {
+
+            interface CreateFoodInputBoundary <<interface>> {
+                + execute(inputData: CreateFoodInputData): void
+            }
+
+            class CreateFoodInteractor {
+                - dataAccess: CreateFoodDataAccessInterface
+                - presenter: CreateFoodOutputBoundary
+                - notificationInteractor: GenerateNotificationInputBoundary
+                --
+                + execute(inputData: CreateFoodInputData): void
+            }
+
+            interface CreateFoodOutputBoundary <<interface>> {
+                + prepareSuccessView(outputData: CreateFoodOutputData): void
+                + prepareFailView(errorMessage: String): void
+            }
+
+            class CreateFoodInputData {
+                - title: String
+                - description: String
+                - location: Location
+                - foodTypes: Set<FoodType>
+                - relatedSubjects: Set<Subject>
+                - registrationRequired: boolean
+                - expiresAt: LocalDateTime
+            }
+
+            interface CreateFoodDataAccessInterface <<interface>> {
+                + save(event: FoodEvent): void
+            }
+
+            interface GenerateNotificationInputBoundary <<interface>> {
+                + execute(inputData: GenerateNotificationInputData): void
+            }
+
+            class CreateFoodOutputData {
+                - eventId: String
+                - title: String
+                --
+                + getEventId(): String
+                + getTitle(): String
+            }
+
+            package "Entities" #FFFFFF {
+
+                class FoodEvent {
+                    - eventId: String
+                    - title: String
+                    - description: String
+                    - location: Location
+                    - foodTypes: Set<FoodType>
+                    - relatedSubjects: Set<Subject>
+                    - registrationRequired: boolean
+                    - createdAt: LocalDateTime
+                    - expiresAt: LocalDateTime
+                }
+            }
+        }
+    }
+
+    class JsonFoodEventRepository {
+        + save(event: FoodEvent): void
+    }
+}
+
+
+' ==============================
+' Frameworks & Drivers
+' ==============================
+
+CreateFoodView -down-> CreateFoodController
+
+CreateFoodView -down-> CreateFoodViewModel
+
+JsonFoodEventRepository .up.|> CreateFoodDataAccessInterface
+
+
+' ==============================
+' Interface Adapters
+' ==============================
+
+CreateFoodController -down-> CreateFoodInputBoundary
+
+CreateFoodController ..> CreateFoodInputData
+
+CreateFoodPresenter .down.|> CreateFoodOutputBoundary
+
+CreateFoodPresenter -left-> CreateFoodViewModel
+
+CreateFoodPresenter ..> CreateFoodOutputData
+
+
+' ==============================
+' Use Cases
+' ==============================
+CreateFoodInteractor ..> CreateFoodInputData
+
+JsonFoodEventRepository ..> FoodEvent
+
+CreateFoodInteractor .left.|> CreateFoodInputBoundary
+
+CreateFoodInteractor -right-> CreateFoodOutputBoundary
+
+CreateFoodInteractor -down-> CreateFoodDataAccessInterface
+
+CreateFoodInteractor -down-> GenerateNotificationInputBoundary
+
+CreateFoodInteractor ..> FoodEvent
+
+CreateFoodInteractor ..> CreateFoodOutputData
+
+CreateFoodInputBoundary -down..> CreateFoodInputData
+
+CreateFoodOutputBoundary -down..> CreateFoodOutputData
+
+CreateFoodDataAccessInterface ..> FoodEvent
+
+
+' ==============================
+' Hidden links: layout only
+' ==============================
+
+CreateFoodController -[hidden]right-> CreateFoodViewModel
+
+CreateFoodViewModel -[hidden]right-> CreateFoodPresenter
+
+CreateFoodViewModel -[hidden]down-> CreateFoodInteractor
+
+CreateFoodInputData -[hidden]right-> CreateFoodDataAccessInterface
+
+CreateFoodDataAccessInterface -[hidden]right-> GenerateNotificationInputBoundary
+
+GenerateNotificationInputBoundary -[hidden]right-> CreateFoodOutputData
+
+CreateFoodDataAccessInterface -[hidden]down-> FoodEvent
+
+FoodEvent -[hidden]down-> JsonFoodEventRepository
+
+@enduml
+

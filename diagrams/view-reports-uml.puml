@@ -1,0 +1,124 @@
+@startuml
+title View Reports - Clean Architecture
+
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 13
+skinparam nodesep 20
+skinparam ranksep 30
+hide circle
+
+package "Frameworks & Drivers" #E4E7EF {
+
+  class BrowseFoodView {
+    -viewReportsController: ViewReportsController
+    -viewReportsViewModel: ViewReportsViewModel
+    -showEventDetails(...): void
+  }
+
+  package "Interface Adapters" #EDF1F5 {
+
+    class ViewReportsController {
+      -interactor: ViewReportsInputBoundary
+      +execute(eventId: String): void
+    }
+
+    class ViewReportsViewModel {
+      -reports: List<String>
+      +getReports(): List<String>
+      +setReports(reports: List<String>): void
+      +isReported(): boolean
+    }
+
+    class ViewReportsPresenter {
+      -viewModel: ViewReportsViewModel
+      +prepareSuccessView(outputData): void
+    }
+
+    package "Use Cases" #F5F6F8 {
+
+      interface ViewReportsInputBoundary {
+        +execute(inputData): void
+      }
+
+      class ViewReportsInteractor {
+        -dataAccess: ViewReportsDataAccessInterface
+        -presenter: ViewReportsOutputBoundary
+        +execute(inputData): void
+      }
+
+      interface ViewReportsOutputBoundary {
+        +prepareSuccessView(outputData): void
+      }
+
+      class ViewReportsInputData {
+        -eventId: String
+        +getEventId(): String
+      }
+
+      interface ViewReportsDataAccessInterface {
+        +getReportsForEvent(eventId: String): List<Report>
+      }
+
+      class ViewReportsOutputData {
+        -reports: List<Report>
+        +getReports(): List<Report>
+      }
+
+      package "Entities" #FFFFFF {
+
+        class Report {
+          -reportId: String
+          -eventId: String
+          -reason: ReportReason
+          -customReason: String
+          -reportedAt: LocalDateTime
+        }
+
+        enum ReportReason {
+          INCORRECT_FOOD_INFORMATION
+          NO_LONGER_AVAILABLE
+          OTHER
+        }
+      }
+    }
+  }
+
+  class JsonFoodEventRepository {
+    -reports: List<Report>
+    +getReportsForEvent(eventId: String): List<Report>
+  }
+}
+
+' View and adapters
+BrowseFoodView -down-> ViewReportsController
+BrowseFoodView -down-> ViewReportsViewModel
+
+ViewReportsController -[hidden]right- ViewReportsViewModel
+ViewReportsPresenter -left-> ViewReportsViewModel
+
+' Input and output boundaries
+ViewReportsController -down-> ViewReportsInputBoundary
+ViewReportsInteractor .left.|> ViewReportsInputBoundary
+ViewReportsInteractor -right-> ViewReportsOutputBoundary
+ViewReportsPresenter .down.|> ViewReportsOutputBoundary
+
+' Data classes
+ViewReportsInputBoundary .down.> ViewReportsInputData
+ViewReportsInteractor -down-> ViewReportsDataAccessInterface
+ViewReportsOutputBoundary .down.> ViewReportsOutputData
+
+ViewReportsInputData -[hidden]right- ViewReportsDataAccessInterface
+ViewReportsDataAccessInterface -[hidden]right- ViewReportsOutputData
+
+' Entities
+ViewReportsDataAccessInterface .down.> Report
+ViewReportsOutputData -down-> Report
+Report -right-> ReportReason
+
+' Repository implementation
+JsonFoodEventRepository .up.|> ViewReportsDataAccessInterface
+
+@enduml

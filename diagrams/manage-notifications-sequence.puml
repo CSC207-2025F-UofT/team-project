@@ -1,0 +1,199 @@
+
+@startuml
+
+skinparam backgroundColor white
+skinparam defaultFontName "League Spartan"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #26374A
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 15
+
+skinparam sequence {
+    ArrowColor #475569
+    LifeLineBorderColor #94A3B8
+    LifeLineBackgroundColor #E5EBF2
+    ParticipantBorderColor #64748B
+    ParticipantBackgroundColor #EDF1F5
+    ActorBorderColor #475569
+    ActorBackgroundColor white
+}
+
+hide footbox
+autonumber
+
+actor Student
+
+participant "Notification\nView" as View
+participant "ManageNotification\nController" as Controller
+participant "ManageNotification\nInteractor" as Interactor
+participant "JsonNotification\nRepository" as Repository
+participant "ManageNotification\nPresenter" as Presenter
+participant "ManageNotification\nViewModel" as ViewModel
+
+== Retrieve and display notifications ==
+
+Student -> View : Open My Notifications tab
+activate View
+
+View -> View : refreshNotifications()
+View -> Controller : getNotifications()
+activate Controller
+
+Controller -> Controller : Create GET_NOTIFICATIONS InputData
+Controller -> Interactor : execute(inputData)
+activate Interactor
+
+Interactor -> Repository : findAll()
+activate Repository
+Repository --> Interactor : List<Notification>
+deactivate Repository
+
+Interactor -> Interactor : Create OutputData
+Interactor -> Presenter : prepareSuccessView(outputData)
+activate Presenter
+
+Presenter -> Presenter : Convert Notification to NotificationDisplayData
+Presenter -> ViewModel : setNotifications(displayData)
+activate ViewModel
+
+ViewModel -> View : propertyChange(notifications)
+View -> View : updateNotificationList()
+View -> View : Display notifications and select first item
+
+View --> ViewModel
+deactivate ViewModel
+
+Presenter --> Interactor
+deactivate Presenter
+
+Interactor --> Controller
+deactivate Interactor
+
+Controller --> View
+deactivate Controller
+
+View --> Student : Display notification list
+deactivate View
+
+== Mark a notification as read ==
+
+Student -> View : Select unread notification\nand click Mark as Read
+activate View
+
+View -> Controller : markAsRead(notificationId)
+activate Controller
+
+Controller -> Controller : Create MARK_AS_READ InputData
+Controller -> Interactor : execute(inputData)
+activate Interactor
+
+Interactor -> Repository : findById(notificationId)
+activate Repository
+Repository --> Interactor : Optional<Notification>
+deactivate Repository
+
+opt Notification exists
+
+    Interactor -> Interactor : notification.markAsRead()
+
+    Interactor -> Repository : update(notification)
+    activate Repository
+
+    Repository -> Repository : Persist updated notification to JSON
+    Repository --> Interactor
+
+    deactivate Repository
+
+end
+
+Interactor -> Repository : findAll()
+activate Repository
+Repository --> Interactor : Updated notification list
+deactivate Repository
+
+Interactor -> Presenter : prepareSuccessView(outputData)
+activate Presenter
+
+Presenter -> Presenter : Convert to NotificationDisplayData
+Presenter -> ViewModel : setNotifications(displayData)
+activate ViewModel
+
+ViewModel -> View : propertyChange(notifications)
+View -> View : Refresh list and disable Mark as Read\nfor the read notification
+
+View --> ViewModel
+deactivate ViewModel
+
+Presenter --> Interactor
+deactivate Presenter
+
+Interactor --> Controller
+deactivate Interactor
+
+Controller --> View
+deactivate Controller
+
+deactivate View
+
+== Delete a notification ==
+
+Student -> View : Click Delete
+activate View
+
+View -> Student : Show Yes/No confirmation dialog
+
+alt Student selects Yes
+
+    View -> Controller : deleteNotification(notificationId)
+    activate Controller
+
+    Controller -> Controller : Create DELETE_NOTIFICATION InputData
+    Controller -> Interactor : execute(inputData)
+    activate Interactor
+
+    Interactor -> Repository : deleteById(notificationId)
+    activate Repository
+
+    Repository -> Repository : Remove notification and persist JSON
+    Repository --> Interactor
+
+    deactivate Repository
+
+    Interactor -> Repository : findAll()
+    activate Repository
+    Repository --> Interactor : Updated notification list
+    deactivate Repository
+
+    Interactor -> Presenter : prepareSuccessView(outputData)
+    activate Presenter
+
+    Presenter -> Presenter : Convert to NotificationDisplayData
+    Presenter -> ViewModel : setNotifications(displayData)
+    activate ViewModel
+
+    ViewModel -> View : propertyChange(notifications)
+    View -> View : Refresh notification list
+
+    View --> ViewModel
+    deactivate ViewModel
+
+    Presenter --> Interactor
+    deactivate Presenter
+
+    Interactor --> Controller
+    deactivate Interactor
+
+    Controller --> View
+    deactivate Controller
+
+else Student selects No
+
+    View -> View : Keep notification unchanged
+
+end
+
+View --> Student : Return to notification page
+deactivate View
+
+@enduml

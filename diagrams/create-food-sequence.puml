@@ -1,0 +1,119 @@
+@startuml
+
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #26374A
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 15
+
+skinparam sequence {
+    ArrowColor #475569
+    LifeLineBorderColor #94A3B8
+    LifeLineBackgroundColor #E5EBF2
+    ParticipantBorderColor #64748B
+    ParticipantBackgroundColor #EDF1F5
+    ActorBorderColor #475569
+    ActorBackgroundColor white
+}
+
+hide footbox
+autonumber
+
+actor User
+
+participant "CreateFood\nView" as View
+participant "CreateFood\nController" as Controller
+participant "CreateFood\nInteractor" as Interactor
+participant "CreateFoodData\nAccessInterface" as Repository
+participant "GenerateNotification\nInputBoundary" as Notification
+participant "CreateFood\nPresenter" as Presenter
+participant "CreateFood\nViewModel" as ViewModel
+
+User -> View : Click Create Food Event
+activate View
+
+View -> View : Read form inputs
+
+View -> Controller : execute(...)
+activate Controller
+
+Controller -> Controller : Create InputData
+
+Controller -> Interactor : execute(inputData)
+activate Interactor
+
+Interactor -> Interactor : Validate title and location
+
+Interactor -> Interactor : Record creation time
+
+opt Expiration time not specified
+
+    Interactor -> Interactor : Set expiration to 2 hours later
+
+end
+
+Interactor -> Interactor : Validate expiration time
+
+Interactor -> Interactor : Generate event ID
+
+Interactor -> Interactor : Create FoodEvent
+
+Interactor -> Repository : save(event)
+activate Repository
+
+Repository --> Interactor
+deactivate Repository
+
+Interactor -> Interactor : Create notification InputData
+
+Interactor -> Notification : execute(notificationInputData)
+activate Notification
+
+Notification --> Interactor
+deactivate Notification
+
+Interactor -> Interactor : Create OutputData
+
+Interactor -> Presenter : prepareSuccessView(outputData)
+activate Presenter
+
+Presenter -> ViewModel : setEventId(eventId)
+activate ViewModel
+
+Presenter -> ViewModel : setMessage(message)
+
+Presenter -> ViewModel : setSuccess(true)
+
+ViewModel --> Presenter
+deactivate ViewModel
+
+Presenter --> Interactor
+deactivate Presenter
+
+Interactor --> Controller
+deactivate Interactor
+
+Controller --> View
+deactivate Controller
+
+View -> ViewModel : getMessage()
+activate ViewModel
+
+ViewModel --> View : Success message
+deactivate ViewModel
+
+View --> User : Display success message
+
+View -> ViewModel : isSuccess()
+activate ViewModel
+
+ViewModel --> View : true
+deactivate ViewModel
+
+View -> View : clearForm()
+
+deactivate View
+
+@enduml

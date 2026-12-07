@@ -1,0 +1,95 @@
+@startuml
+title Expire Food Alert - Sequence Diagram
+
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 10
+skinparam BoxPadding 10
+
+actor Student as User
+
+box "Frameworks & Drivers" #E4E7EF
+  participant BrowseFoodView as BV
+end box
+
+box "Interface Adapters" #EDF1F5
+  participant BrowseFoodController as BC
+end box
+
+box "Expire Food Alert" #F5F6F8
+  participant ExpireFoodEventInteractor as EI
+  participant ExpireFoodEventPresenter as EP
+end box
+
+participant JsonFoodEventRepository as Repo
+database "food_data.json" as JSON
+
+box "Browse Food" #EDF1F5
+  participant BrowseFoodInteractor as BI
+  participant BrowseFoodPresenter as BP
+  participant BrowseFoodViewModel as VM
+end box
+
+== Search Food Alerts ==
+
+User -> BV: Click Search
+BV -> BC: execute(filters)
+BC -> BC: Create BrowseFoodInputData
+
+== Check Expired Food Alerts ==
+
+BC -> EI: execute(ExpireFoodEventInputData)
+
+EI -> EI: Get current time using Clock
+
+EI -> Repo: getAllActiveEvents()
+Repo --> EI: List<FoodEvent>
+
+loop For each active food event
+
+  EI -> EI: Check expiresAt
+
+  alt Expiration time exists and has been reached
+
+    EI -> Repo: removeFromActiveListings(eventId)
+    Repo -> Repo: Remove expired event
+
+    opt Event successfully removed
+      Repo -> Repo: saveToFile()
+      Repo -> JSON: Atomically replace stored data
+    end
+
+    Repo --> EI: Return
+
+  else Not expired or no expiration time
+
+    EI -> EI: Keep food event
+
+  end
+
+end
+
+EI -> EP: prepareSuccessView(outputData)
+EP --> EI: Return
+EI --> BC: Return
+
+== Browse Remaining Food Alerts ==
+
+BC -> BI: execute(BrowseFoodInputData)
+
+BI -> Repo: getAllEvents()
+Repo --> BI: Remaining food events
+
+BI -> BI: Apply search filters
+
+BI -> BP: prepareSuccessView(outputData)
+BP -> VM: setEvents(displayEvents)
+
+VM --> BV: Property change notification
+
+BV -> BV: Refresh event listings
+
+BV --> User: Display matching food alerts
+
+@enduml

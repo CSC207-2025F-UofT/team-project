@@ -1,0 +1,112 @@
+@startuml
+title Report Food Alert & View Reports - Sequence Diagram
+
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 10
+skinparam BoxPadding 10
+
+actor "Student" as User
+
+box "Frameworks & Drivers" #E4E7EF
+  participant BrowseFoodView as BV
+  participant ReportFoodEventView as RV
+end box
+
+box "Report Food Alert" #EDF1F5
+  participant ReportFoodEventController as RC
+  participant ReportFoodEventInteractor as RI
+  participant ReportFoodEventPresenter as RP
+  participant ReportFoodEventViewModel as RM
+end box
+
+database JsonFoodEventRepository as Repo
+
+box "View Reports" #F5F6F8
+  participant ViewReportsController as VC
+  participant ViewReportsInteractor as VI
+  participant ViewReportsPresenter as VP
+  participant ViewReportsViewModel as VM
+end box
+
+== Report Food Alert ==
+
+User -> BV: Click "Report Food Alert"
+BV -> RV: showReportDialog(parent, eventId)
+RV --> User: Display report options
+
+alt Student submits report
+
+  User -> RV: Select reason and confirm
+  RV -> RC: execute(eventId, reason, customReason)
+  RC -> RC: Create ReportFoodEventInputData
+  RC -> RI: execute(inputData)
+
+  RI -> Repo: getFoodEventById(eventId)
+  Repo --> RI: FoodEvent
+
+  RI -> RI: Validate event and report reason
+
+  alt Valid report
+
+    RI -> RI: Create Report
+    RI -> Repo: saveReport(report)
+    Repo -> Repo: Add report
+    Repo -> Repo: saveToFile()
+    Repo --> RI: Return
+
+    RI -> RP: prepareSuccessView(outputData)
+    RP -> RM: Update report ID, event ID,\nmessage and success status
+
+  else Invalid report
+
+    RI -> RP: prepareFailView(errorMessage)
+    RP -> RM: Update error message\nand failure status
+
+  end
+
+  RV -> RM: getMessage(), isSuccess()
+  RM --> RV: Result
+  RV --> User: Display confirmation or error
+
+else Student cancels
+
+  User -> RV: Cancel report
+  RV -> RV: Close dialog without saving
+
+end
+
+RV --> BV: Return
+
+== Refresh Food Alert Details ==
+
+BV -> BV: showEventDetails(selectedEvent)
+BV -> VC: execute(eventId)
+VC -> VC: Create ViewReportsInputData
+VC -> VI: execute(inputData)
+
+VI -> Repo: getReportsForEvent(eventId)
+Repo --> VI: List<Report>
+
+VI -> VI: Create ViewReportsOutputData
+VI -> VP: prepareSuccessView(outputData)
+VP -> VP: Format report reasons and times
+VP -> VM: setReports(displayReports)
+
+BV -> VM: isReported()
+VM --> BV: boolean
+
+alt Reports exist
+
+  BV -> VM: getReports()
+  VM --> BV: List<String>
+  BV --> User: Display "Reported" status\nand report details
+
+else No reports
+
+  BV --> User: Display "No reports yet."
+
+end
+
+@enduml

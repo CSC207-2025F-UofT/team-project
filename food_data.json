@@ -1,0 +1,219 @@
+{
+  "foodEvents": [
+    {
+      "eventId": "a6e87151-7300-462a-8cd8-dc8852516788",
+      "title": "test",
+      "description": "qqq",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL"
+      ],
+      "relatedSubjects": [
+        "COMPUTER_SCIENCE"
+      ],
+      "registrationRequired": true,
+      "createdAt": "2026-12-04T10:00",
+      "expiresAt": "2026-12-30T18:30"
+    },
+    {
+      "eventId": "31d7f51e-1364-4196-afd3-783763bac829",
+      "title": "Community Lunch",
+      "description": "Free sandwiches, wraps, and refreshments for students. Drop in while supplies last.",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL"
+      ],
+      "relatedSubjects": [
+        "COMPUTER_SCIENCE"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-02T14:16:31.312020",
+      "expiresAt": "2026-12-30T18:30"
+    },
+    {
+      "eventId": "b02a29c3-030f-4470-a7ee-30f67cc4e20e",
+      "title": "test1",
+      "description": "www",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL"
+      ],
+      "relatedSubjects": [
+        "STATISTICS"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-02T14:27:00.386344",
+      "expiresAt": "2026-12-04T18:30"
+    },
+    {
+      "eventId": "f526ca45-8537-4782-9f37-db1df442427a",
+      "title": "test2",
+      "description": "",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "SNACK"
+      ],
+      "relatedSubjects": [
+        "CHEMISTRY"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-02T14:31:39.772115",
+      "expiresAt": "2026-12-30T18:50"
+    },
+    {
+      "eventId": "f0616ffd-0fda-4930-bfb3-091dc473ff93",
+      "title": "test5",
+      "description": "222",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:080",
+          "buildingName": "Bahen Centre for Information Technology",
+          "latitude": 43.6596276,
+          "longitude": -79.3974546
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "SNACK"
+      ],
+      "relatedSubjects": [
+        "CHEMISTRY"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-02T14:32:19.763183",
+      "expiresAt": "2026-12-30T18:50"
+    },
+    {
+      "eventId": "e47ab35a-a19b-4e23-9a1b-aad94c4b51df",
+      "title": "aaaa",
+      "description": "test notification",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:011",
+          "buildingName": "C. David Naylor Building",
+          "latitude": 43.6603681,
+          "longitude": -79.3918819
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "DESSERT"
+      ],
+      "relatedSubjects": [
+        "BIOLOGY"
+      ],
+      "registrationRequired": true,
+      "createdAt": "2026-12-02T14:34:45.434203",
+      "expiresAt": "2026-12-30T18:10"
+    },
+    {
+      "eventId": "620e3df6-4710-4cc5-a864-b63dc721c4ca",
+      "title": "test when closed",
+      "description": "test when close the run of the file and see if the notification keep",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:506",
+          "buildingName": "Annesley Hall",
+          "latitude": 43.6678211,
+          "longitude": -79.3929553
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL"
+      ],
+      "relatedSubjects": [
+        "MATHEMATICS"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-02T14:38:07.150886",
+      "expiresAt": "2026-12-22T10:00"
+    },
+    {
+      "eventId": "b2aa7e13-1118-4cb7-a7eb-d410c4a6b634",
+      "title": "test notification json",
+      "description": "ee",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:079",
+          "buildingName": "Anthropology Building",
+          "latitude": 43.6598666,
+          "longitude": -79.3984688
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "DESSERT"
+      ],
+      "relatedSubjects": [
+        "PHYSICS"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-02T14:57:37.215286",
+      "expiresAt": "2026-12-30T10:10"
+    },
+    {
+      "eventId": "2894efd2-4429-4245-a5b0-b92cf109cbbb",
+      "title": "test json 2",
+      "description": "qqq",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:080",
+          "buildingName": "Bahen Centre for Information Technology",
+          "latitude": 43.6596276,
+          "longitude": -79.3974546
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL"
+      ],
+      "relatedSubjects": [
+        "COMPUTER_SCIENCE"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-02T14:58:49.619568",
+      "expiresAt": "2026-12-10T10:10"
+    }
+  ],
+  "reports": [
+    {
+      "reportId": "6a8da27f-e5bc-4bb1-b0f3-362e6cd65f07",
+      "eventId": "31d7f51e-1364-4196-afd3-783763bac829",
+      "reason": "NO_LONGER_AVAILABLE",
+      "reportedAt": "2026-12-04T17:30:52.975130900"
+    }
+  ]
+}

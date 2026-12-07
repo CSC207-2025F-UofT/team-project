@@ -1,0 +1,219 @@
+
+@startuml
+
+skinparam backgroundColor white
+skinparam defaultFontName "League Spartan"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #26374A
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #64748B
+skinparam classFontStyle bold
+
+skinparam packageBackgroundColor #F1F5F9
+skinparam packageBorderColor #94A3B8
+skinparam packageStyle rectangle
+skinparam packageTitleAlignment left
+
+skinparam arrowColor #475569
+skinparam linetype ortho
+skinparam nodesep 12
+skinparam ranksep 18
+skinparam packagePadding 8
+
+hide circle
+hide empty members
+
+top to bottom direction
+
+package "Frameworks & Drivers" #E5EBF2 {
+
+    class NotificationView {
+        - manageController: ManageNotificationController
+        - viewModel: ManageNotificationViewModel
+        - notificationListModel: DefaultListModel<NotificationDisplayData>
+        - markAsReadButton: JButton
+        - deleteButton: JButton
+        --
+        + refreshNotifications(): void
+        - showNotificationDetails(notification: NotificationDisplayData): void
+        - markSelectedAsRead(): void
+        - deleteSelectedNotification(): void
+        - updateNotificationList(): void
+    }
+
+    class JsonNotificationRepository {
+        - notifications: List<Notification>
+        - filePath: Path
+        --
+        + save(notification: Notification): void
+        + findAll(): List<Notification>
+        + findById(notificationId: String): Optional<Notification>
+        + update(notification: Notification): void
+        + deleteById(notificationId: String): void
+        - saveToFile(): void
+        - loadFromFile(): void
+    }
+
+    package "Interface Adapters" #EDF1F5 {
+
+        class ManageNotificationController {
+            - interactor: ManageNotificationInputBoundary
+            --
+            + getNotifications(): void
+            + markAsRead(notificationId: String): void
+            + deleteNotification(notificationId: String): void
+        }
+
+        class ManageNotificationPresenter {
+            - viewModel: ManageNotificationViewModel
+            --
+            + prepareSuccessView(outputData: ManageNotificationOutputData): void
+            - convertToDisplayData(notification: Notification): NotificationDisplayData
+        }
+
+        class ManageNotificationViewModel {
+            - notifications: List<NotificationDisplayData>
+            - support: PropertyChangeSupport
+            --
+            + getNotifications(): List<NotificationDisplayData>
+            + setNotifications(...): void
+            + addPropertyChangeListener(listener: PropertyChangeListener): void
+        }
+
+        class NotificationDisplayData {
+            - notificationId: String
+            - title: String
+            - description: String
+            - location: String
+            - foodTypes: String
+            - relatedSubjects: String
+            - registration: String
+            - createdAt: String
+            - isRead: boolean
+        }
+
+        package "Use Cases" #F6F8FA {
+
+            interface ManageNotificationInputBoundary <<interface>> {
+                + execute(inputData: ManageNotificationInputData): void
+            }
+
+            class ManageNotificationInteractor {
+                - repository: NotificationRepository
+                - presenter: ManageNotificationOutputBoundary
+                --
+                + execute(inputData: ManageNotificationInputData): void
+                - markNotificationAsRead(notificationId: String): void
+                - deleteNotification(notificationId: String): void
+            }
+
+            class ManageNotificationInputData {
+                - action: Action
+                - notificationId: String
+            }
+
+            interface ManageNotificationOutputBoundary <<interface>> {
+                + prepareSuccessView(outputData: ManageNotificationOutputData): void
+            }
+
+            class ManageNotificationOutputData {
+                - notifications: List<Notification>
+            }
+
+            interface NotificationRepository <<interface>> {
+                + save(notification: Notification): void
+                + findAll(): List<Notification>
+                + findById(notificationId: String): Optional<Notification>
+                + update(notification: Notification): void
+                + deleteById(notificationId: String): void
+            }
+
+            package "Entities" #FFFFFF {
+
+                class Notification {
+                    - notificationId: String
+                    - foodEvent: FoodEvent
+                    - createdAt: LocalDateTime
+                    - isRead: boolean
+                    + markAsRead(): void
+                }
+
+                class FoodEvent {
+                    - eventId: String
+                    - title: String
+                    - description: String
+                    - location: Location
+                    - foodTypes: Set<FoodType>
+                    - relatedSubjects: Set<Subject>
+                    - registrationRequired: boolean
+                    - createdAt: LocalDateTime
+                    - expiresAt: LocalDateTime
+                }
+            }
+        }
+    }
+}
+
+' ==============================
+' Frameworks & Drivers
+' ==============================
+
+NotificationView --> ManageNotificationController
+NotificationView --> ManageNotificationViewModel
+NotificationView --> NotificationDisplayData
+
+' ==============================
+' Interface Adapters
+' ==============================
+
+ManageNotificationController -down-> ManageNotificationInputBoundary
+ManageNotificationController ..> ManageNotificationInputData
+
+ManageNotificationPresenter .down.|> ManageNotificationOutputBoundary
+ManageNotificationPresenter -left-> ManageNotificationViewModel
+ManageNotificationPresenter ..> ManageNotificationOutputData
+ManageNotificationPresenter ..> NotificationDisplayData
+
+ManageNotificationViewModel --> NotificationDisplayData
+
+' ==============================
+' Use Cases
+' ==============================
+
+ManageNotificationInteractor -up-|> ManageNotificationInputBoundary
+ManageNotificationInteractor -down-> ManageNotificationOutputBoundary
+ManageNotificationInteractor -down-> NotificationRepository
+
+ManageNotificationInputBoundary -down..> ManageNotificationInputData
+ManageNotificationOutputBoundary -down..> ManageNotificationOutputData
+
+ManageNotificationOutputData -down-> Notification
+ManageNotificationInteractor ..> Notification
+
+' ==============================
+' Repository Implementations
+' ==============================
+
+NotificationRepository <|.. JsonNotificationRepository
+
+' ==============================
+' Entity Relationships
+' ==============================
+
+Notification --> FoodEvent : foodEvent
+
+' ==============================
+' Hidden links: layout only
+' ==============================
+
+ManageNotificationController -[hidden]right-> ManageNotificationPresenter
+ManageNotificationPresenter -down-> ManageNotificationViewModel
+
+ManageNotificationInputData -[hidden]right-> ManageNotificationOutputBoundary
+ManageNotificationInteractor -[hidden]right-> NotificationRepository
+Notification -[hidden]right-> FoodEvent
+
+@enduml

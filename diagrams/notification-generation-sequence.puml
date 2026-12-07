@@ -1,0 +1,172 @@
+
+@startuml
+
+' =====================================
+' General Style
+' =====================================
+
+skinparam backgroundColor white
+skinparam defaultFontName "League Spartan"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #26374A
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 15
+
+skinparam sequence {
+    ArrowColor #475569
+    LifeLineBorderColor #94A3B8
+    LifeLineBackgroundColor #E5EBF2
+    ParticipantBorderColor #64748B
+    ParticipantBackgroundColor #EDF1F5
+    ActorBorderColor #475569
+    ActorBackgroundColor white
+}
+
+hide footbox
+autonumber
+
+' =====================================
+' Participants
+' =====================================
+
+actor Student
+
+participant "NotificationPreference\nView" as PreferenceView
+participant "NotificationPreference\nController" as PreferenceController
+participant "NotificationPreference\nInteractor" as PreferenceInteractor
+participant "NotificationPreference\nPresenter" as PreferencePresenter
+participant "NotificationPreference\nViewModel" as PreferenceViewModel
+
+participant "JsonNotificationPreference\nRepository" as PreferenceRepository
+
+participant "CreateFood\nInteractor" as CreateInteractor
+participant "JsonFoodEvent\nRepository" as FoodRepository
+
+participant "GenerateNotification\nInteractor" as GenerateInteractor
+participant "JsonNotification\nRepository" as NotificationRepository
+
+' =====================================
+' Phase 1: Save Notification Preferences
+' =====================================
+
+== Save notification preferences ==
+
+Student -> PreferenceView : Select preferences\nand click Save Preferences
+activate PreferenceView
+
+PreferenceView -> PreferenceController : savePreferences(...)
+activate PreferenceController
+
+PreferenceController -> PreferenceController : Create NotificationPreferenceInputData
+
+PreferenceController -> PreferenceInteractor : execute(inputData)
+activate PreferenceInteractor
+
+' Save preferences
+PreferenceInteractor -> PreferenceInteractor : savePreferences(inputData)
+
+PreferenceInteractor -> PreferenceRepository : save(preference)
+activate PreferenceRepository
+
+PreferenceRepository -> PreferenceRepository : Persist preferences to JSON
+
+PreferenceRepository --> PreferenceInteractor
+deactivate PreferenceRepository
+
+' Retrieve saved preferences for output
+PreferenceInteractor -> PreferenceInteractor : prepareOutput()
+
+PreferenceInteractor -> PreferenceRepository : findPreference()
+activate PreferenceRepository
+
+PreferenceRepository --> PreferenceInteractor : Optional<NotificationPreference>
+deactivate PreferenceRepository
+
+' Prepare and present output
+PreferenceInteractor -> PreferencePresenter : prepareSuccessView(outputData)
+activate PreferencePresenter
+
+PreferencePresenter -> PreferenceViewModel : setPreferences(...)
+activate PreferenceViewModel
+
+PreferenceViewModel -> PreferenceView : propertyChange(preferences)
+activate PreferenceView
+
+PreferenceView -> PreferenceView : Update preference checkboxes
+
+PreferenceView --> PreferenceViewModel
+deactivate PreferenceView
+
+PreferenceViewModel --> PreferencePresenter
+deactivate PreferenceViewModel
+
+PreferencePresenter --> PreferenceInteractor
+deactivate PreferencePresenter
+
+deactivate PreferenceInteractor
+
+PreferenceController --> PreferenceView
+deactivate PreferenceController
+
+PreferenceView --> Student : Show saved confirmation
+deactivate PreferenceView
+
+' =====================================
+' Phase 2: Publish Event and Generate Notification
+' =====================================
+
+== Publish a new food event and generate notification ==
+
+Student -> CreateInteractor : Publish new FoodEvent
+activate CreateInteractor
+
+' Save the new FoodEvent first
+CreateInteractor -> FoodRepository : save(foodEvent)
+activate FoodRepository
+
+FoodRepository -> FoodRepository : Persist FoodEvent to JSON
+
+FoodRepository --> CreateInteractor
+deactivate FoodRepository
+
+' Trigger notification generation
+CreateInteractor -> GenerateInteractor : execute(GenerateNotificationInputData)
+activate GenerateInteractor
+
+' Retrieve saved notification preferences
+GenerateInteractor -> PreferenceRepository : findPreference()
+activate PreferenceRepository
+
+PreferenceRepository --> GenerateInteractor : Optional<NotificationPreference>
+deactivate PreferenceRepository
+
+alt No saved preferences or no criteria selected
+
+    GenerateInteractor -> GenerateInteractor : Return without generating notification
+
+else Preferences match the new event
+
+    GenerateInteractor -> GenerateInteractor : Check preference criteria
+
+    GenerateInteractor -> NotificationRepository : save(notification)
+    activate NotificationRepository
+
+    NotificationRepository -> NotificationRepository : Persist notification to JSON
+
+    NotificationRepository --> GenerateInteractor
+    deactivate NotificationRepository
+
+else Event does not match preferences
+
+    GenerateInteractor -> GenerateInteractor : Return without generating notification
+
+end
+
+GenerateInteractor --> CreateInteractor : Generation completed
+deactivate GenerateInteractor
+
+CreateInteractor --> Student : Food event published
+deactivate CreateInteractor
+
+@enduml

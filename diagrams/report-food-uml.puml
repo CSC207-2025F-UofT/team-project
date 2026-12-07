@@ -1,0 +1,137 @@
+@startuml
+title Report Food Alert - Clean Architecture
+
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 13
+skinparam nodesep 20
+skinparam ranksep 30
+hide circle
+
+package "Frameworks & Drivers" #E4E7EF {
+
+  class ReportFoodEventView {
+    -controller: ReportFoodEventController
+    -viewModel: ReportFoodEventViewModel
+    +showReportDialog(parent: Component, eventId: String): void
+  }
+
+  package "Interface Adapters" #EDF1F5 {
+
+    class ReportFoodEventController {
+      -interactor: ReportFoodEventInputBoundary
+      +execute(eventId, reason, customReason): void
+    }
+
+    class ReportFoodEventViewModel {
+      -reportId: String
+      -eventId: String
+      -message: String
+      -success: boolean
+      +getMessage(): String
+      +isSuccess(): boolean
+    }
+
+    class ReportFoodEventPresenter {
+      -viewModel: ReportFoodEventViewModel
+      +prepareSuccessView(outputData): void
+      +prepareFailView(errorMessage: String): void
+    }
+
+    package "Use Cases" #F5F6F8 {
+
+      interface ReportFoodEventInputBoundary {
+        +execute(inputData): void
+      }
+
+      class ReportFoodEventInteractor {
+        -reportDataAccessObject: ReportFoodEventDataAccessInterface
+        -reportPresenter: ReportFoodEventOutputBoundary
+        +execute(inputData): void
+      }
+
+      interface ReportFoodEventOutputBoundary {
+        +prepareSuccessView(outputData): void
+        +prepareFailView(errorMessage: String): void
+      }
+
+      class ReportFoodEventInputData {
+        -eventId: String
+        -reason: ReportReason
+        -customReason: String
+      }
+
+      interface ReportFoodEventDataAccessInterface {
+        +getFoodEventById(eventId: String): FoodEvent
+        +saveReport(report: Report): void
+      }
+
+      class ReportFoodEventOutputData {
+        -reportId: String
+        -eventId: String
+      }
+
+      package "Entities" #FFFFFF {
+
+        class Report {
+          -reportId: String
+          -eventId: String
+          -reason: ReportReason
+          -customReason: String
+          -reportedAt: LocalDateTime
+        }
+
+        enum ReportReason {
+          INCORRECT_FOOD_INFORMATION
+          NO_LONGER_AVAILABLE
+          OTHER
+        }
+
+        class FoodEvent {
+          -eventId: String
+        }
+      }
+    }
+  }
+
+  class JsonFoodEventRepository {
+    -foodEvents: List<FoodEvent>
+    -reports: List<Report>
+    +getFoodEventById(eventId: String): FoodEvent
+    +saveReport(report: Report): void
+    -saveToFile(): void
+  }
+}
+
+' View and adapters
+ReportFoodEventView -down-> ReportFoodEventController
+ReportFoodEventView -down-> ReportFoodEventViewModel
+
+ReportFoodEventController -[hidden]right- ReportFoodEventViewModel
+ReportFoodEventPresenter -left-> ReportFoodEventViewModel
+
+' Input and output boundaries
+ReportFoodEventController -down-> ReportFoodEventInputBoundary
+ReportFoodEventInteractor .left.|> ReportFoodEventInputBoundary
+ReportFoodEventInteractor -right-> ReportFoodEventOutputBoundary
+ReportFoodEventPresenter .down.|> ReportFoodEventOutputBoundary
+
+' Data classes
+ReportFoodEventInputBoundary .down.> ReportFoodEventInputData
+ReportFoodEventInteractor -down-> ReportFoodEventDataAccessInterface
+ReportFoodEventOutputBoundary .down.> ReportFoodEventOutputData
+
+ReportFoodEventInputData -[hidden]right- ReportFoodEventDataAccessInterface
+ReportFoodEventDataAccessInterface -[hidden]right- ReportFoodEventOutputData
+
+' Entities
+ReportFoodEventDataAccessInterface .down.> Report
+ReportFoodEventDataAccessInterface .down.> FoodEvent
+Report -right-> ReportReason
+
+' Repository implementation
+JsonFoodEventRepository .up.|> ReportFoodEventDataAccessInterface
+
+@enduml

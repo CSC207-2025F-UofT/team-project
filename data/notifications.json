@@ -1,0 +1,30 @@
+[
+  {
+    "notificationId": "54ab21e0-fc65-4129-8d10-9fa476631022",
+    "foodEvent": {
+      "eventId": "3e16a684-a64c-4dd7-8272-4e4ed093f77e",
+      "title": "test noti",
+      "description": "a",
+      "location": {
+        "building": {
+          "buildingId": "utsg:facility:036",
+          "buildingName": "Astronomy \u0026 Astrophysics Building",
+          "latitude": 43.6606144,
+          "longitude": -79.3975463
+        },
+        "roomNumber": ""
+      },
+      "foodTypes": [
+        "MEAL"
+      ],
+      "relatedSubjects": [
+        "MATHEMATICS"
+      ],
+      "registrationRequired": false,
+      "createdAt": "2026-12-02T15:34:35.130554",
+      "expiresAt": "2026-12-03T10:00"
+    },
+    "createdAt": "2026-12-02T15:34:35.135079",
+    "isRead": true
+  }
+]

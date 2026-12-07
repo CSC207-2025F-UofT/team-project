@@ -1,0 +1,303 @@
+@startuml
+
+' =====================================
+' General Style
+' =====================================
+
+skinparam backgroundColor white
+skinparam defaultFontName "League Spartan"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #26374A
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #64748B
+skinparam classFontStyle bold
+
+skinparam packageBackgroundColor #F1F5F9
+skinparam packageBorderColor #94A3B8
+skinparam packageStyle rectangle
+skinparam packageTitleAlignment left
+skinparam packagePadding 8
+
+skinparam arrowColor #475569
+skinparam linetype ortho
+skinparam nodesep 12
+skinparam ranksep 18
+
+hide circle
+hide empty members
+
+top to bottom direction
+
+' =====================================
+' Frameworks & Drivers
+' =====================================
+
+package "Frameworks & Drivers" #E5EBF2 {
+
+    class NotificationView {
+        - manageController: ManageNotificationController
+        - viewModel: ManageNotificationViewModel
+    }
+
+    class NotificationPreferenceView {
+        - controller: NotificationPreferenceController
+        - viewModel: NotificationPreferenceViewModel
+        --
+        - savePreferences(): void
+        - loadPreferences(): void
+    }
+
+    class JsonNotificationPreferenceRepository {
+        - gson: Gson
+        - filePath: Path
+        - preference: NotificationPreference
+        --
+        + save(preference: NotificationPreference): void
+        + findPreference(): Optional<NotificationPreference>
+    }
+
+    class JsonNotificationRepository {
+        - notifications: List<Notification>
+        - filePath: Path
+        --
+        + save(notification: Notification): void
+        + findAll(): List<Notification>
+        + findById(notificationId: String): Optional<Notification>
+        + update(notification: Notification): void
+        + deleteById(notificationId: String): void
+    }
+
+    ' =====================================
+    ' Interface Adapters
+    ' =====================================
+
+    package "Interface Adapters" #EDF1F5 {
+
+        class NotificationPreferenceViewModel {
+            - foodTypes: Set<FoodType>
+            - relatedSubjects: Set<Subject>
+            - buildingNames: Set<String>
+            - noRegistrationOnly: boolean
+            - preferencesSaved: boolean
+            --
+            + setPreferences(...): void
+        }
+
+        class NotificationPreferencePresenter {
+            - viewModel: NotificationPreferenceViewModel
+            --
+            + prepareSuccessView(outputData: NotificationPreferenceOutputData): void
+        }
+
+        class NotificationPreferenceController {
+            - interactor: NotificationPreferenceInputBoundary
+            --
+            + getPreferences(): void
+            + savePreferences(...): void
+        }
+
+        ' =====================================
+        ' Use Cases
+        ' =====================================
+
+        package "Use Cases" #F6F8FA {
+
+            interface NotificationPreferenceInputBoundary <<interface>> {
+                + execute(inputData: NotificationPreferenceInputData): void
+            }
+
+            interface NotificationPreferenceOutputBoundary <<interface>> {
+                + prepareSuccessView(outputData: NotificationPreferenceOutputData): void
+            }
+
+            class NotificationPreferenceInteractor {
+                - repository: NotificationPreferenceRepository
+                - presenter: NotificationPreferenceOutputBoundary
+                --
+                + execute(inputData: NotificationPreferenceInputData): void
+            }
+
+            class NotificationPreferenceInputData {
+                - action: Action
+                - foodTypes: Set<FoodType>
+                - relatedSubjects: Set<Subject>
+                - buildingNames: Set<String>
+                - noRegistrationOnly: boolean
+            }
+
+            class NotificationPreferenceOutputData {
+                - foodTypes: Set<FoodType>
+                - relatedSubjects: Set<Subject>
+                - buildingNames: Set<String>
+                - noRegistrationOnly: boolean
+                - preferencesSaved: boolean
+            }
+
+            interface GenerateNotificationInputBoundary <<interface>> {
+                + execute(inputData: GenerateNotificationInputData): void
+            }
+
+            class GenerateNotificationInteractor {
+                - preferenceRepository: NotificationPreferenceRepository
+                - notificationRepository: NotificationRepository
+                --
+                + execute(inputData: GenerateNotificationInputData): void
+                - hasAnyPreference(preference: NotificationPreference): boolean
+                - matches(event: FoodEvent, preference: NotificationPreference): boolean
+            }
+
+            class GenerateNotificationInputData {
+                - foodEvent: FoodEvent
+            }
+
+            interface NotificationPreferenceRepository <<interface>> {
+                + save(preference: NotificationPreference): void
+                + findPreference(): Optional<NotificationPreference>
+            }
+
+            interface NotificationRepository <<interface>> {
+                + save(notification: Notification): void
+                + findAll(): List<Notification>
+                + findById(notificationId: String): Optional<Notification>
+                + update(notification: Notification): void
+                + deleteById(notificationId: String): void
+            }
+
+            ' =====================================
+            ' Entities
+            ' =====================================
+
+            package "Entities" #FFFFFF {
+
+                class NotificationPreference {
+                    - foodTypes: Set<FoodType>
+                    - relatedSubjects: Set<Subject>
+                    - buildingNames: Set<String>
+                    - noRegistrationOnly: boolean
+                }
+
+                class Notification {
+                    - notificationId: String
+                    - foodEvent: FoodEvent
+                    - createdAt: LocalDateTime
+                    - isRead: boolean
+                    --
+                    + markAsRead(): void
+                }
+
+                class FoodEvent {
+                    - eventId: String
+                    - title: String
+                    - description: String
+                    - location: Location
+                    - foodTypes: Set<FoodType>
+                    - relatedSubjects: Set<Subject>
+                    - registrationRequired: boolean
+                    - createdAt: LocalDateTime
+                    - expiresAt: LocalDateTime
+                }
+            }
+        }
+    }
+}
+
+' =====================================
+' View Relationships
+' =====================================
+
+NotificationView *--> NotificationPreferenceView : Preferences tab
+
+NotificationPreferenceView --> NotificationPreferenceController
+NotificationPreferenceView --> NotificationPreferenceViewModel
+
+' =====================================
+' Interface Adapter Relationships
+' =====================================
+
+NotificationPreferenceController --> NotificationPreferenceInputBoundary
+NotificationPreferenceController ..> NotificationPreferenceInputData
+
+NotificationPreferencePresenter ..|> NotificationPreferenceOutputBoundary
+NotificationPreferencePresenter --> NotificationPreferenceViewModel
+NotificationPreferencePresenter ..> NotificationPreferenceOutputData
+
+' =====================================
+' Preference Use Case
+' =====================================
+
+NotificationPreferenceInteractor ..|> NotificationPreferenceInputBoundary
+NotificationPreferenceInteractor --> NotificationPreferenceOutputBoundary
+NotificationPreferenceInteractor --> NotificationPreferenceRepository
+
+NotificationPreferenceInteractor ..> NotificationPreferenceInputData
+NotificationPreferenceInteractor ..> NotificationPreferenceOutputData
+
+NotificationPreferenceInputBoundary ..> NotificationPreferenceInputData
+NotificationPreferenceOutputBoundary ..> NotificationPreferenceOutputData
+
+' =====================================
+' Generate Notification Use Case
+' =====================================
+
+GenerateNotificationInteractor ..|> GenerateNotificationInputBoundary
+
+GenerateNotificationInteractor --> NotificationPreferenceRepository
+GenerateNotificationInteractor --> NotificationRepository
+
+GenerateNotificationInputBoundary ..> GenerateNotificationInputData
+
+GenerateNotificationInteractor ..> NotificationPreference
+GenerateNotificationInteractor ..> FoodEvent
+GenerateNotificationInteractor ..> Notification
+
+' =====================================
+' Repository Implementations
+' =====================================
+
+JsonNotificationPreferenceRepository ..|> NotificationPreferenceRepository
+JsonNotificationRepository ..|> NotificationRepository
+
+JsonNotificationPreferenceRepository ..> NotificationPreference
+JsonNotificationRepository ..> Notification
+
+' =====================================
+' Entity Relationships
+' =====================================
+
+Notification --> FoodEvent : foodEvent
+
+' =====================================
+' Hidden Links: Layout Only
+' =====================================
+
+' Frameworks & Drivers
+NotificationView -[hidden]down- NotificationPreferenceView
+
+NotificationPreferenceView -[hidden]down- JsonNotificationPreferenceRepository
+JsonNotificationPreferenceRepository -[hidden]down- JsonNotificationRepository
+
+' Interface Adapters
+NotificationPreferenceViewModel -[hidden]down- NotificationPreferencePresenter
+NotificationPreferencePresenter -[hidden]down- NotificationPreferenceController
+
+' Use Cases
+NotificationPreferenceInteractor -[hidden]right- GenerateNotificationInteractor
+NotificationPreferenceInputBoundary -[hidden]down- NotificationPreferenceInteractor
+NotificationPreferenceInteractor -[hidden]down- NotificationPreferenceOutputBoundary
+
+' Repository Interfaces
+NotificationPreferenceRepository -[hidden]down- NotificationRepository
+
+' Keep implementations near corresponding interfaces
+JsonNotificationPreferenceRepository -[hidden]left- NotificationPreferenceRepository
+JsonNotificationRepository -[hidden]left- NotificationRepository
+
+' Entities
+NotificationPreference -[hidden]down- Notification
+Notification -[hidden]down- FoodEvent
+
+@enduml
+
