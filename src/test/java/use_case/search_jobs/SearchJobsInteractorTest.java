@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import entity.JobPosting;
 import java.util.ArrayList;
@@ -17,9 +18,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import use_case.common.InternshipClassifier;
+import use_case.port.BoardProgress;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
 import use_case.port.JobSourceException;
+import use_case.port.PagedJobSearchSource;
 import use_case.port.SourceFailure;
 
 class SearchJobsInteractorTest {
@@ -121,6 +124,127 @@ class SearchJobsInteractorTest {
     assertTrue(output.error.contains("could not be completed"));
   }
 
+  @Test
+  void keywordSearchFiltersBoardsWithoutProgressUpdates() throws JobSourceException {
+    JobPosting match = job("1", "Software Intern", "");
+    BoardKeywordSearch search = new BoardKeywordSearch(streamingBoards(match));
+    assertEquals(List.of(match), search.search("software", "").getJobs());
+    assertTrue(search.search("finance", "").getJobs().isEmpty());
+  }
+
+  @Test
+  void companySelectionFailsForDirectoryOnlySources() {
+    JobSource source = () -> fail("A selected company must not trigger a directory search");
+    RecordingOutput output = new RecordingOutput();
+    new SearchJobsInteractor(source, output).execute(new SearchJobsInputData("", "", "acme"));
+    assertEquals("This source does not support company selection.", output.error);
+    assertNull(output.success);
+  }
+
+  @Test
+  void publishesTheFirstMatchWhileTheLastBoardIsStillPending() {
+    JobPosting match = job("1", "Software Intern", "");
+    List<List<JobPosting>> previews = new ArrayList<>();
+    List<Integer> completedBoards = new ArrayList<>();
+    RecordingOutput output =
+        new RecordingOutput() {
+          @Override
+          public void prepareProgressView(List<JobPosting> matches, int completed, int total) {
+            assertEquals(3, total);
+            completedBoards.add(completed);
+            previews.add(matches);
+          }
+        };
+    new SearchJobsInteractor(streamingBoards(match), output)
+        .execute(new SearchJobsInputData("software"));
+    assertEquals(List.of(1, 2), completedBoards);
+    assertEquals(List.of(List.of(), List.of(match)), previews);
+    assertEquals(List.of(match), output.success.getJobs());
+  }
+
+  @Test
+  void finalResultOnlyOutputPreservesPartialResultsAndWarnings() {
+    JobPosting match = job("1", "Software Intern", "");
+    RecordingOutput output = new RecordingOutput();
+    output.prepareProgressView(List.of(match), 1, 2);
+    assertNull(output.success);
+    assertNull(output.error);
+    SourceFailure timeout = new SourceFailure("b", SourceFailure.Reason.TIMEOUT);
+    output.prepareSuccessView(
+        new SearchJobsOutputData(List.of(match), List.of(timeout), "Search interrupted"));
+    assertEquals(List.of(match), output.success.getJobs());
+    assertEquals(List.of(timeout), output.success.getFailures());
+    assertEquals("Search interrupted", output.success.getIncompleteReason());
+    assertFalse(output.success.hasMore());
+  }
+
+  @Test
+  void loadMoreBeforeSearchingReportsAnErrorWithoutFetching() {
+    PagedJobSearchSource source = (input, page) -> fail("No search is active");
+    RecordingOutput output = new RecordingOutput();
+    new SearchJobsInteractor(source, output).execute(SearchJobsInputData.more());
+    assertEquals("Start a search before loading more internships.", output.error);
+    assertNull(output.success);
+  }
+
+  @Test
+  void firstPageFailureIsReportedWithoutPublishingAnEmptyResult() {
+    PagedJobSearchSource source =
+        (input, page) -> {
+          assertEquals(1, page);
+          throw new JobSourceException("Provider unavailable");
+        };
+    RecordingOutput output = new RecordingOutput();
+    new SearchJobsInteractor(source, output).execute(new SearchJobsInputData("software"));
+    assertEquals("Provider unavailable", output.error);
+    assertNull(output.success);
+  }
+
+  @Test
+  void loadMoreRetriesTheFailedPageAndPreservesTheEarlierMatch() {
+    JobPosting first = job("1", "Software Intern", "");
+    JobPosting second = job("2", "Software Co-op", "");
+    List<Integer> pages = new ArrayList<>();
+    PagedJobSearchSource source =
+        (input, page) -> {
+          pages.add(page);
+          if (pages.size() == 2) {
+            throw new JobSourceException("Try again later");
+          }
+          return pageWith(page == 1 ? first : second, 2);
+        };
+    RecordingOutput output = new RecordingOutput();
+    SearchJobsInteractor finder = new SearchJobsInteractor(source, output);
+    finder.execute(new SearchJobsInputData("software"));
+    assertEquals(List.of(first), output.success.getJobs());
+    assertEquals("Try again later", output.success.getIncompleteReason());
+    assertTrue(output.success.hasMore());
+    finder.execute(SearchJobsInputData.more());
+    assertEquals(List.of(1, 2, 2), pages);
+    assertEquals(List.of(first, second), output.success.getJobs());
+    assertTrue(output.success.getIncompleteReason().isEmpty());
+    assertFalse(output.success.hasMore());
+    assertNull(output.error);
+  }
+
+  @Test
+  void repeatedPageWithNoTotalStopsAfterTwoRequests() {
+    JobPosting first = job("1", "Software Intern", "");
+    List<Integer> pages = new ArrayList<>();
+    PagedJobSearchSource source =
+        (input, page) -> {
+          pages.add(page);
+          assertTrue(pages.size() <= 2, "A duplicate page should end the search");
+          return pageWith(first, -1);
+        };
+    RecordingOutput output = new RecordingOutput();
+    new SearchJobsInteractor(source, output).execute(new SearchJobsInputData("software"));
+    assertEquals(List.of(1, 2), pages);
+    assertEquals(List.of(first), output.success.getJobs());
+    assertEquals("The provider repeated earlier listings.", output.success.getIncompleteReason());
+    assertFalse(output.success.hasMore());
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -159,7 +283,30 @@ class SearchJobsInteractorTest {
         .build();
   }
 
-  private static final class RecordingOutput implements SearchJobsOutputBoundary {
+  private static JobSource streamingBoards(JobPosting match) {
+    return new JobSource() {
+      @Override
+      public JobFetchResult fetch() {
+        return new JobFetchResult(List.of(match), List.of("a", "b", "c"), List.of());
+      }
+
+      @Override
+      public JobFetchResult fetch(BoardProgress progress) {
+        progress.onBoard(List.of(), 1, 3);
+        progress.onBoard(List.of(match), 2, 3);
+        progress.onBoard(List.of(), 3, 3);
+        return fetch();
+      }
+    };
+  }
+
+  private static PagedJobSearchSource.Page pageWith(JobPosting match, int total) {
+    JobFetchResult result =
+        new JobFetchResult(List.of(match), List.of(match.getBoardToken()), List.of());
+    return new PagedJobSearchSource.Page(result, total);
+  }
+
+  private static class RecordingOutput implements SearchJobsOutputBoundary {
     private SearchJobsOutputData success;
     private String error;
 
