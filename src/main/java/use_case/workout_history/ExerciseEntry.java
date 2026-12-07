@@ -1,8 +1,11 @@
 package use_case.workout_history;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Objects;
 
+/**
+ * Immutable output data representation of a logged exercise for workout history views.
+ */
 public final class ExerciseEntry {
     private final String name;
     private final LocalDateTime date;
@@ -10,7 +13,17 @@ public final class ExerciseEntry {
     private final double repsOrTime;
     private final double weightOrPace;
 
-    public ExerciseEntry(String name, LocalDateTime date, int sets, double repsOrTime, double weightOrPace) {
+    /**
+     * Creates a new {@code ExerciseEntry}.
+     *
+     * @param name the name of the exercise
+     * @param date the timestamp when the exercise was logged
+     * @param sets the number of sets completed
+     * @param repsOrTime the number of repetitions or duration
+     * @param weightOrPace the weight used or pace recorded
+     */
+    public ExerciseEntry(String name, LocalDateTime date,
+                         int sets, double repsOrTime, double weightOrPace) {
         this.name = Objects.requireNonNull(name, "name");
         this.date = Objects.requireNonNull(date, "date");
         this.sets = sets;
@@ -18,11 +31,25 @@ public final class ExerciseEntry {
         this.weightOrPace = weightOrPace;
     }
 
-    public String getName() { return name; }
-    public LocalDateTime getDate() { return date; }
-    public int getSets() { return sets; }
-    public double getRepsOrTime() { return repsOrTime; }
-    public double getWeightOrPace() { return weightOrPace; }
+    public String getName() {
+        return name;
+    }
+
+    public LocalDateTime getDate() {
+        return date;
+    }
+
+    public int getSets() {
+        return sets;
+    }
+
+    public double getRepsOrTime() {
+        return repsOrTime;
+    }
+
+    public double getWeightOrPace() {
+        return weightOrPace;
+    }
 
     @Override
     public boolean equals(Object o) {

@@ -1,9 +1,5 @@
 package data_access;
 
-import use_case.workout_history.WorkoutHistoryDataAccessException;
-import entity.Exercise;
-import entity.Workout;
-
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
@@ -11,8 +7,8 @@ import com.google.gson.TypeAdapter;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
-import use_case.workout_history.WorkoutHistoryDataAccessInterface;
-
+import entity.Exercise;
+import entity.Workout;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -23,13 +19,26 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import use_case.workout_history.WorkoutHistoryDataAccessException;
+import use_case.workout_history.WorkoutHistoryDataAccessInterface;
 
+/**
+ * Data access object that loads workout history from a JSON file.
+ */
 public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessInterface {
-    private static final Type WORKOUT_RECORD_LIST_TYPE = new TypeToken<List<WorkoutRecord>>() { }.getType();
+    private static final Type WORKOUT_RECORD_LIST_TYPE =
+            new TypeToken<List<WorkoutRecord>>() {}.getType();
     private final Path jsonFile;
     private final Gson gson;
 
+    /**
+     * Creates a new {@code WorkoutHistoryDataAccessObject}.
+     *
+     * @param jsonFile the path to the JSON file storing workout history
+     */
     public WorkoutHistoryDataAccessObject(Path jsonFile) {
         this.jsonFile = jsonFile;
         this.gson = new GsonBuilder().setPrettyPrinting().create();
@@ -139,38 +148,41 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
     }
 
     /**
-     * converts a WorkoutRecord from the raw JSON file into a Workout object.
+     * Converts a {@code WorkoutRecord} from the raw JSON file into a {@code Workout} entity.
      */
     private static Workout toEntity(WorkoutRecord record, int index) {
         if (record == null) {
             throw new JsonParseException("workout #" + index + " is null");
         }
-        requireField(record.name, "name", "workout #" + index);
+        // name may be missing, in which case a timestamp is used instead.
         requireField(record.loggedAt, "loggedAt", "workout #" + index);
 
         List<Exercise> exercises = new ArrayList<>();
         if (record.exercises != null) {
             for (int j = 0; j < record.exercises.size(); j++) {
-                exercises.add(toEntity(record.exercises.get(j), record.loggedAt, "workout #" + index + ", exercise #" + j));
+                exercises.add(toEntity(record.exercises.get(j),
+                        record.loggedAt, "workout #" + index + ", exercise #" + j));
             }
         }
         return new Workout(record.name, record.loggedAt, exercises);
     }
 
     /**
-     * converts an ExerciseRecord from the raw JSON file into an Exercise object.
+     * Converts an {@code ExerciseRecord} from the raw JSON file into an {@code Exercise} entity.
      */
-    private static Exercise toEntity(ExerciseRecord record, LocalDateTime workoutLoggedAt, String location) {
+    private static Exercise toEntity(ExerciseRecord record,
+                                     LocalDateTime workoutLoggedAt, String location) {
         if (record == null) {
             throw new JsonParseException(location + " is null");
         }
         requireField(record.name, "name", location);
         LocalDateTime loggedAt = record.loggedAt != null ? record.loggedAt : workoutLoggedAt;
-        return new Exercise(record.name, loggedAt, record.sets, record.repsOrTime, record.weightOrPace);
+        return new Exercise(record.name, loggedAt, record.sets,
+                record.repsOrTime, record.weightOrPace);
     }
 
     /**
-     * a helper method to check missing fields.
+     * Verifies that a required JSON field is not {@code null}.
      */
     private static void requireField(Object value, String field, String location) {
         if (value == null) {
@@ -181,7 +193,7 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
     // GSON
 
     /**
-     * extracts a raw workout from the JSON file.
+     * Raw workout record deserialized from the JSON file.
      */
     private static final class WorkoutRecord {
         private String name;
@@ -190,7 +202,7 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
     }
 
     /**
-     * extracts a raw exercise from the JSON file.
+     * Raw exercise record deserialized from the JSON file.
      */
     private static final class ExerciseRecord {
         private String name;
@@ -201,7 +213,7 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
     }
 
     /**
-     * converts date and time.
+     * Gson type adapter for serializing and deserializing {@code LocalDateTime} values.
      */
     private static final class LocalDateTimeAdapter extends TypeAdapter<LocalDateTime> {
 
@@ -223,5 +235,4 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
             }
         }
     }
-
 }

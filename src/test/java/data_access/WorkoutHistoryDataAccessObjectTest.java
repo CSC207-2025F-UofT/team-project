@@ -95,10 +95,18 @@ class WorkoutHistoryDataAccessObjectTest {
     }
 
     @Test
-    void missingNameThrowsDataAccessExceptionNamingTheField() throws IOException {
+    void workoutWithoutNameGetsTimeStampName() throws IOException {
         // mock temporary json file
         Path file = writeJson("[{\"loggedAt\": \"2026-11-20T18:30:00\"}]");
+        Workout unnamed = new WorkoutHistoryDataAccessObject(file).getAllWorkouts().get(0);
+        assertEquals("Nov 20, 2026 18:30", unnamed.getName());
+    }
 
+    @Test
+    void exerciseWithoutNameThrowsDataAccessExceptionNamingTheField() throws IOException {
+        // mock temporary json file
+        Path file = writeJson("[{\"name\": \"Push Day\", \"loggedAt\": \"2026-11-20T18:30:00\","
+                + " \"exercises\": [{\"sets\": 3}]}]");
         WorkoutHistoryDataAccessException e = assertThrows(WorkoutHistoryDataAccessException.class,
                 () -> new WorkoutHistoryDataAccessObject(file).getAllWorkouts());
         assertTrue(e.getMessage().contains("'name'"), e.getMessage());

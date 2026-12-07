@@ -1,25 +1,28 @@
 package entity;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public final class Workout {
-    // these entities are immutable due to the final attributes; may require changes later.
     private final String name;
     private final LocalDateTime loggedAt;
     private final List<Exercise> exercises;
+    private static final DateTimeFormatter DEFAULT_NAME_FORMATTER =
+            DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm", Locale.ENGLISH);
 
     public Workout(String name, LocalDateTime loggedAt, List<Exercise> exercises) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Workout name must not be blank");
-        }
         if (loggedAt == null) {
             throw new IllegalArgumentException("Workout loggedAt must not be null");
         }
         if (exercises == null) {
             throw new IllegalArgumentException("Workout exercises must not be null");
         }
-        this.name = name;
+        if (name == null || name.isBlank()) {
+            this.name = loggedAt.format(DEFAULT_NAME_FORMATTER);
+        } else {
+            this.name = name;
+        }
         this.loggedAt = loggedAt;
         this.exercises = List.copyOf(exercises);
     }
