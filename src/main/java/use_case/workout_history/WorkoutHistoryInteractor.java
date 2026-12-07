@@ -40,7 +40,7 @@ public class WorkoutHistoryInteractor implements WorkoutHistoryInputBoundary {
         try {
             workouts = dataAccess.getAllWorkouts();
         } catch (WorkoutHistoryDataAccessException e) {
-            presenter.displayError(LOAD_FAILED_MESSAGE);
+            presenter.prepareFailView(LOAD_FAILED_MESSAGE);
             return;
         }
 
@@ -51,7 +51,7 @@ public class WorkoutHistoryInteractor implements WorkoutHistoryInputBoundary {
                 .map(WorkoutHistoryInteractor::toWorkoutEntry)
                 .collect(Collectors.toList());
 
-        presenter.displayHistory(new WorkoutHistoryOutputData(history));
+        presenter.prepareSuccessView(new WorkoutHistoryOutputData(history));
     }
 
     // Helpers

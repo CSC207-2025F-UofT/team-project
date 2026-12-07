@@ -1,15 +1,20 @@
 package View;
 
+import View.Routine_Views.RoutinesAccessView;
 import interface_adapter.MasterViewManager;
+import interface_adapter.Routines_Access.RoutinesAccessViewModel;
+import interface_adapter.Workout.Workout_HomePage.WorkoutHomepageViewModel;
+import interface_adapter.Workout_History_Search.WorkoutHistorySearchViewModel;
+
 import javax.swing.*;
 import java.awt.*;
 import java.util.Objects;
 
 /** Shared bottom navigation design. Create one instance per homepage. */
 public final class GlobalNavigationBar extends JPanel {
-    public static final String ROUTINES = "routines access";
-    public static final String WORKOUT = "workout homepage";
-    public static final String HISTORY = "workout history";
+    public static final String ROUTINES = RoutinesAccessViewModel.VIEW_NAME;
+    public static final String WORKOUT = WorkoutHomepageViewModel.VIEW_NAME;
+    public static final String HISTORY = WorkoutHistorySearchViewModel.VIEW_NAME;
     private static final Color ACCENT = new Color(252, 82, 0);
     private static final Color INACTIVE = new Color(95, 95, 95);
 

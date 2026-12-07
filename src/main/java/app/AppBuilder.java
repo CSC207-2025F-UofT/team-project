@@ -8,7 +8,9 @@ import View.MasterView;
 import View.Routine_Views.RoutineAccessView;
 import View.Routine_Views.RoutineEditingView;
 import View.Routine_Views.RoutinesAccessView;
-// import View.WorkoutDraftView;
+import View.Workout_History_Views.WorkoutHistoryView;
+import View.Workout_History_Views.WorkoutHistoryWorkoutAccessView;
+import View.Workout_History_Views.WorkoutHistoryWorkoutExerciseAccessView;
 import View.Workout_Views.WorkoutAccessView;
 import View.Workout_Views.WorkoutDraftView;
 import View.Workout_Views.WorkoutHomepageView;
@@ -71,6 +73,9 @@ import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerc
 import interface_adapter.Search_exercise.SearchExerciseController;
 import interface_adapter.Workout.Workout_Use_Routine.WorkoutUseRoutineController;
 import interface_adapter.Workout.Workout_Use_Routine.WorkoutUseRoutinePresenter;
+import interface_adapter.Workout_History_Search.WorkoutHistorySearchController;
+import interface_adapter.Workout_History_Search.WorkoutHistorySearchPresenter;
+import interface_adapter.Workout_History_Search.WorkoutHistorySearchViewModel;
 import use_case.exercise.ExerciseCatalogGateway;
 import use_case.exercise.get_exercise_instructions.GetExerciseInstructionsInputBoundary;
 import use_case.exercise.get_exercise_instructions.GetExerciseInstructionsInteractor;
@@ -126,6 +131,9 @@ import use_case.routine.remove_exercise.RoutineRemoveExerciseInputBoundary;
 import use_case.routine.remove_exercise.RoutineRemoveExerciseInteractor;
 import use_case.routine.remove_exercise.RoutineRemoveExerciseOutputBoundary;
 import use_case.workout_history.WorkoutHistoryDataAccessInterface;
+import use_case.workout_history.WorkoutHistoryInputBoundary;
+import use_case.workout_history.WorkoutHistoryInteractor;
+import use_case.workout_history.WorkoutHistoryOutputBoundary;
 
 import javax.swing.*;
 import java.awt.CardLayout;
@@ -178,6 +186,15 @@ public class AppBuilder {
     private boolean workoutCreateNewUseCaseAdded;
     private boolean workoutSubmitUseCaseAdded;
     private boolean workoutUseRoutineUseCaseAdded;
+
+    // Workout History Views
+    private WorkoutHistorySearchViewModel workoutHistorySearchViewModel;
+
+    private WorkoutHistoryView workoutHistoryView;
+
+    private WorkoutHistoryWorkoutAccessView workoutHistoryWorkoutAccessView;
+
+    private WorkoutHistoryWorkoutExerciseAccessView workoutHistoryWorkoutExerciseAccessView;
 
     // Goal Views
     private GoalsChangeView goalsChangeView;
@@ -276,7 +293,37 @@ public class AppBuilder {
         return this;
     }
 
-    // TODO: ADD HISTORY HOMEPAGE VIEW
+    public AppBuilder addWorkoutHistoryView() {
+        workoutHistorySearchViewModel =
+                new WorkoutHistorySearchViewModel();
+        workoutHistoryWorkoutExerciseAccessView =
+                new WorkoutHistoryWorkoutExerciseAccessView(
+                        masterViewManager
+                );
+        workoutHistoryWorkoutAccessView =
+                new WorkoutHistoryWorkoutAccessView(
+                        masterViewManager,
+                        workoutHistoryWorkoutExerciseAccessView
+                );
+        workoutHistoryView = new WorkoutHistoryView(
+                masterViewManager,
+                workoutHistorySearchViewModel,
+                workoutHistoryWorkoutAccessView
+        );
+        cardPanel.add(
+                workoutHistoryView,
+                WorkoutHistoryView.VIEW_NAME
+        );
+        cardPanel.add(
+                workoutHistoryWorkoutAccessView,
+                WorkoutHistoryWorkoutAccessView.VIEW_NAME
+        );
+        cardPanel.add(
+                workoutHistoryWorkoutExerciseAccessView,
+                WorkoutHistoryWorkoutExerciseAccessView.VIEW_NAME
+        );
+        return this;
+    }
 
     // Access Views
     /** Create a workout access view to access a single complete workout. */
@@ -815,128 +862,35 @@ public class AppBuilder {
         return this;
     }
 
-
-    /**
-     * Creates and connects the use-routine use case.
-     */
-    /*
-    public AppBuilder addUseRoutineUseCase() {
-        if (workoutDraftView == null) {
-            throw new IllegalStateException(
-                    "Add the workout draft view before wiring the use case."
-            );
-        }
-
-        if (useRoutineUseCaseAdded) {
-            throw new IllegalStateException("Use routine use case already added.");
-        }
-
-        workoutDraftDataAccess = new InMemoryWorkoutDraftDataAccess();
-
-        final UseRoutineOutputBoundary outputBoundary =
-                new UseRoutinePresenter(
-                        masterViewManager,
-                        workoutDraftViewModel
+    // Workout History Search Use case
+    public AppBuilder addWorkoutHistorySearchUseCase() {
+        requireWorkoutHistoryViews();
+        final WorkoutHistoryOutputBoundary presenter =
+                new WorkoutHistorySearchPresenter(
+                        workoutHistorySearchViewModel,
+                        masterViewManager
                 );
 
-        final UseRoutineInputBoundary interactor =
-                new UseRoutineInteractor(
-                        routineRepository,
-                        workoutDraftDataAccess,
-                        outputBoundary
+        final WorkoutHistoryInputBoundary interactor =
+                new WorkoutHistoryInteractor(
+                        workoutHistoryDataAccess,
+                        presenter
                 );
 
-        useRoutineController = new UseRoutineController(interactor);
-        workoutDraftView.setUseRoutineController(useRoutineController);
-        useRoutineUseCaseAdded = true;
+        final WorkoutHistorySearchController controller =
+                new WorkoutHistorySearchController(interactor);
+
+        workoutHistoryView.setWorkoutHistorySearchController(
+                controller
+        );
 
         return this;
     }
-*/
-    /**
-     * Adds the add exercise use case to the application.
-     *
-     * @return this AppBuilder
-     */
-    /*
-    TODO: RENAME TO addWorkoutDraftAddExerciseUseCase
-    public AppBuilder addAddExerciseUseCase() {
-        if (workoutDraftView == null) {
-            throw new IllegalStateException(
-                    "Add the workout draft view before wiring the use case."
-            );
+    private void requireWorkoutHistoryViews() {
+        if (workoutHistoryView == null) {
+            throw new IllegalStateException("Add workout history views before wiring the use case.");
         }
-
-        if (!useRoutineUseCaseAdded || workoutDraftDataAccess == null) {
-            throw new IllegalStateException(
-                    "Add the use routine use case before wiring add exercise."
-            );
-        }
-
-        if (addExerciseUseCaseAdded) {
-            throw new IllegalStateException(
-                    "Add exercise use case already added."
-            );
-        }
-
-        AddExerciseOutputBoundary outputBoundary =
-                new AddExercisePresenter(workoutDraftViewModel);
-
-        AddExerciseInputBoundary interactor =
-                new AddExerciseInteractor(
-                        workoutDraftDataAccess,
-                        outputBoundary
-                );
-
-        addExerciseController = new AddExerciseController(interactor);
-        workoutDraftView.setAddExerciseController(addExerciseController);
-
-        addExerciseUseCaseAdded = true;
-
-        return this;
     }
-    */
-    /**
-     * Adds the search exercise use case to the application.
-     *
-     * @return this AppBuilder
-     */
-    /*
-    public AppBuilder addSearchExerciseUseCase() {
-        if (workoutDraftView == null) {
-            throw new IllegalStateException(
-                    "Add the workout draft view before wiring the use case."
-            );
-        }
-
-        if (searchExerciseUseCaseAdded) {
-            throw new IllegalStateException(
-                    "Search exercise use case already added."
-            );
-        }
-        // TODO SEARCH EXERCISE
-        ExerciseCatalogGateway exerciseCatalogGateway = new ExerciseDbApi();
-
-        SearchExerciseDataAccessInterface searchExerciseDataAccess =
-                new SearchExerciseDataAccessObject(exerciseCatalogGateway);
-
-        SearchExerciseOutputBoundary outputBoundary =
-                new SearchExercisePresenter(workoutDraftViewModel);
-
-        SearchExerciseInputBoundary interactor =
-                new SearchExerciseInteractor(
-                        searchExerciseDataAccess,
-                        outputBoundary
-                );
-
-        searchExerciseController = new SearchExerciseController(interactor);
-        workoutDraftView.setSearchExerciseController(searchExerciseController);
-
-        searchExerciseUseCaseAdded = true;
-
-        return this;
-    }
-    */
     /** Build the window; the caller is responsible for making it visible. */
     public JFrame build() {
         requireRoutineViews();
