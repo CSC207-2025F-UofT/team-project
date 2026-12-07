@@ -2,10 +2,12 @@ package use_case.browse_closet;
 
 import entity.Category;
 import entity.ClothingItem;
-
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The interactor for the browse closet use case.
+ */
 public class BrowseClosetInteractor implements BrowseClosetInputBoundary {
   private final BrowseClosetDataAccessInterface wardrobe;
   private final BrowseClosetOutputBoundary presenter;
@@ -57,6 +59,7 @@ public class BrowseClosetInteractor implements BrowseClosetInputBoundary {
       }
     } // end of loop
 
-    presenter.prepareSuccessView(new BrowseClosetOutputData(visibleItems, allItems.size(), topCount, bottomCount));
+    presenter.prepareSuccessView(new BrowseClosetOutputData(visibleItems,
+            allItems.size(), topCount, bottomCount));
   }
 }

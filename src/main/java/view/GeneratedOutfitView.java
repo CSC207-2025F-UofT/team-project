@@ -27,6 +27,9 @@ import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
+/**
+ * the view that displays the generated outfit.
+ */
 public class GeneratedOutfitView extends JPanel {
   private static final int THUMBNAIL_SIZE = 160;
   //    private final JPanel outfitPanel = new JPanel(new GridLayout(0, 1, 12, 12));
@@ -40,6 +43,11 @@ public class GeneratedOutfitView extends JPanel {
   private final Color darkest = Color.decode("#d45776");
   private final Color lightest = Color.decode("#fffcfd");
 
+  /**
+   * Constructs a GeneratedOutfitView.
+   *
+   * @param viewModel the view model
+   */
   public GeneratedOutfitView(GeneratedOutfitViewModel viewModel) {
     setLayout(new BorderLayout(10, 10));
     setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
@@ -53,7 +61,6 @@ public class GeneratedOutfitView extends JPanel {
     outfitPanel.setOpaque(false);
     gridWrapper.setOpaque(false);
 
-//        add(new JScrollPane(gridWrapper), BorderLayout.CENTER);
     JScrollPane scrollPane = new JScrollPane(gridWrapper);
     scrollPane.setOpaque(false);
     scrollPane.getViewport().setOpaque(false);
@@ -131,13 +138,13 @@ public class GeneratedOutfitView extends JPanel {
         final int width = Math.max(1, (int) Math.round(originalWidth * scale));
         final int height = Math.max(1, (int) Math.round(originalHeight * scale));
 
-        final Image itemThumbnail = photo.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
+        final Image itemThumbnail = photo.getImage().getScaledInstance(width,
+                height, Image.SCALE_SMOOTH);
         photoLabel.setIcon(new ImageIcon(itemThumbnail));
         photoLabel.setText(null);
       }
     }
     card.add(photoLabel, BorderLayout.CENTER);
-//        card.setPreferredSize(new Dimension(170, 200));
     card.setPreferredSize(new Dimension(200, 180));
     card.setMaximumSize(new Dimension(200, 180));
     card.setMinimumSize(new Dimension(200, 180));

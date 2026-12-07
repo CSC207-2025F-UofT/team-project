@@ -27,17 +27,23 @@ import use_case.questionnaire.QuestionnaireDataAccessInterface;
  * Also remembers who is logged in, so screens know whose closet to use.
  */
 public class ClosetData implements AddClothingDataAccessInterface,
-    QuestionnaireDataAccessInterface, AlgorithmDataAccessInterface, BrowseClosetDataAccessInterface {
+        QuestionnaireDataAccessInterface,
+        AlgorithmDataAccessInterface,
+        BrowseClosetDataAccessInterface {
   private static final String DEFAULT_FILE = "data/closet.json";
   private final UserSession userSession;
-
-
   private final Path jsonFile;
   private final Map<String, List<ClothingItem>> closets = new HashMap<>();
 
   public ClosetData(UserSession userSession) {
     this(DEFAULT_FILE, userSession);
   }
+  /**
+   * Constructs a ClosetData that reads and writes the given JSON file.
+   *
+   * @param jsonPath path of the JSON file that stores the closets
+   * @param userSession the session that tracks who is logged in
+   */
 
   public ClosetData(String jsonPath, UserSession userSession) {
     this.jsonFile = Paths.get(jsonPath);
@@ -45,12 +51,10 @@ public class ClosetData implements AddClothingDataAccessInterface,
     load();
   }
 
-
   @Override
   public String getCurrentUsername() {
     return userSession.getCurrentUsername();
   }
-
 
   @Override
   public String generateItemId(String username) {
@@ -74,7 +78,6 @@ public class ClosetData implements AddClothingDataAccessInterface,
   public List<ClothingItem> getAllItems() {
     return getAllItems(getCurrentUsername());
   }
-
 
   /**
    * Every item in one user's closet.
@@ -101,7 +104,6 @@ public class ClosetData implements AddClothingDataAccessInterface,
     }
     return null;
   }
-
 
   private List<ClothingItem> closetOf(String username) {
     return closets.getOrDefault(username, new ArrayList<>());
@@ -180,6 +182,4 @@ public class ClosetData implements AddClothingDataAccessInterface,
     }
     return range;
   }
-
-
 }

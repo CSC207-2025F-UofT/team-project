@@ -1,5 +1,8 @@
 package interface_adapter.algorithm;
 
+/**
+ * Display data for a single clothing item in a generated outfit.
+ */
 public class ResultItemDisplayData {
   private final String id;
   private final String imagePath;

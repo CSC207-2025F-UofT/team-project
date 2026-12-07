@@ -1,10 +1,3 @@
-/**
- * The Swing screen for showing the closet filtered by category, plus counts and stats.
- * The closet screen: category tabs or a dropdown (All, Tops, Bottoms),
- * a grid of item pictures, counts beside each category, and an "Add Item" button.
- * Only shows things and passes clicks to the Controller; no logic here.
- */
-
 package view;
 
 import interface_adapter.ViewNames;
@@ -32,6 +25,13 @@ import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 
+/**
+ * The Swing screen for showing the closet filtered by category, plus counts and stats.
+ * The closet screen: category tabs or a dropdown (All, Tops, Bottoms),
+ * a grid of item pictures, counts beside each category, and an "Add Item" button.
+ * Only shows things and passes clicks to the Controller; no logic here.
+ * the view that displays the user's closet.
+ */
 public class ClosetView extends JPanel {
   private BrowseClosetController viewClosetController;
   private WelcomeController navigationController;
@@ -47,6 +47,11 @@ public class ClosetView extends JPanel {
   private final Color darkest = Color.decode("#d45776");
   private final Color lightest = Color.decode("#fffcfd");
 
+  /**
+   * Constructs a ClosetView.
+   *
+   *  @param viewModel the view model that holds the closet state
+   */
   public ClosetView(BrowseClosetViewModel viewModel) {
     setLayout(new BorderLayout(10, 10));
     setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
@@ -66,9 +71,12 @@ public class ClosetView extends JPanel {
     categoryPanel.add(bottomsButton);
     categoryPanel.setOpaque(false);
 
-    allButton.addActionListener(e -> viewClosetController.execute(BrowseClosetController.ALL));
-    topsButton.addActionListener(e -> viewClosetController.execute(BrowseClosetController.TOPS));
-    bottomsButton.addActionListener(e -> viewClosetController.execute(BrowseClosetController.BOTTOMS));
+    allButton.addActionListener(
+            e -> viewClosetController.execute(BrowseClosetController.ALL));
+    topsButton.addActionListener(
+            e -> viewClosetController.execute(BrowseClosetController.TOPS));
+    bottomsButton.addActionListener(
+            e -> viewClosetController.execute(BrowseClosetController.BOTTOMS));
 
     headerPanel.add(categoryPanel, BorderLayout.CENTER);
     headerPanel.setOpaque(false);
@@ -117,7 +125,8 @@ public class ClosetView extends JPanel {
         if (state.getTotalCount() == 0) {
           emptyMessage.setText("Your closet is empty!");
         } else if (state.getItems().isEmpty()) {
-          emptyMessage.setText("There are no clothing items in this category. Click *Add Item* to add one!");
+          emptyMessage.setText(
+                  "There are no clothing items in this category. Click *Add Item* to add one!");
         }
 
         emptyMessage.setVisible(state.getItems().isEmpty());
@@ -162,7 +171,8 @@ public class ClosetView extends JPanel {
         final int width = Math.max(1, (int) Math.round(originalWidth * scale));
         final int height = Math.max(1, (int) Math.round(originalHeight * scale));
 
-        final Image itemThumbnail = photo.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
+        final Image itemThumbnail = photo.getImage()
+                .getScaledInstance(width, height, Image.SCALE_SMOOTH);
         photoLabel.setIcon(new ImageIcon(itemThumbnail));
         photoLabel.setText(null);
       }
