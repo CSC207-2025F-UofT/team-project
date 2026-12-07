@@ -1,18 +1,16 @@
 package interface_adapter.job_grouping;
 
-import entity.Job;
-import entity.JobGroup;
 import java.util.ArrayList;
 
 /** The state for the Create Job Group View Model. */
-public class CreateJobGroupState {
+public class CreateJobGroupViewModelState {
 
   private String groupName = "";
   private String errorMessage;
   private boolean success;
   private String username = "";
-  private ArrayList<JobGroup> jobGroups = new ArrayList<>();
-  private ArrayList<Job> availableJobs = new ArrayList<>();
+  private ArrayList<JobGroupViewModelData> jobGroups = new ArrayList<>();
+  private ArrayList<JobViewModelData> availableJobs = new ArrayList<>();
   private String jobsError;
 
   public String getGroupName() {
@@ -47,19 +45,19 @@ public class CreateJobGroupState {
     this.username = username;
   }
 
-  public ArrayList<JobGroup> getJobGroups() {
+  public ArrayList<JobGroupViewModelData> getJobGroups() {
     return new ArrayList<>(jobGroups);
   }
 
-  public void setJobGroups(ArrayList<JobGroup> jobGroups) {
+  public void setJobGroups(ArrayList<JobGroupViewModelData> jobGroups) {
     this.jobGroups = new ArrayList<>(jobGroups);
   }
 
-  public ArrayList<Job> getAvailableJobs() {
+  public ArrayList<JobViewModelData> getAvailableJobs() {
     return new ArrayList<>(availableJobs);
   }
 
-  public void setAvailableJobs(ArrayList<Job> availableJobs) {
+  public void setAvailableJobs(ArrayList<JobViewModelData> availableJobs) {
     this.availableJobs = new ArrayList<>(availableJobs);
   }
 
