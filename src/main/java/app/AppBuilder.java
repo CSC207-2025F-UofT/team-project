@@ -9,9 +9,13 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.create_document.CreationController;
 import interface_adapter.create_document.CreationPresenter;
 import interface_adapter.create_document.CreationViewModel;
+import interface_adapter.create_shared_document.CreateSharedDocumentController;
+import interface_adapter.create_shared_document.CreateSharedDocumentPresenter;
 import interface_adapter.editor.EditorViewModel;
 import interface_adapter.format_text.FormatTextController;
 import interface_adapter.format_text.FormatTextPresenter;
+import interface_adapter.join_shared_document.JoinSharedDocumentController;
+import interface_adapter.join_shared_document.JoinSharedDocumentPresenter;
 import interface_adapter.load_fonts.LoadFontsController;
 import interface_adapter.load_fonts.LoadFontsPresenter;
 import interface_adapter.logged_in.LoggedInViewModel;
@@ -35,7 +39,13 @@ import interface_adapter.signup.SignupViewModel;
 import use_case.create_document.CreationInputBoundary;
 import use_case.create_document.CreationInteractor;
 import use_case.create_document.CreationOutputBoundary;
+import use_case.create_shared_document.CreateSharedDocumentInputBoundary;
+import use_case.create_shared_document.CreateSharedDocumentInteractor;
+import use_case.create_shared_document.CreateSharedDocumentOutputBoundary;
 import use_case.format_text.FormatTextInteractor;
+import use_case.join_shared_document.JoinSharedDocumentInputBoundary;
+import use_case.join_shared_document.JoinSharedDocumentInteractor;
+import use_case.join_shared_document.JoinSharedDocumentOutputBoundary;
 import use_case.load_fonts.FontDataAccessInterface;
 import use_case.load_fonts.LoadFontsInteractor;
 import use_case.login.LoginInputBoundary;
@@ -179,6 +189,24 @@ public class AppBuilder {
         OpeningOutputBoundary presenter = new OpeningPresenter(viewManagerModel, openingViewModel);
         final OpeningInputBoundary interactor = new OpeningInteractor(fileDataAccess, presenter);
         editorView.setOpeningController(new OpeningController(interactor));
+        return this;
+    }
+
+    public AppBuilder addCreateSharedDocumentUseCase() {
+        final CreateSharedDocumentOutputBoundary presenter = new CreateSharedDocumentPresenter(
+                viewManagerModel, loginViewModel, loggedInViewModel, openingViewModel);
+        final CreateSharedDocumentInputBoundary interactor =
+                new CreateSharedDocumentInteractor(fileDataAccess, presenter);
+        loginView.setCreateSharedDocumentController(new CreateSharedDocumentController(interactor));
+        return this;
+    }
+
+    public AppBuilder addJoinSharedDocumentUseCase() {
+        final JoinSharedDocumentOutputBoundary presenter = new JoinSharedDocumentPresenter(
+                viewManagerModel, loginViewModel, loggedInViewModel, openingViewModel);
+        final JoinSharedDocumentInputBoundary interactor =
+                new JoinSharedDocumentInteractor(fileDataAccess, presenter);
+        loginView.setJoinSharedDocumentController(new JoinSharedDocumentController(interactor));
         return this;
     }
 

@@ -12,6 +12,10 @@ public class LoginViewModel {
     public static final String USERNAME_LABEL = "Username";
     public static final String PASSWORD_LABEL = "Password";
     public static final String LOGIN_BUTTON_LABEL = "Log in";
+    public static final String CREATE_SHARED_BUTTON_LABEL = "Create shared doc";
+    public static final String JOIN_SHARED_BUTTON_LABEL = "Join shared doc";
+    public static final String DOCUMENT_NAME_LABEL = "Document name";
+    public static final String DOCUMENT_PASSWORD_LABEL = "Document password";
 
     public static final String VIEW_NAME = "log in";
 

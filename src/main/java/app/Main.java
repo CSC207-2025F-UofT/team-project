@@ -17,6 +17,8 @@ public class Main {
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()
+                .addCreateSharedDocumentUseCase()
+                .addJoinSharedDocumentUseCase()
                 .addSpellcheckUseCase()
                 .build();
 
