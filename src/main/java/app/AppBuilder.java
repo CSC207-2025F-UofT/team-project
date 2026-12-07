@@ -1,8 +1,26 @@
 package app;
 
+import Battle_Folder.Entities.Board;
+import Battle_Folder.Interface.BattleView;
+import Battle_Folder.InterfaceAdapter.BattleController;
+import Battle_Folder.InterfaceAdapter.BattlePresenter;
+import Battle_Folder.InterfaceAdapter.BattleViewModel;
+import Battle_Folder.UseCase.BattleInteractor;
 import entity.UserFactory;
 import frameworks_and_drivers.*;
 import frameworks_and_drivers.data_access.GitHubAPI;
+import home.interface_adapter.queue.EnterQueueController;
+import home.interface_adapter.start_game.StartGameController;
+import home.interface_adapter.start_game.StartGamePresenter;
+import home.socket.Client;
+import home.use_case.queue.EnterQueueInputBoundary;
+import home.use_case.queue.EnterQueueInteractor;
+import home.use_case.queue.EnterQueueSocketBoundary;
+import home.use_case.queue.EnterQueueSocketInteractor;
+import home.use_case.start_game.StartGameInputBoundary;
+import home.use_case.start_game.StartGameInteractor;
+import home.use_case.start_game.StartGameOutputBoundary;
+import home.views.HomeView;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.confirm_email.ConfirmEmailController;
 import interface_adapter.confirm_email.ConfirmEmailPresenter;
@@ -66,6 +84,13 @@ public class AppBuilder{
     private ForgotPasswordView forgotPasswordView;
     private ForgotPasswordViewModel forgotPasswordViewModel;
 
+    private HomeView homeView;
+
+    private BattleView battleView;
+    private BattleViewModel battleViewModel;
+
+    private Client client;
+
     public AppBuilder(){
         mainPanel.setLayout(cardLayout);
     }
@@ -104,6 +129,22 @@ public class AppBuilder{
         return this;
     }
 
+    public AppBuilder addHomeView() {
+        this.homeView = new HomeView();
+        mainPanel.add(homeView, HomeView.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addBattleView() {
+        this.battleViewModel = new BattleViewModel();
+        BattlePresenter presenter = new BattlePresenter(this.battleViewModel);
+        BattleInteractor interactor = new BattleInteractor(new Board(), presenter);
+        BattleController controller = new BattleController(interactor);
+        this.battleView = new BattleView(this.battleViewModel, controller);
+        mainPanel.add(battleView, BattleViewModel.VIEW_NAME);
+        return this;
+    }
+
     public AppBuilder addLoginUseCase(){
         final LoginOutputBoundary loginPresenter = new LoginPresenter(viewManagerModel, registerViewModel,  loginViewModel);
         final LoginInputBoundary loginInteractor = new LoginInteractor(loginPresenter, userDataAccessObject, passwordHasher);
@@ -129,6 +170,26 @@ public class AppBuilder{
                 verificationService, pendingRegistration, userDataAccessObject, userFactory);
         ConfirmEmailController confirmEmailController = new ConfirmEmailController(confirmEmailInteractor);
         confirmEmailView.setConfirmEmailController(confirmEmailController);
+        return this;
+    }
+
+
+    public AppBuilder addStartGameUseCase(Client client) {
+        this.client = client;
+        final StartGameOutputBoundary startGamePresenter = new StartGamePresenter(viewManagerModel, battleViewModel);
+        final StartGameInputBoundary startGameInteractor = new StartGameInteractor(startGamePresenter);
+        StartGameController startGameController = new StartGameController(startGameInteractor);
+        client.setStartGameController(startGameController);
+        client.listenForMessages();
+        return this;
+    }
+
+    public AppBuilder addEnterQueueUseCase() {
+        final EnterQueueSocketBoundary socketInteractor = new EnterQueueSocketInteractor(this.client);
+        final EnterQueueInputBoundary interactor = new EnterQueueInteractor(socketInteractor);
+        final EnterQueueController controller = new EnterQueueController(interactor);
+        this.homeView.addEnterQueueUseCase(controller);
+
         return this;
     }
 

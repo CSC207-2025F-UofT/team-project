@@ -19,6 +19,7 @@ public class Matchmaker {
 
         } else {
             matchMakingHandler = clientHandler;
+            matchMakingHandler.status = "QUEUE";
         }
     }
 }
