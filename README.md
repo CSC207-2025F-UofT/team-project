@@ -624,6 +624,7 @@ The user selects **View Entry** for a quest in the Journal.
 **Preconditions**
 
 - The user is logged in.
+- The quest catalogue has loaded from `add-side-quest.csv`.
 
 **Trigger**
 
@@ -634,21 +635,21 @@ The user opens the **Add Quest** tab.
 1. The user enters a description and picks an activity type (indoor or outdoor), a budget in CAD, an expected time in minutes, a location on the map, and up to 5 interests.
 2. The user clicks **Add Quest**.
 3. The system sorts the budget and expected time into their categories (for example, `less_than_twenty` or `under_30_minutes`).
-4. The system saves the quest as a custom quest worth 20 XP and shows "Added "(quest description)"! It's worth 20 XP."
+4. The system saves the quest as a custom quest worth 20 XP and shows "Added "*quest description*"! It's worth 20 XP."
 
 **Alternative flows and exceptions**
 
 - **2a. A field is missing or invalid** (no description, a negative budget, an expected time of 0 minutes or less, no location, no interests, or more than 5 interests). The system shows a message naming the problem and nothing is saved.
 - **4a. The save fails.** The system shows "Your Side Quest couldn't be saved. Please try again."
 
-**Success postcondition** — The new side quest is stored in the quest catalogue with the next available ID.
+**Success postcondition** — The new side quest is stored in the quest catalogue with the next available ID. It starts as **not started** and is not starred.
 
-**Failure postcondition** — The user stays on the Add Quest tab and no data is changed.
+**Failure postcondition** — The user stays on the Add Quest tab, sees the error message, and no data is changed.
 
 **Implementation and integration**
 
 - `AddSideQuestInteractor` validates the input, sorts the budget and time into categories, and saves the quest through `AddSideQuestDataAccessInterface`.
-- `SideQuestDataAccessObject` stores all side quests, both default and custom, in `add-side-quest.csv`.
+- `SideQuestDataAccessObject` stores all side quests, both default and custom, in `add-side-quest.csv` and gives each new quest the next available ID.
 - `AddSideQuestController` and `AddSideQuestPresenter` connect `AddSideQuestView` to the use case. `LocationPicker` lets the user choose the quest's location on the map.
 - The quest catalogue is shared with the rest of the app: the Journal uses it for quest IDs and names, and Progress, Map and Recommendations read quests from it.
 
