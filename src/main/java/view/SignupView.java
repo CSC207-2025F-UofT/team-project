@@ -62,13 +62,17 @@ public class SignupView extends JPanel implements SignupViewModelListener {
         addRepeatPasswordListener();
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, buttons.getPreferredSize().height));
 
+        // The glue above and below keeps the form together in the middle of the window.
+        this.add(Box.createVerticalGlue());
         this.add(title);
         this.add(usernameInfo);
         this.add(passwordInfo);
         this.add(repeatPasswordInfo);
         this.add(signupErrorField);
         this.add(buttons);
+        this.add(Box.createVerticalGlue());
     }
 
     private void addUsernameListener() {

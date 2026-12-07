@@ -134,12 +134,16 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         });
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, buttons.getPreferredSize().height));
 
+        // The glue above and below keeps the form together in the middle of the window.
+        this.add(Box.createVerticalGlue());
         this.add(title);
         this.add(usernameInfo);
         this.add(loginErrorField);
         this.add(passwordInfo);
         this.add(buttons);
+        this.add(Box.createVerticalGlue());
     }
 
     @Override
