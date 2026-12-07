@@ -19,13 +19,22 @@ public class PetCardPanel extends JPanel {
     private final String petId;
     private final ViewPetDetailsController detailsController;
     private final ViewPetDetailsViewModel detailsViewModel;
+    private Consumer<String> removePetAction;
 
     // the pet card panel consists of two main components, and I will call them:
     // 1. main row: row with image, animal type, name
     // 2. detail panel: this is the expandable panel that contains detailed info about pets
 
-    public PetCardPanel(String petID, String name, String breed, String gender, String vaccine,
-                        int age, int weight, String imagePath, boolean isAdmin) {
+    public PetCardPanel(String petID,
+                        String name,
+                        String breed,
+                        String imagePath,
+                        boolean isAdmin,
+                        ViewPetDetailsController detailsController,
+                        ViewPetDetailsViewModel detailsViewModel) {
+        petId = petID;
+        this.detailsController = detailsController;
+        this.detailsViewModel = detailsViewModel;
 
         // setup for the whole pet card (main row and expandable panel)
         setLayout(new BorderLayout());

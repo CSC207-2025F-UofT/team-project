@@ -1,35 +1,49 @@
 package use_case.admin_login;
 
-import use_case.PasswordHasher;
+public class AdminLoginInteractor
+        implements AdminLoginInputBoundary {
 
-/**
- * Logs the admin in if the password matches the stored admin password.
- */
-public class AdminLoginInteractor implements AdminLoginInputBoundary {
     private final AdminLoginDataAccessInterface dataAccess;
     private final AdminLoginOutputBoundary presenter;
-    private final PasswordHasher passwordHasher;
 
-    public AdminLoginInteractor(AdminLoginDataAccessInterface dataAccess,
-                                AdminLoginOutputBoundary presenter,
-                                PasswordHasher passwordHasher) {
+    public AdminLoginInteractor(
+            AdminLoginDataAccessInterface dataAccess,
+            AdminLoginOutputBoundary presenter) {
+
         this.dataAccess = dataAccess;
         this.presenter = presenter;
-        this.passwordHasher = passwordHasher;
     }
 
     @Override
     public void execute(AdminLoginInputData inputData) {
-        final String password = inputData.getPassword() == null ? "" : inputData.getPassword();
 
-        if (password.isEmpty()) {
-            presenter.prepareFailView("Please enter the admin password.");
+        final String token = inputData.getPassword();
+
+        if (token == null || token.isBlank()) {
+
+            presenter.prepareFailView(
+                    "Please enter the admin access token.");
+            return;
         }
-        else if (passwordHasher.matches(password, dataAccess.getAdmin().getPasswordHash())) {
-            presenter.prepareSuccessView();
-        }
-        else {
-            presenter.prepareFailView("Incorrect admin password.");
+
+        try {
+
+            if (dataAccess.authenticate(token)) {
+
+                presenter.prepareSuccessView();
+
+            } else {
+
+                presenter.prepareFailView(
+                        "Incorrect admin access token.");
+            }
+
+        } catch (RuntimeException e) {
+
+            e.printStackTrace();
+
+            presenter.prepareFailView(
+                    "Admin authentication is unavailable.");
         }
     }
 }
