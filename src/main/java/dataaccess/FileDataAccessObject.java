@@ -178,13 +178,6 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
                 // tasks and events are kept; the student can press Generate again
                 System.err.println("Saved schedule could not be restored: " + e.getMessage());
             }
-            if (data.settings != null) {
-                this.settings = data.settings.toSettings();
-            }
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to load data from " + filePath, e);
-        } catch (JsonParseException e) {
-            throw new RuntimeException("Failed to parse JSON data from " + filePath, e);
         }
     }
 
