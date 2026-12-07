@@ -36,8 +36,25 @@ public class ConnectSpotifyInteractor
         }
 
         try {
-            SpotifyConnection connection =
-                    spotifyOAuthService.connect();
+            SpotifyConnection connection = connectionDAO.get(userId);
+
+            // Reuse an existing valid connection.
+            if (connection != null && !connection.isExpired()) {
+                presenter.prepareSuccessView(
+                        connection.getDisplayName());
+                return;
+            }
+
+            // Refresh an expired connection when possible.
+            if (connection != null
+                    && connection.getRefreshToken() != null) {
+
+                connection = spotifyOAuthService.refresh(connection);
+
+            } else {
+                // No saved connection: start Spotify OAuth.
+                connection = spotifyOAuthService.connect();
+            }
 
             connectionDAO.save(userId, connection);
 

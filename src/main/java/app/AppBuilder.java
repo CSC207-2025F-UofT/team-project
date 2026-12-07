@@ -2,7 +2,7 @@
 package app;
 
 import data_access.FileUserDataAccessObject;
-import data_access.InMemorySpotifyConnectionDataAccessObject;
+import data_access.spotify.FileSpotifyConnectionDataAccessObject;
 import data_access.spotify.SpotifyOAuthService;
 import data_access.spotify.SpotifyTrackSearchDataAccessObject;
 import entity.UserFactory;
@@ -56,6 +56,9 @@ public class AppBuilder {
      * How many songs a search shows: Spotify's per-request maximum, which also
      * fits in the Logged In View's results table without scrolling.
      */
+    private static final String SPOTIFY_CLIENT_ID =
+            "7ffc436c98c0423fac9d1175aeebad3f";
+
     private static final int SEARCH_RESULT_LIMIT =
             SpotifyTrackSearchDataAccessObject.MAX_RESULTS_PER_REQUEST;
 
@@ -72,8 +75,8 @@ public class AppBuilder {
             new FileUserDataAccessObject("users.csv", userFactory);
 
     // Spotify connection data access
-    final InMemorySpotifyConnectionDataAccessObject spotifyConnectionDataAccessObject =
-            new InMemorySpotifyConnectionDataAccessObject();
+    final FileSpotifyConnectionDataAccessObject
+            spotifyConnectionDataAccessObject = new FileSpotifyConnectionDataAccessObject();
 
     private SignupView signupView;
     private SignupViewModel signupViewModel;
@@ -83,6 +86,7 @@ public class AppBuilder {
     private LoginView loginView;
     private SongCollectionViewModel songCollectionViewModel;
     private SongCollectionView songCollectionView;
+
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -148,7 +152,9 @@ public class AppBuilder {
 
         final LoginInputBoundary loginInteractor =
                 new LoginInteractor(
-                        userDataAccessObject, loginOutputBoundary);
+                        userDataAccessObject,
+                        loginOutputBoundary,
+                        spotifyConnectionDataAccessObject);
 
         LoginController loginController =
                 new LoginController(loginInteractor);
@@ -189,8 +195,7 @@ public class AppBuilder {
                 new ConnectSpotifyInteractor(
                         (CurrentUserDataAccessInterface) userDataAccessObject,
                         spotifyConnectionDataAccessObject,
-                        new SpotifyOAuthService(
-                                System.getenv("SPOTIFY_CLIENT_ID")),
+                        new SpotifyOAuthService(SPOTIFY_CLIENT_ID),
                         connectPresenter);
 
         final ConnectSpotifyController connectController =
@@ -246,7 +251,7 @@ public class AppBuilder {
 
         application.add(cardPanel);
 
-        viewManagerModel.setState(SignupViewModel.VIEW_NAME);
+        viewManagerModel.setState(LoginViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
 
         return application;

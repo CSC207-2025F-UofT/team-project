@@ -7,8 +7,17 @@ public class LoginOutputData {
 
     private final String username;
 
-    public LoginOutputData(String username) {
+    private final String spotifyDisplayName;
+
+    public LoginOutputData(
+            String username, String spotifyDisplayName) {
+
         this.username = username;
+        this.spotifyDisplayName = spotifyDisplayName;
+    }
+
+    public String getSpotifyDisplayName() {
+        return spotifyDisplayName;
     }
 
     public String getUsername() {

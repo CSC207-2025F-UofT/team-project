@@ -1,6 +1,8 @@
 package use_case.login;
 
 import entity.User;
+import entity.SpotifyConnection;
+import use_case.connect_spotify.SpotifyConnectionDataAccessInterface;
 
 /**
  * The Login Interactor.
@@ -8,34 +10,68 @@ import entity.User;
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginUserDataAccessInterface userDataAccessObject;
     private final LoginOutputBoundary loginPresenter;
+    private final SpotifyConnectionDataAccessInterface spotifyConnectionDAO;
 
-    public LoginInteractor(LoginUserDataAccessInterface userDataAccessInterface,
-                           LoginOutputBoundary loginOutputBoundary) {
+    public LoginInteractor(
+            LoginUserDataAccessInterface userDataAccessInterface,
+            LoginOutputBoundary loginOutputBoundary) {
+
+        this(userDataAccessInterface, loginOutputBoundary, null);
+    }
+
+    public LoginInteractor(
+            LoginUserDataAccessInterface userDataAccessInterface,
+            LoginOutputBoundary loginOutputBoundary,
+            SpotifyConnectionDataAccessInterface spotifyConnectionDAO) {
+
         this.userDataAccessObject = userDataAccessInterface;
         this.loginPresenter = loginOutputBoundary;
+        this.spotifyConnectionDAO = spotifyConnectionDAO;
     }
 
     @Override
     public void execute(LoginInputData loginInputData) {
         final String username = loginInputData.getUsername();
         final String password = loginInputData.getPassword();
+
         if (!userDataAccessObject.existsByName(username)) {
-            loginPresenter.prepareFailView(username + ": Account does not exist.");
+            loginPresenter.prepareFailView(
+                    username + ": Account does not exist."
+            );
+            return;
         }
-        else {
-            final String pwd = userDataAccessObject.get(username).getPassword();
-            if (!password.equals(pwd)) {
-                loginPresenter.prepareFailView("Incorrect password for \"" + username + "\".");
-            }
-            else {
 
-                final User user = userDataAccessObject.get(loginInputData.getUsername());
+        final User user = userDataAccessObject.get(username);
+        final String storedPassword = user.getPassword();
 
-                userDataAccessObject.setCurrentUsername(username);
+        if (!password.equals(storedPassword)) {
+            loginPresenter.prepareFailView(
+                    "Incorrect password for \"" + username + "\"."
+            );
+            return;
+        }
 
-                final LoginOutputData loginOutputData = new LoginOutputData(user.getName());
-                loginPresenter.prepareSuccessView(loginOutputData);
+        userDataAccessObject.setCurrentUsername(username);
+
+        String spotifyDisplayName = null;
+
+        if (spotifyConnectionDAO != null) {
+            final SpotifyConnection connection =
+                    spotifyConnectionDAO.get(user.getId());
+
+            if (connection != null) {
+                spotifyDisplayName = connection.getDisplayName();
             }
         }
+
+        final LoginOutputData loginOutputData =
+                new LoginOutputData(user.getName(), spotifyDisplayName);
+
+        loginPresenter.prepareSuccessView(loginOutputData);
+    }
+
+    @Override
+    public void switchToSignupView() {
+        loginPresenter.switchToSignupView();
     }
 }
