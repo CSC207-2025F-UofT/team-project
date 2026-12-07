@@ -10,6 +10,14 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.Timer;
+import javax.swing.SwingUtilities;
+
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 
 public class HardwareWindow extends DisplayWindow {
 
@@ -18,8 +26,15 @@ public class HardwareWindow extends DisplayWindow {
     private Metric cpu;
     private Metric ram;
     private Metric heap;
+    private Metric gpu;
+    private Metric gpuRam;
 
     private final Timer timer;
+    private final ScheduledExecutorService gpuPoller = Executors.newSingleThreadScheduledExecutor( r -> {
+        Thread t = new Thread(r, "gpu-poller");
+        t.setDaemon(true);
+        return t;
+    });
 
     HardwareWindow() {
         super("Hardware Usage");
@@ -31,27 +46,36 @@ public class HardwareWindow extends DisplayWindow {
             cpu = new Metric("Process CPU");
             ram = new Metric("System RAM");
             heap = new Metric("JVM Heap");
+            gpu = new Metric("GPU Usage");
+            gpuRam = new Metric("GPU VRAM");
 
             JPanel panel = new JPanel(new GridLayout(0, 1, 8, 12));
             panel.add(cpu.panel);
             panel.add(ram.panel);
             panel.add(heap.panel);
+            panel.add(gpu.panel);
+            panel.add(gpuRam.panel);
 
             addComponent(panel);
         });
 
-        onClose(timer::stop);
+        onClose(() -> {
+            timer.stop();
+            gpuPoller.shutdownNow();
+        });
     }
 
     @Override
     public void show() {
         super.show();
         timer.start();
+        gpuPoller.scheduleAtFixedRate(this::pollGpu, 0, 1, TimeUnit.SECONDS);
     }
 
     @Override
     public void dispose() {
         timer.stop();
+        gpuPoller.shutdownNow();
         super.dispose();
     }
 
@@ -86,6 +110,34 @@ public class HardwareWindow extends DisplayWindow {
         long max = runtime.maxMemory();
 
         heap.update(formatMemory(used) + " / " + formatMemory(max), percentify(used, max));
+    }
+
+    private void pollGpu() {
+        try {
+            Process p = new ProcessBuilder("nvidia-smi", 
+                    "--query-gpu=utilization.gpu,memory.used,memory.total",
+                    "--format=csv,noheader,nounits").start();
+
+            String line;
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                line = r.readLine();
+            }
+
+            String[] parts = line.split(",");
+            int util = Integer.parseInt(parts[0].trim());
+            long used = Long.parseLong(parts[1].trim()) * 1024 * 1024;
+            long total = Long.parseLong(parts[2].trim()) * 1024 * 1024;
+
+            SwingUtilities.invokeLater(() -> {
+                gpu.update(util + "%", util);
+                gpuRam.update(formatMemory(used) + " / " + formatMemory(total), percentify(used, total));
+            });
+        } catch (Exception e) {
+            SwingUtilities.invokeLater(() -> {
+                gpu.update("Unavailable", 0);
+                gpuRam.update("Unavailable", 0);
+            });
+        }
     }
 
     private static int percentify(long used, long total) {
