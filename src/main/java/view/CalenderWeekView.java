@@ -8,7 +8,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dialog;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -16,20 +15,20 @@ import java.awt.GraphicsEnvironment;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
 import java.util.List;
-import javax.swing.JButton;
+import java.util.function.Consumer;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
-import javax.swing.WindowConstants;
 
 /**
  * The week calendar (use case 4): seven day columns with the time down the left side, and one box
@@ -48,6 +47,7 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
       36; // never squash the hours smaller than this, scroll instead
   private static final int MAX_HOUR_HEIGHT = 80;
   private static final int FALLBACK_HOUR_HEIGHT = 48; // used before the window has a size
+  private static final int TEXT_PADDING = 6; // space between a block's edge and its text
   private static final int BOTTOM_PADDING = 12; // room under the last hour line for its label
 
   private static final Color FIXED_COLOR = new Color(66, 133, 244); // events
@@ -64,6 +64,7 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
 
   private final JScrollPane scrollPane;
   private final Grid grid; // the drawn week, inside the scroll pane
+  private final List<Consumer<Boolean>> editorOpenListeners = new ArrayList<>();
   private JDialog editorDialog; // the event editor window, built the first time it is needed
   private boolean
       openEditorOnNextState; // true only while a click is waiting for the presenter's answer
@@ -148,47 +149,66 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
     }
   }
 
-  // Shows the event editor in its own window, which fills itself from the same view model, and
-  // hides the main window until the student goes back. The editor window is built once and
-  // reused, so the editor only registers as a listener once.
+  // Shows the event editor in its own window, which fills itself from the same view model
+  // The window is built once and reused, so the editor only registers as a listener once
   private void openEditor() {
-    Window mainWindow = SwingUtilities.getWindowAncestor(this);
     if (editorDialog == null) {
-      // No owner on purpose: a window owned by the main window would be hidden along with it
-      editorDialog = new JDialog((Window) null, "Edit event", Dialog.ModalityType.MODELESS);
-      editorDialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-      editorDialog.addWindowListener(
-          new WindowAdapter() {
+      Window owner = SwingUtilities.getWindowAncestor(this);
+      editorDialog = new JDialog(owner, "Edit event", Dialog.ModalityType.MODELESS);
+      editorDialog.add(new EventEditorView(viewModel, controller));
+      editorDialog.pack();
+      placeEditorBeside(owner);
+      // closing the editor window (its X button) hides it; tell the listeners
+      editorDialog.addComponentListener(
+          new ComponentAdapter() {
             @Override
-            public void windowClosing(WindowEvent e) {
-              backToMainWindow(); // closing the editor also returns to the main window
+            public void componentHidden(ComponentEvent e) {
+              notifyEditorOpen(false);
             }
           });
-
-      JButton backButton = new JButton("Back to main window");
-      backButton.addActionListener(e -> backToMainWindow());
-      JPanel backRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
-      backRow.add(backButton);
-
-      editorDialog.add(new EventEditorView(viewModel, controller), BorderLayout.CENTER);
-      editorDialog.add(backRow, BorderLayout.SOUTH);
-      editorDialog.pack();
     }
-    editorDialog.setLocationRelativeTo(mainWindow); // where the main window was
     editorDialog.setVisible(true);
     editorDialog.toFront();
-    if (mainWindow != null) {
-      mainWindow.setVisible(false);
+    notifyEditorOpen(true); // straight away, so Generate is off before anything else can happen
+  }
+
+  /**
+   * Registers code to run when the event editor window opens (true) or closes (false).
+   *
+   * <p>Lets the app, for example, turn off Generate while an event is being edited, without this
+   * view knowing about the scheduler screen.
+   *
+   * @param listener called with true when the editor opens and false when it closes
+   */
+  public void addEditorOpenListener(Consumer<Boolean> listener) {
+    editorOpenListeners.add(listener);
+  }
+
+  private void notifyEditorOpen(boolean open) {
+    for (Consumer<Boolean> listener : editorOpenListeners) {
+      listener.accept(open);
     }
   }
 
-  // Closes the editor and shows the main window again, with the calendar already redrawn
-  private void backToMainWindow() {
-    editorDialog.setVisible(false);
-    Window mainWindow = SwingUtilities.getWindowAncestor(this);
-    if (mainWindow != null) {
-      mainWindow.setVisible(true);
-      mainWindow.toFront();
+  // Puts the editor to the right of the calendar window so the week stays clickable.
+  // If there is no room on the right, it goes below the window, and failing that, in the screen's
+  // top right corner.
+  private void placeEditorBeside(Window owner) {
+    if (owner == null) {
+      editorDialog.setLocationRelativeTo(null);
+      return;
+    }
+    java.awt.Rectangle screen =
+        GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+    int gap = 8;
+    int rightX = owner.getX() + owner.getWidth() + gap;
+    int belowY = owner.getY() + owner.getHeight() + gap;
+    if (rightX + editorDialog.getWidth() <= screen.x + screen.width) {
+      editorDialog.setLocation(rightX, owner.getY());
+    } else if (belowY + editorDialog.getHeight() <= screen.y + screen.height) {
+      editorDialog.setLocation(owner.getX(), belowY);
+    } else {
+      editorDialog.setLocation(screen.x + screen.width - editorDialog.getWidth(), screen.y);
     }
   }
 
@@ -298,14 +318,17 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
           g.draw(box);
           g.setStroke(new BasicStroke(1f));
         }
-        // title and start time, clipped to the box
+        // title (wrapped onto as many lines as it needs) and start time, clipped to the box
         Graphics2D clipped = (Graphics2D) g.create();
         clipped.clip(box);
         clipped.setColor(Color.WHITE);
-        int textX = box.getBounds().x + 6;
-        int textY = box.getBounds().y + metrics.getAscent() + 3;
-        clipped.drawString(block.getTitle(), textX, textY);
-        clipped.drawString(block.getTimeLabel(), textX, textY + metrics.getHeight());
+        java.awt.Rectangle area = box.getBounds();
+        int textX = area.x + TEXT_PADDING;
+        int textY = area.y + metrics.getAscent() + 3;
+        for (String line : blockLines(block, metrics, area)) {
+          clipped.drawString(line, textX, textY);
+          textY += metrics.getHeight();
+        }
         clipped.dispose();
       }
       g.dispose();
@@ -362,5 +385,67 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
       }
       return null;
     }
+  }
+
+  // The lines of text drawn inside a block: the title wrapped to the block's width, then the start
+  // time if there is room for it. If the title needs more lines than the block can show, the last
+  // line that fits ends in "...".
+  private static List<String> blockLines(
+      CalenderState.BlockRow block, FontMetrics metrics, java.awt.Rectangle area) {
+    int width = area.width - 2 * TEXT_PADDING;
+    int linesThatFit = Math.max(1, (area.height - 3) / metrics.getHeight());
+    List<String> title = wrap(block.getTitle(), metrics, width);
+
+    List<String> lines = new ArrayList<>();
+    if (title.size() <= linesThatFit) {
+      lines.addAll(title);
+      if (title.size() < linesThatFit) {
+        lines.add(block.getTimeLabel()); // only when there is a line left over
+      }
+      return lines;
+    }
+    lines.addAll(title.subList(0, linesThatFit - 1));
+    lines.add(withEllipsis(title.get(linesThatFit - 1), metrics, width));
+    return lines;
+  }
+
+  // Splits text into lines no wider than width, breaking between words. A word that is wider than
+  // the whole line on its own is broken between letters.
+  private static List<String> wrap(String text, FontMetrics metrics, int width) {
+    List<String> lines = new ArrayList<>();
+    String line = "";
+    for (String word : text.strip().split("\\s+")) {
+      String joined = line.isEmpty() ? word : line + " " + word;
+      if (metrics.stringWidth(joined) <= width) {
+        line = joined;
+        continue;
+      }
+      if (!line.isEmpty()) {
+        lines.add(line);
+      }
+      line = word;
+      // break a word that is too long for a line by itself
+      while (metrics.stringWidth(line) > width && line.length() > 1) {
+        int cut = line.length() - 1;
+        while (cut > 1 && metrics.stringWidth(line.substring(0, cut)) > width) {
+          cut--;
+        }
+        lines.add(line.substring(0, cut));
+        line = line.substring(cut);
+      }
+    }
+    if (!line.isEmpty()) {
+      lines.add(line);
+    }
+    return lines;
+  }
+
+  // The line shortened as needed so that it still fits with "..." on the end
+  private static String withEllipsis(String line, FontMetrics metrics, int width) {
+    String shortened = line;
+    while (!shortened.isEmpty() && metrics.stringWidth(shortened + "...") > width) {
+      shortened = shortened.substring(0, shortened.length() - 1);
+    }
+    return shortened.strip() + "...";
   }
 }

@@ -18,8 +18,6 @@ import interfaceadapters.schedulersettings.SchedulerSettingsController;
 import interfaceadapters.schedulersettings.SchedulerSettingsPresenter;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -49,7 +47,7 @@ import view.TaskListView;
  * class. It creates the storage, connects each use case's controller, interactor, presenter, view
  * model and view, and lays out the window.
  */
-public class Main {
+public class  Main {
 
   /**
    * Opens the app's window.
@@ -106,7 +104,7 @@ public class Main {
                 storage, storage, storage, storage, new SchedulerPresenter(schedulerViewModel)));
     //    The form's values are remembered between runs: saved after each successful Generate,
     //    loaded below.
-    SchedulerSettingsController schedulerSettingsController =
+    final SchedulerSettingsController schedulerSettingsController =
         new SchedulerSettingsController(
             new SchedulerSettingsInteractor(
                 storage, new SchedulerSettingsPresenter(schedulerViewModel)));
@@ -129,12 +127,13 @@ public class Main {
       }
     });
 
-    //    Coming back from the event editor (which hides this window), reload the to-do list and the
-    //    imported events, since a saved edit may have renamed a task or moved an event.
-    owner.addComponentListener(
-        new ComponentAdapter() {
-          @Override
-          public void componentShown(ComponentEvent e) {
+    //    While the event editor is open, Generate is turned off, since it would replace the focus
+    //    blocks being edited. When the editor closes, turn it back on and reload the to-do list
+    //    and the imported events, since a saved edit may have renamed a task or moved an event.
+    calendarView.addEditorOpenListener(
+        open -> {
+          schedulerView.setGenerateEnabled(!open);
+          if (!open) {
             taskController.loadTasks();
             importController.loadEvents();
           }
