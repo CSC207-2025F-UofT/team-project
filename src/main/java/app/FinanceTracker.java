@@ -2,9 +2,13 @@ package app;
 
 import frameworks_and_drivers.persistence.JsonTransactionDataAccess;
 import frameworks_and_drivers.currency.JsonCurrencyDataAccess;
+import frameworks_and_drivers.upload_receipt.OpenAIReceiptScanner;
 import interface_adapter.change_currency.ChangeCurrencyController;
 import interface_adapter.change_currency.ChangeCurrencyPresenter;
 import interface_adapter.change_currency.ChangeCurrencyViewModel;
+import interface_adapter.upload_receipt.ReceiptScanController;
+import interface_adapter.upload_receipt.ReceiptScanPresenter;
+import interface_adapter.upload_receipt.ReceiptScanViewModel;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardPresenter;
@@ -17,6 +21,10 @@ import use_case.change_currency.ChangeCurrencyDataAccessInterface;
 import use_case.change_currency.ChangeCurrencyInputBoundary;
 import use_case.change_currency.ChangeCurrencyInteractor;
 import use_case.change_currency.ChangeCurrencyOutputBoundary;
+import use_case.upload_receipt.ReceiptScanInputBoundary;
+import use_case.upload_receipt.ReceiptScanInteractor;
+import use_case.upload_receipt.ReceiptScanOutputBoundary;
+import use_case.upload_receipt.ReceiptScannerDataAccessInterface;
 import view.FinanceTrackerView;
 
 import javax.swing.SwingUtilities;
@@ -52,8 +60,18 @@ public final class FinanceTracker {
             new ChangeCurrencyInteractor(currencyDataAccess, currencyPresenter);
         ChangeCurrencyController currencyController = new ChangeCurrencyController(currencyInteractor);
 
+        ReceiptScanViewModel receiptScanViewModel = new ReceiptScanViewModel();
+
+        ReceiptScannerDataAccessInterface receiptScanner = new OpenAIReceiptScanner();
+
+        ReceiptScanOutputBoundary receiptScanPresenter = new ReceiptScanPresenter(receiptScanViewModel);
+
+        ReceiptScanInputBoundary receiptScanInteractor = new ReceiptScanInteractor(receiptScanner, receiptScanPresenter);
+
+        ReceiptScanController receiptScanController = new ReceiptScanController(receiptScanInteractor);
+
         new FinanceTrackerView(dashboardController, dashboardModel, profileId, profileName,
-            currencyController, currencyViewModel, () -> {
+            currencyController, currencyViewModel, receiptScanController, receiptScanViewModel, ()   -> {
                 try {
                     launch();
                 } catch (IOException | InterruptedException exception) {

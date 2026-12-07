@@ -7,6 +7,8 @@ import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardViewModel;
 import interface_adapter.change_currency.ChangeCurrencyController;
 import interface_adapter.change_currency.ChangeCurrencyViewModel;
+import interface_adapter.upload_receipt.ReceiptScanController;
+import interface_adapter.upload_receipt.ReceiptScanViewModel;
 import app.CreateAccountApp;
 import interface_adapter.create_account.CreateAccountViewModel;
 import javax.swing.*;
@@ -24,6 +26,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.io.File;
+import java.nio.file.Files;
+import java.util.HashSet;
 import java.util.Set;
 
 /** Swing-only presentation. It renders View Model state and forwards user actions to the Controller. */
@@ -51,17 +56,25 @@ public final class FinanceTrackerView extends JFrame {
   private SwingWorker<ArrayList<Object>, Void> currencyDisplayWorker;
   private final JButton accrueInterest = new JButton("Accrue Interest");
   private BigDecimal convertedBalance = BigDecimal.ZERO;
+  // For uploading receipts
+  private final ReceiptScanController receiptScanController;
+  private final ReceiptScanViewModel receiptScanViewModel;
 
   public FinanceTrackerView(TransactionDashboardController controller,
                             TransactionDashboardViewModel viewModel, int userProfileId,
                             String profileName, ChangeCurrencyController currencyController,
-                            ChangeCurrencyViewModel currencyViewModel, Runnable onLogout) {
+                            ChangeCurrencyViewModel currencyViewModel,
+                            ReceiptScanController receiptScanController,
+                            ReceiptScanViewModel receiptScanViewModel,
+                            Runnable onLogout) {
     this.controller = controller;
     this.viewModel = viewModel;
     this.userProfileId = userProfileId;
     this.profileName = profileName;
     this.currencyController = currencyController;
     this.currencyViewModel = currencyViewModel;
+    this.receiptScanController = receiptScanController;
+    this.receiptScanViewModel = receiptScanViewModel;
     this.onLogout = onLogout;
     buildWindow();
     controller.loadAccounts(userProfileId);
@@ -516,53 +529,175 @@ public final class FinanceTrackerView extends JFrame {
     if (viewModel.isError()) showMessage();
   }
 
+
   private void showAddDialog() throws IOException {
     if (accounts.getSelectedItem() == null) {
       showError("Create or select an account first.");
       return;
     }
+
     JComboBox<String> type = new JComboBox<>(new String[]{"Income", "Expense"});
     JTextField amount = new JTextField();
     JTextField description = new JTextField();
     JTextField date = new JTextField(LocalDate.now().toString());
-    JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-    form.add(new JLabel("Type:"));
-    form.add(type);
-    form.add(new JLabel("Amount:"));
-    form.add(amount);
-    form.add(new JLabel("Description:"));
-    form.add(description);
-    form.add(new JLabel("Date (YYYY-MM-DD):"));
-    form.add(date);
-    form.add(new JLabel("Transaction Currency:"));
 
     JComboBox<String> currencies = new JComboBox<>(this.getCurrencyList());
     currencies.setSelectedItem(this.getDefaultCurrency());
+
+    JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+
+    form.add(new JLabel("Type:"));
+    form.add(type);
+
+    form.add(new JLabel("Amount:"));
+    form.add(amount);
+
+    form.add(new JLabel("Description:"));
+    form.add(description);
+
+    form.add(new JLabel("Date (YYYY-MM-DD):"));
+    form.add(date);
+
+    form.add(new JLabel("Transaction Currency:"));
     form.add(currencies);
 
-    int choice = JOptionPane.showConfirmDialog(this, form, "Add Transaction",
-        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-    if (choice != JOptionPane.OK_OPTION) return;
+    JButton scanReceipt = new JButton("Scan Receipt");
+
+    form.add(new JLabel("Receipt:"));
+    form.add(scanReceipt);
+
+    scanReceipt.addActionListener(event -> {
+      JFileChooser fileChooser = new JFileChooser();
+      fileChooser.setDialogTitle("Select Receipt Image");
+
+      int result = fileChooser.showOpenDialog(this);
+
+      if (result != JFileChooser.APPROVE_OPTION) {
+        return;
+      }
+
+      File selectedFile = fileChooser.getSelectedFile();
+      String fileName = selectedFile.getName().toLowerCase();
+
+      String mimeType;
+
+      if (fileName.endsWith(".jpg") || fileName.endsWith(".jpeg")) {
+        mimeType = "image/jpeg";
+      } else if (fileName.endsWith(".png")) {
+        mimeType = "image/png";
+      } else {
+        showError("Please select a JPG or PNG image.");
+        return;
+      }
+
+      scanReceipt.setEnabled(false);
+      scanReceipt.setText("Scanning...");
+
+      new SwingWorker<Void, Void>() {
+
+        @Override
+        protected Void doInBackground() throws Exception {
+          byte[] imageBytes = Files.readAllBytes(selectedFile.toPath());
+
+          receiptScanController.execute(imageBytes, mimeType);
+
+          return null;
+        }
+
+        @Override
+        protected void done() {
+          scanReceipt.setEnabled(true);
+          scanReceipt.setText("Scan Receipt");
+
+          try {
+            get();
+
+            if (receiptScanViewModel.isError()) {
+              showError(receiptScanViewModel.getMessage());
+              return;
+            }
+
+            if (receiptScanViewModel.getTotal() != null) {
+              amount.setText(
+                      receiptScanViewModel.getTotal().toPlainString()
+              );
+            }
+
+            if (receiptScanViewModel.getMerchant() != null) {
+              description.setText(
+                      receiptScanViewModel.getMerchant()
+              );
+            }
+
+            if (receiptScanViewModel.getDate() != null) {
+              date.setText(
+                      receiptScanViewModel.getDate().toString()
+              );
+            }
+
+            if (receiptScanViewModel.getCurrency() != null) {
+              currencies.setSelectedItem(
+                      receiptScanViewModel.getCurrency()
+              );
+            }
+
+            JOptionPane.showMessageDialog(
+                    FinanceTrackerView.this,
+                    "Receipt scanned. Please review the extracted information.",
+                    "Receipt Scanned",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+          } catch (Exception exception) {
+            showError("Receipt scanning failed: " +
+                    exception.getMessage());
+          }
+        }
+
+      }.execute();
+    });
+
+    int choice = JOptionPane.showConfirmDialog(
+            this,
+            form,
+            "Add Transaction",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE
+    );
+
+    if (choice != JOptionPane.OK_OPTION) {
+      return;
+    }
 
     try {
       TransactionType transactionType = type.getSelectedIndex() == 0
-          ? TransactionType.INCOME : TransactionType.EXPENSE;
+              ? TransactionType.INCOME : TransactionType.EXPENSE;
 
       String selectedCurrency = currencies.getSelectedItem().toString();
 
-      controller.addTransaction(userProfileId, selectedAccount(), transactionType,
-          new BigDecimal(amount.getText().trim()), description.getText().trim(),
-          LocalDate.parse(date.getText().trim()), selectedCurrency);
+      controller.addTransaction(
+              userProfileId,
+              selectedAccount(),
+              transactionType,
+              new BigDecimal(amount.getText().trim()),
+              description.getText().trim(),
+              LocalDate.parse(date.getText().trim()),
+              selectedCurrency
+      );
+
       refresh();
       showMessage();
+
     } catch (NumberFormatException exception) {
       showError("Enter a valid amount.");
     } catch (RuntimeException exception) {
       showError(exception.getMessage());
-    } catch (InterruptedException e) {
-      throw new RuntimeException(e);
+    } catch (InterruptedException exception) {
+      Thread.currentThread().interrupt();
+      throw new RuntimeException(exception);
     }
   }
+
 
   private void deleteSelected(TransactionType type, JList<Transaction> list) throws IOException, InterruptedException {
     if (accounts.getSelectedItem() == null) {

@@ -1,5 +1,5 @@
 {
-  "nextUserId": 3,
+  "nextUserId": 4,
   "profiles": [
     {
       "createdAt": "2026-12-03T17:54:15.206238500",
@@ -624,7 +624,23 @@
         }
       ],
       "passwordHash": "pbkdf2-sha256:600000:4QPFPnXaglm/K5zpN5Fc6Q==:PaA7Wm+Q9qJzf5F3z6FyPeWsFUa/FjwUGL6lmad+CzU="
+    },
+    {
+      "createdAt": "2026-12-05T15:43:23.236474100",
+      "name": "sandra",
+      "id": 3,
+      "accounts": [{
+        "income": [],
+        "createdAt": "2026-12-05T15:43:52.907860900",
+        "balance": "0.00",
+        "name": "Main Debit",
+        "overdraftLimit": "0",
+        "currency": "CAD",
+        "id": 17,
+        "type": "CHEQUING"
+      }],
+      "passwordHash": "pbkdf2-sha256:600000:1GpGafmmDPiKdsCIm1kylg==:CwNxoXRm+QtUjKq5dY37K+swuba+EUPWVdBzo/fPbQg="
     }
   ],
-  "nextAccountId": 17
+  "nextAccountId": 18
 }
