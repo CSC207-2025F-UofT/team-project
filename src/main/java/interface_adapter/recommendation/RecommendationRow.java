@@ -75,14 +75,6 @@ public final class RecommendationRow {
     return details.excerpt;
   }
 
-  public String getCoverage() {
-    return coverage;
-  }
-
-  public String getGaps() {
-    return gaps;
-  }
-
   public String getUrl() {
     return url;
   }
