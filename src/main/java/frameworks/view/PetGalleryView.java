@@ -237,6 +237,7 @@ public class PetGalleryView extends JPanel {
                         pet.getVaccine(),
                         pet.getAge(),
                         (int) pet.getWeight(),
+                        pet.getImagePath(),
                         isAdmin
                 );
                 // enable pet removal only for admins when the handler is available
