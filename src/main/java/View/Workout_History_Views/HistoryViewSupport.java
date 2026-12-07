@@ -93,8 +93,8 @@ final class HistoryViewSupport {
     }
 
     // ExerciseEntry has no measurement-type metadata. Do not guess units.
-    static String repsOrDistance(ExerciseEntry exercise) { return number(exercise.getRepsOrTime()); }
-    static String weightOrTime(ExerciseEntry exercise) { return number(exercise.getWeightOrPace()); }
+    static String repsOrDistance(ExerciseEntry exercise) { return number(exercise.getRepsOrDistance()); }
+    static String weightOrTime(ExerciseEntry exercise) { return number(exercise.getWeightOrTime()); }
 
     static JButton card(String title, String... details) {
         StringBuilder html = new StringBuilder("<html><b>").append(escape(title)).append("</b>");

@@ -104,7 +104,19 @@ public class SubmitWorkoutDraftInteractorTest {
         assertSame(workout, savedWorkouts.get(0));
 
         // Verify that the output contains the submitted workout.
-        assertSame(workout, outputData.getWorkout());
+        WorkoutData submittedWorkout = outputData.getWorkoutData();
+
+        assertNotNull(submittedWorkout);
+        assertEquals("Push Day", submittedWorkout.getName());
+        assertEquals(dateTime, submittedWorkout.getLoggedAt());
+        assertEquals(1, submittedWorkout.getExercises().size());
+
+        ExerciseData submittedExercise = submittedWorkout.getExercises().get(0);
+
+        assertEquals("Bench Press", submittedExercise.getName());
+        assertEquals(3, submittedExercise.getSets());
+        assertEquals(10, submittedExercise.getRepsOrDistance());
+        assertEquals(60.0, submittedExercise.getWeightOrTime());
 
         // Verify that the active draft was cleared.
         assertNull(workoutDraftDataAccess.getDraft());

@@ -43,6 +43,11 @@ public class SearchExerciseInteractorTest {
 
                         return matchingExercises;
                     }
+
+                    @Override
+                    public List<String> searchExerciseInstructions(String query) {
+                        return new ArrayList<>();
+                    }
                 };
 
         SearchExerciseOutputBoundary outputBoundary =
@@ -70,7 +75,7 @@ public class SearchExerciseInteractorTest {
         availableExercises.add("Incline Bench Press");
         availableExercises.add("Squat");
 
-        interactor.execute(new SearchExerciseInputData("Bench"));
+        interactor.execute(new SearchExerciseInputData("Bench", "LogWorkout"));
 
         assertNotNull(outputData);
         assertNull(errorMessage);
@@ -89,7 +94,7 @@ public class SearchExerciseInteractorTest {
         availableExercises.add("Squat");
         availableExercises.add("Deadlift");
 
-        interactor.execute(new SearchExerciseInputData("Bench"));
+        interactor.execute(new SearchExerciseInputData("Bench", "LogWorkout"));
 
         assertNotNull(outputData);
         assertNull(errorMessage);
@@ -111,7 +116,7 @@ public class SearchExerciseInteractorTest {
 
     @Test
     void testNullSearchQuery() {
-        interactor.execute(new SearchExerciseInputData(null));
+        interactor.execute(new SearchExerciseInputData(null, "LogWorkout"));
 
         assertNull(outputData);
         assertEquals("Please enter an exercise name.", errorMessage);
@@ -122,7 +127,7 @@ public class SearchExerciseInteractorTest {
 
     @Test
     void testBlankSearchQuery() {
-        interactor.execute(new SearchExerciseInputData("   "));
+        interactor.execute(new SearchExerciseInputData("   ", "LogWorkout"));
 
         assertNull(outputData);
         assertEquals("Please enter an exercise name.", errorMessage);
@@ -138,6 +143,11 @@ public class SearchExerciseInteractorTest {
                     @Override
                     public List<String> searchExercises(String query) {
                         return null;
+                    }
+
+                    @Override
+                    public List<String> searchExerciseInstructions(String query) {
+                        return new ArrayList<>();
                     }
                 };
 
@@ -159,7 +169,7 @@ public class SearchExerciseInteractorTest {
                 testOutputBoundary
         );
 
-        interactor.execute(new SearchExerciseInputData("Bench"));
+        interactor.execute(new SearchExerciseInputData("Bench", "LogWorkout"));
 
         assertNull(outputData);
         assertEquals(
@@ -184,6 +194,11 @@ public class SearchExerciseInteractorTest {
                 new SearchExerciseDataAccessInterface() {
                     @Override
                     public List<String> searchExercises(String query) {
+                        return new ArrayList<>();
+                    }
+
+                    @Override
+                    public List<String> searchExerciseInstructions(String query) {
                         return new ArrayList<>();
                     }
                 };
