@@ -46,6 +46,7 @@ import use_case.write_journal_entry.WriteJournalEntryInteractor;
 import view.LoginView;
 import view.RegisterView;
 import view.DashboardView;
+import view.RoamlyStyle;
 import view.WriteJournalEntryView;
 
 import javax.swing.*;
@@ -498,6 +499,7 @@ public class Main {
         createTripView.setOpenMyTrips(() -> {
             if (sessionManager.isLoggedIn()) {
                 myTripsView.refreshTrips();
+                myTripsView.showNotice("Trip created.");
                 cardLayout.show(cards, "myTrips");
             }
         });
@@ -681,7 +683,7 @@ public class Main {
                     createTripViewModel.setError("");
                     createTripViewModel.firePropertyChanged();
 
-                    dashboardViewReset(cards);
+                    myTripsView.clearNotice();
                     cardLayout.show(cards, "login");
                 }
         );
@@ -736,186 +738,45 @@ public class Main {
                         journalViewModel,
                         journalController);
 
-        // Journal screen with dashboard navigation.
-        JPanel journalPanel = new JPanel(new BorderLayout());
-
-        JButton backButton = new JButton("Back to Dashboard");
-
-        backButton.addActionListener(e -> {
-            if (sessionManager.isLoggedIn()) {
-                cardLayout.show(cards, "dashboard");
-            } else {
-                cardLayout.show(cards, "login");
-            }
-        });
-
-        journalPanel.add(backButton, BorderLayout.NORTH);
-        journalPanel.add(journalView, BorderLayout.CENTER);
-
-
-
-        // Create Trip screen navigation (Tommy US1).
-        JPanel createTripPanel = new JPanel(new BorderLayout());
-
-        JButton createTripBackButton =
-                new JButton("Back to Dashboard");
-
-        createTripBackButton.addActionListener(e -> {
-            if (sessionManager.isLoggedIn()) {
-                cardLayout.show(cards, "dashboard");
-            } else {
-                cardLayout.show(cards, "login");
-            }
-        });
-
-        createTripPanel.add(
-                createTripBackButton, BorderLayout.NORTH);
-        createTripPanel.add(
-                createTripView, BorderLayout.CENTER);
-
-        // My Trips screen navigation (Tommy US1).
-        JPanel myTripsPanel = new JPanel(new BorderLayout());
-
-        JButton myTripsBackButton =
-                new JButton("Back to Dashboard");
-
-        myTripsBackButton.addActionListener(e -> {
-            if (sessionManager.isLoggedIn()) {
-                cardLayout.show(cards, "dashboard");
-            } else {
-                cardLayout.show(cards, "login");
-            }
-        });
-
-        myTripsPanel.add(
-                myTripsBackButton, BorderLayout.NORTH);
-        myTripsPanel.add(
-                myTripsView, BorderLayout.CENTER);
-
-        // Currency Conversion navigation (Miki US7).
-        JPanel currencyPanel = new JPanel(new BorderLayout());
-
-        JButton currencyBackButton =
-                new JButton("Back to Dashboard");
-
-        currencyBackButton.addActionListener(e -> {
-            if (sessionManager.isLoggedIn()) {
-                cardLayout.show(cards, "dashboard");
-            } else {
-                cardLayout.show(cards, "login");
-            }
-        });
-
-        currencyPanel.add(
-                currencyBackButton, BorderLayout.NORTH);
-        currencyPanel.add(
-                currencyView, BorderLayout.CENTER);
-
-        // Weather Forecast navigation (Miki US6).
-        JPanel weatherPanel = new JPanel(new BorderLayout());
-
-        JButton weatherBackButton =
-                new JButton("Back to Dashboard");
-
-        weatherBackButton.addActionListener(e -> {
-            if (sessionManager.isLoggedIn()) {
-                cardLayout.show(cards, "dashboard");
-            } else {
-                cardLayout.show(cards, "login");
-            }
-        });
-
-        weatherPanel.add(
-                weatherBackButton, BorderLayout.NORTH);
-        weatherPanel.add(
-                weatherView, BorderLayout.CENTER);
-
-
-// Packing Checklist screen navigation.
-        JPanel packingPanel = new JPanel(new BorderLayout());
-
-        JButton packingBackButton =
-                new JButton("Back to My Trips");
-
-        packingBackButton.addActionListener(e -> {
+        Runnable showHome = () -> cardLayout.show(cards,
+                sessionManager.isLoggedIn() ? "dashboard" : "login");
+        Runnable showMyTrips = () -> {
             if (sessionManager.isLoggedIn()) {
                 myTripsView.refreshTrips();
                 cardLayout.show(cards, "myTrips");
             } else {
-                cardLayout.show(cards, "login");
+                showHome.run();
             }
-        });
-
-        packingPanel.add(
-                packingBackButton, BorderLayout.NORTH);
-
-
-        packingPanel.add(
-                packingChecklistView, BorderLayout.CENTER);
-
-
-        JPanel activitiesPanel = new JPanel(new BorderLayout());
-
-        JButton activitiesBackButton =
-                new JButton("Back to My Trips");
-
-        activitiesBackButton.addActionListener(e -> {
-            if (sessionManager.isLoggedIn()) {
-                myTripsView.refreshTrips();
-                cardLayout.show(cards, "myTrips");
-            } else {
-                cardLayout.show(cards, "login");
-            }
-        });
-
-        activitiesPanel.add(
-                activitiesBackButton, BorderLayout.NORTH);
-
-        activitiesPanel.add(
-                activitySchedulingView, BorderLayout.CENTER);
-
-        // Recommendation results screen and return navigation.
-        JPanel recommendationsPanel = new JPanel(new BorderLayout());
-        JButton recommendationsBackButton =
-                new JButton("Back to Activities");
-        recommendationsBackButton.addActionListener(e -> {
+        };
+        Runnable showActivities = () -> {
             if (sessionManager.isLoggedIn()) {
                 cardLayout.show(cards, "activities");
             } else {
-                cardLayout.show(cards, "login");
+                showHome.run();
             }
-        });
-        recommendationsPanel.add(
-                recommendationsBackButton, BorderLayout.NORTH);
-        recommendationsPanel.add(
-                recommendationsView, BorderLayout.CENTER);
+        };
 
-// Register all application screens.
+        myTripsView.setOpenCreateTrip(() -> cardLayout.show(cards, "createTrip"));
+
         cards.add(loginView, "login");
-
         cards.add(registerView, "register");
         cards.add(dashboardView, "dashboard");
-        cards.add(journalPanel, "journal");
-
-        // Tommy US1
-        cards.add(createTripPanel, "createTrip");
-        cards.add(myTripsPanel, "myTrips");
-        cards.add(packingPanel, "packingChecklist");
-        cards.add(activitiesPanel, "activities");
-        cards.add(recommendationsPanel, "recommendations");
-
-        // Miki US6 and US7
-        cards.add(currencyPanel, "currency");
-        cards.add(weatherPanel, "weather");
-
+        cards.add(RoamlyStyle.page(journalView, "Back to Home", showHome), "journal");
+        cards.add(RoamlyStyle.page(createTripView, "Back to My Trips", showMyTrips), "createTrip");
+        cards.add(RoamlyStyle.page(myTripsView, "Back to Home", showHome), "myTrips");
+        cards.add(RoamlyStyle.page(packingChecklistView, "Back to My Trips", showMyTrips), "packingChecklist");
+        cards.add(RoamlyStyle.page(activitySchedulingView, "Back to My Trips", showMyTrips), "activities");
+        cards.add(RoamlyStyle.page(recommendationsView, "Back to Activities", showActivities), "recommendations");
+        cards.add(RoamlyStyle.page(currencyView, "Back to Home", showHome), "currency");
+        cards.add(RoamlyStyle.page(weatherView, "Back to Home", showHome), "weather");
 
         // Create the application window.
         JFrame frame = new JFrame("Roamly - Travel Planner & Journal");
 
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setContentPane(cards);
-        frame.setMinimumSize(new Dimension(700, 550));
-        frame.pack();
+        frame.setMinimumSize(new Dimension(760, 600));
+        frame.setSize(940, 690);
         frame.setLocationRelativeTo(null);
 
         cardLayout.show(cards, "login");
@@ -923,11 +784,4 @@ public class Main {
         frame.setVisible(true);
     }
 
-    private static void dashboardViewReset(JPanel cards) {
-        for (Component component : cards.getComponents()) {
-            if (component instanceof DashboardView) {
-                ((DashboardView) component).setUsername("");
-            }
-        }
-    }
 }
