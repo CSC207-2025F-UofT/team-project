@@ -5,24 +5,26 @@ import use_case.Favorite.FavoriteOutputData;
 
 /** Converts use-case results into state that the view can display. */
 public class FavoritePresenter implements FavoriteOutputBoundary {
-    private final FavoriteViewModel viewModel;
+    /** Receives feedback for the most recent add request. */
+    private final FavoriteViewModel feedbackModel;
 
     /**
      * Connects add results to the view model.
      *
      * @param viewModel model that publishes add-to-favorites feedback
      */
-    public FavoritePresenter(FavoriteViewModel viewModel) {
+    public FavoritePresenter(final FavoriteViewModel viewModel) {
         if (viewModel == null) {
-            throw new IllegalArgumentException("Favorite view model is required");
+            throw new IllegalArgumentException(
+                    "Favorite view model is required");
         }
-        this.viewModel = viewModel;
+        feedbackModel = viewModel;
     }
 
     /** {@inheritDoc} */
     @Override
-    public void prepareSuccessView(FavoriteOutputData outputData) {
-        viewModel.setState(new FavoriteState(
+    public void prepareSuccessView(final FavoriteOutputData outputData) {
+        feedbackModel.setState(new FavoriteState(
                 outputData.getUsername(),
                 outputData.getTmdbMovieId(),
                 outputData.getMessage(),
@@ -31,7 +33,7 @@ public class FavoritePresenter implements FavoriteOutputBoundary {
 
     /** {@inheritDoc} */
     @Override
-    public void prepareFailView(String message) {
-        viewModel.setState(new FavoriteState("", 0, message, false));
+    public void prepareFailView(final String message) {
+        feedbackModel.setState(new FavoriteState("", 0, message, false));
     }
 }

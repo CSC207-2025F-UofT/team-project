@@ -2,10 +2,14 @@ package interface_adapter.Favorite;
 
 /** UI state for the latest add-to-favourites request. */
 public class FavoriteState {
-    private final String username;
-    private final int tmdbMovieId;
-    private final String message;
-    private final boolean successful;
+    /** Account that submitted the request. */
+    private final String accountName;
+    /** TMDB ID of the selected movie. */
+    private final int movieId;
+    /** Feedback to display. */
+    private final String feedback;
+    /** Whether the movie was added. */
+    private final boolean added;
 
     /**
      * Captures the feedback for one add request.
@@ -15,11 +19,12 @@ public class FavoriteState {
      * @param message feedback to display
      * @param successful whether the movie was added
      */
-    public FavoriteState(String username, int tmdbMovieId, String message, boolean successful) {
-        this.username = username;
-        this.tmdbMovieId = tmdbMovieId;
-        this.message = message;
-        this.successful = successful;
+    public FavoriteState(final String username, final int tmdbMovieId,
+                         final String message, final boolean successful) {
+        accountName = username;
+        movieId = tmdbMovieId;
+        feedback = message;
+        added = successful;
     }
 
     /**
@@ -28,7 +33,7 @@ public class FavoriteState {
      * @return the account name
      */
     public String getUsername() {
-        return username;
+        return accountName;
     }
 
     /**
@@ -37,7 +42,7 @@ public class FavoriteState {
      * @return the TMDB identifier
      */
     public int getTmdbMovieId() {
-        return tmdbMovieId;
+        return movieId;
     }
 
     /**
@@ -46,7 +51,7 @@ public class FavoriteState {
      * @return the feedback message
      */
     public String getMessage() {
-        return message;
+        return feedback;
     }
 
     /**
@@ -55,6 +60,6 @@ public class FavoriteState {
      * @return true if the movie was added
      */
     public boolean isSuccessful() {
-        return successful;
+        return added;
     }
 }

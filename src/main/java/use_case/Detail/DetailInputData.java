@@ -6,15 +6,16 @@ package use_case.Detail;
  */
 public class DetailInputData {
 
+    /** The unique identifier of the movie to retrieve. */
     private final int movieID;
 
     /**
-     * Constructs a MovieDetailInputData instance for the given movie ID.
+     * Constructs a DetailInputData instance for the given movie ID.
      *
-     * @param movieID the unique identifier of the movie to retrieve
+     * @param inputMovieID the unique identifier of the movie to retrieve
      */
-    public DetailInputData(int movieID) {
-        this.movieID = movieID;
+    public DetailInputData(final int inputMovieID) {
+        this.movieID = inputMovieID;
     }
 
     /**
