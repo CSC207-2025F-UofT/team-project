@@ -630,14 +630,36 @@
       "name": "sandra",
       "id": 3,
       "accounts": [{
-        "income": [],
+        "income": [{
+          "date": "2026-06-19",
+          "amount": 2037.5,
+          "description": "Maple Street Consulting LLC",
+          "currency": "USD",
+          "id": 57
+        }],
         "createdAt": "2026-12-05T15:43:52.907860900",
-        "balance": "0.00",
+        "balance": "1705.48",
         "name": "Main Debit",
         "overdraftLimit": "0",
-        "currency": "CAD",
+        "currency": "USD",
         "id": 17,
-        "type": "CHEQUING"
+        "type": "CHEQUING",
+        "expenses": [
+          {
+            "date": "2025-04-09",
+            "amount": 55,
+            "description": "JOHNS BAR & RESTAURANT",
+            "currency": "EUR",
+            "id": 58
+          },
+          {
+            "date": "2026-12-07",
+            "amount": 277.02,
+            "description": "EPIC STEAKHOUSE",
+            "currency": "USD",
+            "id": 59
+          }
+        ]
       }],
       "passwordHash": "pbkdf2-sha256:600000:1GpGafmmDPiKdsCIm1kylg==:CwNxoXRm+QtUjKq5dY37K+swuba+EUPWVdBzo/fPbQg="
     }
