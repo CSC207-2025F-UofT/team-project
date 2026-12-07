@@ -140,6 +140,7 @@ This API supports the dynamic font family offerings of the text editor. Requests
 ## Design Diagrams
 
 ### UML Class Diagram
+<img width="1629" height="1052" alt="image" src="https://github.com/user-attachments/assets/59a1346a-3eb3-4eaa-b639-95ec71f26bdb" />
 
 ### Sequence Diagrams
 
