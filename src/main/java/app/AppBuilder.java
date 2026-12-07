@@ -20,14 +20,8 @@ import data_access.InMemoryPaperLibraryDataAccess;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperPresenter;
 import interface_adapter.remove_paper.RemovePaperViewModel;
-import interface_adapter.save_paper.SavePaperController;
-import interface_adapter.save_paper.SavePaperPresenter;
-import interface_adapter.save_paper.SavePaperViewModel;
 import use_case.remove_paper.RemovePaperInteractor;
-import use_case.save_paper.SavePaperInteractor;
 import view.FontScaleManager;
-import view.RemovePaperView;
-import view.SavePaperView;
 
 import data_access.InMemoryPdfLibraryDataAccess;
 import view.PdfMenuView;
@@ -50,15 +44,11 @@ public class AppBuilder {
     private final Supplier<GeneDataAccessInterface> currentGenes;
     private final String userId;
     private final JTabbedPane views = new JTabbedPane();
-    private final SavePaperViewModel saveViewModel = new SavePaperViewModel();
-    private final RemovePaperViewModel removeViewModel = new RemovePaperViewModel();
     private final OrganizePaperViewModel organizeViewModel = new OrganizePaperViewModel();
     private OrganizePaperView organizeView;
     private final ViewSavedPapersViewModel viewSavedPapersViewModel = new ViewSavedPapersViewModel();
     private ViewSavedPapersView viewSavedPapersView;
     private GeneWorkspace geneWorkspace;
-    private SavePaperView saveView;
-    private RemovePaperView removeView;
 
     public AppBuilder(String userId) {
         this(userId, null);
@@ -78,40 +68,6 @@ public class AppBuilder {
         this.dataAccess = papers;
         this.pdfDataAccess = pdfs;
         this.currentGenes = currentGenes == null ? () -> geneWorkspace().getGeneDataAccess() : currentGenes;
-    }
-
-    public AppBuilder addSavePaperView() {
-        saveView = new SavePaperView(saveViewModel);
-        views.addTab(SavePaperViewModel.VIEW_NAME, saveView);
-        return this;
-    }
-
-    public AppBuilder addRemovePaperView() {
-        removeView = new RemovePaperView(removeViewModel,
-                () -> dataAccess.loadLibrary(userId).getSavedUrls());
-        views.addTab(RemovePaperViewModel.VIEW_NAME, removeView);
-        views.addChangeListener(event -> removeView.refreshPapers());
-        return this;
-    }
-
-    public AppBuilder addSavePaperUseCase() {
-        final SavePaperPresenter presenter = new SavePaperPresenter(saveViewModel);
-        final SavePaperInteractor interactor = new SavePaperInteractor(dataAccess, presenter, userId);
-        saveView.setSavePaperController(new SavePaperController(interactor));
-        return this;
-    }
-
-    public AppBuilder addRemovePaperUseCase() {
-        final RemovePaperPresenter presenter = new RemovePaperPresenter(removeViewModel);
-        final RemovePaperInteractor interactor = new RemovePaperInteractor(dataAccess, presenter, userId);
-        removeView.setRemovePaperController(new RemovePaperController(interactor));
-        return this;
-    }
-
-    /** Supplies user story 1 results; use the Swing event thread for later updates. */
-    public AppBuilder setSearchResults(java.util.List<entity.Paper> papers) {
-        saveViewModel.setSearchResults(papers);
-        return this;
     }
 
     /** Adds PDF Management as one tab with its own dropdown (built by PdfManagementBuilder). */
