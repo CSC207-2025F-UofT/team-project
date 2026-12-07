@@ -645,6 +645,15 @@ Every screen gets its colours, fonts and parts from `view.Theme`, so the look is
 
 **A new screen should not call `new JButton` or pick a colour**; ask `Theme` instead.
 
+### Faces and speech bubbles (Story 14)
+
+Nobody in the game is a picture file. `view.Portrait` draws a face in a round frame with Java 2D, from a `PortraitLook` (skin, hair, clothes and background colours, one of four hair styles, glasses or not, and the expression the character usually has). Everything is measured in hundredths of the portrait's size, so the same drawing works at 58 pixels next to the stats and larger on the conversation screen.
+
+- **Who looks like what** is in `view.Portraits.lookFor(characterId)`. The player (`Portraits.PLAYER_ID`), the don (`Portraits.DON_ID`), the Shawarma Lady and the Stressed TA have their own looks, under the same ids as in `dialogues.json`. **A new character needs nothing**: a look is put together from their id, so they always come out the same. To give them their own face, add a line to `lookFor`.
+- **Expressions** come from `interface_adapter.hud.Mood`: `CHEERFUL`, `OKAY`, `WORN_OUT`, `FRAZZLED`, `WORRIED`. The eyes, eyebrows and mouth change with it.
+- **The player's mood** is worked out in `HudState.getMood()`: a stat at 30 or lower decides it (Energy is worn out, Sanity is frazzled, Academic Survival is worried, and the lowest wins when several are low); with Energy and Sanity at 70 or more and Academic Survival at 60 or more the player is cheerful; otherwise okay. `HudState.getThought()` is one line in the player's voice for that mood. `StatsPanel` shows both, so every presenter that updates the HUD also updates the face.
+- **`SpeechBubble`** is a rounded box with a tail, and **`SpeakerPanel`** is a face with its bubble. `DialogueView` uses one for the character being talked to. When the conversation is over the text is what happened, not something said, so the bubble loses its tail (`setSpoken(false)`).
+
 ## API Usage
 
 **API Name:** Open-Meteo (weather forecast, free, no API key)
