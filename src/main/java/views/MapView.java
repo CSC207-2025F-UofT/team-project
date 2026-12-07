@@ -10,8 +10,10 @@ import interface_adapter.route_planner.RoutePlannerViewModelListener;
 import interface_adapter.route_planner.SaveRouteController;
 import interface_adapter.route_planner.WaypointItem;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;

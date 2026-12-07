@@ -67,7 +67,7 @@ public final class SeedData {
             for (ScoredWalker s : interactor.recommendSimilarWalkers(firstUserId, 5)) {
                 System.out.printf("  %-12s score=%.3f%n", s.walker().username(), s.score());
             }
-            System.out.println("Popular routes near San Francisco:");
+            System.out.println("Popular routes near Toronto:");
             for (ScoredRoute s : interactor.popularRoutesNear(
                     new GeoPoint(BASE_LAT, BASE_LNG), 10.0, 5)) {
                 System.out.printf("  %-10s completions=%.0f%n", s.route().name(), s.score());

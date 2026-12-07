@@ -92,11 +92,14 @@ public final class GeoMath {
                 final double d = distanceKm(p.get(i), q.get(j));
                 if (i == 0 && j == 0) {
                     reach[i][j] = d;
-                } else if (i == 0) {
+                }
+                else if (i == 0) {
                     reach[i][j] = Math.max(reach[i][j - 1], d);
-                } else if (j == 0) {
+                }
+                else if (j == 0) {
                     reach[i][j] = Math.max(reach[i - 1][j], d);
-                } else {
+                }
+                else {
                     final double best = Math.min(reach[i - 1][j],
                             Math.min(reach[i - 1][j - 1], reach[i][j - 1]));
                     reach[i][j] = Math.max(best, d);

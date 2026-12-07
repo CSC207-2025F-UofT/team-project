@@ -14,14 +14,14 @@ class FrechetRouteSimilarityTest {
 
     private final FrechetRouteSimilarity similarity = new FrechetRouteSimilarity();
 
+    private final WalkRoute original = route("a",
+            new GeoPoint(43.660, -79.390), new GeoPoint(43.665, -79.390),
+            new GeoPoint(43.665, -79.382));
+
     private static WalkRoute route(String id, GeoPoint... points) {
         final List<GeoPoint> list = List.of(points);
         return new WalkRoute(id, id, null, list.get(0), list, 1800, 0);
     }
-
-    private final WalkRoute original = route("a",
-            new GeoPoint(43.660, -79.390), new GeoPoint(43.665, -79.390),
-            new GeoPoint(43.665, -79.382));
 
     @Test
     void identicalRoutesScoreAlmostOne() {
