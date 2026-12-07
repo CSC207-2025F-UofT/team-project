@@ -1,10 +1,12 @@
 package app;
 
 import data_access.*;
+import entity.Project;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.browse_community.BrowseCommunityController;
 import interface_adapter.browse_community.BrowseCommunityPresenter;
 import interface_adapter.browse_community.CommunityViewModel;
+import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.colour_palette.*;
 import interface_adapter.create_project.CreateProjectController;
@@ -397,10 +399,27 @@ public class AppBuilder {
         UndoRedoInputBoundary interactor = new UndoRedoInteractor(editHistory, presenter);
         canvasView.setUndoRedoController(new UndoRedoController(interactor));
 
-        // Keep Undo/Redo button enabled states in sync whenever any command executes
+        // Keep Undo/Redo button enabled states and selected layer in sync whenever any command executes
         editHistory.addListener(() -> {
-            canvasViewModel.getState().setCanUndo(editHistory.canUndo());
-            canvasViewModel.getState().setCanRedo(editHistory.canRedo());
+            CanvasState state = canvasViewModel.getState();
+            state.setCanUndo(editHistory.canUndo());
+            state.setCanRedo(editHistory.canRedo());
+
+            Project project = savedProjectsDAO.getCurrentProject();
+            if (project != null && project.getCanvas() != null) {
+                String selectedName = state.getSelectedLayerName();
+                boolean selectionExists = project.getCanvas().getLayers()
+                        .stream()
+                        .anyMatch(layer -> layer.getName().equals(selectedName));
+
+                if (!selectionExists) {
+                    String fallback = project.getCanvas().getLayers().isEmpty()
+                            ? null
+                            : project.getCanvas().getLayers().get(0).getName();
+                    state.setSelectedLayerName(fallback);
+                }
+            }
+
             canvasViewModel.notifyStateChanged();
         });
         return this;
