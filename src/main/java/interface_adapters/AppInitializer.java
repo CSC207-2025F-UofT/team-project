@@ -1,6 +1,6 @@
 package interface_adapters;
 
-import framework_and_drivers.GUI.View;
+import framework_and_drivers.gui.View;
 import usecases.load_user.LoadUserInputBoundary;
 import usecases.load_user.LoadUserInputData;
 import usecases.navigate_game.NavigateGameInteractor;
