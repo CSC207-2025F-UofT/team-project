@@ -386,6 +386,12 @@ public final class AnnotationSidebarPanel extends JPanel {
     annotationEditor.setText("");
   }
 
+  /** Shows the annotation tab and puts the caret in the note editor. */
+  public void focusEditor() {
+    tabs.setSelectedIndex(0);
+    annotationEditor.requestFocusInWindow();
+  }
+
   /** Switches the sidebar to the reference-lookup tab. */
   public void showLookupTab() {
     tabs.setSelectedIndex(1);

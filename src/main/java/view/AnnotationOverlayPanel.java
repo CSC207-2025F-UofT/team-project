@@ -313,6 +313,38 @@ public final class AnnotationOverlayPanel extends JPanel {
     return pendingX != null && pendingY != null;
   }
 
+  /**
+   * Chooses where the next note goes, as if the user had clicked there in place-note mode.
+   *
+   * @param x horizontal page fraction
+   * @param y vertical page fraction
+   */
+  public void setPendingPosition(final double x, final double y) {
+    pendingX = clamp01(x);
+    pendingY = clamp01(y);
+    repaint();
+  }
+
+  /**
+   * Converts a mouse event on this overlay into a horizontal page fraction.
+   *
+   * @param event a mouse event in overlay coordinates
+   * @return the horizontal page fraction, from 0 to 1
+   */
+  public double fractionX(final MouseEvent event) {
+    return clamp01(event.getX() / (double) Math.max(1, getWidth()));
+  }
+
+  /**
+   * Converts a mouse event on this overlay into a vertical page fraction.
+   *
+   * @param event a mouse event in overlay coordinates
+   * @return the vertical page fraction, from 0 to 1
+   */
+  public double fractionY(final MouseEvent event) {
+    return clamp01(event.getY() / (double) Math.max(1, getHeight()));
+  }
+
   /** Clears the pending click position. */
   public void clearPendingPosition() {
     pendingX = null;
@@ -403,14 +435,6 @@ public final class AnnotationOverlayPanel extends JPanel {
 
   private boolean hasSize() {
     return getWidth() > 0 && getHeight() > 0;
-  }
-
-  private double fractionX(final MouseEvent event) {
-    return clamp01(event.getX() / (double) getWidth());
-  }
-
-  private double fractionY(final MouseEvent event) {
-    return clamp01(event.getY() / (double) getHeight());
   }
 
   private static double clamp01(final double value) {

@@ -662,9 +662,24 @@ public final class MainFrame extends JFrame
     final JMenuItem selectAll = new JMenuItem("Select all on this page");
     selectAll.setEnabled(layer.hasText());
     selectAll.addActionListener(action -> selectAllText());
+    final double noteX = annotationOverlay.fractionX(event);
+    final double noteY = annotationOverlay.fractionY(event);
+    final JMenuItem addNote = new JMenuItem("Add note here");
+    addNote.setEnabled(documentId != null);
+    addNote.addActionListener(action -> startNoteAt(noteX, noteY));
+    menu.add(addNote);
+    menu.addSeparator();
     menu.add(copy);
     menu.add(selectAll);
     menu.show(event.getComponent(), event.getX(), event.getY());
+  }
+
+  /** Marks where the next note goes and moves the caret to the note editor. */
+  private void startNoteAt(final double x, final double y) {
+    annotationOverlay.setPendingPosition(x, y);
+    sidebarPanel.focusEditor();
+    setStatus("Type the note in the sidebar, then click Add annotation."
+        + " Right-click the note or press Ctrl+M to insert math.");
   }
 
   private void selectAllText() {
@@ -738,7 +753,8 @@ public final class MainFrame extends JFrame
     }
     final AnnotationOverlayPanel overlay = viewerPanel.getOverlay();
     if (!overlay.hasPendingPosition()) {
-      setStatus("Choose \"Place note\" and click on the page where the note goes.");
+      setStatus("Right-click the page and choose \"Add note here\", or use Place note"
+          + " and click where the note goes.");
       return;
     }
     final Double x = overlay.getPendingX();
