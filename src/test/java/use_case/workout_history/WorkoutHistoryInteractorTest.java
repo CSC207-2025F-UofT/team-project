@@ -62,7 +62,7 @@ class WorkoutHistoryInteractorTest {
         boolean[] called = {false};
         WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
             @Override
-            public void displayHistory(WorkoutHistoryOutputData outputData) {
+            public void prepareSuccessView(WorkoutHistoryOutputData outputData) {
                 called[0] = true;
                 List<WorkoutEntry> history = outputData.getHistory();
                 assertEquals(3, history.size());
@@ -73,7 +73,7 @@ class WorkoutHistoryInteractorTest {
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
                 .execute(new WorkoutHistoryInputData("", true));
-        assertTrue(called[0], "displayHistory was not called");
+        assertTrue(called[0], "prepareSuccessView was not called");
     }
 
     @Test
@@ -81,7 +81,7 @@ class WorkoutHistoryInteractorTest {
         boolean[] called = {false};
         WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
             @Override
-            public void displayHistory(WorkoutHistoryOutputData outputData) {
+            public void prepareSuccessView(WorkoutHistoryOutputData outputData) {
                 called[0] = true;
                 List<WorkoutEntry> history = outputData.getHistory();
                 assertEquals(NOV_20, history.get(0).getDate());
@@ -91,7 +91,7 @@ class WorkoutHistoryInteractorTest {
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
                 .execute(new WorkoutHistoryInputData("", false));
-        assertTrue(called[0], "displayHistory was not called");
+        assertTrue(called[0], "prepareSuccessView was not called");
     }
 
     @Test
@@ -99,7 +99,7 @@ class WorkoutHistoryInteractorTest {
         boolean[] called = {false};
         WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
             @Override
-            public void displayHistory(WorkoutHistoryOutputData outputData) {
+            public void prepareSuccessView(WorkoutHistoryOutputData outputData) {
                 called[0] = true;
                 List<WorkoutEntry> history = outputData.getHistory();
                 assertEquals(2, history.size());
@@ -109,7 +109,7 @@ class WorkoutHistoryInteractorTest {
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
                 .execute(new WorkoutHistoryInputData("push", true));
-        assertTrue(called[0], "displayHistory was not called");
+        assertTrue(called[0], "prepareSuccessView was not called");
     }
 
     @Test
@@ -117,7 +117,7 @@ class WorkoutHistoryInteractorTest {
         boolean[] called = {false};
         WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
             @Override
-            public void displayHistory(WorkoutHistoryOutputData outputData) {
+            public void prepareSuccessView(WorkoutHistoryOutputData outputData) {
                 called[0] = true;
                 List<WorkoutEntry> history = outputData.getHistory();
                 assertEquals(1, history.size());
@@ -126,7 +126,7 @@ class WorkoutHistoryInteractorTest {
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
                 .execute(new WorkoutHistoryInputData("TREAD", false));
-        assertTrue(called[0], "displayHistory was not called");
+        assertTrue(called[0], "prepareSuccessView was not called");
     }
 
     @Test
@@ -134,14 +134,14 @@ class WorkoutHistoryInteractorTest {
         boolean[] called = {false};
         WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
             @Override
-            public void displayHistory(WorkoutHistoryOutputData outputData) {
+            public void prepareSuccessView(WorkoutHistoryOutputData outputData) {
                 called[0] = true;
                 assertTrue(outputData.getHistory().isEmpty());
             }
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
                 .execute(new WorkoutHistoryInputData("yoga", true));
-        assertTrue(called[0], "displayHistory was not called");
+        assertTrue(called[0], "prepareSuccessView was not called");
     }
 
     @Test
@@ -149,7 +149,7 @@ class WorkoutHistoryInteractorTest {
         boolean[] called = {false};
         WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
             @Override
-            public void displayHistory(WorkoutHistoryOutputData outputData) {
+            public void prepareSuccessView(WorkoutHistoryOutputData outputData) {
                 called[0] = true;
                 WorkoutEntry oldest = outputData.getHistory().get(0);
                 assertEquals("Push Day", oldest.getName());
@@ -161,7 +161,7 @@ class WorkoutHistoryInteractorTest {
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
                 .execute(new WorkoutHistoryInputData("", true));
-        assertTrue(called[0], "displayHistory was not called");
+        assertTrue(called[0], "prepareSuccessView was not called");
     }
 
     @Test
@@ -169,14 +169,14 @@ class WorkoutHistoryInteractorTest {
         boolean[] called = {false};
         WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
             @Override
-            public void displayError(String errorMessage) {
+            public void prepareFailView(String errorMessage) {
                 called[0] = true;
                 assertEquals(WorkoutHistoryInteractor.LOAD_FAILED_MESSAGE, errorMessage);
             }
         };
         new WorkoutHistoryInteractor(failingDao(), presenter)
                 .execute(new WorkoutHistoryInputData("", true));
-        assertTrue(called[0], "displayError was not called");
+        assertTrue(called[0], "preparesFailView was not called");
     }
 
     // ### Test on input data ###
@@ -192,13 +192,13 @@ class WorkoutHistoryInteractorTest {
     // mock presenter
     private static class FailingPresenter implements WorkoutHistoryOutputBoundary {
         @Override
-        public void displayHistory(WorkoutHistoryOutputData outputData) {
-            fail("Unexpected call to displayHistory");
+        public void prepareSuccessView(WorkoutHistoryOutputData outputData) {
+            fail("Unexpected call to prepareSuccessView");
         }
 
         @Override
-        public void displayError(String errorMessage) {
-            fail("Unexpected call to displayError: " + errorMessage);
+        public void prepareFailView(String errorMessage) {
+            fail("Unexpected call to preparesFailView: " + errorMessage);
         }
     }
 }
