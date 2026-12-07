@@ -2,11 +2,13 @@ package data_access;
 
 import entity.WeatherData;
 import use_case.algorithm.WeatherDataAccessInterface;
+import use_case.welcome.WelcomeWeatherDataAccessInterface;
 
 /**
  * Caches weather data to reduce redundant external API calls.
  */
-public class CachingWeatherData implements WeatherDataAccessInterface {
+public class CachingWeatherData implements WeatherDataAccessInterface,
+    WelcomeWeatherDataAccessInterface {
 
   private final WeatherDataAccessInterface weatherDataAccess;
   private WeatherData cachedWeather;
