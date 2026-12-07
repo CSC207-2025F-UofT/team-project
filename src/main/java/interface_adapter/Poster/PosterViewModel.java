@@ -6,24 +6,50 @@ import java.beans.PropertyChangeSupport;
 /**
  * ViewModel for displaying movie posters.
  */
-public class PosterViewModel {
-    public static final String POSTER_UPDATED_PROPERTY = "posterUpdated";
-    private PosterState state = new PosterState();
-    private final PropertyChangeSupport support = new PropertyChangeSupport(this);
+public final class PosterViewModel {
 
-    public PosterState getState() {
-        return state;
-    }
+  /** Property name fired when the poster state is updated. */
+  public static final String POSTER_UPDATED_PROPERTY = "posterUpdated";
 
-    public void setState(PosterState state) {
-        this.state = state;
-    }
+  /** The current state held by this ViewModel. */
+  private PosterState state = new PosterState();
 
-    public void firePropertyChanged() {
-        support.firePropertyChange(POSTER_UPDATED_PROPERTY, null, this.state);
-    }
+  /** Support object for managing property change listeners. */
+  private final PropertyChangeSupport support =
+      new PropertyChangeSupport(this);
 
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
-    }
+  /**
+   * Returns the current PosterState.
+   *
+   * @return the current state
+   */
+  public PosterState getState() {
+    return state;
+  }
+
+  /**
+   * Sets the current PosterState.
+   *
+   * @param newState the new state to set
+   */
+  public void setState(final PosterState newState) {
+    this.state = newState;
+  }
+
+  /**
+   * Fires a property change event notifying listeners that the state changed.
+   */
+  public void firePropertyChanged() {
+    support.firePropertyChange(POSTER_UPDATED_PROPERTY, null, this.state);
+  }
+
+  /**
+   * Registers a PropertyChangeListener to receive state updates.
+   *
+   * @param listener the listener to add
+   */
+  public void addPropertyChangeListener(
+      final PropertyChangeListener listener) {
+    support.addPropertyChangeListener(listener);
+  }
 }
