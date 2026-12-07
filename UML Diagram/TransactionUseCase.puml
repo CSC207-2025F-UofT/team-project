@@ -1,0 +1,81 @@
+@startuml
+
+skinparam dpi 150
+skinparam classAttributeIconSize 0
+hide empty members
+skinparam linetype ortho
+
+left to right direction
+
+package "Entities" as Entities {
+    abstract class Account {
+        - balance : BigDecimal
+        + deposit(amount : BigDecimal) : void
+        + withdraw(amount : BigDecimal) : void
+    }
+
+    class ChequingAccount
+    class SavingsAccount
+    class CashAccount
+
+    class Transaction {
+        - amount : BigDecimal
+        - description : String
+        - date : LocalDate
+    }
+
+    Account <|-- ChequingAccount
+    Account <|-- SavingsAccount
+    Account <|-- CashAccount
+}
+
+package "Use Case" as UseCase {
+    interface TransactionDashboardInputBoundary {
+        + execute(input : TransactionDashboardInputData) : void
+    }
+
+    interface TransactionDashboardOutputBoundary {
+        + present(output : TransactionDashboardOutputData) : void
+    }
+
+    interface TransactionDataAccessInterface {
+        + addTransaction(...) : void
+        + getTransactions(...) : List
+    }
+
+    class TransactionDashboardInteractor
+
+    TransactionDashboardInteractor ..|> TransactionDashboardInputBoundary
+    TransactionDashboardInteractor --> TransactionDashboardOutputBoundary
+    TransactionDashboardInteractor --> TransactionDataAccessInterface
+    TransactionDashboardInteractor ..> Transaction
+}
+
+package "Interface Adapters" as Adapters {
+    class TransactionDashboardController
+    class TransactionDashboardPresenter
+    class TransactionDashboardViewModel
+
+    TransactionDashboardController --> TransactionDashboardInputBoundary
+    TransactionDashboardPresenter ..|> TransactionDashboardOutputBoundary
+    TransactionDashboardPresenter --> TransactionDashboardViewModel
+}
+
+package "Frameworks & Drivers" as Frameworks {
+    class FinanceTrackerView
+    class JsonTransactionDataAccess
+    class "Profiles.json" as Profiles <<JSON file>>
+
+    JsonTransactionDataAccess ..|> TransactionDataAccessInterface
+    JsonTransactionDataAccess --> Profiles : reads / writes
+
+    FinanceTrackerView --> TransactionDashboardController
+    FinanceTrackerView --> TransactionDashboardViewModel
+}
+
+' Force the layer ordering
+Frameworks -[hidden]right- Adapters
+Adapters -[hidden]right- UseCase
+UseCase -[hidden]right- Entities
+
+@enduml

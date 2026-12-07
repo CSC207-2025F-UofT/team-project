@@ -1,0 +1,61 @@
+@startuml
+
+skinparam dpi 150
+skinparam linetype ortho
+autonumber
+
+actor User
+participant FinanceTrackerView as View
+participant TransactionDashboardController as Controller
+participant TransactionDashboardInteractor as Interactor
+participant JsonTransactionDataAccess as DAO
+database "Profiles.json" as Database
+participant TransactionDashboardPresenter as Presenter
+participant TransactionDashboardViewModel as ViewModel
+
+User -> View : Enter expense details and click Add
+View --> User : Accept input
+
+View -> Controller : addTransaction(...)
+Controller -> Interactor : execute(input)
+
+activate Interactor
+Interactor -> Interactor : Create Transaction
+Interactor --> Controller : Transaction prepared
+
+Interactor -> DAO : addTransaction(...)
+activate DAO
+
+DAO -> Database : Read account data
+Database --> DAO : Return account data
+
+DAO -> DAO : Update balance and transaction
+DAO -> Database : Save updated data
+Database --> DAO : Confirm save
+
+DAO --> Interactor : Transaction added successfully
+deactivate DAO
+
+Interactor -> DAO : getTransactions(...)
+DAO --> Interactor : Return updated transactions
+
+Interactor -> DAO : getAccountSummary(...)
+DAO --> Interactor : Return updated account summary
+
+Interactor -> Presenter : present(output)
+Presenter -> ViewModel : Update dashboard data
+ViewModel --> Presenter : Update complete
+Presenter --> Interactor : Presentation complete
+
+deactivate Interactor
+
+Interactor --> Controller : Execution complete
+Controller --> View : Return result
+
+View -> ViewModel : Read updated state
+ViewModel --> View : Return updated data
+
+View -> View : refresh()
+View --> User : Display updated balance and transaction
+
+@enduml

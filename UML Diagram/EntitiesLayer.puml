@@ -1,0 +1,62 @@
+@startuml
+title Entities Layer
+
+skinparam dpi 150
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+abstract class Account {
+    - id : int
+    - name : String
+    - balance : BigDecimal
+    - currency : String
+    + deposit(amount : BigDecimal) : void
+    + withdraw(amount : BigDecimal) : void
+    + getAccountType() : AccountType
+}
+
+class ChequingAccount
+class SavingsAccount
+class CashAccount
+
+class Transaction {
+    - id : int
+    - amount : BigDecimal
+    - description : String
+    - date : LocalDate
+    - type : TransactionType
+}
+
+class UserProfile {
+    - id : int
+    - name : String
+    - accounts : List<Account>
+}
+
+class UserFactory {
+    + create(...) : UserProfile
+}
+
+enum AccountType {
+    CHEQUING
+    SAVINGS
+    CASH
+}
+
+enum TransactionType {
+    INCOME
+    EXPENSE
+}
+
+Account <|-- ChequingAccount
+Account <|-- SavingsAccount
+Account <|-- CashAccount
+
+UserProfile  o--  Account
+UserFactory ..> UserProfile : creates
+
+Account --> AccountType
+Transaction --> TransactionType
+
+@enduml
