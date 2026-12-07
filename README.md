@@ -34,7 +34,7 @@ As a doctor, I want to be able to search up a patients information so that I can
 As a doctor, I want to log into my account so that I can see my appointments.
 
 ### User Story 4
-As a patient, I want to schedule an appointment so that I can recieve care.
+As a patient, I want to schedule an appointment so that I can receive care.
 
 ### User Story 5
 As a doctor, I want to be able to make an account so that I can track my appointments.
@@ -149,6 +149,26 @@ As a doctor, I want to be able to make an account so that I can track my appoint
 * **2b.** The username is empty.
     1. The app displays a warning that the username cannot be empty and the use case ends.
 
+### Use Case 5
+
+**Use Case: Doctor Logout**
+
+**Primary Actor:** User trying to log out
+
+**Preconditions:**
+
+- The user is logged in.
+
+**Trigger:** The user presses the log out button.
+
+**Success Outcome:** The user is logged out and redirected back to the starting view.
+
+**Main success scenario:**
+1. The user presses the log out button.
+2. The calendar is cleared.
+3. The user's information is cleared.
+4. The view is changed back to the starting view.
+
 ---
 
 ## Minimal Viable Product (MVP)
@@ -156,7 +176,7 @@ As a doctor, I want to be able to make an account so that I can track my appoint
 |-------------|--------------|
 | Jinhan | Use Case ___ |
 | Brad | Use Case ___|
-| Steven | Use Case 1, 4|
+| Steven | Use Case 1, 4, 5|
 | Brianna | Use Case 2, 3|
 
 ---
