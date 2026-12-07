@@ -13,14 +13,14 @@ import interface_adapter.ViewManagerModelListener;
 /**
  * Switches between authentication and home pages.
  */
-public class AuthenticationViewManager extends JPanel
+public class ViewManager extends JPanel
         implements ViewManagerModelListener {
 
     private final CardLayout cardLayout;
     private final ViewManagerModel viewManagerModel;
     private final Set<String> viewNames = new HashSet<>();
 
-    public AuthenticationViewManager(
+    public ViewManager(
             ViewManagerModel viewManagerModel) {
         this.viewManagerModel =
                 Objects.requireNonNull(viewManagerModel);

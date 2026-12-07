@@ -85,7 +85,7 @@ public class OpenProjectPresenter implements OpenProjectOutputBoundary {
                         layer.shapeWidth, layer.shapeSize, layer.x, layer.y, layer.visible, layer.transparency));
             } else if (layer.image != null) {
                 BufferedImage pixels = render(layer, data.width, data.height);
-                rendered.add(new CanvasState.DrawnImage(pixels, layer.x, layer.y, layer.visible, layer.id));
+                rendered.add(new CanvasState.DrawnImage(layer.id, pixels, layer.x, layer.y, layer.visible));
             }
         }
         state.setLayerNames(names);

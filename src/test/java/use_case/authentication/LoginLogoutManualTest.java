@@ -1,7 +1,5 @@
 package use_case.authentication;
 
-import data_access.InMemoryUserDataAccessObject;
-import data_access.InMemoryUserSession;
 import entity.User;
 import use_case.login.LoginInputData;
 import use_case.login.LoginInteractor;

@@ -4,11 +4,13 @@ import entity.Project;
 import entity.User;
 import use_case.authentication.UserSession;
 
+import java.io.IOException;
+
 /**
  * The Publishing Project Interactor.
  */
 public class PublishProjectInteractor implements PublishProjectInputBoundary {
-    private final LocalDataAccessInterface localDataAccessObject;
+    private final LocalDataAccessInterface projectDataAccess;
     private final PublishProjectDataAccessInterface communityDataAccessObject;
     private final PublishProjectOutputBoundary publishProjectPresenter;
     private final UserSession userSession;
@@ -16,7 +18,7 @@ public class PublishProjectInteractor implements PublishProjectInputBoundary {
     public PublishProjectInteractor(LocalDataAccessInterface localDataAccessInterface,
                                     PublishProjectDataAccessInterface publishProjectDataAccessInterface,
                                     PublishProjectOutputBoundary publishProjectOutputBoundary, UserSession userSession) {
-        this.localDataAccessObject = localDataAccessInterface;
+        this.projectDataAccess = localDataAccessInterface;
         this.communityDataAccessObject = publishProjectDataAccessInterface;
         this.publishProjectPresenter = publishProjectOutputBoundary;
         this.userSession = userSession;
@@ -48,14 +50,23 @@ public class PublishProjectInteractor implements PublishProjectInputBoundary {
                             inputData.getDescription(), user.getUserId(), user.getDisplayName());
                 }
 
-                final PublishProjectOutputData outputData = new PublishProjectOutputData(project.getName());
+                try {
+                    projectDataAccess.writeProject(project);
+                    projectDataAccess.markSaved(project.getId());
+                } catch (IOException e) {
+                    publishProjectPresenter.prepareFailView(
+                            "Published to community, but failed to save locally: " + e.getMessage());
+                    return;
+                }
+
+                final PublishProjectOutputData outputData = new PublishProjectOutputData(inputData.getName());
                 publishProjectPresenter.prepareSuccessView(outputData);
             }
         }
     }
 
     private Project getProject(String projectId) {
-        return localDataAccessObject.findProject(projectId);
+        return projectDataAccess.findProject(projectId);
     }
 
     private void publishProject(Project project, String projectId, String name, String description, String userId, String displayName) {
