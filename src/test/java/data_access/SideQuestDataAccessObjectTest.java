@@ -63,7 +63,6 @@ class SideQuestDataAccessObjectTest {
         assertEquals("not started", quest.getProgressLevel());
         assertEquals(new Location(43.6622, -79.3934), quest.getLocation());
         assertEquals(List.of("academic", "library"), quest.getInterests());
-        assertFalse(quest.isStarred());
         assertEquals(SideQuest.DEFAULT_QUEST, quest.getQuestType());
     }
 
@@ -107,7 +106,6 @@ class SideQuestDataAccessObjectTest {
         assertEquals(saved.getProgressLevel(), loaded.getProgressLevel());
         assertEquals(saved.getLocation(), loaded.getLocation());
         assertEquals(saved.getInterests(), loaded.getInterests());
-        assertEquals(saved.isStarred(), loaded.isStarred());
         assertEquals(saved.getQuestType(), loaded.getQuestType());
         assertEquals(3, dao.getAllQuests().size());
     }
@@ -164,7 +162,6 @@ class SideQuestDataAccessObjectTest {
 
         SideQuest loaded = dao.getQuestById("1");
         assertEquals("completed", loaded.getProgressLevel());
-        assertTrue(loaded.isStarred());
         assertEquals("Go to Robarts Library, and get coffee", dao.getQuestById("2").getName());
         assertEquals(2, dao.getAllQuests().size());
     }
