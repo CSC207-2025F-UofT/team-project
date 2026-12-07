@@ -1,4 +1,4 @@
-package use_case.meal_generator.search_recipe;
+package use_case.meal_generator.generate_meal.recipe_search;
 
 import java.io.IOException;
 import java.util.List;
@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /** Defines how recipe providers return search matches and recipe details. */
-public interface SearchRecipeDataAccessInterface {
+public interface RecipeSearchDataAccessInterface {
     /** Returns the provider name used to identify the recipe source. */
     String source();
 
@@ -125,6 +125,10 @@ public interface SearchRecipeDataAccessInterface {
             this.fat = validAmount(fat);
         }
 
+        public boolean isComplete() {
+            return protein != null && carbs != null && fat != null;
+        }
+
         public Macros scale(double factor) {
             return new Macros(protein == null ? null : protein * factor,
                     carbs == null ? null : carbs * factor, fat == null ? null : fat * factor);
@@ -146,6 +150,25 @@ public interface SearchRecipeDataAccessInterface {
 
         private static Double validAmount(Double value) {
             return value != null && Double.isFinite(value) && value >= 0 ? value : null;
+        }
+    }
+
+    /** Looks up temporary per-100-gram nutrition for a recipe ingredient. */
+    @FunctionalInterface
+    interface NutritionLookup {
+        List<IngredientNutrition> searchNutrition(String ingredient) throws IOException, InterruptedException;
+    }
+
+    /** A provider lookup result kept only for the current recipe search. */
+    final class IngredientNutrition {
+        public final String name;
+        public final Double calories;
+        public final Macros macros;
+
+        public IngredientNutrition(String name, double calories, Macros macros) {
+            this.name = Objects.requireNonNull(name);
+            this.calories = Macros.validAmount(calories);
+            this.macros = Objects.requireNonNull(macros);
         }
     }
 

@@ -11,6 +11,7 @@
 
     <properties>
         <maven.compiler.release>11</maven.compiler.release>
+        <java.awt.headless>true</java.awt.headless>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -37,7 +38,7 @@
                 <version>3.5.4</version>
                 <configuration>
                     <systemPropertyVariables>
-                        <java.awt.headless>true</java.awt.headless>
+                        <java.awt.headless>${java.awt.headless}</java.awt.headless>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

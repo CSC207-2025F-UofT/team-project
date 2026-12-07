@@ -10,164 +10,140 @@ import data_access.SaveGeneratedDishDataAccessAdapter;
 import data_access.external.SpoonacularRecipeClient;
 import data_access.external.TheMealDbClient;
 import data_access.external.USDAFoodDataAccessObject;
-
-import interface_adapter.food_bank.add_food.AddFoodController;
-import interface_adapter.food_bank.add_food.AddFoodPresenter;
-import interface_adapter.food_bank.add_food.AddFoodViewModel;
-
-import interface_adapter.daily_summary.DailySummaryController;
-import interface_adapter.daily_summary.DailySummaryPresenter;
-import interface_adapter.daily_summary.DailySummaryViewModel;
-import interface_adapter.actual_meal.AddActualMealSlotController;
-import interface_adapter.actual_meal.AddActualMealSlotPresenter;
-import interface_adapter.actual_meal.AddActualMealSlotViewModel;
-import interface_adapter.actual_meal.RemoveActualMealSlotController;
-import interface_adapter.actual_meal.RemoveActualMealSlotPresenter;
-import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
 import interface_adapter.actual_meal.AddActualFoodController;
 import interface_adapter.actual_meal.AddActualFoodPresenter;
 import interface_adapter.actual_meal.AddActualFoodViewModel;
-import interface_adapter.actual_meal.RemoveActualFoodController;
-import interface_adapter.actual_meal.RemoveActualFoodPresenter;
-import interface_adapter.actual_meal.RemoveActualFoodViewModel;
+import interface_adapter.actual_meal.AddActualMealSlotController;
+import interface_adapter.actual_meal.AddActualMealSlotPresenter;
+import interface_adapter.actual_meal.AddActualMealSlotViewModel;
 import interface_adapter.actual_meal.ChangeActualFoodController;
 import interface_adapter.actual_meal.ChangeActualFoodPresenter;
 import interface_adapter.actual_meal.ChangeActualFoodViewModel;
+import interface_adapter.actual_meal.RemoveActualFoodController;
+import interface_adapter.actual_meal.RemoveActualFoodPresenter;
+import interface_adapter.actual_meal.RemoveActualFoodViewModel;
+import interface_adapter.actual_meal.RemoveActualMealSlotController;
+import interface_adapter.actual_meal.RemoveActualMealSlotPresenter;
+import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
+import interface_adapter.browse_diet_history.BrowseDietHistoryController;
+import interface_adapter.browse_diet_history.BrowseDietHistoryPresenter;
+import interface_adapter.browse_diet_history.BrowseDietHistoryViewModel;
+import interface_adapter.daily_summary.DailySummaryController;
+import interface_adapter.daily_summary.DailySummaryPresenter;
+import interface_adapter.daily_summary.DailySummaryViewModel;
 import interface_adapter.edit_meal_slot.AddMealSlotController;
-import interface_adapter.edit_meal_slot.RemoveMealSlotController;
 import interface_adapter.edit_meal_slot.MealSlotEditPresenter;
 import interface_adapter.edit_meal_slot.MealSlotEditViewModel;
-
-import interface_adapter.food_bank.delete_food.DeleteFoodController;
-import interface_adapter.food_bank.delete_food.DeleteFoodPresenter;
-import interface_adapter.food_bank.delete_food.DeleteFoodViewModel;
-
-import interface_adapter.food_bank.edit_food.EditFoodController;
-import interface_adapter.food_bank.edit_food.EditFoodPresenter;
-import interface_adapter.food_bank.edit_food.EditFoodViewModel;
-
+import interface_adapter.edit_meal_slot.RemoveMealSlotController;
 import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
 import interface_adapter.edit_planned_meal.ChangePlannedPortionPresenter;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsPresenter;
-import interface_adapter.generate_meal.GenerateMealController;
-import interface_adapter.generate_meal.GenerateMealPresenter;
-import interface_adapter.generate_meal.GenerateMealViewModel;
-
+import interface_adapter.food_bank.add_food.AddFoodController;
+import interface_adapter.food_bank.add_food.AddFoodPresenter;
+import interface_adapter.food_bank.add_food.AddFoodViewModel;
+import interface_adapter.food_bank.delete_food.DeleteFoodController;
+import interface_adapter.food_bank.delete_food.DeleteFoodPresenter;
+import interface_adapter.food_bank.delete_food.DeleteFoodViewModel;
+import interface_adapter.food_bank.edit_food.EditFoodController;
+import interface_adapter.food_bank.edit_food.EditFoodPresenter;
+import interface_adapter.food_bank.edit_food.EditFoodViewModel;
 import interface_adapter.food_bank.import_food.ImportFoodController;
 import interface_adapter.food_bank.import_food.ImportFoodPresenter;
 import interface_adapter.food_bank.import_food.ImportFoodViewModel;
-
+import interface_adapter.food_bank.search_food.SearchFoodController;
+import interface_adapter.food_bank.search_food.SearchFoodPresenter;
+import interface_adapter.food_bank.search_food.SearchFoodViewModel;
+import interface_adapter.food_bank.view_food_bank.ViewFoodBankController;
+import interface_adapter.food_bank.view_food_bank.ViewFoodBankPresenter;
+import interface_adapter.food_bank.view_food_bank.ViewFoodBankViewModel;
+import interface_adapter.generate_meal.GenerateMealController;
+import interface_adapter.generate_meal.GenerateMealPresenter;
+import interface_adapter.generate_meal.GenerateMealViewModel;
 import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealPresenter;
 import interface_adapter.meal_planning.AddPlannedMealViewModel;
 import interface_adapter.meal_planning.CreatePlanController;
 import interface_adapter.meal_planning.CreatePlanPresenter;
 import interface_adapter.meal_planning.CreatePlanViewModel;
-
-import interface_adapter.food_bank.search_food.SearchFoodController;
-import interface_adapter.food_bank.search_food.SearchFoodPresenter;
-import interface_adapter.food_bank.search_food.SearchFoodViewModel;
-
-import interface_adapter.food_bank.view_food_bank.ViewFoodBankController;
-import interface_adapter.food_bank.view_food_bank.ViewFoodBankPresenter;
-import interface_adapter.food_bank.view_food_bank.ViewFoodBankViewModel;
-
-import use_case.food_bank.FoodBankLookup;
-import use_case.food_bank.add_food.AddFoodDataAccessInterface;
-import use_case.food_bank.delete_food.DeleteFoodDataAccessInterface;
-import use_case.food_bank.edit_food.EditFoodDataAccessInterface;
-import use_case.food_bank.search_food.SearchFoodDataAccessInterface;
-import use_case.food_bank.view_food_bank.ViewFoodBankDataAccessInterface;
-import use_case.create_plan.CreatePlanDataAccessInterface;
-import use_case.edit_meal.PlannedMealDataAccessInterface;
-import use_case.edit_meal.slot.MealSlotDataAccessInterface;
-
-import use_case.food_bank.add_food.AddFoodInputBoundary;
-import use_case.food_bank.add_food.AddFoodInteractor;
-import use_case.food_bank.add_food.AddFoodOutputBoundary;
-
-import use_case.daily_summary.DailySummaryDataAccessInterface;
-import use_case.daily_summary.DailySummaryInputBoundary;
-import use_case.daily_summary.DailySummaryInteractor;
-import use_case.daily_summary.DailySummaryOutputBoundary;
-import use_case.actual_meal.ActualMealDataAccessInterface;
-import use_case.actual_meal.slot.AddActualMealSlotInteractor;
-import use_case.actual_meal.slot.RemoveActualMealSlotInteractor;
-import use_case.actual_meal.food.AddActualFoodInteractor;
-import use_case.actual_meal.food.RemoveActualFoodInteractor;
-import use_case.actual_meal.food.ChangeActualFoodInteractor;
-
-import use_case.food_bank.delete_food.DeleteFoodInputBoundary;
-import use_case.food_bank.delete_food.DeleteFoodInteractor;
-import use_case.food_bank.delete_food.DeleteFoodOutputBoundary;
-
-import use_case.food_bank.edit_food.EditFoodInputBoundary;
-import use_case.food_bank.edit_food.EditFoodInteractor;
-import use_case.food_bank.edit_food.EditFoodOutputBoundary;
-import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
-import use_case.meal_generator.generate_meal.GenerateMealInteractor;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
-import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
-import use_case.meal_generator.search_recipe.SearchRecipeInteractor;
-
-import use_case.food_bank.import_food.ExternalFoodDataAccessInterface;
-import use_case.food_bank.import_food.ImportFoodInputBoundary;
-import use_case.food_bank.import_food.ImportFoodInteractor;
-import use_case.food_bank.import_food.ImportFoodOutputBoundary;
-
-import use_case.food_bank.search_food.SearchFoodInputBoundary;
-import use_case.food_bank.search_food.SearchFoodInteractor;
-import use_case.food_bank.search_food.SearchFoodOutputBoundary;
-
-import use_case.edit_meal.change.ChangePlannedPortionInputBoundary;
-import use_case.edit_meal.change.ChangePlannedPortionInteractor;
-import use_case.edit_meal.change.ChangePlannedPortionOutputBoundary;
-
-import use_case.edit_meal.add.AddPlannedMealInputBoundary;
-import use_case.edit_meal.add.AddPlannedMealInteractor;
-import use_case.edit_meal.add.AddPlannedMealOutputBoundary;
-
-import use_case.edit_meal.remove.RemovePlannedPortionInputBoundary;
-import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
-import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
-
-import use_case.edit_meal.swap.SwapPlannedMealsInputBoundary;
-import use_case.edit_meal.swap.SwapPlannedMealsInteractor;
-import use_case.edit_meal.slot.AddMealSlotInteractor;
-import use_case.edit_meal.slot.RemoveMealSlotInteractor;
-
-import use_case.create_plan.CreatePlanInputBoundary;
-import use_case.create_plan.CreatePlanInteractor;
-import use_case.create_plan.CreatePlanOutputBoundary;
-
-import use_case.food_bank.view_food_bank.ViewFoodBankInputBoundary;
-import use_case.food_bank.view_food_bank.ViewFoodBankInteractor;
-import use_case.food_bank.view_food_bank.ViewFoodBankOutputBoundary;
-
-import view.AddPlannedMealView;
-import view.CreatePlanView;
-import view.DailySummaryView;
-import view.DietHistoryView;
-import interface_adapter.browse_diet_history.BrowseDietHistoryController;
-import interface_adapter.browse_diet_history.BrowseDietHistoryPresenter;
-import interface_adapter.browse_diet_history.BrowseDietHistoryViewModel;
-import use_case.browse_diet_history.BrowseDietHistoryDataAccessInterface;
-import use_case.browse_diet_history.BrowseDietHistoryInputBoundary;
-import use_case.browse_diet_history.BrowseDietHistoryOutputBoundary;
-import use_case.browse_diet_history.BrowseDietHistoryInteractor;
-import view.food_bank.FoodBankView;
-import view.food_bank.ImportFoodDialog;
-import view.GenerateMealView;
-
-import javax.swing.SwingUtilities;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
+import javax.swing.SwingUtilities;
+import use_case.actual_meal.ActualMealDataAccessInterface;
+import use_case.actual_meal.food.AddActualFoodInteractor;
+import use_case.actual_meal.food.ChangeActualFoodInteractor;
+import use_case.actual_meal.food.RemoveActualFoodInteractor;
+import use_case.actual_meal.slot.AddActualMealSlotInteractor;
+import use_case.actual_meal.slot.RemoveActualMealSlotInteractor;
+import use_case.browse_diet_history.BrowseDietHistoryDataAccessInterface;
+import use_case.browse_diet_history.BrowseDietHistoryInputBoundary;
+import use_case.browse_diet_history.BrowseDietHistoryInteractor;
+import use_case.browse_diet_history.BrowseDietHistoryOutputBoundary;
+import use_case.create_plan.CreatePlanDataAccessInterface;
+import use_case.create_plan.CreatePlanInputBoundary;
+import use_case.create_plan.CreatePlanInteractor;
+import use_case.create_plan.CreatePlanOutputBoundary;
+import use_case.daily_summary.DailySummaryDataAccessInterface;
+import use_case.daily_summary.DailySummaryInputBoundary;
+import use_case.daily_summary.DailySummaryInteractor;
+import use_case.daily_summary.DailySummaryOutputBoundary;
+import use_case.edit_meal.PlannedMealDataAccessInterface;
+import use_case.edit_meal.add.AddPlannedMealInputBoundary;
+import use_case.edit_meal.add.AddPlannedMealInteractor;
+import use_case.edit_meal.add.AddPlannedMealOutputBoundary;
+import use_case.edit_meal.change.ChangePlannedPortionInputBoundary;
+import use_case.edit_meal.change.ChangePlannedPortionInteractor;
+import use_case.edit_meal.change.ChangePlannedPortionOutputBoundary;
+import use_case.edit_meal.remove.RemovePlannedPortionInputBoundary;
+import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
+import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
+import use_case.edit_meal.slot.AddMealSlotInteractor;
+import use_case.edit_meal.slot.MealSlotDataAccessInterface;
+import use_case.edit_meal.slot.RemoveMealSlotInteractor;
+import use_case.edit_meal.swap.SwapPlannedMealsInputBoundary;
+import use_case.edit_meal.swap.SwapPlannedMealsInteractor;
+import use_case.food_bank.FoodBankLookup;
+import use_case.food_bank.add_food.AddFoodDataAccessInterface;
+import use_case.food_bank.add_food.AddFoodInputBoundary;
+import use_case.food_bank.add_food.AddFoodInteractor;
+import use_case.food_bank.add_food.AddFoodOutputBoundary;
+import use_case.food_bank.delete_food.DeleteFoodDataAccessInterface;
+import use_case.food_bank.delete_food.DeleteFoodInputBoundary;
+import use_case.food_bank.delete_food.DeleteFoodInteractor;
+import use_case.food_bank.delete_food.DeleteFoodOutputBoundary;
+import use_case.food_bank.edit_food.EditFoodDataAccessInterface;
+import use_case.food_bank.edit_food.EditFoodInputBoundary;
+import use_case.food_bank.edit_food.EditFoodInteractor;
+import use_case.food_bank.edit_food.EditFoodOutputBoundary;
+import use_case.food_bank.import_food.ExternalFoodDataAccessInterface;
+import use_case.food_bank.import_food.ImportFoodInputBoundary;
+import use_case.food_bank.import_food.ImportFoodInteractor;
+import use_case.food_bank.import_food.ImportFoodOutputBoundary;
+import use_case.food_bank.search_food.SearchFoodDataAccessInterface;
+import use_case.food_bank.search_food.SearchFoodInputBoundary;
+import use_case.food_bank.search_food.SearchFoodInteractor;
+import use_case.food_bank.search_food.SearchFoodOutputBoundary;
+import use_case.food_bank.view_food_bank.ViewFoodBankDataAccessInterface;
+import use_case.food_bank.view_food_bank.ViewFoodBankInputBoundary;
+import use_case.food_bank.view_food_bank.ViewFoodBankInteractor;
+import use_case.food_bank.view_food_bank.ViewFoodBankOutputBoundary;
+import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
+import use_case.meal_generator.generate_meal.GenerateMealInteractor;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchHelper;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInterface;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
+import view.AddPlannedMealView;
+import view.CreatePlanView;
+import view.DailySummaryView;
+import view.DietHistoryView;
+import view.GenerateMealView;
+import view.food_bank.FoodBankView;
+import view.food_bank.ImportFoodDialog;
 
 /**
  * Application builder for NutriTrack.
@@ -420,12 +396,12 @@ public class AppBuilder {
                 importFoodAvailable);
     }
 
-    /** Builds the Meal Generator with TheMealDB and optionally Spoonacular. */
+    /** Builds Meal Generator with recipe providers and FoodData Central nutrition lookup. */
     public GenerateMealView buildGenerateMealView() {
         String spoonacularKey = System.getenv("SPOONACULAR_API_KEY");
         SpoonacularRecipeClient spoonacular = spoonacularKey == null || spoonacularKey.isBlank()
                 ? null : new SpoonacularRecipeClient(spoonacularKey);
-        List<SearchRecipeDataAccessInterface> gateways = new ArrayList<>();
+        List<RecipeSearchDataAccessInterface> gateways = new ArrayList<>();
         try {
             gateways.add(new TheMealDbClient(System.getenv("THEMEALDB_API_KEY")));
         } catch (IllegalArgumentException exception) {
@@ -435,11 +411,14 @@ public class AppBuilder {
         if (spoonacular != null) {
             gateways.add(spoonacular);
         }
-        return buildGenerateMealView(new SearchRecipeInteractor(gateways, spoonacular));
+        String usdaKey = System.getenv("USDA_API_KEY");
+        USDAFoodDataAccessObject nutritionLookup = new USDAFoodDataAccessObject(
+                usdaKey == null || usdaKey.isBlank() ? "DEMO_KEY" : usdaKey);
+        return buildGenerateMealView(new RecipeSearchHelper(gateways, spoonacular, nutritionLookup));
     }
 
     /** Builds Meal Generator with the supplied recipe search and the shared Food Bank. */
-    public GenerateMealView buildGenerateMealView(SearchRecipeInputBoundary recipeSearch) {
+    public GenerateMealView buildGenerateMealView(RecipeSearchInterface recipeSearch) {
         GenerateMealViewModel viewModel = new GenerateMealViewModel();
         Executor uiExecutor = task -> {
             if (SwingUtilities.isEventDispatchThread()) {

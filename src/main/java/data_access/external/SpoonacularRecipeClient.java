@@ -1,8 +1,5 @@
 package data_access.external;
 
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -18,10 +15,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.PortionDataAccess;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface;
 
 /** Uses Spoonacular to search recipes, load recipe details, and estimate portions. */
 public final class SpoonacularRecipeClient
-        implements SearchRecipeDataAccessInterface, PortionDataAccess {
+        implements RecipeSearchDataAccessInterface, PortionDataAccess {
     private final String apiKey;
     private final ResponseBody responseBody;
 

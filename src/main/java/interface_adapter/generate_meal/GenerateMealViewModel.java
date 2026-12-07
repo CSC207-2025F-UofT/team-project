@@ -1,10 +1,10 @@
 package interface_adapter.generate_meal;
 
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData;
+import use_case.meal_generator.generate_meal.GenerateMealOutputData.GeneratedDish;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.time.LocalDate;
 import java.util.List;
 
 /** Stores display-ready ingredient choices, recipe candidates, and search status. */
@@ -65,7 +65,7 @@ public final class GenerateMealViewModel {
         changes.addPropertyChangeListener("mealSlotChoices", listener);
     }
 
-    void publishMealSlotChoices(SaveGeneratedDishOutputData.MealSlotChoices choices) {
+    void publishMealSlotChoices(MealSlotChoices choices) {
         changes.firePropertyChange("mealSlotChoices", null, choices);
     }
 
@@ -73,14 +73,14 @@ public final class GenerateMealViewModel {
         changes.addPropertyChangeListener("saveResult", listener);
     }
 
-    void publishSaveResult(SaveGeneratedDishOutputData.SaveResult result) {
+    void publishSaveResult(SaveResult result) {
         changes.firePropertyChange("saveResult", null, result);
     }
 
     /** Display data for one recipe tab. */
     public static final class Recipe {
         public final List<String> dishPreview;
-        public final DishSnapshot dishSnapshot;
+        final GeneratedDish generatedDish;
         public final String saveUnavailableReason;
         public final String tabTitle;
         public final String title;
@@ -92,7 +92,7 @@ public final class GenerateMealViewModel {
 
         Recipe(String tabTitle, String title, String tableTitle, String summary,
                String missingIngredients, List<Row> rows, String instructions,
-               List<String> dishPreview, DishSnapshot dishSnapshot, String saveUnavailableReason) {
+               List<String> dishPreview, GeneratedDish generatedDish, String saveUnavailableReason) {
             this.tabTitle = tabTitle;
             this.title = title;
             this.tableTitle = tableTitle;
@@ -101,8 +101,45 @@ public final class GenerateMealViewModel {
             this.rows = List.copyOf(rows);
             this.instructions = instructions;
             this.dishPreview = List.copyOf(dishPreview);
-            this.dishSnapshot = dishSnapshot;
+            this.generatedDish = generatedDish;
             this.saveUnavailableReason = saveUnavailableReason;
+        }
+
+        public boolean canSave() {
+            return generatedDish != null;
+        }
+    }
+
+    /** Data for the save dialog's meal-slot selector. */
+    public static final class MealSlotChoices {
+        public final LocalDate date;
+        public final List<MealSlotOption> options;
+        public final String message;
+
+        MealSlotChoices(LocalDate date, List<MealSlotOption> options, String message) {
+            this.date = date;
+            this.options = List.copyOf(options);
+            this.message = message;
+        }
+    }
+
+    public static final class MealSlotOption {
+        public final String id;
+        public final String name;
+
+        MealSlotOption(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+    }
+
+    public static final class SaveResult {
+        public final boolean success;
+        public final String message;
+
+        SaveResult(boolean success, String message) {
+            this.success = success;
+            this.message = message;
         }
     }
 

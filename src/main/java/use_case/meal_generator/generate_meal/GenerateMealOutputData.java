@@ -1,6 +1,6 @@
 package use_case.meal_generator.generate_meal;
 
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
+import entity.NutritionTotals;
 
 import java.util.List;
 import java.util.Objects;
@@ -52,7 +52,7 @@ public final class GenerateMealOutputData {
         public final Double calories;
         public final String instructions;
         public final MainIngredients mainIngredients;
-        public final DishSnapshot dishSnapshot;
+        public final GeneratedDish generatedDish;
         public final String saveUnavailableReason;
 
         public Recipe(String source, String title, List<String> missingIngredientNames,
@@ -63,7 +63,7 @@ public final class GenerateMealOutputData {
 
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions,
-                      MainIngredients mainIngredients, DishSnapshot dishSnapshot, String saveUnavailableReason) {
+                      MainIngredients mainIngredients, GeneratedDish generatedDish, String saveUnavailableReason) {
             this.source = Objects.requireNonNull(source);
             this.title = Objects.requireNonNull(title);
             this.missingIngredientNames = List.copyOf(missingIngredientNames);
@@ -71,8 +71,21 @@ public final class GenerateMealOutputData {
             this.calories = calories;
             this.instructions = Objects.requireNonNullElse(instructions, "");
             this.mainIngredients = Objects.requireNonNull(mainIngredients);
-            this.dishSnapshot = dishSnapshot;
+            this.generatedDish = generatedDish;
             this.saveUnavailableReason = Objects.requireNonNull(saveUnavailableReason);
+        }
+    }
+
+    /** Complete calculated nutrition for a generated dish. */
+    public static final class GeneratedDish {
+        public final String title;
+        public final double grams;
+        public final NutritionTotals nutrition;
+
+        GeneratedDish(String title, double grams, NutritionTotals nutrition) {
+            this.title = title;
+            this.grams = grams;
+            this.nutrition = nutrition;
         }
     }
 

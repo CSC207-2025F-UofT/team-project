@@ -2,11 +2,16 @@ package view;
 
 import interface_adapter.generate_meal.GenerateMealController;
 import interface_adapter.generate_meal.GenerateMealViewModel;
+import interface_adapter.generate_meal.GenerateMealViewModel.MealSlotChoices;
+import interface_adapter.generate_meal.GenerateMealViewModel.MealSlotOption;
+import interface_adapter.generate_meal.GenerateMealViewModel.SaveResult;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -14,6 +19,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.border.TitledBorder;
 import javax.swing.event.DocumentEvent;
@@ -21,9 +27,13 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -34,16 +44,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotChoices;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotOption;
-import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.SaveResult;
-import javax.swing.JComboBox;
-import javax.swing.JDialog;
-import javax.swing.SwingUtilities;
-import java.awt.Dialog;
-import java.awt.GridLayout;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 
 /** Collects recipe preferences and displays generated ingredient portions in Swing. */
 public final class GenerateMealView extends JPanel {
@@ -380,7 +380,7 @@ public final class GenerateMealView extends JPanel {
     }
 
     private void renderRecipe(GenerateMealViewModel.Recipe recipe) {
-        addDish.setEnabled(recipe != null && recipe.dishSnapshot != null);
+        addDish.setEnabled(recipe != null && recipe.canSave());
         dishMessage.setText(recipe == null ? "" : recipe.saveUnavailableReason);
         portions.setRowCount(0);
         recipeTitle.setText(recipe == null ? "" : recipe.title);
@@ -416,7 +416,7 @@ public final class GenerateMealView extends JPanel {
         }
 
         GenerateMealViewModel.Recipe recipe = viewModel.getRecipes().get(selected);
-        if (recipe.dishSnapshot == null) {
+        if (!recipe.canSave()) {
             return;
         }
 
@@ -455,7 +455,7 @@ public final class GenerateMealView extends JPanel {
             fields.add(slotSelector);
 
             JTextArea preview = new JTextArea(
-                    recipe.dishSnapshot.title + "\n\n"
+                    recipe.tabTitle + "\n\n"
                             + String.join("\n", recipe.dishPreview)
                             + "\n\nSeasonings are excluded from the total.", 9, 36);
             preview.setEditable(false);
@@ -469,7 +469,7 @@ public final class GenerateMealView extends JPanel {
                     return;
                 }
                 saveButton.setEnabled(false);
-                controller.saveDish(requestedDate, slots.get(selectedSlot).id, recipe.dishSnapshot);
+                controller.saveDish(requestedDate, slots.get(selectedSlot).id, recipe);
             });
 
             JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));

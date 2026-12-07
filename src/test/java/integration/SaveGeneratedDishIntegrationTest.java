@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -74,6 +75,7 @@ class SaveGeneratedDishIntegrationTest {
         JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodsFile);
         JsonUserHistoryDataAccessObject history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
         foodBank.addFood(SALMON);
+        byte[] originalFoods = Files.readAllBytes(foodsFile);
         createPlan(history);
 
         SaveGeneratedDishInputBoundary save = saveUseCase(history);
@@ -91,6 +93,7 @@ class SaveGeneratedDishIntegrationTest {
         assertNull(foodBank.getFoodById(first.getFoodId()));
         assertNull(foodBank.getFoodById(second.getFoodId()));
         assertEquals(1, foodBank.getAllFoods().size());
+        assertArrayEquals(originalFoods, Files.readAllBytes(foodsFile));
 
         JsonFoodDataAccessObject reopenedFoodBank = new JsonFoodDataAccessObject(foodsFile);
         JsonUserHistoryDataAccessObject reopenedHistory =
@@ -131,7 +134,10 @@ class SaveGeneratedDishIntegrationTest {
 
     @Test
     void reportsJsonWriteFailureWithoutPublishingTheNewPortion(@TempDir Path directory) throws Exception {
-        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(directory.resolve("foods.json"));
+        Path foodsFile = directory.resolve("foods.json");
+        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodsFile);
+        foodBank.addFood(SALMON);
+        byte[] originalFoods = Files.readAllBytes(foodsFile);
         Path historyDir = directory.resolve("history");
         Path historyFile = historyDir.resolve("history.json");
         JsonUserHistoryDataAccessObject history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
@@ -146,6 +152,7 @@ class SaveGeneratedDishIntegrationTest {
         assertEquals("Could not save the dish.", output.result.message);
         assertOnlyExistingPortion(history);
         assertOnlyExistingPortion(new JsonUserHistoryDataAccessObject(backup.resolve("history.json"), foodBank));
+        assertArrayEquals(originalFoods, Files.readAllBytes(foodsFile));
     }
 
     @ParameterizedTest

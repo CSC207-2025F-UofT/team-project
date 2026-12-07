@@ -4,7 +4,7 @@ import entity.DailyMealPlan;
 import entity.FoodPortion;
 import entity.MealSchedule;
 import entity.PlannedMeal;
-import use_case.edit_meal.PlannedMealDataAccessException;
+import use_case.meal_generator.save_generated_dish.SaveGeneratedDishDataAccessInterface.PersistenceException;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInputData.DishSnapshot;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotChoices;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishOutputData.MealSlotOption;
@@ -67,7 +67,7 @@ public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInput
 
             String message = options.isEmpty() ? "No meal slots are available for this date." : "";
             outputBoundary.prepareMealSlotChoices(new MealSlotChoices(date, options, message));
-        } catch (PlannedMealDataAccessException exception) {
+        } catch (PersistenceException exception) {
             outputBoundary.prepareMealSlotChoices(
                     new MealSlotChoices(date, List.of(), "Could not load meal slots."));
         }
@@ -131,7 +131,7 @@ public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInput
             }
             mealPlanDataAccess.saveUpdatedPlan(updatedPlan);
             outputBoundary.prepareSaveResult(new SaveResult(true, "Dish added to meal plan."));
-        } catch (PlannedMealDataAccessException exception) {
+        } catch (PersistenceException exception) {
             outputBoundary.prepareSaveResult(new SaveResult(false, "Could not save the dish."));
         }
     }
