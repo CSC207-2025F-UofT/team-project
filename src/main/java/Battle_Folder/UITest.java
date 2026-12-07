@@ -23,8 +23,9 @@ public class UITest {
 
             PrepTurn prepTurn = new PrepTurn(true, 1);
             // row 12, col 2; placeholder stats: HP 200, ATK 150, cost 1
-            controller.placeHandCard(prepTurn, 12, 2, "Flint", true);
-            controller.placeHandCard(prepTurn, 12, 1, "Flint", true);
+            controller.placeHandCard(prepTurn, 12, 2, "Eliza", true);
+            controller.placeHandCard(prepTurn, 0, 1, "Flint", true);
+            controller.placeHandCard(prepTurn, 12, 3, "Nathaniel", true);
             controller.showMana(prepTurn, true);
 
             JFrame frame = new JFrame("Battle UI Test");
