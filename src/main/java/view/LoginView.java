@@ -5,8 +5,12 @@ import adapters.login.LoginController;
 import adapters.login.LoginState;
 import adapters.login.LoginViewModel;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.JButton;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
@@ -19,44 +23,32 @@ public class LoginView extends JPanel implements PropertyChangeListener {
 
     public LoginView(LoginController controller, LoginViewModel loginViewModel, String signupViewName, ViewManagerModel viewManagerModel) {
 
-        this.setLayout(new GridBagLayout());
         this.loginController = controller;
         loginViewModel.addPropertyChangeListener(this);
 
-        JPanel main = new JPanel();
-        main.setLayout(new BoxLayout(main, BoxLayout.Y_AXIS));
-
-        JPanel title = new JPanel();
-        title.add(new JLabel(loginViewModel.TITLE_LABEL));
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        JPanel usernameInput = new JPanel();
-        usernameInput.add(new JLabel(loginViewModel.USERNAME_LABEL));
-        usernameInput.add(usernameInputField);
-
-        JPanel passwordInput = new JPanel();
-        passwordInput.add(new JLabel(loginViewModel.PASSWORD_LABEL));
-        passwordInput.add(passwordInputField);
-
-        JPanel buttons = new JPanel();
         loginButton = new JButton(LoginViewModel.Login_BUTTON_LABEL);
-        buttons.add(loginButton);
         signupButton = new JButton(LoginViewModel.Signup_BUTTON_LABEL);
-        buttons.add(signupButton);
         signupButton.addActionListener(event -> {
             viewManagerModel.setActiveView(signupViewName);
             viewManagerModel.firePropertyChanged();
         });
         loginButton.addActionListener(event -> submit());
+        // Enter in either field logs in.
+        usernameInputField.addActionListener(event -> submit());
+        passwordInputField.addActionListener(event -> submit());
 
-        main.add(title);
-        main.add(usernameInput);
-        main.add(passwordInput);
-        main.add(buttons);
-        this.add(main);
+        AuthForm form = new AuthForm(loginViewModel.TITLE_LABEL,
+                "Welcome back. Log in to see your outfits.");
+        form.addField(loginViewModel.USERNAME_LABEL, usernameInputField);
+        form.addField(loginViewModel.PASSWORD_LABEL, passwordInputField);
+        form.addActions(loginButton, "New here?", signupButton);
+        form.installIn(this);
     }
 
     private void submit() {
+        if (!loginButton.isEnabled()) {
+            return;   // a request is already running
+        }
         String username = usernameInputField.getText();
         String password = new String(passwordInputField.getPassword());
         if (username.isEmpty() || password.isEmpty()) {

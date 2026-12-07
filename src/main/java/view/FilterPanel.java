@@ -3,17 +3,22 @@ package view;
 import adapters.browse.FilterForm;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JColorChooser;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import javax.swing.UIManager;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,42 +26,53 @@ import java.util.List;
 final class FilterPanel extends JPanel {
     private static final int COLOR_SLOTS = 3;
 
-    private final JTextField searchField = new JTextField(36);
+    private final JTextField searchField = Theme.field(new HintTextField(
+            "Describe what you want, e.g. \"cozy oversized knit sweater\"", 40));
     private final JComboBox<String> genderBox =
-            new JComboBox<>(new String[] {"Any", "female", "male", "unisex"});
-    private final JTextField minPriceField = new JTextField(6);
-    private final JTextField maxPriceField = new JTextField(6);
-    private final JButton applyButton = new JButton("Search");
+            new JComboBox<>(new String[] {"Any", "female", "male"});
+    private final JTextField minPriceField = Theme.field(new HintTextField("Min", 5));
+    private final JTextField maxPriceField = Theme.field(new HintTextField("Max", 5));
+    private final JButton applyButton = Theme.primaryButton("Search");
     private final List<ColorSlot> colorSlots = new ArrayList<>();
 
     FilterPanel(Runnable onApply) {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        setBackground(Theme.SURFACE);
+        setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(14, 18, 10, 18)));
 
-        JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel searchRow = new JPanel(new BorderLayout(10, 0));
+        searchRow.setOpaque(false);
         searchField.setToolTipText("Describe what you want, e.g. \"cozy oversized knit sweater\"");
-        searchRow.add(new JLabel("Search"));
-        searchRow.add(searchField);
-        searchRow.add(applyButton);
+        searchRow.add(searchField, BorderLayout.CENTER);
+        searchRow.add(applyButton, BorderLayout.EAST);
 
-        JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        filterRow.add(new JLabel("Colors"));
+        JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        filterRow.setOpaque(false);
+        filterRow.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        filterRow.add(Theme.caption("Colors"));
         for (int index = 0; index < COLOR_SLOTS; index++) {
             ColorSlot slot = new ColorSlot(index + 1);
             colorSlots.add(slot);
             filterRow.add(slot);
         }
-        JButton clearColorsButton = new JButton("Clear colors");
+        JButton clearColorsButton = Theme.link(new JButton("Clear"));
+        clearColorsButton.setToolTipText("Clear colors");
         clearColorsButton.addActionListener(event -> {
             for (ColorSlot slot : colorSlots) {
                 slot.setColor(null);
             }
         });
         filterRow.add(clearColorsButton);
-        filterRow.add(new JLabel("Gender"));
+        filterRow.add(Box.createHorizontalStrut(14));
+        filterRow.add(Theme.caption("Gender"));
+        genderBox.setFont(Theme.font(java.awt.Font.PLAIN, 13));
         filterRow.add(genderBox);
-        filterRow.add(new JLabel("Min price"));
+        filterRow.add(Box.createHorizontalStrut(14));
+        filterRow.add(Theme.caption("Price"));
         filterRow.add(minPriceField);
-        filterRow.add(new JLabel("Max price"));
+        filterRow.add(Theme.caption("\u2013"));
         filterRow.add(maxPriceField);
 
         add(searchRow);
@@ -88,15 +104,23 @@ final class FilterPanel extends JPanel {
         return String.format("#%06x", color.getRGB() & 0xffffff);
     }
 
-    /** A swatch button that opens a color chooser; empty until a color is picked. */
+    /** A round swatch button that opens a color chooser; dashed and empty until a color is picked. */
     private static final class ColorSlot extends JButton {
+        private static final int SIZE = 28;
         private final int number;
         private Color color;
 
         ColorSlot(int number) {
             this.number = number;
-            setPreferredSize(new Dimension(56, 26));
+            Dimension size = new Dimension(SIZE, SIZE);
+            setPreferredSize(size);
+            setMinimumSize(size);
+            setMaximumSize(size);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
             setFocusPainted(false);
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setColor(null);
             addActionListener(event -> {
                 Color chosen = JColorChooser.showDialog(
@@ -113,18 +137,40 @@ final class FilterPanel extends JPanel {
 
         void setColor(Color color) {
             this.color = color;
-            if (color == null) {
-                setText("+");
-                setBackground(null);
-                setOpaque(false);
-                setBorder(UIManager.getBorder("Button.border"));
-                setToolTipText("Pick color " + number);
-            } else {
-                setText("");
-                setBackground(color);
-                setOpaque(true);
-                setBorder(BorderFactory.createLineBorder(Color.GRAY));
-                setToolTipText("Color " + number + ": " + toHex(color) + " (click to change)");
+            setToolTipText(color == null
+                    ? "Pick color " + number
+                    : "Color " + number + ": " + toHex(color) + " (click to change)");
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                int diameter = Math.min(getWidth(), getHeight()) - 2;
+                int x = (getWidth() - diameter) / 2;
+                int y = (getHeight() - diameter) / 2;
+                if (color == null) {
+                    g.setColor(getModel().isRollover() ? Theme.BRAND : Theme.BORDER_HOVER);
+                    g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND,
+                            BasicStroke.JOIN_ROUND, 1f, new float[] {3f, 3f}, 0f));
+                    g.drawOval(x, y, diameter, diameter);
+                    g.setColor(Theme.MUTED);
+                    g.setStroke(new BasicStroke(1.5f));
+                    int centreX = getWidth() / 2;
+                    int centreY = getHeight() / 2;
+                    g.drawLine(centreX - 4, centreY, centreX + 4, centreY);
+                    g.drawLine(centreX, centreY - 4, centreX, centreY + 4);
+                } else {
+                    g.setColor(color);
+                    g.fillOval(x, y, diameter, diameter);
+                    g.setColor(getModel().isRollover() ? Theme.BRAND : Theme.BORDER_HOVER);
+                    g.drawOval(x, y, diameter, diameter);
+                }
+            } finally {
+                g.dispose();
             }
         }
     }

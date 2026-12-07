@@ -51,6 +51,7 @@ import view.LoginView;
 import view.OutfitView;
 import view.SignupView;
 import view.ViewManager;
+import view.Wordmark;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
@@ -148,9 +149,11 @@ public class AppBuilder {
             }
         });
 
-        JFrame frame = new JFrame("Fashion Discovery");
+        JFrame frame = new JFrame(Wordmark.APP_NAME);
+        frame.setIconImages(Wordmark.iconImages());
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1100, 750);
+        frame.setSize(1180, 800);
+        frame.setMinimumSize(new java.awt.Dimension(900, 600));
         frame.setContentPane(viewManager);
         frame.setLocationRelativeTo(null);
         return frame;

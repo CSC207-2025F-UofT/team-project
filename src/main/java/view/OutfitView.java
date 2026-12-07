@@ -33,9 +33,9 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
   private final JPanel listPanel = new JPanel();
   private final JPanel productsPanel = new JPanel();
   private final JPanel[] productColumns = new JPanel[COLUMN_COUNT];
-  private final JLabel emptyProductsLabel = new JLabel("No products in this outfit yet.");
-  private final JLabel productsTitle = new JLabel();
-  private final JTextField nameField = new JTextField(15);
+  private final JLabel emptyProductsLabel = Theme.caption("No products in this outfit yet.");
+  private final JLabel productsTitle = Theme.heading("");
+  private final JTextField nameField = Theme.field(new HintTextField("New outfit name", 18));
 
   public OutfitView(OutfitViewModel viewModel, AddOutfitController addOutfitController,
                     RemoveOutfitController removeOutfitController, GetOutfitsController getOutfitsController,
@@ -47,7 +47,8 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
     this.getOutfitProductsController = getOutfitProductsController;
     viewModel.addPropertyChangeListener(this);
 
-    JButton addButton = new JButton(OutfitViewModel.ADD_BUTTON_LABEL);
+    JButton addButton = Theme.primaryButton(OutfitViewModel.ADD_BUTTON_LABEL);
+    nameField.addActionListener(e -> addButton.doClick());
     addButton.addActionListener(e -> {
       addOutfitController.execute(nameField.getText().trim());
       if (viewModel.getState().getError() == null) {
@@ -56,17 +57,21 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
       }
     });
 
-    JButton backButton = new JButton(OutfitViewModel.BACK_BUTTON_LABEL);
+    JButton backButton = Theme.ghostButton("\u2190 " + OutfitViewModel.BACK_BUTTON_LABEL);
     backButton.addActionListener(e -> getOutfitsController.execute());
 
     // List card: add row on top, outfits underneath.
     listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
-    JPanel addRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    listPanel.setBorder(BorderFactory.createEmptyBorder(4, 24, 24, 24));
+    JPanel addRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    addRow.setBorder(BorderFactory.createEmptyBorder(0, 16, 16, 16));
     addRow.add(nameField);
     addRow.add(addButton);
+    JPanel listTop = new JPanel(new BorderLayout());
+    listTop.add(listPanel, BorderLayout.NORTH);   // keeps rows at the top
     JPanel listCard = new JPanel(new BorderLayout());
     listCard.add(addRow, BorderLayout.NORTH);
-    listCard.add(new JScrollPane(listPanel), BorderLayout.CENTER);
+    listCard.add(Theme.flatScroll(new JScrollPane(listTop)), BorderLayout.CENTER);
 
     // Products card: back button and outfit name on top, products underneath in columns,
     // laid out like the browse page.
@@ -76,31 +81,29 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
       productColumns[index] = new JPanel();
       productColumns[index].setLayout(new BoxLayout(productColumns[index], BoxLayout.Y_AXIS));
       productColumns[index].setAlignmentY(TOP_ALIGNMENT);
-      productColumns[index].setBorder(BorderFactory.createEmptyBorder(12, 8, 12, 8));
+      productColumns[index].setBorder(BorderFactory.createEmptyBorder(8, 8, 12, 8));
       columnsPanel.add(productColumns[index]);
     }
-    emptyProductsLabel.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+    emptyProductsLabel.setBorder(BorderFactory.createEmptyBorder(12, 24, 12, 24));
     productsPanel.setLayout(new BorderLayout());
     productsPanel.add(emptyProductsLabel, BorderLayout.NORTH);
     productsPanel.add(columnsPanel, BorderLayout.CENTER);
-    productsTitle.setFont(productsTitle.getFont().deriveFont(Font.BOLD, 16f));
-    JPanel productsHeader = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    JPanel productsHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    productsHeader.setBorder(BorderFactory.createEmptyBorder(0, 12, 8, 16));
     productsHeader.add(backButton);
     productsHeader.add(productsTitle);
     JPanel productsCard = new JPanel(new BorderLayout());
     productsCard.add(productsHeader, BorderLayout.NORTH);
     JPanel productsTop = new JPanel(new BorderLayout());
     productsTop.add(productsPanel, BorderLayout.NORTH);   // keeps cards at the top
-    JScrollPane productsScroll = new JScrollPane(productsTop);
-    productsScroll.getVerticalScrollBar().setUnitIncrement(16);
+    JScrollPane productsScroll = Theme.flatScroll(new JScrollPane(productsTop));
     productsCard.add(productsScroll, BorderLayout.CENTER);
 
     body.add(listCard, LIST_CARD);
     body.add(productsCard, PRODUCTS_CARD);
 
-    JLabel title = new JLabel(OutfitViewModel.TITLE_LABEL, SwingConstants.CENTER);
-    title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
-    title.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+    JLabel title = Theme.title(OutfitViewModel.TITLE_LABEL);
+    title.setBorder(BorderFactory.createEmptyBorder(22, 24, 14, 24));
 
     setLayout(new BorderLayout());
     add(title, BorderLayout.NORTH);
@@ -135,24 +138,34 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
   private void rebuildList(Set<String> outfitNames) {
     listPanel.removeAll();
     for (String name : sortedWithSavedFirst(outfitNames)) {
-      JButton openButton = new JButton(name);
-      openButton.addActionListener(e -> getOutfitProductsController.execute(name));
+      RoundedPanel row = new RoundedPanel(new BorderLayout(12, 0), Theme.RADIUS);
+      row.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 10));
+      row.setAlignmentX(LEFT_ALIGNMENT);
 
-      JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
-      row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height + 20));
-      row.add(openButton);
+      JLabel nameLabel = new JLabel(name);
+      nameLabel.setFont(Theme.font(Font.BOLD, 15));
+      row.add(nameLabel, BorderLayout.CENTER);
+
+      JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+      actions.setOpaque(false);
+      JButton openButton = Theme.secondaryButton("Open");
+      openButton.addActionListener(e -> getOutfitProductsController.execute(name));
+      actions.add(openButton);
 
       if (!name.equals(SAVED)) {
-        JButton removeButton = new JButton(OutfitViewModel.REMOVE_BUTTON_LABEL);
+        JButton removeButton = Theme.ghostButton(OutfitViewModel.REMOVE_BUTTON_LABEL);
         removeButton.addActionListener(e -> {
           removeOutfitController.execute(name);
           if (viewModel.getState().getError() == null) {
             getOutfitsController.execute();   // refresh the list
           }
         });
-        row.add(removeButton);
+        actions.add(removeButton);
       }
+      row.add(actions, BorderLayout.EAST);
+      row.setMaximumSize(new Dimension(640, row.getPreferredSize().height));
       listPanel.add(row);
+      listPanel.add(Box.createVerticalStrut(10));
     }
     listPanel.revalidate();
     listPanel.repaint();

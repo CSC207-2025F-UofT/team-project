@@ -9,8 +9,8 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -63,16 +63,18 @@ final class ProductCardPanel {
      */
     static JPanel create(ProductCard product, double displayScale, Consumer<String> onSelected,
                          Runnable onImageSettled) {
-        JPanel card = new JPanel();
+        RoundedPanel card = new RoundedPanel(null, Theme.RADIUS);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(225, 225, 225)),
-                BorderFactory.createEmptyBorder(8, 8, 8, 8)));
+        card.setBorder(BorderFactory.createEmptyBorder(8, 8, 10, 8));
         card.setMinimumSize(new Dimension(CARD_WIDTH, 80));
         card.setMaximumSize(new Dimension(CARD_WIDTH, Integer.MAX_VALUE));
 
         JLabel imageLabel = new JLabel();
+        imageLabel.setOpaque(true);
+        imageLabel.setBackground(Theme.pastel(product.getId()));
+        imageLabel.setForeground(Theme.MUTED);
+        imageLabel.setFont(Theme.font(java.awt.Font.PLAIN, 12));
         imageLabel.setHorizontalAlignment(JLabel.CENTER);
         imageLabel.setVerticalAlignment(JLabel.CENTER);
         fixSize(imageLabel, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT);
@@ -86,13 +88,19 @@ final class ProductCardPanel {
         }
 
         String title = product.getTitle() == null ? "" : product.getTitle();
-        JLabel titleLabel = new JLabel("<html><div style='width:210px'>"
+        JLabel titleLabel = new JLabel();
+        // Font first: the HTML layout, and so where lines wrap, is computed from it.
+        titleLabel.setFont(Theme.font(java.awt.Font.PLAIN, 13));
+        // Swing's HTML renderer scales CSS px by about 1.3, so 160px fills the 220px label.
+        titleLabel.setText("<html><div style='width:160px'>"
                 + escapeHtml(shortTitle(title)) + "</div></html>");
+        titleLabel.setForeground(Theme.TEXT);
+        titleLabel.setVerticalAlignment(JLabel.TOP);
         titleLabel.setToolTipText(title);
         fixSize(titleLabel, CARD_IMAGE_WIDTH, CARD_TITLE_HEIGHT);
         titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.add(imageLabel);
-        card.add(Box.createVerticalStrut(8));
+        card.add(Box.createVerticalStrut(10));
         card.add(titleLabel);
 
         MouseAdapter selectionListener = new MouseAdapter() {
@@ -104,11 +112,17 @@ final class ProductCardPanel {
             @Override
             public void mouseEntered(MouseEvent event) {
                 card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                card.setOutline(Theme.BRAND);
             }
 
             @Override
             public void mouseExited(MouseEvent event) {
-                card.setCursor(Cursor.getDefaultCursor());
+                // Moving between the card's own children also fires exit; stay highlighted.
+                if (!card.contains(SwingUtilities.convertPoint(
+                        event.getComponent(), event.getPoint(), card))) {
+                    card.setCursor(Cursor.getDefaultCursor());
+                    card.setOutline(Theme.BORDER);
+                }
             }
         };
         card.addMouseListener(selectionListener);
@@ -170,6 +184,8 @@ final class ProductCardPanel {
                     } else {
                         imageLabel.setText(null);
                         imageLabel.setIcon(image);
+                        // The pastel only fills the wait; behind the photo it would tint the margins.
+                        imageLabel.setBackground(Theme.SURFACE);
                     }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
