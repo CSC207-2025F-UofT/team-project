@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.job_filter.JobFilterViewData;
 import interface_adapter.job_filter.JobFilterController;
 import interface_adapter.job_filter.JobFilterState;
 import interface_adapter.job_filter.JobFilterViewModel;
@@ -23,7 +24,6 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
-import use_case.job_filter.JobFilterOutputData.FilteredJob;
 
 /**
  * Shows one list of every job for the student, lets them filter it, and lets them add several of
@@ -43,7 +43,7 @@ public class JobFilterView extends JPanel {
   private final JLabel groupStatus = new JLabel(" ");
 
   /** The jobs currently shown, in table row order. */
-  private List<FilteredJob> shownJobs = List.of();
+  private List<JobFilterViewData> shownJobs = List.of();
 
   /**
    * Creates the Job Filter View.
@@ -151,7 +151,7 @@ public class JobFilterView extends JPanel {
     shownJobs = state.getJobs();
     results.setRowCount(0);
 
-    for (FilteredJob job : shownJobs) {
+    for (JobFilterViewData job : shownJobs) {
       results.addRow(
               new Object[] {
                       job.title(), job.company(), job.locations(), job.date(), job.salary()

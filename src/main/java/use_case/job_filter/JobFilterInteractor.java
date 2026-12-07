@@ -47,7 +47,7 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
       userPresenter.prepareFailView("No jobs found.");
       return;
     }
-    List<FilteredJob> result = new ArrayList<>();
+    List<JobFilterItemOutputData> result = new ArrayList<>();
 
     try {
       LocalDate start =
@@ -69,8 +69,7 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
                     && job.getSkillsNeeded().containsAll(input.getSkillneeded())))
             && matchesDate(job.getDate(), start, end)
             && matchesSalary(job.getSalary(), min, max)) {
-
-          result.add(new FilteredJob(
+          result.add(new JobFilterItemOutputData(
               job.getId(), job.getTitle(), job.getCompany(), job.getLocations(),
               job.getDate(), job.getSalary()));
 

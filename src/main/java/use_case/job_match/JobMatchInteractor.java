@@ -28,7 +28,7 @@ public class JobMatchInteractor implements JobMatchInputBoundary {
       return;
     }
 
-    userPresenter.prepareSuccessView(new JobMatchOutputData(new ArrayList<>()));
+    userPresenter.prepareSuccessView(toOutputData(new ArrayList<>()));
 
     new Thread(() -> {
 
@@ -43,9 +43,33 @@ public class JobMatchInteractor implements JobMatchInputBoundary {
         userPresenter.prepareFailView("No matching jobs found.");
         return;
       }
-      userPresenter.prepareSuccessView(new JobMatchOutputData(jobs));
+      userPresenter.prepareSuccessView(toOutputData(jobs));
 
     }).start();
+  }
+
+  /** Copies the details shown on screen out of the Job entities into the output data. */
+  private static JobMatchOutputData toOutputData(ArrayList<Job> jobs) {
+    final ArrayList<String> titles = new ArrayList<>();
+    final ArrayList<String> companies = new ArrayList<>();
+    final ArrayList<String> locations = new ArrayList<>();
+    final ArrayList<String> dates = new ArrayList<>();
+    final ArrayList<String> salaries = new ArrayList<>();
+    final ArrayList<ArrayList<String>> skills = new ArrayList<>();
+    final ArrayList<String> descriptions = new ArrayList<>();
+    final ArrayList<String> urls = new ArrayList<>();
+    for (Job job : jobs) {
+      titles.add(job.getTitle());
+      companies.add(job.getCompany());
+      locations.add(job.getLocations());
+      dates.add(job.getDate());
+      salaries.add(job.getSalary());
+      skills.add(job.getSkillsNeeded());
+      descriptions.add(job.getDescription());
+      urls.add(job.getUrl());
+    }
+    return new JobMatchOutputData(
+        titles, companies, locations, dates, salaries, skills, descriptions, urls);
   }
 
   @Override
