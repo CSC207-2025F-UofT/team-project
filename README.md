@@ -678,6 +678,23 @@ Before Day 1, Sam, the residence don, explains the week in six short pages. The 
 - `TitleView`'s **New Game** opens the intro when it has a `ViewIntroController`; without one (the app built without this story) it starts the game directly, as before.
 - `AppBuilder.addIntroUseCase()` builds all of this; call it after `addNewGameUseCase()`.
 
+### The don's note (Story 16)
+
+Above the map, Sam says one or two sentences about what matters most right now. It is written again every time the stats panel is refreshed.
+
+**Use case: `use_case.don_note.DonNoteInteractor.lookAround()`** only reads the game. It picks the first of these that applies:
+
+1. **A stat at 30 or lower** (the lowest, if several are): a warning that says which one, why it matters, and what to do. For Energy it includes what a walk costs today.
+2. **Day 6 or 7 with Academic Survival under 60**: how many days are left and what is needed.
+3. **Otherwise, today**: a greeting (Day 1 and Day 7 have their own), then what is different about the day. A building that is open on fewer than half the days is pointed out when it is open (the Exam Centre). One that is usually open is pointed out when it is shut, with the weather named if that is why (the Food Trucks in snow). Then what a walk costs if the weather makes it dearer, or that it is a clear day.
+
+With no game, or a game that is over, the note is empty and the panel hides itself. The output says whether the note is a warning, and `DonNotePanel` gives the don a worried or a cheerful face to match. `AppBuilder.addDonNoteUseCase()` builds all of this.
+
+**Two more places the player is spoken to:**
+
+- The main menu says "Good to see you, alice." `TitleView.greetWhoeverLogsIn(loginViewModel)` listens for the username the login presenter already stores.
+- The result screen ends with a line from the don. `ResultState.forFinishedGame(...)` picks it together with the message (`WON_DON_LINE`, `STAT_ZERO_DON_LINE`, `LOW_ACADEMIC_DON_LINE`), so every presenter that can end the game gets it for free.
+
 ## API Usage
 
 **API Name:** Open-Meteo (weather forecast, free, no API key)
