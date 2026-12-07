@@ -58,7 +58,7 @@ public class User {
                 result.putAll(organization.getMembers(department));
             }
         } else {
-            result = organization.getMembers();
+            result.putAll(organization.getMembers());
         }
         result.remove(username);
         return result;
