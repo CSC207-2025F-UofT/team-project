@@ -1,18 +1,19 @@
 package entity;
 
+import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
 // A walking route, mirroring a document in the MongoDB Routes collection.
 // mainWaypoints are the points the user clicks; geolocationPoints is the full path found through them.
+// Methods are synchronized because the path is filled in on a background thread while the user keeps editing.
 public class Route {
 
     private final String id;
     private final String name;
     private final List<Geolocation> mainWaypoints;
-    private final List<GeolocationPoint> geolocationPoints;
+    private List<GeolocationPoint> geolocationPoints;
     private final long runDuration;
     private final int completionCount;
 
@@ -32,17 +33,48 @@ public class Route {
         this.completionCount = completionCount;
     }
 
-    public void addMainWaypoint(Geolocation waypoint) {
+    public synchronized void addMainWaypoint(Geolocation waypoint) {
         mainWaypoints.add(waypoint);
     }
 
+    public synchronized boolean hasMainWaypointAt(int index) {
+        return index >= 0 && index < mainWaypoints.size();
+    }
+
+    // Moves the main waypoint at fromIndex so that it ends up at toIndex.
+    public synchronized void moveMainWaypoint(int fromIndex, int toIndex) {
+        mainWaypoints.add(toIndex, mainWaypoints.remove(fromIndex));
+    }
+
     // A path can only be found once there is a start and a finish.
-    public boolean hasStartAndFinish() {
+    public synchronized boolean hasStartAndFinish() {
         return mainWaypoints.size() >= 2;
     }
 
+    public synchronized void setGeolocationPoints(List<GeolocationPoint> path) {
+        this.geolocationPoints = new ArrayList<>(path);
+    }
+
+    // Length of the path in metres.
+    public synchronized double getPathLength() {
+        double metres = 0;
+        for (int i = 1; i < geolocationPoints.size(); i++) {
+            metres += geolocationPoints.get(i - 1).getLocation().distanceTo(geolocationPoints.get(i).getLocation());
+        }
+        return metres;
+    }
+
+    // Time from the first to the last point of the path.
+    public synchronized Duration getPathDuration() {
+        if (geolocationPoints.size() < 2) {
+            return Duration.ZERO;
+        }
+        return Duration.between(geolocationPoints.get(0).getTimestamp(),
+                geolocationPoints.get(geolocationPoints.size() - 1).getTimestamp());
+    }
+
     // The mean position of the path (the averageGeolocation field), or empty if there is no path yet.
-    public Optional<Geolocation> getAverageGeolocation() {
+    public synchronized Optional<Geolocation> getAverageGeolocation() {
         if (geolocationPoints.isEmpty()) {
             return Optional.empty();
         }
@@ -61,12 +93,12 @@ public class Route {
         return name;
     }
 
-    public List<Geolocation> getMainWaypoints() {
-        return Collections.unmodifiableList(mainWaypoints);
+    public synchronized List<Geolocation> getMainWaypoints() {
+        return List.copyOf(mainWaypoints);
     }
 
-    public List<GeolocationPoint> getGeolocationPoints() {
-        return Collections.unmodifiableList(geolocationPoints);
+    public synchronized List<GeolocationPoint> getGeolocationPoints() {
+        return List.copyOf(geolocationPoints);
     }
 
     public long getRunDuration() {

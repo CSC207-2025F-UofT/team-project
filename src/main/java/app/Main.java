@@ -9,6 +9,9 @@ public class Main {
             final JFrame application = new AppBuilder()
                     .addMapView()
                     .addAddWaypointUseCase()
+                    .addMoveWaypointUseCase()
+                    .addFindPathUseCase()
+                    .addLookUpPlaceNameUseCase()
                     .build();
 
             application.pack();

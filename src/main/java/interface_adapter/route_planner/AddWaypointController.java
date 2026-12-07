@@ -1,4 +1,4 @@
-package interface_adapter.add_waypoint;
+package interface_adapter.route_planner;
 
 import use_case.add_waypoint.AddWaypointInputBoundary;
 import use_case.add_waypoint.AddWaypointInputData;

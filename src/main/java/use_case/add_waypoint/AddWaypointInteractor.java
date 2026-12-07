@@ -24,8 +24,7 @@ public class AddWaypointInteractor implements AddWaypointInputBoundary {
         }
         else {
             route.addMainWaypoint(new Geolocation(latitude, longitude));
-            presenter.prepareSuccessView(
-                    new AddWaypointOutputData(latitude, longitude, route.getMainWaypoints().size()));
+            presenter.prepareSuccessView(new AddWaypointOutputData(route.getMainWaypoints()));
         }
     }
 }
