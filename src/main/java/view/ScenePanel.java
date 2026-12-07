@@ -48,7 +48,11 @@ public final class ScenePanel extends JPanel implements SceneView {
     private final JPanel statusBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
     /** Holds the template picker above the prompt box; empty until {@link #showTemplatePicker} is called. */
     private final JPanel templateSlot = new JPanel(new BorderLayout(0, 6));
-    private final JPanel simulationControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 7));
+    /** Bottom bar: playback buttons on the left, the time slider filling the middle, speed and gravity on the right. */
+    private final JPanel simulationControls = new JPanel(new BorderLayout(10, 0));
+    private final JPanel playback = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
+    private final JPanel timeline = new JPanel(new BorderLayout(10, 0));
+    private final JPanel settings = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 7));
     private final JMenu fileMenu = new JMenu("File");
     private final JMenuItem saveItem = new JMenuItem("Save Scene...");
     private final JLabel status = new JLabel();
@@ -98,9 +102,9 @@ public final class ScenePanel extends JPanel implements SceneView {
         playButton.addActionListener(event -> presenter.playRequested());
         pauseButton.addActionListener(event -> presenter.pauseRequested());
         stopButton.addActionListener(event -> presenter.stopRequested());
-        simulationControls.add(playButton);
-        simulationControls.add(pauseButton);
-        simulationControls.add(stopButton);
+        playback.add(playButton);
+        playback.add(pauseButton);
+        playback.add(stopButton);
 
         speedLabel.setLabelFor(speed);
         showSpeed(1.0);
@@ -110,8 +114,8 @@ public final class ScenePanel extends JPanel implements SceneView {
                 presenter.speedRequested(speed.getValue() * SPEED_STEP);
             }
         });
-        simulationControls.add(speedLabel);
-        simulationControls.add(speed);
+        settings.add(speedLabel);
+        settings.add(speed);
 
         gravityLabel.setLabelFor(gravity);
         gravity.getAccessibleContext().setAccessibleName("Gravity");
@@ -121,8 +125,8 @@ public final class ScenePanel extends JPanel implements SceneView {
                 presenter.gravityRequested((double) position / GRAVITY_SCALE);
             }
         });
-        simulationControls.add(gravityLabel);
-        simulationControls.add(gravity);
+        settings.add(gravityLabel);
+        settings.add(gravity);
 
         timeLabel.setLabelFor(time);
         time.setEnabled(false);
@@ -132,8 +136,11 @@ public final class ScenePanel extends JPanel implements SceneView {
                 presenter.rewindRequested(time.getValue());
             }
         });
-        simulationControls.add(timeLabel);
-        simulationControls.add(time);
+        timeline.add(timeLabel, BorderLayout.WEST);
+        timeline.add(time, BorderLayout.CENTER);
+        simulationControls.add(playback, BorderLayout.WEST);
+        simulationControls.add(timeline, BorderLayout.CENTER);
+        simulationControls.add(settings, BorderLayout.EAST);
     }
 
     public void addSimulationView() {
