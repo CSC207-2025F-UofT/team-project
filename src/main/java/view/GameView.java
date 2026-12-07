@@ -45,9 +45,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Iterator;
+import java.util.Collections;
 import java.util.Objects;
 import java.util.Set;
-import adapters.controller.MenuActions;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import javax.swing.JOptionPane;
 
 /** Swing match screen. Create and update it on the Swing event dispatch thread. */
@@ -83,11 +86,10 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     private ConfirmMoveController moveController;
     private PlayCardController playController;
     private CastController castController;
-    private MenuActions menuActions;
-    private final JButton endTurnButton = GameViewStyle.button("End Turn");
-    private final JButton endGameButton = GameViewStyle.button("End Game");
+    private Runnable endTurn;
+    private BooleanSupplier turnAvailable = () -> false;
+    private Consumer<String> save;
     private final JButton saveButton = GameViewStyle.button("Save");
-    private final JButton loadButton = GameViewStyle.button("Load");
     private final JButton confirmMove = GameViewStyle.movementButton("Confirm Move", true);
     private final JButton cancelMove = GameViewStyle.movementButton("Cancel Move", false);
     private final JLabel moveFeedback = GameViewStyle.label("");
@@ -138,6 +140,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         moveFeedback.setName("move-feedback");
         cardPreview.setName("card-preview");
         gameStatus.setName("game-status");
+        timer.setName("turn-clock");
         confirmMove.setEnabled(false);
         cancelMove.setEnabled(false);
         confirmMove.addActionListener(event -> confirmSelectedAction());
@@ -148,39 +151,15 @@ public final class GameView extends JPanel implements PropertyChangeListener {
                 moveFeedback.setText(action + " canceled.");
             }
         });
-        endTurnButton.setName("end-turn");
-        endGameButton.setName("end-game");
         saveButton.setName("save-game");
-        loadButton.setName("load-game");
-        endTurnButton.setEnabled(false);
-        endGameButton.setEnabled(false);
         saveButton.setEnabled(false);
-        loadButton.setEnabled(false);
-        endTurnButton.addActionListener(event -> {
-            if (menuActions != null && !submittingAction && canEndTurn()) {
-                clearSelection();
-                menuActions.endTurn();
-            }
-        });
-        endGameButton.addActionListener(event -> {
-            if (menuActions != null && !submittingAction && !gameEnded()) {
-                clearSelection();
-                menuActions.endGame();
-            }
-        });
         saveButton.addActionListener(event -> {
-            if (menuActions != null && !submittingAction) {
-                String slot = JOptionPane.showInputDialog(this, "Save name:");
-                if (slot != null && !slot.isBlank()) {
-                    menuActions.saveGame(slot.trim());
-                }
-            }
-        });
-        loadButton.addActionListener(event -> {
-            if (menuActions != null && !submittingAction) {
-                String slot = JOptionPane.showInputDialog(this, "Load name:");
-                if (slot != null && !slot.isBlank()) {
-                    menuActions.loadSave(slot.trim());
+            String slot = JOptionPane.showInputDialog(this, "Save name");
+            if (slot != null && !slot.isBlank()) {
+                try {
+                    save.accept(slot.trim());
+                } catch (CastDeliveryException failure) {
+                    showFeedback("Could not send the save request. Check the server connection.");
                 }
             }
         });
@@ -211,12 +190,26 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         playController = play;
     }
 
-    public void bindMenuActions(MenuActions menuActions) {
-        this.menuActions = menuActions;
-        endTurnButton.setEnabled(menuActions != null && canEndTurn());
-        endGameButton.setEnabled(menuActions != null && !gameEnded());
-        saveButton.setEnabled(menuActions != null);
-        loadButton.setEnabled(menuActions != null);
+    public void bindMatchActions(Runnable endTurn, BooleanSupplier turnAvailable, Consumer<String> save) {
+        this.endTurn = endTurn;
+        this.turnAvailable = turnAvailable;
+        this.save = save;
+        refreshTurnButton();
+    }
+
+    public void showFeedback(String message) {
+        moveFeedback.setText(message);
+    }
+
+    public void enableSave(boolean enabled) {
+        saveButton.setEnabled(enabled && save != null);
+    }
+
+    private void refreshTurnButton() {
+        boolean responding = model != null && model.castPending();
+        pass.setText(responding ? "Pass" : "End Turn");
+        pass.setEnabled(resolutionTimer == null && !gameEnded() && (responding
+                ? reaction != null && reaction.canRespond() : canEndTurn()));
     }
 
     public void renderCastControls(CastControlsViewModel snapshot) {
@@ -229,7 +222,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     }
 
     private boolean canEndTurn() {
-        return !gameEnded() && model != null && !model.castPending()
+        return turnAvailable.getAsBoolean() && !gameEnded() && model != null && !model.castPending()
                 && (latestSnapshot == null || !latestSnapshot.castPending());
     }
 
@@ -273,7 +266,8 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         int remaining = Math.max(0, model.remainingTurnSeconds());
         timer.setText(String.format(Locale.ROOT, "%02d:%02d", remaining / 60, remaining % 60));
 
-        boolean boardChanged = previous == null || !previous.board().equals(model.board());
+        boolean boardChanged = previous == null || previous.perspective() != model.perspective()
+                || !previous.board().equals(model.board());
         boolean handChanged = previous == null || !previous.hand().equals(model.hand());
         boolean movementChanged = previous != null && (boardChanged || handChanged
                 || previous.movementRevision() != model.movementRevision()
@@ -299,8 +293,8 @@ public final class GameView extends JPanel implements PropertyChangeListener {
                 || !Objects.equals(previous.topDiscard(), model.topDiscard())) {
             showPiles(model.drawCount(), model.discardCount(), model.topDiscard());
         }
-        endTurnButton.setEnabled(menuActions != null && canEndTurn());
-        endGameButton.setEnabled(menuActions != null && !gameEnded());
+        // Clock ticks only change the label. They must not unlock a submitted reaction.
+        if (movementChanged || previous == null || previous.castPending() != model.castPending()) refreshTurnButton();
         if (gameEnded()) {
             clearSelection();
             clearCastReaction();
@@ -333,7 +327,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         boardPanel.effects().showDirections(next.arrows());
         resetResponseSelection();
         showReactionCards(next.reactions());
-        pass.setEnabled(next.canRespond());
+        refreshTurnButton();
         if (!next.status().isBlank()) {
             castStatus.setText(next.status());
             castStatus.setVisible(true);
@@ -426,7 +420,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         confirmResponse.setEnabled(false);
     }
 
-    private void submitReaction(Runnable action) {
+    private void submitTurnAction(Runnable action) {
         if (gameEnded()) return;
         pass.setEnabled(false);
         resetResponseSelection();
@@ -434,7 +428,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
             action.run();
         } catch (CastDeliveryException failure) {
             clearCastReaction();
-            castStatus.setText("Could not send your response. Reopen the client to reconnect.");
+            castStatus.setText("Could not send the action. Check the server connection.");
             castStatus.setVisible(true);
         }
     }
@@ -454,13 +448,27 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         final class Flight {
             Point from = origin;
             ResolveCastResult.Step arriving;
+            Iterator<List<BoardPosition>> rings = Collections.emptyIterator();
 
             void advance() {
-                if (arriving != null && arriving.hit()) flashTiles(List.of(from));
+                if (arriving != null && arriving.hasImpact()) {
+                    flashTiles(List.of(from));
+                    rings = arriving.shockwave().iterator();
+                    arriving = null;
+                    if (rings.hasNext()) {
+                        resolutionTimer.setDelay(GameViewStyle.SHOCKWAVE_RING_MILLIS);
+                        return;
+                    }
+                }
+                if (rings.hasNext()) {
+                    flashTiles(rings.next().stream().map(p -> new Point(p.x(), p.y())).toList());
+                    if (rings.hasNext()) return;
+                }
+                resolutionTimer.setDelay(duration);
                 if (steps.hasNext()) {
                     arriving = steps.next();
                     var to = new Point(arriving.position().x(), arriving.position().y());
-                    animateTrajectory(from, to, duration);
+                    if (!from.equals(to)) animateTrajectory(from, to, duration);
                     from = to;
                 } else {
                     resolutionTimer.stop();
@@ -697,6 +705,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         return expected != null && current != null
                 && expected.movementRevision() == current.movementRevision()
                 && expected.hand().equals(current.hand())
+                && expected.perspective() == current.perspective()
                 && expected.board().equals(current.board())
                 && expected.gameStatus().equals(current.gameStatus());
     }
@@ -827,7 +836,14 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         responseDirection.setName("mirror-facing");
         pass.setPreferredSize(new Dimension(88, 36));
         pass.setEnabled(false);
-        pass.addActionListener(event -> submitReaction(() -> resolveCastController.pass(reaction.revision())));
+        pass.addActionListener(event -> {
+            if (model.castPending() && reaction != null && reaction.canRespond()) {
+                submitTurnAction(() -> resolveCastController.pass(reaction.revision()));
+            } else if (canEndTurn()) {
+                clearSelection();
+                submitTurnAction(endTurn);
+            }
+        });
         responseControls.setOpaque(false);
         responseControls.add(responsePrompt);
         responseControls.add(responseDirection);
@@ -838,14 +854,14 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         confirmResponse.addActionListener(event -> {
             int index = responseHandIndex;
             Point tile = mirrorTile;
-            Direction facing = (Direction) responseDirection.getSelectedItem();
+            Direction facing = model.perspective().orient((Direction) responseDirection.getSelectedItem());
             if (reaction.redirectHandIndices().contains(index)) {
-                submitReaction(() -> castResponseController.redirect(index, facing, reaction.revision()));
+                submitTurnAction(() -> castResponseController.redirect(index, facing, reaction.revision()));
             } else if (reaction.deflectHandIndices().contains(index)) {
                 var target = (DeflectChoice) deflectTarget.getSelectedItem();
-                submitReaction(() -> castResponseController.deflect(index, target.id(), reaction.revision()));
+                submitTurnAction(() -> castResponseController.deflect(index, target.id(), reaction.revision()));
             } else {
-                submitReaction(() -> castResponseController.playMirror(index, tile.x, tile.y, facing, reaction.revision()));
+                submitTurnAction(() -> castResponseController.playMirror(index, tile.x, tile.y, facing, reaction.revision()));
             }
         });
         JPanel actions = new JPanel(new BorderLayout());
@@ -860,13 +876,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         JPanel menu = new JPanel();
         menu.setOpaque(false);
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
-        menu.add(endTurnButton);
-        menu.add(Box.createVerticalStrut(GameViewStyle.CARD_GAP));
-        menu.add(endGameButton);
-        menu.add(Box.createVerticalStrut(GameViewStyle.CARD_GAP));
         menu.add(saveButton);
-        menu.add(Box.createVerticalStrut(GameViewStyle.CARD_GAP));
-        menu.add(loadButton);
         actions.add(menu, BorderLayout.CENTER);
         actions.add(pass, BorderLayout.SOUTH);
         footer.add(actions, BorderLayout.EAST);

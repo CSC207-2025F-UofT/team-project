@@ -13,5 +13,6 @@ public record CastReactionViewModel(long revision, boolean canRespond, String st
     public record Reaction(int id, String name, String owner, BoardPosition tile,
                            Direction direction, Integer target, boolean negated) { }
 
+    /** Tile coordinates identify the shared board square. Direction is relative to the viewer. */
     public record Arrow(int x, int y, Direction direction) { }
 }

@@ -7,7 +7,8 @@ public class SpellCard extends Card {
     private int damage = 0;
     private boolean piercing = false;
     private boolean stuns = false;
-    private int AoE = 0;
+    private int areaOfEffect;
+    private boolean fire;
     private int charges = 0;
 
     public SpellCard(Player owner, String name) {
@@ -43,11 +44,22 @@ public class SpellCard extends Card {
     public void setStuns(boolean stuns) {this.stuns = stuns;}
 
     public int getAoE() {
-        return AoE;
+        return areaOfEffect;
     }
 
     public void setAoE(int aoE) {
-        AoE = aoE;
+        areaOfEffect = aoE;
+    }
+
+    public void setFire(boolean fire) { this.fire = fire; }
+
+    public boolean affects(CharacterCard caster, CharacterCard target) {
+        if (damage < 0) return target.getOwner() == caster.getOwner();
+        return !fire || !caster.getName().equals("Flaire") || target.getOwner() != caster.getOwner();
+    }
+
+    public int splashDamage(CharacterCard caster) {
+        return fire && caster.getName().equals("Cadence") ? 2 * damage : damage;
     }
 
     public int getCharges() {

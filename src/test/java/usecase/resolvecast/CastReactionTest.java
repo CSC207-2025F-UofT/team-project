@@ -8,10 +8,13 @@ import entity.board.Direction;
 import entity.card.CharacterCard;
 import entity.card.SorceryCard;
 import entity.card.SpellCard;
+import entity.card.SpellCardFactory;
 import org.junit.jupiter.api.Test;
 import usecase.castresponse.CastResponseInput;
 import usecase.castresponse.CastResponseInteractor;
 
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 
@@ -131,6 +134,140 @@ class CastReactionTest {
         play(caster, "Deflect", null, 0);
         assertEquals(new BoardPosition(5, 3), resolve().steps().getLast().position());
         assertEquals(Direction.UP, game.getBoard().getTile(3, 3).getSorceryCard().getFacing());
+    }
+
+    @Test void oneTileBlastIsACrossAndCenterIsHitOnlyOnce() {
+        var source = start(2, 3, 4, false);
+        game.getPendingCast().getSpell().setAoE(1);
+        var direct = place(opponent, "Target", 3, 3);
+        var diagonal = place(opponent, "Outside", 4, 4);
+        var ally = place(caster, "Ally", 3, 2);
+        var ring = resolve().steps().getLast().shockwave().getFirst();
+        assertEquals(java.util.Set.of(new BoardPosition(2, 3), new BoardPosition(4, 3),
+                new BoardPosition(3, 2), new BoardPosition(3, 4)), java.util.Set.copyOf(ring));
+        assertEquals(90, source.getHP());
+        assertEquals(290, direct.getHP());
+        assertEquals(290, ally.getHP());
+        assertEquals(300, diagonal.getHP());
+    }
+
+    @Test void emptyFlightDetonatesAtTheEndOfRangeAndHitsANearbyCharacter() {
+        start(0, 1, 2, false);
+        game.getPendingCast().getSpell().setAoE(1);
+        var nearby = place(opponent, "Nearby", 2, 0);
+        var beyondTheBlast = place(opponent, "Too far", 4, 1);
+        var result = resolve();
+        assertFalse(result.steps().getFirst().hasImpact());
+        var impact = result.steps().getLast();
+        assertEquals(new BoardPosition(2, 1), impact.position());
+        assertFalse(impact.hit());
+        assertTrue(impact.hasImpact());
+        assertEquals(290, nearby.getHP());
+        assertEquals(300, beyondTheBlast.getHP());
+    }
+
+    @Test void wallDetonatesOnTheLastInBoundsTileAfterAReflection() {
+        start(2, 3, 4, false);
+        game.getPendingCast().getSpell().setAoE(1);
+        addMirror(4, 3, Direction.UP);
+        var nearby = place(opponent, "By the wall", 5, 0);
+        var result = resolve();
+        var impact = result.steps().getLast();
+        assertEquals(new BoardPosition(4, 0), impact.position());
+        assertFalse(impact.hit());
+        assertEquals(Set.of(new BoardPosition(3, 0), new BoardPosition(5, 0), new BoardPosition(4, 1)),
+                Set.copyOf(impact.shockwave().getFirst()));
+        assertEquals(290, nearby.getHP());
+    }
+
+    @Test void castingStraightAtAnAdjacentWallExplodesOnTheCastersTile() {
+        var character = start(5, 0, 4, false);
+        game.getPendingCast().getSpell().setAoE(1);
+        var nearby = place(opponent, "By the wall", 4, 0);
+        var result = resolve();
+        assertEquals(List.of(new BoardPosition(5, 0)),
+                result.steps().stream().map(ResolveCastResult.Step::position).toList());
+        assertTrue(result.steps().getFirst().hasImpact());
+        assertEquals(90, character.getHP());
+        assertEquals(290, nearby.getHP());
+    }
+
+    @Test void aBlastStillAnimatesWhenThereIsNobodyInItsRadius() {
+        start(0, 0, 2, false);
+        game.getPendingCast().getSpell().setAoE(1);
+        var impact = resolve().steps().getLast();
+        assertFalse(impact.hit());
+        assertTrue(impact.hasImpact());
+        assertFalse(impact.shockwave().isEmpty());
+    }
+
+    @Test void twoTileBlastReachesOneDiagonalAndClipsAtTheEdge() {
+        var rings = game.getBoard().blastRings(new BoardPosition(0, 0), 2);
+        assertEquals(java.util.Set.of(new BoardPosition(1, 0), new BoardPosition(0, 1)),
+                java.util.Set.copyOf(rings.getFirst()));
+        assertEquals(java.util.Set.of(new BoardPosition(1, 1), new BoardPosition(2, 0), new BoardPosition(0, 2),
+                new BoardPosition(1, 2), new BoardPosition(2, 1)), java.util.Set.copyOf(rings.getLast()));
+    }
+
+    @Test void flairesFireballPassesThroughAlliesAndSparesThemInItsBlast() {
+        start(2, 3, 4, false);
+        var flaire = new CharacterCard(caster, "Flaire", 150, 2);
+        game.getBoard().getTile(2, 3).setCharacterCard(flaire);
+        var spell = new SpellCardFactory().create(caster, "Fireball");
+        game.setPendingCast(new PendingCast(caster, flaire, 2, 3, spell, Direction.RIGHT));
+        var ally = place(caster, "Ally", 3, 3);
+        var enemy = place(opponent, "Enemy", 4, 3);
+        var nearby = place(opponent, "Other enemy", 4, 2);
+        assertEquals(new BoardPosition(4, 3), resolve().steps().getLast().position());
+        assertEquals(150, flaire.getHP());
+        assertEquals(300, ally.getHP());
+        assertEquals(200, enemy.getHP());
+        assertEquals(200, nearby.getHP());
+    }
+
+    @Test void freezeLocksMovementAndCastingOnTheTargetsNextTurnOnly() {
+        start(2, 3, 1, false);
+        var source = game.getPendingCast();
+        var freeze = new SpellCardFactory().create(caster, "Freeze");
+        game.setPendingCast(new PendingCast(caster, source.getCharacter(), 2, 3, freeze, Direction.RIGHT));
+        var target = place(opponent, "Target", 3, 3);
+        resolve();
+        assertEquals(100, target.getHP());
+        game.endTurn();
+        assertTrue(target.hasMovedThisTurn());
+        assertTrue(target.hasCastThisTurn());
+        assertTrue(target.isStunned());
+        game.endTurn();
+        game.endTurn();
+        assertFalse(target.isStunned());
+        assertFalse(target.hasMovedThisTurn());
+        assertFalse(target.hasCastThisTurn());
+    }
+
+    @Test void auroraRestoresEveryAllyIncludingItsCaster() {
+        var character = start(0, 0, 1, false);
+        var ally = place(caster, "Distant ally", 5, 5);
+        var enemy = place(opponent, "Enemy", 0, 1);
+        for (var target : java.util.List.of(character, ally, enemy)) target.takeDamage(60);
+        var spell = new SpellCardFactory().create(caster, "Aurora");
+        game.setPendingCast(new PendingCast(caster, character, 0, 0, spell, Direction.UP));
+        resolve();
+        assertEquals(90, character.getHP());
+        assertEquals(290, ally.getHP());
+        assertEquals(240, enemy.getHP());
+    }
+
+    @Test void diagonalFlightStopsOneTileEarlier() {
+        var character = start(0, 0, 3, false);
+        game.setPendingCast(new PendingCast(caster, character, 0, 0, game.getPendingCast().getSpell(),
+                Direction.DOWNRIGHT));
+        assertEquals(new BoardPosition(2, 2), resolve().steps().getLast().position());
+    }
+
+    private CharacterCard place(entity.Player owner, String name, int x, int y) {
+        var character = new CharacterCard(owner, name, 300, 2);
+        game.getBoard().playCard(x, y, character);
+        return character;
     }
 
     private void play(entity.Player player, String name, Direction direction, Integer target) {

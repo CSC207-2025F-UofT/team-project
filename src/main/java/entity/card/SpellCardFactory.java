@@ -13,6 +13,7 @@ public class SpellCardFactory implements CardFactory {
             case "Fireball" -> new SpellCardBuilder(owner, cardName)
                     .damage(100)
                     .range(3)
+                    .fire()
                     .areaOfEffect(2)
                     .build();
             case "Aurora" -> new SpellCardBuilder(owner, cardName)

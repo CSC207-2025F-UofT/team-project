@@ -1,5 +1,6 @@
 package adapters.presenter;
 
+import adapters.data.BoardPerspective;
 import entity.Game;
 import entity.GameResult;
 import entity.Player;
@@ -130,7 +131,8 @@ public class GamePresenter implements StartGameOutputBoundary, SaveGameOutputBou
         GameViewModel previous = gameState.getState();
         GameViewModel snapshot = new GameViewModel(status, gameOver ? 0 : previous.remainingTurnSeconds(),
                 tiles, hand, drawCount, discard.size(), discard.isEmpty() ? null : discard.getLast(),
-                previous.movementRevision() + 1, feedback, gameOver, castPending);
+                previous.movementRevision() + 1, feedback, gameOver, castPending,
+                BoardPerspective.fromStartingRow(currentGame.getStartingRow(localPlayer)));
         gameState.setState(snapshot);
     }
 

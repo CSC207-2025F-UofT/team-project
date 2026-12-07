@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.ToLongFunction;
+import java.util.function.LongSupplier;
 
 /** Owns connection routing for one game. All game actions use the same game lock. */
 public final class GameRoom {
@@ -30,8 +31,16 @@ public final class GameRoom {
     private final MessageRouter<WebSocket> router = new MessageRouter<>();
     private final MessageCodec codec = new MessageCodec();
     private long revision;
+    private final LongSupplier nanoTime;
+    private final TurnClock clock = new TurnClock();
+    private int publishedSeconds = -1;
 
     public GameRoom(Game game, SnapshotSource snapshots) {
+        this(game, snapshots, System::nanoTime);
+    }
+
+    public GameRoom(Game game, SnapshotSource snapshots, LongSupplier nanoTime) {
+        this.nanoTime = nanoTime;
         if (game.getPlayers().size() != 2) {
             throw new IllegalArgumentException("A match requires two players.");
         }
@@ -44,21 +53,53 @@ public final class GameRoom {
 
     public void join(WebSocket connection) {
         synchronized (game) {
-            if (!players.containsKey(connection)) {
-                Player seat = game.getPlayers().stream().filter(player -> !players.containsValue(player))
+            Player seat = players.get(connection);
+            if (seat == null) {
+                seat = game.getPlayers().stream().filter(player -> !players.containsValue(player))
                         .findFirst().orElseThrow(() -> new IllegalArgumentException("This match is full."));
+            }
+            join(connection, seat);
+        }
+    }
+
+    void join(WebSocket connection, Player seat) {
+        synchronized (game) {
+            if (players.get(connection) != seat) {
+                if (players.containsValue(seat)) throw new IllegalArgumentException("This seat is already connected.");
                 players.put(connection, seat);
                 revision++;
+                publishedSeconds = -1;
             }
             publishSnapshots();
         }
     }
 
+    public void tickClock() {
+        synchronized (game) {
+            updateClock();
+            if (clock.expired()) {
+                game.endTurn();
+                publishState();
+            }
+            int seconds = game.isGameOver() ? 0 : clock.seconds();
+            if (publishedSeconds != seconds) {
+                publishedSeconds = seconds;
+                broadcast(codec.encode(MessageType.TURN_CLOCK, seconds));
+            }
+        }
+    }
+
+    private void updateClock() {
+        clock.update(game.getCurrentPlayer(), ready() && game.getPendingCast() == null && !game.isGameOver(),
+                nanoTime.getAsLong());
+    }
+
     public void leave(WebSocket connection) {
         synchronized (game) {
-            if (players.remove(connection) != null) {
+            Player departed = players.remove(connection);
+            if (departed != null) {
                 revision++;
-                broadcast(codec.encode(MessageType.PLAYER_DISCONNECTED, "The other player disconnected."));
+                broadcast(codec.encode(MessageType.PLAYER_DISCONNECTED, departed.getName() + " left the match."));
                 publishSnapshots();
             }
         }
@@ -141,7 +182,10 @@ public final class GameRoom {
         return players.size() == 2 && players.keySet().stream().allMatch(WebSocket::isOpen);
     }
 
-    private void publishSnapshots() { players.forEach(this::sendSnapshot); }
+    private void publishSnapshots() {
+        updateClock();
+        players.forEach(this::sendSnapshot);
+    }
 
     private void sendSnapshot(WebSocket connection, Player player) {
         send(connection, codec.encode(MessageType.MATCH_STATE, snapshots.snapshot(player, revision, ready())));

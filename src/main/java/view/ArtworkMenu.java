@@ -40,6 +40,7 @@ abstract class ArtworkMenu extends JPanel {
     final JButton addButton(String name, Runnable action, int x, int y, int width, int height) {
         JButton button = GameViewStyle.button(artwork == null ? name : "");
         button.setName(name);
+        button.getAccessibleContext().setAccessibleName(name);
         button.addActionListener(event -> action.run());
         place(button, x, y, width, height, 60);
         return button;

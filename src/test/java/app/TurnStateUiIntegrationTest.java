@@ -30,7 +30,7 @@ class TurnStateUiIntegrationTest {
         var game = CastDemoGame.create();
         var local = local(game);
         SwingUtilities.invokeAndWait(() -> {
-            JButton endTurn = button(local.view(), "end-turn");
+            JButton endTurn = button(local.view(), "cast-pass");
             assertTrue(endTurn.isEnabled());
             startCast(game);
             local.presenter().refreshGameView();
@@ -58,7 +58,7 @@ class TurnStateUiIntegrationTest {
         var game = CastDemoGame.create();
         var local = local(game);
         SwingUtilities.invokeAndWait(() -> {
-            var endTurn = button(local.view(), "end-turn");
+            var endTurn = button(local.view(), "cast-pass");
             assertTrue(endTurn.isEnabled());
             Thread notification = new Thread(() -> local.state().setState(
                     local.state().getState().withCastPending(true)));
@@ -75,7 +75,7 @@ class TurnStateUiIntegrationTest {
             assertSame(game.getPlayers().getFirst(), game.getCurrentPlayer());
             assertEquals(44, game.getDrawCount(game.getCurrentPlayer()));
         });
-        SwingUtilities.invokeAndWait(() -> assertFalse(button(local.view(), "end-turn").isEnabled()));
+        SwingUtilities.invokeAndWait(() -> assertFalse(button(local.view(), "cast-pass").isEnabled()));
     }
 
     @ParameterizedTest @ValueSource(ints = {0, 1})

@@ -51,7 +51,7 @@ class CastReactionViewTest {
             var snapshot = reader.snapshot(opponent, 2, true);
             var reaction = presenter.castReaction(snapshot);
             assertTrue(reaction.status().contains("Fireball"));
-            assertEquals(Direction.UP, reaction.arrows().getFirst().direction());
+            assertEquals(Direction.DOWN, reaction.arrows().getFirst().direction());
             presenter.present(snapshot);
             view.render(state.getState());
             view.renderCastReaction(reaction);
@@ -63,7 +63,7 @@ class CastReactionViewTest {
             ((JButton) find(view, "tile-C3")).doClick(0);
             ((JComboBox<?>) find(view, "mirror-facing")).setSelectedItem(Direction.RIGHT);
             place.doClick(0);
-            assertEquals(List.of(new CastResponseInput(handIndex, 2, 2, Direction.RIGHT, 2)), mirrors);
+            assertEquals(List.of(new CastResponseInput(handIndex, 2, 2, Direction.LEFT, 2)), mirrors);
             assertFalse(pass.isEnabled());
 
             view.renderCastReaction(reaction);
@@ -102,9 +102,9 @@ class CastReactionViewTest {
             ((JButton) find(view, "hand-card-" + redirect)).doClick(0);
             ((JComboBox<?>) find(view, "mirror-facing")).setSelectedItem(Direction.UP);
             ((JButton) find(view, "place-mirror")).doClick(0);
-            assertEquals(new CastResponseInput(redirect, 0, 0, Direction.UP, 2), requests.getLast());
+            assertEquals(new CastResponseInput(redirect, 0, 0, Direction.DOWN, 2), requests.getLast());
 
-            game.playCastResponse(redirect, 0, 0, Direction.UP, null);
+            game.playCastResponse(redirect, 0, 0, requests.getLast().direction(), null);
             snapshot = reader.snapshot(caster, 3, true);
             presenter.present(snapshot);
             view.render(state.getState());

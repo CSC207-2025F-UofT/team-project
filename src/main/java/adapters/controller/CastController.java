@@ -1,5 +1,6 @@
 package adapters.controller;
 
+import adapters.data.BoardPerspective;
 import adapters.data.CastControlsData;
 import adapters.data.CastControlsData.Status;
 import adapters.data.MatchSnapshot;
@@ -64,11 +65,11 @@ public class CastController {
                         .equals(selectedCharacter.spells().get(selectedSpellIndex)))) {
             selectedSpellIndex = null;
         }
-        if (snapshot.gameOver()) {
+        if (snapshot.gameOver() || !snapshot.ready()) {
             presenter.presentCastFinished();
         } else if (snapshot.pendingCast() != null) {
             if (snapshot.localPlayer().equals(snapshot.castResponder())) {
-                presenter.presentCastReceived(snapshot.pendingCast());
+                presenter.presentCastReceived(snapshot.pendingCast(), snapshot.perspective());
             } else {
                 presenter.presentCastWaiting(snapshot.pendingCast(), snapshot.castResponder(),
                         snapshot.localPlayer().equals(snapshot.pendingCast().getPlayerName()));
@@ -121,7 +122,7 @@ public class CastController {
         if (!canSelect() || selectedCharacter == null || selectedSpellIndex == null
                 || selectedDirection == null) return;
         CastInputData input = new CastInputData(match.localPlayer(), selectedCharacter.x(),
-                selectedCharacter.y(), selectedSpellIndex, selectedDirection, match.revision());
+                selectedCharacter.y(), selectedSpellIndex, match.perspective().orient(selectedDirection), match.revision());
         submitting = true;
         rejection = "";
         presenter.presentCastSubmitting();
@@ -137,7 +138,7 @@ public class CastController {
         if (match != null && match.localPlayer().equals(output.getPlayerName())) {
             presenter.presentCastSent(output);
         } else {
-            presenter.presentCastReceived(output);
+            presenter.presentCastReceived(output, match == null ? BoardPerspective.FIRST_PLAYER : match.perspective());
         }
     }
 

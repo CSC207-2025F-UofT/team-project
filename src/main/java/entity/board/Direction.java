@@ -8,6 +8,10 @@ public enum Direction {
     UPRIGHT,
     DOWNRIGHT,
     UPLEFT,
-    DOWNLEFT,
+    DOWNLEFT;
+
+    public int reach(int range) {
+        return Directions.isDiagonal(this) ? Math.max(0, range - 1) : range;
+    }
 }
 

@@ -1,7 +1,6 @@
 package usecase.savegame;
 
 import entity.Game;
-import entity.GameResult;
 import entity.SavedGameResult;
 import entity.SavedGameResult.TileSnapshot;
 import entity.card.Card;
@@ -33,8 +32,7 @@ public class SaveGameInteractor implements SaveGameInputBoundary {
         }
 
         try {
-            GameResult result = game.finish();
-            SavedGameResult saved = new SavedGameResult(result, snapshotBoard(game));
+            SavedGameResult saved = snapshot(game);
             dataAccess.save(saved, slot);
             presenter.presentSaveSuccess(slot);
         } catch (Exception e) {
@@ -43,14 +41,14 @@ public class SaveGameInteractor implements SaveGameInputBoundary {
         }
     }
 
-    private List<TileSnapshot> snapshotBoard(Game game) {
-        List<TileSnapshot> tiles = new ArrayList<>();
+    public static SavedGameResult snapshot(Game game) {
         synchronized (game) {
+            List<TileSnapshot> tiles = new ArrayList<>();
             for (int y = 0; y < 6; y++) {
                 for (int x = 0; x < 6; x++) {
                     var tile = game.getBoard().getTile(x, y);
                     CharacterCard character = tile.getCharacterCard();
-                    Card sorcery = tile.getSorceryCard();
+                    var sorcery = tile.getSorceryCard();
                     List<String> spells = tile.getSpells() == null ? List.of()
                             : tile.getSpells().stream()
                             .filter(spell -> spell != null)
@@ -63,10 +61,14 @@ public class SaveGameInteractor implements SaveGameInputBoundary {
                                     ? null : character.getOwner().getName(),
                             character == null ? null : character.getHP(),
                             sorcery == null ? null : sorcery.getName(),
-                            spells));
+                            spells, sorcery == null ? null : sorcery.getOwner().getName(),
+                            sorcery == null ? null : sorcery.getFacing(),
+                            character != null && character.hasMovedThisTurn(),
+                            character != null && character.hasCastThisTurn(),
+                            character != null && character.isStunned()));
                 }
             }
+            return new SavedGameResult(game.finish(), tiles);
         }
-        return tiles;
     }
 }

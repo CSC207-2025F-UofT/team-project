@@ -1,5 +1,6 @@
 package adapters.presenter;
 
+import adapters.data.BoardPerspective;
 import adapters.data.CastControlsData;
 import adapters.data.MatchSnapshot.TileData;
 import adapters.viewmodel.CastControlsViewModel.CharacterChoice;
@@ -92,10 +93,14 @@ public class CastPresenter {
     }
 
     public void presentCastReceived(CastOutputData outputData) {
+        presentCastReceived(outputData, BoardPerspective.FIRST_PLAYER);
+    }
+
+    public void presentCastReceived(CastOutputData outputData, BoardPerspective perspective) {
         String message =
                 outputData.getPlayerName()
                         + " cast " + outputData.getSpellName()
-                        + " toward " + outputData.getDirection()
+                        + " toward " + perspective.orient(outputData.getDirection())
                         + ". Choose a response.";
 
         viewState.setState(new CastViewModel(
