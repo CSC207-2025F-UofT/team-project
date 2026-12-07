@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.change_skybox.ChangeSkyboxController;
+import interface_adapter.change_skybox.SkyboxViewModel;
 import interface_adapter.simulation.CameraPose;
 import interface_adapter.simulation.ScenePresenter;
 import interface_adapter.simulation.SceneView;
@@ -38,6 +40,8 @@ public final class ScenePanel extends JPanel implements SceneView {
      */
     private static final double MAX_TICK_SECONDS = 0.1;
 
+    /** The top bar: file controls on the left, sky controls on the right. Added once either is. */
+    private final JPanel topBar = new JPanel(new BorderLayout());
     private final JPanel fileControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
     private final JPanel simulationControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 7));
     private final JButton saveButton = new JButton("Save Scene");
@@ -127,8 +131,16 @@ public final class ScenePanel extends JPanel implements SceneView {
         add(dropObjects, BorderLayout.EAST);
     }
 
+    /** Adds the sky picker to the top bar and draws the chosen sky behind the 3D terrain. */
+    public void addSkyboxControls(ChangeSkyboxController controller, SkyboxViewModel viewModel,
+                                  SkyTextureSource textures) {
+        topBar.add(new SkyboxPanel(controller, viewModel, textures, terrain::setSkybox), BorderLayout.EAST);
+        add(topBar, BorderLayout.NORTH);
+    }
+
     public void addFileControls() {
-        add(fileControls, BorderLayout.NORTH);
+        topBar.add(fileControls, BorderLayout.CENTER);
+        add(topBar, BorderLayout.NORTH);
     }
 
     public void addSimulationControls() {

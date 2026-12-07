@@ -66,6 +66,7 @@ public final class Main {
     static JPanel createPreview(Scene scene) {
         return new AppBuilder(scene, new SceneTerrainMapper())
                 .addSimulationView()
+                .addSkyboxUseCase()
                 .addSaveSceneUseCase()
                 .addSimulationControlUseCases()
                 .addGenerateTerrainUseCase()
