@@ -41,7 +41,10 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
      */
     public WorkoutHistoryDataAccessObject(Path jsonFile) {
         this.jsonFile = jsonFile;
-        this.gson = new GsonBuilder().setPrettyPrinting().create();
+        this.gson = new GsonBuilder()
+                .registerTypeAdapter(LocalDateTime.class, new LocalDateTimeAdapter().nullSafe())
+                .setPrettyPrinting()
+                .create();
 
         try {
             Path parent = jsonFile.getParent();
@@ -97,7 +100,8 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
                 }
             } catch (IOException | JsonParseException | IllegalArgumentException e) {
                 throw new WorkoutHistoryDataAccessException(
-                        "Failed to read workout history from " + jsonFile + ": " + e.getMessage(), e);
+                        "Failed to read workout history from "
+                                + jsonFile + ": " + e.getMessage(), e);
             }
         }
 
@@ -138,8 +142,8 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
             exerciseRecord.name = exercise.getName();
             exerciseRecord.loggedAt = exercise.getLoggedAt();
             exerciseRecord.sets = exercise.getSets();
-            exerciseRecord.repsOrTime = exercise.getRepsOrDistance();
-            exerciseRecord.weightOrPace = exercise.getWeightOrTime();
+            exerciseRecord.repsOrDistance = exercise.getRepsOrDistance();
+            exerciseRecord.weightOrTime = exercise.getWeightOrTime();
 
             record.exercises.add(exerciseRecord);
         }
@@ -178,7 +182,7 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
         requireField(record.name, "name", location);
         LocalDateTime loggedAt = record.loggedAt != null ? record.loggedAt : workoutLoggedAt;
         return new Exercise(record.name, loggedAt, record.sets,
-                record.repsOrTime, record.weightOrPace);
+                record.repsOrDistance, record.weightOrTime);
     }
 
     /**
@@ -208,8 +212,8 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
         private String name;
         private LocalDateTime loggedAt;
         private int sets;
-        private double repsOrTime;
-        private double weightOrPace;
+        private double repsOrDistance;
+        private double weightOrTime;
     }
 
     /**

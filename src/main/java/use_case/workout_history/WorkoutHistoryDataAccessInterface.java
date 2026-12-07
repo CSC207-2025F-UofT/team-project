@@ -14,6 +14,10 @@ public interface WorkoutHistoryDataAccessInterface {
      */
     List<Workout> getAllWorkouts();
 
-    // Added saveWorkout method for submit_workout use case in log_workout
+    /**
+     * Saves the given workout to persistent storage.
+     *
+     * @param workout the workout to save
+     */
     void saveWorkout(Workout workout);
 }
