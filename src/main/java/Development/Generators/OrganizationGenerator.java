@@ -4,7 +4,7 @@ import Entities.Organization;
 
 public class OrganizationGenerator {
     public static Organization generate() {
-        String name = "O" + GeneratorManager.getInstance().generateRandomNoun(2);
+        String name = GeneratorManager.getInstance().generateRandomName();
         return Organization.OrganizationFactory(name, "");
     }
 }

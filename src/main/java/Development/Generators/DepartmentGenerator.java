@@ -5,7 +5,7 @@ import Entities.Organization;
 
 public class DepartmentGenerator {
     public static Department generate(Organization organization) {
-        String name = "D" + GeneratorManager.getInstance().generateRandomNoun(2);
+        String name = GeneratorManager.getInstance().generateRandomName();
         return new Department(name, organization);
     }
 }
