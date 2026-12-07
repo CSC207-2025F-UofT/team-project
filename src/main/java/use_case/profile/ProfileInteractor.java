@@ -1,4 +1,5 @@
 package use_case.profile;
+import use_case.sign_up.LocationValidator;
 
 import entity.user.User;
 import entity.user.UserSession;
@@ -11,11 +12,14 @@ public class ProfileInteractor implements ProfileInputBoundary {
   private final ProfileAccessInterface userDatabase;
   private final ProfileOutputBoundary presenter;
   private final UserSession userSession;
+  private final LocationValidator locationValidator;
 
-  public ProfileInteractor(ProfileAccessInterface userDatabase, ProfileOutputBoundary presenter, UserSession userSession) {
+  public ProfileInteractor(ProfileAccessInterface userDatabase, ProfileOutputBoundary presenter, UserSession userSession
+  , LocationValidator locationValidator) {
     this.userDatabase = userDatabase;
     this.presenter = presenter;
     this.userSession = userSession;
+    this.locationValidator = locationValidator;
 
   }
 
@@ -52,10 +56,21 @@ public class ProfileInteractor implements ProfileInputBoundary {
       return;
     }
 
+    if (zipCode.strip().codePoints().anyMatch(
+            c -> Character.isWhitespace(c)
+                    || Character.isSpaceChar(c))) {
+
+      presenter.prepareFailView("Invalid postal code.");
+      return;
+    }
+
     if (!countryCode.strip().matches("[a-zA-Z]{2}")) {
       presenter.prepareFailView("Invalid country code.");
       return;
     }
+    name = name.strip();
+    zipCode = zipCode.strip().toUpperCase(Locale.ROOT);
+    countryCode = countryCode.strip().toUpperCase(Locale.ROOT);
 
     User currentUser = userDatabase.getUser(userSession.getCurrentUsername());
 
@@ -64,7 +79,13 @@ public class ProfileInteractor implements ProfileInputBoundary {
       return;
     }
 
-    User updateUser = new User(currentUser.getId(), currentUser.getUsername(), currentUser.getPasswordH(), name.strip(), zipCode.strip().toUpperCase(Locale.ROOT), countryCode.strip().toUpperCase(Locale.ROOT));
+    if (!locationValidator.isValidCode(zipCode, countryCode)) {
+      presenter.prepareFailView("Unable to verify location.");
+      return;
+    }
+
+    User updateUser = new User(currentUser.getId(), currentUser.getUsername(), currentUser.getPasswordH(),
+            name, zipCode, countryCode);
 
     try {
       userDatabase.save(updateUser);
