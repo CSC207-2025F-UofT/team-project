@@ -11,11 +11,14 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
+import java.awt.event.HierarchyEvent;
+import java.util.function.Supplier;
 
 public class LeaderboardView extends JPanel {
+    public static final String VIEW_NAME = "leaderboard";
     private final LeaderboardController controller;
     private final LeaderboardState state;
-    private final String username;
+    private final Supplier<String> currentUsername;
 
     private final JComboBox<PuzzleType> puzzleSelector =
             new JComboBox<>(PuzzleType.values());
@@ -30,11 +33,12 @@ public class LeaderboardView extends JPanel {
     public LeaderboardView(
             LeaderboardController controller,
             LeaderboardState state,
-            String username
+            Supplier<String> currentUsername,
+            Runnable onBack
     ) {
         this.controller = controller;
         this.state = state;
-        this.username = username;
+        this.currentUsername = currentUsername;
 
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -61,7 +65,11 @@ public class LeaderboardView extends JPanel {
 
         JPanel footer = new JPanel(new BorderLayout());
         footer.add(rankLabel, BorderLayout.WEST);
-        footer.add(moreButton, BorderLayout.EAST);
+        JButton backButton = new JButton("Back");
+        JPanel buttons = new JPanel();
+        buttons.add(backButton);
+        buttons.add(moreButton);
+        footer.add(buttons, BorderLayout.EAST);
 
         add(heading, BorderLayout.NORTH);
         add(new JScrollPane(resultsArea), BorderLayout.CENTER);
@@ -70,7 +78,16 @@ public class LeaderboardView extends JPanel {
         searchButton.addActionListener(event -> loadPage(0));
         moreButton.addActionListener(event -> loadPage(page + 1));
 
-        loadPage(0);
+        backButton.addActionListener(event -> onBack.run());
+
+        // Reload every time this screen is opened, so new solves and the current user show up.
+        addHierarchyListener(event -> {
+            boolean showingChanged =
+                    (event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0;
+            if (showingChanged && isShowing()) {
+                loadPage(0);
+            }
+        });
     }
 
     private void loadPage(int requestedPage) {
@@ -79,7 +96,7 @@ public class LeaderboardView extends JPanel {
             LocalDate date = LocalDate.parse(dateField.getText().trim());
 
             page = requestedPage;
-            controller.execute(puzzle, date, username, page);
+            controller.execute(puzzle, date, currentUsername.get(), page);
             displayResults();
         } catch (DateTimeParseException exception) {
             JOptionPane.showMessageDialog(

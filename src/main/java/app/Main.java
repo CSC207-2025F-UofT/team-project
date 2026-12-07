@@ -14,10 +14,12 @@ public class Main {
                     .addSignupUseCase()
                     .addLogoutUseCase()
                     .addDailyScrambleUseCase()
+                    .addLeaderboardUseCase()
                     .addLoginView()
                     .addSignupView()
                     .addLoggedInView()
                     .addDailyScrambleView()
+                    .addLeaderboardView()
                     .build();
             frame.setVisible(true);
         });
