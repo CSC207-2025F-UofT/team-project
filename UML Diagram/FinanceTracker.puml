@@ -1,0 +1,817 @@
+@startuml
+
+!theme plain
+top to bottom direction
+skinparam linetype ortho
+skinparam ArrowFontColor transparent
+skinparam classAttributeIconSize 0
+hide stereotype
+
+class Account {
+  - currency: String
+  - accountName: String
+  - ownerProfileId: int
+  - createdAt: LocalDateTime
+  - accountID: int
+  - balance: BigDecimal
+  + getId(): int
+  + getAccountType(): AccountType
+  # requirePositive(BigDecimal): void
+  + getCurrency(): String
+  + changeCurrency(String, BigDecimal): void
+  # canWithdraw(BigDecimal): boolean
+  + getOwnerProfileId(): int
+  + getAccountID(): int
+  + getCreatedAt(): LocalDateTime
+  + rename(String): void
+  + deposit(BigDecimal): void
+  + getBalance(): BigDecimal
+  + withdraw(BigDecimal): void
+  + getAccountName(): String
+}
+interface AccountDataAccessInterface << interface >> {
+  + accountNameExists(int, String): boolean
+  + getUserProfile(int): UserProfile
+  + saveAccount(Account, UserProfile): void
+  + nextAccountId(): int
+}
+class AccountSummaryData {
+  - accountType: AccountType
+  - balance: BigDecimal
+  - interestRate: BigDecimal
+  - currency: String
+  + getCurrency(): String
+  + getAccountType(): AccountType
+  + getInterestRate(): BigDecimal
+  + getBalance(): BigDecimal
+}
+enum AccountType << enumeration >> {
+  + SAVINGS:
+  + CHEQUING:
+  + CASH:
+  + valueOf(String): AccountType
+  + values(): AccountType[]
+}
+class BankOfCanadaDataAccess {
+  - RATE_CACHE: ConcurrentMap<String, BigDecimal>
+  - HTTP_CLIENT: HttpClient
+  - validateRequest(String, LocalDate, LocalDate): void
+  + getCadPerUnitForRange(String, LocalDate, LocalDate): NavigableMap<LocalDate, BigDecimal>
+  - dateSearch(BoCReader, String, LocalDate): BigDecimal
+}
+class BoCReader {
+  - allDates: ArrayList<LocalDate>
+  - source: String
+  - allCurrencies: String[]
+  - allRates: ArrayList<ArrayList<BigDecimal>>
+  + getSource(): String
+  + getAllRates(): ArrayList<ArrayList<BigDecimal>>
+  + getAllCurrencies(): String[]
+  + getRate(String, LocalDate): BigDecimal
+  + convertCurrency(String, String, LocalDate): BigDecimal
+  + getAllDates(): ArrayList<LocalDate>
+}
+class CashAccount {
+  - storageLocation: String
+  + getAccountType(): AccountType
+  + getStorageLocation(): String
+  + setStorageLocation(String): void
+  # canWithdraw(BigDecimal): boolean
+  + withdrawCash(BigDecimal): void
+  + depositCash(BigDecimal): void
+}
+class ChangeCurrencyController {
+  - inputBoundary: ChangeCurrencyInputBoundary
+  + updateAccountCurrency(int, String, String): void
+  + loadExchangeRates(String, LocalDate, LocalDate): void
+  + loadCurrencyCodes(): void
+  + loadSymbol(String): void
+  + loadAccountCurrency(int, String): void
+}
+interface ChangeCurrencyDataAccessInterface << interface >> {
+  + getAccountCurrency(int, String): String
+  + getCadPerUnitForRange(String, LocalDate, LocalDate): NavigableMap<LocalDate, BigDecimal>
+  + getSymbol(String): String
+  + updateAccountCurrency(int, String, String): void
+  + getCurrencyCodes(): String[]
+}
+interface ChangeCurrencyInputBoundary << interface >> {
+  + execute(ChangeCurrencyInputData): void
+}
+class ChangeCurrencyInputData {
+  - action: Action
+  - accountSelection: String
+  - endDate: LocalDate
+  - currencyCode: String
+  - userProfileId: int
+  - startDate: LocalDate
+  + getEndDate(): LocalDate
+  + loadSymbol(String): ChangeCurrencyInputData
+  + getAccountSelection(): String
+  + getStartDate(): LocalDate
+  + getCurrencyCode(): String
+  + getAction(): Action
+  + getUserProfileId(): int
+  + loadAccountCurrency(int, String): ChangeCurrencyInputData
+  + loadCurrencyCodes(): ChangeCurrencyInputData
+  + loadExchangeRates(String, LocalDate, LocalDate): ChangeCurrencyInputData
+  + updateAccountCurrency(int, String, String): ChangeCurrencyInputData
+}
+class ChangeCurrencyInteractor {
+  - dataAccess: ChangeCurrencyDataAccessInterface
+  - presenter: ChangeCurrencyOutputBoundary
+  + execute(ChangeCurrencyInputData): void
+}
+interface ChangeCurrencyOutputBoundary << interface >> {
+  + present(ChangeCurrencyOutputData): void
+  + presentError(String): void
+}
+class ChangeCurrencyOutputData {
+  - currencyCodes: String[]
+  - message: String
+  - accountCurrency: String
+  - exchangeRates: NavigableMap<LocalDate, BigDecimal>
+  - symbol: String
+  + getAccountCurrency(): String
+  + getExchangeRates(): NavigableMap<LocalDate, BigDecimal>
+  + getSymbol(): String
+  + getCurrencyCodes(): String[]
+  + getMessage(): String
+}
+class ChangeCurrencyPresenter {
+  - viewModel: ChangeCurrencyViewModel
+  + presentError(String): void
+  + present(ChangeCurrencyOutputData): void
+}
+class ChangeCurrencyViewModel {
+  - exchangeRates: NavigableMap<LocalDate, BigDecimal>
+  - currencyCodes: String[]
+  - accountCurrency: String
+  - symbol: String
+  - message: String
+  - error: boolean
+  ~ setSymbol(String): void
+  + getCurrencyCodes(): String[]
+  + getAccountCurrency(): String
+  ~ setMessage(String): void
+  ~ setAccountCurrency(String): void
+  ~ setError(boolean): void
+  ~ setExchangeRates(NavigableMap<LocalDate, BigDecimal>): void
+  + getMessage(): String
+  ~ setCurrencyCodes(String[]): void
+  + isError(): boolean
+  + getSymbol(): String
+  + getExchangeRates(): NavigableMap<LocalDate, BigDecimal>
+}
+class ChequingAccount {
+  - overdraftLimit: BigDecimal
+  + getAccountType(): AccountType
+  + setOverdraftLimit(BigDecimal): void
+  # canWithdraw(BigDecimal): boolean
+  + getOverdraftLimit(): BigDecimal
+}
+class CreateAccountApp {
+  + open(Window, int, String[]): CreateAccountViewModel
+}
+class CreateAccountController {
+  - inputBoundary: CreateAccountInputBoundary
+  + execute(int, String, AccountType, String, BigDecimal): void
+}
+interface CreateAccountInputBoundary << interface >> {
+  + execute(CreateAccountInputData): void
+}
+class CreateAccountInputData {
+  - userProfileId: int
+  - interestRate: BigDecimal
+  - accountName: String
+  - accountType: AccountType
+  - currencyCode: String
+  + getUserProfileId(): int
+  + getAccountName(): String
+  + getInterestRate(): BigDecimal
+  + getAccountType(): AccountType
+  + getCurrencyCode(): String
+}
+class CreateAccountInteractor {
+  - presenter: CreateAccountOutputBoundary
+  - dataAccess: AccountDataAccessInterface
+  + execute(CreateAccountInputData): void
+}
+interface CreateAccountOutputBoundary << interface >> {
+  + prepareFailView(String): void
+  + prepareSuccessView(CreateAccountOutputData): void
+}
+class CreateAccountOutputData {
+  - accountId: int
+  - accountName: String
+  - useCaseFailed: boolean
+  + isUseCaseFailed(): boolean
+  + getAccountId(): int
+  + getAccountName(): String
+}
+class CreateAccountPresenter {
+  - viewModel: CreateAccountViewModel
+  + prepareFailView(String): void
+  + prepareSuccessView(CreateAccountOutputData): void
+}
+class CreateAccountView {
+  - currency: JComboBox<String>
+  - userProfileId: int
+  - accountType: JComboBox<String>
+  - viewModel: CreateAccountViewModel
+  - interestRate: JTextField
+  - accountName: JTextField
+  - controller: CreateAccountController
+  - selectedAccountType(): AccountType
+  - revealInterestRate(AccountType, JLabel): void
+  - createAccount(): void
+  - showError(String): void
+}
+class CreateAccountViewModel {
+  - accountName: String
+  - message: String
+  - successful: boolean
+  + getAccountName(): String
+  + getMessage(): String
+  + setSuccessful(boolean): void
+  + setAccountName(String): void
+  + setMessage(String): void
+  + isSuccessful(): boolean
+}
+class FinanceTracker {
+  - launch(): void
+  + main(String[]): void
+}
+class FinanceTrackerView {
+  - incomeTotal: JLabel
+  - balance: JLabel
+  - currencyController: ChangeCurrencyController
+  - incomeRows: DefaultListModel<Transaction>
+  - interestRateLabel: JLabel
+  - receiptScanViewModel: ReceiptScanViewModel
+  - accountTypeLabel: JLabel
+  - expenseList: JList<Transaction>
+  - profileName: String
+  - viewModel: TransactionDashboardViewModel
+  - accrueInterest: JButton
+  - currencyDisplayWorker: SwingWorker<ArrayList<Object>, Void>
+  - transactionDisplayText: Map<Transaction, String>
+  - currencyViewModel: ChangeCurrencyViewModel
+  - incomeList: JList<Transaction>
+  - onLogout: Runnable
+  - convertedBalance: BigDecimal
+  - updatingAccounts: boolean
+  - expenseTotal: JLabel
+  - userProfileId: int
+  - controller: TransactionDashboardController
+  - receiptScanController: ReceiptScanController
+  - accounts: JComboBox<String>
+  - expenseRows: DefaultListModel<Transaction>
+  - getSymbol(String): String
+  - getRateForDate(NavigableMap<LocalDate, BigDecimal>, LocalDate): BigDecimal
+  - getCurrencyList(): String[]
+  - buildWindow(): void
+  - loadSelectedAccount(): void
+  - showError(String): void
+  - showMessage(): void
+  - showCurrencyDialog(): void
+  - refresh(): void
+  - showCreateAccountDialog(): void
+  - styleTotal(JLabel, Color): void
+  - accrueInterestActivate(int, String, BigDecimal, BigDecimal, String): void
+  - logOut(): void
+  - transactionPanel(String, JList<Transaction>, TransactionType): JPanel
+  - getDefaultCurrency(): String
+  - deleteSelected(TransactionType, JList<Transaction>): void
+  - transactionRenderer(): ListCellRenderer<Transaction>
+  - getDefaultCurrencyFor(String): String
+  - refreshTransactionLabels(): void
+  - selectedAccount(): String
+  - showAddDialog(): void
+}
+class JsonAccountDataAccess {
+  - filePath: Path
+  - read(): JSONObject
+  + nextAccountId(): int
+  - readAccount(JSONObject, int): Account
+  - write(JSONObject): void
+  + getUserProfile(int): UserProfile?
+  + accountNameExists(int, String): boolean
+  + saveAccount(Account, UserProfile): void
+}
+class JsonCurrencyDataAccess {
+  - symbolsByCode: Map<String, String>
+  - profilesPath: Path
+  + getCadPerUnitForRange(String, LocalDate, LocalDate): NavigableMap<LocalDate, BigDecimal>
+  + getCurrencyCodes(): String[]
+  + getAccountCurrency(int, String): String
+  + getSymbol(String): String
+  - readProfiles(): JSONObject
+  - findAccount(JSONObject, int, String): JSONObject
+  + updateAccountCurrency(int, String, String): void
+}
+class JsonTransactionDataAccess {
+  - filePath: Path
+  - findProfile(JSONObject, int): JSONObject
+  + deleteTransaction(int, String, TransactionType, int): boolean
+  - transactionKey(TransactionType): String
+  + getTransactions(int, String, TransactionType): List<Transaction>
+  - write(JSONObject): void
+  - read(): JSONObject
+  - findSelectedAccount(JSONObject, int, String): AccountSelection
+  + addTransaction(int, String, Transaction): void
+  + getAccountNames(int): List<String>
+  + getAccountSummary(int, String): AccountSummaryData
+  - selectionLabel(JSONObject, JSONObject): String
+  - deserializeAccount(JSONObject, int): Account
+}
+class JsonUserDataAccess {
+  - filePath: Path
+  + findUserByUsername(String): UserProfile?
+  - read(): JSONObject
+  + passwordMatches(UserProfile, String): boolean
+  - find(String, String): JSONObject?
+  + nextUserId(): int
+  + existUserName(String): boolean
+  - write(JSONObject): void
+  + saveUserProfile(UserProfile): void
+}
+class LoginApp {
+  + open(): LoginViewModel
+}
+class LoginController {
+  - loginInteractor: LoginInputBoundary
+  + execute(String, String): void
+}
+interface LoginDataAccessInterface << interface >> {
+  + passwordMatches(UserProfile, String): boolean
+  + findUserByUsername(String): UserProfile
+}
+interface LoginInputBoundary << interface >> {
+  + execute(LoginInputData): void
+}
+class LoginInputData {
+  - userName: String
+  - password: String
+  + getPassword(): String
+  + getUserName(): String
+}
+class LoginInteractor {
+  - presenter: LoginOutputBoudary
+  - dataAccessObject: LoginDataAccessInterface
+  + execute(LoginInputData): void
+}
+class LoginListener {
+  - model: LoginViewModel
+  - view: LoginView
+  - password: JPasswordField
+  + propertyChange(PropertyChangeEvent): void
+}
+interface LoginOutputBoudary << interface >> {
+  + prepareSuccessView(LoginOutputData): void
+  + prepareFailureView(String): void
+}
+class LoginOutputData {
+  - userId: int
+  - userName: String
+  + getUserName(): String
+  + getUserId(): int
+}
+class LoginPresenter {
+  - viewModel: LoginViewModel
+  + prepareSuccessView(LoginOutputData): void
+  + prepareFailureView(String): void
+}
+class LoginView
+class LoginViewModel {
+  - id: int
+  - userName: String
+  - message: String
+  - support: PropertyChangeSupport
+  + isSuccessful(): boolean
+  + addPropertyChangeListener(PropertyChangeListener): void
+  + getUserName(): String
+  + setModel(int, String, String): void
+  + getMessage(): String
+  + getId(): int
+}
+class OpenAIReceiptScanner {
+  - MODEL: String
+  - API_URL: String
+  - httpClient: HttpClient
+  + scanReceipt(byte[], String): ReceiptScanOutputData
+}
+interface PasswordHasher << interface >> {
+  + hash(String): String
+}
+class PasswordUtils {
+  - KEY_LENGTH: int
+  - ITERATIONS: int
+  + hash(String): String
+  - generateHash(String, byte[], int): byte[]
+  + verifyPassword(String, String): boolean
+}
+class ReceiptScanController {
+  - receiptScanInteractor: ReceiptScanInputBoundary
+  + execute(byte[], String): void
+}
+interface ReceiptScanInputBoundary << interface >> {
+  + execute(ReceiptScanInputData): void
+}
+class ReceiptScanInputData {
+  - mimeType: String
+  - imageBytes: byte[]
+  + getImageBytes(): byte[]
+  + getMimeType(): String
+}
+class ReceiptScanInteractor {
+  - receiptScanner: ReceiptScannerDataAccessInterface
+  - outputBoundary: ReceiptScanOutputBoundary
+  + execute(ReceiptScanInputData): void
+}
+interface ReceiptScanOutputBoundary << interface >> {
+  + prepareSuccessView(ReceiptScanOutputData): void
+  + prepareFailView(String): void
+}
+class ReceiptScanOutputData {
+  - currency: String
+  - date: LocalDate
+  - total: BigDecimal
+  - merchant: String
+  + getTotal(): BigDecimal
+  + getDate(): LocalDate
+  + getMerchant(): String
+  + getCurrency(): String
+}
+class ReceiptScanPresenter {
+  - viewModel: ReceiptScanViewModel
+  + prepareFailView(String): void
+  + prepareSuccessView(ReceiptScanOutputData): void
+}
+class ReceiptScanViewModel {
+  - currency: String
+  - merchant: String
+  - error: boolean
+  - total: BigDecimal
+  - date: LocalDate
+  - message: String
+  + isError(): boolean
+  + getCurrency(): String
+  + getTotal(): BigDecimal
+  ~ setReceiptData(String, BigDecimal, LocalDate, String): void
+  ~ setMessage(String): void
+  + getMessage(): String
+  ~ setError(boolean): void
+  + getMerchant(): String
+  + getDate(): LocalDate
+}
+interface ReceiptScannerDataAccessInterface << interface >> {
+  + scanReceipt(byte[], String): ReceiptScanOutputData
+}
+class SavingsAccount {
+  - annualInterestRate: BigDecimal
+  + setAnnualInterestRate(BigDecimal): void
+  + applyMonthlyInterest(): BigDecimal
+  + getAccountType(): AccountType
+  # canWithdraw(BigDecimal): boolean
+  + getAnnualInterestRate(): BigDecimal
+}
+class SignUpApp {
+  + open(): void
+}
+class SignUpController {
+  - signUpInteractor: SignUpInputBoundary
+  + execute(String, String, String): void
+}
+interface SignUpDataAccessInterface << interface >> {
+  + nextUserId(): int
+  + saveUserProfile(UserProfile): void
+  + existUserName(String): boolean
+}
+interface SignUpInputBoundary << interface >> {
+  + execute(SignUpInputData): void
+}
+class SignUpInputData {
+  - password: String
+  - userName: String
+  - repeatPassword: String
+  + getPassword(): String
+  + getUserName(): String
+  + getRepeatPassword(): String
+}
+class SignUpInteractor {
+  - dataAccessObject: SignUpDataAccessInterface
+  - userFactory: UserFactory
+  - presenter: SignUpOutputBoundary
+  - hasher: PasswordHasher
+  + execute(SignUpInputData): void
+}
+class SignUpListener {
+  - view: SignUpView
+  - model: SignUpViewModel
+  + propertyChange(PropertyChangeEvent): void
+}
+interface SignUpOutputBoundary << interface >> {
+  + prepareFailureView(String): void
+  + prepareSuccessView(SignUpOutputData): void
+}
+class SignUpOutputData {
+  - userName: String
+  + getUserName(): String
+}
+class SignUpPresenter {
+  - viewModel: SignUpViewModel
+  + prepareSuccessView(SignUpOutputData): void
+  + prepareFailureView(String): void
+}
+class SignUpView
+class SignUpViewModel {
+  - message: String
+  - successful: boolean
+  - support: PropertyChangeSupport
+  + isSuccessful(): boolean
+  + setResult(boolean, String): void
+  + getMessage(): String
+  + addPropertyChangeListener(PropertyChangeListener): void
+}
+class Transaction {
+  - account: Account
+  - type: TransactionType
+  - transactionCurrency: String
+  - date: LocalDate
+  - description: String
+  - amount: BigDecimal
+  - id: int
+  + getAmount(): BigDecimal
+  + getId(): int
+  + getCurrency(): String
+  + getAccount(): Account
+  + applyToAccount(BigDecimal): void
+  + getDate(): LocalDate
+  + getTransactionID(): int
+  + getType(): TransactionType
+  + getDescription(): String
+}
+class TransactionDashboardController {
+  - inputBoundary: TransactionDashboardInputBoundary
+  + deleteTransaction(int, String, TransactionType, int): void
+  + loadAccounts(int): void
+  + loadAccount(int, String): void
+  + addTransaction(int, String, TransactionType, BigDecimal, String, LocalDate, String): void
+}
+interface TransactionDashboardInputBoundary << interface >> {
+  + execute(TransactionDashboardInputData): void
+}
+class TransactionDashboardInputData {
+  - type: TransactionType
+  - transactionId: int
+  - amount: BigDecimal
+  - action: Action
+  - userProfileId: int
+  - date: LocalDate
+  - accountSelection: String
+  - description: String
+  - currency: String
+  + getTransactionId(): int
+  + loadAccounts(int): TransactionDashboardInputData
+  + getAction(): Action
+  + getType(): TransactionType
+  + delete(int, String, TransactionType, int): TransactionDashboardInputData
+  + getAccountSelection(): String
+  + loadAccount(int, String): TransactionDashboardInputData
+  + getUserProfileId(): int
+  + add(int, String, TransactionType, BigDecimal, String, LocalDate, String): TransactionDashboardInputData
+  + getAmount(): BigDecimal
+  + getDescription(): String
+  + getDate(): LocalDate
+  + getCurrency(): String
+}
+class TransactionDashboardInteractor {
+  - dataAccess: TransactionDataAccessInterface
+  - presenter: TransactionDashboardOutputBoundary
+  - presentAccount(int, String, String): void
+  - total(List<Transaction>): BigDecimal
+  + execute(TransactionDashboardInputData): void
+}
+interface TransactionDashboardOutputBoundary << interface >> {
+  + present(TransactionDashboardOutputData): void
+  + presentError(String): void
+}
+class TransactionDashboardOutputData {
+  - totalIncome: BigDecimal
+  - income: List<Transaction>
+  - totalExpenses: BigDecimal
+  - expenses: List<Transaction>
+  - accountSummary: AccountSummaryData
+  - message: String
+  - accounts: List<String>
+  + getMessage(): String
+  + getTotalIncome(): BigDecimal
+  + getIncome(): List<Transaction>
+  + getAccountSummary(): AccountSummaryData
+  + getAccounts(): List<String>
+  + getBalance(): BigDecimal
+  + getExpenses(): List<Transaction>
+  + getTotalExpenses(): BigDecimal
+}
+class TransactionDashboardPresenter {
+  - viewModel: TransactionDashboardViewModel
+  + present(TransactionDashboardOutputData): void
+  + presentError(String): void
+}
+class TransactionDashboardViewModel {
+  - income: List<Transaction>
+  - accounts: List<String>
+  - totalExpenses: BigDecimal
+  - accountSummary: AccountSummaryData
+  - error: boolean
+  - totalIncome: BigDecimal
+  - message: String
+  - expenses: List<Transaction>
+  + getExpenses(): List<Transaction>
+  ~ setTotals(BigDecimal, BigDecimal): void
+  + getAccountSummary(): AccountSummaryData
+  + getTotalExpenses(): BigDecimal
+  ~ setAccounts(List<String>): void
+  + getMessage(): String
+  ~ setIncome(List<Transaction>): void
+  ~ setError(boolean): void
+  ~ setExpenses(List<Transaction>): void
+  + getTotalIncome(): BigDecimal
+  + getAccounts(): List<String>
+  + getBalance(): BigDecimal
+  ~ setAccountSummary(AccountSummaryData): void
+  + isError(): boolean
+  + getIncome(): List<Transaction>
+  ~ setMessage(String): void
+}
+interface TransactionDataAccessInterface << interface >> {
+  + getAccountNames(int): List<String>
+  + deleteTransaction(int, String, TransactionType, int): boolean
+  + getTransactions(int, String, TransactionType): List<Transaction>
+  + getAccountSummary(int, String): AccountSummaryData
+  + addTransaction(int, String, Transaction): void
+}
+enum TransactionType << enumeration >> {
+  + INCOME:
+  + EXPENSE:
+  + values(): TransactionType[]
+  + valueOf(String): TransactionType
+}
+class UserFactory {
+  + create(int, String, String): UserProfile
+}
+class UserProfile {
+  - name: String
+  - userID: int
+  - createdAt: LocalDateTime
+  - passwordHash: String
+  - accounts: List<Account>
+  + getName(): String
+  + getAccounts(): List<Account>
+  + getId(): int
+  + getPasswordHash(): String
+  + removeAccount(int): void
+  + getUserID(): int
+  + rename(String): void
+  + addAccount(Account): void
+  + getNumAccounts(): int
+  + getCreatedAt(): LocalDateTime
+}
+
+AccountSummaryData                 "1" *-[#595959,plain]-> "accountType\n1" AccountType
+BankOfCanadaDataAccess              -[#595959,dashed]->  BoCReader                          : "«create»"
+CashAccount                         -[#000082,plain]-^  Account
+ChangeCurrencyController           "1" *-[#595959,plain]-> "inputBoundary\n1" ChangeCurrencyInputBoundary
+ChangeCurrencyInteractor           "1" *-[#595959,plain]-> "dataAccess\n1" ChangeCurrencyDataAccessInterface
+ChangeCurrencyInteractor            -[#008200,dashed]-^  ChangeCurrencyInputBoundary
+ChangeCurrencyInteractor           "1" *-[#595959,plain]-> "presenter\n1" ChangeCurrencyOutputBoundary
+ChangeCurrencyInteractor            -[#595959,dashed]->  ChangeCurrencyOutputData           : "«create»"
+ChangeCurrencyPresenter             -[#008200,dashed]-^  ChangeCurrencyOutputBoundary
+ChangeCurrencyPresenter            "1" *-[#595959,plain]-> "viewModel\n1" ChangeCurrencyViewModel
+ChequingAccount                     -[#000082,plain]-^  Account
+CreateAccountApp                    -[#595959,dashed]->  CreateAccountController            : "«create»"
+CreateAccountApp                    -[#595959,dashed]->  CreateAccountInteractor            : "«create»"
+CreateAccountApp                    -[#595959,dashed]->  CreateAccountPresenter             : "«create»"
+CreateAccountApp                    -[#595959,dashed]->  CreateAccountView                  : "«create»"
+CreateAccountApp                    -[#595959,dashed]->  CreateAccountViewModel             : "«create»"
+CreateAccountApp                    -[#595959,dashed]->  JsonAccountDataAccess              : "«create»"
+CreateAccountController            "1" *-[#595959,plain]-> "inputBoundary\n1" CreateAccountInputBoundary
+CreateAccountController             -[#595959,dashed]->  CreateAccountInputData             : "«create»"
+CreateAccountInputData             "1" *-[#595959,plain]-> "accountType\n1" AccountType
+CreateAccountInteractor            "1" *-[#595959,plain]-> "dataAccess\n1" AccountDataAccessInterface
+CreateAccountInteractor             -[#595959,dashed]->  CashAccount                        : "«create»"
+CreateAccountInteractor             -[#595959,dashed]->  ChequingAccount                    : "«create»"
+CreateAccountInteractor             -[#008200,dashed]-^  CreateAccountInputBoundary
+CreateAccountInteractor            "1" *-[#595959,plain]-> "presenter\n1" CreateAccountOutputBoundary
+CreateAccountInteractor             -[#595959,dashed]->  CreateAccountOutputData            : "«create»"
+CreateAccountInteractor             -[#595959,dashed]->  SavingsAccount                     : "«create»"
+CreateAccountPresenter              -[#008200,dashed]-^  CreateAccountOutputBoundary
+CreateAccountPresenter             "1" *-[#595959,plain]-> "viewModel\n1" CreateAccountViewModel
+CreateAccountView                  "1" *-[#595959,plain]-> "controller\n1" CreateAccountController
+CreateAccountView                  "1" *-[#595959,plain]-> "viewModel\n1" CreateAccountViewModel
+FinanceTracker                      -[#595959,dashed]->  ChangeCurrencyController           : "«create»"
+FinanceTracker                      -[#595959,dashed]->  ChangeCurrencyInteractor           : "«create»"
+FinanceTracker                      -[#595959,dashed]->  ChangeCurrencyPresenter            : "«create»"
+FinanceTracker                      -[#595959,dashed]->  ChangeCurrencyViewModel            : "«create»"
+FinanceTracker                      -[#595959,dashed]->  FinanceTrackerView                 : "«create»"
+FinanceTracker                      -[#595959,dashed]->  JsonCurrencyDataAccess             : "«create»"
+FinanceTracker                      -[#595959,dashed]->  JsonTransactionDataAccess          : "«create»"
+FinanceTracker                      -[#595959,dashed]->  OpenAIReceiptScanner               : "«create»"
+FinanceTracker                      -[#595959,dashed]->  ReceiptScanController              : "«create»"
+FinanceTracker                      -[#595959,dashed]->  ReceiptScanInteractor              : "«create»"
+FinanceTracker                      -[#595959,dashed]->  ReceiptScanPresenter               : "«create»"
+FinanceTracker                      -[#595959,dashed]->  ReceiptScanViewModel               : "«create»"
+FinanceTracker                      -[#595959,dashed]->  TransactionDashboardController     : "«create»"
+FinanceTracker                      -[#595959,dashed]->  TransactionDashboardInteractor     : "«create»"
+FinanceTracker                      -[#595959,dashed]->  TransactionDashboardPresenter      : "«create»"
+FinanceTracker                      -[#595959,dashed]->  TransactionDashboardViewModel      : "«create»"
+FinanceTrackerView                 "1" *-[#595959,plain]-> "currencyController\n1" ChangeCurrencyController
+FinanceTrackerView                 "1" *-[#595959,plain]-> "currencyViewModel\n1" ChangeCurrencyViewModel
+FinanceTrackerView                 "1" *-[#595959,plain]-> "receiptScanController\n1" ReceiptScanController
+FinanceTrackerView                 "1" *-[#595959,plain]-> "receiptScanViewModel\n1" ReceiptScanViewModel
+FinanceTrackerView                 "1" *-[#595959,plain]-> "transactionDisplayText\n*" Transaction
+FinanceTrackerView                 "1" *-[#595959,plain]-> "controller\n1" TransactionDashboardController
+FinanceTrackerView                 "1" *-[#595959,plain]-> "viewModel\n1" TransactionDashboardViewModel
+JsonAccountDataAccess               -[#008200,dashed]-^  AccountDataAccessInterface
+JsonAccountDataAccess               -[#595959,dashed]->  CashAccount                        : "«create»"
+JsonAccountDataAccess               -[#595959,dashed]->  ChequingAccount                    : "«create»"
+JsonAccountDataAccess               -[#595959,dashed]->  SavingsAccount                     : "«create»"
+JsonAccountDataAccess               -[#595959,dashed]->  UserProfile                        : "«create»"
+JsonCurrencyDataAccess              -[#008200,dashed]-^  ChangeCurrencyDataAccessInterface
+JsonTransactionDataAccess           -[#595959,dashed]->  AccountSummaryData                 : "«create»"
+JsonTransactionDataAccess           -[#595959,dashed]->  CashAccount                        : "«create»"
+JsonTransactionDataAccess           -[#595959,dashed]->  ChequingAccount                    : "«create»"
+JsonTransactionDataAccess           -[#595959,dashed]->  SavingsAccount                     : "«create»"
+JsonTransactionDataAccess           -[#595959,dashed]->  Transaction                        : "«create»"
+JsonTransactionDataAccess           -[#008200,dashed]-^  TransactionDataAccessInterface
+JsonUserDataAccess                  -[#008200,dashed]-^  LoginDataAccessInterface
+JsonUserDataAccess                  -[#008200,dashed]-^  SignUpDataAccessInterface
+JsonUserDataAccess                  -[#595959,dashed]->  UserProfile                        : "«create»"
+LoginApp                            -[#595959,dashed]->  JsonUserDataAccess                 : "«create»"
+LoginApp                            -[#595959,dashed]->  LoginController                    : "«create»"
+LoginApp                            -[#595959,dashed]->  LoginInteractor                    : "«create»"
+LoginApp                            -[#595959,dashed]->  LoginPresenter                     : "«create»"
+LoginApp                            -[#595959,dashed]->  LoginView                          : "«create»"
+LoginApp                            -[#595959,dashed]->  LoginViewModel                     : "«create»"
+LoginController                    "1" *-[#595959,plain]-> "loginInteractor\n1" LoginInputBoundary
+LoginController                     -[#595959,dashed]->  LoginInputData                     : "«create»"
+LoginInteractor                    "1" *-[#595959,plain]-> "dataAccessObject\n1" LoginDataAccessInterface
+LoginInteractor                     -[#008200,dashed]-^  LoginInputBoundary
+LoginInteractor                    "1" *-[#595959,plain]-> "presenter\n1" LoginOutputBoudary
+LoginInteractor                     -[#595959,dashed]->  LoginOutputData                    : "«create»"
+LoginListener                      "1" *-[#595959,plain]-> "view\n1" LoginView
+LoginListener                      "1" *-[#595959,plain]-> "model\n1" LoginViewModel
+LoginPresenter                      -[#008200,dashed]-^  LoginOutputBoudary
+LoginPresenter                     "1" *-[#595959,plain]-> "viewModel\n1" LoginViewModel
+LoginView                           -[#595959,dashed]->  LoginListener                      : "«create»"
+OpenAIReceiptScanner                -[#595959,dashed]->  ReceiptScanOutputData              : "«create»"
+OpenAIReceiptScanner                -[#008200,dashed]-^  ReceiptScannerDataAccessInterface
+PasswordUtils                       -[#008200,dashed]-^  PasswordHasher
+ReceiptScanController              "1" *-[#595959,plain]-> "receiptScanInteractor\n1" ReceiptScanInputBoundary
+ReceiptScanController               -[#595959,dashed]->  ReceiptScanInputData               : "«create»"
+ReceiptScanInteractor               -[#008200,dashed]-^  ReceiptScanInputBoundary
+ReceiptScanInteractor              "1" *-[#595959,plain]-> "outputBoundary\n1" ReceiptScanOutputBoundary
+ReceiptScanInteractor              "1" *-[#595959,plain]-> "receiptScanner\n1" ReceiptScannerDataAccessInterface
+ReceiptScanPresenter                -[#008200,dashed]-^  ReceiptScanOutputBoundary
+ReceiptScanPresenter               "1" *-[#595959,plain]-> "viewModel\n1" ReceiptScanViewModel
+SavingsAccount                      -[#000082,plain]-^  Account
+SignUpApp                           -[#595959,dashed]->  JsonUserDataAccess                 : "«create»"
+SignUpApp                           -[#595959,dashed]->  PasswordUtils                      : "«create»"
+SignUpApp                           -[#595959,dashed]->  SignUpController                   : "«create»"
+SignUpApp                           -[#595959,dashed]->  SignUpInteractor                   : "«create»"
+SignUpApp                           -[#595959,dashed]->  SignUpPresenter                    : "«create»"
+SignUpApp                           -[#595959,dashed]->  SignUpView                         : "«create»"
+SignUpApp                           -[#595959,dashed]->  SignUpViewModel                    : "«create»"
+SignUpApp                           -[#595959,dashed]->  UserFactory                        : "«create»"
+SignUpController                   "1" *-[#595959,plain]-> "signUpInteractor\n1" SignUpInputBoundary
+SignUpController                    -[#595959,dashed]->  SignUpInputData                    : "«create»"
+SignUpInteractor                   "1" *-[#595959,plain]-> "hasher\n1" PasswordHasher
+SignUpInteractor                   "1" *-[#595959,plain]-> "dataAccessObject\n1" SignUpDataAccessInterface
+SignUpInteractor                    -[#008200,dashed]-^  SignUpInputBoundary
+SignUpInteractor                   "1" *-[#595959,plain]-> "presenter\n1" SignUpOutputBoundary
+SignUpInteractor                    -[#595959,dashed]->  SignUpOutputData                   : "«create»"
+SignUpInteractor                   "1" *-[#595959,plain]-> "userFactory\n1" UserFactory
+SignUpListener                     "1" *-[#595959,plain]-> "view\n1" SignUpView
+SignUpListener                     "1" *-[#595959,plain]-> "model\n1" SignUpViewModel
+SignUpPresenter                     -[#008200,dashed]-^  SignUpOutputBoundary
+SignUpPresenter                    "1" *-[#595959,plain]-> "viewModel\n1" SignUpViewModel
+SignUpView                          -[#595959,dashed]->  SignUpListener                     : "«create»"
+Transaction                        "1" *-[#595959,plain]-> "account\n1" Account
+Transaction                        "1" *-[#595959,plain]-> "type\n1" TransactionType
+TransactionDashboardController     "1" *-[#595959,plain]-> "inputBoundary\n1" TransactionDashboardInputBoundary
+TransactionDashboardInputData      "1" *-[#595959,plain]-> "type\n1" TransactionType
+TransactionDashboardInteractor      -[#595959,dashed]->  Transaction                        : "«create»"
+TransactionDashboardInteractor      -[#008200,dashed]-^  TransactionDashboardInputBoundary
+TransactionDashboardInteractor     "1" *-[#595959,plain]-> "presenter\n1" TransactionDashboardOutputBoundary
+TransactionDashboardInteractor      -[#595959,dashed]->  TransactionDashboardOutputData     : "«create»"
+TransactionDashboardInteractor     "1" *-[#595959,plain]-> "dataAccess\n1" TransactionDataAccessInterface
+TransactionDashboardOutputData     "1" *-[#595959,plain]-> "accountSummary\n1" AccountSummaryData
+TransactionDashboardOutputData     "1" *-[#595959,plain]-> "income\n*" Transaction
+TransactionDashboardPresenter       -[#008200,dashed]-^  TransactionDashboardOutputBoundary
+TransactionDashboardPresenter      "1" *-[#595959,plain]-> "viewModel\n1" TransactionDashboardViewModel
+TransactionDashboardViewModel      "1" *-[#595959,plain]-> "accountSummary\n1" AccountSummaryData
+TransactionDashboardViewModel      "1" *-[#595959,plain]-> "income\n*" Transaction
+UserFactory                         -[#595959,dashed]->  UserProfile                        : "«create»"
+UserProfile                        "1" *-[#595959,plain]-> "accounts\n*" Account
+@enduml

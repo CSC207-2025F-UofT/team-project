@@ -221,6 +221,7 @@ Defines the different types of transaction categories supported by the applicati
 ## Design Diagrams
 
 ### UML Class Diagram
+[![Finance Tracker UML](UML%20Diagram/FinanceTracker.svg)](UML%20Diagram/FinanceTracker.svg)
 
 
 ### Sequence Diagrams
