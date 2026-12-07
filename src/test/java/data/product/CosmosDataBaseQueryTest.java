@@ -61,11 +61,11 @@ class CosmosDataBaseQueryTest {
     }
 
     @Test
-    void colorsAloneRankByOklabAndKeepOnlyCloseColors() {
+    void colorsAloneRankByOklabWithoutAFullScanThreshold() {
         SqlQuerySpec query = CosmosDataBase.buildQuery(
                 filters("", List.of("#ff0000")), ALL_FILTERS, ALL_RANKINGS);
 
-        assertEquals("SELECT TOP 100 " + FIELDS + " FROM c WHERE VectorDistance(c.oklab, @p0) >= @p1"
+        assertEquals("SELECT TOP 100 " + FIELDS + " FROM c"
                 + " ORDER BY VectorDistance(c.oklab, @embedding)", query.getQueryText());
     }
 
