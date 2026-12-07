@@ -86,7 +86,7 @@ import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchHelper;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInterface;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchOutputData;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
-import view.daily_summary.planned_meal.AddPlannedPortionlView;
+import view.daily_summary.planned_meal.AddPlannedPortionView;
 import view.daily_summary.planned_meal.CreatePlanView;
 import view.meal_generator.GenerateMealView;
 import view.food_bank.FoodBankView;
@@ -765,7 +765,7 @@ class GenerateMealIntegrationTest {
             click(createPlan, "Create Plan");
             assertLabel(createPlan, "Plan created for " + date);
 
-            AddPlannedPortionlView plannedMeal = app.buildAddPlannedMealView();
+            AddPlannedPortionView plannedMeal = app.buildAddPlannedMealView();
             String grams = table.getValueAt(0, 2).toString().replace(" g", "");
             setFields(plannedMeal, List.of(date.toString(), grams, ""));
             click(plannedMeal, "Load Options");

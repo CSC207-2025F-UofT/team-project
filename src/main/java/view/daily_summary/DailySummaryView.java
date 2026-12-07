@@ -13,8 +13,8 @@ import interface_adapter.actual_meal.actual_meal_slot.remove_actual_meal_slot.Re
 import interface_adapter.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryViewModel;
-import interface_adapter.planned_meal.planned_meal_slot.add_planned_meal_slot.AddMealSlotController;
-import interface_adapter.planned_meal.planned_meal_slot.remove_planned_meal_slot.RemoveMealSlotController;
+import interface_adapter.planned_meal.planned_meal_slot.add_planned_meal_slot.AddPlannedMealSlotController;
+import interface_adapter.planned_meal.planned_meal_slot.remove_planned_meal_slot.RemovePlannedMealSlotController;
 import interface_adapter.planned_meal.planned_meal_slot.PlannedMealSlotViewModel;
 import interface_adapter.planned_meal.create_plan.CreatePlanController;
 import interface_adapter.planned_meal.create_plan.CreatePlanViewModel;
@@ -87,8 +87,8 @@ public class DailySummaryView extends JPanel {
     private LocalDate selectedDate = LocalDate.now();
     private CreatePlanController createPlanController;
     private CreatePlanViewModel createPlanViewModel;
-    private AddMealSlotController addSlotController;
-    private RemoveMealSlotController removeSlotController;
+    private AddPlannedMealSlotController addSlotController;
+    private RemovePlannedMealSlotController removeSlotController;
     private PlannedMealSlotViewModel slotEditViewModel;
     private AddPlannedPortionController addPlannedMealController;
     private AddPlannedPortionViewModel addPlannedMealViewModel;
@@ -159,8 +159,8 @@ public class DailySummaryView extends JPanel {
     public void configurePlannedMealSlots(
             CreatePlanController createPlanController,
             CreatePlanViewModel createPlanViewModel,
-            AddMealSlotController addSlotController,
-            RemoveMealSlotController removeSlotController,
+            AddPlannedMealSlotController addSlotController,
+            RemovePlannedMealSlotController removeSlotController,
             PlannedMealSlotViewModel slotEditViewModel) {
         this.createPlanController = Objects.requireNonNull(createPlanController);
         this.createPlanViewModel = Objects.requireNonNull(createPlanViewModel);

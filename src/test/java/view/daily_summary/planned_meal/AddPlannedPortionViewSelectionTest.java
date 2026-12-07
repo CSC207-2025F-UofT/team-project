@@ -53,7 +53,7 @@ class AddPlannedPortionViewSelectionTest {
                                 + ":" + input.getSecondSlotId()));
 
         SwingUtilities.invokeAndWait(() -> {
-            AddPlannedPortionlView view = new AddPlannedPortionlView(
+            AddPlannedPortionView view = new AddPlannedPortionView(
                     new AddPlannedPortionController(addUseCase),
                     new ChangePlannedPortionController(input -> {}),
                     new RemovePlannedPortionController(input -> {}),
@@ -100,7 +100,7 @@ class AddPlannedPortionViewSelectionTest {
                 });
 
         SwingUtilities.invokeAndWait(() -> {
-            AddPlannedPortionlView view = new AddPlannedPortionlView(
+            AddPlannedPortionView view = new AddPlannedPortionView(
                     new AddPlannedPortionController(addUseCase),
                     changeController,
                     new RemovePlannedPortionController(input -> {}),

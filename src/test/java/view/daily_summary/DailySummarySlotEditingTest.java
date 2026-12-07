@@ -3,8 +3,8 @@ package view.daily_summary;
 import entity.NutritionTotals;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryViewModel;
-import interface_adapter.planned_meal.planned_meal_slot.add_planned_meal_slot.AddMealSlotController;
-import interface_adapter.planned_meal.planned_meal_slot.remove_planned_meal_slot.RemoveMealSlotController;
+import interface_adapter.planned_meal.planned_meal_slot.add_planned_meal_slot.AddPlannedMealSlotController;
+import interface_adapter.planned_meal.planned_meal_slot.remove_planned_meal_slot.RemovePlannedMealSlotController;
 import interface_adapter.planned_meal.planned_meal_slot.PlannedMealSlotViewModel;
 import interface_adapter.planned_meal.create_plan.CreatePlanController;
 import interface_adapter.planned_meal.create_plan.CreatePlanViewModel;
@@ -45,8 +45,8 @@ class DailySummarySlotEditingTest {
                     model);
             view.configurePlannedMealSlots(
                     new CreatePlanController(input -> { }), new CreatePlanViewModel(),
-                    new AddMealSlotController(input -> { }),
-                    new RemoveMealSlotController(input -> { }),
+                    new AddPlannedMealSlotController(input -> { }),
+                    new RemovePlannedMealSlotController(input -> { }),
                     new PlannedMealSlotViewModel());
             view.configurePlannedFoodAdding(new AddPlannedPortionController(
                     new AddPlannedPortionInputBoundary() {

@@ -7,10 +7,10 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /** Converts a UI request into the remove-slot use-case input. */
-public final class RemoveMealSlotController {
+public final class RemovePlannedMealSlotController {
     private final RemoveMealSlotInputBoundary interactor;
 
-    public RemoveMealSlotController(RemoveMealSlotInputBoundary interactor) {
+    public RemovePlannedMealSlotController(RemoveMealSlotInputBoundary interactor) {
         this.interactor = Objects.requireNonNull(interactor);
     }
 

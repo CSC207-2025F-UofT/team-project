@@ -1,4 +1,4 @@
-package use_case.actual_meal.actual_portion.add_acutal_portion;
+package use_case.actual_meal.actual_portion.add_actual_portion;
 
 import entity.DailyFoodLog;
 import entity.FoodItem;
@@ -8,7 +8,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.actual_meal.ActualMealDataAccessException;
 import use_case.actual_meal.ActualMealDataAccessInterface;
-import use_case.actual_meal.actual_portion.add_actual_portion.*;
 import use_case.food_bank.FoodBankLookupDataAccessInterface;
 
 import java.time.Clock;

@@ -19,7 +19,7 @@ import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-public class AddPlannedPortionlView extends JPanel {
+public class AddPlannedPortionView extends JPanel {
 
     private final JTextField dateField =
             new JTextField(LocalDate.now().toString());
@@ -48,7 +48,7 @@ public class AddPlannedPortionlView extends JPanel {
 
     private LocalDate loadedDate;
 
-    public AddPlannedPortionlView(
+    public AddPlannedPortionView(
             AddPlannedPortionController addController,
             ChangePlannedPortionController changeController,
             RemovePlannedPortionController removeController,

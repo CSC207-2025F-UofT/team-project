@@ -31,10 +31,10 @@ import interface_adapter.diet_history.DietHistoryViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryPresenter;
 import interface_adapter.daily_summary.DailySummaryViewModel;
-import interface_adapter.planned_meal.planned_meal_slot.add_planned_meal_slot.AddMealSlotController;
+import interface_adapter.planned_meal.planned_meal_slot.add_planned_meal_slot.AddPlannedMealSlotController;
 import interface_adapter.planned_meal.planned_meal_slot.PlannedMealSlotPresenter;
 import interface_adapter.planned_meal.planned_meal_slot.PlannedMealSlotViewModel;
-import interface_adapter.planned_meal.planned_meal_slot.remove_planned_meal_slot.RemoveMealSlotController;
+import interface_adapter.planned_meal.planned_meal_slot.remove_planned_meal_slot.RemovePlannedMealSlotController;
 import interface_adapter.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionController;
 import interface_adapter.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionPresenter;
 import interface_adapter.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionController;
@@ -137,7 +137,7 @@ import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAcces
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchHelper;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInterface;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
-import view.daily_summary.planned_meal.AddPlannedPortionlView;
+import view.daily_summary.planned_meal.AddPlannedPortionView;
 import view.daily_summary.planned_meal.CreatePlanView;
 import view.daily_summary.DailySummaryView;
 import view.diet_history.DietHistoryView;
@@ -464,7 +464,7 @@ public class AppBuilder {
      *
      * @return configured Add Planned Meal view
      */
-    public AddPlannedPortionlView buildAddPlannedMealView() {
+    public AddPlannedPortionView buildAddPlannedMealView() {
         AddPlannedPortionViewModel viewModel =
                 new AddPlannedPortionViewModel();
 
@@ -509,7 +509,7 @@ public class AppBuilder {
         SwapPlannedMealsController swapController =
                 new SwapPlannedMealsController(swapInteractor);
 
-        return new AddPlannedPortionlView(
+        return new AddPlannedPortionView(
                 controller, changeController, removeController,
                 swapController, viewModel);
     }
@@ -542,9 +542,9 @@ public class AppBuilder {
 
         PlannedMealSlotViewModel slotViewModel = new PlannedMealSlotViewModel();
         PlannedMealSlotPresenter slotPresenter = new PlannedMealSlotPresenter(slotViewModel);
-        AddMealSlotController addSlotController = new AddMealSlotController(
+        AddPlannedMealSlotController addSlotController = new AddPlannedMealSlotController(
                 new AddMealSlotInteractor(mealSlotDataAccess, slotPresenter));
-        RemoveMealSlotController removeSlotController = new RemoveMealSlotController(
+        RemovePlannedMealSlotController removeSlotController = new RemovePlannedMealSlotController(
                 new RemoveMealSlotInteractor(mealSlotDataAccess, slotPresenter));
 
         summaryView.configurePlannedMealSlots(createController, createViewModel,

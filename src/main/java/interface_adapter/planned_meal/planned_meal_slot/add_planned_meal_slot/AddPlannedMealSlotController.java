@@ -7,10 +7,10 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /** Converts a UI request into the add-slot use-case input. */
-public final class AddMealSlotController {
+public final class AddPlannedMealSlotController {
     private final AddMealSlotInputBoundary interactor;
 
-    public AddMealSlotController(AddMealSlotInputBoundary interactor) {
+    public AddPlannedMealSlotController(AddMealSlotInputBoundary interactor) {
         this.interactor = Objects.requireNonNull(interactor);
     }
 
