@@ -8,6 +8,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dialog;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -17,14 +18,18 @@ import java.awt.Shape;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
+import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 
 /**
  * The week calendar (use case 4): seven day columns with the time down the left side, and one box
@@ -143,39 +148,47 @@ public class CalenderWeekView extends JPanel implements PropertyChangeListener {
     }
   }
 
-  // Shows the event editor in its own window, which fills itself from the same view model
-  // The window is built once and reused, so the editor only registers as a listener once
+  // Shows the event editor in its own window, which fills itself from the same view model, and
+  // hides the main window until the student goes back. The editor window is built once and
+  // reused, so the editor only registers as a listener once.
   private void openEditor() {
+    Window mainWindow = SwingUtilities.getWindowAncestor(this);
     if (editorDialog == null) {
-      Window owner = SwingUtilities.getWindowAncestor(this);
-      editorDialog = new JDialog(owner, "Edit event", Dialog.ModalityType.MODELESS);
-      editorDialog.add(new EventEditorView(viewModel, controller));
+      // No owner on purpose: a window owned by the main window would be hidden along with it
+      editorDialog = new JDialog((Window) null, "Edit event", Dialog.ModalityType.MODELESS);
+      editorDialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+      editorDialog.addWindowListener(
+          new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+              backToMainWindow(); // closing the editor also returns to the main window
+            }
+          });
+
+      JButton backButton = new JButton("Back to main window");
+      backButton.addActionListener(e -> backToMainWindow());
+      JPanel backRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
+      backRow.add(backButton);
+
+      editorDialog.add(new EventEditorView(viewModel, controller), BorderLayout.CENTER);
+      editorDialog.add(backRow, BorderLayout.SOUTH);
       editorDialog.pack();
-      placeEditorBeside(owner);
     }
+    editorDialog.setLocationRelativeTo(mainWindow); // where the main window was
     editorDialog.setVisible(true);
     editorDialog.toFront();
+    if (mainWindow != null) {
+      mainWindow.setVisible(false);
+    }
   }
 
-  // Puts the editor to the right of the calendar window so the week stays clickable.
-  // If there is no room on the right, it goes below the window, and failing that, in the screen's
-  // top right corner.
-  private void placeEditorBeside(Window owner) {
-    if (owner == null) {
-      editorDialog.setLocationRelativeTo(null);
-      return;
-    }
-    java.awt.Rectangle screen =
-        GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-    int gap = 8;
-    int rightX = owner.getX() + owner.getWidth() + gap;
-    int belowY = owner.getY() + owner.getHeight() + gap;
-    if (rightX + editorDialog.getWidth() <= screen.x + screen.width) {
-      editorDialog.setLocation(rightX, owner.getY());
-    } else if (belowY + editorDialog.getHeight() <= screen.y + screen.height) {
-      editorDialog.setLocation(owner.getX(), belowY);
-    } else {
-      editorDialog.setLocation(screen.x + screen.width - editorDialog.getWidth(), screen.y);
+  // Closes the editor and shows the main window again, with the calendar already redrawn
+  private void backToMainWindow() {
+    editorDialog.setVisible(false);
+    Window mainWindow = SwingUtilities.getWindowAncestor(this);
+    if (mainWindow != null) {
+      mainWindow.setVisible(true);
+      mainWindow.toFront();
     }
   }
 

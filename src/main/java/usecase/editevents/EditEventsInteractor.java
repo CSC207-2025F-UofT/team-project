@@ -3,21 +3,34 @@ package usecase.editevents;
 import entity.Event;
 import entity.FocusBlock;
 import entity.Schedule;
+import entity.Task;
 import entity.TimeBlock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import usecase.EventDataAccessInterface;
 import usecase.ScheduleDataAccessInterface;
+import usecase.TaskDataAccessInterface;
 
 /**
  * The view and edit schedule use case (use case 4).
  *
  * <p>It shows the generated schedule, and lets the student change a block's title, day, time or
- * length. An edit that would overlap another block is rejected and the schedule is left unchanged.
+ * length. An edit that would overlap another block, start before the day starts, end after the
+ * day ends, or run past midnight is rejected and the schedule is left unchanged.
+ *
+ * <p>A saved edit also updates the rest of the app, so it survives the next Generate:
+ *
+ * <ul>
+ *   <li>an edited event is saved to the event storage, which Generate plans around;
+ *   <li>an edited focus block's title and description are copied to its task and to every other
+ *       focus block of that task. Its time and length do not change the task's estimate.
+ * </ul>
  */
 public class EditEventsInteractor implements EditEventsInputBoundary {
   private static final String NO_SCHEDULE = "There is no schedule to edit yet";
@@ -25,9 +38,13 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
   private static final String TITLE_REQUIRED = "Title cannot be empty";
   private static final String DURATION_INVALID = "Duration must be greater than 0 minutes";
   private static final String TIME_REQUIRED = "Start time and weekday are required";
+  private static final String CROSSES_MIDNIGHT = "A block cannot run past midnight";
+  private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 
   private final EditEventsOutputBoundary presenter;
   private final ScheduleDataAccessInterface eventStorage;
+  private final EventDataAccessInterface calendarEvents; // null: event edits stay in the schedule
+  private final TaskDataAccessInterface tasks; // null: focus block edits do not reach the tasks
 
   /**
    * Creates the interactor.
@@ -37,8 +54,26 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
    */
   public EditEventsInteractor(
       EditEventsOutputBoundary presenter, ScheduleDataAccessInterface eventStorage) {
+    this(presenter, eventStorage, null, null);
+  }
+
+  /**
+   * Creates the interactor that also keeps the events and tasks in step with the edits.
+   *
+   * @param presenter where results and error messages are sent
+   * @param eventStorage where the schedule is loaded from and saved to
+   * @param calendarEvents the imported events; an edited event is saved here
+   * @param tasks the to-do list; a renamed focus block renames its task here
+   */
+  public EditEventsInteractor(
+      EditEventsOutputBoundary presenter,
+      ScheduleDataAccessInterface eventStorage,
+      EventDataAccessInterface calendarEvents,
+      TaskDataAccessInterface tasks) {
     this.presenter = presenter;
     this.eventStorage = eventStorage;
+    this.calendarEvents = calendarEvents;
+    this.tasks = tasks;
   }
 
   // use case methods
@@ -94,6 +129,11 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
         presenter.prepareFailView(outsideRangeMessage(schedule));
         return;
       }
+      String dayError = checkInsideDay(schedule, updated);
+      if (dayError != null) {
+        presenter.prepareFailView(dayError);
+        return;
+      }
       // puts the old block back by itself if the updated one conflicts with another block
       schedule.replaceTimeBlock(old.getId(), updated);
     } catch (IllegalArgumentException invalid) {
@@ -101,11 +141,68 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
       return;
     }
 
+    if (updated instanceof FocusBlock) {
+      copyToTask(schedule, (FocusBlock) updated);
+    }
     eventStorage.saveSchedule(schedule);
+    if (updated instanceof Event && calendarEvents != null) {
+      calendarEvents.saveEvent((Event) updated); // replaces the stored event with the same id
+    }
     presenter.prepareSuccessView(output(toEventData(updated), schedule));
   }
 
   // helper functions
+
+  // The block must start and end on the same day, between the schedule's day start and day end.
+  // Returns an error message, or null if it fits.
+  private String checkInsideDay(Schedule schedule, TimeBlock block) {
+    if (!block.getEnd().toLocalDate().equals(block.getStart().toLocalDate())) {
+      return CROSSES_MIDNIGHT;
+    }
+    LocalTime start = block.getStart().toLocalTime();
+    LocalTime end = block.getEnd().toLocalTime();
+    if (start.isBefore(schedule.getDayStart()) || end.isAfter(schedule.getDayEnd())) {
+      return "A block must be between "
+          + schedule.getDayStart().format(CLOCK)
+          + " and "
+          + schedule.getDayEnd().format(CLOCK)
+          + ", the schedule's day";
+    }
+    return null;
+  }
+
+  // Gives the focus block's task, and every other focus block of that task, the block's new title
+  // and description. Times are not touched, so the other blocks always still fit.
+  private void copyToTask(Schedule schedule, FocusBlock edited) {
+    for (TimeBlock block : new ArrayList<>(schedule.getTimeBlocks())) {
+      if (block instanceof FocusBlock
+          && !block.getId().equals(edited.getId())
+          && ((FocusBlock) block).getTaskId().equals(edited.getTaskId())) {
+        schedule.replaceTimeBlock(
+            block.getId(),
+            new FocusBlock(
+                block.getId(),
+                edited.getTaskId(),
+                edited.getTitle(),
+                edited.getDescription(),
+                block.getStart(),
+                block.getEnd()));
+      }
+    }
+    if (tasks == null) {
+      return;
+    }
+    Task task = tasks.getTask(edited.getTaskId());
+    if (task != null) { // null if the task was deleted from the to-do list since Generate
+      tasks.saveTask(
+          new Task(
+              task.getId(),
+              edited.getTitle(),
+              task.getEstimatedMinutes(), // the estimate never changes from here
+              edited.getDescription(),
+              task.getCompleted()));
+    }
+  }
 
   /**
    * Finds the block with the given id.

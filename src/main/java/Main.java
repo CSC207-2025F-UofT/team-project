@@ -18,6 +18,8 @@ import interfaceadapters.schedulersettings.SchedulerSettingsController;
 import interfaceadapters.schedulersettings.SchedulerSettingsPresenter;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -113,7 +115,8 @@ public class Main {
     // 5. Use case 4: view and edit the schedule on the week calendar
     ViewModel<CalenderState> calendarViewModel = new ViewModel<>(CalenderState.empty());
     Controller calendarController =
-        new Controller(new EditEventsInteractor(new Presenter(calendarViewModel), storage));
+        new Controller(
+            new EditEventsInteractor(new Presenter(calendarViewModel), storage, storage, storage));
     final CalenderWeekView calendarView =
         new CalenderWeekView(calendarViewModel, calendarController);
 
@@ -125,6 +128,17 @@ public class Main {
         calendarController.viewSchedule();
       }
     });
+
+    //    Coming back from the event editor (which hides this window), reload the to-do list and the
+    //    imported events, since a saved edit may have renamed a task or moved an event.
+    owner.addComponentListener(
+        new ComponentAdapter() {
+          @Override
+          public void componentShown(ComponentEvent e) {
+            taskController.loadTasks();
+            importController.loadEvents();
+          }
+        });
 
     // Populate the views with any previously saved data.
     taskController.loadTasks();
