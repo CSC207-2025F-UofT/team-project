@@ -1,0 +1,29 @@
+{
+  "guideName": "Sam, your residence don",
+  "pages": [
+    {
+      "title": "Welcome to UofT",
+      "text": "Hey {name}! I'm Sam, your residence don. Think of me as the upper-year who has already made every mistake you are about to make.\n\nYou have one week to get through: seven days, one campus and a lot of weather. Let me walk you through it before you head out."
+    },
+    {
+      "title": "Four things to look after",
+      "text": "You have Energy, Sanity, Academic Survival and Money. They are along the top of the screen, right next to your face.\n\nKeep an eye on that face. When you start looking rough, something is running low. If Energy, Sanity or Academic Survival ever hits 0, your week is over on the spot."
+    },
+    {
+      "title": "Days go fast",
+      "text": "Every day you get three time blocks. Talking to someone, racing for a seat at Robarts or sitting a midterm uses one.\n\nWalking between buildings takes no time, but it costs Energy. When your time blocks run out, or when you press End Day, you sleep at Residence and get some Energy back."
+    },
+    {
+      "title": "Mind the weather",
+      "text": "The weather out there is the real Toronto forecast. Rain and snow make every walk cost more and every challenge harder, and on the worst days the Food Trucks do not even open.\n\nThe map tells you what a walk costs today and what is closed."
+    },
+    {
+      "title": "Places to go",
+      "text": "Residence has coffee. Robarts has a seat for you, if you are quick. Bahen has a TA who might help, if you ask nicely. The Food Trucks have the best shawarma on St. George Street.\n\nOn Days 3 and 6 the Exam Centre opens for the Midterm from Hell. And pick things up when you see them. They come in handy."
+    },
+    {
+      "title": "How to survive",
+      "text": "Get to the end of Day 7 with Academic Survival at 60 or more, and you have survived the semester. That is the whole game.\n\nYou will be fine, {name}. Probably. Ready?"
+    }
+  ]
+}
