@@ -667,7 +667,7 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 | UC7 Recommendations | [Matching and ranking](docs/design/profile.md#recommendation-classes) | [Load, update and refresh](docs/design/profile.md#recommendation-sequence) |
 | UC10 Skill gap analysis | [Shared with UC7](docs/design/profile.md#recommendation-classes) | [Compare skills and display gaps](docs/design/profile.md#skill-gap-sequence) |
 
-[Profile demo and design decisions](docs/design/profile.md) · [PlantUML sources](profile-uml/plantuml)
+[Profile demo and design decisions](docs/design/profile.md) · [PlantUML sources](docs/design/profile-uml/plantuml)
 
 ### UML Class Diagram
 
