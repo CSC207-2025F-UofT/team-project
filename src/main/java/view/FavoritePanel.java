@@ -19,7 +19,8 @@ public final class FavoritePanel extends JPanel {
     /** Source of add-to-favorites state changes. */
     private final FavoriteViewModel viewModel;
     /** Copies the updated message into the feedback label. */
-    private final FavoriteViewModelListener listener = state -> feedback.setText(state.getMessage());
+    private final FavoriteViewModelListener listener =
+            state -> feedback.setText(state.getMessage());
     /** Selected TMDB ID; zero means there is no selection. */
     private int movieId;
 
@@ -27,27 +28,29 @@ public final class FavoritePanel extends JPanel {
      * Creates controls for adding the currently selected movie.
      *
      * @param controller controller for the actions available in this view
-     * @param viewModel model that publishes add-to-favorites feedback
+     * @param feedbackModel model that publishes add-to-favorites feedback
      * @param currentUsername supplier of the username at click time
      */
-    public FavoritePanel(FavoriteController controller, FavoriteViewModel viewModel,
-                         Supplier<String> currentUsername) {
+    public FavoritePanel(final FavoriteController controller,
+            final FavoriteViewModel feedbackModel,
+            final Supplier<String> currentUsername) {
         super(new FlowLayout(FlowLayout.LEADING));
-        this.viewModel = viewModel;
+        this.viewModel = feedbackModel;
         add(addButton);
         add(feedback);
         setMovieId(0);
-        addButton.addActionListener(event -> controller.addFavorite(currentUsername.get(), movieId));
+        addButton.addActionListener(event
+                -> controller.addFavorite(currentUsername.get(), movieId));
     }
 
     /**
      * Selects the movie and enables adding when its ID is positive.
      *
-     * @param movieId TMDB identifier of the selected movie
+     * @param selectedId TMDB identifier of the selected movie
      */
-    public void setMovieId(int movieId) {
-        this.movieId = movieId;
-        addButton.setEnabled(movieId > 0);
+    public void setMovieId(final int selectedId) {
+        this.movieId = selectedId;
+        addButton.setEnabled(selectedId > 0);
         feedback.setText(" ");
     }
 

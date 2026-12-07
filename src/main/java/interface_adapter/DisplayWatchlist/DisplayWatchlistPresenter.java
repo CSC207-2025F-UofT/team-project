@@ -10,19 +10,33 @@ import java.util.List;
  * Presenter for the Display Watchlist use case.
  * Turns the loaded movies into a WatchlistState the view can render.
  */
-public class DisplayWatchlistPresenter implements DisplayWatchlistOutputBoundary {
+public final class DisplayWatchlistPresenter
+        implements DisplayWatchlistOutputBoundary {
+
+    /** The view model for displaying the watchlist. */
     private final DisplayWatchlistViewModel displayWatchlistViewModel;
 
-    public DisplayWatchlistPresenter(DisplayWatchlistViewModel displayWatchlistViewModel) {
-        this.displayWatchlistViewModel = displayWatchlistViewModel;
+    /**
+     * Creates a display watchlist presenter.
+     *
+     * @param viewModel the display watchlist view model
+     */
+    public DisplayWatchlistPresenter(
+            final DisplayWatchlistViewModel viewModel) {
+        this.displayWatchlistViewModel = viewModel;
     }
 
     @Override
-    public void prepareSuccessView(DisplayWatchlistOutputData outputData) {
+    public void prepareSuccessView(
+            final DisplayWatchlistOutputData outputData) {
         final List<WatchlistState.Item> items = new ArrayList<>();
+
         for (DisplayWatchlistOutputData.MovieData movie
                 : outputData.getMovies()) {
-            items.add(new WatchlistState.Item(movie.getId(), movie.getTitle(), movie.getPosterUrl()));
+            items.add(new WatchlistState.Item(
+                    movie.getId(),
+                    movie.getTitle(),
+                    movie.getPosterUrl()));
         }
 
         final WatchlistState state = displayWatchlistViewModel.getState();
@@ -34,7 +48,7 @@ public class DisplayWatchlistPresenter implements DisplayWatchlistOutputBoundary
     }
 
     @Override
-    public void prepareFailView(String errorMessage) {
+    public void prepareFailView(final String errorMessage) {
         final WatchlistState state = displayWatchlistViewModel.getState();
         state.setErrorMessage(errorMessage);
         displayWatchlistViewModel.setState(state);

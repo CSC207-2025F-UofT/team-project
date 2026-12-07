@@ -19,23 +19,35 @@ import java.util.Map;
 /**
  * Stores each user's watchlist locally as a JSON file, keyed by username.
  * Backs the Manage Watchlist use case.
- * TMDB has no concept of this app's own user accounts, so the watchlist is
- * not fetched from the TMDB API -- it is data this app owns and persists itself.
+ * TMDB has no concept of this app's own user accounts, so the watchlist
+ * is not fetched from the TMDB API.
  */
-public class WatchlistDataAccessObject implements ManageWatchlistDataAccessInterface,
+public final class WatchlistDataAccessObject
+        implements ManageWatchlistDataAccessInterface,
         DisplayWatchlistDataAccessInterface {
 
+    /** The JSON file used to store watchlists. */
     private final File file;
-    private final Map<String, List<WatchlistMovie>> watchlist = new LinkedHashMap<>();
 
-    public WatchlistDataAccessObject(String filePath) {
+    /** Stores the watchlist movies for each user. */
+    private final Map<String, List<WatchlistMovie>> watchlist =
+            new LinkedHashMap<>();
+
+    /**
+     * Creates a watchlist data access object.
+     *
+     * @param filePath the path to the watchlist JSON file
+     */
+    public WatchlistDataAccessObject(final String filePath) {
         this.file = new File(filePath);
         load();
     }
 
     @Override
-    public boolean isInWatchlist(String username, String movieId) {
-        for (WatchlistMovie movie : watchlist.getOrDefault(username, List.of())) {
+    public boolean isInWatchlist(final String username,
+                                 final String movieId) {
+        for (WatchlistMovie movie
+                : watchlist.getOrDefault(username, List.of())) {
             if (movie.getId().equals(movieId)) {
                 return true;
             }
@@ -44,22 +56,27 @@ public class WatchlistDataAccessObject implements ManageWatchlistDataAccessInter
     }
 
     @Override
-    public void addToWatchlist(String username, WatchlistMovie movie) {
-        watchlist.computeIfAbsent(username, key -> new ArrayList<>()).add(movie);
+    public void addToWatchlist(final String username,
+                               final WatchlistMovie movie) {
+        watchlist.computeIfAbsent(username,
+                key -> new ArrayList<>()).add(movie);
         save();
     }
 
     @Override
-    public void removeFromWatchlist(String username, String movieId) {
+    public void removeFromWatchlist(final String username,
+                                    final String movieId) {
         final List<WatchlistMovie> movies = watchlist.get(username);
-        if (movies != null && movies.removeIf(movie -> movie.getId().equals(movieId))) {
+        if (movies != null
+                && movies.removeIf(movie -> movie.getId().equals(movieId))) {
             save();
         }
     }
 
     @Override
-    public List<WatchlistMovie> getWatchlist(String username) {
-        return new ArrayList<>(watchlist.getOrDefault(username, List.of()));
+    public List<WatchlistMovie> getWatchlist(final String username) {
+        return new ArrayList<>(
+                watchlist.getOrDefault(username, List.of()));
     }
 
     private void load() {
@@ -84,15 +101,16 @@ public class WatchlistDataAccessObject implements ManageWatchlistDataAccessInter
                 }
                 watchlist.put(username, movies);
             }
-        }
-        catch (IOException ex) {
-            throw new UncheckedIOException("Could not read watchlist file: " + file, ex);
+        } catch (IOException ex) {
+            throw new UncheckedIOException(
+                    "Could not read watchlist file: " + file, ex);
         }
     }
 
     private void save() {
         final JSONObject root = new JSONObject();
-        for (Map.Entry<String, List<WatchlistMovie>> entry : watchlist.entrySet()) {
+        for (Map.Entry<String, List<WatchlistMovie>> entry
+                : watchlist.entrySet()) {
             final JSONArray moviesJson = new JSONArray();
             for (WatchlistMovie movie : entry.getValue()) {
                 final JSONObject movieJson = new JSONObject();
@@ -105,9 +123,9 @@ public class WatchlistDataAccessObject implements ManageWatchlistDataAccessInter
         }
         try (FileWriter writer = new FileWriter(file)) {
             writer.write(root.toString(2));
-        }
-        catch (IOException ex) {
-            throw new UncheckedIOException("Could not save watchlist file: " + file, ex);
+        } catch (IOException ex) {
+            throw new UncheckedIOException(
+                    "Could not save watchlist file: " + file, ex);
         }
     }
 }

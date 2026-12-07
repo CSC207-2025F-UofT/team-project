@@ -1,4 +1,4 @@
-package interface_adapter.Search;
+package interface_adapter.search;
 
 import use_case.Search.SearchInputBoundary;
 import use_case.Search.SearchInputData;
@@ -8,17 +8,25 @@ import use_case.Search.SearchInputData;
  */
 public class SearchController {
 
+    /**
+     * the searchInteractor
+     */
     private final SearchInputBoundary searchInteractor;
 
-    public SearchController(SearchInputBoundary searchInteractor) {
-        this.searchInteractor = searchInteractor;
+    /**
+     * the constructor of the class
+     * @param newSearchInteractor the newSearchInteractor
+     * to set the instance variable
+     */
+    public SearchController(final SearchInputBoundary newSearchInteractor) {
+        this.searchInteractor = newSearchInteractor;
     }
 
     /**
      * Executes the Search Use Case.
      * @param title the title of the movie to be searched
      */
-    public void execute(String title) {
+    public void execute(final String title) {
 
         final SearchInputData searchInputData = new SearchInputData(title);
         searchInteractor.execute(searchInputData);

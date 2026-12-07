@@ -1,4 +1,4 @@
-package interface_adapter.Search;
+package interface_adapter.search;
 
 import interface_adapter.ViewManagerModel;
 import use_case.Search.SearchOutputBoundary;
@@ -9,16 +9,33 @@ import use_case.Search.SearchOutputData;
  */
 public class SearchPresenter implements SearchOutputBoundary {
 
+    /**
+     * the searchBarViewModel
+     */
     private final SearchBarViewModel searchBarViewModel;
+
+    /**
+     * the searchedViewModel
+     */
     private final SearchedViewModel searchedViewModel;
+
+    /**
+     * the viewManagerModel
+     */
     private final ViewManagerModel viewManagerModel;
 
-    public SearchPresenter(ViewManagerModel viewManagerModel,
-                          SearchBarViewModel searchBarViewModel,
-                          SearchedViewModel searchedViewModel) {
-        this.viewManagerModel = viewManagerModel;
-        this.searchBarViewModel = searchBarViewModel;
-        this.searchedViewModel = searchedViewModel;
+    /**
+     * The constructor of the class
+     * @param newViewManagerModel is the viewManagerModel
+     * @param newSearchBarViewModel is the searchBarViewModel
+     * @param newSearchedViewModel is the searchedViewModel
+     */
+    public SearchPresenter(final ViewManagerModel newViewManagerModel,
+                          final SearchBarViewModel newSearchBarViewModel,
+                          final SearchedViewModel newSearchedViewModel) {
+        this.viewManagerModel = newViewManagerModel;
+        this.searchBarViewModel = newSearchBarViewModel;
+        this.searchedViewModel = newSearchedViewModel;
     }
 
     /**
@@ -26,7 +43,7 @@ public class SearchPresenter implements SearchOutputBoundary {
      * @param response the output data
      */
     @Override
-    public void prepareSuccessView(SearchOutputData response) {
+    public void prepareSuccessView(final SearchOutputData response) {
         // On success, update the searchedViewModel's state
         final SearchState searchedState = searchedViewModel.getState();
         searchedState.setOutputMovieData(response.getOutputList());
@@ -47,13 +64,14 @@ public class SearchPresenter implements SearchOutputBoundary {
      * @param error the explanation of the failure
      */
     @Override
-    public void prepareFailView(String error) {
+    public void prepareFailView(final String error) {
 
-        if (SearchBarViewModel.VIEW_NAME.equals(viewManagerModel.getCurrentViewName())){
+        if (SearchBarViewModel.VIEW_NAME.equals(
+                viewManagerModel.getCurrentViewName())) {
             final SearchState searchState = searchBarViewModel.getState();
             searchState.setTitleError(error);
             searchBarViewModel.notifyStateChanged();
-        } else{
+        } else {
             final SearchState searchedState = searchedViewModel.getState();
             searchedState.setTitleError(error);
             searchedViewModel.notifyStateChanged();

@@ -9,13 +9,13 @@ import java.util.List;
  * or another storage implementation.
  */
 public interface FavoriteMovieDataAccessInterface {
-
     /**
      * Add a movie to a user's favourites.
      *
      * @param username the Flicksy username
      * @param tmdbMovieId the movie's id in TMDB
-     * @return true if the favourite was newly added; false if it was already present
+     * @return true if the favourite was newly added; false if it was already
+     *         present
      */
     boolean addFavorite(String username, int tmdbMovieId);
 

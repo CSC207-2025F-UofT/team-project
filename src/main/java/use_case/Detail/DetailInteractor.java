@@ -12,32 +12,35 @@ import entities.Movie;
  */
 public class DetailInteractor implements DetailInputBoundary {
 
+    /** Data access interface for retrieving movie details. */
     private final DetailDataAccessInterface movieDetailDataAccess;
+
+    /** Output boundary for presenting movie detail results. */
     private final DetailOutputBoundary movieDetailPresenter;
 
     /**
-     * Constructs a MovieDetailInteractor with the given data access and
+     * Constructs a DetailInteractor with the given data access and
      * presenter.
      *
-     * @param movieDetailDataAccess the data access interface for movie details
-     * @param movieDetailPresenter  the output boundary for presenting results
+     * @param dataAccess the data access interface for movie details
+     * @param presenter the output boundary for presenting results
      */
     public DetailInteractor(
-            DetailDataAccessInterface movieDetailDataAccess,
-            DetailOutputBoundary movieDetailPresenter) {
-        this.movieDetailDataAccess = movieDetailDataAccess;
-        this.movieDetailPresenter = movieDetailPresenter;
+            final DetailDataAccessInterface dataAccess,
+            final DetailOutputBoundary presenter) {
+        this.movieDetailDataAccess = dataAccess;
+        this.movieDetailPresenter = presenter;
     }
 
     /**
      * Executes the Movie Detail use case for the specified movie ID.
      *
-     * @param movieDetailInputData the input data containing the target movie ID
+     * @param detailInputData the input data containing the target movie ID
      */
     @Override
-    public void execute(DetailInputData movieDetailInputData) {
-        int movieID = movieDetailInputData.getMovieID();
-        Movie movie = movieDetailDataAccess.getMovieById(movieID);
+    public void execute(final DetailInputData detailInputData) {
+        final int movieID = detailInputData.getMovieID();
+        final Movie movie = movieDetailDataAccess.getMovieById(movieID);
 
         if (movie == null) {
             movieDetailPresenter.prepareFailView(
@@ -45,18 +48,18 @@ public class DetailInteractor implements DetailInputBoundary {
             return;
         }
 
-        String netflixUrl = movieDetailDataAccess.getNetflixUrl(movieID);
-        List<Movie> similarMovies =
+        final String netflixUrl = movieDetailDataAccess.getNetflixUrl(movieID);
+        final List<Movie> similarMovies =
                 movieDetailDataAccess.getSimilarMovies(movieID);
 
-        List<String> similarMovieNames = new ArrayList<>();
-        List<String> similarMovieDescriptions = new ArrayList<>();
-        List<Integer> similarMovieRatings = new ArrayList<>();
-        List<String> similarMovieReleaseDates = new ArrayList<>();
-        List<String> similarMoviePosterPaths = new ArrayList<>();
+        final List<String> similarMovieNames = new ArrayList<>();
+        final List<String> similarMovieDescriptions = new ArrayList<>();
+        final List<Integer> similarMovieRatings = new ArrayList<>();
+        final List<String> similarMovieReleaseDates = new ArrayList<>();
+        final List<String> similarMoviePosterPaths = new ArrayList<>();
 
         if (similarMovies != null) {
-            for (Movie similarMovie : similarMovies) {
+            for (final Movie similarMovie : similarMovies) {
                 if (similarMovie != null) {
                     similarMovieNames.add(similarMovie.getName());
                     similarMovieDescriptions.add(similarMovie.getDescription());
@@ -67,19 +70,24 @@ public class DetailInteractor implements DetailInputBoundary {
             }
         }
 
-        DetailOutputData outputData = new DetailOutputData(
+        final DetailOutputData.ExtraMovieDetails extraDetails =
+                new DetailOutputData.ExtraMovieDetails(
+                        netflixUrl,
+                        similarMovieNames,
+                        similarMovieDescriptions,
+                        similarMovieRatings,
+                        similarMovieReleaseDates,
+                        similarMoviePosterPaths
+                );
+
+        final DetailOutputData outputData = new DetailOutputData(
                 movieID,
                 movie.getName(),
                 movie.getDescription(),
                 movie.getRating(),
                 movie.getReleaseDate(),
                 movie.getPosterPath(),
-                netflixUrl,
-                similarMovieNames,
-                similarMovieDescriptions,
-                similarMovieRatings,
-                similarMovieReleaseDates,
-                similarMoviePosterPaths
+                extraDetails
         );
         movieDetailPresenter.prepareSuccessView(outputData);
     }
