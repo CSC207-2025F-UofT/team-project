@@ -28,18 +28,9 @@ public final class SearchJobsPresenter implements SearchJobsOutputBoundary {
                     job.getTitle(),
                     job.getCompany(),
                     job.getLocation().isBlank() ? "Not specified" : job.getLocation(),
-                    arrangementLabel(job),
+                    WorkArrangement.labelFor(job.getWorkArrangements()),
                     job.getApplicationUrl()))
         .collect(Collectors.toList());
-  }
-
-  private static String arrangementLabel(JobPosting job) {
-    return job.getWorkArrangements().isEmpty()
-        ? WorkArrangement.UNKNOWN.getLabel()
-        : job.getWorkArrangements().stream()
-            .sorted()
-            .map(WorkArrangement::getLabel)
-            .collect(Collectors.joining(" / "));
   }
 
   @Override

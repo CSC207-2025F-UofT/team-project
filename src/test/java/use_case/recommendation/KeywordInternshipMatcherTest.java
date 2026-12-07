@@ -8,6 +8,7 @@ import entity.QualificationProfile;
 import entity.User;
 import entity.WorkArrangement;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -190,6 +191,23 @@ class KeywordInternshipMatcherTest {
         postings(
             matcher.rank(
                 profile, List.of(wrongMode, wrongRole, wrongCity, noSkill, remote, unknown))));
+  }
+
+  @Test
+  void acceptsEachAdvertisedArrangementAndExcludesUnlistedArrangements() {
+    JobPosting posting =
+        new JobPosting.Builder("greenhouse", "example", "1")
+            .title("Java Intern")
+            .company("Example")
+            .workArrangements(Set.of(WorkArrangement.REMOTE, WorkArrangement.HYBRID))
+            .applicationUrl("https://example.org/apply/1")
+            .build();
+    List<JobPosting> jobs = List.of(posting);
+    for (String preference : List.of("REMOTE", "HYBRID", "ANY")) {
+      assertEquals(jobs, postings(matcher.rank(profile("Java", "", "", preference), jobs)),
+          preference);
+    }
+    assertTrue(matcher.rank(profile("Java", "", "", "ONSITE"), jobs).isEmpty());
   }
 
   @Test

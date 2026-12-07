@@ -3,6 +3,7 @@ package interface_adapter.recommendation;
 import entity.JobPosting;
 import entity.WorkArrangement;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 import use_case.recommendation.InternshipMatch;
@@ -91,9 +92,9 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
 
   private static RecommendationRow row(InternshipMatch match, RecommendationOutputData result) {
     JobPosting job = match.getPosting();
-    WorkArrangement mode = job.getWorkArrangement();
-    String arrangement = arrangementLabel(mode);
-    if (mode != WorkArrangement.UNKNOWN && result.getPreferredArrangement().orElse(null) == mode) {
+    Set<WorkArrangement> modes = job.getWorkArrangements();
+    String arrangement = WorkArrangement.labelFor(modes);
+    if (result.getPreferredArrangement().map(modes::contains).orElse(false)) {
       arrangement += " (matches your preference)";
     }
     RecommendationRow.Details details =
@@ -123,18 +124,5 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
       return count + " · Limited info";
     }
     return count + " (" + match.getCoveragePercent() + "%)";
-  }
-
-  private static String arrangementLabel(WorkArrangement mode) {
-    switch (mode) {
-      case REMOTE:
-        return "Remote";
-      case HYBRID:
-        return "Hybrid";
-      case ONSITE:
-        return "On-site";
-      default:
-        return "Not specified";
-    }
   }
 }
