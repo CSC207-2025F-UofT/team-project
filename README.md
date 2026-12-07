@@ -748,9 +748,9 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 
 **Journal spell-checking (Use Case 3)**
 
-- **API** — LanguageTool's embedded Java API. [LanguageTool Java API documentation](https://dev.languagetool.org/java-api)
-- **How we use it**: When the user selects **Spell Check**, `LanguageToolJournalSpellingGateway` calls `JLanguageTool.check(...)` with Canadian English dictionary rules. The Journal uses the returned text positions and suggested replacements to offer spelling corrections. The reflection is checked locally.
-- **Call status**: Successfully called from Java. The passing `LanguageToolJournalSpellingGatewayTest` verifies that the checker finds `speling` at the correct position in a multiline reflection and suggests `spelling`.
+- **API Name:** LanguageTool embedded Java API
+- **Documentation:** [LanguageTool Java API](https://dev.languagetool.org/java-api)
+- **How it is used in the program:** When the user selects **Spell Check**, `LanguageToolJournalSpellingGateway` calls `JLanguageTool.check(...)` with Canadian English rules. The Journal uses the returned text positions and suggested replacements to offer spelling corrections. Reflections are checked locally on the device. `LanguageToolJournalSpellingGatewayTest` verifies that the checker finds `speling` at the correct position in a multiline reflection and suggests `spelling`.
 
 [Back to top](#linked-out)
 
@@ -766,7 +766,20 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 
 ---
 
-## How to Run (Complete Later After Implementation)
+## How to Run 
+### Requirements
+- Java Development Kit (JDK) 11
+- IntelliJ IDEA
+- An internet connection for downloading Maven dependencies and OpenStreetMap tiles
+
+### Run in IntelliJ IDEA
+1. Clone or download the repository.
+2. In IntelliJ IDEA, open the project folder containing `pom.xml` and let IntelliJ import the Maven dependencies.
+3. Go to **File → Project Structure → Project** and select **JDK 11** as the Project SDK.
+4. Open `src/main/java/app/Main.java` and click the green **Run** arrow next to `main`.
+5. When the app opens, select **Sign Up** to create an account with a unique username, then sign in to reach the home screen.
+
+If the app cannot find its data files, go to **Run → Edit Configurations** and set the working directory to the project folder containing `pom.xml`.
 
 [Back to top](#linked-out)
 
