@@ -25,6 +25,7 @@ public final class RoutineAccessPresenter implements GetRoutineOutputBoundary {
         }
     }
     // Also supports a failure callback if the current boundary defines it.
+    @Override
     public void prepareFailView(String message) { throw new IllegalStateException(message); }
 }
 

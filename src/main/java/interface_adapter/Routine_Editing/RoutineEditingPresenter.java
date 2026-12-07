@@ -1,6 +1,7 @@
 package interface_adapter.Routine_Editing;
 
 import interface_adapter.MasterViewManager;
+import use_case.routine.get.GetRoutinesOutputData;
 import use_case.routine.get_single.GetRoutineOutputBoundary;
 import use_case.routine.get_single.GetRoutineOutputData;
 
@@ -27,5 +28,10 @@ public class RoutineEditingPresenter implements GetRoutineOutputBoundary {
             masterViewManager.setState(RoutineEditingViewModel.VIEW_NAME);
             masterViewManager.notifyViewChanged();
         }
+    }
+
+    @Override
+    public void prepareFailView(String errorMessage) {
+        throw new RuntimeException(errorMessage);
     }
 }
