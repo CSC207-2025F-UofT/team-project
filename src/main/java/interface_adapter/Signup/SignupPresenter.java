@@ -1,3 +1,4 @@
+
 package interface_adapter.Signup;
 
 import interface_adapter.ViewManagerModel;
@@ -10,32 +11,44 @@ import use_case.Signup.SignupOutputData;
  * Updates signup and login view state in response to signup outcomes.
  */
 public class SignupPresenter implements SignupOutputBoundary {
+
+    /**
+     * The view model for the signup form.
+     */
     private final SignupViewModel signupViewModel;
+
+    /**
+     * The view model for the login form.
+     */
     private final LoginViewModel loginViewModel;
+
+    /**
+     * The model responsible for application navigation.
+     */
     private final ViewManagerModel viewManagerModel;
 
     /**
-     * Creates a SignupPresenter with the dependencies required for its operation
+     * Creates a SignupPresenter with the required dependencies.
      *
-     * @param viewManagerModel the model responsible for application navigation
-     * @param signupViewModel the view model for the signup form
-     * @param loginViewModel the view model for login form
+     * @param managerModel the model for application navigation
+     * @param signupModel the view model for the signup form
+     * @param loginModel the view model for the login form
      */
-    public SignupPresenter(ViewManagerModel viewManagerModel,
-                           SignupViewModel signupViewModel,
-                           LoginViewModel loginViewModel) {
-        this.viewManagerModel = viewManagerModel;
-        this.signupViewModel = signupViewModel;
-        this.loginViewModel = loginViewModel;
+    public SignupPresenter(final ViewManagerModel managerModel,
+                           final SignupViewModel signupModel,
+                           final LoginViewModel loginModel) {
+        this.viewManagerModel = managerModel;
+        this.signupViewModel = signupModel;
+        this.loginViewModel = loginModel;
     }
 
     /**
-     * Updates view state to reflect a successful Signup request
+     * Updates view state to reflect a successful Signup request.
      *
      * @param response the successful use case response
      */
     @Override
-    public void prepareSuccessView(SignupOutputData response) {
+    public void prepareSuccessView(final SignupOutputData response) {
         // On success, switch to the login view.
         final LoginState loginState = loginViewModel.getState();
         loginState.setUsername(response.getUsername());
@@ -46,19 +59,19 @@ public class SignupPresenter implements SignupOutputBoundary {
     }
 
     /**
-     * Updates view state to display a failed Signup request
+     * Updates view state to display a failed Signup request.
      *
      * @param error the message describing the failure
      */
     @Override
-    public void prepareFailView(String error) {
+    public void prepareFailView(final String error) {
         final SignupState signupState = signupViewModel.getState();
         signupState.setUsernameError(error);
         signupViewModel.notifyStateChanged();
     }
 
     /**
-     * Requests navigation to the login view
+     * Requests navigation to the login view.
      */
     @Override
     public void switchToLoginView() {

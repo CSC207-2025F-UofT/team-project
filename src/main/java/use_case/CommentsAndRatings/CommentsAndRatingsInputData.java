@@ -1,26 +1,31 @@
+
 package use_case.CommentsAndRatings;
 
 /**
- * Holds the movie ID used to request reviews
+ * Holds the movie ID used to request reviews.
  */
 public class CommentsAndRatingsInputData {
+
+    /**
+     * The TMDB ID of the selected movie.
+     */
     private final int movieId;
 
     /**
-     * Creates CommentsAndRatingsInputData with the dependencies required for its operation
+     * Creates CommentsAndRatingsInputData with the selected movie ID.
      *
-     * @param movieId the TMDB ID of the selected movie
+     * @param selectedMovieId the TMDB ID of the selected movie
      */
-    public CommentsAndRatingsInputData(int movieId){
-        this.movieId = movieId;
+    public CommentsAndRatingsInputData(final int selectedMovieId) {
+        this.movieId = selectedMovieId;
     }
 
     /**
-     * Returns the ID of the selected movie
+     * Returns the ID of the selected movie.
      *
      * @return the TMDB movie ID
      */
-    public int getMovieId(){
+    public int getMovieId() {
         return movieId;
     }
 }

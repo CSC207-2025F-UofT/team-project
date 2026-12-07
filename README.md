@@ -285,7 +285,7 @@ Signup Use Case:
 
 Poster Use Case:
 
-<img src="/Users/mehalpatel/Desktop/Poster use case.png"/>
+![](/Users/mehalpatel/Desktop/Poster use case.png)
 
 
 ## Sequence Diagrams

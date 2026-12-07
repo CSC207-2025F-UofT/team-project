@@ -12,28 +12,35 @@ import java.util.List;
 import java.util.ArrayList;
 
 /**
- * Retrieves and parses movie reviews from the TMDB API
- *
+ * Retrieves and parses movie reviews from the TMDB API.
  */
-public class CommentsAndRatingsDataAccessObject implements CommentsAndRatingsDataAccessInterface {
+public class CommentsAndRatingsDataAccessObject
+        implements CommentsAndRatingsDataAccessInterface {
+
+    /**
+     * The TMDB API client used to retrieve movie reviews.
+     */
     private final GetMovieData movieData;
 
     /**
-     * Creates a CommentsAndRatingsDataAccessObject with the dependencies required for its operation
-     * @param movieData the TMDB API client used to request views
+     * Creates a CommentsAndRatingsDataAccessObject with the API client.
+     *
+     * @param apiClient the TMDB API client used to request reviews
      */
-    public CommentsAndRatingsDataAccessObject(GetMovieData movieData) {
-        this.movieData = movieData;
+    public CommentsAndRatingsDataAccessObject(final GetMovieData apiClient) {
+        this.movieData = apiClient;
     }
 
     /**
-     * Retrieves reviews for the specified views
-     * @param movieId the TMDB ID of the selected movies
+     * Retrieves reviews for the specified movie.
+     *
+     * @param movieId the TMDB ID of the selected movie
      * @return the reviews of the selected movie
-     * @throws IOException if the API request fails or its response can't be parsed
+     * @throws IOException if the request fails or cannot be parsed
      */
     @Override
-    public List<FilmFeedback> getCommentsAndRatings(int movieId) throws IOException {
+    public List<FilmFeedback> getCommentsAndRatings(final int movieId)
+            throws IOException {
 
         // Get JSON from TMDB
         String json = movieData.get("movie/" + movieId + "/reviews");

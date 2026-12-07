@@ -1,34 +1,40 @@
 package entities;
-// Credit -- The code for user has been taken from past lab exercise
 
 /**
- * Represents a user account with a username and a stored password value
+ * Represents a user account with a username and a stored password value.
  */
 public class User {
 
+    /**
+     * The username associated with the account.
+     */
     private final String name;
+
+    /**
+     * The stored password value.
+     */
     private final String password;
 
     /**
-     * Creates a new user with the given non-empty name and non-empty password.
+     * Creates a new user with the given non-empty name and password.
      *
-     * @param name the username
-     * @param password the password
+     * @param username the username
+     * @param userPassword the password
      * @throws IllegalArgumentException if the password or name are empty
      */
-    public User(String name, String password) {
-        if ("".equals(name)) {
+    public User(final String username, final String userPassword) {
+        if ("".equals(username)) {
             throw new IllegalArgumentException("Username cannot be empty");
         }
-        if ("".equals(password)) {
+        if ("".equals(userPassword)) {
             throw new IllegalArgumentException("Password cannot be empty");
         }
-        this.name = name;
-        this.password = password;
+        this.name = username;
+        this.password = userPassword;
     }
 
     /**
-     * Return the user name
+     * Returns the username.
      *
      * @return the username
      */
@@ -37,12 +43,11 @@ public class User {
     }
 
     /**
-     * Return the stored password value
+     * Returns the stored password value.
      *
      * @return the stored password value
      */
     public String getPassword() {
         return password;
     }
-
 }

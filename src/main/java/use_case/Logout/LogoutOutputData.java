@@ -1,24 +1,31 @@
+
 package use_case.Logout;
 
 /**
- * Carries the previous username after logout
+ * Carries the previous username after logout.
  */
 public class LogoutOutputData {
+
+    /**
+     * The username of the user who logged out.
+     */
     private final String username;
 
     /**
-     * Creates LogoutOutputData with the dependencies required for its operation
-     * @param username the username associated with the account
+     * Creates LogoutOutputData with the previous username.
+     *
+     * @param outputUsername the username associated with the account
      */
-    public LogoutOutputData(String username) {
-        this.username = username;
+    public LogoutOutputData(final String outputUsername) {
+        this.username = outputUsername;
     }
 
     /**
-     * Returns the username
+     * Returns the username.
+     *
      * @return username of the user who logged out
      */
-    public String getUsername(){
+    public String getUsername() {
         return username;
     }
 }
