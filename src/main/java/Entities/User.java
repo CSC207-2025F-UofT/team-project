@@ -1,5 +1,7 @@
 package Entities;
 
+import UseCases.Core.MusicProfile;
+
 import java.util.HashMap;
 
 public class User {
