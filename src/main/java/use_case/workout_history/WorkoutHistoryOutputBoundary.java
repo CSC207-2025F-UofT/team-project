@@ -9,12 +9,12 @@ public interface WorkoutHistoryOutputBoundary {
      *
      * @param outputData the output data containing the workout history entries
      */
-    void displayHistory(WorkoutHistoryOutputData outputData);
+    void prepareSuccessView(WorkoutHistoryOutputData outputData);
 
     /**
      * Displays an error message when workout history cannot be loaded.
      *
      * @param errorMessage the error message to display
      */
-    void displayError(String errorMessage);
+    void prepareFailView(String errorMessage);
 }
