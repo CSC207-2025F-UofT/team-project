@@ -8,6 +8,8 @@ import entity.TimeBlock;
 import use_case.EventDataAccessInterface;
 import use_case.ScheduleDataAccessInterface;
 import use_case.TaskDataAccessInterface;
+import use_case.scheduler_settings.SchedulerSettings;
+import use_case.scheduler_settings.SchedulerSettingsDataAccessInterface;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -28,6 +30,7 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     private final TaskDataAccessInterface taskDataAccess;
     private final EventDataAccessInterface eventDataAccess;
     private final ScheduleDataAccessInterface scheduleDataAccess;
+    private final SchedulerSettingsDataAccessInterface settingsDataAccess; // null: the form values are not remembered
 
     // Presenter
     private final SchedulerOutputBoundary presenter;
@@ -37,10 +40,20 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
                                EventDataAccessInterface eventDataAccess,
                                ScheduleDataAccessInterface scheduleDataAccess,
                                SchedulerOutputBoundary presenter) {
+        this(taskDataAccess, eventDataAccess, scheduleDataAccess, null, presenter);
+    }
+
+    // With settingsDataAccess, the form values of every successful Generate are saved for next time
+    public SchedulerInteractor(TaskDataAccessInterface taskDataAccess,
+                               EventDataAccessInterface eventDataAccess,
+                               ScheduleDataAccessInterface scheduleDataAccess,
+                               SchedulerSettingsDataAccessInterface settingsDataAccess,
+                               SchedulerOutputBoundary presenter) {
 
         this.taskDataAccess = taskDataAccess;
         this.eventDataAccess = eventDataAccess;
         this.scheduleDataAccess = scheduleDataAccess;
+        this.settingsDataAccess = settingsDataAccess;
         this.presenter = presenter;
 
     }
@@ -96,6 +109,12 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
             // Step 7: save (this replaces the previous schedule, so old focus blocks disappear),
             // convert, present
             scheduleDataAccess.saveSchedule(schedule);
+            // the schedule worked, so remember the values that made it (a failed Generate never gets here)
+            if (settingsDataAccess != null) {
+                settingsDataAccess.saveSettings(new SchedulerSettings(input.getStartDate(),
+                        input.getNumberOfDays(), input.getDayStart(), input.getDayEnd(),
+                        input.getFocusLength(), input.getBreakLength()));
+            }
 
             List<SchedulerBlockData> blockData = new ArrayList<>();
             int blocksPlaced = 0;

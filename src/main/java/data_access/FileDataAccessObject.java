@@ -10,11 +10,14 @@ import entity.Task;
 import entity.TimeBlock;
 import use_case.EventDataAccessInterface;
 import use_case.ScheduleDataAccessInterface;
+import use_case.scheduler_settings.SchedulerSettings;
+import use_case.scheduler_settings.SchedulerSettingsDataAccessInterface;
 import use_case.TaskDataAccessInterface;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -25,7 +28,8 @@ import java.util.Map;
 
 public class FileDataAccessObject implements TaskDataAccessInterface,
         EventDataAccessInterface,
-        ScheduleDataAccessInterface {
+        ScheduleDataAccessInterface,
+        SchedulerSettingsDataAccessInterface {
     private static final String TYPE_EVENT = "Event";
     private static final String TYPE_FOCUS_BLOCK = "FocusBlock";
 
@@ -34,6 +38,7 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
     private final Map<String, Task> tasks = new LinkedHashMap<>();
     private final Map<String, Event> events = new LinkedHashMap<>();
     private Schedule schedule;
+    private SchedulerSettings settings; // the schedule generator's form values, null until first saved
 
     public FileDataAccessObject(Path filePath) {
         this.filePath = filePath;
@@ -112,6 +117,18 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
         save();
     }
 
+    @Override
+    public SchedulerSettings loadSettings() {
+        return settings;
+    }
+
+    @Override
+    public void saveSettings(SchedulerSettings settings) {
+        this.settings = settings;
+        save();
+    }
+
+    // Clears tasks, events and the schedule. The generator's form values are kept.
     public void clearAll() {
         tasks.clear();
         events.clear();
@@ -144,6 +161,9 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
             if (data.schedule != null) {
                 this.schedule = data.schedule.toSchedule();
             }
+            if (data.settings != null) {
+                this.settings = data.settings.toSettings();
+            }
         } catch (IOException e) {
             throw new RuntimeException("Failed to load data from " + filePath, e);
         } catch (JsonParseException e) {
@@ -162,6 +182,9 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
         if (schedule != null) {
             data.schedule = ScheduleDto.toScheduleDto(schedule);
         }
+        if (settings != null) {
+            data.settings = SettingsDto.toSettingsDto(settings);
+        }
 
         try {
             Path parent = filePath.getParent();
@@ -179,6 +202,36 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
         List<TaskDto> tasks = new ArrayList<>();
         List<EventDto> events = new ArrayList<>();
         ScheduleDto schedule;
+        SettingsDto settings;
+    }
+
+    // The schedule generator's form values. Anything missing stays null.
+    private static class SettingsDto {
+        String startDate;     // e.g. "2026-12-06"
+        Integer numberOfDays;
+        String dayStart;      // e.g. "09:00"
+        String dayEnd;
+        Integer focusLength;
+        Integer breakLength;
+
+        private static SettingsDto toSettingsDto(SchedulerSettings settings) {
+            SettingsDto dto = new SettingsDto();
+            dto.startDate = settings.getStartDate() == null ? null : settings.getStartDate().toString();
+            dto.numberOfDays = settings.getNumberOfDays();
+            dto.dayStart = settings.getDayStart() == null ? null : settings.getDayStart().toString();
+            dto.dayEnd = settings.getDayEnd() == null ? null : settings.getDayEnd().toString();
+            dto.focusLength = settings.getFocusLength();
+            dto.breakLength = settings.getBreakLength();
+            return dto;
+        }
+
+        private SchedulerSettings toSettings() {
+            return new SchedulerSettings(
+                    startDate == null ? null : LocalDate.parse(startDate), numberOfDays,
+                    dayStart == null ? null : LocalTime.parse(dayStart),
+                    dayEnd == null ? null : LocalTime.parse(dayEnd),
+                    focusLength, breakLength);
+        }
     }
 
     private static class TaskDto {
