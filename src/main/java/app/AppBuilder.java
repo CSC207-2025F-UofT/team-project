@@ -78,8 +78,12 @@ import java.util.Map;
  * The composition root: the only place concrete classes are created and wired together.
  */
 public class AppBuilder {
-    /** The most products a semantic or color search returns. */
-    private static final int MAX_SIMILARITY_RESULTS = 200;
+    /**
+     * The most products a semantic or color search returns. Cosmos sorts vector results on
+     * the client, so all of them arrive before the first page is shown; a smaller number
+     * makes searches appear sooner.
+     */
+    private static final int MAX_SIMILARITY_RESULTS = 100;
     /** How many recent embeddings each cache keeps. */
     private static final int EMBEDDING_CACHE_SIZE = 100;
     /** Every environment variable the app reads; all must be set before anything is built. */

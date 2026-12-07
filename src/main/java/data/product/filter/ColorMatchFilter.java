@@ -14,6 +14,11 @@ import java.util.Collection;
  * by text similarity and this filter drops products in the wrong colors. It assumes the
  * {@code oklab} field uses cosine similarity, where 1 means the same colors and 0 means none
  * in common.
+ *
+ * <p>It only filters when there is search text. Without it, the color ranking already orders
+ * results by color similarity, and a {@code VectorDistance} condition in {@code WHERE} cannot
+ * use the vector index: Cosmos would compute it for every product, which makes color-only
+ * searches slow.
  */
 public final class ColorMatchFilter implements ProductFilter {
     /**
@@ -40,7 +45,7 @@ public final class ColorMatchFilter implements ProductFilter {
 
     @Override
     public void apply(BrowseFilters filters, ProductQueryBuilder query) {
-        if (filters.hasColors()) {
+        if (filters.hasColors() && filters.hasSearchText()) {
             query.whereVectorSimilarityAtLeast(VectorSimilarityRanking.COLOR_FIELD,
                     embedder.embed(filters.getColors()), minSimilarity);
         }
