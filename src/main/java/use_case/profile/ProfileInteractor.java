@@ -1,10 +1,9 @@
 package use_case.profile;
-import use_case.sign_up.LocationValidator;
 
 import entity.user.User;
 import entity.user.UserSession;
-
 import java.util.Locale;
+import use_case.sign_up.LocationValidator;
 
 
 public class ProfileInteractor implements ProfileInputBoundary {
@@ -15,7 +14,7 @@ public class ProfileInteractor implements ProfileInputBoundary {
   private final LocationValidator locationValidator;
 
   public ProfileInteractor(ProfileAccessInterface userDatabase, ProfileOutputBoundary presenter, UserSession userSession
-  , LocationValidator locationValidator) {
+      , LocationValidator locationValidator) {
     this.userDatabase = userDatabase;
     this.presenter = presenter;
     this.userSession = userSession;
@@ -57,8 +56,8 @@ public class ProfileInteractor implements ProfileInputBoundary {
     }
 
     if (zipCode.strip().codePoints().anyMatch(
-            c -> Character.isWhitespace(c)
-                    || Character.isSpaceChar(c))) {
+        c -> Character.isWhitespace(c)
+            || Character.isSpaceChar(c))) {
 
       presenter.prepareFailView("Invalid postal code.");
       return;
@@ -85,7 +84,7 @@ public class ProfileInteractor implements ProfileInputBoundary {
     }
 
     User updateUser = new User(currentUser.getId(), currentUser.getUsername(), currentUser.getPasswordH(),
-            name, zipCode, countryCode);
+        name, zipCode, countryCode);
 
     try {
       userDatabase.save(updateUser);

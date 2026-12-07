@@ -4,15 +4,25 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Represents weather conditions, temperature, and suitable clothing warmth levels.
+ */
 public class WeatherData {
-  private final ArrayList<String> conditions = new ArrayList<>(Arrays.asList("Thunderstorm", "Drizzle",
-      "Rain", "Snow", "Mist", "Smoke", "Haze", "Dust", "Fog", "Sand", "Ash", "Squall",
-      "Tornado", "Clear", "Clouds"));
+  private final ArrayList<String> conditions = new ArrayList<>(
+      Arrays.asList("Thunderstorm", "Drizzle", "Rain", "Snow",
+          "Mist", "Smoke", "Haze", "Dust", "Fog", "Sand", "Ash",
+          "Squall", "Tornado", "Clear", "Clouds"));
 
   private final double temperature;
   private final String condition;
   private final List<Integer> warmthLevels;
 
+  /**
+   * Creates weather data and calculates suitable clothing warmth levels.
+   *
+   * @param temperature the temperature in degrees Celsius
+   * @param condition the current weather condition
+   */
   public WeatherData(double temperature, String condition) {
     this.temperature = temperature;
     this.condition = condition;

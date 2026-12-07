@@ -11,7 +11,11 @@ import use_case.algorithm.WeatherDataAccessInterface;
 import use_case.sign_up.LocationValidator;
 import use_case.welcome.WelcomeWeatherDataAccessInterface;
 
-public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeatherDataAccessInterface, LocationValidator {
+/**
+ * Retrieves weather information using the OpenWeatherMap API.
+ */
+public class OpenWeatherData implements WeatherDataAccessInterface,
+    WelcomeWeatherDataAccessInterface, LocationValidator {
   private static final String API_KEY =
       System.getenv("OPENWEATHER_API_KEY");
   public static String[] weatherCall = {"https://api.openweathermap.org/data/2.5/weather?lat=",
@@ -67,8 +71,8 @@ public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeath
    */
   public WeatherData fetchWeatherByCoordinates(double lat, double lon) {
     Request weatherRequest = new Request.Builder()
-        .url(weatherCall[0] + lat + weatherCall[1] + lon + weatherCall[2] +
-            API_KEY + weatherCall[3])
+        .url(weatherCall[0] + lat + weatherCall[1] + lon + weatherCall[2]
+            + API_KEY + weatherCall[3])
         .build();
     try (Response weatherResponse = client.newCall(weatherRequest).execute()) {
       if (weatherResponse.isSuccessful()) {
@@ -103,15 +107,4 @@ public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeath
     getWeather(zipCode, countryCode);
     return this.isValidCode;
   }
-
-//    public static void main(String[] args) {
-//        OpenWeatherData weather = new OpenWeatherData();
-//        System.out.println(weather.isValidCode("M5S1A1", "ca"));
-//        WeatherData today = weather.getWeather("M5S1A1", "CA");
-//        System.out.println(today.getCondition());
-//        System.out.println(today.getTemperature());
-//        System.out.println(today.getWarmthLevels());
-//        System.out.println(today.getAllConditions());
-//
-//    }
 }

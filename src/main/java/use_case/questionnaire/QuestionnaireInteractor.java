@@ -2,15 +2,23 @@ package use_case.questionnaire;
 
 import entity.Category;
 import entity.ClothingItem;
-
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Retrieves available questionnaire options from the user's closet.
+ */
 public class QuestionnaireInteractor implements QuestionnaireInputBoundary {
 
   private final QuestionnaireDataAccessInterface closetData;
   private final QuestionnaireOutputBoundary presenter;
 
+  /**
+   * Creates the questionnaire interactor with its required dependencies.
+   *
+   * @param closetData the data access interface for retrieving clothing items
+   * @param presenter the output boundary for presenting questionnaire options
+   */
   public QuestionnaireInteractor(
       QuestionnaireDataAccessInterface closetData,
       QuestionnaireOutputBoundary presenter) {
