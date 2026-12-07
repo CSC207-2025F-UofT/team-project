@@ -1,0 +1,270 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam defaultFontColor #1B1B1B
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam ArrowColor #333333
+skinparam titleFontSize 20
+skinparam classBorderColor #333333
+skinparam classBackgroundColor #FFFFFF
+skinparam classHeaderBackgroundColor #F2F2F2
+skinparam classAttributeIconSize 0
+skinparam stereotypeCBackgroundColor #FFFFFF
+skinparam nodesep 40
+skinparam ranksep 50
+hide circle
+hide empty fields
+hide empty methods
+top to bottom direction
+title UC2 Import Resume — Class Diagram
+
+class ResumeBuilderView {
+  -viewModel: ResumeBuilderViewModel
+  -onGenerate: BiConsumer<byte[], String>
+  -onImport: BiConsumer<byte[], String>
+  -onBack: Runnable
+  -loading: boolean
+  -showingCharacterWarning: boolean
+  -pdfChooser: Supplier<File>
+  -renderer: Function<ResumeDraft, byte[]>
+  --
+  +setOnGenerate(onGenerate: BiConsumer<byte[], String>): void
+  +setOnImport(onImport: BiConsumer<byte[], String>): void
+  +setOnBack(onBack: Runnable): void
+  +actionPerformed(event: ActionEvent): void
+  +stateChanged(): void
+  +getViewName(): String
+}
+
+class ResumeReviewPresenter {
+  -reviewViewModel: CompletedResumeViewModel
+  -viewManagerModel: ViewManagerModel
+  --
+  +showGenerated(pdf: byte[], suggestedName: String): void
+  +showImported(pdf: byte[], suggestedName: String): void
+}
+
+class CompletedResumeView {
+  -viewModel: CompletedResumeViewModel
+  -shownPdf: byte[]
+  -createResumeController: CreateResumeController
+  -importResumeController: ImportResumeController
+  -onBack: Runnable
+  -pdfOpener: PdfOpener
+  --
+  +setCreateResumeController(createResumeController: CreateResumeController): void
+  +setImportResumeController(importResumeController: ImportResumeController): void
+  +setOnBack(onBack: Runnable): void
+  +actionPerformed(event: ActionEvent): void
+  +stateChanged(): void
+  +getViewName(): String
+}
+
+class ImportResumeController {
+  -importResumeUseCase: ImportResumeInputBoundary
+  --
+  +importResume(name: String, pdf: byte[]): void
+}
+
+class ImportResumeInputData {
+  -name: String
+  -pdf: byte[]
+  --
+  +getName(): String
+  +getPdf(): byte[]
+}
+
+interface ImportResumeInputBoundary <<interface>> {
+  +execute(inputData: ImportResumeInputData): void
+}
+
+class ImportResumeInteractor {
+  -resumeDataAccessObject: ImportResumeDataAccessInterface
+  -outputBoundary: ImportResumeOutputBoundary
+  -owner: User
+  -pdfValidator: PdfValidator
+  --
+  +execute(inputData: ImportResumeInputData): void
+}
+
+class NewResumeRules {
+  {static} +EMPTY_NAME: String
+  {static} +INVALID_PDF: String
+  --
+  {static} +problemWith(name: String, pdf: byte[]): Optional<String>
+}
+
+interface PdfValidator <<interface>> {
+  +isReadable(pdf: byte[]): boolean
+}
+
+class PdfBoxPdfValidator {
+  +isReadable(pdf: byte[]): boolean
+}
+
+interface ImportResumeOutputBoundary <<interface>> {
+  +prepareSuccessView(outputData: ImportResumeOutputData): void
+  +prepareFailView(error: String): void
+}
+
+class ImportResumeOutputData {
+  -id: String
+  -name: String
+  -date: LocalDate
+  --
+  +getId(): String
+  +getName(): String
+  +getDate(): LocalDate
+}
+
+interface ImportResumeDataAccessInterface <<interface>> {
+  +save(resume: Resume): void
+}
+
+class FileResumeDataAccess {
+  -path: Path
+  --
+  +save(resume: Resume): void
+  +findById(id: String): Optional<Resume>
+  +findAllByOwner(ownerId: String): List<Resume>
+  +delete(id: String): void
+}
+
+class ResumeDataAccessException <<exception>>
+
+class ImportResumePresenter {
+  -screens: ResumeSaveScreens
+  --
+  +prepareSuccessView(outputData: ImportResumeOutputData): void
+  +prepareFailView(error: String): void
+}
+
+class ResumeSaveScreens {
+  -builderViewModel: ResumeBuilderViewModel
+  -reviewViewModel: CompletedResumeViewModel
+  -viewManagerModel: ViewManagerModel
+  --
+  +showSaved(clearBuilder: boolean): void
+  +showFailure(error: String): void
+}
+
+abstract class "ResumeViewModel<S>" as ResumeViewModel {
+  -listeners: List<ResumeStateListener>
+  -state: S
+  --
+  +getState(): S
+  +setState(state: S): void
+  +addListener(listener: ResumeStateListener): void
+  +notifyListeners(): void
+}
+
+class CompletedResumeViewModel {
+  {static} +VIEW_NAME: String
+  {static} +TITLE_LABEL: String
+  {static} +NAME_LABEL: String
+  {static} +VIEW_BUTTON_LABEL: String
+  {static} +SAVE_BUTTON_LABEL: String
+  {static} +BACK_BUTTON_LABEL: String
+}
+
+class CompletedResumeState {
+  -id: String
+  -name: String
+  -date: LocalDate
+  -pdf: byte[]
+  -imported: boolean
+  -error: String
+  --
+  +getId(): String
+  +setId(id: String): void
+  +getName(): String
+  +setName(name: String): void
+  +getDate(): LocalDate
+  +setDate(date: LocalDate): void
+  +getPdf(): byte[]
+  +setPdf(pdf: byte[]): void
+  +isImported(): boolean
+  +setImported(imported: boolean): void
+  +getError(): String
+  +setError(error: String): void
+}
+
+class ResumeBuilderViewModel {
+  {static} +VIEW_NAME: String
+  {static} +TITLE_LABEL: String
+  {static} +FULL_NAME_LABEL: String
+  {static} +GENERATE_BUTTON_LABEL: String
+  {static} +IMPORT_BUTTON_LABEL: String
+  {static} +BACK_BUTTON_LABEL: String
+}
+
+class ViewManagerModel {
+  -support: PropertyChangeSupport
+  -state: String
+  --
+  +getState(): String
+  +setState(state: String): void
+  +firePropertyChanged(): void
+  +addPropertyChangeListener(listener: PropertyChangeListener): void
+}
+
+class Resume {
+  -id: String
+  -owner: User
+  -name: String
+  -date: LocalDate
+  -pdf: byte[]
+  --
+  +getId(): String
+  +getOwner(): User
+  +getName(): String
+  +getDate(): LocalDate
+  +getPdf(): byte[]
+}
+
+class User {
+  -name: String
+  -userId: String
+  -email: String
+  --
+  +getName(): String
+  +getUserId(): String
+  +getEmail(): String
+}
+
+ResumeBuilderView ..> ResumeReviewPresenter : onImport callback
+CompletedResumeView --> "1" ImportResumeController : importResumeController
+ImportResumeController --> "1" ImportResumeInputBoundary : importResumeUseCase
+ImportResumeController ..> ImportResumeInputData : <<create>>
+ImportResumeInteractor ..|> ImportResumeInputBoundary
+ImportResumeInteractor --> "1" ImportResumeDataAccessInterface : resumeDataAccessObject
+ImportResumeInteractor --> "1" ImportResumeOutputBoundary : outputBoundary
+ImportResumeInteractor --> "1" PdfValidator : pdfValidator
+ImportResumeInteractor --> "1" User : owner
+ImportResumeInteractor ..> NewResumeRules : uses
+ImportResumeInteractor ..> Resume : <<create>>
+ImportResumeInteractor ..> ImportResumeOutputData : <<create>>
+ImportResumeInteractor ..> ResumeDataAccessException : catches
+PdfBoxPdfValidator ..|> PdfValidator
+FileResumeDataAccess ..|> ImportResumeDataAccessInterface
+ImportResumeDataAccessInterface ..> Resume
+ImportResumePresenter ..|> ImportResumeOutputBoundary
+ImportResumePresenter --> "1" ResumeSaveScreens : screens
+ResumeBuilderViewModel --|> ResumeViewModel : <<bind>> S = ResumeBuilderState
+ResumeReviewPresenter --> "1" CompletedResumeViewModel : reviewViewModel
+ResumeReviewPresenter --> "1" ViewManagerModel : viewManagerModel
+CompletedResumeView --> "1" CompletedResumeViewModel : viewModel
+CompletedResumeViewModel --|> ResumeViewModel : <<bind>> S = CompletedResumeState
+CompletedResumeViewModel ..> CompletedResumeState
+ResumeSaveScreens --> "1" CompletedResumeViewModel : reviewViewModel
+ResumeSaveScreens --> "1" ResumeBuilderViewModel : builderViewModel
+ResumeSaveScreens --> "1" ViewManagerModel : viewManagerModel
+Resume --> "1" User : owner
+
+legend bottom
+  ResumeFeatureFactory injects the builder's onImport callback (ResumeReviewPresenter::showImported).
+  Swing components, private styling constants and private or test-only methods are omitted.
+endlegend
+@enduml

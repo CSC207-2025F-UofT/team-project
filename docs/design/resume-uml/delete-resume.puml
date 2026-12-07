@@ -1,0 +1,76 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+hide footbox
+skinparam sequenceParticipantBorderColor #48677A
+skinparam sequenceParticipantBackgroundColor #ECF3F7
+skinparam sequenceLifeLineBorderColor #98ABB5
+skinparam sequenceGroupBorderColor #7494A3
+skinparam sequenceGroupBackgroundColor #EAF3F1
+skinparam sequenceDividerBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign center
+skinparam noteBackgroundColor #FAF6E8
+skinparam noteBorderColor #B7A671
+title UC9 · Delete Resume
+
+participant "SavedResumeView" as V
+participant "DeleteResume\nController" as C
+participant "DeleteResume\nInteractor" as I #DDF0E8
+participant "FileResume\nDataAccess" as D #FBF1DC
+participant "DeleteResume\nPresenter" as P
+participant "SavedResume\nViewModel" as M
+
+== Swing UI thread ==
+V -> V : Validate selected row
+V -> V : Ask "Are you sure you want to delete this resume?"
+alt Student answers No
+  V -> V : Nothing changes
+else Student answers Yes
+  V -> C : deleteResume(id)
+  C -> I : execute(inputData)
+  alt Blank ID
+    I -> P : prepareFailView("Resume ID cannot be empty.")
+  else ID given
+    I -> D : findById(id)
+    alt Missing, or owned by another user
+      D --> I : Optional.empty() or other owner
+      I -> P : prepareFailView("Resume not found.")
+    else Owned by this user
+      I -> D : delete(id)
+      note right of D
+        Lock, rewrite resumes JSON
+        atomically without the resume.
+      end note
+      alt Storage failure
+        D --> I : ResumeDataAccessException
+        I -> P : prepareFailView(message)
+      else Deleted
+        I -> P : prepareSuccessView(outputData)
+      end
+    end
+  end
+  P -> M : getState()
+  M --> P : Current rows
+  note over P,M
+    On success: copy rows and remove the deleted ID.
+    On failure: keep rows, set the error message.
+  end note
+  P -> M : setState(state)
+  P -> M : notifyListeners()
+  M -> V : stateChanged()
+  V -> V : Render list or error
+end
+
+legend bottom
+  Another user's resume is reported as missing, so its existence is not revealed.
+  The presenter updates the same view model used by UC1.
+  Composition root and secondary error paths are abbreviated.
+endlegend
+@enduml
