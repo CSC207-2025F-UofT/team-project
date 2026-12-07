@@ -182,8 +182,8 @@ As a user, I want one dashboard that ties all of these features together, so tha
 | Team Member | MVP Use Case |
 |-------------|--------------|
 | Randal Baumer | Manage Routines; Set and Track Goals; Search Exercises (ExerciseDB API) |
-| Gordon Wei | Start a Workout from a Routine |
-| Michael Ming Hao Li | Log a Workout |
+| Gordon Wei | Interface Adapters; UI |
+| Michael Ming Hao Li | Log a Workout; Start workout from routine |
 | Nicholas Zhang | View Workout History |
 
 ---
