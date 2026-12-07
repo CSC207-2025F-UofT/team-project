@@ -12,8 +12,6 @@ We are a team of four University of Toronto students developing Roamly as part o
 
 Keep this README current. Update it as part of every PR so the final presentation is easier to prepare.
 
-## Project domain
-
 ## Project Domain
 
 -Travel Planning and Journaling.
@@ -22,15 +20,8 @@ Keep this README current. Update it as part of every PR so the final presentatio
 
 The application supports users throughout different stages of their journey:
 
-**Travel.** A desktop app (Java Swing) for planning a trip and keeping a journal while on it.
-
 - **Before the trip:** plan the trip (forecast, currency conversion, and more). _Teammates: fill in your features._
-- **During the trip:** write a daily journal with photos, take notes, and save memories to revisit later.
-
-**Travel.** A desktop app (Java Swing) for planning a trip and keeping a journal while on it.
-
-- **Before the trip:** plan the trip (forecast, currency conversion, and more). _Teammates: fill in your features._
-- **During the trip:** write a daily journal with photos, take notes, and save memories to revisit later.
+- **During the trip:** keep a journal for each trip: write an entry for each day, attach up to 3 photos, tag where it happened on a map, and export the whole journal as a web page to keep or share.
 
 # Account Management
 
@@ -44,25 +35,19 @@ One story per team member.
 
 | User story | Owner |
 | --- | --- |
-| As a traveller, I want to write a journal entry for each day of my trip and attach up to 3 photos, so I can remember what I did. | Jeff Tian |
+| **Write Daily Journal:** As a traveller, I want to write a journal entry for each day of my trip and attach up to 3 photos, so I can remember what I did. | Jeff Tian |
 | **Journal Location Map:** As a traveller, I want to tag a journal entry with the place I visited and see it on a map, so I can remember where each memory happened. | Jeff Tian |
 | **Export Trip Journal:** As a traveller, I want to export my trip's journal with its photos to a file, so I can keep it or share it outside the app. | Jeff Tian |
-
 | **Weather Forecast:** As a traveler, I want to check the weather forecast for my destination, so that I can prepare for expected weather conditions. | Miki Wakabayashi Zheng |
 | **Currency Conversion:** As a traveler, I want to convert Canadian dollars into my destination's local currency, so that I can estimate expenses during my trip. | Miki Wakabayashi Zheng |
 | **Saved Trips and Memories:** As a traveler, I want to revisit previously saved trips and journal entries, so that I can look back on my travel experiences. | Miki Wakabayashi Zheng |
 | **Packing Progress:** As a traveler, I want to mark checklist items as packed or unpacked, so that I can easily see what I have already prepared. | Miki Wakabayashi Zheng |
-
-
 | **Trip Creation and Management:** As a traveler, I want to create and manage trips with destinations and travel dates, so that I can organize my travel plans in one place. | Weiqi Shen |
 | **Packing Checklist Management:** As a traveler, I want to add and remove items from a packing checklist for each trip, so that I can keep track of everything I need to bring. | Weiqi Shen |
 | **Activity Scheduling:** As a traveler, I want to schedule daily activities with locations, start times, and estimated durations, so that I can organize my itinerary efficiently. | Weiqi Shen |
-
-
 | **Account Registration:** As a traveler, I want to create a personal account using a username and password, so that I can save and manage my travel information. | Andrew Shen |
 | **Account Login:** As a traveler, I want to log into my existing account, so that I can securely access my personalized travel information. | Andrew Shen |
 | **Personalized Dashboard:** As a traveler, I want to access a dashboard after logging in, so that I can navigate between the different travel planning and journaling features. | Andrew Shen |
-
 
 ## Use cases
 
@@ -70,21 +55,26 @@ One story per team member.
 
 **Lead:** Jeff Tian
 
+**Related User Story:** Write Daily Journal
+
 - **Actor:** Traveller
-- **Precondition:** A trip exists.
+- **Precondition:** The user is logged in and has created a trip.
 - **Main flow:**
-  1. The user opens the journal and picks a date.
-  2. The user writes the entry and optionally attaches up to 3 photos (jpg, jpeg, png, gif).
-  3. The user clicks Save.
-  4. The system copies the photos into app storage, saves the entry, and confirms with "Saved your entry for <date>."
+  1. The user opens My Trips and clicks **Journal** on a trip.
+  2. The user picks a date during the trip, writes the entry, and optionally attaches up to 3 photos (jpg, jpeg, png, gif).
+  3. The user clicks Save Entry.
+  4. The system copies the photos into app storage, saves the entry for that trip and date, and confirms with "Saved your entry for <date>."
 - **Alternative flows:**
+  - The date is outside the trip: show "Pick a date between <start> and <end>."
   - The text is empty: show "Write something before saving."
   - The user picks a 4th photo: the Add photo button is disabled; the interactor also rejects more than 3.
-  - A file is not a supported image: show "<file> is not a supported image."
+  - A file is not a supported image: show "<file> is not a supported image (jpg, jpeg, png, gif)."
   - A photo cannot be copied: show "Could not save photo <file>."
+  - The trip belongs to another user: show "You cannot write in another user's journal."
   - The date already has an entry: replace it and show "Updated your entry for <date>."
-- **Postcondition:** The entry and its photos are saved and are still there after restarting the app.
-- **Not yet done:** checking that the date falls within the trip (needs the Trip entity), and selecting a real trip (uses a placeholder trip id for now).
+- **Postcondition:** The entry and its photos are saved under the trip and are still there after restarting the app.
+- **Status:** Implemented.
+- **Tests:** `WriteJournalEntryInteractorTest` (every flow above), `JournalEntryTest`, `FileJournalDataAccessObjectTest`, `FilePhotoStorageTest`.
 
 ### Use Case 2 — Tag a Journal Entry with a Location (later)
 
@@ -93,12 +83,12 @@ One story per team member.
 **Related User Story:** Journal Location Map
 
 - **Actor:** Traveller
-- **Precondition:** A trip exists, and the user is writing or editing a journal entry.
+- **Precondition:** The user has opened a trip's journal (Use Case 1).
 - **Main flow:**
   1. The user types a place name (for example "CN Tower, Toronto") into the Location field and clicks Find.
   2. The system looks up the place with the Geoapify Geocoding API and gets its full name and coordinates.
   3. The system shows the full place name and a map preview with a marker, using the Geoapify Static Maps API.
-  4. The user clicks Save.
+  4. The user clicks Save Entry.
   5. The system saves the location with the entry and confirms with "Saved your entry for <date>."
 - **Alternative flows:**
   - The Location field is empty when the user clicks Find: show "Type a place to search for."
@@ -106,9 +96,11 @@ One story per team member.
   - The map service cannot be reached: show "Could not reach the map service." The entry can still be saved without a location.
   - The place is found but its map cannot be drawn: tag the entry anyway and show "Map preview unavailable."
   - No Geoapify API key is set: show "Location search is unavailable: no Geoapify API key is set." The rest of the journal still works.
+  - A search fails after a place was already found: show the error and keep the earlier place.
   - The entry already has a location: the new one replaces it. The user can also click Remove location to clear it.
 - **Postcondition:** The entry stores the place name and coordinates, even after restarting the app, and the place appears in the exported journal (Use Case 3) with a link to OpenStreetMap.
-- **Status:** Implemented, with unit tests, including one that calls the real Geoapify API when a key is set. Not yet done: showing a saved entry's location again when it is reopened, because the journal view does not load saved entries yet.
+- **Status:** Implemented.
+- **Tests:** `SearchLocationInteractorTest` (every flow above, with a fake map service), `GeoapifyMapGatewayTest` (includes one test that calls the real Geoapify API when a key is set), `LocationTest`.
 
 ### Use Case 3 — Export a Trip's Journal (later)
 
@@ -117,22 +109,23 @@ One story per team member.
 **Related User Story:** Export Trip Journal
 
 - **Actor:** Traveller
-- **Precondition:** A trip exists.
+- **Precondition:** The user has opened a trip's journal (Use Case 1).
 - **Main flow:**
-  1. The user opens the trip's journal and clicks Export.
+  1. The user clicks Export Journal.
   2. The user picks where to save the file.
   3. The system writes an HTML file with every entry for the trip in date order, including each entry's text, location and photos. The photos are copied into a folder next to the file.
   4. The system confirms with "Exported <n> entries to <file>."
 - **Alternative flows:**
   - The trip has no journal entries: show "This trip has no journal entries to export."
   - The chosen file already exists: ask the user whether to replace it.
-  - A photo file is missing from app storage: export the rest and show "Exported <n> entries to <file>. <m> photos were missing and left out."
-  - The file cannot be written: show "Could not export to <file>."
-- **Postcondition:** An HTML file and a photos folder exist at the chosen location and open in a web browser. The saved journal in the app is unchanged.
+  - A photo file is missing from app storage: leave that photo out and export the rest.
+  - The file cannot be written: show "Could not export the journal."
+- **Postcondition:** An HTML file titled with the trip's destination and dates, plus a photos folder, exist at the chosen location and open in a web browser. The saved journal in the app is unchanged.
 - **Design note:** The interactor depends on a `JournalExporter` interface, and the HTML exporter is one implementation, so another format (such as PDF) can be added later without changing the interactor.
-- **Status:** Implemented, with unit tests. The Export journal… button sits below the journal view. Each entry's location (Use Case 2) is included with a link to OpenStreetMap. Not yet done: the export uses the placeholder trip id until the Trip entity exists.
+- **Status:** Implemented. Each entry's location (Use Case 2) is included with a link to OpenStreetMap.
+- **Tests:** `ExportJournalInteractorTest` (every flow above, with a fake exporter), `HtmlJournalExporterTest`.
 
-_Teammates: add your use cases here, marked MVP or later, with the lead's name._
+**Journal design:** the three journal use cases share one `JournalGateway` (stored in `data/journal.json`) and one `JournalViewModel`, and check trips through the team's `TripGateway`, the same way the packing checklist and activity scheduling use cases do.
 
 ### Use Case 4 — View Weather Forecast
 **Owner:** Miki Wakabayashi Zheng
@@ -347,10 +340,8 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 
 ## Entities
 
-- **JournalEntry:** `tripId`, `date`, `text`, `photos` (at most 3), `location` (optional). Methods: `addPhoto`, `removePhoto`, `canAddPhoto`, `setText` (rejects blank text).
-- **Photo:** `filePath`.
+- **JournalEntry:** `tripId`, `date`, `text` (cannot be blank), `photoPaths` (at most 3), `location` (optional). Methods: `addPhotoPath`, `getPhotoPaths`, `setLocation`.
 - **Location:** `name`, `latitude`, `longitude`. Methods: `getName`, `getLatitude`, `getLongitude`.
-- _To be added: Trip and the other entities._
 
 - **User:** `userId`, `username`, `passwordHash`. Methods: `getUserId`, `getUsername`.
 
@@ -360,33 +351,24 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 
 - **PackingItem:** `itemId`, `tripId`, `name`, `isPacked`. Methods: `setName`, `markAsPacked`, `markAsUnpacked`, `isPacked`.
 
-- **JournalEntry:** `tripId`, `date`, `text`, `photos` (at most 3), `location` (optional). Methods: `addPhoto`, `removePhoto`, `canAddPhoto`, `setText` (rejects blank text).
-
-- **Photo:** `filePath`. Methods: `getFilePath`.
-
 These entities will be shared across different use cases and implemented following Clean Architecture principles.
 
 ---
 
 ## API Usage
 
-Our application plans to integrate three external APIs to provide map visualization, weather forecasts, and currency conversion.
+Our application uses external APIs for maps, weather forecasts, and currency conversion.
 
-### 1. Geoapify Static Maps API
+### 1. Geoapify Geocoding and Static Maps APIs
 
-**Documentation:** https://apidocs.geoapify.com/docs/maps/static/ (Static Maps) and https://apidocs.geoapify.com/docs/geocoding/ (Geocoding)
+**Documentation:** https://apidocs.geoapify.com/docs/geocoding/ (Geocoding) and https://apidocs.geoapify.com/docs/maps/static/ (Static Maps)
 
-**How it is used in the program:**
+**How it is used in the program (Use Case 2):**
+- The Geocoding API turns a place the user types into a journal entry (for example "CN Tower, Toronto") into its full name and coordinates.
+- The Static Maps API draws a small map of that place with a marker, shown in the journal screen.
+- Both calls are in `GeoapifyMapGateway`, behind the `MapGateway` interface, so the use case can be tested without the internet.
 
-The Geoapify Static Maps API will be used to display maps of travel destinations and planned activity locations. Users will be able to view their destinations and important locations through a map integrated into the Java Swing interface.
-
-**Planned Features:**
-- Display a map of the selected trip destination.
-- Mark planned activity locations on the map.
-- Provide geographical context for travel planning.
-- Look up a place name typed into a journal entry (Geocoding API) and show it on a map with a marker.
-
-**Integration Status:** Called successfully. Use Case 2 uses the Geocoding API to look up places and the Static Maps API to draw them. Requires an API key (see Running the Project).
+**Integration Status:** Called successfully. Requires a free API key (see Running the Project).
 
 ### 2. Open-Meteo Weather API
 
@@ -421,11 +403,6 @@ The Frankfurter API will retrieve currency exchange rates to help users estimate
 - **User:** Represents a registered user of the application.
   - Instance variables: `userId`, `username`, `passwordHash`.
   - Methods: `getUserId()`, `getUsername()`, `getPasswordHash()`.
- 
-
-## API usage
-
-_To be added: link to each API's documentation, how the project uses it, and whether the team has called it successfully._
 
 ## Persistence
 
@@ -450,16 +427,11 @@ The `data/` directory is created automatically at runtime and is excluded from G
 
 ### Geoapify API key
 
-Location search (Use Case 2) needs a free Geoapify API key from https://myprojects.geoapify.com. Never commit the key. Set it in one of two ways:
+Location search (Use Case 2) needs a free Geoapify API key from https://myprojects.geoapify.com. Never commit the key. Set it as an environment variable (Windows PowerShell), then restart your editor:
 
-- **Environment variable** (Windows PowerShell), then restart your editor:
-  ```powershell
-  setx GEOAPIFY_API_KEY "your-key"
-  ```
-- **`.env` file** in the project folder (already in `.gitignore`):
-  ```
-  GEOAPIFY_API_KEY=your-key
-  ```
+```powershell
+setx GEOAPIFY_API_KEY "your-key"
+```
 
 Without a key the app still runs; only location search is turned off.
 

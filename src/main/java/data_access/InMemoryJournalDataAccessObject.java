@@ -1,8 +1,7 @@
 package data_access;
 
 import entity.JournalEntry;
-import use_case.export_journal.ExportJournalDataAccessInterface;
-import use_case.write_journal_entry.WriteJournalEntryDataAccessInterface;
+import use_case.journal.JournalGateway;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -10,17 +9,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Keeps journal entries in memory only. Useful for tests and for trying the UI without touching files.
- */
-public class InMemoryJournalDataAccessObject implements WriteJournalEntryDataAccessInterface,
-        ExportJournalDataAccessInterface {
-    private final Map<String, JournalEntry> entries = new HashMap<>();
+public class InMemoryJournalDataAccessObject implements JournalGateway {
 
-    @Override
-    public boolean existsByTripAndDate(String tripId, LocalDate date) {
-        return entries.containsKey(key(tripId, date));
-    }
+    private final Map<String, JournalEntry> entries = new HashMap<>();
 
     @Override
     public void save(JournalEntry entry) {
@@ -28,24 +19,21 @@ public class InMemoryJournalDataAccessObject implements WriteJournalEntryDataAcc
     }
 
     @Override
-    public List<JournalEntry> getEntriesByTrip(String tripId) {
+    public JournalEntry findByTripAndDate(String tripId, LocalDate date) {
+        return entries.get(key(tripId, date));
+    }
+
+    @Override
+    public List<JournalEntry> findByTripId(String tripId) {
         List<JournalEntry> result = new ArrayList<>();
+
         for (JournalEntry entry : entries.values()) {
             if (entry.getTripId().equals(tripId)) {
                 result.add(entry);
             }
         }
-        return result;
-    }
 
-    /**
-     * Returns the entry for a trip and date.
-     * @param tripId the trip
-     * @param date the day
-     * @return the entry, or null if there is none
-     */
-    public JournalEntry get(String tripId, LocalDate date) {
-        return entries.get(key(tripId, date));
+        return result;
     }
 
     private static String key(String tripId, LocalDate date) {
