@@ -8,19 +8,39 @@ public abstract class CardAbstract {
     private final boolean owner; // True for the blue team, false for the Red Team
     private final String image;
     private int charges;
+    private int abilityCost;
+    private boolean ranged;
 
-    protected CardAbstract(String name, int hp, int atk, int cost, boolean owner) {
+    public boolean isRanged() {
+        return ranged;
+    }
+
+    public void setRanged(boolean ranged) {
+        this.ranged = ranged;
+    }
+
+    protected CardAbstract(String name, int hp, int atk, int cost, boolean owner, int abilityCost, boolean ranged) {
         this.name = name;
         this.hp = hp;
         this.atk = atk;
         this.cost = cost;
         this.owner = owner;
         this.image = findImage(name);
+        this.abilityCost = abilityCost;
+        this.ranged = ranged;
+    }
+
+    public int getAbilityCost() {
+        return abilityCost;
+    }
+
+    public void setAbilityCost(int abilityCost) {
+        this.abilityCost = abilityCost;
     }
 
     /** Copies a card when it changes phase, so damage and charges carry over. */
     protected CardAbstract(CardAbstract other) {
-        this(other.name, other.hp, other.atk, other.cost, other.owner);
+        this(other.name, other.hp, other.atk, other.cost, other.owner, other.abilityCost, other.isRanged());
         this.charges = other.charges;
     }
 
@@ -58,6 +78,8 @@ public abstract class CardAbstract {
     public void setCharges(int charges) {
         this.charges = charges;
     }
+
+    public void incCharges(){charges += 1;}
 
     public void ModifyHealth(int amount) {
         hp = Math.max(0, hp + amount);

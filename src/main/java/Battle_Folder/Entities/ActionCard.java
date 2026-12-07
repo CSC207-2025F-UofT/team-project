@@ -13,6 +13,12 @@ public class ActionCard extends CardAbstract {
 
     @Override
     public CardAbstract nextPhase() {
-        return new BattleCard(this);
+        return BattleCardFactory.makeCard(this);
+    }
+}
+
+class FlintAction extends ActionCard{
+    public FlintAction(PrepCard card){
+        super(card);
     }
 }
