@@ -2,7 +2,6 @@ package use_case.publish_project;
 
 import entity.Project;
 import entity.User;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import use_case.authentication.UserSession;
 
@@ -386,7 +385,63 @@ public class PublishProjectInteractorTest {
         assertFalse(modified[0]);
     }
 
-    @NotNull
+    @Test
+    void failureMissingProjectIdTest() {
+        // input data
+        PublishProjectInputData inputData = new PublishProjectInputData(
+                "   ", "myProject", "test for publishing use case");
+
+        UserSession userSession = getUserSession();
+
+        // DAOs
+        LocalDataAccessInterface localDAO = new LocalDataAccessInterface() {
+            @Override
+            public Project findProject(String projectId) {
+                return null;
+            }
+        };
+
+        boolean[] added = { false };
+        boolean[] modified = { false };
+        PublishProjectDataAccessInterface communityDAO = new PublishProjectDataAccessInterface() {
+            @Override
+            public void addToCommunity(Project project, String projectId, String name, String description,
+                                       String userId, String displayName) {
+                added[0] = true;
+            }
+
+            @Override
+            public void modifyInCommunity(Project project, String projectId, String name, String description,
+                                          String userId, String displayName) {
+                modified[0] = true;
+            }
+        };
+
+        // presenter
+        boolean[] failCalled = { false };
+        PublishProjectOutputBoundary presenter = new PublishProjectOutputBoundary() {
+            @Override
+            public void prepareSuccessView(PublishProjectOutputData outputData) {
+                fail("Use case success is unexpected.");
+            }
+
+            @Override
+            public void prepareFailView(String error) {
+                failCalled[0] = true;
+                assertEquals("No project exists.", error);
+            }
+        };
+
+        // execute
+        PublishProjectInteractor interactor = new PublishProjectInteractor(
+                localDAO, communityDAO, presenter, userSession);
+        interactor.execute(inputData);
+
+        assertTrue(failCalled[0]);
+        assertFalse(added[0]);
+        assertFalse(modified[0]);
+    }
+
     private static UserSession getUserSession() {
         User user = new User("1109", "Demo", "demo@example.com", "DemoPassword123");
 

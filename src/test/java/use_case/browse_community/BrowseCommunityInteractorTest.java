@@ -64,11 +64,11 @@ class BrowseCommunityInteractorTest {
     @Test
     void toggleLikeNotLoggedInTest() {
         userSession.clear();
-        BrowseCommunityLikeInputData inputData = new BrowseCommunityLikeInputData("2007");
+        BrowseCommunityLikeInputData inputData = new BrowseCommunityLikeInputData("1351");
 
         interactor.toggleLike(inputData);
 
-        assertEquals("Not logged in.", presenter.failMessage);
+        assertEquals("Not logged in!", presenter.failMessage);
         assertNull(presenter.likeOutputData);
     }
 
@@ -112,7 +112,7 @@ class BrowseCommunityInteractorTest {
 
         interactor.addComment(inputData);
 
-        assertEquals("Not logged in.", presenter.failMessage);
+        assertEquals("Not logged in!", presenter.failMessage);
         assertNull(presenter.commentOutputData);
     }
 
@@ -131,6 +131,27 @@ class BrowseCommunityInteractorTest {
         List<String> updatedComments = communityDAO.getComments("1351");
         assertEquals(1, updatedComments.size());
         assertEquals("Alex: nice testing!", updatedComments.get(0));
+    }
+
+    @Test
+    void toggleLikeMissingProjectIdTest() {
+        BrowseCommunityLikeInputData inputData = new BrowseCommunityLikeInputData("   ");
+
+        interactor.toggleLike(inputData);
+
+        assertEquals("No such project exists.", presenter.failMessage);
+        assertNull(presenter.likeOutputData);
+    }
+
+    @Test
+    void addCommentMissingProjectIdTest() {
+        BrowseCommunityCommentInputData inputData =
+                new BrowseCommunityCommentInputData("   ", "nice testing!");
+
+        interactor.addComment(inputData);
+
+        assertEquals("No such project exists.", presenter.failMessage);
+        assertNull(presenter.commentOutputData);
     }
 
     private User createTestUser(String userId, String displayName) {
