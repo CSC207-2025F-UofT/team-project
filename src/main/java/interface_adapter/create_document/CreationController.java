@@ -25,4 +25,8 @@ public class CreationController {
 
         creationUseCaseInteractor.execute(creationInputData);
     }
+
+    public void switchToNewDocumentView() {
+        creationUseCaseInteractor.switchToNewDocumentView();
+    }
 }

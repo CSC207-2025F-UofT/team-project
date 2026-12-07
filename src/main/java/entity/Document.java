@@ -14,6 +14,8 @@ public class Document {
     private List<User> accessedBy = new ArrayList<>();
     private List<TextRun> runs = new ArrayList<>();
     private String contents = ""; // edit contents type later if needed
+    // Only shared documents have a password; others keep it null.
+    private String password;
 
     /**
      * Creates a new document with the given non-empty name and the user that
@@ -81,5 +83,11 @@ public class Document {
 
     public void setContents(String contents) {
         this.contents = contents;
+    }
+
+    public String getPassword() { return password; }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 }

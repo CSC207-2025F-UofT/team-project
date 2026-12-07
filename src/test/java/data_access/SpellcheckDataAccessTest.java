@@ -37,7 +37,7 @@ class SpellcheckDataAccessTest {
     void testValidSpellingReturnsEmptyList() {
         String apiKey = System.getenv("API_NINJAS_KEY");
         assumeTrue(apiKey != null && !apiKey.isBlank(),
-        "Skipping live API test, since API_NINJAS_KEY not set");
+        "Skipping live API test; API_NINJAS_KEY not set");
 
         SpellcheckDataAccess dao = new SpellcheckDataAccess(apiKey);
         List<String> result = dao.getSuggestions("This sentence has no spelling errors.");
@@ -48,7 +48,7 @@ class SpellcheckDataAccessTest {
     void testMisspelledWordAndHistoryAccess() {
         String apiKey = System.getenv("API_NINJAS_KEY");
         assumeTrue(apiKey != null && !apiKey.isBlank(),
-        "Skipping live API test, since API_NINJAS_KEY not set");
+        "Skipping live API test; API_NINJAS_KEY not set");
 
         SpellcheckDataAccess dao = new SpellcheckDataAccess(apiKey);
         List<String> firstCall = dao.getSuggestions("i am not kiddign");
@@ -66,7 +66,7 @@ class SpellcheckDataAccessTest {
     void testLongTextSplitsAcrossMultipleSegments() {
         String apiKey = System.getenv("API_NINJAS_KEY");
         assumeTrue(apiKey != null && !apiKey.isBlank(),
-        "Skipping live API test: API_NINJAS_KEY not set");
+        "Skipping live API test; API_NINJAS_KEY not set");
 
         SpellcheckDataAccess dao = new SpellcheckDataAccess(apiKey);
         // Over 50 characters

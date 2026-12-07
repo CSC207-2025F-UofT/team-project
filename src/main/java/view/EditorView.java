@@ -6,18 +6,29 @@ import interface_adapter.format_text.FormatTextController;
 import interface_adapter.load_fonts.LoadFontsController;
 
 // Added for data persistence use cases
+import interface_adapter.open_document.OpenDocumentState;
 import interface_adapter.save_document.SavingController;
 import interface_adapter.create_document.CreationController;
+import interface_adapter.open_document.OpeningViewModelListener;
+import interface_adapter.open_document.OpeningViewModel;
 import interface_adapter.open_document.OpeningController;
 // End
+import interface_adapter.logout.LogoutController;
 
+import interface_adapter.spellcheck.SpellcheckController;
+import interface_adapter.spellcheck.SpellcheckViewModel;
+import view.spellcheck.SpellcheckView;
+
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import javax.swing.*;
 import javax.swing.text.*;
 import java.awt.*;
+import java.util.List;
 
 /**/
 
-public class EditorView extends JPanel implements EditorViewModel.Listener {
+public class EditorView extends JPanel implements EditorViewModel.Listener, OpeningViewModelListener {
     private final EditorViewModel viewModel;
     private final JTextPane textPane = new JTextPane();
     private final JToggleButton boldBtn = new JToggleButton("B");
@@ -32,18 +43,31 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
     // Added
     private final JButton saveBtn = new JButton("Save Document");
     private final JButton createDocBtn = new JButton("Create Document");
-    private final JButton openDocBtn = new JButton("Open Document");
+    private final JComboBox<String> openDocBox = new JComboBox<>(new String[]{"Open Document"});
+
+    private final JButton spellcheckBtn = new JButton("Spellcheck");
+    private SpellcheckController spellcheckController;
+    private SpellcheckView spellcheckView;
 
     private String currentDocumentName;
     private String currentUser;
     private SavingController savingController;
     private CreationController creationController;
     private OpeningController openingController;
+    private final OpeningViewModel openingViewModel;
+    private boolean updatingDocuments = false;
     // End
 
-    public EditorView(EditorViewModel viewModel){
+    // Added for logout
+    private final JButton logoutBtn = new JButton("Log out");
+    private LogoutController logoutController;
+    // End
+
+    public EditorView(EditorViewModel viewModel, OpeningViewModel openingViewModel){
         this.viewModel = viewModel;
+        this.openingViewModel = openingViewModel;
         viewModel.setListener(this);
+        openingViewModel.addListener(this);
         setLayout(new BorderLayout());
 
         /*Default*/
@@ -58,6 +82,8 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
         boldBtn.setFocusable(false);
         italicBtn.setFocusable(false);
         fontBox.setFocusable(false);
+        openDocBox.setPreferredSize(new Dimension(160, 30));
+        openDocBox.setMaximumSize(new Dimension(160, 30));
 
         boldBtn.addActionListener(e -> {
             int[] r = targetRange();
@@ -92,6 +118,13 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
             String contents = textPane.getText();
 
             savingController.execute(currentDocumentName, contents);
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Document saved successfully.",
+                    "Save Successful",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
         });
 
         createDocBtn.addActionListener(e -> {
@@ -129,7 +162,39 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
 
             creationController.execute(documentName, currentUser);
         });
+
+        openDocBox.addActionListener(e -> {
+            if (updatingDocuments) {
+                return;
+            }
+
+            String selectedDocument =
+                    (String) openDocBox.getSelectedItem();
+
+            if (selectedDocument != null
+                    && !selectedDocument.equals("Open Document")
+                    && openingController != null
+                    && currentUser != null) {
+
+                openingController.execute(selectedDocument, currentUser);
+            }
+        });
         //
+
+        logoutBtn.addActionListener(e -> {
+            if (logoutController != null) {
+                logoutController.execute();
+            }
+        });
+
+        spellcheckBtn.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (spellcheckController != null) {
+                    spellcheckController.execute(textPane.getText());
+                }
+            }
+        });
 
         textPane.addCaretListener(e -> SwingUtilities.invokeLater(this::reportStyle));
 
@@ -143,8 +208,12 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
         // Added
         bar.add(saveBtn);
         bar.add(createDocBtn);
-        bar.add(openDocBtn);
+        bar.add(openDocBox);
         //
+
+        bar.add(spellcheckBtn);
+        bar.addSeparator();
+        bar.add(logoutBtn);
 
         add(bar, BorderLayout.NORTH);
         add(new JScrollPane(textPane), BorderLayout.CENTER);
@@ -167,12 +236,87 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
         this.creationController = creationController;
     }
 
+    public void setOpeningController(OpeningController openingController) {
+        this.openingController = openingController;
+
+        if (openingController != null && currentUser != null) {
+            openingController.loadAccessibleDocuments(currentUser);
+        }
+    }
+
+    public void setLogoutController(LogoutController logoutController) {
+        this.logoutController = logoutController;
+    }
+
+    public void setSpellcheckController(SpellcheckController spellcheckController,
+                                        SpellcheckViewModel spellcheckViewModel) {
+        this.spellcheckController = spellcheckController;
+        this.spellcheckView = new SpellcheckView(spellcheckViewModel, this.textPane);
+        this.spellcheckView.setVisible(false);
+        add(this.spellcheckView, BorderLayout.EAST);
+        revalidate();
+    }
+
     public void setCurrentDocumentName(String currentDocumentName) {
         this.currentDocumentName = currentDocumentName;
     }
 
     public void setCurrentUser(String currentUser) {
         this.currentUser = currentUser;
+
+        if (openingController != null && currentUser != null) {
+            openingController.loadAccessibleDocuments(currentUser);
+        }
+    }
+
+    public void onAccessibleDocumentsLoaded(List<String> documentNames) {
+        SwingUtilities.invokeLater(() -> {
+            updatingDocuments = true;
+
+            DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+            model.addElement("Open Document");
+
+            for (String name : documentNames) {
+                model.addElement(name);
+            }
+
+            openDocBox.setModel(model);
+            openDocBox.setSelectedIndex(0);
+
+            updatingDocuments = false;
+        });
+    }
+
+    @Override
+    public void accessibleDocumentsChanged() {
+        SwingUtilities.invokeLater(() -> {
+            updatingDocuments = true;
+
+            DefaultComboBoxModel<String> model =
+                    new DefaultComboBoxModel<>();
+
+            model.addElement("Open Document");
+
+            for (String name :
+                    openingViewModel.getAccessibleDocumentNames()) {
+                model.addElement(name);
+            }
+
+            openDocBox.setModel(model);
+            openDocBox.setSelectedIndex(0);
+
+            updatingDocuments = false;
+        });
+    }
+
+    @Override
+    public void stateChanged() {
+        SwingUtilities.invokeLater(() -> {
+            OpenDocumentState state = openingViewModel.getState();
+
+            textPane.setText(state.getContents());
+            currentDocumentName = state.getName();
+        });
     }
     //
 

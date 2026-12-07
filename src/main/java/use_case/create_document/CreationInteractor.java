@@ -5,35 +5,36 @@ import entity.Document;
 
 public class CreationInteractor implements CreationInputBoundary {
     private final CreationDataAccessInterface fileDataAccessObject;
-    private final CreationOutputBoundary userPresenter;
+    private final CreationOutputBoundary presenter;
 
     public CreationInteractor(CreationDataAccessInterface fileDataAccessInterface,
                               CreationOutputBoundary creationOutputBoundary) {
         this.fileDataAccessObject = fileDataAccessInterface;
-        this.userPresenter = creationOutputBoundary;
+        this.presenter = creationOutputBoundary;
     }
 
     @Override
     public void execute(CreationInputData creationInputData) {
-        if (fileDataAccessObject.existsByName(creationInputData.getDocumentName())) {
-            userPresenter.prepareFailView("A document already exists with that name.");
+        String documentName = creationInputData.getDocumentName();
+        if (fileDataAccessObject.existsByName(documentName)) {
+            presenter.prepareFailView("A document already exists with that name.");
         }
-        else if ("".equals(creationInputData.getDocumentName())) {
-            userPresenter.prepareFailView("Document name cannot be empty.");
+        else if ("".equals(documentName) || documentName.trim().isEmpty()) {
+            presenter.prepareFailView("Document name cannot be empty.");
         }
         else {
             User creator = fileDataAccessObject.getUser(creationInputData.getCreatorName());
-            final Document document = new Document(creationInputData.getDocumentName(), creator);
+            final Document document = new Document(documentName, creator);
             fileDataAccessObject.save(document);
             creator.addDocumentCreated(document);
 
             final CreationOutputData outputData = new CreationOutputData(document);
-            userPresenter.prepareSuccessView(outputData);
+            presenter.prepareSuccessView(outputData);
         }
     }
 
     @Override
     public void switchToNewDocumentView() {
-        userPresenter.switchToNewDocumentView();
+        presenter.switchToNewDocumentView();
     }
 }

@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * Data access implementation for the spellcheck use case. Directly retrieves and reformats suggestions
- * from API Ninjas' Spell Check API. API requires a key and limits requests to 50 characters.
+ * from API Ninjas' Spell Check API. API requires a key and limits requests to 50 characters each.
  */
 public class SpellcheckDataAccess implements SpellcheckDataAccessInterface {
     private static final String API_URL = "https://api.api-ninjas.com/v1/spellcheck?text=";
@@ -174,7 +174,7 @@ public class SpellcheckDataAccess implements SpellcheckDataAccessInterface {
                 currSeg = new StringBuilder(word);
             }
         }
-        if (!currSeg.isEmpty()) {
+        if (!(currSeg.isEmpty())) {
             segs.add(currSeg.toString());
         }
         return segs;

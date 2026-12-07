@@ -15,6 +15,8 @@ at the end of the term.
 
 # Project Name
 
+Text Editor
+
 ## Team Information
 
 ### Team Members
@@ -31,9 +33,11 @@ at the end of the term.
 
 ## Project Description
 
+A simple JSwing text editor with user profiles, document saving and sharing, and API-supported font families and spellcheck.
+
 ### Project Domain
 
-[Project description]
+Text and code editors
 
 ---
 
@@ -105,7 +109,7 @@ Attributes: username, documents created, documents shared with them
 
 ## API Usage
 
-**API Name:**
+**API 1:**
 
 Spell Check API
 
@@ -113,28 +117,53 @@ Spell Check API
 
 https://api-ninjas.com/api/spellcheck
 
-How it is used in the program:
+**How it is used in the program:**
 
 
 This API supports the spellcheck feature of the text editor. Requests return suggested corrections for potentially misspelled words in a document.
+
+**API 2:**
+
+Google Fonts Developer API
+
+**Documentation:** 
+
+https://developers.google.com/fonts/docs/developer_api
+
+**How it is used in the program:**
+
+
+This API supports the dynamic font family offerings of the text editor. Requests return font specifications.
 
 ---
 
 ## Design Diagrams
 
 ### UML Class Diagram
+**Spellcheck**
+<img width="1629" height="1052" alt="image" src="https://github.com/user-attachments/assets/59a1346a-3eb3-4eaa-b639-95ec71f26bdb" />
 
 ### Sequence Diagrams
+**Spellcheck**
+<img width="2356" height="988" alt="image" src="https://github.com/user-attachments/assets/2e2e1d24-7504-40bf-9b75-0aedf74e187e" />
 
 ---
 
 ## How to Run
 
-[Instructions for running the program.]
+Configure API_NINJAS_KEY and GOOGLE_FONTS_API_KEY environment variables in your IDE's run configuration for full functionality. Run main -> java -> app -> Main.
 
 ---
 
 ## Notes
 
-[Any additional project information.]
-Annotations
+Using the program:
+
+Documents must be created and named to be saved.
+
+An open spellcheck sidebar **must be closed** before running spellcheck again.
+
+
+APIs:
+
+Requests to Api Ninjas' Spell Check API are limited to 50 characters each, for a total of 3,000/month, for users on the free tier. Running SpellcheckDataAccessTest online tests uses up these requests, though negligibly. A cache of misspellings limits redundant API calls.

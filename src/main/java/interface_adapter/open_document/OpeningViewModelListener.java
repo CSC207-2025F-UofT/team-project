@@ -4,4 +4,5 @@ public interface OpeningViewModelListener {
 
     void stateChanged();
 
+    void accessibleDocumentsChanged();
 }

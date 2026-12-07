@@ -73,7 +73,7 @@ class NewDocumentViewModelTest {
     @Test
     void viewNameIsCorrect() {
         assertEquals(
-                "new document",
+                "create new document",
                 NewDocumentViewModel.VIEW_NAME
         );
     }
