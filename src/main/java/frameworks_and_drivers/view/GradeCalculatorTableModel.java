@@ -1,10 +1,5 @@
-package entities;
-import javax.swing.*;
-import javax.swing.event.TableModelEvent;
-import javax.swing.event.TableModelListener;
-import javax.swing.table.AbstractTableModel;
+package frameworks_and_drivers.view;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableModel;
 
 public class GradeCalculatorTableModel extends DefaultTableModel {
     public GradeCalculatorTableModel(Object[][] data, String[] columnNames) {

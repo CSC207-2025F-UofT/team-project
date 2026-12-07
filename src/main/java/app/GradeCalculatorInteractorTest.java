@@ -1,5 +1,7 @@
+package app;
+
 import entities.Course;
-import frameworks_and_drivers.data_access.GradeTableDAOTest;
+import frameworks_and_drivers.data_access.InMemoryGradeCalculatorDataAccess;
 import frameworks_and_drivers.view.GradeCalculatorView;
 import interface_adapters.grade_calc.*;
 import use_cases.grade_calc.GradeCalculatorInteractor;
@@ -21,7 +23,7 @@ public class GradeCalculatorInteractorTest {
             testView.setState(testState);
             GradeTablePresenter presenter = new GradeTablePresenter(testView);
             GradeCalculatorPresenter calculatorPresenter = new GradeCalculatorPresenter(testView);
-            GradeTableDAOTest dataAccess = new GradeTableDAOTest();
+            InMemoryGradeCalculatorDataAccess dataAccess = new InMemoryGradeCalculatorDataAccess();
             GradeTableInteractor tableInteractor = new GradeTableInteractor(presenter, dataAccess);
             GradeCalculatorInteractor calculatorInteractor = new GradeCalculatorInteractor(calculatorPresenter);
             GradeCalculatorController calculatorController = new GradeCalculatorController(calculatorInteractor);

@@ -11,7 +11,6 @@ import javax.swing.*;
 import javax.swing.event.TableModelEvent;
 import javax.swing.event.TableModelListener;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableModel;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Vector;
@@ -96,8 +95,7 @@ public class GradeCalculatorView extends JPanel implements TableModelListener, G
                 for (int row = 0; row < dataVector.size(); row++) {
                     data[row] = dataVector.get(row).toArray();
                 }
-                GradeCalculatorInputData inputData = new GradeCalculatorInputData(data);
-                gradeCalculatorController.execute(inputData);
+                gradeCalculatorController.execute(data);
             }
         });
         calculateButton.add(calculate);
