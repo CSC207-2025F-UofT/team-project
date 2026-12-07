@@ -1,10 +1,19 @@
 package use_case.recommendations;
 
-/**
- * How the recommendations interactor reports its result to the outer layers.
- */
+/** Receives the result of the recommendations use case. */
 public interface RecommendationsOutputBoundary {
-    void prepareSuccessView(RecommendationsOutputData outputData);
 
-    void prepareFailView(String errorMessage);
+  /**
+   * Shows the ranked recommendations.
+   *
+   * @param outputData the recommendations, best first
+   */
+  void prepareSuccessView(RecommendationsOutputData outputData);
+
+  /**
+   * Shows why no recommendations could be made.
+   *
+   * @param errorMessage the message to show the user
+   */
+  void prepareFailView(String errorMessage);
 }

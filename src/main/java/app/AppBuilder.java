@@ -68,6 +68,7 @@ public class AppBuilder {
 
     private MovieDetailsView movieDetailsView;
     private MovieDetailsViewModel movieDetailsViewModel;
+    private MovieDetailsController movieDetailsController;
 
     private StatsViewModel statsViewModel;
     private StatsView statsView;
@@ -129,8 +130,9 @@ public class AppBuilder {
                 new MovieDetailsPresenter(movieDetailsViewModel);
         final MovieDetailsInputBoundary interactor = new MovieDetailsInteractor(
                 new MovieDetailsDataAccessObject(movieDataAccessObject), presenter);
+        movieDetailsController = new MovieDetailsController(interactor);
         if (exploreView != null) {
-            exploreView.connectMovieDetails(new MovieDetailsController(interactor), () -> {
+            exploreView.connectMovieDetails(movieDetailsController, () -> {
                 viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
                 viewManagerModel.notifyViewChanged();
             });
@@ -203,6 +205,12 @@ public class AppBuilder {
                 new TmdbRecommendationsDataAccessObject(),
                 new RecommendationsPresenter(recommendationsViewModel));
         recommendationsView.setRecommendationsController(new RecommendationsController(recommendationsInteractor));
+        if (movieDetailsController != null) {
+            recommendationsView.connectMovieDetails(movieDetailsController, () -> {
+                viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+            });
+        }
         return this;
     }
 

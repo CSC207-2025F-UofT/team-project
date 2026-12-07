@@ -1,0 +1,123 @@
+Checkstyle report: Recommendations use case
+============================================
+
+Tool: Checkstyle 9.3 (maven-checkstyle-plugin 3.3.1) with the bundled google_checks.xml.
+The repo has no Checkstyle config of its own, so the Google checks were used as is.
+
+Files checked (my files only):
+  src/main/java/use_case/recommendations/*.java (7 files)
+  src/main/java/interface_adapter/recommendations/*.java (5 files)
+  src/main/java/view/RecommendationsView.java
+  src/main/java/data_access/TmdbRecommendationsDataAccessObject.java
+  src/test/java/use_case/recommendations/RecommendationsInteractorTest.java
+  src/test/java/interface_adapter/recommendations/RecommendationsPresenterTest.java (new)
+
+Command (main files):
+  mvn org.apache.maven.plugins:maven-checkstyle-plugin:3.3.1:check \
+    -Dcheckstyle.config.location=google_checks.xml \
+    -Dcheckstyle.includes='**/recommendations/**/*.java,**/RecommendationsView.java,**/TmdbRecommendationsDataAccessObject.java' \
+    -Dcheckstyle.failOnViolation=false -Dcheckstyle.violationSeverity=error \
+    -Dcheckstyle.output.file=checkstyle-result.xml
+
+Summary
+-------
+                 Before   After
+  Main files         346      13
+  Test files         142       2
+  Total              488      15
+
+What changed: 2-space indentation, one sorted import block, lines wrapped at 100,
+Javadoc on every public class and method, and movieID/posterURL renamed to
+movieId/posterUrl (AbbreviationAsWordInName). No behaviour change in that commit.
+
+What is left: one PackageName warning per file. The team's packages (use_case,
+interface_adapter, data_access) come from the ca-login starter and contain an
+underscore, which the Google pattern does not allow. Fixing it means renaming the
+packages for every use case at once, so it is a team decision, not something to do
+in one person's files.
+
+Before, main files
+------------------
+346 warnings in 14 of 14 files
+By check:
+   292  Indentation
+    15  CustomImportOrder
+    13  PackageName
+     9  LineLength
+     9  AbbreviationAsWordInName
+     4  MissingJavadocType
+     4  MissingJavadocMethod
+By file:
+   100  RecommendationsInteractor.java
+    91  RecommendationsView.java
+    35  RecommendedMovie.java
+    28  RecommendationsPresenter.java
+    24  TmdbRecommendationsDataAccessObject.java
+    21  RecommendationsViewModel.java
+    15  RecommendationsState.java
+     9  RecommendationsController.java
+     8  RecommendationsOutputData.java
+     4  MovieRecommendationsDataAccessInterface.java
+     3  RecommendationsViewModelListener.java
+     3  RecommendationsOutputBoundary.java
+     3  RatedMoviesDataAccessInterface.java
+     2  RecommendationsInputBoundary.java
+
+Before, test file (origin/main version of RecommendationsInteractorTest)
+------------------------------------------------------------------------
+142 warnings in 1 of 1 files
+By check:
+   118  Indentation
+    11  LineLength
+    10  CustomImportOrder
+     2  AbbreviationAsWordInName
+     1  PackageName
+By file:
+   142  RecommendationsInteractorTest.java
+
+After, main files
+-----------------
+13 warnings in 13 of 14 files
+By check:
+    13  PackageName
+By file:
+     1  RecommendationsController.java
+     1  RecommendationsViewModelListener.java
+     1  RecommendationsPresenter.java
+     1  RecommendationsViewModel.java
+     1  RecommendationsState.java
+     1  TmdbRecommendationsDataAccessObject.java
+     1  MovieRecommendationsDataAccessInterface.java
+     1  RecommendationsOutputData.java
+     1  RecommendationsInputBoundary.java
+     1  RecommendationsOutputBoundary.java
+     1  RecommendationsInteractor.java
+     1  RecommendedMovie.java
+     1  RatedMoviesDataAccessInterface.java
+
+After, test files
+-----------------
+2 warnings in 2 of 2 files
+By check:
+     2  PackageName
+By file:
+     1  RecommendationsPresenterTest.java
+     1  RecommendationsInteractorTest.java
+
+After, full output
+------------------
+[WARN] src/main/java/interface_adapter/recommendations/RecommendationsController.java:1:9 Package name 'interface_adapter.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/interface_adapter/recommendations/RecommendationsViewModelListener.java:1:9 Package name 'interface_adapter.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/interface_adapter/recommendations/RecommendationsPresenter.java:1:9 Package name 'interface_adapter.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/interface_adapter/recommendations/RecommendationsViewModel.java:1:9 Package name 'interface_adapter.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/interface_adapter/recommendations/RecommendationsState.java:1:9 Package name 'interface_adapter.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/data_access/TmdbRecommendationsDataAccessObject.java:1:9 Package name 'data_access' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/use_case/recommendations/MovieRecommendationsDataAccessInterface.java:1:9 Package name 'use_case.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/use_case/recommendations/RecommendationsOutputData.java:1:9 Package name 'use_case.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/use_case/recommendations/RecommendationsInputBoundary.java:1:9 Package name 'use_case.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/use_case/recommendations/RecommendationsOutputBoundary.java:1:9 Package name 'use_case.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/use_case/recommendations/RecommendationsInteractor.java:1:9 Package name 'use_case.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/use_case/recommendations/RecommendedMovie.java:1:9 Package name 'use_case.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/main/java/use_case/recommendations/RatedMoviesDataAccessInterface.java:1:9 Package name 'use_case.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/test/java/interface_adapter/recommendations/RecommendationsPresenterTest.java:1:9 Package name 'interface_adapter.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
+[WARN] src/test/java/use_case/recommendations/RecommendationsInteractorTest.java:1:9 Package name 'use_case.recommendations' must match pattern '^[a-z]+(\.[a-z][a-z0-9]*)*$'. [PackageName]
