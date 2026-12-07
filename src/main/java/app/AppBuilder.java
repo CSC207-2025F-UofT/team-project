@@ -83,6 +83,7 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.manage_layers.ManageLayersInputBoundary;
 import use_case.manage_layers.ManageLayersInteractor;
 import use_case.manage_layers.ManageLayersOutputBoundary;
+import use_case.manage_layers.ManageLayersOutputData;
 import use_case.move_shape.MoveShapeInputBoundary;
 import use_case.move_shape.MoveShapeInteractor;
 import use_case.move_shape.MoveShapeOutputBoundary;
@@ -159,6 +160,7 @@ public class AppBuilder {
     private LogoutController logoutController;
     private OpenProjectController openProjectController;
     private OpenProjectPresenter openProjectPresenter;
+    private ManageLayersOutputBoundary manageLayersPresenter;
 
     // Log in, Sign up
     public AppBuilder addLoginViewAndUseCase() {
@@ -377,8 +379,8 @@ public class AppBuilder {
     }
 
     public AppBuilder addManageLayersUseCase() {
-        ManageLayersOutputBoundary presenter = new ManageLayersPresenter(canvasViewModel);
-        ManageLayersInputBoundary interactor = new ManageLayersInteractor(savedProjectsDAO, editHistory, presenter);
+        manageLayersPresenter = new ManageLayersPresenter(canvasViewModel);
+        ManageLayersInputBoundary interactor = new ManageLayersInteractor(savedProjectsDAO, editHistory, manageLayersPresenter);
         canvasView.setManageLayersController(new ManageLayersController(interactor));
         return this;
     }
@@ -399,7 +401,6 @@ public class AppBuilder {
         UndoRedoInputBoundary interactor = new UndoRedoInteractor(editHistory, presenter);
         canvasView.setUndoRedoController(new UndoRedoController(interactor));
 
-        // Keep Undo/Redo button enabled states and selected layer in sync whenever any command executes
         editHistory.addListener(() -> {
             CanvasState state = canvasViewModel.getState();
             state.setCanUndo(editHistory.canUndo());
@@ -407,20 +408,28 @@ public class AppBuilder {
 
             Project project = savedProjectsDAO.getCurrentProject();
             if (project != null && project.getCanvas() != null) {
+                if (editHistory.canUndo() || editHistory.canRedo()) {
+                    savedProjectsDAO.markDirty(project.getId());
+                }
+
                 String selectedName = state.getSelectedLayerName();
                 boolean selectionExists = project.getCanvas().getLayers()
                         .stream()
                         .anyMatch(layer -> layer.getName().equals(selectedName));
 
-                if (!selectionExists) {
-                    String fallback = project.getCanvas().getLayers().isEmpty()
-                            ? null
-                            : project.getCanvas().getLayers().get(0).getName();
-                    state.setSelectedLayerName(fallback);
+                if (manageLayersPresenter != null) {
+                    manageLayersPresenter.prepareSuccessView(
+                            new ManageLayersOutputData(
+                                    project.getCanvas(),
+                                    selectionExists ? selectedName : null
+                            )
+                    );
+                } else {
+                    canvasViewModel.notifyStateChanged();
                 }
+            } else {
+                canvasViewModel.notifyStateChanged();
             }
-
-            canvasViewModel.notifyStateChanged();
         });
         return this;
     }
