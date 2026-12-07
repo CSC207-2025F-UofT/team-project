@@ -16,6 +16,7 @@ import uses.browse.BrowseDataAccessInterface;
 import uses.browse.ProductBlock;
 import uses.saveOutfitSelection.SaveOutfitSelectionDataAccessInterface;
 import uses.toggleSaveProduct.ToggleSaveProductDataAccessInterface;
+import uses.viewProduct.ViewProductDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -29,10 +30,12 @@ import java.util.Optional;
  * Raw documents are converted to {@link Product}s by {@link ProductFactory}, and the user's
  * filters are turned into query conditions by the {@link ProductFilter} strategies it is given.
  * Results are ordered by the first {@link ProductRanking} strategy that applies, if any.
- * It also looks up products by ID, to load the products in users' outfits.
+ * It also looks up products by ID, to load the products in users' outfits and to open a
+ * product's page.
  */
 public class CosmosDataBase implements BrowseDataAccessInterface, ProductLookup,
-        ToggleSaveProductDataAccessInterface, SaveOutfitSelectionDataAccessInterface {
+        ToggleSaveProductDataAccessInterface, SaveOutfitSelectionDataAccessInterface,
+        ViewProductDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
     /** The most IDs sent in one {@code IN (...)} lookup, to keep each query small. */
     static final int MAX_IDS_PER_QUERY = 100;

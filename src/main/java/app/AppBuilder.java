@@ -18,12 +18,21 @@ import adapters.outfit.getOutfits.GetOutfitsController;
 import adapters.outfit.getOutfits.GetOutfitsPresenter;
 import adapters.outfit.removeOutfit.RemoveOutfitController;
 import adapters.outfit.removeOutfit.RemoveOutfitPresenter;
+import adapters.outfitSelection.OutfitSelectionViewModel;
+import adapters.outfitSelection.addOutfit.AddOutfitSelectionPresenter;
+import adapters.outfitSelection.getOutfitSelection.GetOutfitSelectionController;
+import adapters.outfitSelection.getOutfitSelection.GetOutfitSelectionPresenter;
+import adapters.outfitSelection.saveOutfitSelection.SaveOutfitSelectionController;
+import adapters.outfitSelection.saveOutfitSelection.SaveOutfitSelectionPresenter;
 import adapters.saveUser.SaveUserController;
 import adapters.saveUser.SaveUserPresenter;
 import adapters.signup.SignupController;
 import adapters.signup.SignupPresenter;
 import adapters.signup.SignupViewModel;
 import adapters.taskbar.TaskbarViewModel;
+import adapters.viewProduct.ViewProductController;
+import adapters.viewProduct.ViewProductPresenter;
+import adapters.viewProduct.ViewProductViewModel;
 import data.embedding.CachingEmbedder;
 import data.embedding.Embedder;
 import data.embedding.OklabEmbeder;
@@ -38,17 +47,22 @@ import entity.UserFactory;
 import uses.addOutfit.AddOutfitInteractor;
 import uses.browse.BrowseInteractor;
 import uses.getOutfitProducts.GetOutfitProductsInteractor;
+import uses.getOutfitSelection.GetOutfitSelectionInteractor;
 import uses.getOutfits.GetOutfitsInteractor;
 import uses.login.LoginInteractor;
 import uses.logout.LogoutInteractor;
 import uses.removeOutfit.RemoveOutfitInteractor;
+import uses.saveOutfitSelection.SaveOutfitSelectionInteractor;
 import uses.saveUser.SaveUserInteractor;
 import uses.session.UserSession;
 import uses.signup.SignupInteractor;
+import uses.viewProduct.ViewProductInteractor;
 import view.BrowseView;
 import view.HomeView;
 import view.LoginView;
+import view.OutfitSelectionDialog;
 import view.OutfitView;
+import view.ProductDetailView;
 import view.SignupView;
 import view.ViewManager;
 import view.Wordmark;
@@ -107,6 +121,25 @@ public class AppBuilder {
         UserSession session = new UserSession();
         OutfitView outfitView = buildOutfitView(session);
 
+        // Created here so the outfit picker can use it as its owner.
+        JFrame frame = new JFrame(Wordmark.APP_NAME);
+        // The outfit picker and the product page share these: the page's bookmark is filled
+        // when loading the product's outfits says it is saved.
+        OutfitSelectionViewModel selectionViewModel = new OutfitSelectionViewModel();
+        GetOutfitSelectionController getOutfitSelectionController =
+                new GetOutfitSelectionController(new GetOutfitSelectionInteractor(
+                        session, new GetOutfitSelectionPresenter(selectionViewModel)));
+        OutfitSelectionDialog outfitSelectionDialog = buildOutfitSelectionDialog(
+                frame, session, dataBase, selectionViewModel, getOutfitSelectionController);
+        ProductDetailView productDetailView = buildProductDetailView(
+                dataBase, outfitSelectionDialog, selectionViewModel, getOutfitSelectionController);
+        // Clicking a product, on the browse page or in an outfit, opens its page over that page.
+        browseView.setOnProductSelected(
+                productId -> productDetailView.open(productId, browseView, null));
+        // Back on the outfit, its products are reloaded in case the product was moved.
+        outfitView.setOnProductSelected(productId -> productDetailView.open(
+                productId, outfitView, outfitView::refreshProducts));
+
         ViewManagerModel viewManagerModel = new ViewManagerModel();
         SignupViewModel signupViewModel = new SignupViewModel();
         LoginViewModel loginViewModel = new LoginViewModel();
@@ -149,7 +182,6 @@ public class AppBuilder {
             }
         });
 
-        JFrame frame = new JFrame(Wordmark.APP_NAME);
         frame.setIconImages(Wordmark.iconImages());
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setSize(1180, 800);
@@ -171,6 +203,36 @@ public class AppBuilder {
                         session, new GetOutfitsPresenter(outfitViewModel))),
                 new GetOutfitProductsController(new GetOutfitProductsInteractor(
                         session, new GetOutfitProductsPresenter(outfitViewModel))));
+    }
+
+    /**
+     * Builds the outfit picker: tick the outfits a product belongs in, or create a new one.
+     * Its create button reuses the add-outfit use case with a presenter of its own.
+     */
+    private static OutfitSelectionDialog buildOutfitSelectionDialog(
+            JFrame owner, UserSession session, CosmosDataBase dataBase,
+            OutfitSelectionViewModel selectionViewModel,
+            GetOutfitSelectionController getOutfitSelectionController) {
+        return new OutfitSelectionDialog(owner, selectionViewModel, getOutfitSelectionController,
+                new SaveOutfitSelectionController(new SaveOutfitSelectionInteractor(
+                        session, dataBase, new SaveOutfitSelectionPresenter(selectionViewModel))),
+                new AddOutfitController(new AddOutfitInteractor(
+                        session, new AddOutfitSelectionPresenter(selectionViewModel))));
+    }
+
+    /**
+     * Builds a product's page. Its bookmark button opens the outfit picker, and it shares the
+     * picker's view model to know whether the product is saved.
+     */
+    private static ProductDetailView buildProductDetailView(
+            CosmosDataBase dataBase, OutfitSelectionDialog outfitSelectionDialog,
+            OutfitSelectionViewModel selectionViewModel,
+            GetOutfitSelectionController getOutfitSelectionController) {
+        ViewProductViewModel viewProductViewModel = new ViewProductViewModel();
+        return new ProductDetailView(viewProductViewModel,
+                new ViewProductController(new ViewProductInteractor(
+                        dataBase, new ViewProductPresenter(viewProductViewModel))),
+                selectionViewModel, getOutfitSelectionController, outfitSelectionDialog::open);
     }
 
     private static String requiredEnvironmentVariable(String name) {

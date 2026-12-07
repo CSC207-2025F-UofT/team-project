@@ -11,6 +11,7 @@ import adapters.outfit.getOutfits.GetOutfitsPresenter;
 import adapters.outfit.removeOutfit.RemoveOutfitController;
 import adapters.outfit.removeOutfit.RemoveOutfitPresenter;
 import adapters.outfitSelection.OutfitSelectionViewModel;
+import adapters.outfitSelection.addOutfit.AddOutfitSelectionPresenter;
 import adapters.outfitSelection.getOutfitSelection.GetOutfitSelectionController;
 import adapters.outfitSelection.getOutfitSelection.GetOutfitSelectionPresenter;
 import adapters.outfitSelection.saveOutfitSelection.SaveOutfitSelectionController;
@@ -92,7 +93,9 @@ public class OutfitDemo {
             new SaveOutfitSelectionController(
                     new SaveOutfitSelectionInteractor(session,
                             productID -> Optional.of(Product.builder().id(productID).build()),
-                            new SaveOutfitSelectionPresenter(selectionVM))));
+                            new SaveOutfitSelectionPresenter(selectionVM))),
+            new AddOutfitController(
+                    new AddOutfitInteractor(session, new AddOutfitSelectionPresenter(selectionVM))));
 
     viewManager.addView(PRODUCTS_VIEW, productsPanel(user, dialog, () -> {
       viewManagerModel.setActiveView(OutfitViewModel.VIEW_NAME);

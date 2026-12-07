@@ -1,5 +1,6 @@
 package view;
 
+import adapters.outfit.addOutfit.AddOutfitController;
 import adapters.outfitSelection.OutfitSelectionState;
 import adapters.outfitSelection.OutfitSelectionViewModel;
 import adapters.outfitSelection.getOutfitSelection.GetOutfitSelectionController;
@@ -15,20 +16,31 @@ import java.util.Map;
 public class OutfitSelectionDialog extends JDialog implements PropertyChangeListener {
   private final GetOutfitSelectionController getController;
   private final SaveOutfitSelectionController saveController;
+  private final AddOutfitController addOutfitController;
+  private final JButton confirm = Theme.primaryButton(OutfitSelectionViewModel.CONFIRM_BUTTON_LABEL);
+  private final JButton create = Theme.secondaryButton("Create");
   private final JPanel checkboxPanel = new JPanel();
+  private final JTextField newOutfitField = Theme.field(new HintTextField("New outfit name", 14));
+  private final JLabel createErrorLabel = new JLabel(" ");
   private final Map<String, Boolean> working = new LinkedHashMap<>();  // local edits
   private String productID;
+  private String pendingOutfitName;   // being created, ticked once the create succeeds
 
   public OutfitSelectionDialog(Frame owner, OutfitSelectionViewModel viewModel,
                                GetOutfitSelectionController getController,
-                               SaveOutfitSelectionController saveController) {
+                               SaveOutfitSelectionController saveController,
+                               AddOutfitController addOutfitController) {
     super(owner, OutfitSelectionViewModel.TITLE_LABEL, true);   // true = modal
     this.getController = getController;
     this.saveController = saveController;
+    this.addOutfitController = addOutfitController;
     viewModel.addPropertyChangeListener(this);
 
-    JButton confirm = Theme.primaryButton(OutfitSelectionViewModel.CONFIRM_BUTTON_LABEL);
-    confirm.addActionListener(e -> saveController.execute(new LinkedHashMap<>(working), productID));
+    confirm.addActionListener(e -> {
+      // The save runs in the background; block a second save and new outfits until it ends.
+      setSaving(true);
+      saveController.execute(new LinkedHashMap<>(working), productID);
+    });
     JButton cancel = Theme.ghostButton(OutfitSelectionViewModel.CANCEL_BUTTON_LABEL);
     cancel.addActionListener(e -> setVisible(false));
 
@@ -50,10 +62,15 @@ public class OutfitSelectionDialog extends JDialog implements PropertyChangeList
     buttons.add(cancel);
     buttons.add(confirm);
 
+    JPanel center = new JPanel(new BorderLayout());
+    center.setBackground(Theme.SURFACE);
+    center.add(scroll, BorderLayout.CENTER);
+    center.add(createNewOutfitRow(), BorderLayout.SOUTH);
+
     getContentPane().setLayout(new BorderLayout());
     getContentPane().setBackground(Theme.SURFACE);
     getContentPane().add(heading, BorderLayout.NORTH);
-    getContentPane().add(scroll, BorderLayout.CENTER);
+    getContentPane().add(center, BorderLayout.CENTER);
     getContentPane().add(buttons, BorderLayout.SOUTH);
     setDefaultCloseOperation(HIDE_ON_CLOSE);   // the X behaves like Cancel
     pack();
@@ -61,6 +78,10 @@ public class OutfitSelectionDialog extends JDialog implements PropertyChangeList
 
   /** Called by the product view's "add to outfit" button. */
   public void open(String productID) {
+    pendingOutfitName = null;
+    newOutfitField.setText("");
+    createErrorLabel.setText(" ");
+    setSaving(false);
     getController.execute(productID);   // fills the checkboxes via propertyChange
     setLocationRelativeTo(getOwner());
     setVisible(true);
@@ -69,17 +90,38 @@ public class OutfitSelectionDialog extends JDialog implements PropertyChangeList
   @Override
   public void propertyChange(PropertyChangeEvent evt) {
     OutfitSelectionState state = (OutfitSelectionState) evt.getNewValue();
+    // Read now: a save fires this on its own thread, and the state object is reused later.
+    boolean saved = state.isSaved();
+    String error = state.getError();
+    String createError = state.getCreateError();
+    boolean outfitCreated = state.isOutfitCreated();
+    String shownProductID = state.getProductID();
+    Map<String, Boolean> selection = new LinkedHashMap<>(state.getSelection());
     Runnable update = () -> {
-      if (state.isSaved()) {
+      if (saved) {
+        setSaving(false);
         setVisible(false);
-      } else if (state.getError() != null) {
+      } else if (error != null) {
+        setSaving(false);
         // Keep the user's checkbox edits so they can try again.
-        JOptionPane.showMessageDialog(this, state.getError(),
+        JOptionPane.showMessageDialog(this, error,
                 OutfitSelectionViewModel.TITLE_LABEL, JOptionPane.WARNING_MESSAGE);
+      } else if (createError != null) {
+        pendingOutfitName = null;
+        createErrorLabel.setText(createError);
+      } else if (outfitCreated) {
+        // Tick the new outfit, keeping the user's other unsaved edits.
+        if (pendingOutfitName != null) {
+          working.put(pendingOutfitName, true);
+          pendingOutfitName = null;
+        }
+        newOutfitField.setText("");
+        createErrorLabel.setText(" ");
+        rebuildCheckboxes();
       } else {
-        productID = state.getProductID();
+        productID = shownProductID;
         working.clear();
-        working.putAll(state.getSelection());
+        working.putAll(selection);
         rebuildCheckboxes();
       }
     };
@@ -89,6 +131,42 @@ public class OutfitSelectionDialog extends JDialog implements PropertyChangeList
     } else {
       SwingUtilities.invokeLater(update);
     }
+  }
+
+  /** A name field and button that create an outfit, which is then ticked for this product. */
+  private JPanel createNewOutfitRow() {
+    create.addActionListener(e -> createOutfit());
+    newOutfitField.addActionListener(e -> createOutfit());   // Enter also creates
+
+    JPanel row = new JPanel(new BorderLayout(8, 0));
+    row.setOpaque(false);
+    row.add(newOutfitField, BorderLayout.CENTER);
+    row.add(create, BorderLayout.EAST);
+
+    createErrorLabel.setFont(Theme.font(Font.PLAIN, 12));
+    createErrorLabel.setForeground(Theme.ERROR);
+
+    JPanel panel = new JPanel(new BorderLayout(0, 4));
+    panel.setBackground(Theme.SURFACE);
+    panel.setBorder(BorderFactory.createEmptyBorder(4, 20, 10, 20));
+    panel.add(row, BorderLayout.CENTER);
+    panel.add(createErrorLabel, BorderLayout.SOUTH);
+    return panel;
+  }
+
+  private void setSaving(boolean saving) {
+    confirm.setEnabled(!saving);
+    create.setEnabled(!saving);
+    newOutfitField.setEnabled(!saving);
+    confirm.setText(saving ? "Saving..." : OutfitSelectionViewModel.CONFIRM_BUTTON_LABEL);
+  }
+
+  private void createOutfit() {
+    if (!create.isEnabled()) {
+      return;   // Enter in the name field while a save is running
+    }
+    pendingOutfitName = newOutfitField.getText().trim();
+    addOutfitController.execute(pendingOutfitName);   // result arrives via propertyChange
   }
 
   private void rebuildCheckboxes() {
