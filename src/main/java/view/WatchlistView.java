@@ -1,11 +1,21 @@
 package view;
 
+import interface_adapter.movie_details.MovieDetailsController;
 import interface_adapter.watchlist.WatchlistController;
 import interface_adapter.watchlist.WatchlistEntryState;
 import interface_adapter.watchlist.WatchlistState;
 import interface_adapter.watchlist.WatchlistViewModel;
 import interface_adapter.watchlist.WatchlistViewModelListener;
-
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -16,22 +26,19 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridLayout;
-import java.util.List;
+import javax.swing.SwingWorker;
 
 public class WatchlistView extends JPanel implements WatchlistViewModelListener {
 
     private final WatchlistViewModel watchlistViewModel;
     private WatchlistController watchlistController;
+    private MovieDetailsController movieDetailsController;
+    private Runnable showMovieDetails;
+    private boolean loadingDetails;
 
     private final JPanel entriesListPanel = new JPanel();
     private final JLabel statusMessageLabel = new JLabel(" ");
+    private final List<JButton> detailsButtons = new ArrayList<>();
 
     public WatchlistView(WatchlistViewModel watchlistViewModel) {
         this.watchlistViewModel = watchlistViewModel;
@@ -77,6 +84,19 @@ public class WatchlistView extends JPanel implements WatchlistViewModelListener 
         this.watchlistController = watchlistController;
     }
 
+    /**
+     * Connects this view to the movie details controller and navigation callback so each watchlist
+     * entry can open its movie details page.
+     *
+     * @param controller loads the selected movie's details
+     * @param showDetails switches to the movie details screen once loading finishes
+     */
+    public void connectMovieDetails(MovieDetailsController controller, Runnable showDetails) {
+        this.movieDetailsController = controller;
+        this.showMovieDetails = showDetails;
+        renderEntries(watchlistViewModel.getState().getEntries());
+    }
+
     @Override
     public void stateChanged() {
         final WatchlistState state = watchlistViewModel.getState();
@@ -96,6 +116,7 @@ public class WatchlistView extends JPanel implements WatchlistViewModelListener 
 
     private void renderEntries(List<WatchlistEntryState> entries) {
         entriesListPanel.removeAll();
+        detailsButtons.clear();
 
         if (entries == null || entries.isEmpty()) {
             final JLabel emptyLabel = new JLabel("Your watchlist is currently empty.");
@@ -158,7 +179,7 @@ public class WatchlistView extends JPanel implements WatchlistViewModelListener 
         infoPanel.add(Box.createRigidArea(new Dimension(0, 4)));
         infoPanel.add(reviewLabel);
 
-        final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        final JPanel editDeletePanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 0));
         final JButton editButton = new JButton("Edit");
         final JButton deleteButton = new JButton("Remove");
 
@@ -175,12 +196,78 @@ public class WatchlistView extends JPanel implements WatchlistViewModelListener 
             }
         });
 
-        buttonPanel.add(editButton);
-        buttonPanel.add(deleteButton);
+        editDeletePanel.add(editButton);
+        editDeletePanel.add(deleteButton);
+
+        final JPanel actionsPanel = new JPanel();
+        actionsPanel.setLayout(new BoxLayout(actionsPanel, BoxLayout.Y_AXIS));
+        actionsPanel.add(editDeletePanel);
+
+        if (movieDetailsController != null && showMovieDetails != null) {
+            final JPanel detailsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 0));
+            final JButton detailsButton = new JButton("View Details");
+            detailsButton.setEnabled(!loadingDetails);
+            detailsButton.addActionListener(e -> openMovieDetails(entry));
+            detailsButtons.add(detailsButton);
+            detailsPanel.add(detailsButton);
+            actionsPanel.add(Box.createRigidArea(new Dimension(0, 6)));
+            actionsPanel.add(detailsPanel);
+        }
+
+        final JPanel buttonPanel = new JPanel(new BorderLayout());
+        buttonPanel.add(actionsPanel, BorderLayout.NORTH);
 
         card.add(infoPanel, BorderLayout.CENTER);
         card.add(buttonPanel, BorderLayout.EAST);
         return card;
+    }
+
+    private void setDetailsButtonsEnabled(boolean enabled) {
+        for (JButton button : detailsButtons) {
+            button.setEnabled(enabled);
+        }
+    }
+
+    private void openMovieDetails(WatchlistEntryState entry) {
+        if (movieDetailsController == null || showMovieDetails == null || loadingDetails) {
+            return;
+        }
+        final int movieId = entry.getMovieId();
+        final MovieDetailsController controller = movieDetailsController;
+        final Runnable showDetails = showMovieDetails;
+
+        loadingDetails = true;
+        setDetailsButtonsEnabled(false);
+        statusMessageLabel.setForeground(Color.DARK_GRAY);
+        statusMessageLabel.setText("Loading movie details...");
+
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                controller.execute(movieId);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                loadingDetails = false;
+                setDetailsButtonsEnabled(true);
+                try {
+                    get();
+                    statusMessageLabel.setText(" ");
+                    if (WatchlistView.this.isShowing()) {
+                        showDetails.run();
+                    }
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    statusMessageLabel.setForeground(Color.RED);
+                    statusMessageLabel.setText("Loading movie details was interrupted.");
+                } catch (ExecutionException exception) {
+                    statusMessageLabel.setForeground(Color.RED);
+                    statusMessageLabel.setText("Could not load movie details.");
+                }
+            }
+        }.execute();
     }
 
     private void showEditDialog(WatchlistEntryState entry) {
