@@ -20,7 +20,8 @@ import use_case.move_waypoint.MoveWaypointInputBoundary;
 import use_case.move_waypoint.MoveWaypointInteractor;
 import views.MapView;
 
-import javax.swing.*;
+import javax.swing.JFrame;
+import javax.swing.WindowConstants;
 
 // Builds the application
 public class AppBuilder {

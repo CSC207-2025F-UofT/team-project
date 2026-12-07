@@ -5,7 +5,7 @@ import entity.Geolocation;
 import java.time.Duration;
 import java.util.List;
 
-// The Output Data for the Find Path Use Case: the path's positions, its length in metres and the estimated walking time.
+// The Output Data for the Find Path Use Case: the path's positions, its length in metres and the walking time.
 public class FindPathOutputData {
 
     private final List<Geolocation> path;

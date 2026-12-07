@@ -22,7 +22,8 @@ public class RoutePathPresenter implements FindPathOutputBoundary {
         final List<MapPoint> path = outputData.getPath().stream()
                 .map(point -> new MapPoint(point.getLatitude(), point.getLongitude()))
                 .collect(Collectors.toList());
-        final String summary = path.isEmpty() ? null : summaryOf(outputData.getDuration(), outputData.getLengthMetres());
+        final String summary = path.isEmpty() ? null
+                : summaryOf(outputData.getDuration(), outputData.getLengthMetres());
         show(path, summary);
     }
 
