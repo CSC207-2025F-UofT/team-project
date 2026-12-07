@@ -48,6 +48,7 @@ public final class TerrainView3D extends JPanel {
     private final List<Shape> shapes = new ArrayList<>();
     private Camera.Point orbitCenter;
     private double terrainDiameter;
+    private Skybox skybox;
 
     public TerrainView3D(ScenePresenter presenter) {
         this(presenter, System.getProperty("os.name", "").startsWith("Mac"));
@@ -104,6 +105,12 @@ public final class TerrainView3D extends JPanel {
         addMouseMotionListener(orbit);
     }
 
+    /** Draws this sky behind the terrain. Without one the view keeps its plain background colour. */
+    void setSkybox(Skybox skybox) {
+        this.skybox = skybox;
+        repaint();
+    }
+
     void display(SimulationState state, CameraPose pose) {
         if (this.pose == null || this.pose.yaw != pose.yaw || this.pose.pitch != pose.pitch) {
             camera = new Camera(pose.yaw, pose.pitch);
@@ -117,6 +124,9 @@ public final class TerrainView3D extends JPanel {
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
+        if (skybox != null && pose != null) {
+            skybox.paint((Graphics2D) graphics, getWidth(), getHeight(), pose.yaw, pose.pitch);
+        }
         if (state == null || !state.hasTerrain()) {
             return;
         }
