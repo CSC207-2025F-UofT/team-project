@@ -24,6 +24,10 @@ public class LoginPresenter implements LoginOutputBoundary {
 
     viewManagerModel.setState(ViewNames.WELCOME);
     viewManagerModel.firePropertyChanged();
+
+    loginViewModel.setState(state);
+    loginViewModel.firePropertyChanged();
+
   }
 
   @Override

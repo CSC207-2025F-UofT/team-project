@@ -1,13 +1,12 @@
 package data_access;
 
-import use_case.sign_up.PasswordHasher;
-
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.PBEKeySpec;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import use_case.sign_up.PasswordHasher;
 
 public class SecurePasswordHasher implements PasswordHasher {
 
