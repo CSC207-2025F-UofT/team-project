@@ -11,6 +11,8 @@ public class Main {
                 .addProfileCreationView()
                 .addLoggedInUseCase()
                 .addProfileCreationUseCase()
+                .addLeaveReviewUseCase()
+                .addEditReviewUseCase()
                 .build();
         application.pack();
         application.setVisible(true);

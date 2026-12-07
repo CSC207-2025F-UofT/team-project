@@ -3,19 +3,25 @@ package app;
 import java.awt.CardLayout;
 import javax.swing.*;
 
+import database.InMemoryReviewDataAccessObject;
 import database.InMemoryUserDataAccessObject;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.edit_review.EditReviewController;
+import interface_adapter.edit_review.EditReviewPresenter;
+import interface_adapter.edit_review.EditReviewViewModel;
+import interface_adapter.leave_review.LeaveReviewController;
+import interface_adapter.leave_review.LeaveReviewPresenter;
+import interface_adapter.leave_review.LeaveReviewViewModel;
 import interface_adapter.logged_in.*;
 import interface_adapter.profile_creation.ProfileCreationController;
 import interface_adapter.profile_creation.ProfileCreationPresenter;
 import interface_adapter.profile_creation.ProfileCreationViewModel;
+import use_case.edit_review.EditReviewInteractor;
+import use_case.leave_review.LeaveReviewInteractor;
 import use_case.logged_in.LoggedInInteractor;
 import use_case.profile_creation.ProfileCreationInteractor;
-import view.MakeProfileView;
-import view.StudentLoggedInView;
-import view.TutorLoggedInView;
-import view.ViewManager;
+import view.*;
 
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
@@ -25,12 +31,20 @@ public class AppBuilder {
     private final StudentLoggedInViewModel studentLoggedInViewModel = new StudentLoggedInViewModel();
     private final TutorLoggedInViewModel tutorLoggedInViewModel = new TutorLoggedInViewModel();
     private final ProfileCreationViewModel profileCreationViewModel = new ProfileCreationViewModel();
+    
+    private final LeaveReviewViewModel leaveReviewViewModel = new LeaveReviewViewModel();
+    private final EditReviewViewModel editReviewViewModel = new EditReviewViewModel();
 
     private final InMemoryUserDataAccessObject profileDataAccessObject =
             new InMemoryUserDataAccessObject();
     private final UserFactory userFactory = new UserFactory();
+    private final InMemoryReviewDataAccessObject reviewDataAccessObject = 
+            new InMemoryReviewDataAccessObject();
 
     private MakeProfileView profileCreationView;
+    
+    private LeaveReviewPanel leaveReviewPanel;
+    private EditReviewPanel editReviewPanel;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -77,6 +91,34 @@ public class AppBuilder {
                 profileDataAccessObject, presenter, userFactory);
         final ProfileCreationController controller = new ProfileCreationController(interactor);
         profileCreationView.setProfileCreationController(controller);
+        return this;
+    }
+    
+    public AppBuilder addLeaveReviewUseCase() {
+        final LeaveReviewPresenter presenter = new LeaveReviewPresenter(leaveReviewViewModel, 
+                editReviewViewModel);
+        final LeaveReviewInteractor interactor = new LeaveReviewInteractor(reviewDataAccessObject, 
+                presenter);
+        final LeaveReviewController controller = new LeaveReviewController(interactor);
+        leaveReviewPanel = new LeaveReviewPanel(leaveReviewViewModel, controller);
+        
+        return this;
+    }
+    
+    public AppBuilder addEditReviewUseCase() {
+        final EditReviewPresenter presenter = new EditReviewPresenter(editReviewViewModel, 
+                leaveReviewViewModel);
+        final EditReviewInteractor interactor = new EditReviewInteractor(reviewDataAccessObject, 
+                presenter);
+        final EditReviewController controller = new EditReviewController(interactor);
+        editReviewPanel = new EditReviewPanel(editReviewViewModel, controller);
+        
+        JPanel reviewSection = new JPanel();
+        reviewSection.setLayout(new BoxLayout(reviewSection, BoxLayout.Y_AXIS));
+        reviewSection.add(leaveReviewPanel);
+        reviewSection.add(editReviewPanel);
+        cardPanel.add(reviewSection, leaveReviewViewModel.getViewName());
+        
         return this;
     }
 
