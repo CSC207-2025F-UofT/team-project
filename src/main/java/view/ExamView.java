@@ -60,10 +60,14 @@ public final class ExamView extends JPanel {
         model.addListener(event -> SwingUtilities.invokeLater(this::render));
     }
 
-    public void refresh() { run(controller::open); }
+    public void refresh() {
+        runInBackground(controller::open);
+    }
 
     private void requestLeave() {
-        if (busy) { return; }
+        if (busy) {
+            return;
+        }
         ExamViewModel.State state = model.getState();
         boolean active = state != null && !state.finished
                 && (state.stage == Stage.QUESTION || state.stage == Stage.FEEDBACK);
@@ -72,17 +76,25 @@ public final class ExamView extends JPanel {
                 "Leave exam", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
             return;
         }
-        run(() -> controller.leave(true));
+        runInBackground(() -> controller.leave(true));
     }
 
-    private void run(Runnable action) {
-        if (busy) { return; }
+    private void runInBackground(Runnable action) {
+        if (busy) {
+            return;
+        }
         busy = true;
         message.setText("Loading...");
         enableControls(this, false);
         new SwingWorker<Void, Void>() {
-            @Override protected Void doInBackground() { action.run(); return null; }
-            @Override protected void done() {
+            @Override
+            protected Void doInBackground() {
+                action.run();
+                return null;
+            }
+
+            @Override
+            protected void done() {
                 busy = false;
                 try {
                     get();
@@ -103,7 +115,9 @@ public final class ExamView extends JPanel {
 
     private void render() {
         ExamViewModel.State state = model.getState();
-        if (state == null) { return; }
+        if (state == null) {
+            return;
+        }
         energy.setText(state.energy);
         message.setText(busy ? "Loading..." : model.getError().isBlank() ? " " : model.getError());
         body.removeAll();
@@ -118,7 +132,7 @@ public final class ExamView extends JPanel {
         } else if (state.stage == Stage.CONFIRM) {
             body.add(text(state.courseName + "\n\n" + state.instructions, 8), BorderLayout.CENTER);
             JButton start = new JButton("Start Boss Battle");
-            start.addActionListener(event -> run(() -> controller.start(state.courseId)));
+            start.addActionListener(event -> runInBackground(() -> controller.start(state.courseId)));
             body.add(start, BorderLayout.SOUTH);
         } else if (state.stage == Stage.RESULT) {
             body.add(text(state.courseName + "\n\n" + state.result, 8), BorderLayout.CENTER);
@@ -128,7 +142,9 @@ public final class ExamView extends JPanel {
         } else {
             showBattle(state);
         }
-        if (busy) { enableControls(this, false); }
+        if (busy) {
+            enableControls(this, false);
+        }
         revalidate();
         repaint();
     }
@@ -146,7 +162,9 @@ public final class ExamView extends JPanel {
         JButton select = new JButton("View Exam");
         select.addActionListener(event -> {
             ExamViewModel.CourseItem course = courses.getSelectedValue();
-            if (course != null) { run(() -> controller.select(course.id)); }
+            if (course != null) {
+                runInBackground(() -> controller.select(course.id));
+            }
         });
         body.add(select, BorderLayout.SOUTH);
     }
@@ -166,8 +184,13 @@ public final class ExamView extends JPanel {
         question.add(text(state.courseName + " — Question " + (state.questionIndex + 1) + " / 5\n"
                 + state.question, 4));
         String key = state.attemptId + ":" + state.questionIndex;
-        if (!key.equals(displayedQuestion)) { selectedAnswer = -1; displayedQuestion = key; }
-        if (selectedAnswer == state.eliminatedOption) { selectedAnswer = -1; }
+        if (!key.equals(displayedQuestion)) {
+            selectedAnswer = -1;
+            displayedQuestion = key;
+        }
+        if (selectedAnswer == state.eliminatedOption) {
+            selectedAnswer = -1;
+        }
         ButtonGroup answers = new ButtonGroup();
         for (int i = 0; i < state.options.size(); i++) {
             final int index = i;
@@ -179,17 +202,22 @@ public final class ExamView extends JPanel {
             answers.add(option);
             question.add(option);
         }
-        if (!state.feedback.isBlank()) { question.add(text(state.feedback, 2)); }
-        if (state.shieldActive) { question.add(new JLabel("Shield ready: blocks your next wrong answer.")); }
+        if (!state.feedback.isBlank()) {
+            question.add(text(state.feedback, 2));
+        }
+        if (state.shieldActive) {
+            question.add(new JLabel("Shield ready: blocks your next wrong answer."));
+        }
         body.add(new JScrollPane(question), BorderLayout.CENTER);
 
         JPanel actions = new JPanel();
         JButton hint = new JButton("Hint");
         hint.setEnabled(state.stage == Stage.QUESTION && state.hintAvailable);
-        hint.addActionListener(event -> run(() -> controller.hint(state.attemptId, state.questionIndex)));
+        hint.addActionListener(event -> runInBackground(() -> controller.hint(state.attemptId, state.questionIndex)));
         JButton shield = new JButton("Shield");
         shield.setEnabled(state.stage == Stage.QUESTION && state.shieldAvailable);
-        shield.addActionListener(event -> run(() -> controller.shield(state.attemptId, state.questionIndex)));
+        shield.addActionListener(event ->
+                runInBackground(() -> controller.shield(state.attemptId, state.questionIndex)));
         actions.add(hint);
         actions.add(shield);
         JButton submit = new JButton(state.stage == Stage.QUESTION ? "Submit Answer"
@@ -197,9 +225,9 @@ public final class ExamView extends JPanel {
         submit.addActionListener(event -> {
             int answer = selectedAnswer;
             if (state.stage == Stage.QUESTION) {
-                run(() -> controller.answer(state.attemptId, state.questionIndex, answer));
+                runInBackground(() -> controller.answer(state.attemptId, state.questionIndex, answer));
             } else {
-                run(() -> controller.next(state.attemptId, state.questionIndex));
+                runInBackground(() -> controller.next(state.attemptId, state.questionIndex));
             }
         });
         actions.add(submit);
@@ -229,7 +257,9 @@ public final class ExamView extends JPanel {
             if (component instanceof JButton || component instanceof JRadioButton || component instanceof JList) {
                 component.setEnabled(enabled);
             }
-            if (component instanceof Container) { enableControls((Container) component, enabled); }
+            if (component instanceof Container) {
+                enableControls((Container) component, enabled);
+            }
         }
     }
 }
