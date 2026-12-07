@@ -178,20 +178,63 @@ user's account with their collections, and shows the browse screen with "Signed 
 do not match: the system shows the problem and the user tries again. The database cannot be
 reached: the system shows a friendly error.
 
-## Use case: Manage collections
+## Use case: Add collections
 
-**Primary actor:** Logged-in user
+**Primary actor:** User
 
-**Trigger:** The user creates or deletes a collection, opens one, or ticks the collections a
-product belongs in from its bookmark button.
+**Precondition:** The user is viewing the outfits
 
-**Main success scenario:** The system updates the user's collections and shows the new state.
-Saving (or logging out) writes the collections to the database, so they are there at the next
-log-in.
+**Trigger:** The user creates a collection
+
+**Main success scenario:** 
+1. The user type out the name of the outfit they want to add.
+2. The user click the add button.
+3. A new empty collection is created and displayed
+
+**Extension:** 
+
+2a. An empty or duplicate collection name, the system tells the user the 
+reason and returns to step 1
+
+## Use case: Remove collections
+
+**Primary actor:** User
+
+**Precondition:** The user is viewing the outfits
+
+**Trigger:** The user removes a collection
+
+**Main success scenario:**
+1. The user click the remove button next to the collection they want to remove.
+2. The collection is removed and the list is updated
 
 **Extensions:** An empty or duplicate collection name, or deleting "Saved": the system
 explains why it cannot do it. The product is no longer in the catalog: the system tells the
 user.
+
+## Use case: View collections
+
+**Primary actor:** User
+
+**Precondition:** The user is browsing
+
+**Trigger:** The user select the My Outfits tab
+
+**Main success scenario:**
+1. The user click the My Outfits button
+2. The collections are listed
+
+## Use case: View collection Products
+
+**Primary actor:** User
+
+**Precondition:** The user is viewing the outfits
+
+**Trigger:** The user choose the outfit they want to view
+
+**Main success scenario:**
+1. The user click open button
+2. That collection's products are listed
 
 ## Use case: View product
 
