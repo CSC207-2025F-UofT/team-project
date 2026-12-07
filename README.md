@@ -145,7 +145,67 @@ is there; `AppBuilder` is the only place that chooses it.
 
 ## How to Run
 
+### Prerequisites
+
+- Java 11 or newer
+- Maven
+- A TMDB API Read Access Token
+
+### Setup
+
+1. Clone the repository and open a terminal in the project directory.
+2. Copy `.env.example` to `.env`.
+3. Open `.env` and replace the empty value with your TMDB API Read Access Token:
+
+   ```text
+   TMDB_TOKEN=your_tmdb_read_access_token
+   ```
+
+   `.env` is ignored by Git, so the token will not be committed.
+
+4. Download dependencies and verify the project:
+
+   ```powershell
+   mvn test
+   ```
+
+### Start the application
+
+Open the project in an IDE such as IntelliJ IDEA or VS Code, make sure the project SDK is Java 11,
+and run the `main` method in [`Main.java`](src/main/java/app/Main.java).
+
+The application stores watchlist entries and ratings locally in the `data` directory.
+
 
 ## Design and Progress
+
+### Architecture
+
+The application follows a Clean Architecture-style structure:
+
+- **Entities:** `Movie`, `Review`, and `Watchlist`
+- **Use cases:** searching, movie details, watchlist management, recommendations, and statistics
+- **Interface adapters:** controllers, presenters, view models, and state objects
+- **Views:** Java Swing screens for Explore, movie details, the watchlist, recommendations, and statistics
+- **Data access:** JSON storage for saved reviews and TMDB API access for movie information
+- **Application assembly:** `AppBuilder` and `Main` construct and connect the components
+
+The views communicate with use cases through controllers and boundaries. This keeps UI code separate from business rules and allows data sources to be replaced or tested independently.
+
+### Design Decisions
+
+- **JSON storage:** saved movies, ratings, reviews, dates, and watchlist entries are stored locally in `data/movies.json`.
+- **TMDB integration:** movie searches and details are retrieved through the TMDB API using `TMDB_TOKEN`.
+- **Proxy pattern:** `CachedRecommendationsDataAccessObject` caches TMDB recommendation results during the session.
+- **Data Access Object pattern:** each data source implements interfaces such as `WatchlistDataAccessInterface`, `StatsDataAccessInterface`, and `MovieDetailsDataAccessInterface`.
+- **Swing navigation:** a `CardLayout` and shared view-manager model switch between application screens.
+
+### Progress
+
+The Explore, Movie Details, Watchlist, Recommendations, and Stats use cases are implemented. Unit tests cover major use-case behavior, including validation, duplicate entries, missing movies, date handling, recommendation ordering, and JSON data access.
+
+### Team Process
+
+Our team communicates through Instagram and aims to respond within 24 hours. Decisions are made by majority vote. We resolve disagreements by discussing the issue, reaching a compromise, and consulting a TA or instructor if necessary. Each teammate is responsible for completing their feature on time and reporting delays or concerns.
 
 
