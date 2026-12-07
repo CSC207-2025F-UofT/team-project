@@ -53,7 +53,7 @@ public class BrowseCommunityInteractor implements BrowseCommunityInputBoundary {
     public void addComment(BrowseCommunityCommentInputData inputData) {
         User user = userSession.getCurrentUser();
         if (user == null) {
-            browseCommunityPresenter.prepareFailView("Comment cannot be empty.");
+            browseCommunityPresenter.prepareFailView("Not logged in.");
         }
         else {
             String projectId = inputData.getProjectId();

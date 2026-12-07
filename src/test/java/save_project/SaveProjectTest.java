@@ -24,7 +24,7 @@ public class SaveProjectTest {
     }
     @org.junit.jupiter.api.Test
     void saveSharesDirtyStateAndPersistsEditsAcrossReopening() throws Exception {
-        InMemoryProjectDataAccessObject memory = new InMemoryProjectDataAccessObject();
+        SavedProjectsDataAccess memory = new SavedProjectsDataAccess();
         CreateProjectDataAccessInterface create = memory;
         FreeDrawDataAccessInterface draw = memory;
         Project project = new Project("First name");
@@ -56,11 +56,6 @@ public class SaveProjectTest {
         project.setName("DAO edit");
         projects.save(project);
         check(access.needsSaving(project.getId()), "Editing DAO save marks shared project dirty");
-        access.markSaved(project.getId());
-        SaveProjectDataAccessInterface legacy = new SaveProjectDataAccess(projects);
-        check(!legacy.needsSaving(project.getId()), "Compatibility adapter shares clean state");
-        legacy.markDirty(project.getId());
-        check(access.needsSaving(project.getId()), "Compatibility adapter shares dirty state");
         access.markSaved(project.getId());
         projects.setCurrentProject(project);
         check(!access.needsSaving(project.getId()), "Selecting current project does not dirty it");

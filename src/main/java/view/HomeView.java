@@ -14,11 +14,12 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
     private final HomeViewModel homeViewModel;
     private Runnable createProjectAction = () -> {};
     private Runnable logoutAction = () -> {};
+    private Runnable communityAction = () -> {};
     private java.util.function.Consumer<String> openProjectAction = id -> {};
     public void setCreateProjectAction(Runnable action) { createProjectAction = action; }
     public void setLogoutAction(Runnable action) { logoutAction = action; }
     public void setOpenProjectAction(java.util.function.Consumer<String> action) { openProjectAction = action; }
-
+    public void setCommunityAction(Runnable action) { communityAction = action;}
 
     // Main panels
     private final JPanel headerPanel = new JPanel();
@@ -142,7 +143,7 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
             createProjectAction.run();
 
         } else if (source == exploreCommunityButton) {
-            // Connect to explore community use case
+            communityAction.run();
 
         } else if (source instanceof JButton) {
             // Extract the project ID from the button

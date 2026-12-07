@@ -12,8 +12,9 @@ import interface_adapter.open_project.OpenProjectPresenter;
 import use_case.open_project.*;
 import use_case.save_project.*;
 import use_case.create_project.*;
+import view.ViewManager;
+
 import java.awt.image.BufferedImage;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
@@ -171,7 +172,7 @@ public class OpenProjectTest {
             ViewManagerModel uiViews = new ViewManagerModel();
             view.HomeView homeView = new view.HomeView(uiHome);
             view.CanvasView canvasView = new view.CanvasView(uiCanvas, uiDraw, new interface_adapter.draw_shape.DrawShapeViewModel(), new interface_adapter.colour_palette.ColourPaletteViewModel(), new interface_adapter.search_for_image.SearchForImageViewModel());
-            view.AuthenticationViewManager manager = new view.AuthenticationViewManager(uiViews);
+            ViewManager manager = new ViewManager(uiViews);
             manager.addView(HomeViewModel.VIEW_NAME, homeView);
             manager.addView(CanvasViewModel.VIEW_NAME, canvasView);
             uiViews.setState(HomeViewModel.VIEW_NAME);
