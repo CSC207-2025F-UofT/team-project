@@ -19,6 +19,10 @@ public class InMemoryUserDataAccessObject implements ProfileUserDataAccessInterf
     private String currentUsername;
     private String password;
 
+    public java.util.Collection<Tutor> getAllTutors() {
+        return tutors.values();
+    }
+
     @Override
     public boolean existsByName(String identifier) {
         return tutors.containsKey(identifier);
