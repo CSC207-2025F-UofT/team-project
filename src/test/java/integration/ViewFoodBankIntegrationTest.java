@@ -1,6 +1,6 @@
 package integration;
 
-import data_access.InMemoryFoodDataAccessObject;
+import data_access.food_bank.InMemoryFoodBankDataAccessObject;
 import entity.FoodItem;
 import entity.NutritionTotals;
 import interface_adapter.food_bank.add_food.AddFoodController;
@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class ViewFoodBankIntegrationTest {
 
-    private InMemoryFoodDataAccessObject foodDataAccess;
+    private InMemoryFoodBankDataAccessObject foodDataAccess;
 
     private AddFoodController addFoodController;
     private AddFoodViewModel addFoodViewModel;
@@ -46,7 +46,7 @@ public class ViewFoodBankIntegrationTest {
     @BeforeEach
     void setUp() {
 
-        foodDataAccess = new InMemoryFoodDataAccessObject();
+        foodDataAccess = new InMemoryFoodBankDataAccessObject();
 
         // Wire the Add Food use case.
         addFoodViewModel = new AddFoodViewModel();

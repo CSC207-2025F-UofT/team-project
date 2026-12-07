@@ -1,6 +1,6 @@
 package integration;
 
-import data_access.InMemoryFoodDataAccessObject;
+import data_access.food_bank.InMemoryFoodBankDataAccessObject;
 import entity.FoodItem;
 import entity.NutritionTotals;
 
@@ -44,7 +44,7 @@ class EditFoodIntegrationTest {
     private static final String RICE_ID = "food-2";
     private static final double DELTA = 0.0001;
 
-    private InMemoryFoodDataAccessObject foodDataAccess;
+    private InMemoryFoodBankDataAccessObject foodDataAccess;
 
     private EditFoodController editController;
     private EditFoodViewModel editViewModel;
@@ -62,7 +62,7 @@ class EditFoodIntegrationTest {
     @BeforeEach
     void setUp() {
         foodDataAccess =
-                new InMemoryFoodDataAccessObject();
+                new InMemoryFoodBankDataAccessObject();
 
         foodDataAccess.addFood(new FoodItem(
                 CHICKEN_ID,

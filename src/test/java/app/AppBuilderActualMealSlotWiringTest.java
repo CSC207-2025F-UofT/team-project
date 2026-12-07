@@ -1,13 +1,13 @@
 package app;
 
-import data_access.JsonFoodDataAccessObject;
-import data_access.JsonUserHistoryDataAccessObject;
+import data_access.food_bank.JsonFoodBankDataAccessObject;
+import data_access.user_history.JsonUserHistoryDataAccessObject;
 import entity.DailyFoodLog;
 import entity.MealSlot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import view.DailySummaryView;
-import view.components.MealDisplayPanel;
+import view.daily_summary.DailySummaryView;
+import view.shared_components.MealDisplayPanel;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -30,8 +30,8 @@ class AppBuilderActualMealSlotWiringTest {
     void showsActualSlotControlsAndReadsTheSameHistory(@TempDir Path directory)
             throws Exception {
         Path historyPath = directory.resolve("user-history.json");
-        JsonFoodDataAccessObject foodBank =
-                new JsonFoodDataAccessObject(directory.resolve("food_bank.json"));
+        JsonFoodBankDataAccessObject foodBank =
+                new JsonFoodBankDataAccessObject(directory.resolve("food_bank.json"));
         JsonUserHistoryDataAccessObject history =
                 new JsonUserHistoryDataAccessObject(historyPath, foodBank);
         DailyFoodLog log = new DailyFoodLog("log-1", LocalDate.now());
