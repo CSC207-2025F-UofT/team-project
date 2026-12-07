@@ -3,9 +3,7 @@ package use_case.view_saved_recipes;
 import entity.Recipe;
 import java.util.List;
 
-/**
- * What the View Saved Recipes use case needs from the saved-recipe collection.
- */
+/** What the View Saved Recipes use case needs from the saved-recipe collection. */
 public interface ViewSavedRecipesDataAccessInterface {
 
   /**

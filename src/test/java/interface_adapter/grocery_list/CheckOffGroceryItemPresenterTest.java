@@ -17,8 +17,10 @@ class CheckOffGroceryItemPresenterTest {
   private final int[] notified = {0};
 
   CheckOffGroceryItemPresenterTest() {
-    viewModel.getState().setItems(List.of(
-        new GroceryListItem("Onion", "1"), new GroceryListItem("Garlic", "2 cloves")));
+    viewModel
+        .getState()
+        .setItems(
+            List.of(new GroceryListItem("Onion", "1"), new GroceryListItem("Garlic", "2 cloves")));
     viewModel.addListener(() -> notified[0]++);
   }
 

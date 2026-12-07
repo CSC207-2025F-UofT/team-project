@@ -32,8 +32,7 @@ class ViewSavedRecipesPresenterTest {
   void namesAreCopiedInSavedOrder() {
     presenter.prepareSuccessView(outputData("Pancakes", "Tacos", "Lasagne"));
 
-    assertEquals(List.of("Pancakes", "Tacos", "Lasagne"),
-        viewModel.getState().getRecipeNames());
+    assertEquals(List.of("Pancakes", "Tacos", "Lasagne"), viewModel.getState().getRecipeNames());
     assertNull(viewModel.getState().getMessage());
   }
 
@@ -41,8 +40,8 @@ class ViewSavedRecipesPresenterTest {
   void apiIdsAreCopiedInSameOrderAsNames() {
     presenter.prepareSuccessView(outputData("Pancakes", "Tacos", "Lasagne"));
 
-    assertEquals(List.of("id-Pancakes", "id-Tacos", "id-Lasagne"),
-        viewModel.getState().getRecipeApiIds());
+    assertEquals(
+        List.of("id-Pancakes", "id-Tacos", "id-Lasagne"), viewModel.getState().getRecipeApiIds());
   }
 
   @Test

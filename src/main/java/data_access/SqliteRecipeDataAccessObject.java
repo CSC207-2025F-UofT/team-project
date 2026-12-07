@@ -18,10 +18,11 @@ import use_case.view_recipe_details.ViewRecipeDetailsDataAccessInterface;
 import use_case.view_saved_recipes.ViewSavedRecipesDataAccessInterface;
 
 /**
- * Keeps the user's saved recipes in a SQLite database file, so they are still
- * there after the app closes. A drop-in for {@link InMemoryRecipeDataAccessObject}.
+ * Keeps the user's saved recipes in a SQLite database file, so they are still there after the app
+ * closes. A drop-in for {@link InMemoryRecipeDataAccessObject}.
  *
- * <p>Schema:</p>
+ * <p>Schema:
+ *
  * <pre>
  * recipes(api_id TEXT PRIMARY KEY, saved_order INTEGER NOT NULL,
  *         name TEXT NOT NULL, category TEXT NOT NULL, instructions TEXT NOT NULL,
@@ -31,16 +32,19 @@ import use_case.view_saved_recipes.ViewSavedRecipesDataAccessInterface;
  *                    PRIMARY KEY (api_id, position))
  * </pre>
  *
- * <p>{@code saved_order} records when a recipe was first saved. Saving the same
- * recipe again updates it but keeps its place in the list.</p>
+ * <p>{@code saved_order} records when a recipe was first saved. Saving the same recipe again
+ * updates it but keeps its place in the list.
  *
- * <p>Each method opens its own connection and closes it before returning. Every
- * {@link SQLException} is rethrown as a {@link RecipeStorageException}.</p>
+ * <p>Each method opens its own connection and closes it before returning. Every {@link
+ * SQLException} is rethrown as a {@link RecipeStorageException}.
  */
 public class SqliteRecipeDataAccessObject
-    implements SaveRecipeDataAccessInterface, SavedRecipeLookup,
-    ViewSavedRecipesDataAccessInterface, EditSavedRecipeDataAccessInterface,
-        ViewRecipeDetailsDataAccessInterface, UndoEditDataAccessInterface {
+    implements SaveRecipeDataAccessInterface,
+        SavedRecipeLookup,
+        ViewSavedRecipesDataAccessInterface,
+        EditSavedRecipeDataAccessInterface,
+        ViewRecipeDetailsDataAccessInterface,
+        UndoEditDataAccessInterface {
 
   private static final String CREATE_RECIPES_TABLE =
       "CREATE TABLE IF NOT EXISTS recipes ("
@@ -61,14 +65,11 @@ public class SqliteRecipeDataAccessObject
           + "measure TEXT NOT NULL, "
           + "PRIMARY KEY (api_id, position))";
 
-  private static final String SELECT_EXISTS =
-      "SELECT 1 FROM recipes WHERE api_id = ?";
+  private static final String SELECT_EXISTS = "SELECT 1 FROM recipes WHERE api_id = ?";
 
-  private static final String SELECT_ONE_RECIPE =
-      "SELECT * FROM recipes WHERE api_id = ?";
+  private static final String SELECT_ONE_RECIPE = "SELECT * FROM recipes WHERE api_id = ?";
 
-  private static final String SELECT_ALL_RECIPES =
-      "SELECT * FROM recipes ORDER BY saved_order";
+  private static final String SELECT_ALL_RECIPES = "SELECT * FROM recipes ORDER BY saved_order";
 
   private static final String SELECT_INGREDIENTS =
       "SELECT name, measure FROM recipe_ingredients WHERE api_id = ? ORDER BY position";
@@ -97,8 +98,7 @@ public class SqliteRecipeDataAccessObject
   private final String url;
 
   /**
-   * Opens (or creates) the database at the given URL and makes sure both tables
-   * exist.
+   * Opens (or creates) the database at the given URL and makes sure both tables exist.
    *
    * @param url a JDBC URL such as {@code "jdbc:sqlite:solid_meals.db"}
    * @throws RecipeStorageException if the database cannot be opened
@@ -106,7 +106,7 @@ public class SqliteRecipeDataAccessObject
   public SqliteRecipeDataAccessObject(String url) {
     this.url = url;
     try (Connection connection = DriverManager.getConnection(url);
-         Statement statement = connection.createStatement()) {
+        Statement statement = connection.createStatement()) {
       statement.execute(CREATE_RECIPES_TABLE);
       statement.execute(CREATE_INGREDIENTS_TABLE);
     } catch (SQLException e) {
@@ -117,7 +117,7 @@ public class SqliteRecipeDataAccessObject
   @Override
   public boolean existsByApiId(String apiId) {
     try (Connection connection = DriverManager.getConnection(url);
-         PreparedStatement statement = connection.prepareStatement(SELECT_EXISTS)) {
+        PreparedStatement statement = connection.prepareStatement(SELECT_EXISTS)) {
       statement.setString(1, apiId);
       try (ResultSet row = statement.executeQuery()) {
         return row.next();
@@ -147,7 +147,7 @@ public class SqliteRecipeDataAccessObject
   @Override
   public Recipe getSavedRecipe(String apiId) {
     try (Connection connection = DriverManager.getConnection(url);
-         PreparedStatement statement = connection.prepareStatement(SELECT_ONE_RECIPE)) {
+        PreparedStatement statement = connection.prepareStatement(SELECT_ONE_RECIPE)) {
       statement.setString(1, apiId);
       try (ResultSet row = statement.executeQuery()) {
         if (!row.next()) {
@@ -164,8 +164,8 @@ public class SqliteRecipeDataAccessObject
   public List<Recipe> getSavedRecipes() {
     List<Recipe> recipes = new ArrayList<>();
     try (Connection connection = DriverManager.getConnection(url);
-         PreparedStatement statement = connection.prepareStatement(SELECT_ALL_RECIPES);
-         ResultSet row = statement.executeQuery()) {
+        PreparedStatement statement = connection.prepareStatement(SELECT_ALL_RECIPES);
+        ResultSet row = statement.executeQuery()) {
       while (row.next()) {
         recipes.add(readRecipe(connection, row));
       }
@@ -192,7 +192,7 @@ public class SqliteRecipeDataAccessObject
   /** Deletes the recipe's old ingredient rows, then inserts its current ones. */
   private void replaceIngredients(Connection connection, Recipe recipe) throws SQLException {
     try (PreparedStatement delete = connection.prepareStatement(DELETE_INGREDIENTS);
-         PreparedStatement insert = connection.prepareStatement(INSERT_INGREDIENT)) {
+        PreparedStatement insert = connection.prepareStatement(INSERT_INGREDIENT)) {
       delete.setString(1, recipe.getApiId());
       delete.executeUpdate();
 

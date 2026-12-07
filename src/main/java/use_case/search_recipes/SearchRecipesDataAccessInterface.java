@@ -1,4 +1,4 @@
 package use_case.search_recipes;
 
-public interface SearchRecipesDataAccessInterface {
-}
+/** Data access interface for the Search Recipes use case. */
+public interface SearchRecipesDataAccessInterface {}

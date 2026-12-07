@@ -15,8 +15,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for {@link LoadGroceryListInteractor}, using in-memory storage and a
- * presenter that records what it receives.
+ * Tests for {@link LoadGroceryListInteractor}, using in-memory storage and a presenter that records
+ * what it receives.
  */
 class LoadGroceryListInteractorTest {
 
@@ -45,9 +45,10 @@ class LoadGroceryListInteractorTest {
   @Test
   void savedListIsPresentedInOrderWithCheckedState() {
     // Arrange: a saved list with one checked item
-    dataAccess.saveGroceryList(List.of(
-        new GroceryItem("Onion", List.of("1", "2 slices")),
-        new GroceryItem("Salt", List.of(), true)));
+    dataAccess.saveGroceryList(
+        List.of(
+            new GroceryItem("Onion", List.of("1", "2 slices")),
+            new GroceryItem("Salt", List.of(), true)));
     RecordingPresenter presenter = new RecordingPresenter();
 
     // Act
@@ -74,7 +75,8 @@ class LoadGroceryListInteractorTest {
 
     assertEquals(1, outputData.getItems().size());
     assertThrows(UnsupportedOperationException.class, () -> outputData.getItems().clear());
-    assertThrows(UnsupportedOperationException.class,
+    assertThrows(
+        UnsupportedOperationException.class,
         () -> outputData.getItems().get(0).getMeasures().add("2"));
   }
 }

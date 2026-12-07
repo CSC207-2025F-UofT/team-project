@@ -5,8 +5,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Everything the grocery list screen shows, as plain strings, so the view
- * never depends on entities.
+ * Everything the grocery list screen shows, as plain strings, so the view never depends on
+ * entities.
  */
 public class GroceryListState {
 
@@ -33,11 +33,11 @@ public class GroceryListState {
   }
 
   /**
-   * Sets whether the line with the given ingredient name is checked off.
-   * Does nothing if no line has that name.
+   * Sets whether the line with the given ingredient name is checked off. Does nothing if no line
+   * has that name.
    *
    * @param ingredientName the ingredient name of the line
-   * @param checked        whether the line is checked off
+   * @param checked whether the line is checked off
    */
   public void setItemChecked(String ingredientName, boolean checked) {
     for (int i = 0; i < items.size(); i++) {

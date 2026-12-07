@@ -13,15 +13,18 @@ import use_case.view_recipe_details.ViewRecipeDetailsDataAccessInterface;
 import use_case.view_saved_recipes.ViewSavedRecipesDataAccessInterface;
 
 /**
- * Keeps the user's saved recipes in memory. Used for tests and until the SQLite
- * version exists. Nothing is kept after the app closes.
+ * Keeps the user's saved recipes in memory. Used for tests and until the SQLite version exists.
+ * Nothing is kept after the app closes.
  *
- * <p>Lookups return the stored recipe itself, not a copy.</p>
+ * <p>Lookups return the stored recipe itself, not a copy.
  */
 public class InMemoryRecipeDataAccessObject
-        implements SaveRecipeDataAccessInterface, SavedRecipeLookup,
-        ViewSavedRecipesDataAccessInterface, EditSavedRecipeDataAccessInterface,
-        ViewRecipeDetailsDataAccessInterface, UndoEditDataAccessInterface {
+    implements SaveRecipeDataAccessInterface,
+        SavedRecipeLookup,
+        ViewSavedRecipesDataAccessInterface,
+        EditSavedRecipeDataAccessInterface,
+        ViewRecipeDetailsDataAccessInterface,
+        UndoEditDataAccessInterface {
   private final Map<String, Recipe> recipes = new LinkedHashMap<>();
 
   @Override

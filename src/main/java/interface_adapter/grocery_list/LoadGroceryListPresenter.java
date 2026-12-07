@@ -6,9 +6,7 @@ import use_case.load_grocery_list.LoadGroceryListOutputBoundary;
 import use_case.load_grocery_list.LoadGroceryListOutputData;
 import use_case.load_grocery_list.SavedGroceryItem;
 
-/**
- * Turns the saved grocery list into grocery list screen state.
- */
+/** Turns the saved grocery list into grocery list screen state. */
 public class LoadGroceryListPresenter implements LoadGroceryListOutputBoundary {
 
   private final GroceryListViewModel viewModel;
@@ -23,8 +21,7 @@ public class LoadGroceryListPresenter implements LoadGroceryListOutputBoundary {
   }
 
   /**
-   * Shows the saved list, one line per ingredient with its checked state, and
-   * clears any error.
+   * Shows the saved list, one line per ingredient with its checked state, and clears any error.
    *
    * @param outputData the saved list, possibly empty
    */
@@ -32,8 +29,11 @@ public class LoadGroceryListPresenter implements LoadGroceryListOutputBoundary {
   public void prepareSuccessView(LoadGroceryListOutputData outputData) {
     List<GroceryListItem> items = new ArrayList<>();
     for (SavedGroceryItem item : outputData.getItems()) {
-      items.add(new GroceryListItem(item.getIngredientName(),
-          GroceryMeasureFormatter.format(item.getMeasures()), item.isChecked()));
+      items.add(
+          new GroceryListItem(
+              item.getIngredientName(),
+              GroceryMeasureFormatter.format(item.getMeasures()),
+              item.isChecked()));
     }
     GroceryListState state = viewModel.getState();
     state.setItems(items);

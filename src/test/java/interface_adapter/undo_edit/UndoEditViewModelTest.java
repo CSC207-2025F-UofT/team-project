@@ -7,26 +7,26 @@ import org.junit.jupiter.api.Test;
 
 class UndoEditViewModelTest {
 
-    private int notifications;
+  private int notifications;
 
-    @Test
-    void everyListenerIsToldAboutAChange() {
-        UndoEditViewModel viewModel = new UndoEditViewModel();
-        viewModel.addListener(() -> notifications++);
-        viewModel.addListener(() -> notifications++);
+  @Test
+  void everyListenerIsToldAboutChange() {
+    UndoEditViewModel viewModel = new UndoEditViewModel();
+    viewModel.addListener(() -> notifications++);
+    viewModel.addListener(() -> notifications++);
 
-        viewModel.notifyStateChanged();
+    viewModel.notifyStateChanged();
 
-        assertEquals(2, notifications);
-    }
+    assertEquals(2, notifications);
+  }
 
-    @Test
-    void stateCanBeReplaced() {
-        UndoEditViewModel viewModel = new UndoEditViewModel();
-        UndoEditState state = new UndoEditState();
+  @Test
+  void stateCanBeReplaced() {
+    UndoEditViewModel viewModel = new UndoEditViewModel();
+    UndoEditState state = new UndoEditState();
 
-        viewModel.setState(state);
+    viewModel.setState(state);
 
-        assertSame(state, viewModel.getState());
-    }
+    assertSame(state, viewModel.getState());
+  }
 }

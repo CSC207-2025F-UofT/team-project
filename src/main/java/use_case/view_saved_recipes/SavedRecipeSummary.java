@@ -1,9 +1,6 @@
 package use_case.view_saved_recipes;
 
-/**
- * One saved recipe as plain values, so no Recipe entity leaves the use case.
- * Immutable.
- */
+/** One saved recipe as plain values, so no Recipe entity leaves the use case. Immutable. */
 public class SavedRecipeSummary {
 
   private final String apiId;
@@ -13,7 +10,7 @@ public class SavedRecipeSummary {
    * Creates a summary of one saved recipe.
    *
    * @param apiId the TheMealDB id of the recipe
-   * @param name  the name of the recipe
+   * @param name the name of the recipe
    */
   public SavedRecipeSummary(String apiId, String name) {
     this.apiId = apiId;

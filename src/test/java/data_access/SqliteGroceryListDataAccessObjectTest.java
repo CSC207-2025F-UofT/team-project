@@ -20,13 +20,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Tests for {@link SqliteGroceryListDataAccessObject}. Each test gets its own
- * empty database file in a fresh temporary folder, so tests never share data.
+ * Tests for {@link SqliteGroceryListDataAccessObject}. Each test gets its own empty database file
+ * in a fresh temporary folder, so tests never share data.
  */
 class SqliteGroceryListDataAccessObjectTest {
 
-  @TempDir
-  Path tempDir;
+  @TempDir Path tempDir;
 
   @Test
   void emptyDatabaseHasEmptyList() {
@@ -43,10 +42,11 @@ class SqliteGroceryListDataAccessObjectTest {
   void savedListLoadsWithOrderMeasuresAndCheckedState() {
     // Arrange: three items, one checked, one with no measures
     SqliteGroceryListDataAccessObject dataAccess = newDataAccess();
-    List<GroceryItem> items = List.of(
-        new GroceryItem("Onion", List.of("1", "2 slices")),
-        new GroceryItem("Salt", List.of(), true),
-        new GroceryItem("Garlic", List.of("3 cloves")));
+    List<GroceryItem> items =
+        List.of(
+            new GroceryItem("Onion", List.of("1", "2 slices")),
+            new GroceryItem("Salt", List.of(), true),
+            new GroceryItem("Garlic", List.of("3 cloves")));
 
     // Act: save, then load
     dataAccess.saveGroceryList(items);
@@ -63,9 +63,10 @@ class SqliteGroceryListDataAccessObjectTest {
   void savingReplacesThePreviousList() {
     // Arrange: a saved list of two items
     SqliteGroceryListDataAccessObject dataAccess = newDataAccess();
-    dataAccess.saveGroceryList(List.of(
-        new GroceryItem("Pasta", List.of("500g"), true),
-        new GroceryItem("Tomato", List.of("2"))));
+    dataAccess.saveGroceryList(
+        List.of(
+            new GroceryItem("Pasta", List.of("500g"), true),
+            new GroceryItem("Tomato", List.of("2"))));
 
     // Act: save a new, shorter list
     dataAccess.saveGroceryList(List.of(new GroceryItem("Rice", List.of("1 cup"))));
@@ -120,8 +121,10 @@ class SqliteGroceryListDataAccessObjectTest {
     // A database file inside a folder that does not exist cannot be created
     String url = "jdbc:sqlite:" + tempDir.resolve("missing").resolve("grocery.db");
 
-    GroceryListStorageException exception = assertThrows(GroceryListStorageException.class,
-        () -> new SqliteGroceryListDataAccessObject(url, this::emptyPlan));
+    GroceryListStorageException exception =
+        assertThrows(
+            GroceryListStorageException.class,
+            () -> new SqliteGroceryListDataAccessObject(url, this::emptyPlan));
     assertTrue(exception.getMessage().contains(url));
     assertTrue(exception.getCause() instanceof SQLException);
   }
@@ -133,14 +136,15 @@ class SqliteGroceryListDataAccessObjectTest {
     SqliteGroceryListDataAccessObject dataAccess =
         new SqliteGroceryListDataAccessObject(url, this::emptyPlan);
     try (Connection connection = DriverManager.getConnection(url);
-         Statement statement = connection.createStatement()) {
+        Statement statement = connection.createStatement()) {
       statement.execute("DROP TABLE grocery_items");
       statement.execute("DROP TABLE grocery_item_measures");
     }
 
     // Act and Assert: both operations report a storage error
     assertThrows(GroceryListStorageException.class, dataAccess::getGroceryList);
-    assertThrows(GroceryListStorageException.class,
+    assertThrows(
+        GroceryListStorageException.class,
         () -> dataAccess.saveGroceryList(List.of(new GroceryItem("Onion", List.of()))));
   }
 
@@ -156,8 +160,8 @@ class SqliteGroceryListDataAccessObjectTest {
     return new MealPlan(LocalDate.of(2026, 11, 30));
   }
 
-  private static void assertItem(GroceryItem item, String name, List<String> measures,
-                                 boolean checked) {
+  private static void assertItem(
+      GroceryItem item, String name, List<String> measures, boolean checked) {
     assertEquals(name, item.getIngredientName());
     assertEquals(measures, item.getMeasures());
     if (checked) {

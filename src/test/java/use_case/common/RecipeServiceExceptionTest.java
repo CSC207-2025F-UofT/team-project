@@ -10,32 +10,32 @@ import org.junit.jupiter.api.Test;
 /** Tests for {@link RecipeServiceException}. */
 class RecipeServiceExceptionTest {
 
-    @Test
-    void messageOnlyHasNoCause() {
-        RecipeServiceException exception = new RecipeServiceException("Recipe 1 not found");
+  @Test
+  void messageOnlyHasNoCause() {
+    RecipeServiceException exception = new RecipeServiceException("Recipe 1 not found");
 
-        assertEquals("Recipe 1 not found", exception.getMessage());
-        assertNull(exception.getCause());
-    }
+    assertEquals("Recipe 1 not found", exception.getMessage());
+    assertNull(exception.getCause());
+  }
 
-    @Test
-    void messageAndCauseAreBothKept() {
-        IOException cause = new IOException("connection refused");
+  @Test
+  void messageAndCauseAreBothKept() {
+    IOException cause = new IOException("connection refused");
 
-        RecipeServiceException exception =
-                new RecipeServiceException("Could not reach recipe service", cause);
+    RecipeServiceException exception =
+        new RecipeServiceException("Could not reach recipe service", cause);
 
-        assertEquals("Could not reach recipe service", exception.getMessage());
-        assertSame(cause, exception.getCause());
-    }
+    assertEquals("Could not reach recipe service", exception.getMessage());
+    assertSame(cause, exception.getCause());
+  }
 
-    @Test
-    void causeOnlyKeepsCauseAndUsesItsStringAsMessage() {
-        IOException cause = new IOException("connection refused");
+  @Test
+  void causeOnlyKeepsCauseAndUsesItsStringAsMessage() {
+    IOException cause = new IOException("connection refused");
 
-        RecipeServiceException exception = new RecipeServiceException(cause);
+    RecipeServiceException exception = new RecipeServiceException(cause);
 
-        assertSame(cause, exception.getCause());
-        assertEquals(cause.toString(), exception.getMessage());
-    }
+    assertSame(cause, exception.getCause());
+    assertEquals(cause.toString(), exception.getMessage());
+  }
 }

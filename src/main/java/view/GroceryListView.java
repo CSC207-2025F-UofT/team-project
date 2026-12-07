@@ -22,12 +22,11 @@ import javax.swing.event.TableModelEvent;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * The grocery list screen: a button that generates the list from the weekly
- * plan, and a table with each ingredient once alongside all of its measures
- * and a checkbox to tick it off as bought.
+ * The grocery list screen: a button that generates the list from the weekly plan, and a table with
+ * each ingredient once alongside all of its measures and a checkbox to tick it off as bought.
  *
- * <p>The list is a saved snapshot. It does not change when the meal plan
- * changes, so a hint under the button tells the user to generate it again.</p>
+ * <p>The list is a saved snapshot. It does not change when the meal plan changes, so a hint under
+ * the button tells the user to generate it again.
  */
 public class GroceryListView extends JPanel implements GroceryListViewModelListener {
 
@@ -50,40 +49,39 @@ public class GroceryListView extends JPanel implements GroceryListViewModelListe
   private boolean refreshing;
 
   /**
-   * Creates the grocery list screen. The table stays empty until the user
-   * generates a list.
+   * Creates the grocery list screen. The table stays empty until the user generates a list.
    *
-   * @param viewModel          where the screen's state comes from
-   * @param controller         called when the user asks for a grocery list
+   * @param viewModel where the screen's state comes from
+   * @param controller called when the user asks for a grocery list
    * @param checkOffController called when the user ticks or unticks an item
    */
-  public GroceryListView(GroceryListViewModel viewModel,
-                         GenerateGroceryListController controller,
-                         CheckOffGroceryItemController checkOffController) {
+  public GroceryListView(
+      GroceryListViewModel viewModel,
+      GenerateGroceryListController controller,
+      CheckOffGroceryItemController checkOffController) {
     this.viewModel = viewModel;
     this.controller = controller;
     this.checkOffController = checkOffController;
 
-    tableModel = new DefaultTableModel(new Object[] {"Bought", "Ingredient", "Measures"}, 0) {
-      @Override
-      public Class<?> getColumnClass(int column) {
-        return column == BOUGHT_COLUMN ? Boolean.class : String.class;
-      }
+    tableModel =
+        new DefaultTableModel(new Object[] {"Bought", "Ingredient", "Measures"}, 0) {
+          @Override
+          public Class<?> getColumnClass(int column) {
+            return column == BOUGHT_COLUMN ? Boolean.class : String.class;
+          }
 
-      @Override
-      public boolean isCellEditable(int row, int column) {
-        return column == BOUGHT_COLUMN;
-      }
-    };
+          @Override
+          public boolean isCellEditable(int row, int column) {
+            return column == BOUGHT_COLUMN;
+          }
+        };
     tableModel.addTableModelListener(this::sendTick);
 
     layOutComponents();
     viewModel.addListener(this);
   }
 
-  /**
-   * Shows the current list and, if the last request failed, its error.
-   */
+  /** Shows the current list and, if the last request failed, its error. */
   @Override
   public void stateChanged() {
     final GroceryListState state = viewModel.getState();
@@ -125,14 +123,16 @@ public class GroceryListView extends JPanel implements GroceryListViewModelListe
   }
 
   /**
-   * Sends the user's tick or untick in the Bought column to the controller.
-   * Runs after the table finishes its edit, because the presenter's update
-   * refills the table.
+   * Sends the user's tick or untick in the Bought column to the controller. Runs after the table
+   * finishes its edit, because the presenter's update refills the table.
    */
   private void sendTick(TableModelEvent event) {
     final int row = event.getFirstRow();
-    if (refreshing || event.getType() != TableModelEvent.UPDATE
-        || event.getColumn() != BOUGHT_COLUMN || row < 0 || row != event.getLastRow()) {
+    if (refreshing
+        || event.getType() != TableModelEvent.UPDATE
+        || event.getColumn() != BOUGHT_COLUMN
+        || row < 0
+        || row != event.getLastRow()) {
       return;
     }
     final String ingredientName = (String) tableModel.getValueAt(row, INGREDIENT_COLUMN);

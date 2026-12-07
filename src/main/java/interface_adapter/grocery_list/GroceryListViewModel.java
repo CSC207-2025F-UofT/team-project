@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The view model for the grocery list screen. Holds the current state and
- * tells its listeners when the state changes.
+ * The view model for the grocery list screen. Holds the current state and tells its listeners when
+ * the state changes.
  */
 public class GroceryListViewModel {
 
@@ -42,9 +42,7 @@ public class GroceryListViewModel {
     listeners.add(listener);
   }
 
-  /**
-   * Tells every listener that the state changed.
-   */
+  /** Tells every listener that the state changed. */
   public void notifyStateChanged() {
     for (GroceryListViewModelListener listener : listeners) {
       listener.stateChanged();

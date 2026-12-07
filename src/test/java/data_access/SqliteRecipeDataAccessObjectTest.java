@@ -18,16 +18,13 @@ import use_case.edit_saved_recipe.EditSavedRecipeDataAccessInterface;
 import use_case.view_recipe_details.ViewRecipeDetailsDataAccessInterface;
 
 /**
- * Tests for {@link SqliteRecipeDataAccessObject}. Each test gets its own empty
- * database file in a fresh temporary folder, so tests never share data.
+ * Tests for {@link SqliteRecipeDataAccessObject}. Each test gets its own empty database file in a
+ * fresh temporary folder, so tests never share data.
  */
 class SqliteRecipeDataAccessObjectTest {
 
-  /**
-   * JUnit creates a new empty folder for each test and deletes it afterward.
-   */
-  @TempDir
-  Path tempDir;
+  /** JUnit creates a new empty folder for each test and deletes it afterward. */
+  @TempDir Path tempDir;
 
   @Test
   void emptyDatabaseHasNoSavedRecipes() {
@@ -64,8 +61,16 @@ class SqliteRecipeDataAccessObjectTest {
     ingredients.add(new Ingredient("Chicken Breast", "1kg"));
     ingredients.add(new Ingredient("Soy Sauce", "3/4 cup"));
     ingredients.add(new Ingredient("Salt", null));
-    Recipe recipe = new Recipe("52772", "Chicken Teriyaki", "Chicken", ingredients,
-        "Cook for 5 years.", "example.com", 4, "Love this");
+    Recipe recipe =
+        new Recipe(
+            "52772",
+            "Chicken Teriyaki",
+            "Chicken",
+            ingredients,
+            "Cook for 5 years.",
+            "example.com",
+            4,
+            "Love this");
 
     // Act: save it, then load it back by apiId
     SqliteRecipeDataAccessObject dataAccess = new SqliteRecipeDataAccessObject(databaseUrl());
@@ -137,14 +142,12 @@ class SqliteRecipeDataAccessObjectTest {
   @Test
   void dataSurvivesNewInstance() {
     // Arrange: save a recipe with one DAO
-    SqliteRecipeDataAccessObject firstDataAccess =
-        new SqliteRecipeDataAccessObject(databaseUrl());
+    SqliteRecipeDataAccessObject firstDataAccess = new SqliteRecipeDataAccessObject(databaseUrl());
     Recipe recipe = recipe("52772", "Chicken Teriyaki");
     firstDataAccess.save(recipe);
 
     // Act: make a second DAO on the same database URL and load the recipe
-    SqliteRecipeDataAccessObject secondDataAccess =
-        new SqliteRecipeDataAccessObject(databaseUrl());
+    SqliteRecipeDataAccessObject secondDataAccess = new SqliteRecipeDataAccessObject(databaseUrl());
     Recipe loaded = secondDataAccess.getSavedRecipe("52772");
 
     // Assert: the second DAO sees the same content
@@ -152,14 +155,13 @@ class SqliteRecipeDataAccessObjectTest {
   }
 
   /**
-   * Edit Saved Recipe goes through {@link EditSavedRecipeDataAccessInterface}.
-   * An edit saved that way must still be there for a new DAO on the same file.
+   * Edit Saved Recipe goes through {@link EditSavedRecipeDataAccessInterface}. An edit saved that
+   * way must still be there for a new DAO on the same file.
    */
   @Test
   void editedRecipePersistsThroughEditInterface() {
     // Arrange: save a recipe through the edit interface
-    EditSavedRecipeDataAccessInterface dataAccess =
-        new SqliteRecipeDataAccessObject(databaseUrl());
+    EditSavedRecipeDataAccessInterface dataAccess = new SqliteRecipeDataAccessObject(databaseUrl());
     dataAccess.save(recipe("52772", "Chicken Teriyaki"));
 
     // Act: load it, change servings, notes and the second ingredient, save it
@@ -179,9 +181,8 @@ class SqliteRecipeDataAccessObjectTest {
   }
 
   /**
-   * View Recipe Details goes through {@link ViewRecipeDetailsDataAccessInterface}.
-   * A recipe saved to the file must load through that interface with its
-   * servings, notes and ingredients.
+   * View Recipe Details goes through {@link ViewRecipeDetailsDataAccessInterface}. A recipe saved
+   * to the file must load through that interface with its servings, notes and ingredients.
    */
   @Test
   void savedRecipeLoadsThroughViewDetailsInterface() {
@@ -189,10 +190,17 @@ class SqliteRecipeDataAccessObjectTest {
     List<Ingredient> ingredients = new ArrayList<>();
     ingredients.add(new Ingredient("Chicken Breast", "1kg"));
     ingredients.add(new Ingredient("Soy Sauce", "3/4 cup"));
-    Recipe recipe = new Recipe("52772", "Chicken Teriyaki", "Chicken", ingredients,
-        "Cook it.", "example.com", 4, "Love this");
-    SqliteRecipeDataAccessObject sqliteDataAccess =
-        new SqliteRecipeDataAccessObject(databaseUrl());
+    Recipe recipe =
+        new Recipe(
+            "52772",
+            "Chicken Teriyaki",
+            "Chicken",
+            ingredients,
+            "Cook it.",
+            "example.com",
+            4,
+            "Love this");
+    SqliteRecipeDataAccessObject sqliteDataAccess = new SqliteRecipeDataAccessObject(databaseUrl());
     sqliteDataAccess.save(recipe);
     ViewRecipeDetailsDataAccessInterface dataAccess = sqliteDataAccess;
 
@@ -226,31 +234,26 @@ class SqliteRecipeDataAccessObjectTest {
     String badUrl = "jdbc:sqlite:" + tempDir.resolve("missing").resolve("recipes.db");
 
     // Act + Assert: creating the DAO throws RecipeStorageException
-    assertThrows(RecipeStorageException.class,
-        () -> new SqliteRecipeDataAccessObject(badUrl));
+    assertThrows(RecipeStorageException.class, () -> new SqliteRecipeDataAccessObject(badUrl));
   }
 
-  /**
-   * Returns a JDBC URL for a database file inside this test's temp folder.
-   */
+  /** Returns a JDBC URL for a database file inside this test's temp folder. */
   private String databaseUrl() {
     return "jdbc:sqlite:" + tempDir.resolve("recipes.db");
   }
 
-  /**
-   * Builds a fresh-from-the-API recipe with two ingredients.
-   */
+  /** Builds a fresh-from-the-API recipe with two ingredients. */
   private static Recipe recipe(String apiId, String name) {
     List<Ingredient> ingredients = new ArrayList<>();
     ingredients.add(new Ingredient("Chicken", "1 lb"));
     ingredients.add(new Ingredient("Soy Sauce", "3/4 cup"));
-    return new Recipe(apiId, name, "Chicken", ingredients, "Cook it.",
-        "https://example.com/" + apiId + ".jpg");
+    return new Recipe(
+        apiId, name, "Chicken", ingredients, "Cook it.", "https://example.com/" + apiId + ".jpg");
   }
 
   /**
-   * Checks every field, because Recipe has no equals on purpose.
-   * Ingredient does have equals, so the list comparison also checks order.
+   * Checks every field, because Recipe has no equals on purpose. Ingredient does have equals, so
+   * the list comparison also checks order.
    */
   private static void assertSameContent(Recipe expected, Recipe actual) {
     assertNotNull(actual);

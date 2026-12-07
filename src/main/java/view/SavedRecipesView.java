@@ -21,10 +21,9 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 
 /**
- * Lists the names of the saved recipes, or a message when there are none.
- * Reloads each time it is shown. Edit and View pass the selected recipe's
- * apiId to the hooks set with {@link #setOnEditRecipe(Consumer)} and
- * {@link #setOnViewRecipe(Consumer)}.
+ * Lists the names of the saved recipes, or a message when there are none. Reloads each time it is
+ * shown. Edit and View pass the selected recipe's apiId to the hooks set with {@link
+ * #setOnEditRecipe(Consumer)} and {@link #setOnViewRecipe(Consumer)}.
  */
 public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewModelListener {
 
@@ -40,8 +39,8 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
   private final JButton viewButton = new JButton("View");
   private final JLabel messageLabel = new JLabel(NO_MESSAGE, SwingConstants.CENTER);
 
-  private Consumer<String> onEditRecipe = apiId -> { };
-  private Consumer<String> onViewRecipe = apiId -> { };
+  private Consumer<String> onEditRecipe = apiId -> {};
+  private Consumer<String> onViewRecipe = apiId -> {};
 
   /**
    * Creates the view. It stays empty until it is shown.
@@ -49,8 +48,9 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
    * @param viewSavedRecipesViewModel the view model that holds the list
    * @param viewSavedRecipesController the controller called each time the view is shown
    */
-  public SavedRecipesView(ViewSavedRecipesViewModel viewSavedRecipesViewModel,
-                          ViewSavedRecipesController viewSavedRecipesController) {
+  public SavedRecipesView(
+      ViewSavedRecipesViewModel viewSavedRecipesViewModel,
+      ViewSavedRecipesController viewSavedRecipesController) {
     this.viewSavedRecipesViewModel = viewSavedRecipesViewModel;
     this.viewSavedRecipesController = viewSavedRecipesController;
 
@@ -60,9 +60,7 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
     viewSavedRecipesViewModel.addListener(this);
   }
 
-  /**
-   * Shows the current names and message.
-   */
+  /** Shows the current names and message. */
   @Override
   public void stateChanged() {
     final ViewSavedRecipesState state = viewSavedRecipesViewModel.getState();
@@ -101,9 +99,8 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
   }
 
   /**
-   * Passes the selected row's apiId to a hook. Does nothing if no row is
-   * selected. Row i of the list is index i of the state's apiIds, because both
-   * come from the same state.
+   * Passes the selected row's apiId to a hook. Does nothing if no row is selected. Row i of the
+   * list is index i of the state's apiIds, because both come from the same state.
    *
    * @param apiIdHandler the hook that receives the apiId
    */
@@ -119,23 +116,25 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
   private void enableButtonsOnlyWithSelection() {
     editButton.setEnabled(false);
     viewButton.setEnabled(false);
-    nameList.addListSelectionListener(event -> {
-      final boolean rowSelected = nameList.getSelectedIndex() >= 0;
-      editButton.setEnabled(rowSelected);
-      viewButton.setEnabled(rowSelected);
-    });
+    nameList.addListSelectionListener(
+        event -> {
+          final boolean rowSelected = nameList.getSelectedIndex() >= 0;
+          editButton.setEnabled(rowSelected);
+          viewButton.setEnabled(rowSelected);
+        });
     // Read the hook field at click time, so a hook set after construction is used.
     editButton.addActionListener(event -> passSelectedApiIdTo(onEditRecipe));
     viewButton.addActionListener(event -> passSelectedApiIdTo(onViewRecipe));
   }
 
   private void reloadWhenShown() {
-    addComponentListener(new ComponentAdapter() {
-      @Override
-      public void componentShown(ComponentEvent event) {
-        viewSavedRecipesController.execute();
-      }
-    });
+    addComponentListener(
+        new ComponentAdapter() {
+          @Override
+          public void componentShown(ComponentEvent event) {
+            viewSavedRecipesController.execute();
+          }
+        });
   }
 
   private void layOutComponents() {

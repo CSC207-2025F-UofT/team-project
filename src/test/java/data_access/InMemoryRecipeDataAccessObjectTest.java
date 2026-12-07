@@ -11,9 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * Tests for {@link InMemoryRecipeDataAccessObject}.
- */
+/** Tests for {@link InMemoryRecipeDataAccessObject}. */
 class InMemoryRecipeDataAccessObjectTest {
 
   @Test
@@ -86,8 +84,10 @@ class InMemoryRecipeDataAccessObjectTest {
   void savedRecipesComeBackInSavedOrder() {
     // Arrange: an empty DAO and many apiIds in non-sorted order
     InMemoryRecipeDataAccessObject dataAccess = new InMemoryRecipeDataAccessObject();
-    List<String> apiIds = List.of("52900", "52772", "53010", "52662", "52999",
-        "52800", "53065", "52701", "52955", "52834");
+    List<String> apiIds =
+        List.of(
+            "52900", "52772", "53010", "52662", "52999", "52800", "53065", "52701", "52955",
+            "52834");
 
     // Act: save each one, then get the saved recipes
     for (String apiId : apiIds) {
@@ -117,9 +117,7 @@ class InMemoryRecipeDataAccessObjectTest {
     assertEquals("52772", saved.get(0).getApiId());
   }
 
-  /**
-   * Builds a recipe where only the apiId and name matter to the test.
-   */
+  /** Builds a recipe where only the apiId and name matter to the test. */
   private static Recipe recipe(String apiId, String name) {
     return new Recipe(apiId, name, "", List.of(), "", "");
   }

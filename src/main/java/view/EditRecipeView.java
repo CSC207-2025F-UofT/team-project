@@ -27,10 +27,9 @@ import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * The edit form for one saved recipe: notes, servings and the ingredient rows.
- * Save sends the form to the Edit Saved Recipe use case and stays on screen to
- * show the result. Undo puts back the recipe as it was before the last save.
- * The recipe name is shown but cannot be edited.
+ * The edit form for one saved recipe: notes, servings and the ingredient rows. Save sends the form
+ * to the Edit Saved Recipe use case and stays on screen to show the result. Undo puts back the
+ * recipe as it was before the last save. The recipe name is shown but cannot be edited.
  */
 public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelListener {
 
@@ -54,7 +53,7 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
   private final JLabel messageLabel = new JLabel(NO_MESSAGE, SwingConstants.CENTER);
   private final JButton undoButton = new JButton("Undo");
 
-  private Runnable onBack = () -> { };
+  private Runnable onBack = () -> {};
   private UndoEditViewModel undoEditViewModel;
   private UndoEditController undoEditController;
 
@@ -64,8 +63,9 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
    * @param editSavedRecipeViewModel the view model behind the form
    * @param editSavedRecipeController the controller called on Save
    */
-  public EditRecipeView(EditSavedRecipeViewModel editSavedRecipeViewModel,
-                        EditSavedRecipeController editSavedRecipeController) {
+  public EditRecipeView(
+      EditSavedRecipeViewModel editSavedRecipeViewModel,
+      EditSavedRecipeController editSavedRecipeController) {
     this.editSavedRecipeViewModel = editSavedRecipeViewModel;
     this.editSavedRecipeController = editSavedRecipeController;
 
@@ -73,9 +73,7 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
     editSavedRecipeViewModel.addListener(this);
   }
 
-  /**
-   * Shows the values and the message from the view model.
-   */
+  /** Shows the values and the message from the view model. */
   @Override
   public void stateChanged() {
     final EditSavedRecipeState state = editSavedRecipeViewModel.getState();
@@ -87,14 +85,13 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
   }
 
   /**
-   * Connects the Undo button to the Undo Edit use case. Until this is called,
-   * Undo stays disabled.
+   * Connects the Undo button to the Undo Edit use case. Until this is called, Undo stays disabled.
    *
-   * @param undoEditViewModel  the view model that holds the undo result
+   * @param undoEditViewModel the view model that holds the undo result
    * @param undoEditController the controller called on Undo
    */
-  public void setUndoEdit(UndoEditViewModel undoEditViewModel,
-                          UndoEditController undoEditController) {
+  public void setUndoEdit(
+      UndoEditViewModel undoEditViewModel, UndoEditController undoEditController) {
     this.undoEditViewModel = undoEditViewModel;
     this.undoEditController = undoEditController;
     undoEditViewModel.addListener(this::showUndoResult);
@@ -120,8 +117,8 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
   }
 
   /**
-   * Copies the form into the state, then sends it to the use case. The state
-   * keeps what the user typed, so a failed save does not wipe the form.
+   * Copies the form into the state, then sends it to the use case. The state keeps what the user
+   * typed, so a failed save does not wipe the form.
    */
   private void save() {
     stopTableEditing();
@@ -131,13 +128,17 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
     state.setIngredientNames(readColumn(NAME_COLUMN));
     state.setIngredientMeasures(readColumn(MEASURE_COLUMN));
 
-    editSavedRecipeController.execute(state.getApiId(), state.getNotes(), state.getServings(),
-        state.getIngredientNames(), state.getIngredientMeasures());
+    editSavedRecipeController.execute(
+        state.getApiId(),
+        state.getNotes(),
+        state.getServings(),
+        state.getIngredientNames(),
+        state.getIngredientMeasures());
   }
 
   /**
-   * Asks the Undo Edit use case to put back the recipe as it was before the
-   * last save. Anything typed but not saved is dropped.
+   * Asks the Undo Edit use case to put back the recipe as it was before the last save. Anything
+   * typed but not saved is dropped.
    */
   private void undo() {
     if (ingredientTable.isEditing()) {
@@ -158,9 +159,7 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
     onBack.run();
   }
 
-  /**
-   * Commits a cell the user is still typing in, so Save sees its value.
-   */
+  /** Commits a cell the user is still typing in, so Save sees its value. */
   private void stopTableEditing() {
     if (ingredientTable.isEditing()) {
       ingredientTable.getCellEditor().stopCellEditing();

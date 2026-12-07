@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The View Model for View Saved Recipes. Holds the current state and tells its
- * listeners when the state changes.
+ * The View Model for View Saved Recipes. Holds the current state and tells its listeners when the
+ * state changes.
  */
 public class ViewSavedRecipesViewModel {
 
@@ -33,9 +33,7 @@ public class ViewSavedRecipesViewModel {
     listeners.add(listener);
   }
 
-  /**
-   * Tells every listener that the state changed.
-   */
+  /** Tells every listener that the state changed. */
   public void notifyStateChanged() {
     for (ViewSavedRecipesViewModelListener listener : listeners) {
       listener.stateChanged();

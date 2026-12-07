@@ -22,9 +22,11 @@ class LoadGroceryListPresenterTest {
     LoadGroceryListPresenter presenter = new LoadGroceryListPresenter(viewModel);
 
     // Act
-    presenter.prepareSuccessView(new LoadGroceryListOutputData(List.of(
-        new SavedGroceryItem("Onion", List.of("1", "1", "2 slices"), false),
-        new SavedGroceryItem("Salt", List.of(), true))));
+    presenter.prepareSuccessView(
+        new LoadGroceryListOutputData(
+            List.of(
+                new SavedGroceryItem("Onion", List.of("1", "1", "2 slices"), false),
+                new SavedGroceryItem("Salt", List.of(), true))));
 
     // Assert: lines formatted like a generated list, error cleared, view told
     List<GroceryListItem> items = viewModel.getState().getItems();

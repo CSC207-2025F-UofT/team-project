@@ -6,20 +6,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Formats an ingredient's measures as one string for the grocery list screen.
- * Shared by the grocery list presenters so a generated list and a loaded list
- * look the same.
+ * Formats an ingredient's measures as one string for the grocery list screen. Shared by the grocery
+ * list presenters so a generated list and a loaded list look the same.
  */
 final class GroceryMeasureFormatter {
 
-  private GroceryMeasureFormatter() {
-  }
+  private GroceryMeasureFormatter() {}
 
   /**
-   * Joins measures with ", ", showing a measure that appears more than once
-   * a single time with its count, such as "8 oz × 3" for a recipe planned
-   * three times. Measures are free text from TheMealDB, so only identical
-   * measures (ignoring surrounding spaces) are grouped, never added up.
+   * Joins measures with ", ", showing a measure that appears more than once a single time with its
+   * count, such as "8 oz × 3" for a recipe planned three times. Measures are free text from
+   * TheMealDB, so only identical measures (ignoring surrounding spaces) are grouped, never added
+   * up.
    *
    * @param measures the measures, in the order they were added
    * @return the measures in order of first appearance, such as "8 oz × 3, 2 slices"

@@ -46,7 +46,8 @@ class InMemoryGroceryListDataAccessObjectTest {
   @Test
   void getGroceryListIsEmptyBeforeAnythingIsSaved() {
     InMemoryGroceryListDataAccessObject groceryDataAccess =
-        new InMemoryGroceryListDataAccessObject(new InMemoryMealPlanDataAccessObject()::getMealPlan);
+        new InMemoryGroceryListDataAccessObject(
+            new InMemoryMealPlanDataAccessObject()::getMealPlan);
 
     assertTrue(groceryDataAccess.getGroceryList().isEmpty());
   }
@@ -54,7 +55,8 @@ class InMemoryGroceryListDataAccessObjectTest {
   @Test
   void getGroceryListReturnsTheSavedItemsInOrder() {
     InMemoryGroceryListDataAccessObject groceryDataAccess =
-        new InMemoryGroceryListDataAccessObject(new InMemoryMealPlanDataAccessObject()::getMealPlan);
+        new InMemoryGroceryListDataAccessObject(
+            new InMemoryMealPlanDataAccessObject()::getMealPlan);
     GroceryItem onion = new GroceryItem("Onion", List.of("1"));
     GroceryItem salt = new GroceryItem("Salt", List.of());
 

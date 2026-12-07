@@ -3,8 +3,8 @@ package use_case.view_saved_recipes;
 import java.util.List;
 
 /**
- * The output data for the View Saved Recipes use case: a read-only list of
- * summaries in saved order. Holds plain values, never a Recipe.
+ * The output data for the View Saved Recipes use case: a read-only list of summaries in saved
+ * order. Holds plain values, never a Recipe.
  */
 public class ViewSavedRecipesOutputData {
 

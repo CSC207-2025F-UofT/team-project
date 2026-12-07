@@ -1,11 +1,8 @@
 package entity;
 
-/**
- * The meal slots in each day of the weekly plan.
- */
+/** The meal slots in each day of the weekly plan. */
 public enum MealType {
-    BREAKFAST,
-    LUNCH,
-    DINNER
+  BREAKFAST,
+  LUNCH,
+  DINNER
 }
-

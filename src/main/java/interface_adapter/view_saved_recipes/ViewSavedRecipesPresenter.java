@@ -7,8 +7,8 @@ import use_case.view_saved_recipes.ViewSavedRecipesOutputBoundary;
 import use_case.view_saved_recipes.ViewSavedRecipesOutputData;
 
 /**
- * The Presenter for the View Saved Recipes use case. Turns the saved recipes
- * into names and apiIds, or a message when there are none.
+ * The Presenter for the View Saved Recipes use case. Turns the saved recipes into names and apiIds,
+ * or a message when there are none.
  */
 public class ViewSavedRecipesPresenter implements ViewSavedRecipesOutputBoundary {
 
@@ -26,8 +26,7 @@ public class ViewSavedRecipesPresenter implements ViewSavedRecipesOutputBoundary
   }
 
   /**
-   * Shows the recipe names and their apiIds in saved order, or a message when
-   * nothing is saved.
+   * Shows the recipe names and their apiIds in saved order, or a message when nothing is saved.
    *
    * @param outputData the saved recipes, in saved order
    */
