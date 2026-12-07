@@ -5,7 +5,10 @@ import entity.Document;
 import entity.User;
 
 import use_case.create_document.CreationDataAccessInterface;
+import use_case.create_shared_document.CreateSharedDocumentDataAccessInterface;
+import use_case.join_shared_document.JoinSharedDocumentDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
+import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.save_document.SavingDataAccessInterface;
 import use_case.open_document.OpeningDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
@@ -18,9 +21,15 @@ import java.util.*;
  */
 public class FileDataAccess implements CreationDataAccessInterface,
         SavingDataAccessInterface, OpeningDataAccessInterface,
-        LoginUserDataAccessInterface, SignupUserDataAccessInterface {
+        LoginUserDataAccessInterface, SignupUserDataAccessInterface,
+        LogoutUserDataAccessInterface, CreateSharedDocumentDataAccessInterface,
+        JoinSharedDocumentDataAccessInterface {
 
     private static final String DOCUMENT_HEADER =
+            "name,createdBy,accessedBy,password,contents";
+
+    // docs.csv files written before shared document passwords were added.
+    private static final String OLD_DOCUMENT_HEADER =
             "name,createdBy,accessedBy,contents";
 
     private static final String USER_HEADER =
@@ -119,7 +128,9 @@ public class FileDataAccess implements CreationDataAccessInterface,
 
                 String header = reader.readLine();
 
-                if (!DOCUMENT_HEADER.equals(header)) {
+                boolean hasPasswords = DOCUMENT_HEADER.equals(header);
+
+                if (!hasPasswords && !OLD_DOCUMENT_HEADER.equals(header)) {
                     throw new RuntimeException(
                             "Invalid document CSV header: " + header);
                 }
@@ -127,7 +138,7 @@ public class FileDataAccess implements CreationDataAccessInterface,
                 String row;
 
                 while ((row = reader.readLine()) != null) {
-                    String[] col = row.split(",", 4);
+                    String[] col = row.split(",", hasPasswords ? 5 : 4);
 
                     String name = col[0];
 
@@ -153,10 +164,16 @@ public class FileDataAccess implements CreationDataAccessInterface,
                         }
                     }
 
-                    String contents = col.length > 3 ? col[3] : "";
+                    int contentsColumn = hasPasswords ? 4 : 3;
+                    String contents = col.length > contentsColumn ? col[contentsColumn] : "";
 
                     Document document = new Document(
                             name, creator, accessedBy, contents);
+
+                    // An empty password column means the document isn't shared.
+                    if (hasPasswords && !col[3].isEmpty()) {
+                        document.setPassword(col[3]);
+                    }
 
                     documents.put(name, document);
 
@@ -190,10 +207,13 @@ public class FileDataAccess implements CreationDataAccessInterface,
                     accessedBy.add(user.getName());
                 }
 
-                String line = String.format("%s,%s,%s,%s",
+                String password = document.getPassword() == null ? "" : document.getPassword();
+
+                String line = String.format("%s,%s,%s,%s,%s",
                         document.getName(),
                         document.getCreator().getName(),
                         accessedBy,
+                        password,
                         document.getContents());
 
                 writer.write(line);

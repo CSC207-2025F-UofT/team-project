@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.create_shared_document.CreateSharedDocumentController;
+import interface_adapter.join_shared_document.JoinSharedDocumentController;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginState;
 import interface_adapter.login.LoginViewModel;
@@ -25,6 +27,11 @@ public class LoginView extends JPanel implements LoginViewModelListener {
     private final JButton logIn;
     private LoginController loginController = null;
 
+    private final JButton createShared;
+    private final JButton joinShared;
+    private CreateSharedDocumentController createSharedDocumentController = null;
+    private JoinSharedDocumentController joinSharedDocumentController = null;
+
     public LoginView(LoginViewModel loginViewModel) {
 
         this.loginViewModel = loginViewModel;
@@ -41,6 +48,10 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         final JPanel buttons = new JPanel();
         logIn = new JButton(LoginViewModel.LOGIN_BUTTON_LABEL);
         buttons.add(logIn);
+        createShared = new JButton(LoginViewModel.CREATE_SHARED_BUTTON_LABEL);
+        buttons.add(createShared);
+        joinShared = new JButton(LoginViewModel.JOIN_SHARED_BUTTON_LABEL);
+        buttons.add(joinShared);
 
         logIn.addActionListener(evt -> {
             final LoginState currentState = loginViewModel.getState();
@@ -49,6 +60,24 @@ public class LoginView extends JPanel implements LoginViewModelListener {
                     currentState.getUsername(),
                     currentState.getPassword()
             );
+        });
+
+        createShared.addActionListener(evt -> {
+            final String[] document = askForDocument(LoginViewModel.CREATE_SHARED_BUTTON_LABEL);
+            if (document != null) {
+                final LoginState currentState = loginViewModel.getState();
+                createSharedDocumentController.execute(currentState.getUsername(),
+                        currentState.getPassword(), document[0], document[1]);
+            }
+        });
+
+        joinShared.addActionListener(evt -> {
+            final String[] document = askForDocument(LoginViewModel.JOIN_SHARED_BUTTON_LABEL);
+            if (document != null) {
+                final LoginState currentState = loginViewModel.getState();
+                joinSharedDocumentController.execute(currentState.getUsername(),
+                        currentState.getPassword(), document[0], document[1]);
+            }
         });
 
         usernameInputField.getDocument().addDocumentListener(new DocumentListener() {
@@ -121,5 +150,35 @@ public class LoginView extends JPanel implements LoginViewModelListener {
 
     public void setLoginController(LoginController loginController) {
         this.loginController = loginController;
+    }
+
+    public void setCreateSharedDocumentController(CreateSharedDocumentController controller) {
+        this.createSharedDocumentController = controller;
+    }
+
+    public void setJoinSharedDocumentController(JoinSharedDocumentController controller) {
+        this.joinSharedDocumentController = controller;
+    }
+
+    /**
+     * Pops up a dialog asking for a document name and password.
+     * @return the name and password, or null if the user cancelled
+     */
+    private String[] askForDocument(String title) {
+        final JTextField nameField = new JTextField(15);
+        final JPasswordField documentPasswordField = new JPasswordField(15);
+
+        final JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.add(new LabelTextPanel(new JLabel(LoginViewModel.DOCUMENT_NAME_LABEL), nameField));
+        panel.add(new LabelTextPanel(new JLabel(LoginViewModel.DOCUMENT_PASSWORD_LABEL),
+                documentPasswordField));
+
+        final int choice = JOptionPane.showConfirmDialog(this, panel, title,
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (choice != JOptionPane.OK_OPTION) {
+            return null;
+        }
+        return new String[] {nameField.getText(), new String(documentPasswordField.getPassword())};
     }
 }
