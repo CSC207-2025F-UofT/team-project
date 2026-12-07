@@ -1,18 +1,27 @@
 package interface_adapter.algorithm;
 
 import interface_adapter.ViewManagerModel;
-import use_case.algorithm.AlgorithmOutputBoundary;
-import use_case.algorithm.AlgorithmOutputData;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import use_case.algorithm.AlgorithmOutputBoundary;
+import use_case.algorithm.AlgorithmOutputData;
 
+/**
+ * The presenter for the generate outfit use case.
+ */
 public class GeneratedOutfitPresenter implements AlgorithmOutputBoundary {
   private final GeneratedOutfitViewModel viewModel;
   private final ViewManagerModel viewManagerModel;
   private final Consumer<String> showError;
 
+  /**
+   * Constructs a GeneratedOutfitPresenter.
+   *
+   * @param viewModel the view model
+   * @param viewManagerModel the model tracking which view is currently shown
+   * @param showError error message
+   */
   public GeneratedOutfitPresenter(GeneratedOutfitViewModel viewModel,
                                   ViewManagerModel viewManagerModel,
                                   Consumer<String> showError) {

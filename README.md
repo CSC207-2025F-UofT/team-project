@@ -138,6 +138,16 @@ Users can create an account, add and browse clothing in their digital closet, an
 | Sign Up, Log In and Edit Profile | Carmen Teng |
 | View Closet Inventory (+ outfit display) | Rie Campbell |
 
+## CLEAN ARCHITECTURE
+
+<img width="1223" height="551" alt="Screenshot 2026-12-06 at 11 17 12 PM" src="https://github.com/user-attachments/assets/a9bae0c8-bfd1-42a2-a28e-7c92eb1c89c8" />
+
+## UML DIAGRAM
+<img width="1085" height="632" alt="Screenshot 2026-12-06 at 11 16 37 PM" src="https://github.com/user-attachments/assets/a6c0e431-e874-4c98-8e1b-6aa358127911" />
+
+
+
+
 ## Future Use Cases
 - **Save Outfit** – save a generated outfit to a favourites list to wear another day.
 - **Regenerate Personalized Outfit** – regenerate using the same questionnaire answers (regenerate currently works for random outfits).

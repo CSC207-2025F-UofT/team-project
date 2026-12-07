@@ -3,15 +3,35 @@ package view;
 import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingState;
 import interface_adapter.add_clothing.AddClothingViewModel;
-
-import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Image;
+import java.awt.Insets;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.util.List;
 import java.util.Objects;
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
  * The Add Clothing form: name, category, type, colour, style, layer (yes/no),
@@ -53,6 +73,11 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
   private final JButton cancelButton = new JButton("Cancel");
   private final JButton saveButton = new JButton("Save");
 
+  /**
+   * Builds the Add Clothing screen and listens to its view model for changes.
+   *
+   * @param viewModel holds the form's state and messages
+   */
   public AddClothingView(AddClothingViewModel viewModel) {
     this.viewModel = viewModel;
     viewModel.addPropertyChangeListener(this);
@@ -60,9 +85,9 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
 
     setLayout(new BorderLayout(0, 12));
     setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
-//        setBorder(BorderFactory.createEmptyBorder(16, 0, 16, 0));
+    //        setBorder(BorderFactory.createEmptyBorder(16, 0, 16, 0));
     add(buildHeader(), BorderLayout.NORTH);
-//        add(buildForm(), BorderLayout.CENTER);
+    //        add(buildForm(), BorderLayout.CENTER);
     JPanel formWrapper = new JPanel(new GridBagLayout());
     formWrapper.setOpaque(false);
 
@@ -120,7 +145,7 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
     title.setFont(new Font("Apple Chancery", Font.BOLD, 30));
     title.setForeground(darkest);
     header.add(title, BorderLayout.WEST);
-//        header.add(homeButton, BorderLayout.EAST);
+    //        header.add(homeButton, BorderLayout.EAST);
     JPanel homePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
     homePanel.setOpaque(false);
     homePanel.add(homeButton);
@@ -157,7 +182,7 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
     form.add(messagePanel, messages);
     messagePanel.setOpaque(false);
     form.setBackground(lightest);
-//        form.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
+    //        form.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
     form.setBorder(BorderFactory.createCompoundBorder(
         BorderFactory.createLineBorder(darkest, 3, true),
         BorderFactory.createEmptyBorder(20, 40, 20, 40)
@@ -277,7 +302,8 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
 
   private void choosePicture() {
     final JFileChooser chooser = new JFileChooser();
-    chooser.setFileFilter(new FileNameExtensionFilter("Pictures (png, jpg)", "png", "jpg", "jpeg"));
+    chooser.setFileFilter(new FileNameExtensionFilter("Pictures (png, jpg)",
+        "png", "jpg", "jpeg"));
     if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
       final File file = chooser.getSelectedFile();
       chosenImagePath = file.getAbsolutePath();
@@ -293,7 +319,8 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
       thumbnail.setText("Can't preview");
       return;
     }
-    final Image scaled = icon.getImage().getScaledInstance(THUMBNAIL, THUMBNAIL, Image.SCALE_SMOOTH);
+    final Image scaled = icon.getImage()
+        .getScaledInstance(THUMBNAIL, THUMBNAIL, Image.SCALE_SMOOTH);
     thumbnail.setText("");
     thumbnail.setIcon(new ImageIcon(scaled));
   }

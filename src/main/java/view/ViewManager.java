@@ -1,12 +1,14 @@
 package view;
 
 import interface_adapter.ViewManagerModel;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.awt.Window;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.Map;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 /**
  * Shows whichever screen ViewManagerModel names. All screens are stacked in one

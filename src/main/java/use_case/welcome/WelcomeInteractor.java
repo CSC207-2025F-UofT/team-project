@@ -4,7 +4,6 @@ import entity.WeatherData;
 import entity.user.User;
 import entity.user.UserSession;
 
-
 /**
  * Same idea as ProfileInteractor.loadProfile().
  */
@@ -14,6 +13,14 @@ public class WelcomeInteractor implements WelcomeInputBoundary {
   private final WelcomeOutputBoundary presenter;
   private final UserSession userSession;
 
+  /**
+   * Creates the interactor for the home screen.
+   *
+   * @param userDatabase where users are stored
+   * @param weatherData  where today's weather comes from
+   * @param presenter    updates the home screen
+   * @param userSession  who is logged in
+   */
   public WelcomeInteractor(WelcomeUserDataAccessInterface userDatabase,
                            WelcomeWeatherDataAccessInterface weatherData,
                            WelcomeOutputBoundary presenter, UserSession userSession) {

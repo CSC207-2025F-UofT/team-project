@@ -1,13 +1,12 @@
 package data_access;
 
-import use_case.add_clothing.ImageStorageInterface;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
+import use_case.add_clothing.ImageStorageInterface;
 
 /**
  * Copies a picture the user picked into the app's own folder

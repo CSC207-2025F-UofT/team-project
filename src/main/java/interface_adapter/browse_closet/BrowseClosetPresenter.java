@@ -1,12 +1,16 @@
 package interface_adapter.browse_closet;
-// receives filtered items from interactor, storing them in state, and signals that the view can update
 
+import java.util.ArrayList;
+import java.util.List;
 import use_case.browse_closet.BrowseClosetOutputBoundary;
 import use_case.browse_closet.BrowseClosetOutputData;
 import use_case.browse_closet.ClosetItemData;
 
-import java.util.ArrayList;
-import java.util.List;
+/**
+ * The presenter for the browse closet use case, which prepares closet data for the view.
+ * receives filtered items from interactor, storing them in state.
+ * signals that the view can update.
+ */
 
 public class BrowseClosetPresenter implements BrowseClosetOutputBoundary {
   private final BrowseClosetViewModel viewModel;
@@ -30,7 +34,8 @@ public class BrowseClosetPresenter implements BrowseClosetOutputBoundary {
     }
 
     state.setItems(items);
-    state.setCounts(outputData.getTotalCount(), outputData.getTopCount(), outputData.getBottomCount());
+    state.setCounts(outputData.getTotalCount(),
+            outputData.getTopCount(), outputData.getBottomCount());
     viewModel.setState(state);
     viewModel.firePropertyChanged();
   }
