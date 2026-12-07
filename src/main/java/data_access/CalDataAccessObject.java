@@ -141,7 +141,14 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
 
             if (response.isSuccessful() && SUCCESS.equals(responseBody.optString(STATUS))) {
                 final JSONArray data = responseBody.getJSONArray(DATA);
-                return !data.isEmpty();
+                for (int i = 0; i < data.length(); i++) {
+                    final JSONObject eachAppointment = data.getJSONObject(i);
+                    final JSONObject metadata = eachAppointment.getJSONObject(METADATA);
+                    if (Objects.equals(metadata.optString(DOCTOR_USERNAME), doctorUsername)) {
+                        return true;
+                    }
+                }
+                return false;
             }
             else{
                 throw new RuntimeException(responseBody.getString("message"));
