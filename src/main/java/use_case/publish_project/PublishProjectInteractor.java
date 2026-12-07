@@ -29,6 +29,8 @@ public class PublishProjectInteractor implements PublishProjectInputBoundary {
         User user = userSession.getCurrentUser();
         if (user == null) {
             publishProjectPresenter.prepareFailView("Not logged in.");
+        } else if (inputData.getProjectId() == null || inputData.getProjectId().isBlank()) {
+            publishProjectPresenter.prepareFailView("No project exists.");
         } else if (inputData.getName() == null || inputData.getName().isBlank()) {
             publishProjectPresenter.prepareFailView("Name cannot be empty.");
         } else if (inputData.getDescription() == null || inputData.getDescription().isBlank()) {
