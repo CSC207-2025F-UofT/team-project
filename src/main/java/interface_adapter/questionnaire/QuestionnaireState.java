@@ -3,6 +3,9 @@ package interface_adapter.questionnaire;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Stores the available colors and styles for the questionnaire.
+ */
 public class QuestionnaireState {
 
   private List<String> availableTops = new ArrayList<>();

@@ -177,7 +177,7 @@ public class AppBuilder {
   public AppBuilder addProfileUseCase() {
     final ProfileOutputBoundary presenter = new ProfilePresenter(profileViewModel, viewManagerModel);
     final ProfileInputBoundary interactor = new ProfileInteractor(userDatabase, presenter, userSession,
-            new OpenWeatherData());
+        new OpenWeatherData());
     final ProfileController controller = new ProfileController(interactor);
 
     profileView.setProfileController(controller);
