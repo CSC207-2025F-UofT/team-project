@@ -7,6 +7,7 @@ public interface WatchlistViewModelListener {
 
     /**
      * Called whenever the watchlist changes.
+     *
      * @param state the new watchlist state
      */
     void onWatchlistStateChanged(WatchlistState state);

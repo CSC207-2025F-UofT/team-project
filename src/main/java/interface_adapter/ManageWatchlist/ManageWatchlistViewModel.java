@@ -3,23 +3,43 @@ package interface_adapter.ManageWatchlist;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ManageWatchlistViewModel {
-    private final List<ManageWatchlistViewModelListener> listeners = new ArrayList<>();
+/**
+ * Manages the state and listeners for the Manage Watchlist use case.
+ */
+public final class ManageWatchlistViewModel {
+
+    /** The registered view model listeners. */
+    private final List<ManageWatchlistViewModelListener> listeners =
+            new ArrayList<>();
+
+    /** The current manage watchlist state. */
     private ManageWatchlistState state = new ManageWatchlistState();
 
+    /**
+     * Returns the current state.
+     *
+     * @return the current state
+     */
     public ManageWatchlistState getState() {
         return state;
     }
 
-    public void setState(ManageWatchlistState state) {
-        this.state = state;
+    /**
+     * Updates the current state.
+     *
+     * @param newState the new state
+     */
+    public void setState(final ManageWatchlistState newState) {
+        this.state = newState;
     }
 
     /**
      * Registers a view that wants to be notified when the state changes.
+     *
      * @param listener the view
      */
-    public void addListener(ManageWatchlistViewModelListener listener) {
+    public void addListener(
+            final ManageWatchlistViewModelListener listener) {
         listeners.add(listener);
     }
 

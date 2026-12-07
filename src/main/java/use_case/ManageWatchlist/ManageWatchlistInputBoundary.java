@@ -1,15 +1,21 @@
 package use_case.ManageWatchlist;
 
+/**
+ * Input boundary for the Manage Watchlist use case.
+ */
 public interface ManageWatchlistInputBoundary {
+
     /**
-     * Add a movie to the user's watchlist.
-     * @param inputData Movie and Username Data to add
+     * Adds a movie to the user's watchlist.
+     *
+     * @param inputData the movie and username data to add
      */
     void add(ManageWatchlistInputData inputData);
 
     /**
-     * Remove a movie from the user's watchlist.
-     * @param inputData Movie and Username Data to remove
+     * Removes a movie from the user's watchlist.
+     *
+     * @param inputData the movie and username data to remove
      */
     void remove(ManageWatchlistInputData inputData);
 }
