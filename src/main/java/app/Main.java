@@ -244,10 +244,17 @@ public final class Main {
 
         cards.add(adminApplicationsView, ViewApplicationsViewModel.VIEW_NAME);
 
-        cards.add(
-                new RoleSelectView(navigationController),
-                RoleSelectViewModel.VIEW_NAME
-        );
+        final RoleSelectView roleSelectView = new RoleSelectView(navigationController);
+        // "Back to Pet Gallery": browse pets as a visitor (not logged in).
+        roleSelectView.setBackToGalleryAction(event -> {
+            petGalleryView.setRole(PetGalleryView.Role.VISITOR);
+            petGalleryView.setPortalButtonAction(
+                    e -> viewManagerModel.switchTo(RoleSelectViewModel.VIEW_NAME));
+            filterPetsController.execute("Breed", "Size", "Age", "Gender");
+            petGalleryView.reloadViewModel();
+            viewManagerModel.switchTo(filterPetsViewModel.getViewName());
+        });
+        cards.add(roleSelectView, RoleSelectViewModel.VIEW_NAME);
         cards.add(
                 new AdopterLoginView(loginViewModel, loginController, navigationController),
                 AdopterLoginViewModel.VIEW_NAME
