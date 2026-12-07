@@ -3,6 +3,8 @@ package entities;
 import java.util.Optional;
 
 public class Event {
+    public static final String PERSONAL_COURSE_ID = "ID-Personal";
+
     private String id;
     private String name;
     private String date;  // TODO: Figure out date format
@@ -33,7 +35,7 @@ public class Event {
     // Personal is a "Course" ?
     public String getCourseID() {
         if (this.courseID == null || this.courseID.isBlank()) {
-            return "ID-Personal";
+            return PERSONAL_COURSE_ID;
         }
         return this.courseID;
     }
