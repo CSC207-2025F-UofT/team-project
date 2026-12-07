@@ -27,13 +27,31 @@ class WorkoutHistoryInteractorTest {
 
     // mock dao
     private static WorkoutHistoryDataAccessInterface sampleDao() {
-        return () -> List.of(MORNING_RUN, NEW_PUSH, OLD_PUSH);
+        return new WorkoutHistoryDataAccessInterface() {
+            @Override
+            public List<Workout> getAllWorkouts() {
+                return List.of(MORNING_RUN, NEW_PUSH, OLD_PUSH);
+            }
+
+            @Override
+            public void saveWorkout(Workout workout) {
+                // No action needed for this test.
+            }
+        };
     }
 
     // mock dao failure to test exceptions
     private static WorkoutHistoryDataAccessInterface failingDao() {
-        return () -> {
-            throw new WorkoutHistoryDataAccessException("disk error");
+        return new WorkoutHistoryDataAccessInterface() {
+            @Override
+            public List<Workout> getAllWorkouts() {
+                throw new WorkoutHistoryDataAccessException("disk error");
+            }
+
+            @Override
+            public void saveWorkout(Workout workout) {
+                throw new WorkoutHistoryDataAccessException("disk error");
+            }
         };
     }
 

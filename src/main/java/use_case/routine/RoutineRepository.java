@@ -12,4 +12,6 @@ public interface RoutineRepository {
     Routine findByName(String name);
 
     List<Routine> findAll();
+
+    void deleteById(String id);
 }

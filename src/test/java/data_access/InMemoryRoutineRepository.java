@@ -35,4 +35,9 @@ public class InMemoryRoutineRepository implements RoutineRepository {
     public List<Routine> findAll() {
         return new ArrayList<>(routines.values());
     }
+
+    @Override
+    public void deleteById(String id) {
+        routines.remove(id);
+    }
 }
