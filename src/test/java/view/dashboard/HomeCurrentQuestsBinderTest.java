@@ -7,17 +7,21 @@ import interface_adapter.complete_quest.CompleteQuestPresenter;
 import interface_adapter.dashboard.DashboardViewModel;
 import interface_adapter.view_dashboard.ViewDashboardController;
 import interface_adapter.view_dashboard.ViewDashboardPresenter;
+import interface_adapter.view_profile.ViewProfilePresenter;
+import interface_adapter.view_profile.ViewProfileViewModel;
+import data_access.FileUserDataAccessObject;
 import data_access.InMemoryUserQuestDataAccessObject;
 import entity.User;
 import entity.UserQuest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import use_case.cancel_quest.CancelQuestInteractor;
 import use_case.complete_quest.CompleteQuestInteractor;
 import use_case.support.FakeSideQuestDataAccess;
-import use_case.support.FakeUserDataAccess;
 import use_case.support.TestClock;
 import use_case.view_dashboard.ViewDashboardInteractor;
+import use_case.view_profile.ViewProfileInteractor;
 import view.homepage.HomePageView;
 
 import javax.swing.JButton;
@@ -25,6 +29,7 @@ import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +47,9 @@ class HomeCurrentQuestsBinderTest {
     private InMemoryUserQuestDataAccessObject progress;
     private HomePageView home;
     private HomeCurrentQuestsBinder binder;
+    @TempDir
+    private Path directory;
+    private Path usersFile;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -51,8 +59,10 @@ class HomeCurrentQuestsBinderTest {
         FakeSideQuestDataAccess quests = new FakeSideQuestDataAccess();
         quests.add("1", FakeSideQuestDataAccess.quest("Read in Queen's Park", 40));
         quests.add("2", FakeSideQuestDataAccess.quest("Sketch at the ROM", 40));
-        FakeUserDataAccess users = new FakeUserDataAccess();
+        usersFile = directory.resolve("users.csv");
+        FileUserDataAccessObject users = new FileUserDataAccessObject(usersFile.toString());
         users.saveUser(new User("daniel", "pw"));
+        users.setCurrentUsername("daniel");
 
         DashboardViewModel viewModel = new DashboardViewModel();
         SwingUtilities.invokeAndWait(() -> home = new HomePageView());
@@ -76,6 +86,14 @@ class HomeCurrentQuestsBinderTest {
             }
         });
         binder.setOpenJournalAction(journalOpened::add);
+        ViewProfileViewModel profile = new ViewProfileViewModel();
+        profile.addPropertyChangeListener(event -> home.showUserProfile(profile.getState().getUsername(),
+                profile.getState().getLevel(), profile.getState().getExpIntoLevel(),
+                profile.getState().getExpPerLevel()));
+        ViewProfileInteractor viewProfile =
+                new ViewProfileInteractor(users, new ViewProfilePresenter(profile));
+        binder.setOnQuestCompleted(viewProfile::execute);
+        SwingUtilities.invokeAndWait(viewProfile::execute);
         binder.refresh();
         flush();
     }
@@ -95,6 +113,8 @@ class HomeCurrentQuestsBinderTest {
         assertTrue(shown.get(1).startsWith("asked: Nice work!"));
         assertEquals(List.of("1"), journalOpened);
         assertNull(findLabel(home, "Read in Queen's Park"));   // left the current quests
+        assertNotNull(findLabel(home, "40/300 XP"));
+        assertEquals(40, new FileUserDataAccessObject(usersFile.toString()).get("daniel").getExp());
     }
 
     @Test
@@ -103,6 +123,7 @@ class HomeCurrentQuestsBinderTest {
 
         assertEquals(List.of("error: Too soon! Wait 8 more minutes before completing."), shown);
         assertTrue(progress.getUserQuest("daniel", "2").isInProgress());
+        assertNotNull(findLabel(home, "0/300 XP"));
     }
 
     @Test

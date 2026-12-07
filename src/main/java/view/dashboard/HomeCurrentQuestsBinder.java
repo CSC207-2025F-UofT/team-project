@@ -39,6 +39,7 @@ public final class HomeCurrentQuestsBinder implements PropertyChangeListener {
   private final ViewDashboardController viewDashboardController;
   private final CompleteQuestController completeQuestController;
   private final CancelQuestController cancelQuestController;
+  private Runnable onQuestCompleted = () -> {};
   private Consumer<String> openJournal = questId -> {};
   private Dialogs dialogs;
 
@@ -66,6 +67,11 @@ public final class HomeCurrentQuestsBinder implements PropertyChangeListener {
   /** Reloads the user's quests. Call whenever the homepage is shown or a quest was started. */
   public void refresh() {
     viewDashboardController.execute();
+  }
+
+  /** Runs after a successful completion, once the new XP total has been saved. */
+  public void setOnQuestCompleted(Runnable onQuestCompleted) {
+    this.onQuestCompleted = onQuestCompleted;
   }
 
   /**
@@ -104,6 +110,7 @@ public final class HomeCurrentQuestsBinder implements PropertyChangeListener {
       SwingUtilities.invokeLater(() -> dialogs.show(message, false));
     }
     if (journalQuestId != null) {
+      onQuestCompleted.run();
       SwingUtilities.invokeLater(() -> {
         if (dialogs.confirm("Nice work! Would you like to write a journal entry for this quest?")) {
           openJournal.accept(journalQuestId);

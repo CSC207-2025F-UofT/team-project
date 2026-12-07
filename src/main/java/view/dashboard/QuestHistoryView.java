@@ -31,10 +31,12 @@ public final class QuestHistoryView extends JPanel implements PropertyChangeList
   private static final int CARD_WIDTH = 378;
   private static final int SUMMARY_Y = 74;
   private static final int SUMMARY_HEIGHT = 60;
+  private static final int LIST_Y = SUMMARY_Y + SUMMARY_HEIGHT + 14;
 
   private final JLabel summary =
       HomePageStyle.label("", HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 16f));
   private final JPanel cards = new JPanel();
+  private final JScrollPane list = scrollingList(cards);
 
   /**
    * Creates the page.
@@ -55,12 +57,15 @@ public final class QuestHistoryView extends JPanel implements PropertyChangeList
     summaryCard.add(summary);
     add(summaryCard);
 
-    JScrollPane list = scrollingList(cards);
-    int listY = SUMMARY_Y + SUMMARY_HEIGHT + 14;
-    list.setBounds(8, listY, HomePageStyle.WIDTH - 16, HomePageStyle.HEIGHT - listY);
     add(list);
 
     render(viewModel.getState());
+  }
+
+  @Override
+  public void doLayout() {
+    super.doLayout();
+    list.setBounds(8, LIST_Y, Math.max(0, getWidth() - 16), Math.max(0, getHeight() - LIST_Y));
   }
 
   @Override
@@ -175,6 +180,7 @@ public final class QuestHistoryView extends JPanel implements PropertyChangeList
     scrollPane.setBorder(null);
     scrollPane.getViewport().setBackground(HomePageStyle.PAPER);
     scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
     return scrollPane;
   }
 }
