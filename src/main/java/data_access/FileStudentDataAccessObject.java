@@ -1,9 +1,29 @@
 package data_access;
 
+import entity.Job;
+import entity.JobFactory;
 import entity.JobGroup;
 import entity.Student;
 import entity.StudentFactory;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import use_case.add_course.FileCourseDataAccessInterface;
 import use_case.course_analysis.SkillDataAccessInterface;
+import use_case.job_filter.JobFilterDataAccessInterface;
+import use_case.job_grouping.CreateJobGroupDataAccessInterface;
 import use_case.job_match.JobMatchStudentDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
@@ -12,10 +32,13 @@ import use_case.job_grouping.CreateJobGroupDataAccessInterface;
 import use_case.add_course.FileCourseDataAccessInterface;
 import use_case.undo.UndoDataAccessInterface;
 
-import java.io.*;
-import java.util.*;
-
-/** DAO for student data implemented using a File to persist the data. */
+/**
+ * DAO for student data implemented using files to persist the data.
+ *
+ * <p>Students are stored in a CSV file. Their job groups, including every job in each group, are
+ * stored in a JSON file next to it (for "users.csv" this is "users_job_groups.json"), because a job
+ * has too many fields, some with commas, to fit in a CSV column.
+ */
 public class FileStudentDataAccessObject
     implements SignupUserDataAccessInterface,
         LoginUserDataAccessInterface,
@@ -24,11 +47,15 @@ public class FileStudentDataAccessObject
         CreateJobGroupDataAccessInterface,
         JobMatchStudentDataAccessInterface,
         FileCourseDataAccessInterface,
+        JobFilterDataAccessInterface
+        FileCourseDataAccessInterface,
         UndoDataAccessInterface {
 
   private static final String HEADER = "username,password";
 
   private final File csvFile;
+  private final File jobGroupsFile;
+  private final JobFactory jobFactory = new JobFactory();
   private final Map<String, Integer> headers = new LinkedHashMap<>();
   private final Map<String, Student> accounts = new HashMap<>();
 
@@ -44,6 +71,8 @@ public class FileStudentDataAccessObject
   public FileStudentDataAccessObject(String csvPath, StudentFactory studentFactory) {
 
     csvFile = new File(csvPath);
+    jobGroupsFile = new File(csvPath.replaceFirst("\\.csv$", "") + "_job_groups.json");
+    final Map<String, ArrayList<JobGroup>> savedJobGroups = loadJobGroups();
     headers.put("username", 0);
     headers.put("password", 1);
     headers.put("courses", 2);
@@ -74,9 +103,13 @@ public class FileStudentDataAccessObject
           final ArrayList<String> courses = splitList(column(col, "courses"));
           final ArrayList<String> skills = splitList(column(col, "skills"));
 
-          final ArrayList<JobGroup> jobGroups = new ArrayList<>();
-          for (final String name : splitList(column(col, "jobs"))) {
-            jobGroups.add(new JobGroup(name, new ArrayList<>()));
+          // Older files only have the group names in the CSV, so fall back to those (empty).
+          ArrayList<JobGroup> jobGroups = savedJobGroups.get(username);
+          if (jobGroups == null) {
+            jobGroups = new ArrayList<>();
+            for (final String name : splitList(column(col, "jobs"))) {
+              jobGroups.add(new JobGroup(name, new ArrayList<>()));
+            }
           }
 
           final Student student =
@@ -119,6 +152,93 @@ public class FileStudentDataAccessObject
     return result;
   }
 
+  /**
+   * Reads every student's job groups from the job groups file.
+   *
+   * @return the job groups keyed by username; empty if the file does not exist yet
+   */
+  private Map<String, ArrayList<JobGroup>> loadJobGroups() {
+    final Map<String, ArrayList<JobGroup>> result = new HashMap<>();
+    if (!jobGroupsFile.exists() || jobGroupsFile.length() == 0) {
+      return result;
+    }
+    try {
+      final JSONObject root =
+          new JSONObject(Files.readString(jobGroupsFile.toPath(), StandardCharsets.UTF_8));
+      for (String username : root.keySet()) {
+        final ArrayList<JobGroup> groups = new ArrayList<>();
+        final JSONArray groupsJson = root.getJSONArray(username);
+        for (int i = 0; i < groupsJson.length(); i++) {
+          final JSONObject groupJson = groupsJson.getJSONObject(i);
+          final ArrayList<Job> jobs = new ArrayList<>();
+          final JSONArray jobsJson = groupJson.optJSONArray("jobs");
+          if (jobsJson != null) {
+            for (int j = 0; j < jobsJson.length(); j++) {
+              jobs.add(jobFromJson(jobsJson.getJSONObject(j)));
+            }
+          }
+          groups.add(new JobGroup(groupJson.getString("name"), jobs));
+        }
+        result.put(username, groups);
+      }
+    } catch (IOException | JSONException ex) {
+      throw new RuntimeException("Could not read job groups from " + jobGroupsFile + ".", ex);
+    }
+    return result;
+  }
+
+  /** Writes every student's job groups to the job groups file. */
+  private void saveJobGroups() {
+    final JSONObject root = new JSONObject();
+    for (Student student : accounts.values()) {
+      final JSONArray groupsJson = new JSONArray();
+      for (JobGroup group : student.getJobGroups()) {
+        final JSONArray jobsJson = new JSONArray();
+        for (Job job : group.getJobs()) {
+          jobsJson.put(jobToJson(job));
+        }
+        groupsJson.put(new JSONObject().put("name", group.getName()).put("jobs", jobsJson));
+      }
+      root.put(student.getName(), groupsJson);
+    }
+    try {
+      Files.writeString(jobGroupsFile.toPath(), root.toString(2), StandardCharsets.UTF_8);
+    } catch (IOException ex) {
+      throw new RuntimeException(ex);
+    }
+  }
+
+  private static JSONObject jobToJson(Job job) {
+    return new JSONObject()
+        .put("title", job.getTitle())
+        .put("skillsNeeded", new JSONArray(job.getSkillsNeeded()))
+        .put("company", job.getCompany())
+        .put("date", job.getDate())
+        .put("description", job.getDescription())
+        .put("locations", job.getLocations())
+        .put("salary", job.getSalary())
+        .put("url", job.getUrl());
+  }
+
+  private Job jobFromJson(JSONObject json) {
+    final ArrayList<String> skills = new ArrayList<>();
+    final JSONArray skillsJson = json.optJSONArray("skillsNeeded");
+    if (skillsJson != null) {
+      for (int i = 0; i < skillsJson.length(); i++) {
+        skills.add(skillsJson.getString(i));
+      }
+    }
+    return jobFactory.create(
+        json.optString("title"),
+        skills,
+        json.optString("company"),
+        json.optString("date"),
+        json.optString("description"),
+        json.optString("locations"),
+        json.optString("salary"),
+        json.optString("url"));
+  }
+
   private void save() {
     final BufferedWriter writer;
     try {
@@ -144,6 +264,7 @@ public class FileStudentDataAccessObject
     } catch (IOException ex) {
       throw new RuntimeException(ex);
     }
+    saveJobGroups();
   }
 
   @Override
@@ -152,7 +273,7 @@ public class FileStudentDataAccessObject
     this.save();
   }
 
-    @Override
+  @Override
   public Student get(String username) {
     return accounts.get(username);
   }

@@ -7,6 +7,7 @@ public class LogoutController {
 
   private LogoutInputBoundary logoutUseCaseInteractor;
 
+  /** Creates a controller that delegates to the given interactor. */
   public LogoutController(LogoutInputBoundary logoutUseCaseInteractor) {
     this.logoutUseCaseInteractor = logoutUseCaseInteractor;
   }

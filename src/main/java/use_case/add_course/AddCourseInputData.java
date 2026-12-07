@@ -7,6 +7,7 @@ public class AddCourseInputData {
 
   private final List<String> rawCourseCodes;
 
+  /** Creates the input data for this use case. */
   public AddCourseInputData(List<String> rawCourseCodes) {
     this.rawCourseCodes = rawCourseCodes;
   }

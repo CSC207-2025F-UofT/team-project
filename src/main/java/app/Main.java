@@ -1,12 +1,14 @@
 package app;
 
-import javax.swing.*;
+import javax.swing.JFrame;
 
+@SuppressWarnings("checkstyle:MissingJavadocType")
 public class Main {
+  @SuppressWarnings("checkstyle:MissingJavadocMethod")
   public static void main(String[] args) {
     AppBuilder appBuilder = new AppBuilder();
     JFrame application =
-      appBuilder
+        appBuilder
         .addLoginView()
         .addSignupView()
         .addLoggedInView()

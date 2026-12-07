@@ -3,69 +3,105 @@ package use_case.job_filter;
 import entity.Job;
 import entity.JobGroup;
 import entity.Student;
-
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.time.LocalDate;
-import java.time.DateTimeException;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Filters jobs in the student’s job groups. */
+/** Filters every job available to the student: their saved jobs plus jobs matching their skills. */
 public class JobFilterInteractor implements JobFilterInputBoundary {
+  private final JobFilterDataAccessInterface studentDataAccessObject;
+  private final JobFilterJobDataAccessInterface jobDataAccessObject;
   private final JobFilterOutputBoundary userPresenter;
 
-  public JobFilterInteractor(JobFilterOutputBoundary presenter) {
+  /** Creates an interactor with the given data access objects and presenter. */
+  public JobFilterInteractor(
+      JobFilterDataAccessInterface studentDataAccessObject,
+      JobFilterJobDataAccessInterface jobDataAccessObject,
+      JobFilterOutputBoundary presenter) {
+    this.studentDataAccessObject = studentDataAccessObject;
+    this.jobDataAccessObject = jobDataAccessObject;
     this.userPresenter = presenter;
   }
 
   @Override
   public void execute(JobFilterInputData input) {
-    Student student = input.getStudent();
-    List<JobGroup> jobGroups = student.getJobGroups();
-    List<Job> jobs = new ArrayList<>();
-
-    for (JobGroup jobGroup : jobGroups) {
-      for (Job job : jobGroup.getJobs()) {
-        if (!jobs.contains(job)) {
-          jobs.add(job);
-        }
-      }
+    Student student = studentDataAccessObject.get(input.getUsername());
+    if (student == null) {
+      userPresenter.prepareFailView("Please log in first.");
+      return;
     }
-    List<Job> result = new ArrayList<>();
+    // One list of every job for the student: saved jobs first, then jobs matching their skills.
+    List<Job> jobs = new ArrayList<>();
+    for (JobGroup jobGroup : student.getJobGroups()) {
+      addAllNew(jobs, jobGroup.getJobs());
+    }
+    String warning = null;
+    try {
+      addAllNew(jobs, jobDataAccessObject.getJobs(student));
+    } catch (RuntimeException ex) {
+      warning = ex.getMessage();
+    }
+    if (jobs.isEmpty()) {
+      userPresenter.prepareFailView(warning == null ? "No jobs found." : warning);
+      return;
+    }
+    List<JobFilterItemOutputData> result = new ArrayList<>();
 
     try {
       LocalDate start =
-          dateBound(input.get_start_Date_Y(), input.get_start_Date_M(), input.get_start_Date_D());
+          dateBound(input.getStartYear(), input.getStartMonth(), input.getStartDay());
       LocalDate end =
-          dateBound(input.get_end_Date_Y(), input.get_end_Date_M(), input.get_end_Date_D());
-      double min = salaryBound(input.getmin_Salary(), Double.NEGATIVE_INFINITY);
-      double max = salaryBound(input.getmax_Salary(), Double.POSITIVE_INFINITY);
+          dateBound(input.getEndYear(), input.getEndMonth(), input.getEndDay());
+      double min = salaryBound(input.getMinSalary(), Double.NEGATIVE_INFINITY);
+      double max = salaryBound(input.getMaxSalary(), Double.POSITIVE_INFINITY);
       if (min > max || (start != null && end != null && start.isAfter(end))) {
         userPresenter.prepareFailView("The minimum must not exceed the maximum.");
         return;
       }
       for (Job job : jobs) {
-        if ((blank(input.getCompany()) || input.getCompany().trim().equals(job.getCompany()))
-            && (blank(input.getLocation()) || input.getLocation().trim().equals(job.getLocations()))
+        if (contains(job.getCompany(), input.getCompany())
+            && contains(job.getLocations(), input.getLocation())
             && (input.getSkillneeded() == null
                 || input.getSkillneeded().isEmpty()
                 || (job.getSkillsNeeded() != null
                     && job.getSkillsNeeded().containsAll(input.getSkillneeded())))
             && matchesDate(job.getDate(), start, end)
             && matchesSalary(job.getSalary(), min, max)) {
-          result.add(job);
+          result.add(new JobFilterItemOutputData(
+              job.getId(), job.getTitle(), job.getCompany(), job.getLocations(),
+              job.getDate(), job.getSalary()));
         }
       }
     } catch (DateTimeException | NumberFormatException ex) {
       userPresenter.prepareFailView("Enter a valid date and numeric salary bounds.");
       return;
     }
-    userPresenter.prepareSuccessView(new JobFilterOutputData(result));
+    userPresenter.prepareSuccessView(new JobFilterOutputData(result, warning));
+  }
+
+  private static void addAllNew(List<Job> jobs, List<Job> toAdd) {
+    for (Job job : toAdd) {
+      if (!jobs.contains(job)) {
+        jobs.add(job);
+      }
+    }
   }
 
   private static boolean blank(String value) {
     return value == null || value.isBlank();
+  }
+
+  /** Whether value contains the search text, ignoring case; a blank search matches anything. */
+  private static boolean contains(String value, String search) {
+    if (blank(search)) {
+      return true;
+    }
+    return value != null
+        && value.toLowerCase(Locale.ROOT).contains(search.trim().toLowerCase(Locale.ROOT));
   }
 
   private static LocalDate dateBound(String year, String month, String day) {
@@ -93,7 +129,7 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
   private static final String AMOUNT = "\\$?([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]+)?)";
   private static final Pattern SALARY =
       Pattern.compile(
-          AMOUNT + "(?:\\s*-\\s*" + AMOUNT + ")?(?: per (?:hour|year))?", Pattern.CASE_INSENSITIVE);
+          AMOUNT + "(?:\\s*-\\s*" + AMOUNT + ")?", Pattern.CASE_INSENSITIVE);
 
   private static double salaryBound(String value, double fallback) {
     if (blank(value)) {
@@ -111,7 +147,8 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
       return true;
     }
     Matcher range = SALARY.matcher(value == null ? "" : value.trim());
-    if (!range.matches()) {
+    // Only the amounts at the start matter; ignore suffixes like "/hour" or "(estimated)".
+    if (!range.lookingAt()) {
       return false;
     }
     double low = salaryBound(range.group(1), 0);

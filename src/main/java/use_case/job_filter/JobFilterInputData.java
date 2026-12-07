@@ -1,10 +1,8 @@
 package use_case.job_filter;
 
-import entity.Student;
-
-import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /** The input data for the Job Filter Use Case. */
@@ -21,8 +19,9 @@ public class JobFilterInputData {
   private final String location;
   private final String maxSalary;
   private final String minSalary;
-  private final Student student;
+  private final String username;
 
+  /** Creates the input data for this use case. */
   public JobFilterInputData(
       List<String> skillsNeeded,
       String company,
@@ -35,7 +34,7 @@ public class JobFilterInputData {
       String location,
       String maxSalary,
       String minSalary,
-      Student student) {
+      String username) {
     this.skillsNeeded =
         skillsNeeded == null
             ? Collections.emptyList()
@@ -50,7 +49,7 @@ public class JobFilterInputData {
     this.location = location;
     this.maxSalary = maxSalary;
     this.minSalary = minSalary;
-    this.student = Objects.requireNonNull(student, "student");
+    this.username = Objects.requireNonNull(username, "username");
   }
 
   List<String> getSkillneeded() {
@@ -61,27 +60,27 @@ public class JobFilterInputData {
     return this.company;
   }
 
-  String get_start_Date_Y() {
+  String getStartYear() {
     return this.startYear;
   }
 
-  String get_start_Date_M() {
+  String getStartMonth() {
     return this.startMonth;
   }
 
-  String get_start_Date_D() {
+  String getStartDay() {
     return this.startDay;
   }
 
-  String get_end_Date_Y() {
+  String getEndYear() {
     return this.endYear;
   }
 
-  String get_end_Date_M() {
+  String getEndMonth() {
     return this.endMonth;
   }
 
-  String get_end_Date_D() {
+  String getEndDay() {
     return this.endDay;
   }
 
@@ -89,15 +88,15 @@ public class JobFilterInputData {
     return this.location;
   }
 
-  String getmax_Salary() {
+  String getMaxSalary() {
     return this.maxSalary;
   }
 
-  String getmin_Salary() {
+  String getMinSalary() {
     return this.minSalary;
   }
 
-  Student getStudent() {
-    return this.student;
+  String getUsername() {
+    return this.username;
   }
 }

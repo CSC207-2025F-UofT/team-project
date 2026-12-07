@@ -1,19 +1,19 @@
 import entity.Job;
 import interface_adapter.job_list.JobListState;
 import interface_adapter.job_list.JobListViewModel;
-import view.JobListView;
-
+import java.util.ArrayList;
+import java.util.Arrays;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
-import java.util.ArrayList;
-import java.util.Arrays;
+import view.JobListView;
 
 /** Standalone preview for the JobList view with sample job listings. */
 public final class JobListPreview {
 
   private JobListPreview() {}
 
+  /** Opens the preview window. */
   public static void main(String[] args) {
     SwingUtilities.invokeLater(() -> {
       final JobListViewModel viewModel = new JobListViewModel();
@@ -38,7 +38,9 @@ public final class JobListPreview {
             new ArrayList<>(Arrays.asList("Java", "Git", "Data Structures")),
             "Northstar Technologies",
             "Posted recently",
-            "Work with a product engineering team to build and test features. This internship includes mentorship, code reviews, and opportunities to contribute to production projects.",
+            "Work with a product engineering team to build and test features. This internship "
+                + "includes mentorship, code reviews, and opportunities to contribute to "
+                + "production projects.",
             "Toronto, ON · Hybrid",
             "$28-$35 per hour",
             "https://example.com/jobs/software-engineer-intern"));
@@ -48,7 +50,8 @@ public final class JobListPreview {
             new ArrayList<>(Arrays.asList("SQL", "Python", "Data Visualization")),
             "Maple Leaf Analytics",
             "Posted recently",
-            "Help analyze datasets, prepare reports, and communicate insights to cross-functional teams. Experience with SQL and Python is an asset.",
+            "Help analyze datasets, prepare reports, and communicate insights to "
+                + "cross-functional teams. Experience with SQL and Python is an asset.",
             "Toronto, ON · On-site",
             "$60,000-$75,000 per year",
             "https://example.com/jobs/junior-data-analyst"));
@@ -58,7 +61,8 @@ public final class JobListPreview {
             new ArrayList<>(Arrays.asList("JavaScript", "React", "CSS")),
             "Brightside Labs",
             "Posted recently",
-            "Build accessible user interfaces and collaborate with designers and backend developers in an agile environment.",
+            "Build accessible user interfaces and collaborate with designers and backend "
+                + "developers in an agile environment.",
             "Remote · Canada",
             "$25-$32 per hour",
             "https://example.com/jobs/frontend-developer-coop"));

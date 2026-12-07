@@ -7,6 +7,7 @@ public class LogoutInteractor implements LogoutInputBoundary {
   private LogoutUserDataAccessInterface userDataAccessObject;
   private LogoutOutputBoundary logoutPresenter;
 
+  /** Creates an interactor with the given data access objects and presenter. */
   public LogoutInteractor(
       LogoutUserDataAccessInterface userDataAccessInterface,
       LogoutOutputBoundary logoutOutputBoundary) {

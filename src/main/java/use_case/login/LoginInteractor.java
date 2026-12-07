@@ -7,6 +7,7 @@ public class LoginInteractor implements LoginInputBoundary {
   private final LoginUserDataAccessInterface userDataAccessObject;
   private final LoginOutputBoundary loginPresenter;
 
+  /** Creates an interactor with the given data access objects and presenter. */
   public LoginInteractor(
       LoginUserDataAccessInterface userDataAccessInterface,
       LoginOutputBoundary loginOutputBoundary) {

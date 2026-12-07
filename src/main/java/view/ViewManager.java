@@ -1,10 +1,9 @@
 package view;
 
 import interface_adapter.ViewManagerModel;
-
 import interface_adapter.ViewManagerModelListener;
-import javax.swing.*;
-import java.awt.*;
+import java.awt.CardLayout;
+import javax.swing.JPanel;
 
 /**
  * The View Manager for the program. It listens for property change events in the ViewManagerModel
@@ -15,6 +14,7 @@ public class ViewManager implements ViewManagerModelListener {
   private final JPanel views;
   private final ViewManagerModel viewManagerModel;
 
+  /** Creates a view manager that switches between the given views. */
   public ViewManager(JPanel views, CardLayout cardLayout, ViewManagerModel viewManagerModel) {
     this.views = views;
     this.cardLayout = cardLayout;

@@ -1,12 +1,5 @@
 package app;
 
-import entity.Student;
-import interface_adapter.job_filter.JobFilterController;
-import interface_adapter.job_filter.JobFilterPresenter;
-import interface_adapter.job_filter.JobFilterViewModel;
-import use_case.job_filter.JobFilterInteractor;
-import view.JobFilterView;
-
 import data_access.FileStudentDataAccessObject;
 import data_access.InMemoryStudentDataAccessObject;
 import data_access.JobDataAccessObject;
@@ -15,6 +8,9 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.add_course.AddCourseController;
 import interface_adapter.add_course.AddCoursePresenter;
 import interface_adapter.add_course.AddCourseViewModel;
+import interface_adapter.job_filter.JobFilterController;
+import interface_adapter.job_filter.JobFilterPresenter;
+import interface_adapter.job_filter.JobFilterViewModel;
 import interface_adapter.job_grouping.CreateJobGroupController;
 import interface_adapter.job_grouping.CreateJobGroupPresenter;
 import interface_adapter.job_grouping.CreateJobGroupViewModel;
@@ -33,12 +29,18 @@ import interface_adapter.signup.SignupViewModel;
 import interface_adapter.skills_list.SkillListController;
 import interface_adapter.skills_list.SkillListPresenter;
 import interface_adapter.skills_list.SkillListViewModel;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
 import use_case.add_course.AddCourseInputBoundary;
 import use_case.add_course.AddCourseInteractor;
 import use_case.add_course.AddCourseOutputBoundary;
 import use_case.course_analysis.AnalysisInputBoundary;
 import use_case.course_analysis.AnalysisInteractor;
 import use_case.course_analysis.AnalysisOutputBoundary;
+import use_case.job_filter.JobFilterInteractor;
 import use_case.job_grouping.CreateJobGroupInputBoundary;
 import use_case.job_grouping.CreateJobGroupInteractor;
 import use_case.job_grouping.CreateJobGroupOutputBoundary;
@@ -62,6 +64,7 @@ import use_case.undo.UndoInteractor;
 import use_case.undo.UndoOutputBoundary;
 import view.AddCourseView;
 import view.CreateJobGroupView;
+import view.JobFilterView;
 import view.JobListView;
 import view.LoggedInView;
 import view.LoginView;
@@ -69,11 +72,9 @@ import view.SignupView;
 import view.SkillsListView;
 import view.ViewManager;
 
-import java.util.ArrayList;
-
-import javax.swing.*;
-import java.awt.*;
-
+/**
+ * Builds the application by wiring together views, view models, and use cases.
+ */
 public class AppBuilder {
   private final JPanel cardPanel = new JPanel();
   final StudentFactory studentFactory = new StudentFactory();
@@ -91,7 +92,7 @@ public class AppBuilder {
   final InMemoryStudentDataAccessObject courseApiDataAccessObject =
       new InMemoryStudentDataAccessObject();
 
-  // DAO that fetches jobs from the Careerjet API and caches them in memory
+  // DAO that fetches jobs from the Adzuna API and caches them in memory
   final JobDataAccessObject jobDataAccessObject = new JobDataAccessObject();
 
   private SignupView signupView;
@@ -109,12 +110,20 @@ public class AppBuilder {
   private JobListViewModel jobListViewModel;
   private JobListView jobListView;
 
+  /**
+   * Creates a new AppBuilder with an empty card panel and view manager.
+   */
   public AppBuilder() {
     final CardLayout cardLayout = new CardLayout();
     cardPanel.setLayout(cardLayout);
     new ViewManager(cardPanel, cardLayout, viewManagerModel);
   }
 
+  /**
+   * Adds the Signup View to the application.
+   *
+   * @return this builder
+   */
   public AppBuilder addSignupView() {
     signupViewModel = new SignupViewModel();
     signupView = new SignupView(signupViewModel);
@@ -122,6 +131,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Login View to the application.
+   *
+   * @return this builder
+   */
   public AppBuilder addLoginView() {
     loginViewModel = new LoginViewModel();
     loginView = new LoginView(loginViewModel, () -> showView(SignupViewModel.VIEW_NAME));
@@ -129,6 +143,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Logged In View to the application, along with the job filter page it opens.
+   *
+   * @return this builder
+   */
   public AppBuilder addLoggedInView() {
     loggedInViewModel = new LoggedInViewModel();
     loggedInView = new LoggedInView(loggedInViewModel);
@@ -136,14 +155,28 @@ public class AppBuilder {
     JPanel filterPanel = new JPanel(new BorderLayout());
     cardPanel.add(filterPanel, JobFilterViewModel.VIEW_NAME);
     loggedInView.addFilterJobsListener(event -> {
-      Student student = userDataAccessObject.get(loggedInViewModel.getState().getUsername());
+      String username = loggedInViewModel.getState().getUsername();
       JobFilterViewModel model = new JobFilterViewModel();
       JobFilterController controller =
-          new JobFilterController(new JobFilterInteractor(new JobFilterPresenter(model)));
-      filterPanel.add(new JobFilterView(controller, model, student, () -> {
+          new JobFilterController(
+              new JobFilterInteractor(
+                  userDataAccessObject, jobDataAccessObject, new JobFilterPresenter(model)));
+      // The filter page has its own job group view model, so adding jobs to a group from here
+      // reports back to this page only.
+      CreateJobGroupViewModel groupModel = new CreateJobGroupViewModel();
+      CreateJobGroupController groupController =
+          new CreateJobGroupController(
+              new CreateJobGroupInteractor(
+                  userDataAccessObject,
+                  jobDataAccessObject,
+                  new CreateJobGroupPresenter(groupModel)));
+      Runnable goBack = () -> {
         showView(LoggedInViewModel.VIEW_NAME);
         filterPanel.removeAll();
-      }), BorderLayout.CENTER);
+      };
+      filterPanel.add(
+          new JobFilterView(controller, model, groupController, groupModel, username, goBack),
+          BorderLayout.CENTER);
       showView(JobFilterViewModel.VIEW_NAME);
     });
     return this;
@@ -157,7 +190,7 @@ public class AppBuilder {
   public AppBuilder addCreateJobGroupView() {
     createJobGroupViewModel = new CreateJobGroupViewModel();
 
-    createJobGroupView = new CreateJobGroupView(createJobGroupViewModel, new ArrayList<>());
+    createJobGroupView = new CreateJobGroupView(createJobGroupViewModel);
 
     cardPanel.add(createJobGroupView, CreateJobGroupViewModel.VIEW_NAME);
 
@@ -204,6 +237,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Signup Use Case to the application.
+   *
+   * @return this builder
+   */
   public AppBuilder addSignupUseCase() {
     final SignupOutputBoundary signupOutputBoundary =
         new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
@@ -215,6 +253,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Login Use Case to the application.
+   *
+   * @return this builder
+   */
   public AppBuilder addLoginUseCase() {
     final LoginOutputBoundary loginOutputBoundary =
         new LoginPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
@@ -253,7 +296,7 @@ public class AppBuilder {
         new CreateJobGroupPresenter(createJobGroupViewModel);
 
     final CreateJobGroupInputBoundary interactor =
-        new CreateJobGroupInteractor(userDataAccessObject, outputBoundary);
+        new CreateJobGroupInteractor(userDataAccessObject, jobDataAccessObject, outputBoundary);
 
     final CreateJobGroupController controller = new CreateJobGroupController(interactor);
 
@@ -332,6 +375,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Builds the application window.
+   *
+   * @return the application frame
+   */
   public JFrame build() {
     final JFrame application = new JFrame("User Login Example");
     application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);

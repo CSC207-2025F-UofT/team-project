@@ -5,6 +5,7 @@ import java.util.ArrayList;
 /** Factory for creating Job objects. */
 public class JobFactory {
 
+  /** Creates a new job with the given details. */
   public Job create(
       String title,
       ArrayList<String> skillsNeeded,

@@ -8,6 +8,7 @@ public class JobListController {
 
   private final JobMatchInputBoundary jobMatchUseCaseInteractor;
 
+  /** Creates a controller that delegates to the given interactor. */
   public JobListController(JobMatchInputBoundary jobMatchUseCaseInteractor) {
     this.jobMatchUseCaseInteractor = jobMatchUseCaseInteractor;
   }

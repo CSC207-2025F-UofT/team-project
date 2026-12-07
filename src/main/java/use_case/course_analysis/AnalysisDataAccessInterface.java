@@ -1,5 +1,7 @@
 package use_case.course_analysis;
 
+import java.util.List;
+
 /** The DAO interface for the Change Password Use Case. */
 public interface AnalysisDataAccessInterface {
 
@@ -11,9 +13,10 @@ public interface AnalysisDataAccessInterface {
   String getCourseDescription(String course);
 
   /**
-   * Fetches skills from a description.
+   * Finds the job skills a course teaches, chosen from the known list of job skills.
    *
-   * @param description to have its skills analyzed.
+   * @param description the course description to analyze
+   * @return the matching skills, or an empty list if none match
    */
-  String getSkill(String description);
+  List<String> getSkill(String description);
 }

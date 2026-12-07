@@ -7,6 +7,7 @@ public class AnalysisOutputData {
 
   private final ArrayList<String> skills;
 
+  /** Creates the output data for this use case. */
   public AnalysisOutputData(ArrayList<String> skills) {
     this.skills = skills;
   }

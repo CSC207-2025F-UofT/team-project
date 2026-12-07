@@ -7,6 +7,7 @@ public class SignupInputData {
   private final String password;
   private final String repeatPassword;
 
+  /** Creates the input data for this use case. */
   public SignupInputData(String username, String password, String repeatPassword) {
     this.username = username;
     this.password = password;

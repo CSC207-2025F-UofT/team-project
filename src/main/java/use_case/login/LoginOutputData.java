@@ -5,6 +5,7 @@ public class LoginOutputData {
 
   private final String username;
 
+  /** Creates the output data for this use case. */
   public LoginOutputData(String username) {
     this.username = username;
   }

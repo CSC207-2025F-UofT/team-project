@@ -5,6 +5,7 @@ public class JobMatchInputData {
 
   private final String username;
 
+  /** Creates the input data for this use case. */
   public JobMatchInputData(String username) {
     this.username = username;
   }

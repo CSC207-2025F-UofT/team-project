@@ -11,7 +11,7 @@ public interface CreateJobGroupInputBoundary {
   void execute(CreateJobGroupInputData createJobGroupInputData);
 
   /**
-   * Retrieves all existing job groups for a student.
+   * Retrieves all existing job groups for a student, and the jobs they can add to a group.
    *
    * @param username the student's username
    */

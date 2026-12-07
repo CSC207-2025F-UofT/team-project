@@ -8,6 +8,7 @@ public class LoginController {
 
   private final LoginInputBoundary loginUseCaseInteractor;
 
+  /** Creates a controller that delegates to the given interactor. */
   public LoginController(LoginInputBoundary loginUseCaseInteractor) {
     this.loginUseCaseInteractor = loginUseCaseInteractor;
   }
@@ -24,7 +25,8 @@ public class LoginController {
     loginUseCaseInteractor.execute(loginInputData);
   }
 
-    public void switchToSignUpView() {
-      loginUseCaseInteractor.switchToSignUpView();
-    }
+  /** Switches to the Signup View. */
+  public void switchToSignUpView() {
+    loginUseCaseInteractor.switchToSignUpView();
+  }
 }

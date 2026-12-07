@@ -3,11 +3,6 @@ package data_access;
 import entity.Job;
 import entity.JobFactory;
 import entity.Student;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import use_case.job_match.JobMatchJobDataAccessInterface;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -29,6 +24,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import use_case.job_filter.JobFilterJobDataAccessInterface;
+import use_case.job_grouping.CreateJobGroupJobDataAccessInterface;
+import use_case.job_match.JobMatchJobDataAccessInterface;
 
 /**
  * Job DAO backed by the Adzuna job search API (https://developer.adzuna.com/).
@@ -40,15 +41,15 @@ import java.util.regex.Pattern;
  * <p>The Adzuna credentials are read from {@code ADZUNA_APP_ID} and {@code ADZUNA_APP_KEY} in the
  * {@code .env} file.
  */
-public class JobDataAccessObject implements JobMatchJobDataAccessInterface {
+public class JobDataAccessObject
+    implements JobMatchJobDataAccessInterface,
+        CreateJobGroupJobDataAccessInterface,
+        JobFilterJobDataAccessInterface {
 
   private static final String BASE_URL = "https://api.adzuna.com/v1/api/jobs/";
   private static final String APP_ID_NAME = "ADZUNA_APP_ID";
   private static final String APP_KEY_NAME = "ADZUNA_APP_KEY";
   private static final int RESULTS_PER_PAGE = 50;
-
-  /** How many jobs to show a student who has no skills yet. */
-  private static final int NO_SKILLS_RESULTS = 5;
 
   private static final int DATE_LENGTH = 10;
 
@@ -96,13 +97,7 @@ public class JobDataAccessObject implements JobMatchJobDataAccessInterface {
       return new ArrayList<>(cached);
     }
 
-    final int resultsWanted;
-    if (skills.isEmpty()) {
-      resultsWanted = NO_SKILLS_RESULTS;
-    } else {
-      resultsWanted = RESULTS_PER_PAGE;
-    }
-    final ArrayList<Job> results = search(skills, resultsWanted);
+    final ArrayList<Job> results = search(skills, RESULTS_PER_PAGE);
     // Jobs that mention more of the student's skills come first.
     results.sort(Comparator.comparingInt((Job job) -> job.getSkillsNeeded().size()).reversed());
     resultsBySkills.put(cacheKey, results);
@@ -136,12 +131,6 @@ public class JobDataAccessObject implements JobMatchJobDataAccessInterface {
   }
 
   /**
-   * Searches Adzuna for jobs matching any of the given skills.
-   *
-   * @param skills the skills to search for; if empty, returns general jobs in the location
-   * @param resultsWanted how many jobs to ask for
-   */
-  /**
    * Reads a value from the .env file in the working directory (lines of the form NAME=value).
    *
    * @param name the variable name
@@ -162,6 +151,12 @@ public class JobDataAccessObject implements JobMatchJobDataAccessInterface {
     }
   }
 
+  /**
+   * Searches Adzuna for jobs matching any of the given skills.
+   *
+   * @param skills the skills to search for; if empty, returns general jobs in the location
+   * @param resultsWanted how many jobs to ask for
+   */
   private ArrayList<Job> search(List<String> skills, int resultsWanted) {
     final String appId = readEnv(APP_ID_NAME);
     final String appKey = readEnv(APP_KEY_NAME);

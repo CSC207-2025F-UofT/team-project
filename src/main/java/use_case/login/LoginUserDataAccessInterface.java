@@ -28,7 +28,9 @@ public interface LoginUserDataAccessInterface {
    */
   Student get(String username);
 
+  /** Sets the username of the currently logged-in user. */
   void setCurrentUsername(String name);
 
+  /** Returns the username of the currently logged-in user. */
   String getCurrentUsername();
 }

@@ -10,14 +10,6 @@ import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.skills_list.SkillListController;
-
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -25,6 +17,14 @@ import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.ArrayList;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 
 /** The View for when the user is logged into the program. */
 public class LoggedInView extends JPanel implements ActionListener, LoggedInViewModelListener {
@@ -45,6 +45,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
   private final JButton logOut = new JButton("Log Out");
   private final JLabel username = new JLabel(" ");
 
+  /** Creates the view and binds it to the given view model. */
   public LoggedInView(LoggedInViewModel loggedInViewModel) {
     this.loggedInViewModel = loggedInViewModel;
     this.loggedInViewModel.addListener(this);
@@ -65,6 +66,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     addCourses.addActionListener(evt -> {
       if (addCourseController != null) {
         addCourseController.switchToAddCourseView();
+        addCourseController.execute(new ArrayList<>());
       }
     });
     viewSkills.addActionListener(evt -> {
@@ -97,7 +99,9 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     column.add(centered(usernameInfo));
     column.add(centered(username));
     column.add(Box.createVerticalStrut(20));
-    for (JButton button : new JButton[] {viewJobs, filterJobs, viewSkills, addCourses, jobGroups, logOut}) {
+//    final JButton[] buttons = {viewJobs, filterJobs, viewSkills, addCourses, jobGroups, logOut};
+    final JButton[] buttons = {addCourses, viewSkills, viewJobs, jobGroups ,filterJobs, logOut};
+    for (JButton button : buttons) {
       button.setMaximumSize(new Dimension(Integer.MAX_VALUE, button.getPreferredSize().height));
       column.add(centered(button));
       column.add(Box.createVerticalStrut(8));
@@ -143,6 +147,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     this.jobListController = jobListController;
   }
 
+  /** Adds a listener to the Filter Jobs button. */
   public void addFilterJobsListener(ActionListener listener) {
     filterJobs.addActionListener(listener);
   }

@@ -1,6 +1,5 @@
 package use_case.job_grouping;
 
-import entity.Job;
 import java.util.ArrayList;
 
 /** The input data for creating a job group. */
@@ -8,19 +7,20 @@ public class CreateJobGroupInputData {
 
   private final String username;
   private final String groupName;
-  private final ArrayList<Job> jobs;
+  private final ArrayList<Integer> jobIds;
 
   /**
    * Creates the input data for a new job group.
    *
    * @param username the student creating the group
    * @param groupName the name of the group
-   * @param jobs the selected jobs
+   * @param jobIds the IDs of the selected jobs
    */
-  public CreateJobGroupInputData(String username, String groupName, ArrayList<Job> jobs) {
+  public CreateJobGroupInputData(
+          String username, String groupName, ArrayList<Integer> jobIds) {
     this.username = username;
     this.groupName = groupName;
-    this.jobs = new ArrayList<>(jobs);
+    this.jobIds = new ArrayList<>(jobIds);
   }
 
   public String getUsername() {
@@ -31,7 +31,7 @@ public class CreateJobGroupInputData {
     return groupName;
   }
 
-  public ArrayList<Job> getJobs() {
-    return new ArrayList<>(jobs);
+  public ArrayList<Integer> getJobIds() {
+    return new ArrayList<>(jobIds);
   }
 }

@@ -7,6 +7,7 @@ public class LoggedInState {
   private String password = "";
   private String passwordError;
 
+  /** Creates a copy of the given state. */
   public LoggedInState(LoggedInState copy) {
     username = copy.username;
     password = copy.password;
@@ -14,6 +15,7 @@ public class LoggedInState {
   }
 
   // Because of the previous copy constructor, the default constructor must be explicit.
+  /** Creates an empty state. */
   public LoggedInState() {}
 
   public String getUsername() {
@@ -30,10 +32,6 @@ public class LoggedInState {
 
   public String getPassword() {
     return password;
-  }
-
-  public void setPasswordError(String passwordError) {
-    this.passwordError = passwordError;
   }
 
   public String getPasswordError() {

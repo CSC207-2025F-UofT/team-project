@@ -10,20 +10,22 @@ public class CreateJobGroupViewModel {
 
   public static final String VIEW_NAME = "create job group";
 
-  private CreateJobGroupState state = new CreateJobGroupState();
+  private CreateJobGroupViewModelState state = new CreateJobGroupViewModelState();
 
-  public CreateJobGroupState getState() {
+  public CreateJobGroupViewModelState getState() {
     return this.state;
   }
 
-  public void setState(CreateJobGroupState state) {
+  public void setState(CreateJobGroupViewModelState state) {
     this.state = state;
   }
 
+  /** Registers a listener to be notified when the state changes. */
   public void addListener(CreateJobGroupViewModelListener listener) {
     listeners.add(listener);
   }
 
+  /** Notifies all registered listeners that the state has changed. */
   public void notifyStateChanged() {
     for (CreateJobGroupViewModelListener listener : listeners) {
       listener.stateChanged();

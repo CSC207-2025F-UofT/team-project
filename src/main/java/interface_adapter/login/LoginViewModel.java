@@ -20,10 +20,12 @@ public class LoginViewModel {
     this.state = state;
   }
 
+  /** Registers a listener to be notified when the state changes. */
   public void addListener(LoginViewModelListener listener) {
     listeners.add(listener);
   }
 
+  /** Notifies all registered listeners that the state has changed. */
   public void notifyStateChanged() {
     for (LoginViewModelListener listener : listeners) {
       listener.stateChanged();

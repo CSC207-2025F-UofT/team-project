@@ -4,7 +4,10 @@ import interface_adapter.skills_list.SkillListController;
 import interface_adapter.skills_list.SkillListState;
 import interface_adapter.skills_list.SkillListViewModel;
 import interface_adapter.skills_list.SkillListViewModelListener;
-
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -14,10 +17,6 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Font;
 
 /** The View that shows the skills extracted from the student's courses. */
 public class SkillsListView extends JPanel implements SkillListViewModelListener {
@@ -31,6 +30,7 @@ public class SkillsListView extends JPanel implements SkillListViewModelListener
   private final JLabel errorLabel = new JLabel(" ");
   private SkillListController skillListController;
 
+  /** Creates the view and binds it to the given view model. */
   public SkillsListView(SkillListViewModel skillListViewModel) {
     this.skillListViewModel = skillListViewModel;
     this.skillListViewModel.addListener(this);

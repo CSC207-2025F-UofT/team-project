@@ -1,157 +1,177 @@
 package use_case.job_match;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import entity.Job;
 import entity.Student;
-import org.junit.Test;
-
+import entity.StudentFactory;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.*;
+class JobMatchInteractorTest {
 
-public class JobMatchInteractorTest {
-
-  private static Student makeStudent() {
-    ArrayList<String> courses = new ArrayList<>();
-    courses.add("CSC207");
-    ArrayList<String> skills = new ArrayList<>();
-    skills.add("Java");
-    return new Student("Paul", "password", courses, skills);
+  private Student student() {
+    return new StudentFactory()
+            .create("alice", "pw", new ArrayList<>(List.of("CSC207")),
+                    new ArrayList<>(List.of("Java")), new ArrayList<>());
   }
 
-  private static Job makeJob(String title) {
-    ArrayList<String> skills = new ArrayList<>();
-    skills.add("Java");
-    return new Job(
-        title,
-        skills,
-        "Google",
-        "2026-11-20",
-        "Internship",
-        "Toronto",
-        "$30/hour",
-        "https://example.com");
-  }
+  // ---------- Stubs ----------
 
-  /** Student DAO that only knows about the given student. */
-  private static JobMatchStudentDataAccessInterface studentRepo(Student student) {
-    return username -> student != null && student.getName().equals(username) ? student : null;
-  }
+  static class StubStudentDao implements JobMatchStudentDataAccessInterface {
+    private final Student stored;
 
-  /** Presenter that records what it was asked to show. */
-  private static class RecordingPresenter implements JobMatchOutputBoundary {
-    JobMatchOutputData successData;
-    String failMessage;
-    boolean switchedToLoggedIn;
-
-    @Override
-    public void prepareSuccessView(JobMatchOutputData outputData) {
-      successData = outputData;
+    StubStudentDao(Student stored) {
+      this.stored = stored;
     }
 
     @Override
-    public void prepareFailView(String errorMessage) {
-      failMessage = errorMessage;
+    public Student get(String username) {
+      return stored;
+    }
+  }
+
+  static class StubJobDao implements JobMatchJobDataAccessInterface {
+    ArrayList<Job> jobsToReturn = new ArrayList<>();
+    RuntimeException toThrow = null;
+    Student receivedStudent;
+
+    @Override
+    public ArrayList<Job> getJobs(Student student) {
+      receivedStudent = student;
+      if (toThrow != null) {
+        throw toThrow;
+      }
+      return jobsToReturn;
+    }
+  }
+
+  static class StubPresenter implements JobMatchOutputBoundary {
+    final List<JobMatchOutputData> successes = new CopyOnWriteArrayList<>();
+    final List<String> failures = new CopyOnWriteArrayList<>();
+    boolean switched = false;
+    final CountDownLatch latch;
+
+    StubPresenter(int expectedCalls) {
+      latch = new CountDownLatch(expectedCalls);
+    }
+
+    @Override
+    public void prepareSuccessView(JobMatchOutputData outputData) {
+      successes.add(outputData);
+      latch.countDown();
+    }
+
+    @Override
+    public void prepareFailView(String error) {
+      failures.add(error);
+      latch.countDown();
     }
 
     @Override
     public void switchToLoggedInView() {
-      switchedToLoggedIn = true;
+      switched = true;
     }
   }
 
+  // ---------- Tests ----------
+
   @Test
-  public void successTest() {
-    Student student = makeStudent();
-    ArrayList<Job> jobs = new ArrayList<>();
-    jobs.add(makeJob("Software Developer"));
-    jobs.add(makeJob("Backend Intern"));
+  void failsWhenUserNotLoggedIn() {
+    StubPresenter presenter = new StubPresenter(1);
+    StubJobDao jobDao = new StubJobDao();
 
-    final Student[] studentPassedToJobDao = new Student[1];
-    JobMatchJobDataAccessInterface jobRepo =
-        s -> {
-          studentPassedToJobDao[0] = s;
-          return jobs;
-        };
+    new JobMatchInteractor(jobDao, new StubStudentDao(null), presenter)
+            .execute(new JobMatchInputData("alice"));
 
-    RecordingPresenter presenter = new RecordingPresenter();
-    JobMatchInputBoundary interactor =
-        new JobMatchInteractor(jobRepo, studentRepo(student), presenter);
-
-    interactor.execute(new JobMatchInputData("Paul"));
-
-    assertNull("Use case failure is unexpected.", presenter.failMessage);
-    assertNotNull("Success view should be prepared.", presenter.successData);
-    assertSame(student, studentPassedToJobDao[0]);
-    assertEquals(2, presenter.successData.getJobs().size());
-    assertEquals("Software Developer", presenter.successData.getJobs().get(0).getTitle());
-    assertEquals("Backend Intern", presenter.successData.getJobs().get(1).getTitle());
+    assertEquals(List.of("Please log in first."), presenter.failures);
+    assertTrue(presenter.successes.isEmpty());
+    assertNull(jobDao.receivedStudent, "Job DAO should not be called");
   }
 
   @Test
-  public void failureStudentNotFoundTest() {
-    JobMatchJobDataAccessInterface jobRepo =
-        s -> {
-          fail("Jobs should not be fetched when the student does not exist.");
-          return null;
-        };
+  void successShowsEmptyListThenMatchedJobs() throws InterruptedException {
+    // 1 immediate empty view + 1 final view with jobs
+    StubPresenter presenter = new StubPresenter(2);
+    StubJobDao jobDao = new StubJobDao();
+    Job job1 = new Job(
+            "Backend Developer",
+            new ArrayList<>(List.of("Java")),
+            "Acme",
+            "2026-12-01",
+            "Description for " + "Backend Developer",
+            "Toronto, ON",
+            "$100,000",
+            "https://example.com/" + "Backend Developer".replace(" ", "-").toLowerCase());
+    Job job2 = new Job(
+            "Data Analyst",
+            new ArrayList<>(List.of("Java")),
+            "Globex",
+            "2026-12-01",
+            "Description for " + "Data Analyst",
+            "Toronto, ON",
+            "$100,000",
+            "https://example.com/" + "Data Analyst".replace(" ", "-").toLowerCase());
+    jobDao.jobsToReturn = new ArrayList<>(List.of(job1, job2));
+    Student student = student();
 
-    RecordingPresenter presenter = new RecordingPresenter();
-    JobMatchInputBoundary interactor =
-        new JobMatchInteractor(jobRepo, studentRepo(null), presenter);
+    new JobMatchInteractor(jobDao, new StubStudentDao(student), presenter)
+            .execute(new JobMatchInputData("alice"));
 
-    interactor.execute(new JobMatchInputData("Nobody"));
+    assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for job match");
 
-    assertNull("Use case success is unexpected.", presenter.successData);
-    assertEquals("Please log in first.", presenter.failMessage);
+    assertEquals(2, presenter.successes.size());
+    assertTrue(presenter.failures.isEmpty());
+    assertTrue(presenter.successes.get(0).getJobs().isEmpty());
+    assertEquals(List.of(job1, job2), presenter.successes.get(1).getJobs());
+    assertSame(student, jobDao.receivedStudent);
   }
 
   @Test
-  public void failureJobFetchErrorTest() {
-    JobMatchJobDataAccessInterface jobRepo =
-        s -> {
-          throw new RuntimeException("Could not reach the job API.");
-        };
+  void failsWhenNoJobsFound() throws InterruptedException {
+    // 1 immediate empty view + 1 failure
+    StubPresenter presenter = new StubPresenter(2);
+    StubJobDao jobDao = new StubJobDao(); // returns empty list by default
 
-    RecordingPresenter presenter = new RecordingPresenter();
-    JobMatchInputBoundary interactor =
-        new JobMatchInteractor(jobRepo, studentRepo(makeStudent()), presenter);
+    new JobMatchInteractor(jobDao, new StubStudentDao(student()), presenter)
+            .execute(new JobMatchInputData("alice"));
 
-    interactor.execute(new JobMatchInputData("Paul"));
+    assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for failure");
 
-    assertNull("Use case success is unexpected.", presenter.successData);
-    assertEquals("Could not reach the job API.", presenter.failMessage);
+    assertEquals(List.of("No matching jobs found."), presenter.failures);
+    assertEquals(1, presenter.successes.size()); // only the initial empty view
+    assertTrue(presenter.successes.get(0).getJobs().isEmpty());
   }
 
   @Test
-  public void failureNoMatchingJobsTest() {
-    JobMatchJobDataAccessInterface jobRepo = s -> new ArrayList<>();
+  void failsWithExceptionMessageWhenJobDaoThrows() throws InterruptedException {
+    StubPresenter presenter = new StubPresenter(2);
+    StubJobDao jobDao = new StubJobDao();
+    jobDao.toThrow = new RuntimeException("Job API unavailable");
 
-    RecordingPresenter presenter = new RecordingPresenter();
-    JobMatchInputBoundary interactor =
-        new JobMatchInteractor(jobRepo, studentRepo(makeStudent()), presenter);
+    new JobMatchInteractor(jobDao, new StubStudentDao(student()), presenter)
+            .execute(new JobMatchInputData("alice"));
 
-    interactor.execute(new JobMatchInputData("Paul"));
+    assertTrue(presenter.latch.await(5, TimeUnit.SECONDS), "Timed out waiting for failure");
 
-    assertNull("Use case success is unexpected.", presenter.successData);
-    assertEquals("No matching jobs found.", presenter.failMessage);
+    assertEquals(List.of("Job API unavailable"), presenter.failures);
+    assertEquals(1, presenter.successes.size()); // only the initial empty view
   }
 
   @Test
-  public void switchToLoggedInViewTest() {
-    JobMatchJobDataAccessInterface jobRepo =
-        s -> {
-          fail("Jobs should not be fetched when switching views.");
-          return null;
-        };
+  void switchToLoggedInViewDelegatesToPresenter() {
+    StubPresenter presenter = new StubPresenter(0);
 
-    RecordingPresenter presenter = new RecordingPresenter();
-    JobMatchInputBoundary interactor =
-        new JobMatchInteractor(jobRepo, studentRepo(makeStudent()), presenter);
+    new JobMatchInteractor(new StubJobDao(), new StubStudentDao(null), presenter)
+            .switchToLoggedInView();
 
-    interactor.switchToLoggedInView();
-
-    assertTrue(presenter.switchedToLoggedIn);
-    assertNull(presenter.successData);
-    assertNull(presenter.failMessage);
+    assertTrue(presenter.switched);
   }
 }

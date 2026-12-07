@@ -8,6 +8,7 @@ public class SkillListController {
 
   private final AnalysisInputBoundary userAnalysisUseCaseInteractor;
 
+  /** Creates a controller that delegates to the given interactor. */
   public SkillListController(AnalysisInputBoundary userAnalysisUseCaseInteractor) {
     this.userAnalysisUseCaseInteractor = userAnalysisUseCaseInteractor;
   }

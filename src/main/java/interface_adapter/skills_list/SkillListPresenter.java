@@ -11,6 +11,7 @@ public class SkillListPresenter implements AnalysisOutputBoundary {
   private final SkillListViewModel skillListViewModel;
   private final ViewManagerModel viewManagerModel;
 
+  /** Creates a presenter that updates the given view models. */
   public SkillListPresenter(
       ViewManagerModel viewManagerModel, SkillListViewModel skillListViewModel) {
     this.viewManagerModel = viewManagerModel;
