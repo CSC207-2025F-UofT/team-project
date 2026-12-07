@@ -28,6 +28,24 @@ Each teammate owns the corresponding feature above.
 
 ## Use Cases
 
+### Use Case 1: Explore Movies (MVP)
+
+**Actor:** User
+
+**Main flow:**
+1. The user opens the Explore page.
+2. The user enters all or part of a movie title and submits the search.
+3. The app searches TMDB for matching movies.
+4. The app shows the matching movies and their available poster, title, and release year.
+5. The user selects a movie and chooses "View details".
+6. The app loads the movie's full details and opens the details view.
+
+**Alternative flows:**
+- 2a. The user submits an empty or whitespace-only search: the app asks the user to enter a search query.
+- 3a. TMDB cannot be reached or the request fails: the app shows an error and the user can try again.
+- 3b. The search request is interrupted: the app reports the interruption and allows the user to search again.
+- 4a. TMDB returns no matching movies: the app reports that no movies were found.
+
 ### Use Case 3: Get Recommendations (MVP, lead: Benjamin Kaganovitch)
 
 **Actor:** User
