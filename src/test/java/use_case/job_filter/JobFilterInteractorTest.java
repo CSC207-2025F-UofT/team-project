@@ -2,6 +2,7 @@ package use_case.job_filter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import entity.Job;
 import entity.JobGroup;
@@ -19,8 +20,8 @@ public class JobFilterInteractorTest {
         "https://example.com/" + title);
   }
 
-  private static JobFilterInteractor.FilteredJob expected(Job job) {
-    return new JobFilterInteractor.FilteredJob(
+  private static JobFilterOutputData.FilteredJob expected(Job job) {
+    return new JobFilterOutputData.FilteredJob(
         job.getId(), job.getTitle(), job.getCompany(), job.getLocations(),
         job.getDate(), job.getSalary());
   }
@@ -33,7 +34,7 @@ public class JobFilterInteractorTest {
 
   /** Presenter that records what it was asked to show. */
   private static class RecordingPresenter implements JobFilterOutputBoundary {
-    List<JobFilterInteractor.FilteredJob> jobs;
+    List<JobFilterOutputData.FilteredJob> jobs;
     String warning;
     String error;
 
@@ -50,8 +51,8 @@ public class JobFilterInteractorTest {
   }
 
   private static RecordingPresenter run(
-      Student student, String company, String location, String min, String max) {
-    return run(student, s -> new ArrayList<>(), company, location, min, max);
+      List<Job> jobs, String company, String location, String min, String max) {
+    return run(new Student("Paul", "password"), s -> new ArrayList<>(jobs), company, location, min, max);
   }
 
   private static RecordingPresenter run(
@@ -70,10 +71,10 @@ public class JobFilterInteractorTest {
   }
 
   @Test
-  public void noFiltersShowsAllSavedJobsTest() {
+  public void noFiltersShowsAllFetchedJobsTest() {
     Job a = job("A", "Toronto, Ontario", "2026-11-20", "$50,000");
     Job b = job("B", "Ottawa, Ontario", "2026-11-21", "");
-    RecordingPresenter presenter = run(studentWithJobs(a, b), "", "", "", "");
+    RecordingPresenter presenter = run(List.of(a, b), "", "", "", "");
 
     assertNull(presenter.error);
     assertEquals(List.of(expected(a), expected(b)), presenter.jobs);
@@ -83,7 +84,7 @@ public class JobFilterInteractorTest {
   public void locationAndCompanyMatchPartOfTheTextTest() {
     Job a = job("A", "Toronto, Ontario", "2026-11-20", "");
     Job b = job("B", "Ottawa, Ontario", "2026-11-21", "");
-    RecordingPresenter presenter = run(studentWithJobs(a, b), "acme", "toronto", "", "");
+    RecordingPresenter presenter = run(List.of(a, b), "acme", "toronto", "", "");
 
     assertNull(presenter.error);
     assertEquals(List.of(expected(a)), presenter.jobs);
@@ -93,7 +94,7 @@ public class JobFilterInteractorTest {
   public void salaryFilterHandlesAdzunaFormatTest() {
     Job low = job("Low", "Toronto", "2026-11-20", "$40,000 - $45,000 (estimated)");
     Job high = job("High", "Toronto", "2026-11-20", "$80,000 (estimated)");
-    RecordingPresenter presenter = run(studentWithJobs(low, high), "", "", "60000", "");
+    RecordingPresenter presenter = run(List.of(low, high), "", "", "60000", "");
 
     assertNull(presenter.error);
     assertEquals(List.of(expected(high)), presenter.jobs);
@@ -103,23 +104,26 @@ public class JobFilterInteractorTest {
   public void maximumSalaryIncludesBoundaryAndExcludesHigherSalaryTest() {
     Job atLimit = job("At limit", "Toronto", "2026-11-20", "$60,000");
     Job aboveLimit = job("Above limit", "Toronto", "2026-11-20", "$60,001");
-    RecordingPresenter presenter = run(studentWithJobs(atLimit, aboveLimit), "", "", "", "60000");
+    RecordingPresenter presenter = run(List.of(atLimit, aboveLimit), "", "", "", "60000");
 
     assertNull(presenter.error);
     assertEquals(List.of(expected(atLimit)), presenter.jobs);
   }
 
   @Test
-  public void savedAndMatchingJobsAreOneListWithoutDuplicatesTest() {
+  public void onlyDistinctJobsFetchedForCurrentStudentAreShownTest() {
     Job saved = job("Saved", "Toronto", "2026-11-20", "");
     Job fetched = job("Fetched", "Toronto", "2026-11-21", "");
     Student student = studentWithJobs(saved);
     RecordingPresenter presenter =
-        run(student, s -> new ArrayList<>(List.of(saved, fetched)), "", "", "", "");
+        run(student, s -> {
+          assertSame(student, s);
+          return new ArrayList<>(List.of(fetched, fetched));
+        }, "", "", "", "");
 
     assertNull(presenter.error);
     assertNull(presenter.warning);
-    assertEquals(List.of(expected(saved), expected(fetched)), presenter.jobs);
+    assertEquals(List.of(expected(fetched)), presenter.jobs);
   }
 
   @Test
@@ -138,7 +142,7 @@ public class JobFilterInteractorTest {
   }
 
   @Test
-  public void fetchFailureStillShowsSavedJobsWithWarningTest() {
+  public void fetchFailureReportsErrorEvenWithSavedJobsTest() {
     Job saved = job("Saved", "Toronto", "2026-11-20", "");
     RecordingPresenter presenter =
         run(
@@ -151,13 +155,13 @@ public class JobFilterInteractorTest {
             "",
             "");
 
-    assertEquals(List.of(expected(saved)), presenter.jobs);
-    assertEquals("offline", presenter.warning);
+    assertNull(presenter.jobs);
+    assertEquals("offline", presenter.error);
   }
 
   @Test
   public void noJobsAtAllFailsTest() {
-    RecordingPresenter presenter = run(new Student("Paul", "password"), "", "", "", "");
+    RecordingPresenter presenter = run(List.of(), "", "", "", "");
 
     assertNull(presenter.jobs);
     assertEquals("No jobs found.", presenter.error);
@@ -165,7 +169,7 @@ public class JobFilterInteractorTest {
 
   @Test
   public void unknownStudentFailsTest() {
-    RecordingPresenter presenter = run(null, "", "", "", "");
+    RecordingPresenter presenter = run(null, s -> new ArrayList<>(), "", "", "", "");
 
     assertEquals("Please log in first.", presenter.error);
   }

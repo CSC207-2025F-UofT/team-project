@@ -1,10 +1,13 @@
 package use_case.job_filter;
 
 import java.util.List;
-import use_case.job_filter.JobFilterInteractor.FilteredJob;
 
 /** Output Data for the Job Filter Use Case. */
 public class JobFilterOutputData {
+
+  /** Job details returned by the filter for display and group selection. */
+  public record FilteredJob(
+      int id, String title, String company, String locations, String date, String salary) {}
 
   private final List<FilteredJob> jobs;
   private final String warning;

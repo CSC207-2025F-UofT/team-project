@@ -23,7 +23,7 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
-import use_case.job_filter.JobFilterInteractor.FilteredJob;
+import use_case.job_filter.JobFilterOutputData.FilteredJob;
 
 /**
  * Shows one list of every job for the student, lets them filter it, and lets them add several of

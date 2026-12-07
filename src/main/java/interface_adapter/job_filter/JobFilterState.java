@@ -1,7 +1,7 @@
 package interface_adapter.job_filter;
 
 import java.util.List;
-import use_case.job_filter.JobFilterInteractor.FilteredJob;
+import use_case.job_filter.JobFilterOutputData.FilteredJob;
 
 /** The state for the Job Filter View Model. */
 public class JobFilterState {

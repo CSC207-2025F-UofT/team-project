@@ -1,22 +1,20 @@
 package use_case.job_filter;
 
 import entity.Job;
-import entity.JobGroup;
 import entity.Student;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import use_case.job_filter.JobFilterOutputData.FilteredJob;
 
-/** Filters every job available to the student: their saved jobs plus jobs matching their skills. */
+/** Filters the jobs returned for the current student. */
 public class JobFilterInteractor implements JobFilterInputBoundary {
-  /** Job details returned by the filter for display and group selection. */
-  public record FilteredJob(
-      int id, String title, String company, String locations, String date, String salary) {}
-
   private final JobFilterDataAccessInterface studentDataAccessObject;
   private final JobFilterJobDataAccessInterface jobDataAccessObject;
   private final JobFilterOutputBoundary userPresenter;
@@ -38,19 +36,15 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
       userPresenter.prepareFailView("Please log in first.");
       return;
     }
-    // One list of every job for the student: saved jobs first, then jobs matching their skills.
-    List<Job> jobs = new ArrayList<>();
-    for (JobGroup jobGroup : student.getJobGroups()) {
-      addAllNew(jobs, jobGroup.getJobs());
-    }
-    String warning = null;
+    Set<Job> jobs;
     try {
-      addAllNew(jobs, jobDataAccessObject.getJobs(student));
+      jobs = new LinkedHashSet<>(jobDataAccessObject.getJobs(student));
     } catch (RuntimeException ex) {
-      warning = ex.getMessage();
+      userPresenter.prepareFailView(ex.getMessage() == null ? "Could not load jobs." : ex.getMessage());
+      return;
     }
     if (jobs.isEmpty()) {
-      userPresenter.prepareFailView(warning == null ? "No jobs found." : warning);
+      userPresenter.prepareFailView("No jobs found.");
       return;
     }
     List<FilteredJob> result = new ArrayList<>();
@@ -75,24 +69,18 @@ public class JobFilterInteractor implements JobFilterInputBoundary {
                     && job.getSkillsNeeded().containsAll(input.getSkillneeded())))
             && matchesDate(job.getDate(), start, end)
             && matchesSalary(job.getSalary(), min, max)) {
+
           result.add(new FilteredJob(
               job.getId(), job.getTitle(), job.getCompany(), job.getLocations(),
               job.getDate(), job.getSalary()));
+
         }
       }
     } catch (DateTimeException | NumberFormatException ex) {
       userPresenter.prepareFailView("Enter a valid date and numeric salary bounds.");
       return;
     }
-    userPresenter.prepareSuccessView(new JobFilterOutputData(result, warning));
-  }
-
-  private static void addAllNew(List<Job> jobs, List<Job> toAdd) {
-    for (Job job : toAdd) {
-      if (!jobs.contains(job)) {
-        jobs.add(job);
-      }
-    }
+    userPresenter.prepareSuccessView(new JobFilterOutputData(result));
   }
 
   private static boolean blank(String value) {
