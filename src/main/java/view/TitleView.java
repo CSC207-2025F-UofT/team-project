@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.intro.ViewIntroController;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.new_game.NewGameController;
 import interface_adapter.persistence.PersistenceController;
@@ -20,7 +21,7 @@ import javax.swing.JPanel;
 
 /**
  * The main menu, shown after logging in: start a new game, load a saved
- * one, look at past runs, or log out.
+ * one, look at past runs, read how to play, or log out.
  */
 public class TitleView extends JPanel {
 
@@ -30,10 +31,12 @@ public class TitleView extends JPanel {
     private static final Dimension BUTTON_SIZE = new Dimension(260, 44);
 
     private LogoutController logoutController;
+    private ViewIntroController viewIntroController;
 
     private final JButton newGameButton = Theme.primaryButton("New Game");
     private final JButton loadGameButton = Theme.button("Load Game");
     private final JButton pastRunsButton = Theme.button("Past Runs");
+    private final JButton howToPlayButton = Theme.button("How to play");
     private final JButton logoutButton = Theme.button("Log out");
     private final JLabel message = Theme.note(" ");
 
@@ -53,15 +56,22 @@ public class TitleView extends JPanel {
         addCentred(column, sized(newGameButton), 10);
         addCentred(column, sized(loadGameButton), 10);
         addCentred(column, sized(pastRunsButton), 10);
+        addCentred(column, sized(howToPlayButton), 10);
         addCentred(column, sized(logoutButton), 20);
         addCentred(column, message, 0);
         add(column);
 
-        // Fetching the weather can take a few seconds, so the game starts in
-        // the background and the button is off until it has.
         newGameButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent evt) {
+                // With the intro in the game, the don explains the week
+                // first and the intro's last page starts it.
+                if (viewIntroController != null) {
+                    viewIntroController.showBeforeNewGame();
+                    return;
+                }
+                // Fetching the weather can take a few seconds, so the game
+                // starts in the background and the button is off until it has.
                 newGameButton.setEnabled(false);
                 message.setText("Checking today's Toronto weather...");
                 newGameController.executeInBackground(new Runnable() {
@@ -74,9 +84,16 @@ public class TitleView extends JPanel {
             }
         });
 
-        // These two are switched on once AppBuilder adds their use case.
+        // These are switched on once AppBuilder adds their use case.
         loadGameButton.setEnabled(false);
         pastRunsButton.setEnabled(false);
+        howToPlayButton.setVisible(false);
+        howToPlayButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                viewIntroController.showHowToPlay();
+            }
+        });
 
         logoutButton.addActionListener(new ActionListener() {
             @Override
@@ -132,6 +149,15 @@ public class TitleView extends JPanel {
                 action.run();
             }
         });
+    }
+
+    /**
+     * Adds the intro (Story 15): New Game now opens it first, and
+     * "How to play" opens it just to read.
+     */
+    public void setViewIntroController(ViewIntroController viewIntroController) {
+        this.viewIntroController = viewIntroController;
+        howToPlayButton.setVisible(true);
     }
 
     public void setLogoutController(LogoutController logoutController) {

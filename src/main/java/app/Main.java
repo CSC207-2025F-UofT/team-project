@@ -35,6 +35,7 @@ public class Main {
                     .addDialogueView()
                     .addResultView()
                     .addNewGameUseCase()
+                    .addIntroUseCase()
                     .addLoginView()
                     .addSignupView()
                     .addLoginUseCase()
