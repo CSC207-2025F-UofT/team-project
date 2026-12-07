@@ -11,6 +11,7 @@ import javax.swing.*;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.plaf.basic.BasicScrollPaneUI;
 import java.awt.*;
+import java.awt.event.MouseWheelEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,6 +19,9 @@ import java.util.List;
  * The questionnaire page: interests (up to 10), indoor/outdoor, available time and budget.
  * Submitting hands the selections to the controller; errors from the use case show up
  * in the red message label via the view model.
+ *
+ * <p>The form is taller than some screens allow (the window is capped at the usable screen
+ * height), so it sits inside a vertical scroll pane, like the Add Side Quest form.
  */
 public final class QuestionnaireView extends JPanel {
 
@@ -26,6 +30,13 @@ public final class QuestionnaireView extends JPanel {
     private static final int INTERESTS_HEIGHT = 230;
     private static final int ROW_HEIGHT = 28;
     private static final int SECTION_GAP = 18;
+    private static final int SUBMIT_WIDTH = 220;
+    private static final int SUBMIT_HEIGHT = 44;
+    private static final int PAGE_SCROLLBAR_WIDTH = 8;
+    private static final int SCROLL_UNIT = 20;
+
+    /** Holds every field with absolute positions; it is the view of the page's scroll pane. */
+    private final JPanel form = new JPanel(null);
 
     private final RecommendController controller;
     private final List<JCheckBox> interestBoxes = new ArrayList<>();
@@ -45,11 +56,12 @@ public final class QuestionnaireView extends JPanel {
     public QuestionnaireView(RecommendController controller, RecommendViewModel viewModel,
                              List<String> interestTags, Runnable onBack) {
         this.controller = controller;
-        setLayout(null);
+        setLayout(new BorderLayout());
         setBackground(HomePageStyle.PAPER);
         setPreferredSize(new Dimension(HomePageStyle.WIDTH,
                 HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT));
-        HomePageStyle.addPageHeader(this, "Questionnaire");
+        form.setBackground(HomePageStyle.PAPER);
+        HomePageStyle.addPageHeader(form, "Questionnaire");
         addBackButton(onBack);
 
         int y = 76;
@@ -64,13 +76,18 @@ public final class QuestionnaireView extends JPanel {
 
         errorLabel.setForeground(HomePageStyle.HEART_FILLED);
         errorLabel.setBounds(MARGIN, y, CONTENT_WIDTH, 22);
-        add(errorLabel);
+        form.add(errorLabel);
 
         JButton submitButton = HomePageStyle.roundedButton("Get Recommendations",
                 HomePageStyle.GREEN, this::submit);
         submitButton.setFont(HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 14f));
-        submitButton.setBounds((HomePageStyle.WIDTH - 220) / 2, y + 34, 220, 44);
-        add(submitButton);
+        submitButton.setBounds((HomePageStyle.WIDTH - SUBMIT_WIDTH) / 2, y + 34,
+                SUBMIT_WIDTH, SUBMIT_HEIGHT);
+        form.add(submitButton);
+
+        int formHeight = y + 34 + SUBMIT_HEIGHT + MARGIN;
+        form.setPreferredSize(new Dimension(HomePageStyle.WIDTH, formHeight));
+        add(createPageScrollPane(), BorderLayout.CENTER);
 
         viewModel.addPropertyChangeListener(
                 event -> errorLabel.setText(viewModel.getState().getErrorMessage()));
@@ -84,7 +101,23 @@ public final class QuestionnaireView extends JPanel {
             HomePageStyle.paintNextArrow(graphics, width, height);
         }, onBack);
         backButton.setBounds(18, 24, 32, 32);
-        add(backButton);
+        form.add(backButton);
+    }
+
+    /** Vertical scroll pane around the form, with a slim bar so the content is not clipped. */
+    private JScrollPane createPageScrollPane() {
+        JScrollPane pageScroll = new JScrollPane(form,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        pageScroll.setUI(new BasicScrollPaneUI());
+        pageScroll.setBorder(BorderFactory.createEmptyBorder());
+        pageScroll.getViewport().setBackground(HomePageStyle.PAPER);
+        pageScroll.getVerticalScrollBar().setUI(new BasicScrollBarUI());
+        pageScroll.getVerticalScrollBar().setPreferredSize(
+                new Dimension(PAGE_SCROLLBAR_WIDTH, 0));
+        pageScroll.getVerticalScrollBar().setUnitIncrement(SCROLL_UNIT);
+        pageScroll.getAccessibleContext().setAccessibleName("Questionnaire form");
+        return pageScroll;
     }
 
     // ----- Interests ----------------------------------------------------------------------
@@ -94,12 +127,12 @@ public final class QuestionnaireView extends JPanel {
                 HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 16f));
         caption.setHorizontalAlignment(SwingConstants.LEFT);
         caption.setBounds(MARGIN, y, CONTENT_WIDTH - 100, 24);
-        add(caption);
+        form.add(caption);
 
         interestCountLabel.setHorizontalAlignment(SwingConstants.RIGHT);
         interestCountLabel.setForeground(HomePageStyle.PROFILE_MUTED);
         interestCountLabel.setBounds(HomePageStyle.WIDTH - MARGIN - 100, y, 100, 24);
-        add(interestCountLabel);
+        form.add(interestCountLabel);
 
         JPanel card = new JPanel(null) {
             @Override
@@ -130,11 +163,18 @@ public final class QuestionnaireView extends JPanel {
             boxesPanel.add(box);
         }
 
-        JScrollPane scrollPane = new JScrollPane(boxesPanel);
+        JScrollPane scrollPane = new JScrollPane(boxesPanel) {
+            @Override
+            protected void processMouseWheelEvent(MouseWheelEvent event) {
+                if (!passWheelToPageAtEdge(this, event)) {
+                    super.processMouseWheelEvent(event);
+                }
+            }
+        };
         scrollPane.setUI(new BasicScrollPaneUI());
         scrollPane.getVerticalScrollBar().setUI(new BasicScrollBarUI());
         scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(16, 0));
-        scrollPane.getVerticalScrollBar().setUnitIncrement(20);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(SCROLL_UNIT);
         scrollPane.setBorder(null);
         scrollPane.setOpaque(false);
         scrollPane.getViewport().setOpaque(false);
@@ -142,8 +182,31 @@ public final class QuestionnaireView extends JPanel {
         scrollPane.getAccessibleContext().setAccessibleName("Interests list");
         scrollPane.setBounds(16, 14, CONTENT_WIDTH - 32, INTERESTS_HEIGHT - 28);
         card.add(scrollPane);
-        add(card);
+        form.add(card);
         return y + 28 + INTERESTS_HEIGHT + SECTION_GAP;
+    }
+
+    /**
+     * A nested scroll pane swallows every wheel event, so the page would feel stuck while the
+     * cursor is over the interests card. When the list is already at its top (scrolling up) or
+     * bottom (scrolling down), the event is handed to the page's scroll pane instead.
+     * The check runs before the list handles the event, so one notch never scrolls both.
+     *
+     * @return true if the event was handed to the page
+     */
+    private static boolean passWheelToPageAtEdge(JScrollPane inner, MouseWheelEvent event) {
+        JScrollBar bar = inner.getVerticalScrollBar();
+        boolean atTop = bar.getValue() <= bar.getMinimum();
+        boolean atBottom = bar.getValue() + bar.getVisibleAmount() >= bar.getMaximum();
+        boolean scrollingUp = event.getWheelRotation() < 0;
+        if (scrollingUp ? atTop : atBottom) {
+            Container page = SwingUtilities.getAncestorOfClass(JScrollPane.class, inner.getParent());
+            if (page != null) {
+                page.dispatchEvent(SwingUtilities.convertMouseEvent(inner, event, page));
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Once the maximum is reached, the unchecked boxes are disabled (the interactor enforces it too). */
@@ -169,7 +232,7 @@ public final class QuestionnaireView extends JPanel {
                 HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 16f));
         caption.setHorizontalAlignment(SwingConstants.LEFT);
         caption.setBounds(MARGIN, y, CONTENT_WIDTH, 24);
-        add(caption);
+        form.add(caption);
 
         int rows = (options.size() + columns - 1) / columns;
         JPanel optionPanel = new JPanel(new GridLayout(rows, columns, 6, 2));
@@ -187,7 +250,7 @@ public final class QuestionnaireView extends JPanel {
             group.add(button);
             optionPanel.add(button);
         }
-        add(optionPanel);
+        form.add(optionPanel);
         return y + 26 + rows * ROW_HEIGHT + SECTION_GAP;
     }
 
@@ -226,7 +289,7 @@ public final class QuestionnaireView extends JPanel {
 
         @Override
         public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
-            return 20;
+            return SCROLL_UNIT;
         }
 
         @Override
