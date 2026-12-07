@@ -66,7 +66,8 @@ public final class DatabaseManager {
           "CREATE INDEX IF NOT EXISTS idx_ann_refers "
               + "ON annotations(refers_to)");
     } catch (SQLException exception) {
-      throw new RuntimeException("Could not initialise database", exception);
+      throw new RuntimeException(
+          "Could not initialise database at " + url + ": " + exception.getMessage(), exception);
     }
   }
 }

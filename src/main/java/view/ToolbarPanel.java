@@ -8,6 +8,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
+import javax.swing.BorderFactory;
 
 /** Top toolbar grouping the wireframe actions into document, navigation and reference groups. */
 public final class ToolbarPanel extends JPanel {
@@ -84,7 +85,10 @@ public final class ToolbarPanel extends JPanel {
   public ToolbarPanel(final Actions actions) {
     // Two rows, so every control stays visible on a laptop-sized window.
     setLayout(new BorderLayout());
+    setBackground(UiStyle.PANEL_BACKGROUND);
+    setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, UiStyle.BORDER));
     final JPanel documentRow = new JPanel(new BorderLayout());
+    documentRow.setBackground(UiStyle.PANEL_BACKGROUND);
     documentRow.add(buildDocumentGroup(actions), BorderLayout.WEST);
     documentRow.add(buildReferenceGroup(actions), BorderLayout.EAST);
     add(documentRow, BorderLayout.NORTH);
@@ -93,11 +97,15 @@ public final class ToolbarPanel extends JPanel {
 
   private JPanel buildDocumentGroup(final Actions actions) {
     final JPanel group = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    group.setBackground(UiStyle.PANEL_BACKGROUND);
     final JButton dashboard = new JButton("Dashboard");
+    UiStyle.styleButton(dashboard);
     dashboard.addActionListener(event -> actions.onShowDashboard());
     final JButton importPdf = new JButton("Import PDF");
+    UiStyle.styleButton(importPdf);
     importPdf.addActionListener(event -> actions.onImportPdf());
     final JButton save = new JButton("Save");
+    UiStyle.styleButton(save);
     save.addActionListener(event -> actions.onSave());
     group.add(dashboard);
     group.add(importPdf);
@@ -107,15 +115,21 @@ public final class ToolbarPanel extends JPanel {
 
   private JPanel buildNavigationGroup(final Actions actions) {
     final JPanel group = new JPanel(new FlowLayout(FlowLayout.CENTER));
+    group.setBackground(UiStyle.PANEL_BACKGROUND);
     final JButton previous = new JButton("< Prev");
+    UiStyle.styleButton(previous);
     previous.addActionListener(event -> actions.onPreviousPage());
     final JButton next = new JButton("Next >");
+    UiStyle.styleButton(next);
     next.addActionListener(event -> actions.onNextPage());
     final JButton zoomOut = new JButton("Zoom -");
+    UiStyle.styleButton(zoomOut);
     zoomOut.addActionListener(event -> actions.onZoomOut());
     final JButton zoomIn = new JButton("Zoom +");
+    UiStyle.styleButton(zoomIn);
     zoomIn.addActionListener(event -> actions.onZoomIn());
     final JButton fitWidth = new JButton("Fit width");
+    UiStyle.styleButton(fitWidth);
     fitWidth.addActionListener(event -> actions.onFitWidth());
     pageField.setHorizontalAlignment(JTextField.CENTER);
     pageField.setToolTipText("Type a page number and press Enter");
@@ -133,6 +147,8 @@ public final class ToolbarPanel extends JPanel {
     modes.add(placeNoteToggle);
     selectTextToggle.setToolTipText("Drag across text to select it, then press Ctrl+C");
     placeNoteToggle.setToolTipText("Click on the page to choose where a note goes");
+    UiStyle.styleButton(selectTextToggle);
+    UiStyle.styleButton(placeNoteToggle);
     selectTextToggle.addActionListener(event -> actions.onSelectTextMode());
     placeNoteToggle.addActionListener(event -> actions.onPlaceNoteMode());
     group.add(selectTextToggle);
@@ -142,11 +158,15 @@ public final class ToolbarPanel extends JPanel {
 
   private JPanel buildReferenceGroup(final Actions actions) {
     final JPanel group = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    group.setBackground(UiStyle.PANEL_BACKGROUND);
     final JButton toggle = new JButton("Show/Hide notes");
+    UiStyle.styleButton(toggle);
     toggle.addActionListener(event -> actions.onToggleAnnotations());
     final JButton detect = new JButton("Detect references");
+    UiStyle.styleButton(detect);
     detect.addActionListener(event -> actions.onDetectReferences());
     final JButton lookup = new JButton("Look up");
+    UiStyle.styleButton(lookup);
     lookup.addActionListener(event -> actions.onLookupReference());
     group.add(toggle);
     group.add(detect);

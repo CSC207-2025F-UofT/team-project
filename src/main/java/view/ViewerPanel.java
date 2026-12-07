@@ -49,7 +49,7 @@ public final class ViewerPanel extends JPanel {
   /** Gap around the page. */
   private static final int PAGE_MARGIN = 12;
   /** Background around the page. */
-  private static final Color DESK_COLOR = new Color(128, 128, 128);
+  private static final Color DESK_COLOR = UiStyle.DESK;
   /** Bit masks of packed 0xRRGGBB pixels. */
   private static final int[] RGB_MASKS = {0xFF0000, 0x00FF00, 0x0000FF};
   /** Colour model of packed 0xRRGGBB pixels. */
@@ -72,6 +72,7 @@ public final class ViewerPanel extends JPanel {
   /** Creates the viewer. */
   public ViewerPanel() {
     super(new BorderLayout());
+    setBackground(UiStyle.APP_BACKGROUND);
     pageStack.setLayout(null);
     pageStack.add(pdfPanel, JLayeredPane.DEFAULT_LAYER);
     pageStack.add(textLayer, JLayeredPane.PALETTE_LAYER);

@@ -6,6 +6,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import use_case.import_pdf.ImportPdfDataAccessInterface;
 
 /** Stores imported documents in the SQLite {@code documents} table. */
@@ -64,6 +66,33 @@ public final class SqliteDocumentDAO implements ImportPdfDataAccessInterface {
    */
   public PdfDocument findById(final String documentId) {
     return findOne("SELECT * FROM documents WHERE id = ?", documentId);
+  }
+
+  /**
+   * Finds all saved documents, with the most recently inserted first.
+   *
+   * @return the saved documents
+   */
+  public List<PdfDocument> findAll() {
+    final List<PdfDocument> documents = new ArrayList<>();
+    final String sql =
+      "SELECT * FROM documents WHERE trim(id) <> '' AND trim(title) <> '' "
+        + "AND trim(pdf_path) <> '' AND page_count > 0 ORDER BY rowid DESC";
+    try (Connection connection = databaseManager.connect();
+        PreparedStatement statement = connection.prepareStatement(sql);
+        ResultSet rows = statement.executeQuery()) {
+      while (rows.next()) {
+        documents.add(
+            new PdfDocument(
+                rows.getString("id"),
+                rows.getString("title"),
+                rows.getString("pdf_path"),
+                rows.getInt("page_count")));
+      }
+    } catch (SQLException exception) {
+      throw new RuntimeException("Failed to load documents", exception);
+    }
+    return documents;
   }
 
   /**
