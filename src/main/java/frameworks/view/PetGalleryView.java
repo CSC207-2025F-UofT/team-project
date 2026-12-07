@@ -148,6 +148,23 @@ public class PetGalleryView extends JPanel {
         }
     }
 
+    /**
+     * Retrieves the latest available pets using the current filters
+     * and refreshes the gallery.
+     */
+    public void refreshPets() {
+        if (filterPetsController != null) {
+            filterPetsController.execute(
+                    (String) breedFilterDropdown.getSelectedItem(),
+                    (String) sizeFilterDropdown.getSelectedItem(),
+                    (String) ageFilterDropdown.getSelectedItem(),
+                    (String) genderFilterDropdown.getSelectedItem()
+            );
+        }
+
+        reloadViewModel();
+    }
+
     // recreate pet cards list
     public void reloadViewModel() {
         if (filterPetsViewModel == null || filterPetsViewModel.getState() == null) {
