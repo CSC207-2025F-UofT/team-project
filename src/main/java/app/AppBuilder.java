@@ -289,9 +289,9 @@ public class AppBuilder {
    * Connects the profile at the top of the homepage to View Profile and allows users to
    * set their profile picture.
    */
-  private void connectProfileCard(HomePageView homePage) {
+  private Runnable connectProfileCard(HomePageView homePage) {
     if (userDataAccess == null) {
-      return;   // no Log In page, so there is no user to show
+      return () -> {};
     }
     ViewProfileViewModel viewProfileViewModel = new ViewProfileViewModel();
     SetProfilePictureViewModel setProfilePictureViewModel = new SetProfilePictureViewModel();
@@ -310,6 +310,7 @@ public class AppBuilder {
         viewProfileController.execute();
       }
     });
+    return viewProfileController::execute;
   }
 
   /**
@@ -411,7 +412,7 @@ public class AppBuilder {
     JPanel pages = new JPanel(layout);
     JPanel home = new JPanel(new BorderLayout());
     HomePageView homePage = createHomePage();
-    connectProfileCard(homePage);
+    Runnable refreshProfile = connectProfileCard(homePage);
     home.add(homePage, BorderLayout.CENTER);
     NavigationBar navigation = new NavigationBar(tab -> {
       if (tab == Tab.MAP && mapView != null) {
@@ -440,7 +441,7 @@ public class AppBuilder {
         : pageWithBackArrow(mapView, showHome),
         Tab.MAP.name());
     if (dashboardEnabled) {
-      connectDashboard(home, homePage, pages, layout);
+      connectDashboard(home, homePage, pages, layout, refreshProfile);
       QuestHistoryView history = new QuestHistoryView(dashboardViewModel);
       refreshWhenShown(history, viewDashboardController::execute);
       pages.add(pageWithBackArrow(history, showHome), Tab.HISTORY.name());
@@ -540,10 +541,11 @@ public class AppBuilder {
    * so quests started on the map show up straight away.
    */
   private void connectDashboard(JComponent home, HomePageView homePage, JPanel pages,
-      CardLayout layout) {
+      CardLayout layout, Runnable refreshProfile) {
     HomeCurrentQuestsBinder currentQuests = new HomeCurrentQuestsBinder(homePage,
         dashboardViewModel, viewDashboardController, completeQuestController,
         cancelQuestController);
+    currentQuests.setOnQuestCompleted(refreshProfile);
     if (journalEnabled) {
       // After completing a quest, "Yes" to journaling opens the Journal tab.
       currentQuests.setOpenJournalAction(questId -> layout.show(pages, Tab.JOURNAL.name()));
