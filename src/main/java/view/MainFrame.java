@@ -14,6 +14,7 @@ import interface_adapter.navigate_page.NavigatePageViewModelState;
 import interface_adapter.select_text.SelectTextController;
 import interface_adapter.select_text.SelectTextViewModel;
 import interface_adapter.select_text.TextLayerViewModelState;
+import entity.PdfDocument;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -23,6 +24,8 @@ import java.awt.datatransfer.StringSelection;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.io.File;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -95,6 +98,7 @@ public final class MainFrame extends JFrame
   private final transient ImportPdfController importController;
   private final transient NavigatePageController navigateController;
   private final transient SelectTextController selectTextController;
+  private final List<PdfDocument> savedDocuments;
 
   /** Single thread that does all PDF work. */
   private final transient ExecutorService pdfWorker =
@@ -115,6 +119,7 @@ public final class MainFrame extends JFrame
   private final Timer refitTimer = new Timer(REFIT_DELAY_MS, event -> refitIfNeeded());
 
   private AnnotationSidebarPanel sidebarPanel;
+  private DashboardPanel dashboardPanel;
   private File lastDirectory;
   private String documentId;
   private String documentTitle;
@@ -159,11 +164,35 @@ public final class MainFrame extends JFrame
       final NavigatePageViewModel pageViewModel,
       final SelectTextController textController,
       final SelectTextViewModel textViewModel) {
+      this(
+        addAnnotationController,
+        addAnnotationViewModel,
+        importPdfController,
+        importPdfViewModel,
+        pageController,
+        pageViewModel,
+        textController,
+        textViewModel,
+        Collections.emptyList());
+      }
+
+      /** Creates the wired window and populates the dashboard with saved documents. */
+      public MainFrame(
+        final AddAnnotationController addAnnotationController,
+        final AddAnnotationViewModel addAnnotationViewModel,
+        final ImportPdfController importPdfController,
+        final ImportPdfViewModel importPdfViewModel,
+        final NavigatePageController pageController,
+        final NavigatePageViewModel pageViewModel,
+        final SelectTextController textController,
+        final SelectTextViewModel textViewModel,
+        final List<PdfDocument> savedDocuments) {
     super(APP_TITLE);
     this.annotationController = addAnnotationController;
     this.importController = importPdfController;
     this.navigateController = pageController;
     this.selectTextController = textController;
+    this.savedDocuments = savedDocuments;
     if (addAnnotationViewModel != null) {
       addAnnotationViewModel.addPropertyChangeListener(
           event ->
@@ -193,8 +222,9 @@ public final class MainFrame extends JFrame
     setLayout(new BorderLayout());
     add(toolbarPanel, BorderLayout.NORTH);
 
-    cardPanel.add(
-        new DashboardPanel(this::onImportPdf, this::openSelectedDocument), DASHBOARD_CARD);
+    dashboardPanel =
+      new DashboardPanel(savedDocuments, this::onImportPdf, this::openSelectedDocument);
+    cardPanel.add(dashboardPanel, DASHBOARD_CARD);
     cardPanel.add(viewerPanel, VIEWER_CARD);
     add(cardPanel, BorderLayout.CENTER);
 
@@ -248,6 +278,8 @@ public final class MainFrame extends JFrame
     documentTitle = state.getTitle();
     filePath = state.getFilePath();
     pageCount = state.getPageCount();
+    dashboardPanel.addOrUpdateDocument(
+      new PdfDocument(documentId, documentTitle, filePath, pageCount));
     currentPage = 1;
     requestedPage = 1;
     fitWidth = true;
@@ -265,12 +297,13 @@ public final class MainFrame extends JFrame
     SwingUtilities.invokeLater(() -> requestPage(1, ZoomAction.FIT_WIDTH));
   }
 
-  private void openSelectedDocument() {
-    if (filePath != null) {
-      cardLayout.show(cardPanel, VIEWER_CARD);
-    } else {
-      setStatus("Reopening saved documents comes with the dashboard use case; use Import PDF.");
+  private void openSelectedDocument(final PdfDocument document) {
+    if (importController == null) {
+      setStatus("PDF import is not wired in this preview.");
+      return;
     }
+    setStatus("Opening " + document.getTitle() + "...");
+    pdfWorker.execute(() -> importController.importPdf(document.getFilePath()));
   }
 
   // ------------------------------------------------- page display (UC2)

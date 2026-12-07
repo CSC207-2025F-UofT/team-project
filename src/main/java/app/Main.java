@@ -59,10 +59,11 @@ public final class Main {
                         new AddAnnotationPresenter(annotationViewModel)));
 
             final ImportPdfViewModel importViewModel = new ImportPdfViewModel();
+            final SqliteDocumentDAO documentDAO = new SqliteDocumentDAO(database);
             final ImportPdfController importController =
                 new ImportPdfController(
                     new ImportPdfInteractor(
-                        new SqliteDocumentDAO(database),
+                        documentDAO,
                         pdfSource,
                         new ImportPdfPresenter(importViewModel)));
 
@@ -86,7 +87,8 @@ public final class Main {
                     navigateController,
                     navigateViewModel,
                     selectTextController,
-                    selectTextViewModel)
+                    selectTextViewModel,
+                    documentDAO.findAll())
                 .setVisible(true);
           } catch (Exception exception) {
             JOptionPane.showMessageDialog(
