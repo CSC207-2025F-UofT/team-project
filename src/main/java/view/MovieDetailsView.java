@@ -30,6 +30,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JSeparator;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
@@ -45,6 +46,8 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
   private final JLabel metadata = new JLabel();
   private final JLabel director = new JLabel();
   private final JTextArea cast = new JTextArea();
+  private final JLabel runtime = new JLabel();
+  private final JTextArea overview = new JTextArea(3, 28);
   private final JLabel watched = new JLabel();
   private final JLabel rating = new JLabel();
   private final JButton addToWatchlistButton = new JButton("Add to Watchlist");
@@ -71,6 +74,10 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     cast.setLineWrap(true);
     cast.setWrapStyleWord(true);
     cast.setForeground(director.getForeground());
+    overview.setEditable(false);
+    overview.setLineWrap(true);
+    overview.setWrapStyleWord(true);
+    overview.setFont(metadata.getFont());
 
     GridBagConstraints header = new GridBagConstraints();
     header.gridx = 0;
@@ -83,11 +90,13 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     content.add(metadata, header);
     addDetailRow(2, "Director", director, 20);
     addDetailRow(3, "Cast", cast, 8);
-    header.gridy = 4;
+    addDetailRow(4, "Runtime", runtime, 8);
+    addDetailRow(5, "Overview", new JScrollPane(overview), 8);
+    header.gridy = 6;
     header.insets = new Insets(20, 0, 0, 0);
     content.add(new JSeparator(), header);
-    addDetailRow(5, "Watched", watched, 20);
-    addDetailRow(6, "Your rating", rating, 8);
+    addDetailRow(7, "Watched", watched, 20);
+    addDetailRow(8, "Your rating", rating, 8);
 
     final JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     addToWatchlistButton.setVisible(false);
@@ -96,7 +105,7 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     actionPanel.add(addToWatchlistButton);
     actionPanel.add(Box.createHorizontalStrut(12));
     actionPanel.add(watchlistStatusLabel);
-    header.gridy = 7;
+    header.gridy = 9;
     header.insets = new Insets(16, 0, 0, 0);
     content.add(actionPanel, header);
 
@@ -242,6 +251,11 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     metadata.setText(state.getGenres().isEmpty()
         ? year : year + " · " + String.join(", ", state.getGenres()));
     director.setText(state.getDirector());
+    int minutes = state.getRuntimeMinutes();
+    runtime.setText(minutes > 0 ? minutes + " min" : "Unknown");
+    String summary = state.getOverview();
+    overview.setText(summary.isBlank() ? "No overview available." : summary);
+    overview.setCaretPosition(0);
     List<String> castNames = state.getCast();
     cast.setText(String.join(", ", castNames.subList(0, Math.min(5, castNames.size()))));
     refreshWatchlistSection(state, false);
