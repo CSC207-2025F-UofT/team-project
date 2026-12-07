@@ -103,4 +103,91 @@ class OrganizePaperInteractorTest {
         assertTrue(emptyModel.getState().getPaperTags().isEmpty());
         assertTrue(emptyModel.getState().getGeneNames().isEmpty());
     }
+
+    @Test
+    void recordsSuccessOutputAndStoredTagsWithoutRealPresenter() {
+        RecordingPresenter recorder = new RecordingPresenter();
+        new OrganizePaperInteractor(libraries, genes, recorder, "alice")
+                .execute(new OrganizePaperInputData("paper-a", List.of("g1", "g2")));
+
+        assertNotNull(recorder.outputData);
+        assertNull(recorder.errorMessage);
+        assertNull(recorder.libraryData);
+        assertEquals(List.of("g1", "g2"), recorder.outputData.getPaperTags().get("paper-a"));
+        assertEquals("BRCA1", recorder.outputData.getGeneNames().get("g1"));
+        assertEquals(List.of("g1", "g2"), libraries.loadLibrary("alice").getGeneTags("paper-a"));
+        assertTrue(libraries.loadLibrary("alice").getGeneTags("paper-b").isEmpty());
+    }
+
+    @Test
+    void recordsValidationFailuresWithoutSuccessOrPartialUpdates() {
+        OrganizePaperInputData[] inputs = {
+                new OrganizePaperInputData(null, List.of("g1")),
+                new OrganizePaperInputData("missing", List.of("g1")),
+                new OrganizePaperInputData("paper-a", null),
+                new OrganizePaperInputData("paper-a", List.of("g1", "missing")),
+                new OrganizePaperInputData("paper-a", java.util.Arrays.asList("g1", null))
+        };
+        String[] errors = {
+                "Select a paper saved in your library.",
+                "Select a paper saved in your library.",
+                "Select at least one gene tag.",
+                "A selected gene no longer exists. Refresh and select again.",
+                "A selected gene no longer exists. Refresh and select again."
+        };
+        for (int index = 0; index < inputs.length; index++) {
+            RecordingPresenter recorder = new RecordingPresenter();
+            new OrganizePaperInteractor(libraries, genes, recorder, "alice").execute(inputs[index]);
+
+            assertNull(recorder.outputData);
+            assertNull(recorder.libraryData);
+            assertEquals(errors[index], recorder.errorMessage);
+            assertTrue(libraries.loadLibrary("alice").getGeneTags("paper-a").isEmpty());
+        }
+    }
+
+    @Test
+    void recordsDuplicateTagFailureWithoutChangingTags() {
+        libraries.loadLibrary("alice").addGeneTag("paper-a", "g1");
+        RecordingPresenter recorder = new RecordingPresenter();
+        new OrganizePaperInteractor(libraries, genes, recorder, "alice")
+                .execute(new OrganizePaperInputData("paper-a", List.of("g1")));
+
+        assertNull(recorder.outputData);
+        assertEquals("This paper already has all the selected gene tags.", recorder.errorMessage);
+        assertEquals(List.of("g1"), libraries.loadLibrary("alice").getGeneTags("paper-a"));
+    }
+
+    @Test
+    void loadRecordsLibraryOutputWithoutReportingAnEdit() {
+        RecordingPresenter recorder = new RecordingPresenter();
+        new OrganizePaperInteractor(libraries, genes, recorder, "alice").load();
+
+        assertNotNull(recorder.libraryData);
+        assertEquals(Set.of("paper-a", "paper-b"), recorder.libraryData.getPaperTags().keySet());
+        assertEquals("TP53", recorder.libraryData.getGeneNames().get("g2"));
+        assertNull(recorder.outputData);
+        assertNull(recorder.errorMessage);
+    }
+
+    private static final class RecordingPresenter implements OrganizePaperOutputBoundary {
+        private OrganizePaperOutputData outputData;
+        private OrganizePaperOutputData libraryData;
+        private String errorMessage;
+
+        @Override
+        public void prepareLibraryView(OrganizePaperOutputData data) {
+            libraryData = data;
+        }
+
+        @Override
+        public void prepareSuccessView(OrganizePaperOutputData data) {
+            outputData = data;
+        }
+
+        @Override
+        public void prepareFailView(String message) {
+            errorMessage = message;
+        }
+    }
 }
