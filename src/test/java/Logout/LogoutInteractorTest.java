@@ -1,4 +1,4 @@
-package LoginInteractorTest;
+package Logout;
 
 import org.junit.jupiter.api.Test;
 import use_case.Logout.LogoutInputBoundary;

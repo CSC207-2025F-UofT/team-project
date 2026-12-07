@@ -786,10 +786,10 @@ LoginOutputData -->> LoginInteractor : #32;
 deactivate LoginOutputData
 LoginInteractor ->> LoginOutputBoundary : prepareSuccessView
 activate LoginOutputBoundary
-LoginOutputBoundary ->> LoginInteractorTest$1 : prepareSuccessView
-activate LoginInteractorTest$1
-LoginInteractorTest$1 -->> LoginOutputBoundary : #32; 
-deactivate LoginInteractorTest$1
+LoginOutputBoundary ->> Logout$1 : prepareSuccessView
+activate Logout$1
+Logout$1 -->> LoginOutputBoundary : #32; 
+deactivate Logout$1
 LoginOutputBoundary -->> LoginInteractor : #32; 
 deactivate LoginOutputBoundary
 deactivate LoginInteractor
