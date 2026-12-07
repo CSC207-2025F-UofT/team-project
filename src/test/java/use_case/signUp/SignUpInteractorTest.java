@@ -1,5 +1,13 @@
 package use_case.signUp;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import data_access.SecurePasswordHasher;
 import data_access.UserDataAccess;
 import entity.user.User;
@@ -13,13 +21,6 @@ import use_case.sign_up.SignUpInputData;
 import use_case.sign_up.SignUpInteractor;
 import use_case.sign_up.SignUpOutputBoundary;
 import use_case.sign_up.SignUpOutputData;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SignUpInteractorTest {
 

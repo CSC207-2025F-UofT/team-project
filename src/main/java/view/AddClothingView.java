@@ -73,6 +73,11 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
   private final JButton cancelButton = new JButton("Cancel");
   private final JButton saveButton = new JButton("Save");
 
+  /**
+   * Builds the Add Clothing screen and listens to its view model for changes.
+   *
+   * @param viewModel holds the form's state and messages
+   */
   public AddClothingView(AddClothingViewModel viewModel) {
     this.viewModel = viewModel;
     viewModel.addPropertyChangeListener(this);
@@ -80,9 +85,9 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
 
     setLayout(new BorderLayout(0, 12));
     setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
-//        setBorder(BorderFactory.createEmptyBorder(16, 0, 16, 0));
+    //        setBorder(BorderFactory.createEmptyBorder(16, 0, 16, 0));
     add(buildHeader(), BorderLayout.NORTH);
-//        add(buildForm(), BorderLayout.CENTER);
+    //        add(buildForm(), BorderLayout.CENTER);
     JPanel formWrapper = new JPanel(new GridBagLayout());
     formWrapper.setOpaque(false);
 
@@ -140,7 +145,7 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
     title.setFont(new Font("Apple Chancery", Font.BOLD, 30));
     title.setForeground(darkest);
     header.add(title, BorderLayout.WEST);
-//        header.add(homeButton, BorderLayout.EAST);
+    //        header.add(homeButton, BorderLayout.EAST);
     JPanel homePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
     homePanel.setOpaque(false);
     homePanel.add(homeButton);
@@ -177,7 +182,7 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
     form.add(messagePanel, messages);
     messagePanel.setOpaque(false);
     form.setBackground(lightest);
-//        form.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
+    //        form.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
     form.setBorder(BorderFactory.createCompoundBorder(
         BorderFactory.createLineBorder(darkest, 3, true),
         BorderFactory.createEmptyBorder(20, 40, 20, 40)
@@ -297,7 +302,8 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
 
   private void choosePicture() {
     final JFileChooser chooser = new JFileChooser();
-    chooser.setFileFilter(new FileNameExtensionFilter("Pictures (png, jpg)", "png", "jpg", "jpeg"));
+    chooser.setFileFilter(new FileNameExtensionFilter("Pictures (png, jpg)",
+        "png", "jpg", "jpeg"));
     if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
       final File file = chooser.getSelectedFile();
       chosenImagePath = file.getAbsolutePath();
@@ -313,7 +319,8 @@ public class AddClothingView extends JPanel implements PropertyChangeListener {
       thumbnail.setText("Can't preview");
       return;
     }
-    final Image scaled = icon.getImage().getScaledInstance(THUMBNAIL, THUMBNAIL, Image.SCALE_SMOOTH);
+    final Image scaled = icon.getImage()
+        .getScaledInstance(THUMBNAIL, THUMBNAIL, Image.SCALE_SMOOTH);
     thumbnail.setText("");
     thumbnail.setIcon(new ImageIcon(scaled));
   }

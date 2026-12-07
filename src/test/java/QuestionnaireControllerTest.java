@@ -1,8 +1,8 @@
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import interface_adapter.questionnaire.QuestionnaireController;
 import org.junit.jupiter.api.Test;
 import use_case.questionnaire.QuestionnaireInputBoundary;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class QuestionnaireControllerTest {
   private static class FakeInteractor implements QuestionnaireInputBoundary {

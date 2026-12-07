@@ -25,10 +25,10 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-//import interface_adapter.algorithm.AlgorithmController;
+// import interface_adapter.algorithm.AlgorithmController;
 
 /**
- * buttons for My Profile, Add Item and My Closet
+ * buttons for My Profile, Add Item and My Closet.
  */
 
 public class WelcomeView extends JPanel implements PropertyChangeListener {
@@ -109,10 +109,13 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
     add(secondBox);
 
     profileButton.addActionListener(e -> controller.switchTo(ViewNames.PROFILE));
-    addItemButton.addActionListener(e -> controller.switchTo(ViewNames.ADD_CLOTHING));
+    addItemButton.addActionListener(
+        e -> controller.switchTo(ViewNames.ADD_CLOTHING));
     closetButton.addActionListener(e -> controller.switchTo(ViewNames.CLOSET));
-    personalizeOutfitGeneratorButton.addActionListener(e -> controller.switchTo(ViewNames.QUESTIONNAIRE));
-    randomOutfitGenerateButton.addActionListener(e -> algorithmController.generateRandom());
+    personalizeOutfitGeneratorButton.addActionListener(
+        e -> controller.switchTo(ViewNames.QUESTIONNAIRE));
+    randomOutfitGenerateButton.addActionListener(e ->
+        algorithmController.generateRandom());
 
     refresh(viewModel.getState());
   }
@@ -165,9 +168,9 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
     box.setMaximumSize(new Dimension(320, 80));
     return box;
   }
-//    public void setAlgorithmController(AlgorithmController algorithmController) {
-//    this.algorithmController = algorithmController;
-//}
+  //    public void setAlgorithmController(AlgorithmController algorithmController) {
+  //    this.algorithmController = algorithmController;
+  //}
 
   private JPanel buildButtons() {
     final JPanel panel = new JPanel(new BorderLayout(0, GAP));
@@ -186,9 +189,10 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
     grid2.add(personalizeOutfitGeneratorButton);
     panel.add(grid2, BorderLayout.SOUTH);
 
-
-    for (JButton button : new JButton[]{profileButton, addItemButton, closetButton, randomOutfitGenerateButton, personalizeOutfitGeneratorButton}) {
-      button.setPreferredSize(new Dimension(150, 44));
+    for (JButton button : new JButton[]{profileButton, addItemButton, closetButton,
+        randomOutfitGenerateButton, personalizeOutfitGeneratorButton}) {
+      button.setPreferredSize(new Dimension(150,
+          44));
     }
     panel.setMaximumSize(new Dimension(320, 160));
     return panel;
@@ -197,7 +201,7 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
   private static JLabel sectionLabel(String text) {
     final JLabel label = new JLabel(text);
     label.setFont(label.getFont().deriveFont(Font.BOLD, 14f));
-//        label.setForeground(MUTED);
+    // label.setForeground(MUTED);
     label.setForeground(Color.decode("#d45776"));
     return label;
   }

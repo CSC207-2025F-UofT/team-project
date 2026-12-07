@@ -1,3 +1,5 @@
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import entity.Category;
 import entity.ClothingItem;
 import java.util.List;
@@ -9,7 +11,6 @@ import use_case.browse_closet.BrowseClosetInputData;
 import use_case.browse_closet.BrowseClosetInteractor;
 import use_case.browse_closet.BrowseClosetOutputData;
 import use_case.browse_closet.ClosetItemData;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Unit tests for BrowseClosetInteractor.

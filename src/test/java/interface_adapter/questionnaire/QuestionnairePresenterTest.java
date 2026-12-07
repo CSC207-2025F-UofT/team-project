@@ -1,5 +1,9 @@
 package interface_adapter.questionnaire;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import java.beans.PropertyChangeEvent;
@@ -7,9 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import use_case.questionnaire.QuestionnaireOutputData;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class QuestionnairePresenterTest {
   private final QuestionnaireViewModel model = new QuestionnaireViewModel();

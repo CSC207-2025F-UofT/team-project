@@ -3,6 +3,9 @@ package interface_adapter.welcome;
 import interface_adapter.ViewManagerModel;
 import use_case.welcome.WelcomeOutputBoundary;
 
+/**
+ * Updates the home screen with the user's name and weather, and switches screens.
+ */
 public class WelcomePresenter implements WelcomeOutputBoundary {
   private final WelcomeViewModel viewModel;
   private final ViewManagerModel viewManagerModel;

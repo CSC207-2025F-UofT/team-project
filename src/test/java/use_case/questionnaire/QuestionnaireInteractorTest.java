@@ -1,11 +1,12 @@
 package use_case.questionnaire;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import entity.Category;
 import entity.ClothingItem;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class QuestionnaireInteractorTest {
   private static class FakeCloset implements QuestionnaireDataAccessInterface {
