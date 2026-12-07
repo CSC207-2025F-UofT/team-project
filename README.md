@@ -59,6 +59,11 @@ highest-rated one. If two such movies have the same score, the one TMDB lists as
 After those, the favourites take turns (*Inception*, then *Arrival*, then *Interstellar*, then *Inception* again),
 so one favourite with a long list cannot fill all 10 slots.
 
+**Caching (Proxy pattern):** `CachedRecommendationsDataAccessObject` implements the same data access interface
+as the TMDB one and sits in front of it, remembering each movie's results. Asking again in the same session does
+not call TMDB again (the four TMDB lookups went from about 400 ms to 0 ms). The interactor does not know the cache
+is there; `AppBuilder` is the only place that chooses it.
+
 ### Use Case 5: View Stats (MVP, lead: Aarit Dua)
 
 **Actor:** User
