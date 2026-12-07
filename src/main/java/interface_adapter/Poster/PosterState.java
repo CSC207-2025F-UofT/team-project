@@ -5,34 +5,73 @@ import java.awt.image.BufferedImage;
 /**
  * The state for the Movie Poster ViewModel.
  */
-public class PosterState {
-    private String movieTitle = "";
-    private BufferedImage posterImage = null;
-    private boolean isPlaceholder = false;
+public final class PosterState {
 
-    public PosterState() {}
+  /** The title of the movie whose poster is displayed. */
+  private String movieTitle = "";
 
-    public String getMovieTitle() {
-        return movieTitle;
-    }
+  /** The loaded poster image or fallback placeholder. */
+  private BufferedImage posterImage = null;
 
-    public void setMovieTitle(String movieTitle) {
-        this.movieTitle = movieTitle;
-    }
+  /** Whether the current image is a fallback placeholder. */
+  private boolean isPlaceholder = false;
 
-    public BufferedImage getPosterImage() {
-        return posterImage;
-    }
+  /**
+   * Constructs an empty PosterState with default values.
+   */
+  public PosterState() { }
 
-    public void setPosterImage(BufferedImage posterImage) {
-        this.posterImage = posterImage;
-    }
+  /**
+   * Returns the title of the movie.
+   *
+   * @return the movie title
+   */
+  public String getMovieTitle() {
+    return movieTitle;
+  }
 
-    public boolean isPlaceholder() {
-        return isPlaceholder;
-    }
+  /**
+   * Sets the title of the movie.
+   *
+   * @param newMovieTitle the movie title to set
+   */
+  public void setMovieTitle(final String newMovieTitle) {
+    this.movieTitle = newMovieTitle;
+  }
 
-    public void setPlaceholder(boolean placeholder) {
-        isPlaceholder = placeholder;
-    }
+  /**
+   * Returns the poster image.
+   *
+   * @return the poster BufferedImage
+   */
+  public BufferedImage getPosterImage() {
+    return posterImage;
+  }
+
+  /**
+   * Sets the poster image.
+   *
+   * @param newPosterImage the poster BufferedImage to set
+   */
+  public void setPosterImage(final BufferedImage newPosterImage) {
+    this.posterImage = newPosterImage;
+  }
+
+  /**
+   * Returns whether the displayed image is a placeholder.
+   *
+   * @return true if using a placeholder image, false otherwise
+   */
+  public boolean isPlaceholder() {
+    return isPlaceholder;
+  }
+
+  /**
+   * Sets whether the displayed image is a placeholder.
+   *
+   * @param placeholder true if using a placeholder image, false otherwise
+   */
+  public void setPlaceholder(final boolean placeholder) {
+    this.isPlaceholder = placeholder;
+  }
 }

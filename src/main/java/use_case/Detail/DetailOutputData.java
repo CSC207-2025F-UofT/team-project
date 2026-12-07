@@ -10,103 +10,108 @@ import java.util.List;
  */
 public class DetailOutputData {
 
+    /** The unique identifier of the movie. */
     private final int movieID;
+
+    /** The title of the movie. */
     private final String name;
+
+    /** The plot summary of the movie. */
     private final String description;
+
+    /** The rating score of the movie. */
     private final int rating;
+
+    /** The release date string of the movie. */
     private final String releaseDate;
+
+    /** The poster image path of the movie. */
     private final String posterPath;
+
+    /** The Netflix URL for the movie. */
     private final String netflixUrl;
+
+    /** The list of similar movie titles. */
     private final List<String> similarMovieNames;
+
+    /** The list of similar movie descriptions. */
     private final List<String> similarMovieDescriptions;
+
+    /** The list of similar movie ratings. */
     private final List<Integer> similarMovieRatings;
+
+    /** The list of similar movie release dates. */
     private final List<String> similarMovieReleaseDates;
+
+    /** The list of similar movie poster paths. */
     private final List<String> similarMoviePosterPaths;
 
     /**
-     * Constructs a MovieDetailOutputData instance with basic movie fields,
+     * Constructs a DetailOutputData instance with basic movie fields,
      * defaulting the Netflix URL and similar movie lists to empty values.
      *
-     * @param movieID     the unique identifier of the movie
-     * @param name        the title of the movie
-     * @param description the plot summary of the movie
-     * @param rating      the rating score of the movie
-     * @param releaseDate the release date string of the movie
-     * @param posterPath  the poster image path of the movie
+     * @param inputMovieID the unique identifier of the movie
+     * @param inputName the title of the movie
+     * @param inputDescription the plot summary of the movie
+     * @param inputRating the rating score of the movie
+     * @param inputReleaseDate the release date string of the movie
+     * @param inputPosterPath the poster image path of the movie
      */
-    public DetailOutputData(int movieID,
-                            String name,
-                            String description,
-                            int rating,
-                            String releaseDate,
-                            String posterPath) {
+    public DetailOutputData(final int inputMovieID,
+                            final String inputName,
+                            final String inputDescription,
+                            final int inputRating,
+                            final String inputReleaseDate,
+                            final String inputPosterPath) {
         this(
-                movieID,
-                name,
-                description,
-                rating,
-                releaseDate,
-                posterPath,
-                "https://www.netflix.com",
-                Collections.emptyList(),
-                Collections.emptyList(),
-                Collections.emptyList(),
-                Collections.emptyList(),
-                Collections.emptyList()
+                inputMovieID,
+                inputName,
+                inputDescription,
+                inputRating,
+                inputReleaseDate,
+                inputPosterPath,
+                new ExtraMovieDetails(
+                        "https://www.netflix.com",
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        Collections.emptyList()
+                )
         );
     }
 
     /**
-     * Constructs a MovieDetailOutputData instance with full movie details and
-     * similar movie collections, replacing null lists with empty lists.
+     * Constructs a DetailOutputData instance with full movie details and
+     * similar movie collections.
      *
-     * @param movieID                    the unique identifier of the movie
-     * @param name                       the title of the movie
-     * @param description                the plot summary of the movie
-     * @param rating                     the rating score of the movie
-     * @param releaseDate                the release date string of the movie
-     * @param posterPath                 the poster image path of the movie
-     * @param netflixUrl                 the Netflix URL for the movie
-     * @param similarMovieNames          the list of similar movie titles
-     * @param similarMovieDescriptions   the list of similar movie descriptions
-     * @param similarMovieRatings        the list of similar movie ratings
-     * @param similarMovieReleaseDates   the list of similar movie release dates
-     * @param similarMoviePosterPaths    the list of similar movie poster paths
+     * @param inputMovieID the unique identifier of the movie
+     * @param inputName the title of the movie
+     * @param inputDescription the plot summary of the movie
+     * @param inputRating the rating score of the movie
+     * @param inputReleaseDate the release date string of the movie
+     * @param inputPosterPath the poster image path of the movie
+     * @param extraDetails streaming link and similar movie lists
      */
-    public DetailOutputData(int movieID,
-                            String name,
-                            String description,
-                            int rating,
-                            String releaseDate,
-                            String posterPath,
-                            String netflixUrl,
-                            List<String> similarMovieNames,
-                            List<String> similarMovieDescriptions,
-                            List<Integer> similarMovieRatings,
-                            List<String> similarMovieReleaseDates,
-                            List<String> similarMoviePosterPaths) {
-        this.movieID = movieID;
-        this.name = name;
-        this.description = description;
-        this.rating = rating;
-        this.releaseDate = releaseDate;
-        this.posterPath = posterPath;
-        this.netflixUrl = netflixUrl;
-        this.similarMovieNames = similarMovieNames == null
-                ? Collections.emptyList()
-                : similarMovieNames;
-        this.similarMovieDescriptions = similarMovieDescriptions == null
-                ? Collections.emptyList()
-                : similarMovieDescriptions;
-        this.similarMovieRatings = similarMovieRatings == null
-                ? Collections.emptyList()
-                : similarMovieRatings;
-        this.similarMovieReleaseDates = similarMovieReleaseDates == null
-                ? Collections.emptyList()
-                : similarMovieReleaseDates;
-        this.similarMoviePosterPaths = similarMoviePosterPaths == null
-                ? Collections.emptyList()
-                : similarMoviePosterPaths;
+    public DetailOutputData(final int inputMovieID,
+                            final String inputName,
+                            final String inputDescription,
+                            final int inputRating,
+                            final String inputReleaseDate,
+                            final String inputPosterPath,
+                            final ExtraMovieDetails extraDetails) {
+        this.movieID = inputMovieID;
+        this.name = inputName;
+        this.description = inputDescription;
+        this.rating = inputRating;
+        this.releaseDate = inputReleaseDate;
+        this.posterPath = inputPosterPath;
+        this.netflixUrl = extraDetails.netflixUrl;
+        this.similarMovieNames = extraDetails.similarMovieNames;
+        this.similarMovieDescriptions = extraDetails.similarMovieDescriptions;
+        this.similarMovieRatings = extraDetails.similarMovieRatings;
+        this.similarMovieReleaseDates = extraDetails.similarMovieReleaseDates;
+        this.similarMoviePosterPaths = extraDetails.similarMoviePosterPaths;
     }
 
     /**
@@ -215,5 +220,61 @@ public class DetailOutputData {
      */
     public List<String> getSimilarMoviePosterPaths() {
         return similarMoviePosterPaths;
+    }
+
+    /**
+     * Holds streaming link and similar movie collections to keep constructor
+     * parameter count within Checkstyle limits.
+     */
+    public static class ExtraMovieDetails {
+
+        /** The Netflix URL for the movie. */
+        private final String netflixUrl;
+
+        /** The list of similar movie titles. */
+        private final List<String> similarMovieNames;
+
+        /** The list of similar movie descriptions. */
+        private final List<String> similarMovieDescriptions;
+
+        /** The list of similar movie ratings. */
+        private final List<Integer> similarMovieRatings;
+
+        /** The list of similar movie release dates. */
+        private final List<String> similarMovieReleaseDates;
+
+        /** The list of similar movie poster paths. */
+        private final List<String> similarMoviePosterPaths;
+
+        /**
+         * Constructs an ExtraMovieDetails instance.
+         *
+         * @param inputNetflixUrl the Netflix URL for the movie
+         * @param inputNames the list of similar movie titles
+         * @param inputDescriptions the list of similar movie descriptions
+         * @param inputRatings the list of similar movie ratings
+         * @param inputReleaseDates the list of similar movie release dates
+         * @param inputPosterPaths the list of similar movie poster paths
+         */
+        public ExtraMovieDetails(final String inputNetflixUrl,
+                                 final List<String> inputNames,
+                                 final List<String> inputDescriptions,
+                                 final List<Integer> inputRatings,
+                                 final List<String> inputReleaseDates,
+                                 final List<String> inputPosterPaths) {
+            this.netflixUrl = inputNetflixUrl;
+            this.similarMovieNames = safeList(inputNames);
+            this.similarMovieDescriptions = safeList(inputDescriptions);
+            this.similarMovieRatings = safeList(inputRatings);
+            this.similarMovieReleaseDates = safeList(inputReleaseDates);
+            this.similarMoviePosterPaths = safeList(inputPosterPaths);
+        }
+
+        private static <T> List<T> safeList(final List<T> list) {
+            if (list == null) {
+                return Collections.emptyList();
+            }
+            return list;
+        }
     }
 }

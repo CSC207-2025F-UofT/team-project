@@ -247,6 +247,46 @@ a movie title, any information about the movie (title, release year, description
 ---
 ## Design Diagrams
 ### UML Class Diagram
+Search Use Case:
+
+<img src="/Users/mehalpatel/Desktop/Search.png"/>
+
+Comments and Ratings Use Case:
+
+<img src="/Users/mehalpatel/Downloads/Comments and ratings.png"/>
+
+View Watchlist Use Case:
+
+<img src="/Users/mehalpatel/Downloads/display watchlist.png"/>
+
+Manage Watchlist Use Case:
+
+<img src="/Users/mehalpatel/Downloads/Manage Watchlist.png"/>
+
+View Details Use Case:
+
+<img src="/Users/mehalpatel/Desktop/View Details.png"/>
+
+Favorite Use Case:
+
+<img src="/Users/mehalpatel/Desktop/Favourite .png"/>
+
+Login Use Case:
+
+<img src="/Users/mehalpatel/Desktop/login.png"/>
+
+Logout Use Case:
+
+<img src="/Users/mehalpatel/Desktop/logout.png"/>
+
+Signup Use Case:
+
+<img src="/Users/mehalpatel/Desktop/Sign up.png"/>
+
+Poster Use Case:
+
+<img src="/Users/mehalpatel/Desktop/Poster use case.png"/>
+
 
 ## Sequence Diagrams
 
@@ -1244,5 +1284,5 @@ Setup Instructions:
 
 ---
 ## Notes
-[Any additional project information.]
+For the testing of our "search use case", we used an integration test to check whether the correct data is retrieved from the API call, thus when running the test file for that use case, the token will also have to be configured just as it would have been to run the application (as mentioned above).
 
