@@ -6,8 +6,12 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 
-/** Looks up one saved movie's title and individual poster for the favorites gallery. */
+/**
+ * Looks up one saved movie's title and individual poster for the favorites
+ * gallery.
+ */
 public final class FavoritePosterDataAccessObject {
+    /** TMDB client for looking up individual movies. */
     private final GetMovieData client;
 
     /**
@@ -15,8 +19,9 @@ public final class FavoritePosterDataAccessObject {
      *
      * @param token TMDB read access token, or null to disable remote lookups
      */
-    public FavoritePosterDataAccessObject(String token) {
-        client = token == null || token.isBlank() ? null : new GetMovieData(token);
+    public FavoritePosterDataAccessObject(final String token) {
+        client = token == null || token.isBlank() ? null
+                                                  : new GetMovieData(token);
     }
 
     /**
@@ -25,7 +30,7 @@ public final class FavoritePosterDataAccessObject {
      * @param id TMDB movie identifier
      * @return the matching movie, or null if details are unavailable
      */
-    public Movie getMovieById(int id) {
+    public Movie getMovieById(final int id) {
         if (client == null || id <= 0) {
             return null;
         }
@@ -38,9 +43,11 @@ public final class FavoritePosterDataAccessObject {
             if (title.isBlank()) {
                 title = movie.optString("original_title", "");
             }
-            // Nested belongs_to_collection.poster_path describes the whole collection.
+            // Nested belongs_to_collection.poster_path describes the whole
+            // collection.
             String poster = movie.optString("poster_path", "");
-            return new Movie(title.isBlank() ? "Movie #" + id : title, "", "", id, poster);
+            return new Movie(title.isBlank() ? "Movie #" + id : title, "", "",
+                    id, poster);
         } catch (IOException | JSONException error) {
             return null;
         }
