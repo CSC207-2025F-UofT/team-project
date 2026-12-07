@@ -1,10 +1,9 @@
 package interface_adapter.add_clothing;
 
 import entity.ClothingOptions;
+import java.util.Locale;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInputData;
-
-import java.util.Locale;
 
 /**
  * Called by the Add Clothing screen when the user clicks Save, Cancel or Home.

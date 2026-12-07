@@ -3,13 +3,26 @@ package view;
 import interface_adapter.SignUp.SignUpController;
 import interface_adapter.SignUp.SignUpState;
 import interface_adapter.SignUp.SignUpViewModel;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Image;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.Arrays;
 import java.util.Objects;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
 
 public class SignUpView extends JPanel implements PropertyChangeListener {
   private final SignUpViewModel signUpViewModel;
@@ -118,7 +131,7 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
     try {
       signUpController.execute(
           usernameField.getText(), new String(password), nameField.getText(),
-              zipCodeField.getText(), countryCodeField.getText(), new String(confirmPassword));
+          zipCodeField.getText(), countryCodeField.getText(), new String(confirmPassword));
     } finally {
       Arrays.fill(password, '\0');
       Arrays.fill(confirmPassword, '\0');

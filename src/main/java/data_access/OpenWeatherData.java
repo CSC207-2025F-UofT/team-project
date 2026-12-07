@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.WeatherData;
+import java.io.IOException;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -9,8 +10,6 @@ import org.json.JSONObject;
 import use_case.algorithm.WeatherDataAccessInterface;
 import use_case.sign_up.LocationValidator;
 import use_case.welcome.WelcomeWeatherDataAccessInterface;
-
-import java.io.IOException;
 
 public class OpenWeatherData implements WeatherDataAccessInterface, WelcomeWeatherDataAccessInterface, LocationValidator {
   private static final String API_KEY =

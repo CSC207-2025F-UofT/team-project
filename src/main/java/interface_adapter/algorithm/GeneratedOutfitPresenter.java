@@ -1,12 +1,11 @@
 package interface_adapter.algorithm;
 
 import interface_adapter.ViewManagerModel;
-import use_case.algorithm.AlgorithmOutputBoundary;
-import use_case.algorithm.AlgorithmOutputData;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import use_case.algorithm.AlgorithmOutputBoundary;
+import use_case.algorithm.AlgorithmOutputData;
 
 public class GeneratedOutfitPresenter implements AlgorithmOutputBoundary {
   private final GeneratedOutfitViewModel viewModel;
