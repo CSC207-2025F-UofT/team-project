@@ -1,83 +1,112 @@
 package use_case.algorithm;
 
 /**
- * Input data transfer object carrying user preferences and mode flags
- * from the controller into {@link AlgorithmInteractor}.
+ * Input data transfer object carrying user preferences and mode flags from the
+ * controller into {@link AlgorithmInteractor}.
  */
-
 public class AlgorithmInputData {
+
+  /** Whether random outfit selection mode is enabled. */
   private boolean isRandomMode;
+
+  /** Target username for closet lookup. */
   private final String username;
+
+  /** Selected style vibe. */
   private String style;
+
+  /** Preferred color for the top item. */
   private String topColor;
+
+  /** Preferred color for the bottom item. */
   private String bottomColor;
+
+  /** Layering preference ("yes", "no", or "either"). */
   private String layeringPreference;
+
+  /** Optional location zip code override. */
   private final String zipCode;
+
+  /** Optional location country code override. */
   private final String countryCode;
 
   /**
-   * Constructs input data for generating an outfit.
+   * Constructs input data for tests when zip and country codes are omitted.
+   *
+   * @param randomMode      whether random mode is active
+   * @param targetUsername  username whose closet is queried
+   * @param targetStyle     selected style vibe
+   * @param preferredTop    preferred color for the top item
+   * @param preferredBottom preferred color for the bottom item
+   * @param layeringPref    layering preference string
    */
-
-  //if the user doesn't provide preferences
-  public AlgorithmInputData() {
-    this(false, null, null, null, null, "Either", null, null);
+  public AlgorithmInputData(final boolean randomMode,
+                            final String targetUsername,
+                            final String targetStyle,
+                            final String preferredTop,
+                            final String preferredBottom,
+                            final String layeringPref) {
+    this(randomMode, targetUsername, targetStyle, preferredTop,
+        preferredBottom, layeringPref, null, null);
   }
 
-  //if the user does provide preferences
-  public AlgorithmInputData(boolean isRandomMode,
-                            String username,
-                            String style,
-                            String topColor,
-                            String bottomColor,
-                            String layeringPreference,
-                            String zipCode,
-                            String countryCode) {
-    this.isRandomMode = isRandomMode;
-    this.username = username;
-    this.style = style;
-    this.topColor = topColor;
-    this.bottomColor = bottomColor;
-    this.layeringPreference = layeringPreference;
-    this.zipCode = zipCode;
-    this.countryCode = countryCode;
-  }
-
-  //constructor for testing (if the program cannot retrieve zipCode/countryCode)
-  public AlgorithmInputData(boolean isRandomMode,
-                            String username,
-                            String style,
-                            String topColor,
-                            String bottomColor,
-                            String layeringPreference) {
-    this(isRandomMode, username, style, topColor, bottomColor, layeringPreference, null, null);
+  /**
+   * Constructs input data with full mode, user, preference, and location
+   * fields.
+   *
+   * @param randomMode      whether random mode is active
+   * @param targetUsername  username whose closet is queried
+   * @param targetStyle     selected style vibe
+   * @param preferredTop    preferred color for the top item
+   * @param preferredBottom preferred color for the bottom item
+   * @param layeringPref    layering preference string
+   * @param targetZipCode   location zip code, or {@code null}
+   * @param targetCountry   location country code, or {@code null}
+   */
+  public AlgorithmInputData(final boolean randomMode,
+                            final String targetUsername,
+                            final String targetStyle,
+                            final String preferredTop,
+                            final String preferredBottom,
+                            final String layeringPref,
+                            final String targetZipCode,
+                            final String targetCountry) {
+    this.isRandomMode = randomMode;
+    this.username = targetUsername;
+    this.style = targetStyle;
+    this.topColor = preferredTop;
+    this.bottomColor = preferredBottom;
+    this.layeringPreference = layeringPref;
+    this.zipCode = targetZipCode;
+    this.countryCode = targetCountry;
   }
 
   /**
    * Updates the user's personalized outfit preferences in one call.
    *
-   * @param topColor           preferred color for the top item
-   * @param bottomColor        preferred color for the bottom item
-   * @param style              selected style vibe
-   * @param layeringPreference layering preference ("yes", "no", or "either")
+   * @param preferredTop    preferred color for the top item
+   * @param preferredBottom preferred color for the bottom item
+   * @param targetStyle     selected style vibe
+   * @param layeringPref    layering preference ("yes", "no", or "either")
    */
-  public void setPreferences(String topColor,
-                             String bottomColor,
-                             String style,
-                             String layeringPreference) {
+  public void setPreferences(final String preferredTop,
+                             final String preferredBottom,
+                             final String targetStyle,
+                             final String layeringPref) {
     this.isRandomMode = false;
-    this.topColor = topColor;
-    this.bottomColor = bottomColor;
-    this.style = style;
-    this.layeringPreference = layeringPreference;
+    this.topColor = preferredTop;
+    this.bottomColor = preferredBottom;
+    this.style = targetStyle;
+    this.layeringPreference = layeringPref;
   }
 
   /**
    * Updates whether random outfit selection mode is enabled.
    *
-   * @param randomMode {@code true} to enable random mode, {@code false} for personalized mode
+   * @param randomMode {@code true} to enable random mode, {@code false} for
+   *                   personalized mode
    */
-  public void setRandomMode(boolean randomMode) {
+  public void setRandomMode(final boolean randomMode) {
     this.isRandomMode = randomMode;
   }
 
@@ -93,7 +122,8 @@ public class AlgorithmInputData {
   /**
    * Returns the User's username.
    *
-   * @return {@code username} if the User has it available, {@code null} otherwise
+   * @return {@code username} if the User has it available, {@code null}
+   *         otherwise
    */
   public String getUsername() {
     return username;
@@ -152,5 +182,4 @@ public class AlgorithmInputData {
   public String getCountryCode() {
     return countryCode;
   }
-
 }
