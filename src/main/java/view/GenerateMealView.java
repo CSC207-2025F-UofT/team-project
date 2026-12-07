@@ -9,7 +9,6 @@ import interface_adapter.generate_meal.GenerateMealViewModel.SaveResult;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -19,6 +18,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.border.TitledBorder;
@@ -34,14 +34,8 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
@@ -50,39 +44,7 @@ public final class GenerateMealView extends JPanel {
     private final GenerateMealController controller;
     private final GenerateMealViewModel viewModel;
 
-    // Report the height of the wrapped rows to the scroll pane.
-    private final JPanel choices = new JPanel() {
-        @Override
-        public Dimension getPreferredSize() {
-            Dimension size = super.getPreferredSize();
-            int width = getParent() == null ? 0 : getParent().getWidth();
-            if (width <= 0) {
-                return size;
-            }
-
-            int rows = 1;
-            int used = 12;
-            int rowHeight = 0;
-            for (java.awt.Component item : getComponents()) {
-                if (!item.isVisible()) {
-                    continue;
-                }
-                Dimension itemSize = item.getPreferredSize();
-                if (used > 12 && used + itemSize.width + 12 > width) {
-                    rows++;
-                    used = 12;
-                }
-                used += itemSize.width + 12;
-                rowHeight = Math.max(rowHeight, itemSize.height);
-            }
-            return new Dimension(width, rows * (rowHeight + 4) + 4);
-        }
-    };
-
-    private final Map<JCheckBox, String> ingredients = new LinkedHashMap<>();
-    private final JLabel emptyCatalog = new JLabel();
-    private final JTextField ingredientSearch = new JTextField(18);
-    private final JLabel selectedCount = new JLabel("0 selected");
+    private final IngredientPicker ingredientPicker = new IngredientPicker();
     private final JTextField calorieTarget = new JTextField(8);
     private final JButton generate = new JButton("Generate meal");
     // The worker and request number are read and updated on the EDT.
@@ -90,6 +52,8 @@ public final class GenerateMealView extends JPanel {
     private long searchRequest;
 
     private final JLabel recipeTitle = new JLabel();
+    private final JLabel originalSummary = new JLabel();
+    private final JButton editIngredient = new JButton("Edit selected ingredient");
     private final JLabel status = new JLabel(" ");
     private final JLabel missingIngredients = new JLabel();
     private final JButton addDish = new JButton("Add Dish to Meal Plan");
@@ -98,12 +62,14 @@ public final class GenerateMealView extends JPanel {
     private final JTabbedPane recipeTabs = new JTabbedPane();
     private final JTextArea cookingInstructions = new JTextArea(5, 40);
     private final JScrollPane instructionsPane = new JScrollPane(cookingInstructions);
+    private final RecipeIngredientEditor ingredientEditor = new RecipeIngredientEditor(this::restoreSaveButton);
     private boolean rebuildingTabs;
 
     private final TitledBorder resultBorder =
             BorderFactory.createTitledBorder("Generated portions");
     private final DefaultTableModel portions = new DefaultTableModel(
-            new String[]{"Ingredient", "Amount", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"}, 0) {
+            new String[]{"Ingredient", "Amount", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)",
+                    "Recipe measure", "Original weight", "Weight source", "Nutrition"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -111,17 +77,13 @@ public final class GenerateMealView extends JPanel {
     };
 
     private final JScrollPane resultList;
+    private final JTable results = new JTable(portions);
 
     public GenerateMealView(GenerateMealController controller, GenerateMealViewModel viewModel) {
         super(new BorderLayout(0, 12));
         this.controller = controller;
         this.viewModel = viewModel;
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-
-        choices.setLayout(new FlowLayout(FlowLayout.LEADING, 12, 4));
-        JScrollPane ingredientList = new JScrollPane(choices);
-        ingredientList.setPreferredSize(new Dimension(460, 100));
-        ingredientList.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 
         JLabel targetLabel = new JLabel("Target calories (kcal)");
         targetLabel.setLabelFor(calorieTarget);
@@ -135,39 +97,18 @@ public final class GenerateMealView extends JPanel {
 
         JPanel inputs = new JPanel(new BorderLayout(0, 12));
         inputs.setBorder(BorderFactory.createTitledBorder("Ingredients"));
-        inputs.add(ingredientList, BorderLayout.CENTER);
+        inputs.add(ingredientPicker, BorderLayout.CENTER);
         inputs.add(controls, BorderLayout.SOUTH);
 
-        JLabel searchLabel = new JLabel("Search ingredients");
-        searchLabel.setLabelFor(ingredientSearch);
-        JPanel ingredientTools = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
-        ingredientTools.add(searchLabel);
-        ingredientTools.add(ingredientSearch);
-        ingredientTools.add(selectedCount);
-        inputs.add(ingredientTools, BorderLayout.NORTH);
-
-        // Listen to document changes so typing, pasting, and clearing all update the filter.
-        ingredientSearch.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent event) {
-                updateIngredientTools();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent event) {
-                updateIngredientTools();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent event) {
-                updateIngredientTools();
-            }
-        });
-
-        JTable results = new JTable(portions);
         results.setFillsViewportHeight(true);
         results.setPreferredScrollableViewportSize(new Dimension(460, 140));
-        results.getColumnModel().getColumn(0).setPreferredWidth(220);
+        results.getColumnModel().getColumn(0).setPreferredWidth(150);
+        results.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        results.getSelectionModel().addListSelectionListener(event ->
+                editIngredient.setEnabled(results.getSelectedRow() >= 0));
+        editIngredient.setEnabled(false);
+        editIngredient.setVisible(false);
+        editIngredient.addActionListener(event -> openIngredientEditor());
 
         resultList = new JScrollPane(results);
         resultList.setBorder(resultBorder);
@@ -199,12 +140,31 @@ public final class GenerateMealView extends JPanel {
         resultHeader.setLayout(new BoxLayout(resultHeader, BoxLayout.Y_AXIS));
         resultHeader.add(recipeTabs);
         resultHeader.add(recipeTitle);
+        resultHeader.add(originalSummary);
         resultHeader.add(status);
         resultHeader.add(missingIngredients);
         addDish.setEnabled(false);
         addDish.addActionListener(event -> openSaveDishDialog());
         resultHeader.add(addDish);
         resultHeader.add(dishMessage);
+        resultHeader.add(editIngredient);
+        resultHeader.add(ingredientEditor);
+        viewModel.addIngredientCorrectionListener(event -> {
+            int recipeIndex = (Integer) event.getOldValue();
+            if (recipeIndex != recipeTabs.getSelectedIndex()) {
+                return;
+            }
+            String message = (String) event.getNewValue();
+            if (!message.isEmpty()) {
+                ingredientEditor.showError(message);
+            } else {
+                int selectedRow = results.getSelectedRow();
+                renderRecipe(viewModel.getRecipes().get(recipeIndex));
+                if (selectedRow >= 0) {
+                    results.setRowSelectionInterval(selectedRow, selectedRow);
+                }
+            }
+        });
 
         viewModel.addMealSlotChoicesListener(event -> {
             if (saveDishDialog != null) {
@@ -229,6 +189,8 @@ public final class GenerateMealView extends JPanel {
             rebuildRecipeTabs(recipes);
             showStatus(recipes.isEmpty() ? viewModel.getSearchMessage() : "Select a recipe.");
         });
+        viewModel.addIngredientChoicesListener(event -> ingredientPicker.setIngredients(viewModel.getIngredients()));
+        ingredientPicker.setIngredients(viewModel.getIngredients());
         refreshIngredients();
     }
 
@@ -245,54 +207,8 @@ public final class GenerateMealView extends JPanel {
         super.removeNotify();
     }
 
-    // Preserve checked ingredients by food ID when rebuilding the list.
     public void refreshIngredients() {
         controller.loadIngredients();
-        Set<String> selectedIds = new HashSet<>();
-        ingredients.forEach((checkbox, foodId) -> {
-            if (checkbox.isSelected()) {
-                selectedIds.add(foodId);
-            }
-        });
-
-        choices.removeAll();
-        ingredients.clear();
-        // Keep the label available for both an empty Food Bank and a search with no matches.
-        choices.add(emptyCatalog);
-        for (GenerateMealViewModel.Ingredient ingredient : viewModel.getIngredients()) {
-            String foodId = ingredient.getFoodId();
-            JCheckBox checkbox = new JCheckBox(ingredient.getLabel(), selectedIds.contains(foodId));
-            checkbox.addItemListener(event -> updateIngredientTools());
-            ingredients.put(checkbox, foodId);
-            choices.add(checkbox);
-        }
-        updateIngredientTools();
-    }
-
-    private void updateIngredientTools() {
-        String query = ingredientSearch.getText().strip().toLowerCase(Locale.ROOT);
-        int selected = 0;
-        int matches = 0;
-
-        // Filtering changes visibility only. Hidden selections still count toward the meal.
-        for (JCheckBox checkbox : ingredients.keySet()) {
-            boolean match = checkbox.getText().toLowerCase(Locale.ROOT).contains(query);
-            checkbox.setVisible(match);
-            if (match) {
-                matches++;
-            }
-            if (checkbox.isSelected()) {
-                selected++;
-            }
-        }
-
-        emptyCatalog.setText(ingredients.isEmpty()
-                ? "Use the Add Food tab to save ingredients to your Food Bank."
-                : "No ingredients match your search.");
-        emptyCatalog.setVisible(matches == 0);
-        selectedCount.setText(selected + " selected");
-        choices.revalidate();
-        choices.repaint();
     }
 
     private void generate() {
@@ -310,13 +226,7 @@ public final class GenerateMealView extends JPanel {
             return;
         }
 
-        List<String> selectedFoodIds = new ArrayList<>();
-        ingredients.forEach((checkbox, foodId) -> {
-            if (checkbox.isSelected()) {
-                selectedFoodIds.add(foodId);
-            }
-        });
-
+        List<String> selectedFoodIds = ingredientPicker.getSelectedFoodIds();
         if (selectedFoodIds.isEmpty()) {
             status.setText("Select at least one ingredient.");
             status.setToolTipText(null);
@@ -380,7 +290,11 @@ public final class GenerateMealView extends JPanel {
     }
 
     private void renderRecipe(GenerateMealViewModel.Recipe recipe) {
+        ingredientEditor.setVisible(false);
+        editIngredient.setVisible(recipe != null && !recipe.ingredientDetails.isEmpty());
         addDish.setEnabled(recipe != null && recipe.canSave());
+        originalSummary.setText(recipe == null ? "" : recipe.originalSummary);
+        originalSummary.setVisible(recipe != null && !recipe.originalSummary.isEmpty());
         dishMessage.setText(recipe == null ? "" : recipe.saveUnavailableReason);
         portions.setRowCount(0);
         recipeTitle.setText(recipe == null ? "" : recipe.title);
@@ -395,8 +309,15 @@ public final class GenerateMealView extends JPanel {
         } else {
             showStatus(recipe.summary);
             resultBorder.setTitle(recipe.tableTitle);
-            for (GenerateMealViewModel.Row row : recipe.rows) {
-                portions.addRow(new Object[]{row.ingredient, row.amount, row.calories, row.protein, row.carbs, row.fat});
+            for (int index = 0; index < recipe.rows.size(); index++) {
+                GenerateMealViewModel.Row row = recipe.rows.get(index);
+                GenerateMealViewModel.IngredientDetails details = recipe.ingredientDetails.isEmpty()
+                        ? null : recipe.ingredientDetails.get(index);
+                portions.addRow(new Object[]{row.ingredient, row.amount, row.calories, row.protein, row.carbs, row.fat,
+                        details == null ? "" : details.measure,
+                        details == null ? "" : details.weight,
+                        details == null ? "" : details.weightStatus,
+                        details == null ? "" : details.nutritionStatus});
             }
             cookingInstructions.setText(recipe.instructions.isBlank()
                     ? "Cooking steps are unavailable for this recipe." : recipe.instructions);
@@ -407,6 +328,23 @@ public final class GenerateMealView extends JPanel {
         instructionsPane.setVisible(recipe != null);
         revalidate();
         repaint();
+    }
+
+    private void openIngredientEditor() {
+        int recipeIndex = recipeTabs.getSelectedIndex();
+        int ingredientIndex = results.getSelectedRow();
+        if (recipeIndex >= 0 && ingredientIndex >= 0) {
+            GenerateMealViewModel.Recipe recipe = viewModel.getRecipes().get(recipeIndex);
+            addDish.setEnabled(false);
+            ingredientEditor.open(recipe.rows.get(ingredientIndex).ingredient,
+                    recipe.ingredientDetails.get(ingredientIndex),
+                    values -> controller.correctIngredient(recipeIndex, recipe, ingredientIndex, values));
+        }
+    }
+
+    private void restoreSaveButton() {
+        int selected = recipeTabs.getSelectedIndex();
+        addDish.setEnabled(selected >= 0 && viewModel.getRecipes().get(selected).canSave());
     }
 
     private void openSaveDishDialog() {
@@ -456,8 +394,7 @@ public final class GenerateMealView extends JPanel {
 
             JTextArea preview = new JTextArea(
                     recipe.tabTitle + "\n\n"
-                            + String.join("\n", recipe.dishPreview)
-                            + "\n\nSeasonings are excluded from the total.", 9, 36);
+                            + String.join("\n", recipe.dishPreview), 9, 36);
             preview.setEditable(false);
 
             JButton cancelButton = new JButton("Cancel");

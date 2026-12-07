@@ -153,7 +153,9 @@ public final class SpoonacularRecipeClient
                 boolean unique = occurrences.get(id) == 1;
                 Double calories = unique ? caloriesById.get(id) : null;
                 Macros macros = unique ? macrosById.getOrDefault(id, Macros.UNKNOWN) : Macros.UNKNOWN;
-                ingredients.add(new Ingredient(name, ingredientMeasure(item), calories, macros));
+                String measure = ingredientMeasure(item);
+                String original = ApiJson.text(item, "original");
+                ingredients.add(new Ingredient(name, original.isBlank() ? measure : original, measure, calories, macros));
             }
         }
         return ingredients;

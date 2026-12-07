@@ -30,7 +30,10 @@ import interface_adapter.generate_meal.GenerateMealViewModel;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.awt.Window;
+import java.awt.event.ActionEvent;
+import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,19 +46,22 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import javax.swing.CellRendererPane;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -64,7 +70,11 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import use_case.edit_meal.PlannedMealDataAccessException;
 import use_case.food_bank.FoodBankLookup;
+import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
+import use_case.meal_generator.generate_meal.GenerateMealInputData;
 import use_case.meal_generator.generate_meal.GenerateMealInteractor;
+import use_case.meal_generator.generate_meal.GenerateMealOutputData.IngredientChoices;
+import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.IngredientNutrition;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.Macros;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface;
@@ -90,6 +100,143 @@ class GenerateMealIntegrationTest {
     private final GenerateMealViewModel viewModel = new GenerateMealViewModel();
 
     @Test
+    void filtersIngredientNamesAsTextChanges() throws Exception {
+        InMemoryFoodDataAccessObject repository = new InMemoryFoodDataAccessObject();
+        repository.addFood(salmon());
+        repository.addFood(new FoodItem("salt", "Sea Salt", new NutritionTotals(0, 0, 0, 0)));
+        SwingUtilities.invokeAndWait(() -> {
+            GenerateMealView view = new AppBuilder(repository).buildGenerateMealView(
+                    request -> recipeResult("Fresh recipe"));
+            JTextField search = field(view, "Search ingredients");
+            JList<?> results = ingredientResults(view);
+
+            assertFalse(isVisibleInView(results));
+            assertLabel(view, "0 selected");
+            search.setText("SaL");
+            assertTrue(isVisibleInView(results));
+            assertEquals(List.of("Salmon", "Sea Salt"), resultNames(results));
+            assertNull(findIfPresent(view, JLabel.class, label -> label.getText().startsWith("Salmon (")));
+
+            search.setText("aLm");
+            assertEquals(List.of("Salmon"), resultNames(results));
+            search.setText("200");
+            assertTrue(resultNames(results).isEmpty());
+            assertTrue(isVisibleInView(find(view, JLabel.class,
+                    label -> label.getText().equals("No ingredients match your search."))));
+            search.setText("");
+            assertFalse(isVisibleInView(results));
+            assertFalse(isVisibleInView(find(view, JLabel.class,
+                    label -> label.getText().equals("No ingredients match your search."))));
+        });
+    }
+
+    @Test
+    void navigatesResultsAndDismissesSearchWithKeyboard() throws Exception {
+        InMemoryFoodDataAccessObject repository = new InMemoryFoodDataAccessObject();
+        repository.addFood(salmon());
+        repository.addFood(new FoodItem("salt", "Sea Salt", new NutritionTotals(0, 0, 0, 0)));
+        SwingUtilities.invokeAndWait(() -> {
+            GenerateMealView view = new AppBuilder(repository).buildGenerateMealView(
+                    request -> recipeResult("Fresh recipe"));
+            JTextField search = field(view, "Search ingredients");
+            JList<?> results = ingredientResults(view);
+            search.setText("sal");
+            assertEquals(0, results.getSelectedIndex());
+            pressSearchKey(search, "DOWN");
+            assertEquals(1, results.getSelectedIndex());
+            pressSearchKey(search, "UP");
+            assertEquals(0, results.getSelectedIndex());
+            pressSearchKey(search, "ESCAPE");
+            assertFalse(isVisibleInView(results));
+            assertEquals("sal", search.getText());
+            search.postActionEvent();
+            assertLabel(view, "0 selected");
+
+            pressSearchKey(search, "DOWN");
+            pressSearchKey(search, "DOWN");
+            search.postActionEvent();
+            assertLabel(view, "Sea Salt (0 kcal/100 g)");
+            assertLabel(view, "1 selected");
+            assertEquals("", search.getText());
+            assertFalse(isVisibleInView(results));
+        });
+    }
+
+    @Test
+    void submitsUniqueSelectedIdsAndSupportsRemovalAndClearAll() throws Exception {
+        GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, Runnable::run);
+        AtomicInteger catalogLoads = new AtomicInteger();
+        AtomicReference<GenerateMealInputData> submitted = new AtomicReference<>();
+        GenerateMealInputBoundary useCase = new GenerateMealInputBoundary() {
+            @Override
+            public void loadIngredients() {
+                catalogLoads.incrementAndGet();
+                presenter.prepareIngredientChoices(new IngredientChoices(List.of(
+                        new Option("rice-1", "Rice", 130),
+                        new Option("beans-3", "Black Beans", 132),
+                        new Option("rice-1", "Rice (duplicate ID)", 130),
+                        new Option("rice-2", "Rice", 150))));
+            }
+
+            @Override
+            public void correctIngredient(GenerateMealInputData.IngredientCorrection correction) {
+                throw new AssertionError("The ingredient picker does not correct recipes");
+            }
+
+            @Override
+            public void execute(GenerateMealInputData inputData, BooleanSupplier isCurrent) {
+                submitted.set(inputData);
+            }
+        };
+        GenerateMealView[] view = new GenerateMealView[1];
+        SwingUtilities.invokeAndWait(() -> {
+            view[0] = new GenerateMealView(new GenerateMealController(useCase, null), viewModel);
+            JTextField search = field(view[0], "Search ingredients");
+            JList<?> results = ingredientResults(view[0]);
+            search.setText("rice");
+            assertEquals(List.of("Rice", "Rice"), resultNames(results));
+            clickResult(results, 0);
+            assertEquals("", search.getText());
+            assertFalse(isVisibleInView(results));
+            assertLabel(view[0], "Rice (130 kcal/100 g)");
+            assertLabel(view[0], "1 selected");
+
+            search.setText("rice");
+            assertEquals(List.of("Rice"), resultNames(results));
+            search.postActionEvent();
+            search.setText("beans");
+            assertLabel(view[0], "Rice (130 kcal/100 g)");
+            assertLabel(view[0], "Rice (150 kcal/100 g)");
+            assertLabel(view[0], "2 selected");
+            search.postActionEvent();
+            assertLabel(view[0], "3 selected");
+
+            JButton remove = find(view[0], JButton.class, button -> "Remove Rice".equals(
+                    button.getAccessibleContext().getAccessibleName()));
+            remove.doClick(0);
+            assertNull(findIfPresent(view[0], JLabel.class, label -> label.getText().equals("Rice (130 kcal/100 g)")));
+            assertLabel(view[0], "2 selected");
+            search.setText("rice");
+            assertEquals(List.of("Rice"), resultNames(results));
+            field(view[0], "Target calories (kcal)").setText("350");
+        });
+
+        clickAndWait(view[0], "Generate meal");
+        assertEquals(List.of("beans-3", "rice-2"), submitted.get().getFoodIds());
+        assertEquals(350.0, submitted.get().getTargetCalories());
+
+        SwingUtilities.invokeAndWait(() -> {
+            click(view[0], "Clear All");
+            assertLabel(view[0], "0 selected");
+            assertFalse(find(view[0], JButton.class, button -> "Clear All".equals(button.getText())).isEnabled());
+            assertNull(findIfPresent(view[0], JButton.class, button -> "Remove".equals(button.getText())));
+            field(view[0], "Search ingredients").setText("beans");
+            assertEquals(List.of("Black Beans"), resultNames(ingredientResults(view[0])));
+        });
+        assertEquals(1, catalogLoads.get());
+    }
+
+    @Test
     void refreshRetainsAnEditedFoodByIdAndRemovesItAfterDeletion() throws Exception {
         InMemoryFoodDataAccessObject repository = new InMemoryFoodDataAccessObject();
         repository.addFood(salmon());
@@ -104,9 +251,9 @@ class GenerateMealIntegrationTest {
             prepareSearch(view[0]);
             repository.updateFood(edited);
             view[0].refreshIngredients();
-            assertNull(findIfPresent(view[0], JCheckBox.class, box -> box.getText().startsWith("Salmon (")));
-            assertTrue(find(view[0], JCheckBox.class, box -> box.getText().equals("Wild Salmon (245 kcal/100 g)"))
-                    .isSelected());
+            assertNull(findIfPresent(view[0], JLabel.class, label -> label.getText().startsWith("Salmon (")));
+            assertLabel(view[0], "Wild Salmon (245 kcal/100 g)");
+            assertLabel(view[0], "1 selected");
         });
 
         clickAndWait(view[0], "Generate meal");
@@ -116,7 +263,7 @@ class GenerateMealIntegrationTest {
             repository.deleteFood(edited.getId());
             view[0].refreshIngredients();
             assertNull(repository.getFoodById(edited.getId()));
-            assertNull(findIfPresent(view[0], JCheckBox.class, box -> box.getText().contains("Salmon")));
+            assertNull(findIfPresent(view[0], JLabel.class, label -> label.getText().contains("Salmon")));
             assertLabel(view[0], "0 selected");
         });
     }
@@ -167,9 +314,9 @@ class GenerateMealIntegrationTest {
         try {
             SwingUtilities.invokeAndWait(() -> {
                 view[0] = new GenerateMealView(controllerWith(search, onEdt), viewModel);
+                prepareSearch(view[0]);
                 host.add(view[0]);
                 host.addNotify();
-                prepareSearch(view[0]);
                 click(view[0], "Generate meal");
             });
             assertTrue(oldStarted.await(5, TimeUnit.SECONDS));
@@ -222,7 +369,7 @@ class GenerateMealIntegrationTest {
     @Test
     void usesExternalNutritionAndLeavesFoodBankUnchanged(@TempDir Path directory) throws Exception {
         double targetCalories = 501.23456;
-        double scale = targetCalories / 537.15;
+        double scale = targetCalories / (537.15 + 358.02);
         LocalDate date = LocalDate.now().plusDays(1);
         Path foodFile = directory.resolve("foods.json");
         JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodFile);
@@ -262,6 +409,9 @@ class GenerateMealIntegrationTest {
                         new IngredientNutrition("Cucumber salad", 80, new Macros(5.0, 4.0, 2.0)),
                         new IngredientNutrition("Cucumber, with peel, raw", 15, new Macros(0.7, 3.6, 0.1)));
             }
+            if (name.equals("Olive Oil")) {
+                return List.of(new IngredientNutrition("Oil, olive, salad or cooking", 884, new Macros(0.0, 0.0, 100.0)));
+            }
             return List.of(new IngredientNutrition("Spinach, raw", 23, new Macros(2.9, 3.6, 0.4)));
         });
         GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, SwingUtilities::invokeLater);
@@ -277,9 +427,9 @@ class GenerateMealIntegrationTest {
         searchAndWait(controller, targetCalories);
         GenerateMealViewModel.Recipe selected = viewModel.getRecipes().get(0);
         assertEquals("", selected.saveUnavailableReason);
-        assertEquals(List.of("Cucumber", "Spinach"), queries);
+        assertEquals(List.of("Cucumber", "Spinach", "Olive Oil"), queries);
         assertTrue(selected.canSave());
-        assertEquals("Missing ingredients: Olive Oil", selected.missingIngredients);
+        assertEquals("", selected.missingIngredients);
         assertArrayEquals(originalFoods, Files.readAllBytes(foodFile));
         assertSame(original, plans.findPlanByDate(date));
 
@@ -312,12 +462,12 @@ class GenerateMealIntegrationTest {
         assertEquals(2, portions.size());
         assertEquals("Salmon", portions.get(0).getFoodName());
         assertEquals("Salmon Avocado Salad", portions.get(1).getFoodName());
-        assertEquals(921.0 * scale, portions.get(1).getQuantityGrams(), 1e-9);
+        assertEquals(961.5 * scale, portions.get(1).getQuantityGrams(), 1e-9);
         NutritionTotals nutrition = portions.get(1).getNutrition();
         assertEquals(targetCalories, nutrition.getCalories(), 1e-9);
         assertEquals(39.707 * scale, nutrition.getProtein(), 1e-9);
         assertEquals(34.036 * scale, nutrition.getCarbs(), 1e-9);
-        assertEquals(28.901 * scale, nutrition.getFat(), 1e-9);
+        assertEquals((28.901 + 40.5) * scale, nutrition.getFat(), 1e-9);
         assertEquals(100.0 + targetCalories,
                 saved.getMealBySlotId("dinner").getTotalNutrition().getCalories(), 1e-9);
 
@@ -399,7 +549,7 @@ class GenerateMealIntegrationTest {
 
         GenerateMealViewModel.Recipe selected = viewModel.getRecipes().get(0);
         assertFalse(selected.canSave());
-        assertEquals("Main ingredient nutrition is incomplete.", selected.saveUnavailableReason);
+        assertEquals("Complete ingredient nutrition is required to save this dish.", selected.saveUnavailableReason);
     }
 
     @ParameterizedTest
@@ -421,9 +571,48 @@ class GenerateMealIntegrationTest {
     }
 
     private static void prepareSearch(GenerateMealView view) {
-        find(view, JCheckBox.class, box -> box.getText().startsWith("Salmon (")).setSelected(true);
-        JLabel target = find(view, JLabel.class, label -> "Target calories (kcal)".equals(label.getText()));
-        ((JTextField) target.getLabelFor()).setText("200");
+        JTextField search = field(view, "Search ingredients");
+        search.setText("Salmon");
+        search.postActionEvent();
+        field(view, "Target calories (kcal)").setText("200");
+    }
+
+    private static JTextField field(Container view, String label) {
+        return (JTextField) find(view, JLabel.class, candidate -> label.equals(candidate.getText())).getLabelFor();
+    }
+
+    private static JList<?> ingredientResults(GenerateMealView view) {
+        return find(view, JList.class, ignored -> true);
+    }
+
+    private static List<String> resultNames(JList<?> results) {
+        List<String> names = new ArrayList<>();
+        for (int index = 0; index < results.getModel().getSize(); index++) {
+            names.add(((GenerateMealViewModel.Ingredient) results.getModel().getElementAt(index)).getName());
+        }
+        return names;
+    }
+
+    private static boolean isVisibleInView(Component component) {
+        for (Component parent = component; parent != null; parent = parent.getParent()) {
+            if (!parent.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void pressSearchKey(JTextField search, String key) {
+        Object binding = search.getInputMap().get(KeyStroke.getKeyStroke(key));
+        search.getActionMap().get(binding).actionPerformed(
+                new ActionEvent(search, ActionEvent.ACTION_PERFORMED, key));
+    }
+
+    private static void clickResult(JList<?> results, int index) {
+        results.setSize(results.getPreferredSize());
+        Rectangle cell = results.getCellBounds(index, index);
+        results.dispatchEvent(new MouseEvent(results, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(),
+                0, cell.x + 1, cell.y + 1, 1, false, MouseEvent.BUTTON1));
     }
 
     private static RecipeSearchOutputData recipeResult(String title) {
@@ -453,7 +642,7 @@ class GenerateMealIntegrationTest {
                 assertEquals(List.of("salmon"), terms);
                 return List.of(new Match("1", "Grilled Salmon", 1, List.of("Olive Oil"),
                         List.of(new Ingredient("Salmon", "200 g", null),
-                                new Ingredient("Olive Oil", "10 g", null))));
+                                new Ingredient("Olive Oil", "10 g", 90.0, new Macros(0.0, 0.0, 10.0)))));
             }
         };
         RecipeSearchHelper recipeSearch = new RecipeSearchHelper(List.of(gateway), null);
@@ -461,8 +650,7 @@ class GenerateMealIntegrationTest {
         GenerateMealView[] generator = new GenerateMealView[1];
         SwingUtilities.invokeAndWait(() -> {
             generator[0] = app.buildGenerateMealView(recipeSearch);
-            assertNull(findIfPresent(generator[0], JCheckBox.class, ignored -> true));
-            assertNull(findIfPresent(generator[0], JComboBox.class, ignored -> true));
+            assertLabel(generator[0], "0 selected");
             assertLabel(generator[0], "Use the Add Food tab to save ingredients to your Food Bank.");
 
             foodBankRepository.addFood(salmon());
@@ -474,14 +662,11 @@ class GenerateMealIntegrationTest {
             assertEquals("Salmon", foods.getValueAt(0, 0));
 
             generator[0].refreshIngredients();
-            find(generator[0], JCheckBox.class, checkbox -> checkbox.getText().startsWith("Salmon"))
-                    .setSelected(true);
+            prepareSearch(generator[0]);
+            field(generator[0], "Target calories (kcal)").setText("245");
             generator[0].refreshIngredients();
-            assertTrue(find(generator[0], JCheckBox.class, checkbox -> checkbox.getText().startsWith("Salmon"))
-                    .isSelected());
-            JLabel target = find(generator[0], JLabel.class,
-                    label -> "Target calories (kcal)".equals(label.getText()));
-            ((JTextField) target.getLabelFor()).setText("200");
+            assertLabel(generator[0], "Salmon (200 kcal/100 g)");
+            assertLabel(generator[0], "1 selected");
         });
 
         clickAndWait(generator[0], "Generate meal");
@@ -501,8 +686,9 @@ class GenerateMealIntegrationTest {
             assertEquals("20", table.getValueAt(0, 3));
             assertEquals("0", table.getValueAt(0, 4));
             assertEquals("10", table.getValueAt(0, 5));
-            assertEquals("—", table.getValueAt(1, 3));
-            find(generator[0], JLabel.class, label -> label.getText().contains("Missing ingredients: Olive Oil"));
+            assertEquals("5 g", table.getValueAt(1, 1));
+            assertEquals("45", table.getValueAt(1, 2));
+            assertEquals("0", table.getValueAt(1, 3));
 
             LocalDate date = LocalDate.of(2026, 1, 15);
             CreatePlanView createPlan = app.buildCreatePlanView();
@@ -557,10 +743,7 @@ class GenerateMealIntegrationTest {
                     renderedOffEdt.set(true);
                 }
             });
-            find(view[0], JCheckBox.class, checkbox -> checkbox.getText().startsWith("Salmon")).setSelected(true);
-            JLabel target = find(view[0], JLabel.class,
-                    label -> "Target calories (kcal)".equals(label.getText()));
-            ((JTextField) target.getLabelFor()).setText("200");
+            prepareSearch(view[0]);
         });
 
         clickAndWait(view[0], "Generate meal");
@@ -603,7 +786,7 @@ class GenerateMealIntegrationTest {
     }
 
     @Test
-    void searchesSelectedFoodAndShowsMissingIngredientsWithScaledRecipe() throws Exception {
+    void identifiesOilWithUnknownNutritionAndShowsOriginalQuantities() throws Exception {
         GenerateMealController controller = controllerWith(service(terms -> {
             assertEquals(List.of("salmon"), terms);
             return List.of(recipe(new RecipeSearchDataAccessInterface.Ingredient("Olive Oil", "10 g", null)));
@@ -612,10 +795,10 @@ class GenerateMealIntegrationTest {
         searchAndWait(controller, 200);
 
         assertTrue(viewModel.getRecipeTitle().contains("Grilled Salmon"));
-        assertTrue(viewModel.getMissingIngredients().contains("Missing ingredients: Olive Oil"));
-        assertTrue(viewModel.getStatus().contains("Main ingredients: 200 kcal"));
-        assertEquals("100 g", viewModel.getRows().get(0).amount);
-        assertEquals("5 g", viewModel.getRows().get(1).amount);
+        assertTrue(viewModel.getMissingIngredients().contains("Needs correction · Olive Oil"));
+        assertTrue(viewModel.getStatus().contains("Calorie target unavailable"));
+        assertEquals("200 g", viewModel.getRows().get(0).amount);
+        assertEquals("10 g", viewModel.getRows().get(1).amount);
     }
 
     @Test
@@ -647,37 +830,133 @@ class GenerateMealIntegrationTest {
         searchAndWait(controller, 500);
 
         assertEquals("Original recipe amounts", viewModel.getTableTitle());
-        assertTrue(viewModel.getStatus().contains("Complete nutrition unavailable."));
+        assertTrue(viewModel.getStatus().contains("Calorie target unavailable"));
         assertEquals("200 g", viewModel.getRows().get(0).amount);
         assertEquals("50 g", viewModel.getRows().get(1).amount);
         assertEquals("—", viewModel.getRows().get(1).calories);
         assertFalse(viewModel.getRecipes().get(0).canSave());
         SwingUtilities.invokeAndWait(() -> {
             find(view.get(), JTabbedPane.class, tabs -> true).setSelectedIndex(0);
-            assertLabel(view.get(), "Main ingredient nutrition is incomplete.");
+            assertLabel(view.get(), "A calorie-adjusted serving is required to save this dish.");
             assertFalse(find(view.get(), JButton.class,
                     button -> "Add Dish to Meal Plan".equals(button.getText())).isEnabled());
         });
     }
 
     @Test
-    void labelsUnscaledSeasoningsAndShowsMissingMeasurements() throws Exception {
-        RecipeSearchInterface search = input ->
-                new RecipeSearchOutputData("Test source", "Seasoned Salmon", List.of("Salt", "Pepper"),
-                        List.of(new RecipeSearchOutputData.Row("Salmon", 125.0, 250.0, "100 g"),
-                                new RecipeSearchOutputData.Row("Salt", null, null, "a pinch"),
-                                new RecipeSearchOutputData.Row("Pepper", null, null, null)), 250.0);
+    void correctsOriginalIngredientsAndSavesOnlyTheFinalizedAdjustedDish() throws Exception {
+        InMemoryFoodDataAccessObject foodBank = new InMemoryFoodDataAccessObject();
+        foodBank.addFood(salmon());
+        InMemoryMealPlanDataAccessObject plans = new InMemoryMealPlanDataAccessObject(foodBank);
+        LocalDate date = LocalDate.now().plusDays(1);
+        PlannedMeal dinner = new PlannedMeal("dinner-meal", "dinner");
+        plans.save(new DailyMealPlan("plan", date, List.of(dinner)),
+                new MealSchedule(List.of(new MealSlot("dinner", "Dinner"))));
+
+        AtomicInteger searches = new AtomicInteger();
+        AtomicInteger lookups = new AtomicInteger();
+        RecipeSearchHelper search = new RecipeSearchHelper(List.of(gateway("Recipe source", terms -> {
+            searches.incrementAndGet();
+            return List.of(recipe(new RecipeSearchDataAccessInterface.Ingredient("Olive Oil", "to taste", null)));
+        })), null, name -> {
+            assertFalse(SwingUtilities.isEventDispatchThread());
+            lookups.incrementAndGet();
+            return List.of(new IngredientNutrition("Oil, olive, salad or cooking", 900,
+                    new Macros(0.0, null, 100.0)));
+        });
+        GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, task -> {
+            if (SwingUtilities.isEventDispatchThread()) {
+                task.run();
+            } else {
+                SwingUtilities.invokeLater(task);
+            }
+        });
+        GenerateMealController controller = new GenerateMealController(
+                new GenerateMealInteractor(new GenerateMealDataAccessAdapter(foodBank), presenter, search),
+                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(plans), presenter));
+        GenerateMealView[] view = new GenerateMealView[1];
+        SwingUtilities.invokeAndWait(() -> {
+            view[0] = new GenerateMealView(controller, viewModel);
+            prepareSearch(view[0]);
+            field(view[0], "Target calories (kcal)").setText("245");
+        });
+        clickAndWait(view[0], "Generate meal");
+        SwingUtilities.invokeAndWait(() -> {
+            JTabbedPane tabs = find(view[0], JTabbedPane.class, ignored -> true);
+            tabs.setSelectedIndex(0);
+            JTable table = find(view[0], JTable.class, ignored -> true);
+            table.setRowSelectionInterval(1, 1);
+            JButton save = find(view[0], JButton.class, button -> "Add Dish to Meal Plan".equals(button.getText()));
+            assertFalse(save.isEnabled());
+            assertEquals("Original recipe amounts", viewModel.getTableTitle());
+            assertEquals("Unresolved", table.getValueAt(1, 8));
+
+            click(view[0], "Edit selected ingredient");
+            JTextField weight = field(view[0], "Original weight (g)");
+            assertEquals("", weight.getText());
+            assertEquals("900.0", field(view[0], "kcal / 100 g").getText());
+            weight.setText("-10");
+            click(view[0], "Apply correction");
+            assertLabel(view[0],
+                    "Enter a positive weight and nonnegative nutrition values, or leave unknown fields blank.");
+            assertEquals("Unresolved", table.getValueAt(1, 8));
+
+            weight.setText("10");
+            click(view[0], "Apply correction");
+            assertEquals(0, tabs.getSelectedIndex());
+            assertEquals("100 g", table.getValueAt(0, 1));
+            assertEquals("5 g", table.getValueAt(1, 1));
+            assertEquals("45", table.getValueAt(1, 2));
+            assertEquals("10 g", table.getValueAt(1, 7));
+            assertEquals("User-provided", table.getValueAt(1, 8));
+            assertEquals("—", table.getValueAt(1, 4));
+            assertFalse(save.isEnabled());
+            assertTrue(viewModel.getStatus().contains("Ingredient nutrition is incomplete."));
+
+            click(view[0], "Edit selected ingredient");
+            field(view[0], "Carbs / 100 g").setText("0");
+            field(view[0], "kcal / 100 g").setText("800");
+            click(view[0], "Apply correction");
+            assertTrue(save.isEnabled());
+            assertTrue(viewModel.getStatus().contains("Adjusted serving · 245 kcal"));
+            assertTrue(viewModel.getRecipes().get(0).originalSummary.contains("480 kcal"));
+            assertEquals("102.08 g", table.getValueAt(0, 1));
+            assertEquals("5.1 g", table.getValueAt(1, 1));
+            assertTrue(plans.findPlanByDate(date).getMealBySlotId("dinner").getPortions().isEmpty());
+
+            controller.saveDish(date, "dinner", viewModel.getRecipes().get(0));
+            FoodPortion dish = plans.findPlanByDate(date).getMealBySlotId("dinner").getPortions().get(0);
+            double adjustedRatio = 245.0 / 480;
+            assertEquals(210 * adjustedRatio, dish.getQuantityGrams(), 1e-9);
+            assertEquals(245, dish.getNutrition().getCalories(), 1e-9);
+            assertEquals(40 * adjustedRatio, dish.getNutrition().getProtein(), 1e-9);
+            assertEquals(30 * adjustedRatio, dish.getNutrition().getFat(), 1e-9);
+
+            click(view[0], "Edit selected ingredient");
+            field(view[0], "Original weight (g)").setText("");
+            click(view[0], "Apply correction");
+            assertFalse(save.isEnabled());
+            assertEquals("Original recipe amounts", viewModel.getTableTitle());
+        });
+        assertEquals(1, searches.get());
+        assertEquals(1, lookups.get());
+        assertEquals(1, foodBank.getAllFoods().size());
+    }
+
+    @Test
+    void unresolvedSeasoningsWithholdTheCalorieTarget() throws Exception {
+        RecipeSearchHelper search = service(terms -> List.of(recipe(
+                new RecipeSearchDataAccessInterface.Ingredient("Salt", "a pinch", null),
+                new RecipeSearchDataAccessInterface.Ingredient("Pepper", null, null))));
 
         searchAndWait(controllerWith(search), 250);
 
-        assertEquals("Scaled recipe amounts", viewModel.getTableTitle());
-        assertEquals("Seasoned Salmon (Test source)", viewModel.getRecipeTitle());
-        assertEquals("Missing ingredients: Salt, Pepper", viewModel.getMissingIngredients());
-        assertEquals(3, viewModel.getRows().size());
-        assertEquals("125 g", viewModel.getRows().get(0).amount);
-        assertEquals("a pinch (original)", viewModel.getRows().get(1).amount);
-        assertEquals("—", viewModel.getRows().get(2).amount);
+        assertEquals("Original recipe amounts", viewModel.getTableTitle());
+        assertEquals("Needs correction · Salt, Pepper", viewModel.getMissingIngredients());
+        assertEquals("200 g", viewModel.getRows().get(0).amount);
+        assertEquals("a pinch", viewModel.getRows().get(1).amount);
         assertEquals("—", viewModel.getRows().get(2).calories);
+        assertFalse(viewModel.getRecipes().get(0).canSave());
     }
 
     /**
@@ -867,7 +1146,7 @@ class GenerateMealIntegrationTest {
         if (type.isInstance(component) && predicate.test(type.cast(component))) {
             return type.cast(component);
         }
-        if (component instanceof Container) {
+        if (component instanceof Container && !(component instanceof CellRendererPane)) {
             for (Component child : ((Container) component).getComponents()) {
                 T match = findIfPresent(child, type, predicate);
                 if (match != null) {

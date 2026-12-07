@@ -134,6 +134,22 @@ class USDAFoodDataAccessObjectTest {
         assertEquals(0.3, banana.getFat(), 0.0001);
     }
 
+    @Test
+    void retainsPartialNutritionForRecipesWithoutOfferingIncompleteImports() throws Exception {
+        responseBody = foodsResponse(foodJson(1001, "Eggplant, raw",
+                nutrientJson(1008, 25.0, "KCAL"),
+                nutrientJson(1003, 1.0, "G")));
+
+        var results = dataAccess.searchNutrition("eggplant");
+
+        assertEquals(1, results.size());
+        assertEquals(25.0, results.get(0).calories);
+        assertEquals(1.0, results.get(0).macros.protein);
+        assertNull(results.get(0).macros.carbs);
+        assertNull(results.get(0).macros.fat);
+        assertTrue(dataAccess.searchFoods("eggplant").isEmpty());
+    }
+
     /**
      * Verifies that the adapter constructs an HTTP POST
      * request with the correct search query and data types.

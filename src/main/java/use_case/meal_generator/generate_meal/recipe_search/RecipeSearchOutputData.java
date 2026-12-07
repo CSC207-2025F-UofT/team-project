@@ -3,7 +3,6 @@ package use_case.meal_generator.generate_meal.recipe_search;
 import java.util.List;
 import java.util.Objects;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.Macros;
-import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchOutputData.MainIngredients;
 
 /** Carries the ranked recipe candidates returned by a successful search. */
 public final class RecipeSearchOutputData {
@@ -48,6 +47,8 @@ public final class RecipeSearchOutputData {
         public final Double calories;
         public final String instructions;
         public final MainIngredients mainIngredients;
+        public final MainIngredients original;
+        public final RecipeNutrition nutrition;
 
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions) {
@@ -58,6 +59,12 @@ public final class RecipeSearchOutputData {
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions,
                       MainIngredients mainIngredients) {
+            this(source, title, missingIngredientNames, rows, calories, instructions, mainIngredients, null, null);
+        }
+
+        Recipe(String source, String title, List<String> missingIngredientNames,
+               List<Row> rows, Double calories, String instructions, MainIngredients mainIngredients,
+               MainIngredients original, RecipeNutrition nutrition) {
             this.source = source;
             this.title = title;
             this.missingIngredientNames = List.copyOf(missingIngredientNames);
@@ -65,6 +72,8 @@ public final class RecipeSearchOutputData {
             this.calories = calories;
             this.instructions = Objects.requireNonNullElse(instructions, "");
             this.mainIngredients = Objects.requireNonNull(mainIngredients);
+            this.original = original;
+            this.nutrition = nutrition;
         }
     }
 

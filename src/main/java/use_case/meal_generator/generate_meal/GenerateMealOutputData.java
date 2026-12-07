@@ -1,6 +1,7 @@
 package use_case.meal_generator.generate_meal;
 
 import entity.NutritionTotals;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeNutrition;
 
 import java.util.List;
 import java.util.Objects;
@@ -52,6 +53,8 @@ public final class GenerateMealOutputData {
         public final Double calories;
         public final String instructions;
         public final MainIngredients mainIngredients;
+        public final MainIngredients original;
+        public final RecipeNutrition nutrition;
         public final GeneratedDish generatedDish;
         public final String saveUnavailableReason;
 
@@ -64,6 +67,14 @@ public final class GenerateMealOutputData {
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions,
                       MainIngredients mainIngredients, GeneratedDish generatedDish, String saveUnavailableReason) {
+            this(source, title, missingIngredientNames, rows, calories, instructions, mainIngredients,
+                    generatedDish, saveUnavailableReason, null, null);
+        }
+
+        Recipe(String source, String title, List<String> missingIngredientNames,
+               List<Row> rows, Double calories, String instructions, MainIngredients mainIngredients,
+               GeneratedDish generatedDish, String saveUnavailableReason,
+               MainIngredients original, RecipeNutrition nutrition) {
             this.source = Objects.requireNonNull(source);
             this.title = Objects.requireNonNull(title);
             this.missingIngredientNames = List.copyOf(missingIngredientNames);
@@ -71,6 +82,8 @@ public final class GenerateMealOutputData {
             this.calories = calories;
             this.instructions = Objects.requireNonNullElse(instructions, "");
             this.mainIngredients = Objects.requireNonNull(mainIngredients);
+            this.original = original;
+            this.nutrition = nutrition;
             this.generatedDish = generatedDish;
             this.saveUnavailableReason = Objects.requireNonNull(saveUnavailableReason);
         }

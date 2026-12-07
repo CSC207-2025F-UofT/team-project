@@ -26,6 +26,12 @@ public final class GenerateMealController {
         useCase.loadIngredients();
     }
 
+    public void correctIngredient(int recipeIndex, GenerateMealViewModel.Recipe recipe, int ingredientIndex,
+                                  List<String> fields) {
+        useCase.correctIngredient(new GenerateMealInputData.IngredientCorrection(recipeIndex, recipe.nutrition,
+                ingredientIndex, fields.get(0), fields.get(1), fields.get(2), fields.get(3), fields.get(4)));
+    }
+
     public void loadMealSlots(LocalDate date) {
         saveGeneratedDish.loadMealSlots(date);
     }
