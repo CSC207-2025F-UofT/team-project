@@ -2,6 +2,7 @@ package view;
 
 import interface_adapter.exam.ExamController;
 import interface_adapter.exam.ExamViewModel;
+import interface_adapter.exam.ExamViewModel.Screen;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -24,9 +25,11 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import use_case.exam.ExamOutputData.Stage;
 
 public final class ExamView extends JPanel {
+    // Leave space for the radio control and scrollbar at the game's minimum width.
+    private static final int ANSWER_TEXT_WIDTH = 470;
+
     private final ExamController controller;
     private final ExamViewModel model;
     private final Runnable backToStreet;
@@ -70,7 +73,7 @@ public final class ExamView extends JPanel {
         }
         ExamViewModel.State state = model.getState();
         boolean active = state != null && !state.finished
-                && (state.stage == Stage.QUESTION || state.stage == Stage.FEEDBACK);
+                && (state.stage == Screen.QUESTION || state.stage == Screen.FEEDBACK);
         if (active && JOptionPane.showConfirmDialog(this,
                 "Leave the exam? Spent energy will not be refunded. No grade will be recorded.",
                 "Leave exam", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
@@ -122,19 +125,19 @@ public final class ExamView extends JPanel {
         message.setText(busy ? "Loading..." : model.getError().isBlank() ? " " : model.getError());
         body.removeAll();
         back.setEnabled(!busy);
-        if (state.stage == Stage.LEFT) {
+        if (state.stage == Screen.LEFT) {
             if (!busy && lastLeft != state) {
                 lastLeft = state;
                 backToStreet.run();
             }
-        } else if (state.stage == Stage.COURSES) {
+        } else if (state.stage == Screen.COURSES) {
             showCourses(state);
-        } else if (state.stage == Stage.CONFIRM) {
+        } else if (state.stage == Screen.CONFIRM) {
             body.add(text(state.courseName + "\n\n" + state.instructions, 8), BorderLayout.CENTER);
             JButton start = new JButton("Start Boss Battle");
             start.addActionListener(event -> runInBackground(() -> controller.start(state.courseId)));
             body.add(start, BorderLayout.SOUTH);
-        } else if (state.stage == Stage.RESULT) {
+        } else if (state.stage == Screen.RESULT) {
             body.add(text(state.courseName + "\n\n" + state.result, 8), BorderLayout.CENTER);
             JButton courses = new JButton("Other Courses");
             courses.addActionListener(event -> refresh());
@@ -194,10 +197,13 @@ public final class ExamView extends JPanel {
         ButtonGroup answers = new ButtonGroup();
         for (int i = 0; i < state.options.size(); i++) {
             final int index = i;
-            JRadioButton option = new JRadioButton((char) ('A' + i) + ". " + state.options.get(i));
+            String answer = (char) ('A' + i) + ". " + state.options.get(i);
+            JRadioButton option = new JRadioButton(wrappedAnswer(answer));
+            option.setAlignmentX(Component.LEFT_ALIGNMENT);
+            option.getAccessibleContext().setAccessibleName(answer);
             option.setName("exam.answer." + i);
             option.setSelected(selectedAnswer == i);
-            option.setEnabled(state.stage == Stage.QUESTION && i != state.eliminatedOption);
+            option.setEnabled(state.stage == Screen.QUESTION && i != state.eliminatedOption);
             option.addActionListener(event -> selectedAnswer = index);
             answers.add(option);
             question.add(option);
@@ -206,25 +212,28 @@ public final class ExamView extends JPanel {
             question.add(text(state.feedback, 2));
         }
         if (state.shieldActive) {
-            question.add(new JLabel("Shield ready: blocks your next wrong answer."));
+            JLabel shieldStatus = new JLabel("Shield ready: blocks your next wrong answer.");
+            shieldStatus.setAlignmentX(Component.LEFT_ALIGNMENT);
+            question.add(shieldStatus);
         }
-        body.add(new JScrollPane(question), BorderLayout.CENTER);
+        body.add(new JScrollPane(question, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER), BorderLayout.CENTER);
 
         JPanel actions = new JPanel();
         JButton hint = new JButton("Hint");
-        hint.setEnabled(state.stage == Stage.QUESTION && state.hintAvailable);
+        hint.setEnabled(state.stage == Screen.QUESTION && state.hintAvailable);
         hint.addActionListener(event -> runInBackground(() -> controller.hint(state.attemptId, state.questionIndex)));
         JButton shield = new JButton("Shield");
-        shield.setEnabled(state.stage == Stage.QUESTION && state.shieldAvailable);
+        shield.setEnabled(state.stage == Screen.QUESTION && state.shieldAvailable);
         shield.addActionListener(event ->
                 runInBackground(() -> controller.shield(state.attemptId, state.questionIndex)));
         actions.add(hint);
         actions.add(shield);
-        JButton submit = new JButton(state.stage == Stage.QUESTION ? "Submit Answer"
+        JButton submit = new JButton(state.stage == Screen.QUESTION ? "Submit Answer"
                 : state.finished ? "View Result" : "Next Question");
         submit.addActionListener(event -> {
             int answer = selectedAnswer;
-            if (state.stage == Stage.QUESTION) {
+            if (state.stage == Screen.QUESTION) {
                 runInBackground(() -> controller.answer(state.attemptId, state.questionIndex, answer));
             } else {
                 runInBackground(() -> controller.next(state.attemptId, state.questionIndex));
@@ -242,12 +251,19 @@ public final class ExamView extends JPanel {
         return bar;
     }
 
+    private static String wrappedAnswer(String answer) {
+        String escaped = answer.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>");
+        return "<html><div style='width: " + ANSWER_TEXT_WIDTH + "px'>" + escaped + "</div></html>";
+    }
+
     private JTextArea text(String value, int rows) {
         JTextArea text = new JTextArea(value, rows, 30);
         text.setEditable(false);
         text.setLineWrap(true);
         text.setWrapStyleWord(true);
         text.setOpaque(false);
+        text.setAlignmentX(Component.LEFT_ALIGNMENT);
         text.setMaximumSize(new Dimension(Integer.MAX_VALUE, text.getPreferredSize().height));
         return text;
     }

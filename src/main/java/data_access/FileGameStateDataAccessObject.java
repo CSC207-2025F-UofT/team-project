@@ -15,7 +15,7 @@ import org.json.JSONArray;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import use_case.challenge.ChallengeOverview;
+import use_case.challenge.ChallengeSnapshot;
 import use_case.challenge.ChallengeStateException;
 import use_case.challenge.ChallengeStateGateway;
 import use_case.choose_major.AcademicRecordAccess;
@@ -119,8 +119,9 @@ public class FileGameStateDataAccessObject
         }
         try {
             JSONObject json = new JSONObject(Files.readString(file, StandardCharsets.UTF_8));
-            if (json.getInt("version") != 1 && json.getInt("version") != FORMAT_VERSION) {
-                throw new InvalidCheckpointException("Unsupported checkpoint version: " + json.getInt("version"));
+            int version = json.getInt("version");
+            if (version != 1 && version != FORMAT_VERSION) {
+                throw new InvalidCheckpointException("Unsupported checkpoint version: " + version);
             }
             GameDay day = new GameDay(json.getInt("dayNumber"), LocalDate.parse(json.getString("startDate")));
             int energy = json.getInt("energy");
@@ -136,6 +137,15 @@ public class FileGameStateDataAccessObject
                         w.getDouble("high"), w.getDouble("low"));
             }
             Major savedMajor = json.has("major") ? majorFromJson(json.getJSONObject("major")) : null;
+            if (savedMajor == null && version == 1 && json.has("majorId")) {
+                String majorId = json.getString("majorId");
+                savedMajor = UoftProgramSources.all().stream()
+                        .filter(program -> program.getId().equals(majorId))
+                        .map(UoftProgramSources.Program::getFallback)
+                        .filter(Major::isPlayable)
+                        .findFirst()
+                        .orElseThrow(() -> new InvalidCheckpointException("Unknown playable major: " + majorId));
+            }
             AcademicRecord restoredRecord = readAcademic(json.optJSONObject("academic"), savedMajor);
             // Only replace the state once everything has been read successfully.
             currentDay = day;
@@ -206,7 +216,7 @@ public class FileGameStateDataAccessObject
     }
 
     @Override
-    public synchronized ChallengeOverview loadOverview() throws ChallengeStateException {
+    public synchronized ChallengeSnapshot loadOverview() throws ChallengeStateException {
         return challenges.loadOverview();
     }
 
@@ -285,19 +295,19 @@ public class FileGameStateDataAccessObject
     }
 
     @Override
-    public synchronized ChallengeOverview startChallenge(String courseId, String attemptId, int energyCost)
+    public synchronized ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
             throws ChallengeStateException {
         return challenges.startChallenge(courseId, attemptId, energyCost);
     }
 
     @Override
-    public synchronized ChallengeOverview completeChallenge(String courseId, String attemptId, ChallengeResult result)
+    public synchronized ChallengeSnapshot completeChallenge(String courseId, String attemptId, ChallengeResult result)
             throws ChallengeStateException {
         return challenges.completeChallenge(courseId, attemptId, result);
     }
 
     @Override
-    public synchronized ChallengeOverview abandonChallenge(String attemptId) throws ChallengeStateException {
+    public synchronized ChallengeSnapshot abandonChallenge(String attemptId) throws ChallengeStateException {
         return challenges.abandonChallenge(attemptId);
     }
 

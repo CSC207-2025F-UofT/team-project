@@ -41,10 +41,11 @@ flowchart LR
 
 The entity and use-case packages import no Swing, HTTP or JSON libraries. The interactor does not know the
 actual Player, Course, AcademicRecord, save file, or scraper implementation. `ChallengeCourse` and
-`ChallengeOverview` are immutable projections, not replacement academic entities or a second Player.
+`ChallengeSnapshot` are immutable projections, not replacement academic entities or a second Player.
 
-The view calls its controller from a `SwingWorker`. The presenter converts output into plain view state;
-the view dispatches rendering to the EDT. `ClassChallengeFactory` creates and connects the objects.
+The view calls its controller from a `SwingWorker`. The interactor sends display values and expected
+errors through the output boundary. The presenter builds the view state, and the view renders it on the EDT.
+`ClassChallengeFactory` creates and connects the objects.
 
 ```mermaid
 sequenceDiagram
@@ -59,7 +60,7 @@ sequenceDiagram
     UC->>HF: Load three practice questions
     alt API or data failure
         HF-->>UC: Throw QuestionLoadException
-        UC-->>UI: Controller presents error; confirmation stays available
+        UC-->>UI: Presenter shows the error and keeps confirmation available
     else Questions valid
         UC->>State: Atomically revalidate, lock activity and spend 20 energy
         UC-->>UI: Question without the correct answer
@@ -106,12 +107,12 @@ the broad MMLU subject in `Course.getQuestionCategory()`.
 The adapter implements:
 
 ```java
-ChallengeOverview loadOverview() throws ChallengeStateException;
-ChallengeOverview startChallenge(String courseId, String attemptId, int energyCost)
+ChallengeSnapshot loadOverview() throws ChallengeStateException;
+ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
         throws ChallengeStateException;
-ChallengeOverview completeChallenge(String courseId, String attemptId, ChallengeResult result)
+ChallengeSnapshot completeChallenge(String courseId, String attemptId, ChallengeResult result)
         throws ChallengeStateException;
-ChallengeOverview abandonChallenge(String attemptId) throws ChallengeStateException;
+ChallengeSnapshot abandonChallenge(String attemptId) throws ChallengeStateException;
 ```
 
 - Start must atomically recheck enrolment, unfinished status, energy, and the shared activity lock, then
@@ -168,7 +169,8 @@ List<Question> exam = gateway.getQuestions(
 
 The gateway returns exactly the requested number of distinct questions, or throws `QuestionLoadException`.
 The selection supports one to three PRACTICE questions and one to five EXAM questions per course.
-Existing three-question exam requests retain the same questions and ordering. UC3 owns answer hiding,
+On the same game day, a three-question exam request returns the first three of that day's five.
+UC3 owns answer hiding,
 hint eligibility, energy policy, grading and final exam persistence.
 
 `QuestionSession` supports editing exam answers, checking completeness, counting correct answers and using
@@ -185,12 +187,12 @@ UC2 still awards points only after its full three-question challenge is complete
 
 | Course ID | Course / QuestionTopic | MMLU subject | Practice row IDs | Exam row IDs |
 |---|---|---|---|---|
-| CS101 | Programming Foundation / PROGRAMMING_FOUNDATION | high_school_computer_science | 1, 21, 29 | 59, 60, 72, 65, 83 |
-| CS201 | Software Design / SOFTWARE_DESIGN | high_school_computer_science | 4, 20, 34 | 57, 63, 93, 69, 71 |
-| BIO101 | Cell Biology / CELL_BIOLOGY | high_school_biology | 5, 18, 19 | 62, 67, 97, 84, 99 |
-| BIO201 | Ecology / ECOLOGY | high_school_biology | 8, 21, 26 | 64, 82, 91, 79, 88 |
-| HIST101 | World History / WORLD_HISTORY | high_school_world_history | 15, 23, 49 | 53, 57, 89, 62, 68 |
-| HIST201 | Historical Perspective / HISTORICAL_PERSPECTIVE | high_school_world_history | 5, 38, 41 | 59, 64, 65, 79, 97 |
+| CS101 | Programming Foundation / PROGRAMMING_FOUNDATION | high_school_computer_science | 1, 21, 29, 15, 22, 35, 37, 0, 24, 47 | 59, 60, 72, 65, 83, 51, 68, 80, 88, 90, 92, 87, 75, 54, 62, 95 |
+| CS201 | Software Design / SOFTWARE_DESIGN | high_school_computer_science | 4, 20, 34, 12, 13, 26, 32, 43, 48, 40 | 57, 63, 93, 69, 71, 56, 74, 77, 66, 58, 94, 78, 52, 89, 82, 91 |
+| BIO101 | Cell Biology / CELL_BIOLOGY | high_school_biology | 5, 18, 19, 2, 25, 27, 44, 47, 17, 23 | 62, 67, 97, 84, 99, 52, 54, 77, 83, 86, 89, 95, 78, 66, 61, 65 |
+| BIO201 | Ecology / ECOLOGY | high_school_biology | 8, 21, 26, 13, 33, 34, 45, 49, 0, 4 | 64, 82, 91, 79, 88, 55, 63, 80, 90, 98, 50, 51, 53, 76, 81, 96 |
+| HIST101 | World History / WORLD_HISTORY | high_school_world_history | 15, 23, 49, 0, 3, 13, 16, 36, 43, 29 | 53, 57, 88, 62, 68, 50, 60, 71, 76, 81, 84, 87, 92, 95, 98, 82 |
+| HIST201 | Historical Perspective / HISTORICAL_PERSPECTIVE | high_school_world_history | 5, 38, 41, 6, 10, 17, 25, 31, 33, 34 | 59, 58, 65, 79, 97, 61, 63, 66, 67, 69, 74, 77, 80, 72, 83, 91 |
 
 The provider is a dataset API, not a question-generation service. It has **no difficulty setting**. These
 remote selections favour elementary operations, specifications/testing/documentation, cell structures,
@@ -200,8 +202,11 @@ provider limitations; the source answer is displayed rather than inventing an ex
 
 Practice fetches rows 0–49; exams fetch 50–99. Only row references are stored in production, never question
 text or answers. Every call fetches the remote page again; those references provide no offline behaviour.
-The two purposes have disjoint question IDs per course. A cancelled retry uses the same practice selection
-and costs energy again, but there is still at most one completed/rewarded challenge per course.
+The game supplies the current day after Rest or Continue. Each course rotates through ten practice rows
+and sixteen exam rows. Consecutive days share no questions for the same course and purpose. Individual
+questions can recur later in the rotation. Retrying an unfinished activity on the same day uses the
+same selection. The default gateway for standalone checks uses Day 1. Completed results can still be
+viewed without a new request.
 
 Example endpoint:
 

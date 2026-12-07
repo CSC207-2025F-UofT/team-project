@@ -9,8 +9,10 @@ import entity.Question;
 import interface_adapter.exam.ExamController;
 import interface_adapter.exam.ExamPresenter;
 import interface_adapter.exam.ExamViewModel;
+import interface_adapter.exam.ExamViewModel.Screen;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Rectangle;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
@@ -19,11 +21,12 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import javax.swing.AbstractButton;
+import javax.swing.JScrollPane;
+import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.exam.ExamInteractor;
-import use_case.exam.ExamOutputData.Stage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,6 +34,65 @@ class ExamViewTest {
     @TempDir Path directory;
     private ExamView view;
     private ExamViewModel model;
+
+    @Test
+    void longAnswersFitTheViewportAndRemainReachableInASmallerWindow() throws Exception {
+        FileGameStateDataAccessObject state = new FileGameStateDataAccessObject(directory.resolve("layout.json"),
+                new GameDay(1, LocalDate.of(2025, 9, 2)), new Player(100, 100));
+        state.getAcademicRecord().confirmMajor(InMemoryMajorCatalog.predefined().findById("cs").orElseThrow());
+        List<String> answers = List.of(
+                "Documentation should never be changed after it is first written.",
+                "Documentation is only needed during development; it is not needed after a program is completed.",
+                "Documentation helps when programmers collaborate but not when a programmer works individually on a project.",
+                "Documentation is useful during initial program development and also when modifications are made "
+                        + "to existing programs.");
+        List<Question> questions = IntStream.range(0, 5).mapToObj(i -> new Question("layout-" + i,
+                "Which of the following is a true statement about program documentation?", answers, 3, null))
+                .collect(Collectors.toList());
+        SwingUtilities.invokeAndWait(() -> {
+            model = new ExamViewModel();
+            view = new ExamView(new ExamController(new ExamInteractor(state,
+                    (topic, purpose, count) -> questions, new ExamPresenter(model))), model, () -> { });
+            view.refresh();
+        });
+        waitFor(() -> ready("View Exam"));
+        click("View Exam");
+        waitFor(() -> ready("Start Boss Battle"));
+        click("Start Boss Battle");
+        waitFor(() -> ready("Submit Answer"));
+
+        SwingUtilities.invokeAndWait(() -> {
+            assertAnswersVisible(answers, 900, 650, false);
+            assertAnswersVisible(answers, 720, 480, true);
+        });
+    }
+
+    private void assertAnswersVisible(List<String> answers, int width, int height, boolean mayScroll) {
+        view.setSize(width, height);
+        layout(view);
+        for (int index = 0; index < answers.size(); index++) {
+            AbstractButton answer = button(view, (char) ('A' + index) + ". " + answers.get(index));
+            assertNotNull(answer);
+            assertTrue(answer.isEnabled());
+            JScrollPane scroll = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, answer);
+            JViewport viewport = scroll.getViewport();
+            if (mayScroll) {
+                answer.scrollRectToVisible(new Rectangle(answer.getSize()));
+            }
+            Rectangle bounds = SwingUtilities.convertRectangle(answer.getParent(), answer.getBounds(), viewport);
+            assertTrue(new Rectangle(viewport.getSize()).contains(bounds),
+                    "Answer " + (index + 1) + " is clipped at width " + width + ": " + bounds);
+        }
+    }
+
+    private void layout(Container container) {
+        container.doLayout();
+        for (Component component : container.getComponents()) {
+            if (component instanceof Container) {
+                layout((Container) component);
+            }
+        }
+    }
 
     @Test
     void playBattleWithSkillsThroughSwingButtons() throws Exception {
@@ -73,7 +135,7 @@ class ExamViewTest {
             waitFor(() -> ready(next));
             click(next);
         }
-        waitFor(() -> model.getState().stage == Stage.RESULT && ready("Back to Street"));
+        waitFor(() -> model.getState().stage == Screen.RESULT && ready("Back to Street"));
         assertTrue(model.getState().result.contains("Grade: B"));
         assertEquals(40, state.getPlayer().getEnergy());
         assertNotNull(state.getAcademicRecord().getCourseProgress().get("CS101").getExamResult());
@@ -92,8 +154,11 @@ class ExamViewTest {
 
     private AbstractButton button(Container parent, String text) {
         for (Component component : parent.getComponents()) {
-            if (component instanceof AbstractButton && text.equals(((AbstractButton) component).getText())) {
-                return (AbstractButton) component;
+            if (component instanceof AbstractButton) {
+                AbstractButton button = (AbstractButton) component;
+                if (text.equals(button.getAccessibleContext().getAccessibleName())) {
+                    return button;
+                }
             }
             if (component instanceof Container) {
                 AbstractButton found = button((Container) component, text);
