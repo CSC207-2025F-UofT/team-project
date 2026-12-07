@@ -1,6 +1,7 @@
 package frameworks.view;
 
 import java.awt.BorderLayout;
+import java.awt.event.ActionListener;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -13,9 +14,12 @@ import interface_adapter.navigation.NavigationController;
 import interface_adapter.role_select.RoleSelectViewModel;
 
 /**
- * First screen: choose to continue as an adopter or as the admin.
+ * Login home page: choose to continue as an adopter or as the admin,
+ * or go back to browsing the pet gallery without logging in.
  */
 public class RoleSelectView extends JPanel {
+
+    private final JButton backToGalleryButton = FormUtils.linkButton("\u2190 Back to Pet Gallery");
 
     public RoleSelectView(NavigationController navigationController) {
         setLayout(new BorderLayout());
@@ -30,6 +34,8 @@ public class RoleSelectView extends JPanel {
         signupLink.addActionListener(e -> navigationController.goTo(AdopterSignupViewModel.VIEW_NAME));
 
         final JLabel or = FormUtils.authSubtitle("or");
+        // What this button does is set from Main (same pattern as PetGalleryView's buttons),
+        // so this view doesn't need to know about the gallery.
 
         final JPanel form = FormUtils.authForm();
         form.add(FormUtils.authTitle("Pet Adoption"));
@@ -43,6 +49,18 @@ public class RoleSelectView extends JPanel {
         form.add(or);
         form.add(FormUtils.gap(10));
         form.add(adminButton);
+        form.add(FormUtils.gap(24));
+        form.add(backToGalleryButton);
         add(FormUtils.centerOnPage(form), BorderLayout.CENTER);
+    }
+
+    /** Sets what happens when the user clicks "Back to Pet Gallery". */
+    public void setBackToGalleryAction(ActionListener listener) {
+        for (ActionListener existing : backToGalleryButton.getActionListeners()) {
+            backToGalleryButton.removeActionListener(existing);
+        }
+        if (listener != null) {
+            backToGalleryButton.addActionListener(listener);
+        }
     }
 }
