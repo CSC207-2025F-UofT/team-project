@@ -76,6 +76,27 @@ class LibraryRemoveMenuTest {
             assertFalse(find(f.view, JButton.class, "Open Paper").isEnabled());
         });
     }
+    @Test void deleteButtonRemovesSelectionAndDisablesWithoutSelection() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Fixture f = new Fixture();
+            JButton delete = find(f.view, JButton.class, "Delete");
+            assertFalse(delete.isEnabled());
+            JList<?> list = find(f.view, JList.class, null);
+            list.setSelectedIndex(1);
+            assertTrue(delete.isEnabled());
+            delete.doClick();
+            assertEquals(List.of("https://example.org/a"), f.library.getSavedUrls());
+            assertEquals(f.library.getSavedUrls(), f.model.getState().getSavedUrls());
+            assertEquals("Paper removed successfully.", f.view.message);
+            assertFalse(delete.isEnabled());
+            list.setSelectedIndex(0);
+            delete.doClick();
+            assertTrue(f.library.getSavedUrls().isEmpty());
+            assertNotNull(find(f.view, JLabel.class, "Saved papers: 0"));
+            assertFalse(delete.isEnabled());
+        });
+    }
+
     @Test void leftClickAndBlankSpaceDoNotOpenRemovalMenu() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             Fixture f = new Fixture();

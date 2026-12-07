@@ -339,7 +339,8 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         JScrollPane abstractScroll = new JScrollPane(detailAbstractArea);
         abstractScroll.setBorder(BorderFactory.createTitledBorder("Abstract"));
 
-        JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        // Reserve both rows so narrow panels and enlarged fonts cannot clip wrapped actions.
+        JPanel actionRow = new JPanel(new java.awt.GridLayout(2, 2, 8, 6));
         openLinkButton.setEnabled(false);
         copyLinkButton.setEnabled(false);
         savePaperButton.setEnabled(false);
