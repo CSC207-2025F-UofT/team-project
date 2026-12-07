@@ -78,24 +78,21 @@ public final class Main {
     static JPanel testingGrounds(JMenuBar menuBar) {
         Map<String, Supplier<Scene>> scenes = sampleScenes();
         JPanel center = new JPanel(new BorderLayout());
-        String first = scenes.keySet().iterator().next();
-        showScene(createPreview(scenes.get(first).get()), center, menuBar);
-
         JComboBox<String> picker = new JComboBox<>(scenes.keySet().toArray(new String[0]));
-        picker.addActionListener(event ->
-                showScene(createPreview(scenes.get(picker.getSelectedItem()).get()), center, menuBar));
+        picker.addActionListener(event -> showScene(
+                createPreview(scenes.get(picker.getSelectedItem()).get()), picker, center, menuBar));
 
-        JPanel root = new JPanel(new BorderLayout());
-        root.add(picker, BorderLayout.NORTH);
-        root.add(center, BorderLayout.CENTER);
-        return root;
+        String first = scenes.keySet().iterator().next();
+        showScene(createPreview(scenes.get(first).get()), picker, center, menuBar);
+        return center;
     }
 
     /**
-     * Shows the scene in the center and makes its File menu the first menu in the bar,
-     * so Save and Load act on the scene that is on screen.
+     * Shows the scene in the center, moves the template picker into its left panel,
+     * and makes its File menu the first menu in the bar, so Save and Load act on the scene on screen.
      */
-    private static void showScene(ScenePanel scene, JPanel center, JMenuBar menuBar) {
+    private static void showScene(ScenePanel scene, JComboBox<String> picker, JPanel center, JMenuBar menuBar) {
+        scene.showTemplatePicker(picker);
         center.removeAll();
         center.add(scene, BorderLayout.CENTER);
         center.revalidate();

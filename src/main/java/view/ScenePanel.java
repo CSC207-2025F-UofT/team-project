@@ -9,7 +9,9 @@ import interface_adapter.drop_object.DropObjectViewModel;
 import interface_adapter.remove_object.RemoveObjectController;
 import interface_adapter.remove_object.RemoveObjectViewModel;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
@@ -44,6 +46,8 @@ public final class ScenePanel extends JPanel implements SceneView {
     private static final double MAX_TICK_SECONDS = 0.1;
 
     private final JPanel statusBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
+    /** Holds the template picker above the prompt box; empty until {@link #showTemplatePicker} is called. */
+    private final JPanel templateSlot = new JPanel(new BorderLayout(0, 6));
     private final JPanel simulationControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 7));
     private final JMenu fileMenu = new JMenu("File");
     private final JMenuItem saveItem = new JMenuItem("Save Scene...");
@@ -155,9 +159,27 @@ public final class ScenePanel extends JPanel implements SceneView {
     }
 
     public void addPromptPanel() {
+        JPanel stack = new JPanel(new BorderLayout());
+        stack.add(templateSlot, BorderLayout.NORTH);
+        stack.add(prompts, BorderLayout.CENTER);
         JPanel west = new JPanel(new BorderLayout());
-        west.add(prompts, BorderLayout.NORTH);
+        west.add(stack, BorderLayout.NORTH);
         add(west, BorderLayout.WEST);
+    }
+
+    /**
+     * Shows a picker of built-in landscapes above the prompt box, labelled as templates.
+     * The same picker can be handed to each new panel; Swing moves it out of the old one.
+     */
+    public void showTemplatePicker(JComponent picker) {
+        templateSlot.removeAll();
+        JLabel label = new JLabel("Start from a template");
+        label.setLabelFor(picker);
+        templateSlot.setBorder(BorderFactory.createEmptyBorder(8, 8, 4, 8));
+        templateSlot.add(label, BorderLayout.NORTH);
+        templateSlot.add(picker, BorderLayout.CENTER);
+        templateSlot.revalidate();
+        templateSlot.repaint();
     }
 
     @Override
