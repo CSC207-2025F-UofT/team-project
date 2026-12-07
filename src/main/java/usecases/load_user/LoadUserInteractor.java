@@ -41,7 +41,7 @@ public class LoadUserInteractor implements LoadUserInputBoundary {
         String username = inputData.getUsername();
         if (username.equalsIgnoreCase(userStorage.getUsername())) {
             loadMonthListInteractor.execute(new LoadMonthListInputData(true));
-            presenter.userLoaded(new LoadUserOutputData("User already loaded", false, true));
+            presenter.userLoaded(new LoadUserOutputData("User already loaded", username, false, true));
             return;
         }
 
@@ -50,7 +50,7 @@ public class LoadUserInteractor implements LoadUserInputBoundary {
 
         if (games.isEmpty()) {
             loadMonthListInteractor.execute(new LoadMonthListInputData(true));
-            presenter.userLoaded(new LoadUserOutputData(isMemory ? "" : "User not found", false, false));
+            presenter.userLoaded(new LoadUserOutputData(isMemory ? "" : "User not found",username,  false, false));
             return;
         }
 
@@ -76,6 +76,6 @@ public class LoadUserInteractor implements LoadUserInputBoundary {
                 "Downloaded from " + chessRepo.getSource() + (saved ?
                         " and saved" :
                         ", save failed"),
-                true, false));
+                username, true, false));
     }
 }
