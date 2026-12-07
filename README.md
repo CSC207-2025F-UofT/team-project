@@ -103,29 +103,36 @@ Lastly, users will be able to export playlists they create or discover directly 
 **Primary Actor:** User
 
 **Preconditions:**
-- The application is running.
-- The user has access to the search functionality.
+- The user is logged in and on the logged-in screen.
+- The user has connected their Spotify account, and the Spotify session has not expired.
   
 **Trigger:**
 
-- The user enters a search query.
+- The user types a query in the search bar and clicks Search (or presses Enter).
 
 **Success Outcome:**
 
-- The application displays songs matching the user's search query.
+- The song panel below the search bar shows the top 10 songs matching the query, with each song's title, artist(s), album, and release year.
 
 **Main Success Scenario:**
-1. The user opens the search feature.
-2. The user enters a song title, artist name, or keyword.
-3. The application sends the search query to the Spotify API.
-4. Spotify returns matching songs.
-5. The application processes the search results.
-6. The application displays the matching songs, including their titles, artists, and album information.
+1. The user types a song title, artist name, or keyword into the search bar on the logged-in screen.
+2. The user clicks Search or presses Enter.
+3. The application removes extra spaces from the start and end of the query and checks that it is not empty.
+4. The application checks that a user is logged in and that their Spotify account is connected and the session has not expired.
+5. The application searches Spotify for tracks that match the query, in the background so the screen does not freeze.
+6. Spotify returns the matching tracks.
+7. The application shows up to 10 results in the song panel, with the message "Top N results for "query"".
    
 **Extensions:**
-- 2a. The user enters an empty search query. The application prompts the user to enter a search term.
-- 4a. No matching songs are found. The application informs the user and suggests trying another query.
-- 4b. The Spotify API request fails. The application displays an error and allows the user to retry.
+- 2a. The user starts a new search before the previous one finishes. Searches run one at a time in order, so the panel ends up showing the results of the latest search.
+- 3a. The query is empty or only spaces. The application shows "Enter a song title, artist name, or keyword to search."
+- 4a. No user is logged in. The application shows an error saying so.
+- 4b. The user has not connected Spotify. The application asks them to connect their Spotify account.
+- 4c. The Spotify session has expired. The application asks the user to disconnect and reconnect Spotify.
+- 5a. Spotify cannot be reached, rejects the session, limits the number of requests, or returns an unexpected response. The application shows an error explaining what went wrong, and the user can search again.
+- 6a. No songs match the query. The application shows "No songs found for "query"." and an empty list.
+- 7a. A song has no listed artist or no release year. The application shows "Unknown artist" or leaves the year blank.
+- 7b. The user logs out. The song list is cleared, so the next user does not see it.
 
 ### Generate Personalized Playlist
 Primary Actor: User
