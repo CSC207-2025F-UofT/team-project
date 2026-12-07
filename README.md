@@ -1,16 +1,10 @@
-# Team Project
+# Fashion Discovery App
 
-***Please keep this up-to-date with information about your project throughout the term.
+A Java Swing desktop app for discovering clothing. Users browse a large catalog of fashion
+items from many brands, search by description or by colour, filter by gender and price, open
+a product's details, and save items into named collections that are kept in their account
+between sessions.
 
-The readme should include information such as:
-- a summary of what your application is all about
-- a list of the user stories, along with who is responsible for each one
-- information about the API(s) that your project uses 
-- screenshots or animations demonstrating current functionality
-
-By keeping this README up-to-date,
-your team will find it easier to prepare for the final presentation
-at the end of the term.***
 ---
 
 # Team Members
@@ -22,159 +16,191 @@ at the end of the term.***
 
 ---
 
-# Idea 
-- fashion discovery platform 
-- similar to pinterest, but for fashion (or like the roblox marketplace).
-- clothing would include tops, bottoms, footwear, accessories (rings, necklaces, bracelets, etc..), hats, bags, and more.
-
----
-
-# Domain
-## Domain description
-This project addresses the domain of **Fashion**.
-### Core Entities:
-
-- Item: Represents a piece of clothing
-- ...
-
-### Critical Business Rules:
-
-- ...
-- ...
-
-## Main Features: 
-- browse + scroll through a variety of fashion items from different brands
-- filter clothing items by category, price range, size, brand, and style (i.e, color, pattern, casual, formal, etc.)
-- search bar (mainly by name)
-- save items which can be viewed in a different section
-
-extra features (potential, not required for MVP): 
-- image search
-- login feature (important for unlocking more features)
-- get personalized recommendations based on saved items
-- AI outfit builder based on saved items 
-  - add filters to generated outfits for themes and price ranges
-- create mood boards/collections of saved items
-- item description page with more details about the item, including price, brand, and similar items
-
-## Software Design & Architecture
-This application follows **Clean Architecture** principles to ensure high cohesion and low coupling.
-
-- Entities: Located in the innermost layer, containing the core business logic described above.
-- Use Cases: Coordinate the flow of data to and from entities to achieve system goals.
----
 # User Stories
-## User story 1
 
-- As a fashionista, I want to find accessories that go with my outfit
-## User story 2
+Each story is built as its own use case (or group of use cases), owned by one team member.
 
-- As a student, I want to make a shopping list within my budget
-## User story 3
-
-- As a white-collar worker, I want to look for formal clothing
-## User story 4
-
-- As a user, I want to be able to sign up and login to have access to my saved items from different devices
+| # | User story | Use cases | Owner |
+|---|---|---|---|
+| 1 | As a shopper, I want to scroll through clothing and narrow it down by what I describe, the colours I like, gender and my budget, so I find items I want quickly. | Browse items (`uses.browse`) | Tristan Cao |
+| 2 | As a user, I want to sign up and log in so that my saved items follow me to any device. | Sign up (`uses.signup`), Log in (`uses.login`) | Daniel Yang |
+| 3 | As a fashionista, I want to group items into collections (e.g. "Summer", "Work") so I can plan outfits. | Add / remove collection, view collections, view a collection's items, choose a product's collections (`uses.addOutfit`, `uses.removeOutfit`, `uses.getOutfits`, `uses.getOutfitProducts`, `uses.getOutfitSelection`, `uses.saveOutfitSelection`) | Luke Le |
+| 4 | As a shopper, I want to open an item to see its photos, price, brand and details, and save it from there. | View product (`uses.viewProduct`), Save account (`uses.saveUser`), Log out (`uses.logout`) | Jessy Mclellan-Wang |
 
 ---
-# Use cases  
+
+# Features
+
+- **Browse:** a scrolling grid of product cards that loads more items as you reach the bottom.
+- **Search by description:** type what you want ("black leather boots"); results are ranked by
+  meaning, not just matching words, using text embeddings.
+- **Search by colour:** pick colours and get the items whose colours are closest.
+- **Filters:** gender and a price range, combinable with search.
+- **Product page:** photos, price (and sale price), brand, materials, key features and a link
+  to the store.
+- **Collections:** a "Saved" collection plus any number of named ones. A bookmark on the
+  product page lets you tick the collections an item belongs in.
+- **Accounts:** sign up, log in, save and log out. Collections are stored in the database and
+  are there again the next time you log in, from any machine.
+
+---
+
+# APIs
+
+| API | What it is used for | Where |
+|---|---|---|
+| **Azure Cosmos DB (NoSQL)** | Stores the product catalog and user accounts with their collections. Product queries are parameterised and use Cosmos vector search for similarity ranking. | `data.product.CosmosDataBase`, `data.user.CosmosUserDataBase` |
+| **Azure AI Foundry embeddings** | Turns the user's search text into a vector, which is compared with each product's stored embedding. | `data.embedding.TextEmbeder` |
+
+Colour search does not call an API: `data.embedding.OklabEmbeder` turns hex colours into an
+Oklab colour histogram locally, which Cosmos compares with each product's stored histogram.
+
+Each API sits behind an interface defined by the use case that needs it (for example
+`BrowseDataAccessInterface`, `LoginDataAccessInterface`, `Embedder`), so the use cases never
+depend on Azure directly.
+
+---
+
+# Software Design & Architecture
+
+The app follows **Clean Architecture**. Dependencies only point inward:
+
+| Package | Layer | Contains |
+|---|---|---|
+| `entity` | Entities | `Product`, `User` and their rules (e.g. the "Saved" collection cannot be removed) |
+| `uses.<feature>` | Use cases | Interactor, input/output boundaries and data, and the data-access interface it needs |
+| `adapters.<feature>` | Interface adapters | Controller, Presenter, ViewModel and State |
+| `view` | Frameworks & drivers | Swing views |
+| `data` | Frameworks & drivers | Cosmos DB access, JSON mapping and embedders |
+| `app` | Composition root | `Main` and `AppBuilder`, the only place concrete classes are created and wired |
+
+### Design patterns
+
+- **Strategy:** browse filters (`ProductFilter`: `ColorMatchFilter`, `GenderFilter`,
+  `PriceRangeFilter`) and result rankings (`ProductRanking`: `VectorSimilarityRanking`) are
+  interchangeable. A new filter is added by writing one class and listing it in `AppBuilder`.
+- **Decorator:** `CachingEmbedder` wraps any `Embedder` and remembers recent results, so the
+  same search text or colours are not embedded twice.
+- **Builder:** `ProductQueryBuilder` builds parameterised Cosmos queries; `Product` and its
+  nested types use builders.
+- **Factory:** `UserFactory` creates new users and rebuilds stored ones.
+
+---
+
+# Running the App
+
+Requires **Java 11+** and **Maven**. Set these environment variables first (the app shows a
+message listing any that are missing):
+
+| Variable | Meaning |
+|---|---|
+| `COSMOS_ENDPOINT`, `COSMOS_KEY` | Cosmos DB account endpoint and key |
+| `COSMOS_DATABASE` | Database name |
+| `COSMOS_CONTAINER` | Container holding the product catalog |
+| `COSMOS_USER_CONTAINER` | Container holding user accounts (partition key `/id`) |
+| `AZURE_FOUNDRY_ENDPOINT`, `AZURE_FOUNDRY_API_KEY` | Azure AI Foundry endpoint and key |
+| `AZURE_FOUNDRY_EMBEDDING_DEPLOYMENT` | Name of the text-embedding deployment |
+
+```
+mvn compile exec:java
+```
+
+Run the tests with `mvn test`. They use hand-written fakes and need no database or network.
+
+Code style is checked with **Checkstyle** using [`checkstyle.xml`](checkstyle.xml). Run
+`mvn checkstyle:check`, or `mvn verify` to run the tests and the style check together; the
+build fails on any warning.
+
+---
+
+# Use Cases
 
 ## Use case: Browse items
 
-**Primary actor:** User 
+**Primary actor:** User
 
-**Precondition:** 
+**Precondition:** The user is logged in and on the browse screen.
 
-- The system contains at least one item to display.
-- The user is on the discovery or catalog screen.
+**Trigger:** The user opens the browse screen or scrolls to the bottom of the results.
 
-**Trigger:** the user requests to view available items
+**Success outcome:** The user sees a list of items with their basic details.
 
-**Success Outcome:** The user has viewed a list of items and can see their basic details. 
-
-**Main Success Scenario:**
+**Main success scenario:**
 
 1. The user asks the system to show available items.
+2. The system retrieves the first block of items.
+3. The system displays the items to the user.
+4. The user asks to see more items by scrolling.
+5. The system retrieves and displays the next block.
 
-2. The system retrieves a collection of items.
-
-3. The system displays the first set of items to the user.
-
-4. The user asks to see more items (e.g., by scrolling or paging).
-
-5. The system retrieves and displays the next set of items.
-
-
-
-The user repeats steps 4-5 until they find an item of interest or stop browsing.
+The user repeats steps 4–5 until they find an item of interest or stop browsing.
 
 **Extensions:**
 
-2a. No items are found in the system.
+- 2a. No items are found. The system tells the user that no items match.
+- 5a. The system cannot retrieve more items because of a connection error. The system tells
+  the user and lets them retry.
 
-The system informs the user that no items are currently available.
+## Use case: Search for items
 
-The use case ends.
+**Primary actor:** User
 
-5a. The system cannot retrieve more items due to a connection error.
+**Precondition:** The user is on the browse screen.
 
-The system alerts the user to the error and suggests retrying.
+**Trigger:** The user enters search text, picks colours, or sets filters.
 
-## Use case: Search for Item
+**Success outcome:** The system displays the items that match, closest matches first.
 
-**Primary Actor:** User
+**Main success scenario:**
 
-**Preconditions:**
-
-The user is on the search or browse screen.
-
-**Trigger:** The user submits a search query (e.g., enters a keyword or selects filters).
-
-**Success Outcome:** The system displays a list of items that match the provided criteria.
-
-**Main Success Scenario:**
-
-1. The user provides search criteria (keywords, properties, or sort order).
-
-2. The system validates the search criteria.
-
-3. The system searches the item catalog for matches.
-
-4. The system retrieves the matching items.
-
-5. The system presents the list of matching items to the user.
+1. The user provides search criteria (text, colours, gender, price range).
+2. The system validates the criteria.
+3. The system searches the catalog and ranks the matches.
+4. The system presents the matching items.
 
 **Extensions:**
 
-3a. No items match the criteria.
+- 2a. The criteria are invalid (e.g. a minimum price above the maximum). The system tells the
+  user what to fix and the use case returns to step 1.
+- 3a. No items match. The system tells the user no results were found.
 
-The system informs the user that no results were found.
+## Use case: Sign up / Log in
 
-The system suggests broadening the search criteria.
+**Primary actor:** User
 
-The use case ends.
+**Trigger:** The user submits the sign-up or log-in form.
 
-2a. The search criteria are invalid (e.g., empty keyword when required).
+**Main success scenario:** The system checks the username and password, creates or loads the
+user's account with their collections, and shows the browse screen with "Signed in as
+&lt;name&gt;" in the taskbar.
 
-The system alerts the user to the invalid input.
+**Extensions:** The username is taken, does not exist, the password is wrong or the passwords
+do not match: the system shows the problem and the user tries again. The database cannot be
+reached: the system shows a friendly error.
 
-The use case returns to step 1.
+## Use case: Manage collections
 
-[//]: # (Logistics:)
+**Primary actor:** Logged-in user
 
-[//]: # (- brose feature &#40;main interface&#41;)
+**Trigger:** The user creates or deletes a collection, opens one, or ticks the collections a
+product belongs in from its bookmark button.
 
-[//]: # (  - a)
+**Main success scenario:** The system updates the user's collections and shows the new state.
+Saving (or logging out) writes the collections to the database, so they are there at the next
+log-in.
 
-[//]: # (- filtering feature &#40;for browsing&#41; )
+**Extensions:** An empty or duplicate collection name, or deleting "Saved": the system
+explains why it cannot do it. The product is no longer in the catalog: the system tells the
+user.
 
-[//]: # (  - a)
+## Use case: View product
 
-[//]: # (- search feature &#40;for browsing&#41; )
+**Primary actor:** User
 
-[//]: # (  - a)
+**Trigger:** The user clicks a product card.
 
-[//]: # (- save feature &#40;for saving items&#41; )
+**Main success scenario:** The system loads the product and shows its photos, prices, brand
+and details, with a bookmark showing whether it is saved.
 
-[//]: # (  - a)
+**Extensions:** The product no longer exists or cannot be loaded: the system shows a friendly
+message and the user goes back.

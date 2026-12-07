@@ -8,6 +8,10 @@ import uses.browse.SearchKind;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Presenter for the browse use case, which loads products a block at a time using the user's search
+ * and filters: turns its results into view state.
+ */
 public final class BrowsePresenter implements BrowseOutputBoundary {
     static final String NO_CLOSE_MATCHES =
             "No close matches. Try different words or fewer colors.";

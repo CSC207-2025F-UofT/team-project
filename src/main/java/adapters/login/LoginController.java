@@ -6,6 +6,10 @@ import uses.login.LoginInputData;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
+/**
+ * Controller for the log-in use case, which checks a username and password and starts the user's
+ * session: turns the view's request into input data.
+ */
 public class LoginController {
     private final LoginInputBoundary interactor;
     private final Executor executor;

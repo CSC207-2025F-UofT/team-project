@@ -17,8 +17,8 @@ public final class SignupViewModel extends ViewModel<SignupState> {
     public static final String PASSWORD_LABEL = "Password";
     public static final String REPEAT_PASSWORD_LABEL = "Repeat password";
 
-    public static final String Signup_BUTTON_LABEL = "Sign up";
-    public static final String Login_BUTTON_LABEL = "Log in";
+    public static final String SIGNUP_BUTTON_LABEL = "Sign up";
+    public static final String LOGIN_BUTTON_LABEL = "Log in";
 
     public SignupViewModel() {
         super("Sign up", new SignupState());

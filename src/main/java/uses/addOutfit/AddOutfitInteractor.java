@@ -3,7 +3,8 @@ package uses.addOutfit;
 import entity.User;
 import uses.session.UserSession;
 
-public class AddOutfitInteractor implements  AddOutfitInputBoundary{
+/** Interactor for the add-outfit use case, which creates a new, empty collection for the user. */
+public class AddOutfitInteractor implements  AddOutfitInputBoundary {
   private final UserSession session;
   private final AddOutfitOutputBoundary presenter;
 

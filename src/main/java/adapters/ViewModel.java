@@ -3,6 +3,10 @@ package adapters;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
+/**
+ * Base class for view models: holds a view's current state and notifies listeners (Observer) when a
+ * presenter publishes a new one.
+ */
 public abstract class ViewModel<T> {
     private final String viewName;
     private final PropertyChangeSupport propertyChangeSupport;

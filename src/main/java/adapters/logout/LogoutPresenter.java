@@ -6,6 +6,10 @@ import adapters.taskbar.TaskbarViewModel;
 import uses.logout.LogoutOutputBoundary;
 import uses.logout.LogoutOutputData;
 
+/**
+ * Presenter for the log-out use case, which saves the user's collections and ends the session:
+ * turns its results into view state.
+ */
 public final class LogoutPresenter implements LogoutOutputBoundary {
     private final TaskbarViewModel taskbarViewModel;
     private final ViewManagerModel viewManagerModel;
@@ -20,7 +24,7 @@ public final class LogoutPresenter implements LogoutOutputBoundary {
 
     @Override
     public void prepareSuccessView(LogoutOutputData outputData) {
-        // Cleared, so the next user does not see this user's messages.
+        // Cleared, so the next user does not see this user's name or messages.
         taskbarViewModel.setState(TaskbarState.empty());
         taskbarViewModel.firePropertyChanged();
         viewManagerModel.setActiveView(loginViewName);
@@ -29,7 +33,8 @@ public final class LogoutPresenter implements LogoutOutputBoundary {
 
     @Override
     public void prepareFailView(String errorMessage) {
-        taskbarViewModel.setState(new TaskbarState("", errorMessage));
+        // Still logged in, so the name stays.
+        taskbarViewModel.setState(taskbarViewModel.getState().withStatus("", errorMessage));
         taskbarViewModel.firePropertyChanged();
     }
 }

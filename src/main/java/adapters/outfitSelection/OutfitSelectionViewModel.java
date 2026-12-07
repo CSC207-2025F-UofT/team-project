@@ -2,6 +2,7 @@ package adapters.outfitSelection;
 
 import adapters.ViewModel;
 
+/** View model for the outfit picker dialog. */
 public class OutfitSelectionViewModel extends ViewModel<OutfitSelectionState> {
   public static final String VIEW_NAME = "outfitSelection";
 

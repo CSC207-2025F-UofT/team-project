@@ -3,7 +3,8 @@ package uses.removeOutfit;
 import entity.User;
 import uses.session.UserSession;
 
-public class RemoveOutfitInteractor implements RemoveOutfitInputBoundary{
+/** Interactor for the remove-outfit use case, which deletes one of the user's collections. */
+public class RemoveOutfitInteractor implements RemoveOutfitInputBoundary {
   private final UserSession session;
   private final RemoveOutfitOutputBoundary presenter;
 

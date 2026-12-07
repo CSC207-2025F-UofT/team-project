@@ -3,6 +3,7 @@ package adapters;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
+/** Holds which top-level view is showing and tells the view manager when it changes. */
 public class ViewManagerModel {
 
     private String activeViewName;

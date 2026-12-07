@@ -8,6 +8,10 @@ import uses.getOutfitSelection.GetOutfitSelectionOutputData;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Presenter for the get-outfit-selection use case, which lists the user's collections and which of
+ * them hold a given product: turns its results into view state.
+ */
 public class GetOutfitSelectionPresenter implements GetOutfitSelectionOutputBoundary {
   private final OutfitSelectionViewModel viewModel;
 

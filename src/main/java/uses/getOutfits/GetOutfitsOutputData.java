@@ -2,6 +2,9 @@ package uses.getOutfits;
 
 import java.util.Set;
 
+/**
+ * The result of a successful run of the get-outfits use case, which lists the user's collections.
+ */
 public class GetOutfitsOutputData {
   private Set<String> outfits;
 

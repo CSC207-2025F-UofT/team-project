@@ -10,12 +10,10 @@ import com.azure.cosmos.models.FeedResponse;
 import com.azure.cosmos.models.SqlQuerySpec;
 import com.fasterxml.jackson.databind.JsonNode;
 import entity.Product;
-import entity.ProductFactory;
 import uses.browse.BrowseFilters;
 import uses.browse.BrowseDataAccessInterface;
 import uses.browse.ProductBlock;
 import uses.saveOutfitSelection.SaveOutfitSelectionDataAccessInterface;
-import uses.toggleSaveProduct.ToggleSaveProductDataAccessInterface;
 import uses.viewProduct.ViewProductDataAccessInterface;
 
 import java.util.ArrayList;
@@ -27,20 +25,20 @@ import java.util.Optional;
 
 /**
  * Reads products from an Azure Cosmos DB (NoSQL) container, one page at a time.
- * Raw documents are converted to {@link Product}s by {@link ProductFactory}, and the user's
+ * Raw documents are converted to {@link Product}s by {@link ProductJsonMapper}, and the user's
  * filters are turned into query conditions by the {@link ProductFilter} strategies it is given.
  * Results are ordered by the first {@link ProductRanking} strategy that applies, if any.
  * It also looks up products by ID, to load the products in users' outfits and to open a
  * product's page.
  */
 public class CosmosDataBase implements BrowseDataAccessInterface, ProductLookup,
-        ToggleSaveProductDataAccessInterface, SaveOutfitSelectionDataAccessInterface,
+        SaveOutfitSelectionDataAccessInterface,
         ViewProductDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
     /** The most IDs sent in one {@code IN (...)} lookup, to keep each query small. */
     static final int MAX_IDS_PER_QUERY = 100;
     /**
-     * The document fields {@link ProductFactory} maps for browsing. The {@code embedding} and
+     * The document fields {@link ProductJsonMapper} maps for browsing. The {@code embedding} and
      * {@code oklab} vectors are left out on purpose: they are only compared inside Cosmos, and
      * returning them with 200 vector-search results makes the response too large to arrive
      * before the request times out.
@@ -50,7 +48,7 @@ public class CosmosDataBase implements BrowseDataAccessInterface, ProductLookup,
             "offers", "variants", "structured_attributes", "ratings");
 
     private final CosmosContainer container;
-    private final ProductFactory productFactory;
+    private final ProductJsonMapper productMapper;
     private final List<ProductFilter> productFilters;
     private final List<ProductRanking> rankings;
 
@@ -104,7 +102,7 @@ public class CosmosDataBase implements BrowseDataAccessInterface, ProductLookup,
             throw new IllegalArgumentException("Page size must be positive");
         }
         this.container = container;
-        this.productFactory = new ProductFactory();
+        this.productMapper = new ProductJsonMapper();
         this.productFilters = Collections.unmodifiableList(new ArrayList<>(productFilters));
         this.rankings = Collections.unmodifiableList(new ArrayList<>(rankings));
         this.activePageSize = pageSize;
@@ -156,7 +154,7 @@ public class CosmosDataBase implements BrowseDataAccessInterface, ProductLookup,
             List<String> chunk = ids.subList(start, Math.min(ids.size(), start + MAX_IDS_PER_QUERY));
             for (JsonNode json : container.queryItems(
                     buildIdsQuery(chunk), new CosmosQueryRequestOptions(), JsonNode.class)) {
-                Product product = productFactory.apply(json);
+                Product product = productMapper.apply(json);
                 if (product != null) {
                     products.add(product);
                 }
@@ -182,7 +180,7 @@ public class CosmosDataBase implements BrowseDataAccessInterface, ProductLookup,
     private ProductBlock nextBlock() {
         List<Product> products = new ArrayList<>();
         for (JsonNode json : cursor.nextPage()) {
-            Product product = productFactory.apply(json);
+            Product product = productMapper.apply(json);
             if (product != null) {
                 products.add(product);
             }

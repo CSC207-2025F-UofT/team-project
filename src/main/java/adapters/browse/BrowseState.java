@@ -6,6 +6,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Immutable view state for the browse page: the product cards shown, whether more can be loaded,
+ * and any error or notice.
+ */
 public final class BrowseState {
     private final List<ProductCard> cards;
     private final boolean hasMore;
@@ -71,9 +75,5 @@ public final class BrowseState {
 
     public boolean isEmpty() {
         return cards.isEmpty();
-    }
-
-    public int getLoadedCount() {
-        return cards.size();
     }
 }

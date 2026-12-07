@@ -1,6 +1,7 @@
 package adapters.signup;
 
 import adapters.ViewManagerModel;
+import adapters.taskbar.TaskbarViewModel;
 import org.junit.jupiter.api.Test;
 import uses.signup.SignupOutputData;
 
@@ -13,8 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class SignupPresenterTest {
     private final SignupViewModel signupViewModel = new SignupViewModel();
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
+    private final TaskbarViewModel taskbarViewModel = new TaskbarViewModel();
     private final SignupPresenter presenter =
-            new SignupPresenter(signupViewModel, viewManagerModel, "next");
+            new SignupPresenter(signupViewModel, viewManagerModel, taskbarViewModel, "next");
 
     @Test
     void successSwitchesToNextView() {
@@ -24,6 +26,13 @@ class SignupPresenterTest {
         presenter.prepareSuccessView(new SignupOutputData("alice"));
 
         assertEquals("next", shown[0]);
+    }
+
+    @Test
+    void successShowsUsernameInTaskbar() {
+        presenter.prepareSuccessView(new SignupOutputData("alice"));
+
+        assertEquals("alice", taskbarViewModel.getState().getUsername());
     }
 
     @Test

@@ -28,6 +28,9 @@ public final class ViewProductState {
     private final String productLinkText;
     private final String error;
 
+    // Callers use the generated builder, which names every field, so the long parameter
+    // list is never written out by hand.
+    @SuppressWarnings("checkstyle:ParameterNumber")
     @Builder
     private ViewProductState(String productId, String title, String priceText,
                              String compareAtPriceText, String description,

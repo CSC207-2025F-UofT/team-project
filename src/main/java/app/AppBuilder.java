@@ -69,16 +69,37 @@ import view.Wordmark;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
+/**
+ * The composition root: the only place concrete classes are created and wired together.
+ */
 public class AppBuilder {
     /** The most products a semantic or color search returns. */
     private static final int MAX_SIMILARITY_RESULTS = 200;
     /** How many recent embeddings each cache keeps. */
     private static final int EMBEDDING_CACHE_SIZE = 100;
+    /** Every environment variable the app reads; all must be set before anything is built. */
+    static final List<String> REQUIRED_ENVIRONMENT_VARIABLES = List.of(
+            "COSMOS_ENDPOINT", "COSMOS_KEY", "COSMOS_DATABASE", "COSMOS_CONTAINER",
+            "COSMOS_USER_CONTAINER", "AZURE_FOUNDRY_ENDPOINT", "AZURE_FOUNDRY_API_KEY",
+            "AZURE_FOUNDRY_EMBEDDING_DEPLOYMENT");
 
+    /**
+     * Creates every part of the app and wires them together.
+     *
+     * @return the main window, not yet visible
+     * @throws MissingConfigurationException if any required environment variable is not set
+     */
     public JFrame build() {
+        List<String> missing = missingVariables(System.getenv());
+        if (!missing.isEmpty()) {
+            throw new MissingConfigurationException(missing);
+        }
+
         // Each embedder is wrapped in a cache. The color cache is shared by the color ranking
         // and the color filter, so one search embeds its colors only once.
         Embedder<String, float[]> textEmbedder = new CachingEmbedder<>(
@@ -155,14 +176,14 @@ public class AppBuilder {
                 saveUserController, logoutController);
 
         SignupPresenter signupPresenter = new SignupPresenter(
-                signupViewModel, viewManagerModel, viewModel.getViewName());
+                signupViewModel, viewManagerModel, taskbarViewModel, viewModel.getViewName());
         SignupInteractor signupInteractor = new SignupInteractor(
                 userDataBase, signupPresenter, userFactory, session);
         SignupView signupView = new SignupView(
                 new SignupController(signupInteractor), signupViewModel,
                 loginViewModel.getViewName(), viewManagerModel);
         LoginPresenter loginPresenter = new LoginPresenter(
-                loginViewModel, viewManagerModel, viewModel.getViewName());
+                loginViewModel, viewManagerModel, taskbarViewModel, viewModel.getViewName());
         LoginInteractor loginInteractor = new LoginInteractor(userDataBase, loginPresenter, session);
         LoginView loginView = new LoginView(new LoginController(loginInteractor),
                 loginViewModel, signupViewModel.getViewName(), viewManagerModel);
@@ -236,10 +257,25 @@ public class AppBuilder {
                 selectionViewModel, getOutfitSelectionController, outfitSelectionDialog::open);
     }
 
+    /** Returns the required variables that are unset or blank in the given environment. */
+    static List<String> missingVariables(Map<String, String> environment) {
+        List<String> missing = new ArrayList<>();
+        for (String name : REQUIRED_ENVIRONMENT_VARIABLES) {
+            if (isBlank(environment.get(name))) {
+                missing.add(name);
+            }
+        }
+        return missing;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
     private static String requiredEnvironmentVariable(String name) {
         String value = System.getenv(name);
-        if (value == null || value.trim().isEmpty()) {
-            throw new IllegalStateException("Required environment variable is not set: " + name);
+        if (isBlank(value)) {
+            throw new MissingConfigurationException(List.of(name));
         }
         return value;
     }

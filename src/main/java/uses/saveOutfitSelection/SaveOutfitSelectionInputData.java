@@ -2,6 +2,10 @@ package uses.saveOutfitSelection;
 
 import java.util.Map;
 
+/**
+ * The request passed to the save-outfit-selection use case, which puts a product into the ticked
+ * collections and takes it out of the others.
+ */
 public class SaveOutfitSelectionInputData {
   private Map<String, Boolean> outfitSelection;
   private String productID;

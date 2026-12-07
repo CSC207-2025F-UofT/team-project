@@ -2,6 +2,7 @@ package adapters.outfit;
 
 import adapters.ViewModel;
 
+/** View model for the My Collections page. */
 public class OutfitViewModel extends ViewModel<OutfitState> {
   public static final String VIEW_NAME = "outfits";
 

@@ -10,6 +10,10 @@ import uses.getOutfitProducts.GetOutfitProductsOutputData;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Presenter for the get-outfit-products use case, which lists the products in one collection: turns
+ * its results into view state.
+ */
 public class GetOutfitProductsPresenter implements GetOutfitProductsOutputBoundary {
   private final OutfitViewModel viewModel;
 

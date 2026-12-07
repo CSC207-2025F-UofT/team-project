@@ -1,5 +1,9 @@
 package uses.getOutfitProducts;
 
+/**
+ * The request passed to the get-outfit-products use case, which lists the products in one
+ * collection.
+ */
 public class GetOutfitProductsInputData {
   private String outfitName;
 

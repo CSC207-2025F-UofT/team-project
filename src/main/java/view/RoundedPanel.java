@@ -17,7 +17,7 @@ import java.awt.geom.RoundRectangle2D;
  */
 class RoundedPanel extends JPanel {
     private final int radius;
-    private Color fill = Theme.SURFACE;
+    private final Color fill = Theme.SURFACE;
     private Color outline = Theme.BORDER;
     private boolean roundsChildren;
     private Area cornerMask;
@@ -32,11 +32,6 @@ class RoundedPanel extends JPanel {
 
     void setOutline(Color outline) {
         this.outline = outline;
-        repaint();
-    }
-
-    void setFill(Color fill) {
-        this.fill = fill;
         repaint();
     }
 

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/** The details of one product that the browse use case passes on to its presenter. */
 public final class ProductSummary {
     private final String id;
     private final String title;

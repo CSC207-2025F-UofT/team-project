@@ -1,6 +1,7 @@
-package entity;
+package data.product;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import entity.Product;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -11,11 +12,13 @@ import java.util.function.Function;
 /**
  * Converts raw Cosmos DB JSON product documents into {@link Product} graphs.
  *
- * <p>This factory owns the mapping of external JSON field names, including
+ * <p>This mapper owns the mapping of external JSON field names, including
  * {@code cleaned_url}, {@code key_features}, and {@code structured_attributes},
- * to the camel-case properties on {@link Product}.
+ * to the camel-case properties on {@link Product}. It lives in the data layer because JSON
+ * is a storage format: keeping it here means the {@code entity} package does not depend on
+ * Jackson.
  */
-public class ProductFactory implements Function<JsonNode, Product> {
+public final class ProductJsonMapper implements Function<JsonNode, Product> {
     /**
      * Converts one raw product document.
      * @param json the raw JSON object; null or JSON null produces null

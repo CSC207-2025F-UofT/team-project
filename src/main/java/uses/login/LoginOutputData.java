@@ -1,23 +1,17 @@
 package uses.login;
 
-import java.util.HashMap;
-import java.util.HashSet;
-
+/**
+ * The result of a successful run of the log-in use case, which checks a username and password and
+ * starts the user's session.
+ */
 public class LoginOutputData {
     private final String username;
-    private final HashMap<String, HashSet<String>> outfitList;
 
-    public LoginOutputData(String username, HashMap<String, HashSet<String>> outfitList) {
+    public LoginOutputData(String username) {
         this.username = username;
-        this.outfitList = outfitList;
     }
 
     public String getUsername() {
         return username;
     }
-
-    public HashMap<String, HashSet<String>> getOutfitList() {
-        return outfitList;
-    }
-
 }

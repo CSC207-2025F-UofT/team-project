@@ -25,12 +25,13 @@ public class SignupView extends JPanel implements PropertyChangeListener {
     private final JButton signupButton;
     private final JButton loginButton;
 
-    public SignupView(SignupController controller, SignupViewModel signupViewModel, String loginViewName, ViewManagerModel viewManagerModel) {
+    public SignupView(SignupController controller, SignupViewModel signupViewModel,
+                      String loginViewName, ViewManagerModel viewManagerModel) {
         this.signupController = controller;
         signupViewModel.addPropertyChangeListener(this);
 
-        signupButton = new JButton(SignupViewModel.Signup_BUTTON_LABEL);
-        loginButton = new JButton(SignupViewModel.Login_BUTTON_LABEL);
+        signupButton = new JButton(SignupViewModel.SIGNUP_BUTTON_LABEL);
+        loginButton = new JButton(SignupViewModel.LOGIN_BUTTON_LABEL);
         loginButton.addActionListener(event -> {
             viewManagerModel.setActiveView(loginViewName);
             viewManagerModel.firePropertyChanged();

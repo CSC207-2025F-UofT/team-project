@@ -6,6 +6,10 @@ import uses.signup.SignupInputData;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * Controller for the sign-up use case, which validates a new account, saves it and logs the user
+ * in: turns the view's request into input data.
+ */
 public class SignupController {
     private final SignupInputBoundary inputBoundary;
 

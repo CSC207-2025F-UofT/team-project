@@ -3,6 +3,10 @@ package adapters.outfit.addOutfit;
 import uses.addOutfit.AddOutfitInputBoundary;
 import uses.addOutfit.AddOutfitInputData;
 
+/**
+ * Controller for the add-outfit use case, which creates a new, empty collection for the user: turns
+ * the view's request into input data.
+ */
 public class AddOutfitController {
   private final AddOutfitInputBoundary interactor;
 

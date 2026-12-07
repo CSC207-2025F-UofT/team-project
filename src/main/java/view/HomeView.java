@@ -28,8 +28,8 @@ import java.beans.PropertyChangeListener;
  * The screen after login: a taskbar on top and the chosen page underneath. Browse is shown
  * first; the taskbar switches between Browse and My Collections, and the logo goes back to
  * Browse with the search cleared. Switching pages is purely a view concern, so it does not go
- * through a use case. The taskbar can also save the user and log out, through their
- * controllers.
+ * through a use case. The taskbar also shows who is logged in, and can save the user and log
+ * out, through their controllers.
  */
 public final class HomeView extends JPanel implements PropertyChangeListener {
     private static final String BROWSE_PAGE = "browse";
@@ -46,6 +46,7 @@ public final class HomeView extends JPanel implements PropertyChangeListener {
     private final JButton saveButton = Theme.secondaryButton(TaskbarViewModel.SAVE_BUTTON_LABEL);
     private final JButton logoutButton = Theme.ghostButton(TaskbarViewModel.LOGOUT_BUTTON_LABEL);
     private final JLabel statusLabel = new JLabel();
+    private final JLabel userLabel = new JLabel();
 
     public HomeView(BrowseView browseView, OutfitView outfitView,
                     TaskbarViewModel taskbarViewModel, SaveUserController saveUserController,
@@ -110,6 +111,9 @@ public final class HomeView extends JPanel implements PropertyChangeListener {
         statusLabel.setFont(Theme.font(Font.PLAIN, 12));
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
+        userLabel.setFont(Theme.font(Font.PLAIN, 12));
+        userLabel.setForeground(Theme.MUTED);
+        actions.add(userLabel);
         actions.add(statusLabel);
         actions.add(saveButton);
         actions.add(logoutButton);
@@ -169,6 +173,8 @@ public final class HomeView extends JPanel implements PropertyChangeListener {
 
     private void showStatus(TaskbarState state) {
         setRequestButtonsEnabled(true);
+        userLabel.setText(state.getUsername().isEmpty()
+                ? "" : TaskbarViewModel.SIGNED_IN_LABEL + state.getUsername());
         if (!state.getError().isEmpty()) {
             statusLabel.setForeground(ERROR_COLOR);
             statusLabel.setText(state.getError());
