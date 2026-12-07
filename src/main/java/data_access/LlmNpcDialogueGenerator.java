@@ -46,10 +46,15 @@ public class LlmNpcDialogueGenerator implements NpcDialogueGeneratorInterface {
     public static final String MODEL = "gpt-6-luna";
 
     /**
-     * Room for the answer. The reply is at most 40 words, so this is
-     * plenty, and it stops a confused model from writing an essay.
+     * Room for the answer. The reply itself is at most 40 words, but the
+     * model also thinks before it writes, and that thinking is counted
+     * against the same limit. With 200 it sometimes spent the whole lot
+     * on thinking and sent back no reply at all, so the scripted line was
+     * used instead. On the real prompts it used up to about 300, so 1000
+     * leaves plenty of room. NpcReplyParser still refuses a reply that
+     * is too long, and the time limit still stops a slow one.
      */
-    private static final int MAX_TOKENS = 200;
+    static final int MAX_TOKENS = 1000;
 
     /** The instructions that are the same for every character and every reply. */
     static final String SYSTEM_PROMPT =

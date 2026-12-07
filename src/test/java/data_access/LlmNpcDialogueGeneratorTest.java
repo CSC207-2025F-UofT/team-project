@@ -180,7 +180,11 @@ class LlmNpcDialogueGeneratorTest {
 
         JSONObject sent = new JSONObject(bodyReceived);
         assertEquals("gpt-6-luna", sent.getString("model"));
-        assertTrue(sent.getInt("max_completion_tokens") <= 500);
+        // Enough room for the model to think and then write its line (it
+        // needed up to about 300 on the real prompts), but not unlimited.
+        int limit = sent.getInt("max_completion_tokens");
+        assertTrue(limit >= 600, "the limit is " + limit);
+        assertTrue(limit <= 2000, "the limit is " + limit);
 
         JSONObject responseFormat = sent.getJSONObject("response_format");
         assertEquals("json_schema", responseFormat.getString("type"));
