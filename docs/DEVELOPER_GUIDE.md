@@ -184,6 +184,10 @@ Every time the player picks a response, the character's reply is written by a **
 - `view.DialogueView` shows "… is thinking of what to say" and calls `controller.choose(...)` from a `SwingWorker`, so the wait happens on a background thread.
 - `interface_adapter.talk_to_npc.SwingThreadTalkToNpcPresenter` wraps the real `TalkToNpcPresenter` and moves every call back onto Swing's thread, because only that thread may change what is on screen. The real presenter is unchanged.
 
+**The answer limit**
+
+The request allows up to 1000 tokens for the answer (`max_completion_tokens`, `LlmNpcDialogueGenerator.MAX_TOKENS`). The reply is only one line, but the model thinks before it writes and that thinking is counted against the same limit. With the first limit of 200 it sometimes spent all of it on thinking and sent back no reply, so the scripted line was used. On the game's real prompts it uses up to about 300. The 40-word check and the 4-second time limit are what keep a reply short and quick, not this number.
+
 **Testing**
 
 - `mvn test` needs no key and no internet. `LlmNpcDialogueGeneratorTest` starts a small pretend LLM server on the local machine and checks both what we send and how we cope with good answers, errors, refusals, bad JSON and slow replies.
