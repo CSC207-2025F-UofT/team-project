@@ -59,6 +59,11 @@ public class SpeakerPanel extends JPanel {
         textArea.setCaretPosition(0);
     }
 
+    /** Makes the bubble this many lines of text tall; a longer text scrolls. */
+    public void setTextRows(int rows) {
+        textArea.setRows(rows);
+    }
+
     public void setTextFont(Font font) {
         textArea.setFont(font);
     }

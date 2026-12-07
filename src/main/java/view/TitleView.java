@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.intro.ViewIntroController;
+import interface_adapter.login.LoginViewModel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.new_game.NewGameController;
 import interface_adapter.persistence.PersistenceController;
@@ -38,6 +39,8 @@ public class TitleView extends JPanel {
     private final JButton pastRunsButton = Theme.button("Past Runs");
     private final JButton howToPlayButton = Theme.button("How to play");
     private final JButton logoutButton = Theme.button("Log out");
+    /** "Good to see you, alice." once somebody has logged in (Story 16). */
+    private final JLabel greetingLabel = Theme.label(" ");
     private final JLabel message = Theme.note(" ");
 
     public TitleView(final NewGameController newGameController) {
@@ -52,7 +55,8 @@ public class TitleView extends JPanel {
         JPanel column = Theme.clearPanel();
         column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
         addCentred(column, titleLabel, 4);
-        addCentred(column, subtitleLabel, 32);
+        addCentred(column, subtitleLabel, 14);
+        addCentred(column, greetingLabel, 18);
         addCentred(column, sized(newGameButton), 10);
         addCentred(column, sized(loadGameButton), 10);
         addCentred(column, sized(pastRunsButton), 10);
@@ -147,6 +151,21 @@ public class TitleView extends JPanel {
             @Override
             public void actionPerformed(ActionEvent evt) {
                 action.run();
+            }
+        });
+    }
+
+    /** Greets whoever logs in by their username (Story 16). */
+    public void greetWhoeverLogsIn(final LoginViewModel loginViewModel) {
+        loginViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                String username = loginViewModel.getState().getUsername();
+                if (username.isEmpty()) {
+                    greetingLabel.setText(" ");
+                } else {
+                    greetingLabel.setText("Good to see you, " + username + ".");
+                }
             }
         });
     }

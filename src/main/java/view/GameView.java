@@ -21,8 +21,8 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 /**
- * The main in-game screen. From top to bottom: the stats, the campus
- * map, what can be done at the building the player is in (talk, pick
+ * The main in-game screen. From top to bottom: the stats, a note from
+ * the don, the campus map, what can be done at the building the player is in (talk, pick
  * something up, race, sit the midterm), what they are carrying, and the
  * game's own buttons (save, load, quit, end the day).
  */
@@ -181,6 +181,11 @@ public class GameView extends JPanel {
             }
         });
         endDayButton.setVisible(true);
+    }
+
+    /** Puts the don's note for today above the map (Story 16). */
+    public void addDonNote(DonNotePanel donNotePanel) {
+        body.add(donNotePanel, BorderLayout.NORTH);
     }
 
     /** Puts the campus map in the centre of the screen (Story 5). */

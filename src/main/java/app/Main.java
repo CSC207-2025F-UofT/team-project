@@ -44,6 +44,7 @@ public class Main {
                     .addPersistenceUseCases(saves)
                     .addTranscriptUseCase(saves)
                     .addNavigateUseCase()
+                    .addDonNoteUseCase()
                     .addStudySpotUseCase()
                     .addItemUseCase()
                     .addTalkToNpcUseCase()

@@ -17,6 +17,9 @@ import data_access.SqliteConnectionProvider;
 import data_access.SqliteUserDataAccessObject;
 import entity.UserSession;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.don_note.DonNoteController;
+import interface_adapter.don_note.DonNotePresenter;
+import interface_adapter.don_note.DonNoteViewModel;
 import interface_adapter.end_day.EndDayController;
 import interface_adapter.end_day.EndDayPresenter;
 import interface_adapter.hud.HudState;
@@ -75,6 +78,9 @@ import use_case.SaveGameDataAccessInterface;
 import use_case.TranscriptDataAccessInterface;
 import use_case.collect_item.CollectItemInputBoundary;
 import use_case.collect_item.CollectItemInteractor;
+import use_case.don_note.DonNoteInputBoundary;
+import use_case.don_note.DonNoteInteractor;
+import use_case.don_note.DonNoteOutputBoundary;
 import use_case.end_day.EndDayInputBoundary;
 import use_case.end_day.EndDayInteractor;
 import use_case.end_day.EndDayOutputBoundary;
@@ -116,6 +122,7 @@ import use_case.view_intro.ViewIntroInteractor;
 import use_case.view_intro.ViewIntroOutputBoundary;
 import use_case.view_transcript.ViewTranscriptInteractor;
 import view.DialogueView;
+import view.DonNotePanel;
 import view.GameView;
 import view.IntroView;
 import view.InventoryPanel;
@@ -405,6 +412,7 @@ public class AppBuilder {
         LoginController controller = new LoginController(interactor);
 
         loginView.setLoginController(controller);
+        titleView.greetWhoeverLogsIn(loginViewModel);
 
         return this;
     }
@@ -551,6 +559,33 @@ public class AppBuilder {
         NavigateInteractor interactor = new NavigateInteractor(gameStateDataAccessObject,
                 locationDataAccessObject, presenter, autoSave);
         mapView.setNavigateController(new NavigateController(interactor));
+        return this;
+    }
+
+    /**
+     * Adds the don's note (Story 16): Sam's short message for today above
+     * the map, and the use case that writes it. Requires addGameView().
+     */
+    public AppBuilder addDonNoteUseCase() {
+        DonNoteViewModel donNoteViewModel = new DonNoteViewModel();
+        gameView.addDonNote(new DonNotePanel(donNoteViewModel));
+
+        DonNoteOutputBoundary presenter = new DonNotePresenter(donNoteViewModel);
+        DonNoteInputBoundary interactor = new DonNoteInteractor(gameStateDataAccessObject,
+                locationDataAccessObject, presenter, userSession::getCurrentUsername);
+        final DonNoteController controller = new DonNoteController(interactor);
+
+        // Whenever the stats panel is refreshed (a new day, a walk, a
+        // conversation) what matters most may have changed, so the don
+        // writes the note again.
+        hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (evt.getNewValue() instanceof HudState) {
+                    controller.lookAround();
+                }
+            }
+        });
         return this;
     }
 

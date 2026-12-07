@@ -34,4 +34,19 @@ class ResultStateTest {
         assertFalse(state.isWon());
         assertEquals(ResultState.LOW_ACADEMIC_TEXT, state.getMessage());
     }
+
+    @Test
+    void theDonHasALastWordForEveryWayAGameCanEnd() {
+        assertEquals(ResultState.WON_DON_LINE,
+                ResultState.forFinishedGame(GameStatus.WON, 80, 70, 65).getDonLine());
+        assertEquals(ResultState.STAT_ZERO_DON_LINE,
+                ResultState.forFinishedGame(GameStatus.LOST, 0, 70, 65).getDonLine());
+        assertEquals(ResultState.LOW_ACADEMIC_DON_LINE,
+                ResultState.forFinishedGame(GameStatus.LOST, 80, 70, 59).getDonLine());
+    }
+
+    @Test
+    void beforeAnyGameHasFinishedTheDonSaysNothing() {
+        assertEquals("", new ResultState().getDonLine());
+    }
 }
