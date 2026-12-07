@@ -1,0 +1,199 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam defaultFontColor #1B1B1B
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam ArrowColor #333333
+skinparam titleFontSize 20
+skinparam classBorderColor #333333
+skinparam classBackgroundColor #FFFFFF
+skinparam classHeaderBackgroundColor #F2F2F2
+skinparam classAttributeIconSize 0
+skinparam stereotypeCBackgroundColor #FFFFFF
+skinparam nodesep 40
+skinparam ranksep 50
+hide circle
+hide empty fields
+hide empty methods
+top to bottom direction
+title UC1 View Resume — Class Diagram
+
+class ResumeApplication {
+  -viewManagerModel: ViewManagerModel
+  -resumeFeatureFactory: ResumeFeatureFactory
+  --
+  +refreshSavedResumes(): void
+  +build(): JFrame
+  {static} +main(args: String[]): void
+  {static} +addResumesTab(tabs: JTabbedPane, profiles: ProfileRepository, resumesPath: Path): void
+}
+
+class SavedResumeView {
+  -viewModel: SavedResumeViewModel
+  -deleteResumeController: DeleteResumeController
+  -onOpenBuilder: Runnable
+  -pdfOpener: PdfOpener
+  -deleteConfirmation: Predicate<String>
+  --
+  +setDeleteResumeController(deleteResumeController: DeleteResumeController): void
+  +setOnOpenBuilder(onOpenBuilder: Runnable): void
+  +actionPerformed(event: ActionEvent): void
+  +stateChanged(): void
+  +getViewName(): String
+}
+
+class ViewResumeController {
+  -viewResumeUseCase: ViewResumeInputBoundary
+  --
+  +execute(): void
+}
+
+interface ViewResumeInputBoundary <<interface>> {
+  +execute(): void
+}
+
+class ViewResumeInteractor {
+  -resumeDataAccessObject: ViewResumeDataAccessInterface
+  -outputBoundary: ViewResumeOutputBoundary
+  -owner: User
+  --
+  +execute(): void
+}
+
+interface ViewResumeOutputBoundary <<interface>> {
+  +prepareSuccessView(outputData: ViewResumeOutputData): void
+  +prepareFailView(error: String): void
+}
+
+class ViewResumeOutputData {
+  -resumes: List<ResumeSummary>
+  --
+  +getResumes(): List<ResumeSummary>
+}
+
+class ResumeSummary {
+  -id: String
+  -name: String
+  -date: LocalDate
+  -pdf: byte[]
+  --
+  +getId(): String
+  +getName(): String
+  +getDate(): LocalDate
+  +getPdf(): byte[]
+}
+
+interface ViewResumeDataAccessInterface <<interface>> {
+  +findAllByOwner(ownerId: String): List<Resume>
+}
+
+class FileResumeDataAccess {
+  -path: Path
+  --
+  +save(resume: Resume): void
+  +findById(id: String): Optional<Resume>
+  +findAllByOwner(ownerId: String): List<Resume>
+  +delete(id: String): void
+}
+
+class ResumeDataAccessException <<exception>>
+
+class ViewResumePresenter {
+  -savedResumeViewModel: SavedResumeViewModel
+  --
+  +prepareSuccessView(outputData: ViewResumeOutputData): void
+  +prepareFailView(error: String): void
+}
+
+abstract class "ResumeViewModel<S>" as ResumeViewModel {
+  -listeners: List<ResumeStateListener>
+  -state: S
+  --
+  +getState(): S
+  +setState(state: S): void
+  +addListener(listener: ResumeStateListener): void
+  +notifyListeners(): void
+}
+
+class SavedResumeViewModel {
+  {static} +VIEW_NAME: String
+  {static} +TITLE_LABEL: String
+  {static} +VIEW_BUTTON_LABEL: String
+  {static} +DELETE_BUTTON_LABEL: String
+  {static} +BUILDER_BUTTON_LABEL: String
+}
+
+class SavedResumeState {
+  -resumes: List<SavedResumeRow>
+  -error: String
+  --
+  +getResumes(): List<SavedResumeRow>
+  +setResumes(resumes: List<SavedResumeRow>): void
+  +getError(): String
+  +setError(error: String): void
+}
+
+class SavedResumeRow {
+  -id: String
+  -name: String
+  -date: String
+  -pdf: byte[]
+  --
+  +getId(): String
+  +getName(): String
+  +getDate(): String
+  +getPdf(): byte[]
+}
+
+class Resume {
+  -id: String
+  -owner: User
+  -name: String
+  -date: LocalDate
+  -pdf: byte[]
+  --
+  +getId(): String
+  +getOwner(): User
+  +getName(): String
+  +getDate(): LocalDate
+  +getPdf(): byte[]
+}
+
+class User {
+  -name: String
+  -userId: String
+  -email: String
+  --
+  +getName(): String
+  +getUserId(): String
+  +getEmail(): String
+}
+
+ResumeApplication --> "1" ViewResumeController : refreshes via factory
+SavedResumeView --> "1" SavedResumeViewModel : viewModel
+ViewResumeController --> "1" ViewResumeInputBoundary : viewResumeUseCase
+ViewResumeInteractor ..|> ViewResumeInputBoundary
+ViewResumeInteractor --> "1" ViewResumeDataAccessInterface : resumeDataAccessObject
+ViewResumeInteractor --> "1" ViewResumeOutputBoundary : outputBoundary
+ViewResumeInteractor --> "1" User : owner
+ViewResumeInteractor ..> ViewResumeOutputData : <<create>>
+ViewResumeInteractor ..> ResumeSummary : <<create>>
+ViewResumeInteractor ..> ResumeDataAccessException : catches
+ViewResumeOutputData o-- "0..*" ResumeSummary : resumes
+FileResumeDataAccess ..|> ViewResumeDataAccessInterface
+ViewResumeDataAccessInterface ..> Resume
+ViewResumePresenter ..|> ViewResumeOutputBoundary
+ViewResumePresenter --> "1" SavedResumeViewModel : savedResumeViewModel
+ViewResumePresenter ..> SavedResumeRow : <<create>>
+SavedResumeViewModel --|> ResumeViewModel : <<bind>> S = SavedResumeState
+SavedResumeViewModel ..> SavedResumeState
+SavedResumeState o-- "0..*" SavedResumeRow : resumes
+Resume --> "1" User : owner
+
+legend bottom
+  ResumeApplication reloads the list each time the Resumes tab or saved list is shown.
+  Swing components, private styling constants and private or test-only methods are omitted.
+endlegend
+@enduml
