@@ -5,7 +5,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public final class Workout {
-    // these entities are immutable due to the final attributes; may require changes later.
     private final String name;
     private final LocalDateTime loggedAt;
     private final List<Exercise> exercises;
