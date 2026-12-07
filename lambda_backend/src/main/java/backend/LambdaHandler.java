@@ -407,6 +407,7 @@ public class LambdaHandler implements RequestStreamHandler {
                 .build());
         item.put("age", numberValue(required(body, "age")));
         item.put("weight", numberValue(required(body, "weight")));
+        item.put("status", stringValue("AVAILABLE"));
 
         // The picture itself, as Base64 JPEG text (the app shrinks it first).
         String imageData = required(body, "imageData");
@@ -551,7 +552,7 @@ public class LambdaHandler implements RequestStreamHandler {
                                                                     + "(attribute_not_exists(#a)"
                                                                     + " OR #a = :available)")
                                                     .expressionAttributeNames(Map.of(
-                                                            "#a", "adoptionStatus"))
+                                                            "#a", "status"))
                                                     .expressionAttributeValues(Map.of(
                                                             ":available", stringValue("AVAILABLE")))
                                                     .build())
@@ -711,7 +712,7 @@ public class LambdaHandler implements RequestStreamHandler {
                 .filterExpression(
                         "attribute_not_exists(#a) OR #a = :available")
                 .expressionAttributeNames(Map.of(
-                        "#a", "adoptionStatus"))
+                        "#a", "status"))
                 .expressionAttributeValues(Map.of(
                         ":available", stringValue("AVAILABLE")))
                 .build();
@@ -877,7 +878,7 @@ public class LambdaHandler implements RequestStreamHandler {
                                                                     + "(attribute_not_exists(#a)"
                                                                     + " OR #a = :available)")
                                                     .expressionAttributeNames(
-                                                            Map.of("#a", "adoptionStatus"))
+                                                            Map.of("#a", "status"))
                                                     .expressionAttributeValues(Map.of(
                                                             ":adopted", stringValue("ADOPTED"),
                                                             ":available", stringValue("AVAILABLE")))
