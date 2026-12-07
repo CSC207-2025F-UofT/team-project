@@ -1,42 +1,78 @@
 
 package view;
 
-import interface_adapter.Signup.*;
+import interface_adapter.Signup.SignupController;
+import interface_adapter.Signup.SignupState;
+import interface_adapter.Signup.SignupViewModel;
+import interface_adapter.Signup.SignupViewModelListener;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
 
 /**
- * Displays the signup form and forwards user actions to signup controller
+ * Displays the signup form and forwards actions to the signup controller.
  */
 public class SignupView extends JPanel
         implements SignupViewModelListener {
 
+    /** The number of columns in the input fields. */
+    private static final int FIELD_COLUMNS = 15;
+
+    /** The number of columns in the signup form. */
+    private static final int FORM_COLUMNS = 2;
+
+    /** The horizontal gap between form components. */
+    private static final int HORIZONTAL_GAP = 10;
+
+    /** The vertical gap between form components. */
+    private static final int VERTICAL_GAP = 10;
+
+    /** The view model for the signup form. */
     private final SignupViewModel signupViewModel;
+
+    /** The controller for the Signup Use Case. */
     private SignupController signupController;
 
-    private final JTextField usernameField = new JTextField(15);
-    private final JPasswordField passwordField = new JPasswordField(15);
-    private final JPasswordField repeatPasswordField = new JPasswordField(15);
+    /** The input field for the username. */
+    private final JTextField usernameField =
+            new JTextField(FIELD_COLUMNS);
 
+    /** The input field for the password. */
+    private final JPasswordField passwordField =
+            new JPasswordField(FIELD_COLUMNS);
+
+    /** The input field for password confirmation. */
+    private final JPasswordField repeatPasswordField =
+            new JPasswordField(FIELD_COLUMNS);
+
+    /** The label displaying signup errors. */
     private final JLabel errorLabel = new JLabel(" ");
 
     /**
-     * Creates a SignupView with the dependencies required for its operation
+     * Creates a SignupView with the required dependencies.
      *
-     * @param signupViewModel the view model for the signup form
+     * @param signupModel the view model for the signup form
      */
-    public SignupView(SignupViewModel signupViewModel) {
+    public SignupView(final SignupViewModel signupModel) {
 
-        this.signupViewModel = signupViewModel;
-        signupViewModel.addListener(this);
+        this.signupViewModel = signupModel;
+        signupModel.addListener(this);
 
         JLabel title = new JLabel("Create Flicksy Account");
 
         JButton signupButton = new JButton("Sign Up");
         JButton loginButton = new JButton("Back to Login");
 
-        JPanel form = new JPanel(new GridLayout(0, 2, 10, 10));
+        JPanel form = new JPanel(new GridLayout(
+                0, FORM_COLUMNS, HORIZONTAL_GAP, VERTICAL_GAP));
 
         form.add(new JLabel("Username:"));
         form.add(usernameField);
@@ -62,7 +98,7 @@ public class SignupView extends JPanel
 
         this.add(content);
 
-        // Create account
+        // Create account.
         signupButton.addActionListener(e -> {
             String username = usernameField.getText();
             String password = new String(passwordField.getPassword());
@@ -73,22 +109,22 @@ public class SignupView extends JPanel
                     username, password, repeatPassword);
         });
 
-        // Back to Login
+        // Back to Login.
         loginButton.addActionListener(e ->
                 signupController.switchToLoginView());
     }
 
     /**
-     * Connects the signup view to its controller
+     * Connects the signup view to its controller.
      *
-     * @param signupController the controller for signup actions
+     * @param controller the controller for signup actions
      */
-    public void setSignupController(SignupController signupController) {
-        this.signupController = signupController;
+    public void setSignupController(final SignupController controller) {
+        this.signupController = controller;
     }
 
     /**
-     * Refreshes the displayed fields from the current view model state
+     * Refreshes the displayed fields from the current view model state.
      */
     @Override
     public void stateChanged() {

@@ -1,15 +1,29 @@
+
 package interface_adapter.Login;
 
 /**
- * Stores login form values and the current login error
+ * Stores login form values and the current login error.
  */
 public class LoginState {
+
+    /**
+     * The username entered by the user.
+     */
     private String username = "";
+
+    /**
+     * The current login error message.
+     */
     private String loginError;
+
+    /**
+     * The password entered by the user.
+     */
     private String password = "";
 
     /**
-     * Returns the username
+     * Returns the username.
+     *
      * @return username
      */
     public String getUsername() {
@@ -17,7 +31,7 @@ public class LoginState {
     }
 
     /**
-     * Returns the current login error message
+     * Returns the current login error message.
      *
      * @return the login error message, or null if not set
      */
@@ -26,7 +40,7 @@ public class LoginState {
     }
 
     /**
-     * Returens the stored password value
+     * Returns the stored password value.
      *
      * @return the stored password value
      */
@@ -35,27 +49,29 @@ public class LoginState {
     }
 
     /**
-     * Updates the username
-     * @param username the username associated with the account
-     */
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    /**
-     * Updates the login error
+     * Updates the username.
      *
-     * @param loginError the message shown when login fails
+     * @param newUsername the username associated with the account
      */
-    public void setLoginError(String loginError) {
-        this.loginError = loginError;
+    public void setUsername(final String newUsername) {
+        this.username = newUsername;
     }
 
     /**
-     * Updates the password
-     * @param password the password given by the user
+     * Updates the login error.
+     *
+     * @param newLoginError the message shown when login fails
      */
-    public void setPassword(String password) {
-        this.password = password;
+    public void setLoginError(final String newLoginError) {
+        this.loginError = newLoginError;
+    }
+
+    /**
+     * Updates the password.
+     *
+     * @param newPassword the password given by the user
+     */
+    public void setPassword(final String newPassword) {
+        this.password = newPassword;
     }
 }

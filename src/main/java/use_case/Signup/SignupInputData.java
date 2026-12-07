@@ -1,48 +1,65 @@
+
 package use_case.Signup;
 
 /**
- * Contains the information submitted for a new account registration
+ * Contains the information submitted for a new account registration.
  */
 public class SignupInputData {
+
+    /**
+     * The requested account username.
+     */
     private final String username;
+
+    /**
+     * The password chosen by the user.
+     */
     private final String password;
+
+    /**
+     * The repeated password used for confirmation.
+     */
     private final String repeatPassword;
 
     /**
-     * Creates signup input data with a username and two password entries
+     * Creates signup input data with a username and two password entries.
      *
-     * @param username the requested account username
-     * @param password the chosen password
-     * @param repeatPassword the repeated password used for confirmation
+     * @param inputUsername the requested account username
+     * @param inputPassword the chosen password
+     * @param inputRepeatPassword the password used for confirmation
      */
-    public SignupInputData(String username, String password, String repeatPassword){
-        this.username = username;
-        this.password = password;
-        this.repeatPassword = repeatPassword;
+    public SignupInputData(final String inputUsername,
+                           final String inputPassword,
+                           final String inputRepeatPassword) {
+        this.username = inputUsername;
+        this.password = inputPassword;
+        this.repeatPassword = inputRepeatPassword;
     }
 
     /**
-     * Returns the requested username
+     * Returns the requested username.
      *
      * @return the requested username
      */
-    public String getUsername(){
+    public String getUsername() {
         return username;
     }
+
     /**
-     * Returns the chosen password
+     * Returns the chosen password.
      *
      * @return the chosen password
      */
-    public String getPassword(){
+    public String getPassword() {
         return password;
     }
+
     /**
-     * Returns the repeated password
+     * Returns the repeated password.
      *
      * @return the confirmation password
      */
-    public String getRepeatPassword(){
+    public String getRepeatPassword() {
         return repeatPassword;
     }
 }
