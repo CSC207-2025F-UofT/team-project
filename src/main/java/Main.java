@@ -1,31 +1,26 @@
-import data_access.FileDataAccessObject;
-import data_access.GoogleCalendarGateway;
-import data_access.IcsCalendarGateway;
-import interface_adapters.ViewModel;
-import interface_adapters.import_calendar.ImportCalendarController;
-import interface_adapters.import_calendar.ImportCalendarPresenter;
-import interface_adapters.import_calendar.ImportCalendarState;
-import interface_adapters.use_case1_manage_tasks.TaskController;
-import interface_adapters.use_case1_manage_tasks.TaskListState;
-import interface_adapters.use_case1_manage_tasks.TaskPresenter;
-import interface_adapters.scheduler_settings.SchedulerSettingsController;
-import interface_adapters.scheduler_settings.SchedulerSettingsPresenter;
-import interface_adapters.use_case3_scheduler.SchedulerController;
-import interface_adapters.use_case3_scheduler.SchedulerPresenter;
-import interface_adapters.use_case3_scheduler.SchedulerState;
-import interface_adapters.use_case_4_edit_events.CalenderState;
-import interface_adapters.use_case_4_edit_events.Controller;
-import interface_adapters.use_case_4_edit_events.Presenter;
-import use_case.import_calendar.ImportCalendarInteractor;
-import use_case.use_case1_manage_tasks.ManageTasksInteractor;
-import use_case.scheduler_settings.SchedulerSettingsInteractor;
-import use_case.use_case3_scheduler.SchedulerInteractor;
-import use_case.use_case4_edit_events.EditEventsInteractor;
-import view.CalenderWeekView;
-import view.ImportCalendarView;
-import view.SchedulerView;
-import view.TaskListView;
-
+import dataaccess.FileDataAccessObject;
+import dataaccess.GoogleCalendarGateway;
+import dataaccess.IcsCalendarGateway;
+import interfaceadapters.ViewModel;
+import interfaceadapters.editevents.CalenderState;
+import interfaceadapters.editevents.Controller;
+import interfaceadapters.editevents.Presenter;
+import interfaceadapters.importcalendar.ImportCalendarController;
+import interfaceadapters.importcalendar.ImportCalendarPresenter;
+import interfaceadapters.importcalendar.ImportCalendarState;
+import interfaceadapters.managetasks.TaskController;
+import interfaceadapters.managetasks.TaskListState;
+import interfaceadapters.managetasks.TaskPresenter;
+import interfaceadapters.scheduler.SchedulerController;
+import interfaceadapters.scheduler.SchedulerPresenter;
+import interfaceadapters.scheduler.SchedulerState;
+import interfaceadapters.schedulersettings.SchedulerSettingsController;
+import interfaceadapters.schedulersettings.SchedulerSettingsPresenter;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -35,24 +30,28 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.Locale;
+import usecase.editevents.EditEventsInteractor;
+import usecase.importcalendar.ImportCalendarInteractor;
+import usecase.managetasks.ManageTasksInteractor;
+import usecase.scheduler.SchedulerInteractor;
+import usecase.schedulersettings.SchedulerSettingsInteractor;
+import view.CalenderWeekView;
+import view.ImportCalendarView;
+import view.SchedulerView;
+import view.TaskListView;
 
 public class Main {
 
   public static void main(String[] args) {
-    Locale.setDefault(Locale.ENGLISH);   // English month/day names in the date pickers (from ImportCalendarApp)
+    Locale.setDefault(Locale.ENGLISH); // English month/day names in the date pickers
 
     // Swing must be built on its own thread (the Event Dispatch Thread).
     SwingUtilities.invokeLater(() -> {
       JFrame frame = new JFrame("Timetable Builder");
-      frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);   // closing the window ends the program
+      frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); // closing the window ends the program
       frame.setContentPane(buildApp(frame));
       frame.setSize(1600, 760);
-      frame.setLocationRelativeTo(null);   // centre on the screen
+      frame.setLocationRelativeTo(null); // centre on the screen
       frame.setVisible(true);
     });
   }
@@ -71,30 +70,38 @@ public class Main {
 
     // 2. Use case 1: to-do list
     ViewModel<TaskListState> taskViewModel = new ViewModel<>(TaskListState.empty());
-    TaskController taskController = new TaskController(
-        new ManageTasksInteractor(new TaskPresenter(taskViewModel), storage));
+    TaskController taskController =
+        new TaskController(new ManageTasksInteractor(new TaskPresenter(taskViewModel), storage));
     TaskListView taskView = new TaskListView(taskViewModel, taskController);
 
     // 3. Use case 2: import calendar (shown later, in a pop-up)
     ViewModel<ImportCalendarState> importViewModel = new ViewModel<>(ImportCalendarState.empty());
-    ImportCalendarController importController = new ImportCalendarController(
-        new ImportCalendarInteractor(storage, new ImportCalendarPresenter(importViewModel),
-            List.of(new IcsCalendarGateway(), new GoogleCalendarGateway())));
+    ImportCalendarController importController =
+        new ImportCalendarController(
+            new ImportCalendarInteractor(
+                storage,
+                new ImportCalendarPresenter(importViewModel),
+                List.of(new IcsCalendarGateway(), new GoogleCalendarGateway())));
     ImportCalendarView importView = new ImportCalendarView(importViewModel, importController);
 
     // 4. Use case 3: generate the schedule
     ViewModel<SchedulerState> schedulerViewModel = new ViewModel<>(SchedulerState.empty());
-    SchedulerController schedulerController = new SchedulerController(
-        new SchedulerInteractor(storage, storage, storage, storage, new SchedulerPresenter(schedulerViewModel)));
-    //    The form's values are remembered between runs: saved after each successful Generate, loaded below.
-    SchedulerSettingsController schedulerSettingsController = new SchedulerSettingsController(
-        new SchedulerSettingsInteractor(storage, new SchedulerSettingsPresenter(schedulerViewModel)));
+    SchedulerController schedulerController =
+        new SchedulerController(
+            new SchedulerInteractor(
+                storage, storage, storage, storage, new SchedulerPresenter(schedulerViewModel)));
+    //    The form's values are remembered between runs: saved after each successful Generate,
+    // loaded below.
+    SchedulerSettingsController schedulerSettingsController =
+        new SchedulerSettingsController(
+            new SchedulerSettingsInteractor(
+                storage, new SchedulerSettingsPresenter(schedulerViewModel)));
     SchedulerView schedulerView = new SchedulerView(schedulerViewModel, schedulerController);
 
     // 5. Use case 4: view and edit the schedule on the week calendar
     ViewModel<CalenderState> calendarViewModel = new ViewModel<>(CalenderState.empty());
-    Controller calendarController = new Controller(
-        new EditEventsInteractor(new Presenter(calendarViewModel), storage));
+    Controller calendarController =
+        new Controller(new EditEventsInteractor(new Presenter(calendarViewModel), storage));
     CalenderWeekView calendarView = new CalenderWeekView(calendarViewModel, calendarController);
 
     // 6. Keep the screens in sync. This wiring lives here, in the outermost layer,
@@ -117,11 +124,12 @@ public class Main {
     // 7. Layout: scheduler | calendar | tasks, with draggable dividers between them.
     JSplitPane schedulerAndCalendar =
         new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, schedulerView, calendarView);
-    schedulerAndCalendar.setResizeWeight(0.0);   // extra width goes to the calendar, not the form
+    schedulerAndCalendar.setResizeWeight(0.0); // extra width goes to the calendar, not the form
 
     JSplitPane allThree =
         new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, schedulerAndCalendar, taskView);
-    allThree.setResizeWeight(1.0);   // extra width goes to the left side (the calendar), not the task list
+    allThree.setResizeWeight(
+        1.0); // extra width goes to the left side (the calendar), not the task list
 
     // 8. Top bar: the import button, clear storage button, and a reminder of what the colours mean
     JButton importButton = new JButton("Import calendar...");
@@ -129,11 +137,12 @@ public class Main {
 
     JButton clearButton = new JButton("Clear all data");
     clearButton.addActionListener(e -> {
-      int choice = JOptionPane.showConfirmDialog(
-          owner,
-          "Clear all saved tasks, imported events, and the schedule?",
-          "Clear all data",
-          JOptionPane.YES_NO_OPTION);
+      int choice =
+          JOptionPane.showConfirmDialog(
+              owner,
+              "Clear all saved tasks, imported events, and the schedule?",
+              "Clear all data",
+              JOptionPane.YES_NO_OPTION);
       if (choice == JOptionPane.YES_OPTION) {
         storage.clearAll();
         taskViewModel.setState(TaskListState.empty());
@@ -143,8 +152,10 @@ public class Main {
       }
     });
 
-    JLabel hint = new JLabel("<html><font color='#4285F4'>Blue</font> = event, "
-        + "<font color='#34A853'>green</font> = focus block. Click a block to edit it.</html>");
+    JLabel hint =
+        new JLabel(
+            "<html><font color='#4285F4'>Blue</font> = event, "
+                + "<font color='#34A853'>green</font> = focus block. Click a block to edit it.</html>");
 
     JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
     topBar.add(importButton);
@@ -164,7 +175,8 @@ public class Main {
 
   private static void showImportDialog(JFrame owner, ImportCalendarView importView) {
     if (importDialog == null) {
-      importDialog = new JDialog(owner, "Import calendar", false);   // false = the main window stays usable
+      importDialog =
+          new JDialog(owner, "Import calendar", false); // false = the main window stays usable
       importDialog.add(importView);
       importDialog.setSize(900, 450);
       importDialog.setLocationRelativeTo(owner);
