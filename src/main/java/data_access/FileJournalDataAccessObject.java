@@ -5,6 +5,7 @@ import entity.Location;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.journal.JournalGateway;
+import use_case.trip_memories.TripMemoriesGateway;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -20,7 +21,7 @@ import java.util.Map;
 /**
  * Stores journal entries in a JSON file.
  */
-public class FileJournalDataAccessObject implements JournalGateway {
+public class FileJournalDataAccessObject implements JournalGateway, TripMemoriesGateway {
 
     private final Path jsonFile;
 
