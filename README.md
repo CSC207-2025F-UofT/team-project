@@ -164,37 +164,6 @@ Main Success Scenario:
 - 4a. No suitable recommendations are found. The application informs the user and suggests modifying their preferences.
 - 7a. The selected filters produce no matching songs. The application informs the user and allows them to modify the filters.
 
-### Analyze Playlist
-**Primary Actor:** User
-
-**Preconditions:**
-- The user is logged in.
-- At least one playlist or music collection is available for analysis.
-- The application has access to the song information within the selected collection.
-  
-**Trigger:**
-
-- The user selects a playlist and chooses the Analyze Playlist option.
-
-**Success Outcome:**
-
-- The application displays a breakdown of the selected playlist by genre and artist.
-
-**Main Success Scenario:**
-1. The user navigates to their music collections.
-2. The user selects a playlist or their liked songs.
-3. The user selects the Analyze Playlist option.
-4. The application retrieves the songs within the selected collection.
-5. The application gathers relevant song and artist information.
-6. The application groups the songs by genre and artist.
-7. The application calculates the distribution of songs within each category.
-8. The application displays the results using statistics, charts, or graphs.
-   
-**Extensions:**
-- 2a. The selected playlist is empty. The application informs the user that there are no songs to analyze.
-- 4a. Some song information is unavailable. The application analyzes the available information and indicates any missing data.
-- 5a. Genre information is unavailable for some songs. The application excludes those songs from the genre breakdown.
-
 ### Export Playlist to Spotify
 **Primary Actor:** User
 
@@ -241,9 +210,10 @@ Main Success Scenario:
 ## Entities
 ### User
 ### UserFactory
-###
-###
-(Add additional entities as needed.)
+### SpotifyConnection
+### Playlist
+### Song
+
 ---
 ### API Usage
 **API Name:** Spotify Web API
@@ -260,5 +230,3 @@ Main Success Scenario:
 ## How to Run
 
 ---
-## Notes
-[Any addi
