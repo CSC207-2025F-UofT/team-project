@@ -15,6 +15,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import interface_adapter.Search_exercise.SearchExerciseController;
 import interface_adapter.Search_exercise.SearchExerciseViewModel;
+import interface_adapter.Workout.WorkoutDraftState;
+import interface_adapter.Workout.WorkoutDraftViewModel;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseController;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseState;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseViewModel;
@@ -34,6 +36,7 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
     private static final Color ACCENT = new Color(252, 82, 0);
     private WorkoutDraftAddExerciseController controller;
     private final WorkoutDraftAddExerciseViewModel viewModel;
+    private final WorkoutDraftViewModel workoutDraftViewModel;
     private final JTextField titleField = new JTextField(22);
     private final JTextField descriptionField = new JTextField(22);
     private final ExerciseSearchView exerciseSearchView = new ExerciseSearchView(
@@ -66,9 +69,11 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
     private final JLabel errorLabel = new JLabel(" ");
     private final JLabel paceLabel = new JLabel(" ");
     private final JPanel pacePanel = new JPanel(new BorderLayout(0, 3));
+    private int eraseIndex;
 
-    public WorkoutDraftAddExerciseView(WorkoutDraftAddExerciseViewModel workoutDraftAddExerciseViewModel, Runnable onCancel) {
+    public WorkoutDraftAddExerciseView(WorkoutDraftViewModel workoutDraftViewModel,WorkoutDraftAddExerciseViewModel workoutDraftAddExerciseViewModel, Runnable onCancel) {
         this.viewModel = workoutDraftAddExerciseViewModel;
+        this.workoutDraftViewModel = workoutDraftViewModel;
 
         // The full-size overlay centers its smaller form panel.
         setLayout(new GridBagLayout());
@@ -211,6 +216,7 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
                 pendingInstructionRequest = null;
             }
         });
+        eraseIndex = -1;
 
         // One persistent view, one persistent listener.
         viewModel.addListener(this);
@@ -457,6 +463,10 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
         return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, Math.round(value)));
     }
 
+    public void setEraseIndex(int eraseIndex) {
+        this.eraseIndex = eraseIndex;
+    }
+
     private void submit() {
         exerciseSearchView.dismissResults();
         pendingInstructionRequest = null;
@@ -493,13 +503,17 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
         state.setWeightOrTime((String) weightOrTimeSelector.getSelectedItem());
         state.setErrorMessage(null);
         errorLabel.setText(" ");
-
+        if (eraseIndex != -1) {
+            final WorkoutDraftState draftState = workoutDraftViewModel.getState();
+            draftState.removeUncommittedRoutineExercise(eraseIndex);
+            eraseIndex = -1;
+        }
         // Submit the name and numeric exercise parameters to the use case.
         controller.execute(state.getExerciseName(), state.getSets(), state.getRepsOrDistance(), state.getWeightOrTime());
     }
 
     /** Reset and display the same overlay for a new exercise in this routine. */
-    public void open() {
+    public void open(boolean presetState) {
         // Restore default units and clear inactive mode drafts for each new exercise.
         weightUnitWheel.setValue(0);
         distanceUnitWheel.setValue(0);
@@ -508,8 +522,12 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
         repsWheel.setValue(0);
         weightWheel.setValue(0);
         durationPicker.setSeconds(0);
-        viewModel.setState(new WorkoutDraftAddExerciseState());
-        viewModel.notifyStateChanged();
+        if  (presetState) {
+            viewModel.notifyStateChanged();
+        } else {
+            viewModel.setState(new WorkoutDraftAddExerciseState());
+            viewModel.notifyStateChanged();
+        }
         setVisible(true);
         SwingUtilities.invokeLater(() -> {
             if (isShowing()) {
