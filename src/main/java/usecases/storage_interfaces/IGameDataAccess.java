@@ -17,14 +17,6 @@ public interface IGameDataAccess {
     boolean hasGames(String username);
 
     /**
-     * Loads a user's saved games.
-     *
-     * @param username the Chess.com username
-     * @return the saved games, or an empty list if none could be read
-     */
-    ArrayList<ChessGame> loadGames(String username);
-
-    /**
      * Saves a user's games, replacing any games saved before.
      *
      * @param username the Chess.com username

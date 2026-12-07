@@ -1,6 +1,9 @@
 package framework_and_drivers.storage;
 
 import entities.ChessGame;
+import usecases.api_interfaces.IChessRepo;
+import usecases.storage_interfaces.IGameDataAccess;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -10,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import usecases.storage_interfaces.IGameDataAccess;
 
 /**
  * Saves each user's games to a text file on disk, one file per user
@@ -22,7 +24,7 @@ import usecases.storage_interfaces.IGameDataAccess;
  *
  * <p>The last user loaded is kept in {@code last_user.txt} in the same folder.
  */
-public class FileGameDataAccess implements IGameDataAccess {
+public class FileGameDataAccess implements IGameDataAccess, IChessRepo {
     private static final String FIELD_SEPARATOR = "\t";
     private static final String FEN_SEPARATOR = "|";
     private static final int FIELD_COUNT = 6;
@@ -40,13 +42,50 @@ public class FileGameDataAccess implements IGameDataAccess {
         this.directory = Paths.get(directory);
     }
 
+    private static String toLine(ChessGame game) {
+        return String.join(FIELD_SEPARATOR,
+                game.getDate(),
+                game.getWhiteUser(),
+                game.getBlackUser(),
+                String.valueOf(game.getWhiteRating()),
+                String.valueOf(game.getBlackRating()),
+                String.join(FEN_SEPARATOR, game.getBoardStateList()));
+    }
+
+    private static ChessGame parseLine(String line) {
+        String[] fields = line.split(FIELD_SEPARATOR);
+        if (fields.length != FIELD_COUNT) {
+            // Skip lines that are empty or were edited by hand
+            return null;
+        }
+        try {
+            ArrayList<String> positions =
+                    new ArrayList<>(Arrays.asList(fields[5].split("\\" + FEN_SEPARATOR)));
+            return new ChessGame(positions, fields[0], fields[1], fields[2],
+                    Integer.parseInt(fields[3]), Integer.parseInt(fields[4]));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private Path fileFor(String username) {
+        // Chess.com usernames are case-insensitive, so "Hikaru" and "hikaru" share a file
+        String name = username.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
+        return directory.resolve(name + ".tsv");
+    }
+
     @Override
     public boolean hasGames(String username) {
         return Files.isRegularFile(fileFor(username));
     }
 
     @Override
-    public ArrayList<ChessGame> loadGames(String username) {
+    public String getSource() {
+        return "Memory";
+    }
+
+    @Override
+    public ArrayList<ChessGame> getGames(String username) {
         ArrayList<ChessGame> games = new ArrayList<>();
         try {
             for (String line : Files.readAllLines(fileFor(username), StandardCharsets.UTF_8)) {
@@ -96,38 +135,6 @@ public class FileGameDataAccess implements IGameDataAccess {
                     StandardCharsets.UTF_8);
         } catch (IOException e) {
             System.out.println("Could not save last user: " + e.getMessage());
-        }
-    }
-
-    private Path fileFor(String username) {
-        // Chess.com usernames are case-insensitive, so "Hikaru" and "hikaru" share a file
-        String name = username.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
-        return directory.resolve(name + ".tsv");
-    }
-
-    private static String toLine(ChessGame game) {
-        return String.join(FIELD_SEPARATOR,
-                game.getDate(),
-                game.getWhiteUser(),
-                game.getBlackUser(),
-                String.valueOf(game.getWhiteRating()),
-                String.valueOf(game.getBlackRating()),
-                String.join(FEN_SEPARATOR, game.getBoardStateList()));
-    }
-
-    private static ChessGame parseLine(String line) {
-        String[] fields = line.split(FIELD_SEPARATOR);
-        if (fields.length != FIELD_COUNT) {
-            // Skip lines that are empty or were edited by hand
-            return null;
-        }
-        try {
-            ArrayList<String> positions =
-                    new ArrayList<>(Arrays.asList(fields[5].split("\\" + FEN_SEPARATOR)));
-            return new ChessGame(positions, fields[0], fields[1], fields[2],
-                    Integer.parseInt(fields[3]), Integer.parseInt(fields[4]));
-        } catch (NumberFormatException e) {
-            return null;
         }
     }
 }

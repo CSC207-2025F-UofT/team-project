@@ -40,6 +40,11 @@ public class ChessAPI implements IChessRepo, IUserProfileRepo {
         return fullGameList;
     }
 
+    @Override
+    public String getSource() {
+        return "Chess.com API";
+    }
+
     private String[] getGameArchive(String username) {
         String APIUrl = "https://api.chess.com/pub/player/" + username.toLowerCase() + "/games/archives";
         return parseDateBody(callChessAPI(APIUrl));
