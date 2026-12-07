@@ -4,6 +4,10 @@ import use_case.browse_closet.BrowseClosetFilter;
 import use_case.browse_closet.BrowseClosetInputBoundary;
 import use_case.browse_closet.BrowseClosetInputData;
 
+/**
+ * The controller for the browse closet use case.
+ */
+
 public class BrowseClosetController {
   private final BrowseClosetInputBoundary interactor;
   public static final String ALL = "ALL";
