@@ -61,7 +61,7 @@ We build the game in **three phases of four user stories**. Each member owns exa
 | **1** | Fundamentals: a game exists | 1–4 | Sign up, log in, start a new game, see your stats on Day 1, have one conversation that changes your stats, save, load, log out. |
 | **2** | Core loop: a world with rules | 5–8 | Walk between the five buildings, pick up and use an item, talk to whoever is at your building, end days, and win or lose the week. |
 | **3** | Features: what makes it UofTears | 9–12 | Real weather every day, LLM-voiced characters, the Robarts reaction race, and a transcript with past runs. |
-| **4** | Extras: picked from the backlog | 13 | Sit a memory midterm at the Exam Centre on Days 3 and 6. |
+| **4** | Extras: picked from the backlog | 13–16 | Sit a memory midterm at the Exam Centre on Days 3 and 6. See yourself and the people you talk to, hear what the week is about from your don before Day 1, and get a note from them every morning. |
 
 | Story | Phase | Owner | Title |
 |---|---|---|---|
@@ -78,6 +78,9 @@ We build the game in **three phases of four user stories**. Each member owns exa
 | 11 | 3 | Member 3 | Hear characters in their own voice (LLM) |
 | 12 | 3 | Member 4 | Race for a Robarts seat |
 | 13 | 4 | Member 3 | Sit the Midterm from Hell |
+| 14 | 4 | Member 3 | See who I am and who I am talking to |
+| 15 | 4 | Member 3 | Hear what the week is about before it starts |
+| 16 | 4 | Member 3 | Get a note from my don every morning |
 
 ### How we work through the roadmap
 
@@ -221,9 +224,30 @@ Phase 4:  13 (midterm) needs 5, 6, 8 and 9
 - **Builds:** `Midterm`; `MidtermInteractor` with `start()` and `submit(...)`; `MidtermView` (the view runs the countdown, the interactor judges, the same split as Story 12); the word list in `midterm_words.json`; the day the midterm was sat, saved with the game.
 - **Depends on:** Stories 5, 6 and 8; Story 9 for `effectiveDifficulty`. It does not need Story 12.
 
+#### Story 14: See who I am and who I am talking to (Member 3)
+**As a player, I want to see my own character and the people I talk to, so that the game feels like it is about people and not about four numbers.**
+
+- **Done when:** my character's face is next to my stats on every in-game screen, and its expression follows how I am doing (worn out when Energy is low, frazzled when Sanity is low, worried when Academic Survival is low, cheerful when all is well) with one short thought in my own voice under the day; on the conversation screen the character I am talking to has a face, and what they say is in a speech bubble next to it; the Shawarma Lady and the Stressed TA each have their own look, and a character without one still gets a face.
+- **Builds:** `Portrait` (a face drawn in code, so there are no image files), `PortraitLook`, `Portraits` (who looks like what), `SpeechBubble`, `SpeakerPanel` (a face with its bubble); `Mood` and the thought, worked out from the stats in `HudState`.
+- **Depends on:** Stories 2 and 4; the theme from the clean-up PR.
+
+#### Story 15: Hear what the week is about before it starts (Member 3)
+**As a new player, I want someone to tell me what the game is about before Day 1, so that I know what my stats mean and what I am trying to do.**
+
+- **Done when:** New Game opens an intro in which Sam, my residence don, explains the week in a few short pages (the premise, the four stats and what happens at 0, days and time blocks, the weather, how to win), calling me by my username; I can go forward and back, or skip it; the last page starts the game; the main menu has **How to play**, which opens the same pages and comes back to the menu.
+- **Builds:** `IntroPage`; `intro.json` and its DAO; the `view_intro` use case; `IntroView`.
+- **Depends on:** Story 14 for the don's face and the speech bubble; Stories 1 and 2.
+
+#### Story 16: Get a note from my don every morning (Member 3)
+**As a player, I want a short note from my don on the game screen, so that what to do next comes from a person and not from a rule book.**
+
+- **Done when:** the game screen shows the don with one or two sentences for today: a greeting on Day 1, what is open or closed today and why (the Exam Centre on exam days, the Food Trucks in bad weather), what a walk costs when the weather makes it dearer, and a nudge when a stat is nearly gone or the week is ending with Academic Survival under 60; the note changes when the day or my stats change; the main menu greets me by my username; the win and lose screens end with a line from the don.
+- **Builds:** the `don_note` use case (the interactor picks what matters most today); `DonNoteViewModel`; the note on `GameView`.
+- **Depends on:** Stories 14 and 15; Stories 5, 8 and 9 for buildings, days and weather.
+
 ### Backlog (not yet scoped)
 
-Ideas from the original plan that we will revisit once Phase 3 is merged: the three-round fight with the Shawarma Lady, buying from the Food Trucks shop, unlocking the Bahen lab with a good midterm (the midterm itself is Story 13), the Duo Owl NPC, free-text haggling scored by the LLM, LLM-written professor's comments, extra content and sound.
+Ideas from the original plan that we will revisit once Phase 3 is merged: the three-round fight with the Shawarma Lady, buying from the Food Trucks shop, unlocking the Bahen lab with a good midterm (the midterm itself is Story 13), the Duo Owl NPC, free-text haggling scored by the LLM, LLM-written professor's comments, a face the player picks for themselves, extra content and sound.
 
 ---
 
