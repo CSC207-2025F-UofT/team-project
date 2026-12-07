@@ -784,9 +784,3 @@ If the app cannot find its data files, go to **Run → Edit Configurations** and
 [Back to top](#linked-out)
 
 ---
-
-## Notes
-
-**Why We Chose The Name "Linked Out":**
-
-[Back to top](#linked-out)
