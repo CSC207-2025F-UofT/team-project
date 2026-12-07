@@ -3,10 +3,10 @@ package use_case.log_workout;
 import data_access.SearchExerciseDataAccessInterface;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import use_case.log_workout.search_exercise.SearchExerciseInputData;
-import use_case.log_workout.search_exercise.SearchExerciseInteractor;
-import use_case.log_workout.search_exercise.SearchExerciseOutputBoundary;
-import use_case.log_workout.search_exercise.SearchExerciseOutputData;
+import use_case.exercise.search_exercise.SearchExerciseInputData;
+import use_case.exercise.search_exercise.SearchExerciseInteractor;
+import use_case.exercise.search_exercise.SearchExerciseOutputBoundary;
+import use_case.exercise.search_exercise.SearchExerciseOutputData;
 
 import java.util.ArrayList;
 import java.util.List;

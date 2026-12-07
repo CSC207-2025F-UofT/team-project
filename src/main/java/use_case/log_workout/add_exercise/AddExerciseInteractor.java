@@ -58,7 +58,21 @@ public class AddExerciseInteractor implements AddExerciseInputBoundary {
             return;
         }
 
-        Exercise exercise = inputData.getExercise();
+        String exerciseName = inputData.getExerciseName();
+        if (exerciseName == null || exerciseName.isBlank()) {
+            workoutPresenter.prepareFailView("Exercise name cannot be empty.");
+            return;
+        }
+
+        final Exercise exercise;
+        try {
+            exercise = inputData.getExercise();
+        } catch (IllegalArgumentException exception) {
+            String message = exception.getMessage();
+            workoutPresenter.prepareFailView(message == null || message.isBlank()
+                    ? "Invalid exercise details." : message);
+            return;
+        }
 
         if (exercise == null) {
             workoutPresenter.prepareFailView(

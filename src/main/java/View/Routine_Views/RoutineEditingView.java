@@ -4,10 +4,14 @@ import interface_adapter.MasterViewListener;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseController;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseViewModel;
-import interface_adapter.Routine_Editing.RoutineEditingController;
+import interface_adapter.Routine_Editing.GetRoutineController;
 import interface_adapter.Routine_Editing.RoutineEditingState;
 import interface_adapter.Routine_Editing.RoutineEditingViewModel;
 import interface_adapter.Routine_Editing.RoutineEditingViewModelListener;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsController;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsViewModel;
+import interface_adapter.Search_exercise.SearchExerciseController;
+import interface_adapter.Search_exercise.SearchExerciseViewModel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -29,7 +33,7 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
     private final JButton addExerciseButton = new JButton("+ Add Exercise");
     private final RoutineAddExerciseView routineAddExerciseView;
 
-    private RoutineEditingController routineEditingController = null;
+    private GetRoutineController getRoutineController = null;
 
     public RoutineEditingView(MasterViewManager masterViewManager,
                               RoutineEditingViewModel routineEditingViewModel,
@@ -71,12 +75,20 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
         stateChanged();
     }
 
-    public void setRoutineEditingController(RoutineEditingController routineEditingController) {
-        this.routineEditingController = routineEditingController;
+    public void setRoutineEditingController(GetRoutineController getRoutineController) {
+        this.getRoutineController = getRoutineController;
     }
 
     public void setRoutineAddExerciseController(RoutineAddExerciseController routineAddExerciseController) {
         this.routineAddExerciseView.setRoutineAddExerciseController(routineAddExerciseController);
+    }
+
+    public void setSearchExerciseUseCase(SearchExerciseController searchExerciseController, SearchExerciseViewModel searchExerciseViewModel) {
+        this.routineAddExerciseView.setSearchExerciseUseCase(searchExerciseController, searchExerciseViewModel);
+    }
+
+    public void setSearchExerciseInstructionsUseCase(SearchExerciseInstructionsController searchExerciseInstructionsController, SearchExerciseInstructionsViewModel searchExerciseInstructionsViewModel) {
+        this.routineAddExerciseView.setSearchExerciseInstructionsUseCase(searchExerciseInstructionsController, searchExerciseInstructionsViewModel);
     }
 
     private JPanel buildMainContent() {
@@ -98,7 +110,7 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
         backButton.setToolTipText("Return to routines");
         backButton.addActionListener(event -> {
             // Use the registered RoutineAccessView card name.
-            masterViewManager.setState("routine access");
+            masterViewManager.setState("routines access");
             masterViewManager.notifyViewChanged();
         });
         navigationRow.add(backButton, BorderLayout.WEST);
@@ -171,10 +183,10 @@ public class RoutineEditingView extends JPanel implements MasterViewListener, Ro
         // The add-exercise presenter notifies even when returning to this same card.
         closeAddExerciseView();
         if (VIEW_NAME.equals(masterViewManager.getCurrentViewName())
-                && routineEditingController != null) {
+                && getRoutineController != null) {
             String routineName = routineEditingViewModel.getState().getCurrentRoutineName();
             if (routineName != null && !routineName.isBlank()) {
-                routineEditingController.execute(routineName);
+                getRoutineController.execute(routineName);
             }
         }
     }

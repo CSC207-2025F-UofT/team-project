@@ -14,4 +14,6 @@ public interface SearchExerciseDataAccessInterface {
      * @return a list of matching exercise names
      */
     List<String> searchExercises(String query);
+
+    List<String> searchExerciseInstructions(String query);
 }

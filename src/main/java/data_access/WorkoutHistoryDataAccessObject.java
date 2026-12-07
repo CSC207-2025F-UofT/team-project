@@ -1,6 +1,5 @@
 package data_access;
 
-import use_case.workout_history.WorkoutHistoryDataAccessInterface;
 import use_case.workout_history.WorkoutHistoryDataAccessException;
 import entity.Exercise;
 import entity.Workout;
@@ -12,6 +11,7 @@ import com.google.gson.TypeAdapter;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
+import use_case.workout_history.WorkoutHistoryDataAccessInterface;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -31,10 +31,22 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
     private final Gson gson;
 
     public WorkoutHistoryDataAccessObject(Path jsonFile) {
-        this.jsonFile = Objects.requireNonNull(jsonFile, "jsonFile");
-        this.gson = new GsonBuilder()
-                .registerTypeAdapter(LocalDateTime.class, new LocalDateTimeAdapter().nullSafe())
-                .create();
+        this.jsonFile = jsonFile;
+        this.gson = new GsonBuilder().setPrettyPrinting().create();
+
+        try {
+            Path parent = jsonFile.getParent();
+
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+
+            if (Files.notExists(jsonFile)) {
+                Files.writeString(jsonFile, "[]");
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override

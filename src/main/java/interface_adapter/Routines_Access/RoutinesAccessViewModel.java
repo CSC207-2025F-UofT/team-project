@@ -13,7 +13,7 @@ public class RoutinesAccessViewModel {
 
     private final List<RoutinesAccessViewModelListener> listeners = new ArrayList<>();
 
-    public static final String VIEW_NAME = "routine access";
+    public static final String VIEW_NAME = "routines access";
 
     private RoutinesAccessState state = new RoutinesAccessState();
 

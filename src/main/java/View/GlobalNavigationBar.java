@@ -7,7 +7,7 @@ import java.util.Objects;
 
 /** Shared bottom navigation design. Create one instance per homepage. */
 public final class GlobalNavigationBar extends JPanel {
-    public static final String ROUTINES = "routine access";
+    public static final String ROUTINES = "routines access";
     public static final String WORKOUT = "workout homepage";
     public static final String HISTORY = "workout history";
     private static final Color ACCENT = new Color(252, 82, 0);

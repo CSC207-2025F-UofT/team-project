@@ -8,6 +8,8 @@ public class WorkoutDraftAddExerciseState {
     private double weightOrTime = 0.0;
     private String errorMessage;
 
+    private String HEADER_LABEL = "New Exercise";
+
     private String REPS_OR_DISTANCE_LABEL = "Reps";
 
     private String WEIGHT_OR_TIME_LABEL = "Weight";
@@ -27,6 +29,10 @@ public class WorkoutDraftAddExerciseState {
     public String getRepsOrDistanceLabel() {return REPS_OR_DISTANCE_LABEL;}
 
     public String getWeightOrTimeLabel() {return WEIGHT_OR_TIME_LABEL;}
+
+    public String getHeaderLabel() {return HEADER_LABEL;}
+
+    public void setHEADER_LABEL(String HEADER_LABEL) {this.HEADER_LABEL = HEADER_LABEL;}
 
     public void setExerciseName(String exerciseName) {this.exerciseName = exerciseName;}
 

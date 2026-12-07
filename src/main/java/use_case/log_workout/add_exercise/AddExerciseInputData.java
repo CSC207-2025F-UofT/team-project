@@ -9,7 +9,11 @@ import java.time.LocalDateTime;
  */
 public class AddExerciseInputData {
 
-    private final Exercise exercise;
+    private final String exerciseName;
+    private final LocalDateTime startDateTime;
+    private final int sets;
+    private final double repsOrDistance;
+    private final double weightOrTime;
 
     /**
      * Creates AddExerciseInputData with the selected exercise.
@@ -23,15 +27,25 @@ public class AddExerciseInputData {
      */
     public AddExerciseInputData(String exerciseName, LocalDateTime startDateTime, int sets, double repsOrDistance,
                                 double weightOrTime) {
-        this.exercise = new Exercise(exerciseName, startDateTime, sets, repsOrDistance, weightOrTime);
+        // Keep raw input so invalid names can reach the interactor and presenter.
+        this.exerciseName = exerciseName;
+        this.startDateTime = startDateTime;
+        this.sets = sets;
+        this.repsOrDistance = repsOrDistance;
+        this.weightOrTime = weightOrTime;
+    }
+
+    public String getExerciseName() {
+        return exerciseName;
     }
 
     /**
-     * Returns the selected exercise.
+     * Constructs the exercise only after the input has reached the interactor.
+     * The caller must handle entity validation exceptions.
      *
      * @return the selected exercise
      */
     public Exercise getExercise() {
-        return exercise;
+        return new Exercise(exerciseName, startDateTime, sets, repsOrDistance, weightOrTime);
     }
 }

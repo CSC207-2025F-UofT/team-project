@@ -1,6 +1,20 @@
 package View.Workout_Views;
 
 import View.WheelPicker;
+import View.Exercise_Views.ExerciseSearchView;
+import View.Exercise_Views.ExerciseApiWorker;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsController;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsViewModel;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsViewModelListener;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsState;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import java.awt.event.HierarchyEvent;
+import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import interface_adapter.Search_exercise.SearchExerciseController;
+import interface_adapter.Search_exercise.SearchExerciseViewModel;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseController;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseState;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseViewModel;
@@ -14,13 +28,20 @@ import java.awt.event.MouseAdapter;
 import java.util.Locale;
 import java.util.Objects;
 
-public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftAddExerciseViewModelListener {
+public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftAddExerciseViewModelListener,
+        SearchExerciseInstructionsViewModelListener {
 
     private static final Color ACCENT = new Color(252, 82, 0);
     private WorkoutDraftAddExerciseController controller;
     private final WorkoutDraftAddExerciseViewModel viewModel;
     private final JTextField titleField = new JTextField(22);
     private final JTextField descriptionField = new JTextField(22);
+    private final ExerciseSearchView exerciseSearchView = new ExerciseSearchView(
+            "workout draft add exercise", WorkoutDraftAddExerciseViewModel.EXERCISE_LABEL, titleField);
+    private SearchExerciseInstructionsViewModel instructionsViewModel;
+    private SearchExerciseInstructionsController instructionsController;
+    private volatile String pendingInstructionRequest;
+    private String autoFilledDescription;
     private final JTextField setsField = new JTextField(10);
     private static final double KG_PER_LB = 0.45359237;
     private static final double METRES_PER_MILE = 1609.344;
@@ -90,7 +111,8 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
         fields.setOpaque(false);
         titleField.putClientProperty("JTextField.placeholderText", "e.g. Bench Press");
         descriptionField.putClientProperty("JTextField.placeholderText", "Exercise description");
-        addField(fields, WorkoutDraftAddExerciseViewModel.EXERCISE_LABEL, titleField);
+        fields.add(exerciseSearchView);
+        fields.add(Box.createVerticalStrut(8));
         addField(fields, "Description", descriptionField);
         addField(fields, WorkoutDraftAddExerciseViewModel.SET_LABEL, setsField);
         repsOrDistanceCards.setOpaque(false);
@@ -119,13 +141,7 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
         durationPicker.addValueChangeListener(this::updatePace);
         errorLabel.setForeground(new Color(180, 30, 30));
         errorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        fields.add(errorLabel);
-        JLabel storageNote = new JLabel("Currently, only the exercise name is saved.");
-        storageNote.setForeground(Color.DARK_GRAY);
-        storageNote.setFont(storageNote.getFont().deriveFont(11f));
-        storageNote.setAlignmentX(Component.LEFT_ALIGNMENT);
-        fields.add(Box.createVerticalStrut(4));
-        fields.add(storageNote);
+        errorLabel.putClientProperty("html.disable", Boolean.TRUE);
         // Allow the form to fit smaller windows without clipping the pickers.
         JScrollPane fieldScroll = new JScrollPane(fields);
         fieldScroll.setBorder(BorderFactory.createEmptyBorder());
@@ -148,7 +164,13 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
         actions.setOpaque(false);
         actions.add(submitButton);
         actions.add(cancelButton);
-        form.add(actions, BorderLayout.SOUTH);
+        // Keep validation errors outside the scroll pane, directly above the actions.
+        // The blank label reserves one line when there is no error.
+        JPanel footer = new JPanel(new BorderLayout(0, 8));
+        footer.setOpaque(false);
+        footer.add(errorLabel, BorderLayout.NORTH);
+        footer.add(actions, BorderLayout.CENTER);
+        form.add(footer, BorderLayout.SOUTH);
         GridBagConstraints formConstraints = new GridBagConstraints();
         formConstraints.weightx = 1.0;
         formConstraints.weighty = 1.0;
@@ -172,10 +194,98 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
             }
         });
 
+        exerciseSearchView.setExerciseSelectedAction(this::requestInstructions);
+        // A manual edit invalidates an in-flight description lookup.
+        titleField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent event) { nameEdited(); }
+            @Override public void removeUpdate(DocumentEvent event) { nameEdited(); }
+            @Override public void changedUpdate(DocumentEvent event) { nameEdited(); }
+        });
+        descriptionField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent event) { descriptionEdited(); }
+            @Override public void removeUpdate(DocumentEvent event) { descriptionEdited(); }
+            @Override public void changedUpdate(DocumentEvent event) { descriptionEdited(); }
+        });
+        addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && !isShowing()) {
+                pendingInstructionRequest = null;
+            }
+        });
+
         // One persistent view, one persistent listener.
         viewModel.addListener(this);
         stateChanged();
         setVisible(false);
+    }
+
+    public void setSearchExerciseUseCase(SearchExerciseController controller,
+                                         SearchExerciseViewModel searchViewModel) {
+        exerciseSearchView.setSearchExerciseUseCase(controller, searchViewModel);
+    }
+
+    public void setSearchExerciseInstructionsUseCase(
+            SearchExerciseInstructionsController controller,
+            SearchExerciseInstructionsViewModel viewModel) {
+        Objects.requireNonNull(controller);
+        Objects.requireNonNull(viewModel);
+        if (instructionsViewModel != null) {
+            if (instructionsViewModel == viewModel && instructionsController == controller) return;
+            throw new IllegalStateException("Instructions use case is already connected.");
+        }
+        instructionsController = controller;
+        instructionsViewModel = viewModel;
+        viewModel.addListener(this);
+    }
+
+    private void nameEdited() {
+        pendingInstructionRequest = null;
+        // Do not keep an automatically supplied description for a different exercise.
+        // Preserve any description the user has manually edited.
+        if (autoFilledDescription != null && autoFilledDescription.equals(descriptionField.getText())) {
+            autoFilledDescription = null;
+            descriptionField.setText("");
+        }
+    }
+
+    private void descriptionEdited() {
+        pendingInstructionRequest = null;
+        autoFilledDescription = null;
+    }
+
+    /** Called once per selected suggestion, not on every keystroke. */
+    private void requestInstructions(String exerciseName) {
+        if (instructionsController == null) return;
+        String requestId = UUID.randomUUID().toString();
+        pendingInstructionRequest = requestId;
+        SearchExerciseInstructionsController useCase = instructionsController;
+        ExerciseApiWorker.execute(() -> {
+            if (!requestId.equals(pendingInstructionRequest)) return;
+            try {
+                useCase.execute(exerciseName, requestId);
+            } catch (RuntimeException exception) {
+                Logger.getLogger(getClass().getName()).log(Level.WARNING,
+                        "Exercise instructions lookup failed", exception);
+            } finally {
+                // The interactor is synchronous and the presenter queues its EDT update first.
+                SwingUtilities.invokeLater(() -> {
+                    if (requestId.equals(pendingInstructionRequest)) pendingInstructionRequest = null;
+                });
+            }
+        });
+    }
+
+    @Override
+    public void instructionsChanged() {
+        SearchExerciseInstructionsState state = instructionsViewModel.getState();
+        if (pendingInstructionRequest == null
+                || !pendingInstructionRequest.equals(state.getRequestId())) return;
+        pendingInstructionRequest = null;
+        String instructions = state.getExerciseInstructions();
+        if (instructions != null && !instructions.isBlank()) {
+            String text = instructions.replaceAll("[\\r\\n]+", " ");
+            descriptionField.setText(text);
+            autoFilledDescription = descriptionField.getText();
+        }
     }
 
     public void setWorkoutDraftAddExerciseController(WorkoutDraftAddExerciseController workoutDraftAddExerciseController) {
@@ -348,6 +458,8 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
     }
 
     private void submit() {
+        exerciseSearchView.dismissResults();
+        pendingInstructionRequest = null;
         if (controller == null) {
             throw new IllegalStateException("Add exercise controller has not been injected.");
         }
@@ -382,7 +494,7 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
         state.setErrorMessage(null);
         errorLabel.setText(" ");
 
-        // The current use case accepts only names, not the other draft fields.
+        // Submit the name and numeric exercise parameters to the use case.
         controller.execute(state.getExerciseName(), state.getSets(), state.getRepsOrDistance(), state.getWeightOrTime());
     }
 
@@ -407,13 +519,17 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
     }
 
     public void close() {
+        pendingInstructionRequest = null;
+        exerciseSearchView.dismissResults();
         setVisible(false);
     }
 
     @Override
     public void stateChanged() {
+        pendingInstructionRequest = null;
+        autoFilledDescription = null;
         WorkoutDraftAddExerciseState state = viewModel.getState();
-        titleField.setText(state.getExerciseName());
+        exerciseSearchView.setSearchTextSilently(state.getExerciseName());
         descriptionField.setText(state.getExerciseDescription());
         setsField.setText(Integer.toString(state.getSets()));
         repsOrDistanceSelector.setSelectedItem(state.getRepsOrDistanceLabel());
@@ -433,7 +549,7 @@ public class WorkoutDraftAddExerciseView extends JPanel implements WorkoutDraftA
         }
         updatePickerModes();
         String error = state.getErrorMessage();
-        errorLabel.setText(error == null || error.isEmpty() ? " " : error);
+        errorLabel.setText(error == null || error.isBlank() ? " " : error);
         revalidate();
         repaint();
     }

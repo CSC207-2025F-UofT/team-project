@@ -1,6 +1,6 @@
 package use_case.routine.get_single;
 
-public class TestGetRoutinePresenter implements GetRoutineOutputBoundary{
+public class TestGetRoutinePresenter implements GetRoutineOutputBoundary {
     boolean successCalled = false;
     boolean failureCalled = false;
     GetRoutineOutputData receivedOutputData;

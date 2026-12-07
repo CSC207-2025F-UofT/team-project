@@ -1,12 +1,14 @@
 package interface_adapter.Routines_Access;
 
+import use_case.routine.RoutineData;
+
 import java.util.List;
 
 public class RoutinesAccessState {
 
-    private List<String> routines;
+    private List<RoutineData> routines;
 
-    public List<String> getRoutines() {return this.routines;}
+    public List<RoutineData> getRoutines() {return this.routines;}
 
-    public void setRoutines(List<String> routines) {this.routines = routines;}
+    public void setRoutines(List<RoutineData> routines) {this.routines = routines;}
 }

@@ -9,8 +9,10 @@ import use_case.log_workout.WorkoutData;
 import use_case.log_workout.WorkoutDraftData;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Handles the creation of a new workout.
@@ -76,7 +78,7 @@ public class CreateWorkoutInteractor implements CreateWorkoutInputBoundary {
             return;
         }
 
-        String name = dateTime.toString();
+        String name = dateTime.format(DateTimeFormatter.ofPattern("MMM d, uuuu 'at' h:mm a", Locale.ENGLISH));
         Workout workout = new Workout(name, dateTime, new ArrayList<>());
         WorkoutDraft draft = new WorkoutDraft(workout, true, null);
 

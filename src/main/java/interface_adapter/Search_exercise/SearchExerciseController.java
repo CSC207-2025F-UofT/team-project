@@ -1,7 +1,7 @@
 package interface_adapter.Search_exercise;
 
-import use_case.log_workout.search_exercise.SearchExerciseInputBoundary;
-import use_case.log_workout.search_exercise.SearchExerciseInputData;
+import use_case.exercise.search_exercise.SearchExerciseInputBoundary;
+import use_case.exercise.search_exercise.SearchExerciseInputData;
 
 /**
  * Controller for the Search Exercise use case.
@@ -25,8 +25,8 @@ public class SearchExerciseController {
      *
      * @param query the exercise name or partial name to search for
      */
-    public void execute(String query) {
-        SearchExerciseInputData inputData = new SearchExerciseInputData(query);
+    public void execute(String query, String viewCaller) {
+        SearchExerciseInputData inputData = new SearchExerciseInputData(query,  viewCaller);
         searchExerciseInteractor.execute(inputData);
     }
 }

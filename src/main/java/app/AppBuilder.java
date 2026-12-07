@@ -1,24 +1,38 @@
 package app;
 
+import View.Exercise_Views.ExerciseAccessView;
 import View.Goal_Views.GoalAccessView;
 import View.Goal_Views.GoalCompleteView;
 import View.Goal_Views.GoalsChangeView;
 import View.MasterView;
+import View.Routine_Views.RoutineAccessView;
 import View.Routine_Views.RoutineEditingView;
 import View.Routine_Views.RoutinesAccessView;
 // import View.WorkoutDraftView;
+import View.Workout_Views.WorkoutAccessView;
 import View.Workout_Views.WorkoutDraftView;
 import View.Workout_Views.WorkoutHomepageView;
-import data_access.InMemoryWorkoutDraftDataAccess;
-import data_access.JsonGoalRepository;
-import data_access.JsonRoutineRepository;
-import data_access.WorkoutDraftDataAccessInterface;
+import data_access.*;
+import interface_adapter.Exercise_Access.ExerciseAccessViewModel;
+import interface_adapter.Routine_Access.RoutineAccessPresenter;
+import interface_adapter.Routine_Access.RoutineAccessViewModel;
+import interface_adapter.Routine_Remove_Exercise.RoutineRemoveExerciseController;
+import interface_adapter.Routine_Remove_Exercise.RoutineRemoveExercisePresenter;
+import interface_adapter.Routines_Delete_Routine.RoutinesDeleteRoutineController;
+import interface_adapter.Routines_Delete_Routine.RoutinesDeleteRoutinePresenter;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsController;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsPresenter;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsViewModel;
+import interface_adapter.Search_exercise.SearchExercisePresenter;
+import interface_adapter.Search_exercise.SearchExerciseViewModel;
 import interface_adapter.Workout.Workout_Create_New.WorkoutCreateNewController;
 import interface_adapter.Workout.Workout_Create_New.WorkoutCreateNewPresenter;
 import interface_adapter.Workout.Workout_Draft_Access.WorkoutDraftAccessController;
 import interface_adapter.Workout.Workout_Draft_Access.WorkoutDraftAccessPresenter;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExercisePresenter;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseViewModel;
+import interface_adapter.Workout.Workout_Draft_Delete_Exercise.WorkoutDraftDeleteExerciseController;
+import interface_adapter.Workout.Workout_Draft_Delete_Exercise.WorkoutDraftDeleteExercisePresenter;
 import interface_adapter.Workout.Workout_Draft_Discard.WorkoutDraftDiscardController;
 import interface_adapter.Workout.Workout_Draft_Discard.WorkoutDraftDiscardPresenter;
 import interface_adapter.Workout.Workout_HomePage.Goal_Access.GoalAccessController;
@@ -30,16 +44,20 @@ import interface_adapter.Workout.Workout_HomePage.Goal_Complete.GoalCompleteView
 import interface_adapter.Workout.Workout_HomePage.Goal_Creation.GoalCreationController;
 import interface_adapter.Workout.Workout_HomePage.Goal_Creation.GoalCreationPresenter;
 import interface_adapter.Workout.Workout_HomePage.Goal_Creation.GoalCreationViewModel;
+import interface_adapter.Workout.Workout_HomePage.Goal_Delete.GoalDeleteController;
+import interface_adapter.Workout.Workout_HomePage.Goal_Delete.GoalDeletePresenter;
 import interface_adapter.Workout.Workout_HomePage.Goals_Access.GoalsAccessController;
 import interface_adapter.Workout.Workout_HomePage.Goals_Access.GoalsAccessPresenter;
 import interface_adapter.Workout.Workout_HomePage.Goals_Change.GoalsChangeViewModel;
 import interface_adapter.Workout.Workout_HomePage.WorkoutHomepageViewModel;
-import interface_adapter.Workout.Workout_Use_Routine.UseRoutineController;
+import interface_adapter.Workout.Workout_Submit.WorkoutAccessViewModel;
+import interface_adapter.Workout.Workout_Submit.WorkoutSubmitController;
+import interface_adapter.Workout.Workout_Submit.WorkoutSubmitPresenter;
 import interface_adapter.Workout.WorkoutDraftViewModel;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseController;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExercisePresenter;
-import interface_adapter.Routine_Editing.RoutineEditingController;
+import interface_adapter.Routine_Editing.GetRoutineController;
 import interface_adapter.Routine_Editing.RoutineEditingPresenter;
 import interface_adapter.Routine_Editing.RoutineEditingViewModel;
 import interface_adapter.Routines_Access.RoutinesAccessController;
@@ -51,11 +69,22 @@ import interface_adapter.Routine_Creation.RoutineCreationViewModel;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseViewModel;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseController;
 import interface_adapter.Search_exercise.SearchExerciseController;
+import interface_adapter.Workout.Workout_Use_Routine.WorkoutUseRoutineController;
+import interface_adapter.Workout.Workout_Use_Routine.WorkoutUseRoutinePresenter;
+import use_case.exercise.ExerciseCatalogGateway;
+import use_case.exercise.get_exercise_instructions.GetExerciseInstructionsInputBoundary;
+import use_case.exercise.get_exercise_instructions.GetExerciseInstructionsInteractor;
+import use_case.exercise.get_exercise_instructions.GetExerciseInstructionsOutputBoundary;
+import use_case.exercise.search_exercise.SearchExerciseInputBoundary;
+import use_case.exercise.search_exercise.SearchExerciseInteractor;
+import use_case.exercise.search_exercise.SearchExerciseOutputBoundary;
 import use_case.goal.GoalRepository;
 import use_case.goal.complete.CompleteGoalInputBoundary;
 import use_case.goal.complete.CompleteGoalInteractor;
 import use_case.goal.create.CreateGoalInputBoundary;
 import use_case.goal.create.CreateGoalInteractor;
+import use_case.goal.delete.DeleteGoalInputBoundary;
+import use_case.goal.delete.DeleteGoalInteractor;
 import use_case.goal.get.GetGoalsInputBoundary;
 import use_case.goal.get.GetGoalsInteractor;
 import use_case.goal.get_single.GetGoalInputBoundary;
@@ -68,6 +97,15 @@ import use_case.log_workout.discard_workout.DiscardWorkoutDraftInputBoundary;
 import use_case.log_workout.discard_workout.DiscardWorkoutDraftInteractor;
 import use_case.log_workout.get_workout.GetWorkoutInputBoundary;
 import use_case.log_workout.get_workout.GetWorkoutInteractor;
+import use_case.log_workout.remove_exercise.WorkoutRemoveExerciseInputBoundary;
+import use_case.log_workout.remove_exercise.WorkoutRemoveExerciseInteractor;
+import use_case.log_workout.remove_exercise.WorkoutRemoveExerciseOutputBoundary;
+import use_case.log_workout.submit_workout.SubmitWorkoutDraftInputBoundary;
+import use_case.log_workout.submit_workout.SubmitWorkoutDraftInteractor;
+import use_case.log_workout.submit_workout.SubmitWorkoutDraftOutputBoundary;
+import use_case.log_workout.use_routine.UseRoutineInputBoundary;
+import use_case.log_workout.use_routine.UseRoutineInteractor;
+import use_case.log_workout.use_routine.UseRoutineOutputBoundary;
 import use_case.routine.RoutineRepository;
 import use_case.routine.add_exercise.RoutineAddExerciseInputBoundary;
 import use_case.routine.add_exercise.RoutineAddExerciseInteractor;
@@ -75,12 +113,19 @@ import use_case.routine.add_exercise.RoutineAddExerciseOutputBoundary;
 import use_case.routine.create.CreateRoutineInputBoundary;
 import use_case.routine.create.CreateRoutineInteractor;
 import use_case.routine.create.CreateRoutineOutputBoundary;
+import use_case.routine.delete.DeleteRoutineInputBoundary;
+import use_case.routine.delete.DeleteRoutineInteractor;
+import use_case.routine.delete.DeleteRoutineOutputBoundary;
 import use_case.routine.get.GetRoutinesInputBoundary;
 import use_case.routine.get.GetRoutinesInteractor;
 import use_case.routine.get.GetRoutinesOutputBoundary;
 import use_case.routine.get_single.GetRoutineInputBoundary;
 import use_case.routine.get_single.GetRoutineInteractor;
 import use_case.routine.get_single.GetRoutineOutputBoundary;
+import use_case.routine.remove_exercise.RoutineRemoveExerciseInputBoundary;
+import use_case.routine.remove_exercise.RoutineRemoveExerciseInteractor;
+import use_case.routine.remove_exercise.RoutineRemoveExerciseOutputBoundary;
+import use_case.workout_history.WorkoutHistoryDataAccessInterface;
 
 import javax.swing.*;
 import java.awt.CardLayout;
@@ -101,15 +146,23 @@ public class AppBuilder {
     private WorkoutDraftDataAccessInterface workoutDraftDataAccess;
     // Shared by all goal-related use cases.
     private GoalRepository goalRepository;
+    // Shared by all exercise search use cases.
+    private SearchExerciseDataAccessInterface searchExerciseDataAccess;
+    // Shared by all workout history use cases.
+    private WorkoutHistoryDataAccessInterface workoutHistoryDataAccess;
     // Routine Views.
-    private RoutinesAccessView routineAccessView;
+    private RoutinesAccessView routinesAccessView;
     private RoutineCreationViewModel routineCreationViewModel;
     private RoutinesAccessViewModel routinesAccessViewModel;
     private RoutineEditingView routineEditingView;
     private RoutineEditingViewModel routineEditingViewModel;
     private RoutineAddExerciseViewModel routineAddExerciseViewModel;
+    private RoutineAccessView routineAccessView;
+    private RoutineAccessViewModel routineAccessViewModel;
     private boolean routineCreationUseCaseAdded;
     private boolean routinesAddExerciseUseCaseAdded;
+    private boolean routineAccessUseCaseAdded;
+    private boolean routineDeleteExerciseUseCaseAdded;
 
     // Workout Views.
     private WorkoutHomepageView workoutHomepageView;
@@ -117,17 +170,14 @@ public class AppBuilder {
     private WorkoutDraftView workoutDraftView;
     private WorkoutDraftViewModel workoutDraftViewModel;
     private WorkoutDraftAddExerciseViewModel workoutDraftAddExerciseViewModel;
+    private WorkoutAccessView workoutAccessView;
+    private WorkoutAccessViewModel workoutAccessViewModel;
     private boolean workoutDraftAccessUseCaseAdded;
     private boolean workoutDraftDiscardUseCaseAdded;
     private boolean workoutDraftAddExerciseUseCaseAdded;
     private boolean workoutCreateNewUseCaseAdded;
-
-    // TODO: private UseRoutineController useRoutineController;
-    // TODO: private boolean useRoutineUseCaseAdded;
-
-    // TODO: private SearchExerciseController searchExerciseController;
-    // TODO: private boolean searchExerciseUseCaseAdded;
-    // TODO: private boolean addExerciseUseCaseAdded;
+    private boolean workoutSubmitUseCaseAdded;
+    private boolean workoutUseRoutineUseCaseAdded;
 
     // Goal Views
     private GoalsChangeView goalsChangeView;
@@ -141,32 +191,44 @@ public class AppBuilder {
     private boolean goalAccessUseCaseAdded;
     private boolean goalCreationUseCaseAdded;
     private boolean goalCompleteUseCaseAdded;
-    // TODO: private boolean goalDiscardUseCaseAdded;
+    private boolean goalDeleteUseCaseAdded;
+
+    //Exercise Views
+    private boolean searchExerciseUseCaseAdded;
+    private boolean searchExerciseInstructionUseCaseAdded;
+
+    private ExerciseAccessView exerciseAccessView;
+    private ExerciseAccessViewModel exerciseAccessViewModel;
+    private boolean workoutExerciseDeleteUseCaseAdded;
+    private boolean routineExerciseDeleteUseCaseAdded;
 
     // Repository Initialization;
     // RoutineRepository
     // InMemoryWorkoutDraftDataAccess
-    // TODO: SearchExerciseDataAccess
-    // TODO: Exercise Catalog API
+    // SearchExerciseDataAccess
+    // Exercise Catalog API
+    // WorkoutHistoryDataAccess
     /** Initialize the application using default JSON file paths. */
     public AppBuilder() {
         this(
                 Path.of("data", "routines.json"),
-                Path.of("data", "goals.json")
+                Path.of("data", "goals.json"),
+                Path.of("data", "workout history.json")
         );
     }
 
     /** Use JSON persistence at caller-specified paths. */
-    public AppBuilder(Path routineFile, Path goalFile) {
+    public AppBuilder(Path routineFile, Path goalFile, Path workoutHistoryFile) {
         this(
                 new JsonRoutineRepository(routineFile),
-                new JsonGoalRepository(goalFile)
+                new JsonGoalRepository(goalFile),
+                new WorkoutHistoryDataAccessObject(workoutHistoryFile)
         );
     }
 
     /** Allow different repository implementations, including for tests. */
     public AppBuilder(RoutineRepository routineRepository,
-                      GoalRepository goalRepository) {
+                      GoalRepository goalRepository, WorkoutHistoryDataAccessInterface workoutHistoryDataAccess) {
 
         this.routineRepository =
                 Objects.requireNonNull(routineRepository);
@@ -174,23 +236,30 @@ public class AppBuilder {
         this.goalRepository =
                 Objects.requireNonNull(goalRepository);
 
+        this.workoutHistoryDataAccess =
+                Objects.requireNonNull(workoutHistoryDataAccess);
+
         this.workoutDraftDataAccess =
                 new InMemoryWorkoutDraftDataAccess();
+
+        ExerciseCatalogGateway exerciseCatalogGateway = new ExerciseDbApi();
+
+        searchExerciseDataAccess = new SearchExerciseDataAccessObject(exerciseCatalogGateway);
 
         cardPanel.setLayout(cardLayout);
     }
 
     // MAIN VIEWS
     /** Create the routine list and its embedded creation overlay. */
-    public AppBuilder addRoutineAccessView() {
-        if (routineAccessView != null) {
+    public AppBuilder addRoutinesAccessView() {
+        if (routinesAccessView != null) {
             throw new IllegalStateException("Routine access view already added.");
         }
 
         routineCreationViewModel = new RoutineCreationViewModel();
         routinesAccessViewModel = new RoutinesAccessViewModel();
-        routineAccessView = new RoutinesAccessView(masterViewManager, routineCreationViewModel, routinesAccessViewModel);
-        cardPanel.add(routineAccessView, RoutinesAccessView.VIEW_NAME);
+        routinesAccessView = new RoutinesAccessView(masterViewManager, routineCreationViewModel, routinesAccessViewModel);
+        cardPanel.add(routinesAccessView, RoutinesAccessView.VIEW_NAME);
         return this;
     }
 
@@ -209,8 +278,69 @@ public class AppBuilder {
 
     // TODO: ADD HISTORY HOMEPAGE VIEW
 
+    // Access Views
+    /** Create a workout access view to access a single complete workout. */
+    public AppBuilder addWorkoutAccessView() {
+        workoutAccessViewModel = new WorkoutAccessViewModel();
+        workoutAccessView = new WorkoutAccessView(
+                masterViewManager,
+                workoutAccessViewModel
+        );
+        cardPanel.add(
+                workoutAccessView,
+                WorkoutAccessViewModel.VIEW_NAME
+        );
+        return this;
+    }
+
+    /** Create a goal access view to access a single goal. */
+    public AppBuilder addGoalAccessView() {
+        if (goalAccessView != null) {
+            throw new IllegalStateException("Goal access view already added.");
+        }
+        goalAccessViewModel = new GoalAccessViewModel();
+        goalAccessView = new GoalAccessView(masterViewManager, goalAccessViewModel);
+        cardPanel.add(goalAccessView, GoalAccessView.VIEW_NAME);
+        return this;
+    }
+
+    /** Create an exercise access view to access a single exercise. */
+    public AppBuilder addExerciseAccessView() {
+        exerciseAccessViewModel =
+                new ExerciseAccessViewModel();
+        exerciseAccessView = new ExerciseAccessView(
+                masterViewManager,
+                exerciseAccessViewModel
+        );
+        cardPanel.add(
+                exerciseAccessView,
+                ExerciseAccessViewModel.VIEW_NAME
+        );
+        return this;
+    }
+
+    /** Create a routine access view to access a single routine. */
+    public AppBuilder addRoutineAccessView() {
+
+        routineAccessViewModel =
+                new RoutineAccessViewModel();
+
+        routineAccessView = new RoutineAccessView(
+                masterViewManager,
+                routineAccessViewModel,
+                exerciseAccessViewModel
+        );
+
+        cardPanel.add(
+                routineAccessView,
+                RoutineAccessViewModel.VIEW_NAME
+        );
+
+        return this;
+    }
+
     // Editing Views
-        // Routine Editing
+    // Routine Editing
     /** Create the routine editor and its embedded exercise creation overlay. */
     public AppBuilder addRoutineEditingView() {
         if (routineEditingView != null) {
@@ -223,7 +353,7 @@ public class AppBuilder {
         return this;
     }
 
-        // Workout Draft Editing
+    // Workout Draft Editing
     /** Create a workout draft editor and its embedded exercise creation overlay. */
     public AppBuilder addWorkoutDraftView() {
         if (workoutDraftView != null) {
@@ -232,12 +362,12 @@ public class AppBuilder {
         workoutDraftViewModel = new WorkoutDraftViewModel();
         workoutDraftAddExerciseViewModel = new WorkoutDraftAddExerciseViewModel();
         workoutDraftView = new WorkoutDraftView(
-                masterViewManager, workoutDraftViewModel, workoutDraftAddExerciseViewModel);
+                masterViewManager, workoutDraftViewModel, workoutDraftAddExerciseViewModel, exerciseAccessViewModel);
         cardPanel.add(workoutDraftView, WorkoutDraftView.VIEW_NAME);
         return this;
     }
 
-        // Goal Editing View
+    // Goal Editing View
     /** Create a goal editing page and its embedded exercise creation overlay. */
     public AppBuilder addGoalsChangeView() {
         if (goalsChangeView != null) {
@@ -249,17 +379,7 @@ public class AppBuilder {
         return this;
     }
 
-    // Other views
-    /** Create a goal access view to access a single goal. */
-    public AppBuilder addGoalAccessView() {
-        if (goalAccessView != null) {
-            throw new IllegalStateException("Goal access view already added.");
-        }
-        goalAccessViewModel = new GoalAccessViewModel();
-        goalAccessView = new GoalAccessView(masterViewManager, goalAccessViewModel);
-        cardPanel.add(goalAccessView, GoalAccessView.VIEW_NAME);
-        return this;
-    }
+    // Other Views
 
     /** Create a goal complete view to show completion of a goal. */
     public AppBuilder addGoalCompleteView() {
@@ -274,14 +394,14 @@ public class AppBuilder {
 
     // USE CASES
         // Routine Use Cases;
-    public AppBuilder addRoutineAccessUseCase() {
+    public AppBuilder addRoutinesAccessUseCase() {
         final GetRoutinesOutputBoundary outputBoundary = new RoutinesAccessPresenter(routinesAccessViewModel);
 
         final GetRoutinesInputBoundary interactor = new GetRoutinesInteractor(routineRepository, outputBoundary);
 
         final RoutinesAccessController routinesAccessController = new RoutinesAccessController(interactor);
 
-        routineAccessView.setRoutineAccessController(routinesAccessController);
+        routinesAccessView.setRoutineAccessController(routinesAccessController);
 
         return this;
     }
@@ -291,9 +411,9 @@ public class AppBuilder {
 
         final GetRoutineInputBoundary interactor = new GetRoutineInteractor(routineRepository, outputBoundary);
 
-        final RoutineEditingController routineEditingController = new RoutineEditingController(interactor);
+        final GetRoutineController getRoutineController = new GetRoutineController(interactor);
 
-        routineEditingView.setRoutineEditingController(routineEditingController);
+        routineEditingView.setRoutineEditingController(getRoutineController);
 
         return this;
     }
@@ -311,7 +431,7 @@ public class AppBuilder {
         final CreateRoutineInputBoundary interactor = new CreateRoutineInteractor(
                 routineRepository, outputBoundary);
         final RoutineCreationController controller = new RoutineCreationController(interactor);
-        routineAccessView.setRoutineCreationController(controller);
+        routinesAccessView.setRoutineCreationController(controller);
         routineCreationUseCaseAdded = true;
         return this;
     }
@@ -335,8 +455,68 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addRoutineAccessUseCase() {
+        requireRoutineViews();
+        if (routineAccessUseCaseAdded) {
+            throw new IllegalStateException(
+                    "Routine access use case already added."
+            );
+        }
+        final GetRoutineOutputBoundary outputBoundary =
+                new RoutineAccessPresenter(
+                        routineAccessViewModel,
+                        masterViewManager
+                );
+        final GetRoutineInputBoundary interactor =
+                new GetRoutineInteractor(
+                        routineRepository,
+                        outputBoundary
+                );
+        final GetRoutineController routineAccessController =
+                new GetRoutineController(interactor);
+        routineAccessView.setRoutineAccessController(
+                routineAccessController
+        );
+        // NEW: Allow the routine list to retrieve a selected routine.
+        routinesAccessView.setGetRoutineController(
+                routineAccessController
+        );
+        routineAccessUseCaseAdded = true;
+        return this;
+    }
+
+    public AppBuilder addWorkoutUseRoutineUseCase() {
+        requireRoutineViews();
+        if (workoutUseRoutineUseCaseAdded) {
+            throw new IllegalStateException("Workout use case already added.");
+        }
+        final UseRoutineOutputBoundary outputBoundary = new WorkoutUseRoutinePresenter(
+                masterViewManager, workoutDraftViewModel);
+        final UseRoutineInputBoundary interactor = new UseRoutineInteractor(
+                routineRepository, workoutDraftDataAccess, outputBoundary);
+        final WorkoutUseRoutineController controller = new WorkoutUseRoutineController(interactor);
+        routineAccessView.setWorkoutUseRoutineController(controller);
+        workoutUseRoutineUseCaseAdded = true;
+        return this;
+    }
+
+    public AppBuilder addRoutineDeleteExerciseUseCase() {
+        requireRoutineViews();
+        if (routineDeleteExerciseUseCaseAdded) {
+            throw new IllegalStateException("Routine delete exercise use case already added.");
+        }
+        final DeleteRoutineOutputBoundary outputBoundary = new RoutinesDeleteRoutinePresenter(
+                routinesAccessViewModel, masterViewManager);
+        final DeleteRoutineInputBoundary interactor = new DeleteRoutineInteractor(
+                routineRepository, outputBoundary);
+        final RoutinesDeleteRoutineController controller = new RoutinesDeleteRoutineController(interactor);
+        routineAccessView.setRoutinesDeleteRoutineController(controller);
+        routineDeleteExerciseUseCaseAdded = true;
+        return this;
+    }
+
     private void requireRoutineViews() {
-        if (routineAccessView == null || routineEditingView == null) {
+        if (routinesAccessView == null || routineEditingView == null || routineAccessView ==  null) {
             throw new IllegalStateException("Add both routine views before wiring the use case.");
         }
     }
@@ -403,8 +583,29 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addWorkoutSubmitUseCase() {
+        requireWorkoutViews();
+        if (workoutSubmitUseCaseAdded) {
+            throw new IllegalStateException("Workout submit use case already added.");
+        }
+        final SubmitWorkoutDraftOutputBoundary outputBoundary =
+                new WorkoutSubmitPresenter(
+                        workoutAccessViewModel,
+                        masterViewManager
+                );
+        final SubmitWorkoutDraftInputBoundary interactor = new SubmitWorkoutDraftInteractor(
+                workoutDraftDataAccess,
+                workoutHistoryDataAccess,
+                outputBoundary);
+        final WorkoutSubmitController controller =
+                new WorkoutSubmitController(interactor);
+        workoutDraftView.setWorkoutSubmitController(controller);
+        workoutSubmitUseCaseAdded = true;
+        return this;
+    }
+
     private void requireWorkoutViews() {
-        if (workoutDraftView == null || workoutHomepageView == null) {
+        if (workoutDraftView == null || workoutHomepageView == null || workoutAccessView == null) {
             throw new IllegalStateException("Add workout views before wiring the use case.");
         }
     }
@@ -472,10 +673,146 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addGoalDeleteUseCase() {
+        requireGoalViews();
+        if (goalDeleteUseCaseAdded) {
+            throw new IllegalStateException("Goal delete use case already added.");
+        }
+        final GoalDeletePresenter outputBoundary = new GoalDeletePresenter(
+                workoutHomepageViewModel,
+                masterViewManager);
+        final DeleteGoalInputBoundary interactor = new DeleteGoalInteractor(
+                goalRepository,
+                outputBoundary);
+        final GoalDeleteController controller = new GoalDeleteController(interactor);
+        goalAccessView.setDiscardGoalController(controller);
+        goalDeleteUseCaseAdded = true;
+        return this;
+    }
+
     private void requireGoalViews() {
         if (goalAccessView == null || goalCompleteView == null || goalsChangeView == null) {
             throw new IllegalStateException("Add goal views before wiring the use case.");
         }
+    }
+
+        // Exercise use cases
+    public AppBuilder addWorkoutRemoveExerciseUseCase() {
+        requireExerciseViews();
+        if (workoutExerciseDeleteUseCaseAdded) {
+            throw new IllegalStateException("Exercise delete use case already added.");
+        }
+        final WorkoutRemoveExerciseOutputBoundary outputBoundary =
+                new WorkoutDraftDeleteExercisePresenter(
+                        workoutDraftViewModel,
+                        masterViewManager
+                );
+        final WorkoutRemoveExerciseInputBoundary interactor = new WorkoutRemoveExerciseInteractor(
+                workoutDraftDataAccess, outputBoundary);
+        final WorkoutDraftDeleteExerciseController controller = new WorkoutDraftDeleteExerciseController(interactor);
+        exerciseAccessView.setWorkoutDraftDeleteExerciseController(
+                controller
+        );
+        workoutExerciseDeleteUseCaseAdded = true;
+        return this;
+    }
+
+    public AppBuilder addRoutineRemoveExerciseUseCase() {
+        requireExerciseViews();
+        if (routineExerciseDeleteUseCaseAdded) {
+            throw new IllegalStateException("Exercise delete use case already added.");
+        }
+        final RoutineRemoveExerciseOutputBoundary outputBoundary = new RoutineRemoveExercisePresenter(
+                masterViewManager);
+        final RoutineRemoveExerciseInputBoundary interactor = new RoutineRemoveExerciseInteractor(
+                routineRepository, outputBoundary);
+        final RoutineRemoveExerciseController controller = new RoutineRemoveExerciseController(interactor);
+        exerciseAccessView.setRoutineRemoveExerciseController(controller);
+        routineExerciseDeleteUseCaseAdded = true;
+        return this;
+    }
+
+    private void requireExerciseViews() {
+        if (exerciseAccessView == null) {
+            throw new IllegalStateException("Add exercise views before wiring the use case.");
+        }
+    }
+
+    // API SEARCH USE CASES
+    public AppBuilder addSearchExerciseUseCase() {
+        requireGoalViews();
+        requireRoutineViews();
+        requireWorkoutViews();
+        if (searchExerciseUseCaseAdded) {
+            throw new IllegalStateException("Search exercise use case already added.");
+        }
+
+        final SearchExerciseViewModel searchViewModel =
+                new SearchExerciseViewModel();
+
+        final SearchExerciseOutputBoundary presenter =
+                new SearchExercisePresenter(searchViewModel);
+
+        final SearchExerciseInputBoundary interactor =
+                new SearchExerciseInteractor(searchExerciseDataAccess, presenter);
+
+        final SearchExerciseController controller =
+                new SearchExerciseController(interactor);
+
+        routineEditingView.setSearchExerciseUseCase(
+                controller,
+                searchViewModel
+        );
+
+        workoutDraftView.setSearchExerciseUseCase(
+                controller,
+                searchViewModel
+        );
+
+        goalsChangeView.setSearchExerciseUseCase(
+                controller,
+                searchViewModel
+        );
+        searchExerciseUseCaseAdded = true;
+        return this;
+    }
+
+    public AppBuilder addSearchExerciseInstructionsUseCase() {
+        if (searchExerciseInstructionUseCaseAdded) {
+            throw new IllegalStateException("Search exercise instructions use case already added.");
+        }
+
+        final SearchExerciseInstructionsViewModel viewModel =
+                new SearchExerciseInstructionsViewModel();
+
+        final GetExerciseInstructionsOutputBoundary presenter =
+                new SearchExerciseInstructionsPresenter(
+                        viewModel,
+                        SwingUtilities::invokeLater
+                );
+
+        final GetExerciseInstructionsInputBoundary interactor =
+                new GetExerciseInstructionsInteractor(
+                        searchExerciseDataAccess,
+                        presenter
+                );
+
+        final SearchExerciseInstructionsController controller =
+                new SearchExerciseInstructionsController(
+                        interactor
+                );
+
+        routineEditingView.setSearchExerciseInstructionsUseCase(
+                controller,
+                viewModel
+        );
+
+        workoutDraftView.setSearchExerciseInstructionsUseCase(
+                controller,
+                viewModel
+        );
+        searchExerciseInstructionUseCaseAdded = true;
+        return this;
     }
 
 

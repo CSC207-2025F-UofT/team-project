@@ -6,34 +6,32 @@ import entity.Workout;
 import entity.WorkoutDraft;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import use_case.log_workout.remove_exercise.RemoveExerciseInputData;
-import use_case.log_workout.remove_exercise.RemoveExerciseInteractor;
-import use_case.log_workout.remove_exercise.RemoveExerciseOutputBoundary;
-import use_case.log_workout.remove_exercise.RemoveExerciseOutputData;
+import use_case.log_workout.remove_exercise.WorkoutRemoveExerciseInputData;
+import use_case.log_workout.remove_exercise.WorkoutRemoveExerciseInteractor;
+import use_case.log_workout.remove_exercise.WorkoutRemoveExerciseOutputBoundary;
+import use_case.log_workout.remove_exercise.WorkoutRemoveExerciseOutputData;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class RemoveExerciseInteractorTest {
 
     private InMemoryWorkoutDraftDataAccess workoutDraftDataAccess;
-    private RemoveExerciseInteractor interactor;
+    private WorkoutRemoveExerciseInteractor interactor;
 
-    private RemoveExerciseOutputData outputData;
+    private WorkoutRemoveExerciseOutputData outputData;
     private String errorMessage;
 
     @BeforeEach
     void setUp() {
         workoutDraftDataAccess = new InMemoryWorkoutDraftDataAccess();
 
-        RemoveExerciseOutputBoundary outputBoundary =
-                new RemoveExerciseOutputBoundary() {
+        WorkoutRemoveExerciseOutputBoundary outputBoundary =
+                new WorkoutRemoveExerciseOutputBoundary() {
                     @Override
-                    public void prepareSuccessView(RemoveExerciseOutputData data) {
+                    public void prepareSuccessView(WorkoutRemoveExerciseOutputData data) {
                         outputData = data;
                     }
 
@@ -43,7 +41,7 @@ public class RemoveExerciseInteractorTest {
                     }
                 };
 
-        interactor = new RemoveExerciseInteractor(
+        interactor = new WorkoutRemoveExerciseInteractor(
                 workoutDraftDataAccess,
                 outputBoundary
         );
@@ -81,7 +79,7 @@ public class RemoveExerciseInteractorTest {
         workoutDraftDataAccess.saveDraft(draft);
 
         // Remove the exercise at index 1 (Shoulder Press).
-        interactor.execute(new RemoveExerciseInputData(1));
+        interactor.execute(new WorkoutRemoveExerciseInputData(1));
 
         assertNotNull(outputData);
         assertNull(errorMessage);
@@ -151,7 +149,7 @@ public class RemoveExerciseInteractorTest {
 
     @Test
     void testRemoveExerciseWithNoActiveDraft() {
-        interactor.execute(new RemoveExerciseInputData(0));
+        interactor.execute(new WorkoutRemoveExerciseInputData(0));
 
         assertNull(outputData);
         assertEquals("No active workout draft exists.", errorMessage);
@@ -183,7 +181,7 @@ public class RemoveExerciseInteractorTest {
         workoutDraftDataAccess.saveDraft(draft);
 
         // Index 1 is invalid because only index 0 exists.
-        interactor.execute(new RemoveExerciseInputData(1));
+        interactor.execute(new WorkoutRemoveExerciseInputData(1));
 
         assertNull(outputData);
         assertEquals("Invalid exercise selection.", errorMessage);
@@ -222,7 +220,7 @@ public class RemoveExerciseInteractorTest {
 
         workoutDraftDataAccess.saveDraft(draft);
 
-        interactor.execute(new RemoveExerciseInputData(-1));
+        interactor.execute(new WorkoutRemoveExerciseInputData(-1));
 
         assertNull(outputData);
         assertEquals("Invalid exercise selection.", errorMessage);
@@ -241,7 +239,7 @@ public class RemoveExerciseInteractorTest {
     @Test
     void testNullWorkoutDraftDataAccess() {
         assertThrows(IllegalArgumentException.class, () ->
-                new RemoveExerciseInteractor(
+                new WorkoutRemoveExerciseInteractor(
                         null,
                         null
                 )
@@ -250,10 +248,10 @@ public class RemoveExerciseInteractorTest {
 
     @Test
     void testNullOutputBoundary() {
-        RemoveExerciseOutputBoundary validOutputBoundary =
-                new RemoveExerciseOutputBoundary() {
+        WorkoutRemoveExerciseOutputBoundary validOutputBoundary =
+                new WorkoutRemoveExerciseOutputBoundary() {
                     @Override
-                    public void prepareSuccessView(RemoveExerciseOutputData outputData) {
+                    public void prepareSuccessView(WorkoutRemoveExerciseOutputData outputData) {
                         // Nothing to do.
                     }
 
@@ -264,7 +262,7 @@ public class RemoveExerciseInteractorTest {
                 };
 
         assertThrows(IllegalArgumentException.class, () ->
-                new RemoveExerciseInteractor(
+                new WorkoutRemoveExerciseInteractor(
                         workoutDraftDataAccess,
                         null
                 )

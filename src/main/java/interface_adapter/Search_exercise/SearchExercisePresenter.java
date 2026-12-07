@@ -1,23 +1,21 @@
 package interface_adapter.Search_exercise;
 
-import interface_adapter.Workout.WorkoutDraftViewModel;
-import use_case.log_workout.search_exercise.SearchExerciseOutputBoundary;
-import use_case.log_workout.search_exercise.SearchExerciseOutputData;
+import use_case.exercise.search_exercise.SearchExerciseOutputBoundary;
+import use_case.exercise.search_exercise.SearchExerciseOutputData;
 
 /**
  * Presents the results of the Search Exercise use case.
  */
 public class SearchExercisePresenter implements SearchExerciseOutputBoundary {
 
-    private final WorkoutDraftViewModel workoutDraftViewModel;
-
+    SearchExerciseViewModel viewModel;
     /**
      * Creates a SearchExercisePresenter with its required ViewModel.
      *
-     * @param workoutDraftViewModel the ViewModel for the workout draft view
+     * @param viewModel the ViewModel for the search bar.
      */
-    public SearchExercisePresenter(WorkoutDraftViewModel workoutDraftViewModel) {
-        this.workoutDraftViewModel = workoutDraftViewModel;
+    public SearchExercisePresenter(SearchExerciseViewModel viewModel) {
+        this.viewModel = viewModel;
     }
 
     /**
@@ -27,9 +25,10 @@ public class SearchExercisePresenter implements SearchExerciseOutputBoundary {
      */
     @Override
     public void prepareSuccessView(SearchExerciseOutputData outputData) {
-        //workoutDraftViewModel.setExerciseSearchResults(outputData.getExercises());
-        //workoutDraftViewModel.setErrorMessage(null);
-        workoutDraftViewModel.notifyStateChanged();
+        final SearchExerciseState state = viewModel.getState();
+        state.setExerciseSearchResults(outputData.getExercises());
+        state.setViewCaller(outputData.getViewCaller());
+        viewModel.notifyStateChanged();
     }
 
     /**
@@ -39,7 +38,15 @@ public class SearchExercisePresenter implements SearchExerciseOutputBoundary {
      */
     @Override
     public void prepareFailView(String errorMessage) {
-        //workoutDraftViewModel.setErrorMessage(errorMessage);
-        workoutDraftViewModel.notifyStateChanged();
+        /**
+         * Prepare fail view simply does nothing in either case of:
+         *  Case input is null: then search returns nothing.
+         *  Case input cannot be found: then search also returns nothing.
+         *  Note: The job of deciding whether an exercise search input can be used
+         *        to create an exercise is determined by the corresponding AddExercise usecase.
+         *        The search bar itself does not know what is and isn't a valid exercise name,
+         *        it only knows whether or not the API returns something for the inputted
+         *        exercise name.
+         */
     }
 }

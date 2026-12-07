@@ -37,4 +37,9 @@ public class SearchExerciseDataAccessObject implements SearchExerciseDataAccessI
     public List<String> searchExercises(String query) {
         return exerciseCatalogGateway.searchExercises(query);
     }
+
+    @Override
+    public List<String> searchExerciseInstructions(String query) {
+        return exerciseCatalogGateway.getExerciseInstructions(query);
+    }
 }

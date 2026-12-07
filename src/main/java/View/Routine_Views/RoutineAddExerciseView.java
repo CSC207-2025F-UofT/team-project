@@ -1,6 +1,20 @@
 package View.Routine_Views;
 
 import View.WheelPicker;
+import View.Exercise_Views.ExerciseSearchView;
+import View.Exercise_Views.ExerciseApiWorker;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsController;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsViewModel;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsViewModelListener;
+import interface_adapter.Search_Exercise_Instructions.SearchExerciseInstructionsState;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import java.awt.event.HierarchyEvent;
+import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import interface_adapter.Search_exercise.SearchExerciseController;
+import interface_adapter.Search_exercise.SearchExerciseViewModel;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseController;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseState;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseViewModel;
@@ -13,13 +27,20 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.util.Objects;
 import java.util.Locale;
-public class RoutineAddExerciseView extends JPanel implements RoutineAddExerciseViewModelListener {
+public class RoutineAddExerciseView extends JPanel implements RoutineAddExerciseViewModelListener,
+        SearchExerciseInstructionsViewModelListener {
 
     private static final Color ACCENT = new Color(252, 82, 0);
     private RoutineAddExerciseController controller;
     private final RoutineAddExerciseViewModel viewModel;
     private final JTextField titleField = new JTextField(22);
     private final JTextField descriptionField = new JTextField(22);
+    private final ExerciseSearchView exerciseSearchView = new ExerciseSearchView(
+            "routine add exercise", RoutineAddExerciseViewModel.EXERCISE_LABEL, titleField);
+    private SearchExerciseInstructionsViewModel instructionsViewModel;
+    private SearchExerciseInstructionsController instructionsController;
+    private volatile String pendingInstructionRequest;
+    private String autoFilledDescription;
     private final JTextField setsField = new JTextField(10);
     private static final double KG_PER_LB = 0.45359237;
     private static final double METRES_PER_MILE = 1609.344;
@@ -90,7 +111,8 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
         fields.setOpaque(false);
         titleField.putClientProperty("JTextField.placeholderText", "e.g. Bench Press");
         descriptionField.putClientProperty("JTextField.placeholderText", "Exercise description");
-        addField(fields, RoutineAddExerciseViewModel.EXERCISE_LABEL, titleField);
+        fields.add(exerciseSearchView);
+        fields.add(Box.createVerticalStrut(8));
         addField(fields, "Description", descriptionField);
         addField(fields, RoutineAddExerciseViewModel.SET_LABEL, setsField);
         repsOrDistanceCards.setOpaque(false);
@@ -172,10 +194,98 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
             }
         });
 
+        exerciseSearchView.setExerciseSelectedAction(this::requestInstructions);
+        // A manual edit invalidates an in-flight description lookup.
+        titleField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent event) { nameEdited(); }
+            @Override public void removeUpdate(DocumentEvent event) { nameEdited(); }
+            @Override public void changedUpdate(DocumentEvent event) { nameEdited(); }
+        });
+        descriptionField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent event) { descriptionEdited(); }
+            @Override public void removeUpdate(DocumentEvent event) { descriptionEdited(); }
+            @Override public void changedUpdate(DocumentEvent event) { descriptionEdited(); }
+        });
+        addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && !isShowing()) {
+                pendingInstructionRequest = null;
+            }
+        });
+
         // One persistent view, one persistent listener.
         viewModel.addListener(this);
         stateChanged();
         setVisible(false);
+    }
+
+    public void setSearchExerciseUseCase(SearchExerciseController controller,
+                                         SearchExerciseViewModel searchViewModel) {
+        exerciseSearchView.setSearchExerciseUseCase(controller, searchViewModel);
+    }
+
+    public void setSearchExerciseInstructionsUseCase(
+            SearchExerciseInstructionsController controller,
+            SearchExerciseInstructionsViewModel viewModel) {
+        Objects.requireNonNull(controller);
+        Objects.requireNonNull(viewModel);
+        if (instructionsViewModel != null) {
+            if (instructionsViewModel == viewModel && instructionsController == controller) return;
+            throw new IllegalStateException("Instructions use case is already connected.");
+        }
+        instructionsController = controller;
+        instructionsViewModel = viewModel;
+        viewModel.addListener(this);
+    }
+
+    private void nameEdited() {
+        pendingInstructionRequest = null;
+        // Do not keep an automatically supplied description for a different exercise.
+        // Preserve any description the user has manually edited.
+        if (autoFilledDescription != null && autoFilledDescription.equals(descriptionField.getText())) {
+            autoFilledDescription = null;
+            descriptionField.setText("");
+        }
+    }
+
+    private void descriptionEdited() {
+        pendingInstructionRequest = null;
+        autoFilledDescription = null;
+    }
+
+    /** Called once per selected suggestion, not on every keystroke. */
+    private void requestInstructions(String exerciseName) {
+        if (instructionsController == null) return;
+        String requestId = UUID.randomUUID().toString();
+        pendingInstructionRequest = requestId;
+        SearchExerciseInstructionsController useCase = instructionsController;
+        ExerciseApiWorker.execute(() -> {
+            if (!requestId.equals(pendingInstructionRequest)) return;
+            try {
+                useCase.execute(exerciseName, requestId);
+            } catch (RuntimeException exception) {
+                Logger.getLogger(getClass().getName()).log(Level.WARNING,
+                        "Exercise instructions lookup failed", exception);
+            } finally {
+                // The interactor is synchronous and the presenter queues its EDT update first.
+                SwingUtilities.invokeLater(() -> {
+                    if (requestId.equals(pendingInstructionRequest)) pendingInstructionRequest = null;
+                });
+            }
+        });
+    }
+
+    @Override
+    public void instructionsChanged() {
+        SearchExerciseInstructionsState state = instructionsViewModel.getState();
+        if (pendingInstructionRequest == null
+                || !pendingInstructionRequest.equals(state.getRequestId())) return;
+        pendingInstructionRequest = null;
+        String instructions = state.getExerciseInstructions();
+        if (instructions != null && !instructions.isBlank()) {
+            String text = instructions.replaceAll("[\\r\\n]+", " ");
+            descriptionField.setText(text);
+            autoFilledDescription = descriptionField.getText();
+        }
     }
 
     public void setRoutineAddExerciseController(RoutineAddExerciseController routineAddExerciseController) {
@@ -348,6 +458,8 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
     }
 
     private void submit() {
+        exerciseSearchView.dismissResults();
+        pendingInstructionRequest = null;
         if (controller == null) {
             throw new IllegalStateException("Add exercise controller has not been injected.");
         }
@@ -412,13 +524,17 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
     }
 
     public void close() {
+        pendingInstructionRequest = null;
+        exerciseSearchView.dismissResults();
         setVisible(false);
     }
 
     @Override
     public void stateChanged() {
+        pendingInstructionRequest = null;
+        autoFilledDescription = null;
         RoutineAddExerciseState state = viewModel.getState();
-        titleField.setText(state.getExerciseName());
+        exerciseSearchView.setSearchTextSilently(state.getExerciseName());
         descriptionField.setText(state.getExerciseDescription());
         setsField.setText(Integer.toString(state.getSets()));
         repsOrDistanceSelector.setSelectedItem(state.getRepsOrDistanceLabel());
@@ -452,7 +568,3 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
         copy.dispose();
     }
 }
-
-
-
-

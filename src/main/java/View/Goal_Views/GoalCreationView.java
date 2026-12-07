@@ -1,6 +1,9 @@
 package View.Goal_Views;
 
 import View.WheelPicker;
+import View.Exercise_Views.ExerciseSearchView;
+import interface_adapter.Search_exercise.SearchExerciseController;
+import interface_adapter.Search_exercise.SearchExerciseViewModel;
 import entity.GoalType;
 import interface_adapter.Workout.Workout_HomePage.Goal_Creation.*;
 import javax.swing.*;
@@ -14,6 +17,8 @@ public final class GoalCreationView extends JPanel implements GoalCreationViewMo
     private final GoalCreationViewModel viewModel;
     private GoalCreationController controller;
     private final JTextField exerciseField = new JTextField(22);
+    private final ExerciseSearchView exerciseSearchView = new ExerciseSearchView(
+            "goal creation", GoalCreationViewModel.EXERCISE_INPUT_LABEL, exerciseField);
     private final JComboBox<GoalType> typeSelector = new JComboBox<>(GoalType.values());
     private final WheelPicker reps = integerWheel("Reps");
     private final WheelPicker weight = integerWheel("Weight");
@@ -46,7 +51,8 @@ public final class GoalCreationView extends JPanel implements GoalCreationViewMo
         JPanel fields = new JPanel(); fields.setOpaque(false); fields.setLayout(new BoxLayout(fields,BoxLayout.Y_AXIS));
         exerciseField.putClientProperty("JTextField.placeholderText","e.g. Bench Press");
         exerciseField.putClientProperty("FlatLaf.style","arc: 12");
-        addField(fields,new JLabel(GoalCreationViewModel.EXERCISE_INPUT_LABEL),exerciseField);
+        fields.add(exerciseSearchView);
+        fields.add(Box.createVerticalStrut(8));
         typeSelector.setRenderer(new DefaultListCellRenderer() {
             @Override public Component getListCellRendererComponent(JList<?> list,Object value,int index,boolean selected,boolean focus) {
                 return super.getListCellRendererComponent(list,value == null ? "" : value == GoalType.STRENGTH ? "Strength" : "Running",index,selected,focus);
@@ -74,6 +80,11 @@ public final class GoalCreationView extends JPanel implements GoalCreationViewMo
         getActionMap().put("cancel",new AbstractAction() { @Override public void actionPerformed(ActionEvent e) { onCancel.run(); } });
         viewModel.addListener(this); stateChanged(); setVisible(false);
     }
+    public void setSearchExerciseUseCase(SearchExerciseController controller,
+                                         SearchExerciseViewModel searchViewModel) {
+        exerciseSearchView.setSearchExerciseUseCase(controller, searchViewModel);
+    }
+
     public void setGoalCreationController(GoalCreationController controller) { this.controller = Objects.requireNonNull(controller); submit.setEnabled(true); }
     private static void addField(JPanel fields,JLabel label,JComponent input) {
         JPanel row = new JPanel(new BorderLayout(0,4)); row.setOpaque(false); label.setLabelFor(input);
@@ -106,6 +117,7 @@ public final class GoalCreationView extends JPanel implements GoalCreationViewMo
     private double kgPerUnit() { return weightUnit.getValue()==0?1.0:GoalViewSupport.KG_PER_LB; }
     private long totalSeconds() { return 3600L*hours.getValue()+60L*minutes.getValue()+seconds.getValue(); }
     private void submit() {
+        exerciseSearchView.dismissResults();
         if (controller == null) return;
         GoalType type = selectedType(); if (type == null) return;
         boolean strength = type == GoalType.STRENGTH;
@@ -123,12 +135,12 @@ public final class GoalCreationView extends JPanel implements GoalCreationViewMo
         GoalCreationState state = new GoalCreationState(); state.setGoalType(GoalType.STRENGTH); viewModel.setState(state);
         viewModel.notifyStateChanged(); setVisible(true); SwingUtilities.invokeLater(()-> { if (isShowing()) exerciseField.requestFocusInWindow(); });
     }
-    public void close() { setVisible(false); }
+    public void close() { exerciseSearchView.dismissResults(); setVisible(false); }
     private static int integer(double value) { return (int)Math.max(0,Math.min(Integer.MAX_VALUE,Math.round(value))); }
     @Override public void stateChanged() {
         GoalCreationState state = viewModel.getState(); rendering=true;
         try {
-            exerciseField.setText(Objects.toString(state.getRoutineName(),""));
+            exerciseSearchView.setSearchTextSilently(state.getRoutineName());
             boolean strength = !"Running".equalsIgnoreCase(state.getGoalType());
             typeSelector.setSelectedItem(strength?GoalType.STRENGTH:runningType());
             if (strength) { reps.setValue(integer(state.getTargetRepsOrDistance())); weight.setValue(integer(state.getTargetWeightOrTime()/kgPerUnit())); }

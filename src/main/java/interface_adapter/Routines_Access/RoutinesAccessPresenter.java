@@ -25,9 +25,7 @@ public class RoutinesAccessPresenter implements GetRoutinesOutputBoundary {
         // Update routine access view with routines if they exist, otherwise display no routines
         final RoutinesAccessState state = routinesAccessViewModel.getState();
 
-        List<String> routineNames = outputData.getRoutines().stream()
-                .map(RoutineData::getName)
-                .collect(Collectors.toList());
+        List<RoutineData> routineNames = outputData.getRoutines();
 
         state.setRoutines(routineNames);
         routinesAccessViewModel.notifyStateChanged();

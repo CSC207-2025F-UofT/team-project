@@ -2,6 +2,8 @@ package View.Goal_Views;
 
 import interface_adapter.MasterViewListener;
 import interface_adapter.MasterViewManager;
+import interface_adapter.Search_exercise.SearchExerciseController;
+import interface_adapter.Search_exercise.SearchExerciseViewModel;
 import interface_adapter.Workout.Workout_HomePage.Goals_Change.*;
 import interface_adapter.Workout.Workout_HomePage.Goals_Access.GoalsAccessController;
 import interface_adapter.Workout.Workout_HomePage.Goal_Access.GoalAccessController;
@@ -53,6 +55,9 @@ public final class GoalsChangeView extends JPanel implements MasterViewListener,
     public void setGoalsAccessController(GoalsAccessController controller) { goalsAccessController = Objects.requireNonNull(controller); }
     public void setGoalAccessController(GoalAccessController controller) { goalAccessController = Objects.requireNonNull(controller); setGoalCardsEnabled(!creationView.isVisible()); }
     public void setGoalCreationController(GoalCreationController controller) { creationView.setGoalCreationController(controller); }
+    public void setSearchExerciseUseCase(SearchExerciseController controller, SearchExerciseViewModel searchExerciseViewModel) {
+        this.creationView.setSearchExerciseUseCase(controller, searchExerciseViewModel);
+    }
     public void renderGoals(List<GoalData> goals) {
         goalContainer.removeAll();
         if (goals != null) for (GoalData goal : goals) {

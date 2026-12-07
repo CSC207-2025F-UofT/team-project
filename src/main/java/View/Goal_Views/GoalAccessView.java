@@ -4,6 +4,7 @@ import interface_adapter.MasterViewListener;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Workout.Workout_HomePage.Goal_Access.*;
 import interface_adapter.Workout.Workout_HomePage.Goal_Complete.GoalCompleteController;
+import interface_adapter.Workout.Workout_HomePage.Goal_Delete.GoalDeleteController;
 import use_case.goal.GoalData;
 import javax.swing.*;
 import java.awt.*;
@@ -16,7 +17,7 @@ public final class GoalAccessView extends JPanel implements MasterViewListener, 
     private final MasterViewManager manager;
     private final GoalAccessViewModel viewModel;
     private GoalCompleteController completeController;
-    private Consumer<String> discardAction;
+    private GoalDeleteController goalDeleteController;
     private final JLabel heading = new JLabel();
     private final JLabel exercise = new JLabel();
     private final JLabel first = new JLabel();
@@ -30,10 +31,10 @@ public final class GoalAccessView extends JPanel implements MasterViewListener, 
         JPanel page = GoalViewSupport.page();
         JButton back = GoalViewSupport.link("\u2190 Back");
         back.addActionListener(e -> GoalViewSupport.home(manager));
-        discardButton.setToolTipText("Discard goal is not implemented yet");
+        discardButton.setToolTipText("Discard goal");
         discardButton.addActionListener(e -> {
             GoalData goal = viewModel.getState().getGoalData();
-            if (goal != null && discardAction != null) discardAction.accept(goal.getId());
+            if (goal != null && goalDeleteController != null) goalDeleteController.execute(goal.getId());
         });
         page.add(GoalViewSupport.header(heading, back, discardButton), BorderLayout.NORTH);
         exercise.setFont(exercise.getFont().deriveFont(Font.BOLD, 22f));
@@ -51,8 +52,8 @@ public final class GoalAccessView extends JPanel implements MasterViewListener, 
         completeController = Objects.requireNonNull(controller); stateChanged();
     }
     /** Future delete controller can be connected with controller::execute. */
-    public void setDiscardGoalAction(Consumer<String> action) {
-        discardAction = Objects.requireNonNull(action); discardButton.setToolTipText("Discard this goal"); stateChanged();
+    public void setDiscardGoalController(GoalDeleteController controller) {
+        goalDeleteController = Objects.requireNonNull(controller);  stateChanged();
     }
     @Override public void viewChanged() {
         // Current GoalAccessPresenter only notifies navigation, not the ViewModel.
@@ -65,6 +66,6 @@ public final class GoalAccessView extends JPanel implements MasterViewListener, 
         GoalViewSupport.fill(goal, exercise, null, first, second);
         completeButton.setText(goal != null && goal.isCompleted() ? "COMPLETED" : GoalAccessViewModel.COMPLETE_BUTTON_LABEL);
         completeButton.setEnabled(goal != null && !goal.isCompleted() && completeController != null);
-        discardButton.setEnabled(goal != null && discardAction != null);
+        discardButton.setEnabled(goal != null && goalDeleteController != null);
     }
 }
