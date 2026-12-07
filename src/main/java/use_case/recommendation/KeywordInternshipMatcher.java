@@ -175,6 +175,19 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
     return Character.isWhitespace(character) || Character.isSpaceChar(character);
   }
 
+  private static Map<String, Pattern> skillPatterns(List<String> names) {
+    Map<String, Pattern> skills = new LinkedHashMap<>();
+    names.forEach(skill -> skills.put(skill, term(skill)));
+    return skills;
+  }
+
+  private static List<String> detectedSkills(JobPosting job, Map<String, Pattern> skills) {
+    return skills.entrySet().stream()
+        .filter(entry -> mentionsSkill(job, entry.getValue()))
+        .map(Map.Entry::getKey)
+        .collect(Collectors.toCollection(ArrayList::new));
+  }
+
   private static boolean allowsArrangement(QualificationProfile profile, WorkArrangement mode) {
     return mode == WorkArrangement.UNKNOWN
         || profile.getPreferredArrangement().orElse(mode) == mode;
