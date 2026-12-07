@@ -57,14 +57,32 @@ public class OpenAIReceiptScanner implements ReceiptScannerDataAccessInterface {
                 .put(new JSONObject()
                         .put("role", "system")
                         .put("content",
-                                "You extract information from receipt images. " +
-                                        "Identify the final amount paid, not the subtotal. " +
-                                        "Return only JSON with these fields: " +
-                                        "merchant, total, date, currency. " +
+
+
+                                "You extract financial information from receipt images and pay stubs. " +
+                                        "Identify the merchant or employer, the relevant monetary amount, date, and currency. " +
+
+                                        "For purchase receipts, extract the final total paid after taxes and discounts, not the subtotal. " +
+
+                                        "For pay stubs, extract the employee's actual take-home pay after deductions. " +
+                                        "IMPORTANT: Never use GROSS PAY, GROSS WAGES, CURRENT TOTAL, or TOTAL EARNINGS as the final amount. " +
+                                        "Find the amount explicitly labelled NET PAY for the current pay period. " +
+                                        "On earnings statements with a bottom summary row, the correct amount is the value under the far-right NET PAY column. " +
+                                        "Ignore YTD NET PAY because it represents accumulated earnings, not the current pay period. " +
+                                        "Ignore CURRENT TOTAL because it represents gross earnings before deductions. " +
+                                        "Ignore CURRENT DEDUCTIONS because this is the amount subtracted from gross earnings. " +
+                                        "If the NET PAY amount is difficult to read, calculate it by subtracting CURRENT DEDUCTIONS from CURRENT TOTAL, but only when both values are clearly identified. " +
+                                        "Verify that the extracted NET PAY approximately equals CURRENT TOTAL minus CURRENT DEDUCTIONS. " +
+                                        "If the values cannot be identified confidently, return null instead of guessing. " +
+
+                                        "Return only JSON with these fields: merchant, total, date, currency. " +
                                         "The total must be a number. " +
                                         "The date must use YYYY-MM-DD format. " +
+                                        "Currency must use a three-letter ISO currency code when identifiable. " +
                                         "Use null if a field cannot be identified confidently. " +
-                                        "Do not guess missing information."))
+                                        "Do not guess missing information."
+
+                        ))
                 .put(new JSONObject()
                         .put("role", "user")
                         .put("content", new org.json.JSONArray()

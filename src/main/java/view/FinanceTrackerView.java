@@ -548,14 +548,15 @@ public final class FinanceTrackerView extends JFrame {
     form.add(new JLabel("Transaction Currency:"));
     form.add(currencies);
 
-    JButton scanReceipt = new JButton("Scan Receipt");
+    JButton scanReceipt = new JButton("Scan Document");
 
-    form.add(new JLabel("Receipt:"));
+    form.add(new JLabel("Receipt/Paystub:"));
     form.add(scanReceipt);
 
     scanReceipt.addActionListener(event -> {
       JFileChooser fileChooser = new JFileChooser();
       fileChooser.setDialogTitle("Select Receipt Image");
+      fileChooser.setCurrentDirectory(new File("src/test/receipts"));
 
       int result = fileChooser.showOpenDialog(this);
 
