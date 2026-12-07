@@ -15,7 +15,11 @@ public class JobFilterPresenter implements JobFilterOutputBoundary {
 
   @Override
   public void prepareSuccessView(JobFilterOutputData outputData) {
-    publish(new JobFilterState(outputData.getJobs(), outputData.getWarning()));
+    List<JobFilterViewData> jobs = outputData.getJobs().stream()
+        .map(job -> new JobFilterViewData(
+            job.id(), job.title(), job.company(), job.locations(), job.date(), job.salary()))
+        .toList();
+    publish(new JobFilterState(jobs, outputData.getWarning()));
   }
 
   @Override

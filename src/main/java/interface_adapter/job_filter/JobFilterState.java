@@ -1,19 +1,18 @@
 package interface_adapter.job_filter;
 
 import java.util.List;
-import use_case.job_filter.JobFilterInteractor.FilteredJob;
 
 /** The state for the Job Filter View Model. */
 public class JobFilterState {
-  private final List<FilteredJob> jobs;
+  private final List<JobFilterViewData> jobs;
   private final String errorMessage;
 
-  JobFilterState(List<FilteredJob> jobs, String errorMessage) {
+  JobFilterState(List<JobFilterViewData> jobs, String errorMessage) {
     this.jobs = List.copyOf(jobs);
     this.errorMessage = errorMessage;
   }
 
-  public List<FilteredJob> getJobs() {
+  public List<JobFilterViewData> getJobs() {
     return jobs;
   }
 
