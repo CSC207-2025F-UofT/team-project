@@ -12,9 +12,11 @@ import interface_adapter.resume.ResumeDraft;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.Test;
 
 class SimpleResumePdfRendererTest {
@@ -25,6 +27,36 @@ class SimpleResumePdfRendererTest {
     try (PDDocument document = PDDocument.load(pdf)) {
       return new PDFTextStripper().getText(document);
     }
+  }
+
+  /** The page's right margin: 612 points wide with 50-point margins. */
+  private static final float RIGHT_MARGIN = 562f;
+
+  /** How far right any letter on any page reaches, in PDF points. */
+  private static float rightmostLetter(byte[] pdf) throws IOException {
+    float[] rightmost = {0f};
+    PDFTextStripper stripper = new PDFTextStripper() {
+      @Override
+      protected void writeString(String text, List<TextPosition> positions) throws IOException {
+        for (TextPosition position : positions) {
+          rightmost[0] = Math.max(rightmost[0],
+              position.getXDirAdj() + position.getWidthDirAdj());
+        }
+        super.writeString(text, positions);
+      }
+    };
+    try (PDDocument document = PDDocument.load(pdf)) {
+      stripper.getText(document);
+    }
+    return rightmost[0];
+  }
+
+  private static String longUrl() {
+    StringBuilder url = new StringBuilder("https://portfolio.example.com/");
+    while (url.length() < 163) {
+      url.append("projects/");
+    }
+    return url.substring(0, 163);
   }
 
   @Test
@@ -198,6 +230,56 @@ class SimpleResumePdfRendererTest {
   @Test
   void cleansTextForTheBuiltInFonts() {
     assertEquals("", SimpleResumePdfRenderer.safe(null));
-    assertEquals("a b?c\nd", SimpleResumePdfRenderer.safe("a\tb\u0007c\nd"));
+    assertEquals("a bc\nd", SimpleResumePdfRenderer.safe("a\tb\u0007c\nd"));
+    assertEquals("AnnLee", SimpleResumePdfRenderer.safe("Ann\u200bLee"));
+    assertEquals("??", SimpleResumePdfRenderer.safe("李明"));
+  }
+
+  @Test
+  void longContactEntriesWrapInsteadOfRunningOffThePage() throws IOException {
+    String url = longUrl();
+    byte[] pdf = SimpleResumePdfRenderer.render(new ResumeDraft(
+        new ContactInfo("Ann Lee", "ann@example.com", "416-555-0100", "Toronto, ON", url),
+        "", null, null, "", null));
+
+    assertTrue(rightmostLetter(pdf) <= RIGHT_MARGIN + 1f, "the link runs past the margin");
+    assertTrue(text(pdf).replaceAll("\\s", "").contains(url), "part of the link is missing");
+  }
+
+  @Test
+  void longNamesDatesAndSkillsStayOnThePage() throws IOException {
+    String longWord = "Supercalifragilisticexpialidocious".repeat(4);
+    byte[] pdf = SimpleResumePdfRenderer.render(new ResumeDraft(
+        new ContactInfo("Alexandria Catherine Montgomery-Fitzwilliam " + longWord, "", "", "", ""),
+        "", List.of(new ExperienceEntry("Assistant", "Lab",
+            "Summer term between second and third year of undergraduate studies", "", "")),
+        null, String.join(", ", Collections.nCopies(3, longWord)), null));
+
+    assertTrue(rightmostLetter(pdf) <= RIGHT_MARGIN + 1f, "text runs past the margin");
+    assertTrue(text(pdf).contains("undergraduate studies"), "the dates are missing");
+  }
+
+  @Test
+  void findsCharactersThePdfCannotDrawInEveryField() {
+    ResumeDraft draft = new ResumeDraft(
+        new ContactInfo("李明", "", "", "", "😀.dev"),
+        "Résumé with accents is fine: José Müller, naïve café.",
+        List.of(new ExperienceEntry("Intern", "株式会社", "", "", "")),
+        List.of(new EducationEntry("서울대학교", "", "", "")),
+        "Java",
+        List.of(new CertificationEntry("Cert", "مرحبا", "", "")));
+
+    assertEquals(List.of("李", "明", "😀", "株", "式", "会", "社", "서", "울", "대", "학", "교",
+        "م", "ر", "ح", "ب", "ا"), SimpleResumePdfRenderer.unsupportedCharacters(draft));
+  }
+
+  @Test
+  void drawableAndInvisibleCharactersAreNotReported() {
+    ResumeDraft draft = new ResumeDraft(
+        new ContactInfo("Zoë Ann\u200bLee", "", "", "", ""),
+        "Tab\there\nnew line – “quotes” • €5", null, null, "", null);
+
+    assertTrue(SimpleResumePdfRenderer.unsupportedCharacters(draft).isEmpty());
+    assertTrue(SimpleResumePdfRenderer.unsupportedCharacters(null).isEmpty());
   }
 }

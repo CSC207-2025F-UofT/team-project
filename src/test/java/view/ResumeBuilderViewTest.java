@@ -89,6 +89,46 @@ class ResumeBuilderViewTest {
   }
 
   @Test
+  void generateIsBlockedWhenThePdfCannotDrawSomeCharacters() {
+    AtomicReference<byte[]> generated = new AtomicReference<>();
+    view.setOnGenerate((pdf, suggested) -> generated.set(pdf));
+    field(view, "Full name").setText("李明");
+
+    button(view, "Generate Resume").doClick();
+
+    assertNull(generated.get());
+    assertTrue(labelText(view).contains("These characters can't be shown in the PDF: 李 明."));
+  }
+
+  @Test
+  void characterWarningAppearsWhileTypingAndClearsOnceFixed() {
+    field(view, "Full name").setText("Ann 李");
+    view.refreshPreviewNow();
+    assertTrue(labelText(view).contains("can't be shown in the PDF: 李."));
+
+    field(view, "Full name").setText("Ann Li");
+    view.refreshPreviewNow();
+    assertFalse(labelText(view).contains("can't be shown"));
+  }
+
+  @Test
+  void characterWarningDoesNotHideOtherErrors() {
+    button(view, "Generate Resume").doClick();
+    view.refreshPreviewNow();
+
+    assertTrue(labelText(view).contains("Please enter your full name."));
+  }
+
+  @Test
+  void characterWarningListsOnlySomeCharacters() {
+    String warning = ResumeBuilderView.characterWarning(
+        List.of("一", "二", "三", "四", "五", "六", "七", "八", "九", "十"));
+
+    assertTrue(warning.contains("一 二 三 四 五 六 七 八 and others."));
+    assertFalse(warning.contains("九"));
+  }
+
+  @Test
   void renderingFailureIsReportedInsteadOfCrashing() {
     AtomicReference<byte[]> generated = new AtomicReference<>();
     view.setOnGenerate((pdf, suggested) -> generated.set(pdf));
