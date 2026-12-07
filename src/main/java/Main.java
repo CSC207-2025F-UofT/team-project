@@ -8,6 +8,8 @@ import interface_adapters.import_calendar.ImportCalendarState;
 import interface_adapters.use_case1_manage_tasks.TaskController;
 import interface_adapters.use_case1_manage_tasks.TaskListState;
 import interface_adapters.use_case1_manage_tasks.TaskPresenter;
+import interface_adapters.scheduler_settings.SchedulerSettingsController;
+import interface_adapters.scheduler_settings.SchedulerSettingsPresenter;
 import interface_adapters.use_case3_scheduler.SchedulerController;
 import interface_adapters.use_case3_scheduler.SchedulerPresenter;
 import interface_adapters.use_case3_scheduler.SchedulerState;
@@ -16,6 +18,7 @@ import interface_adapters.use_case_4_edit_events.Controller;
 import interface_adapters.use_case_4_edit_events.Presenter;
 import use_case.import_calendar.ImportCalendarInteractor;
 import use_case.use_case1_manage_tasks.ManageTasksInteractor;
+import use_case.scheduler_settings.SchedulerSettingsInteractor;
 import use_case.use_case3_scheduler.SchedulerInteractor;
 import use_case.use_case4_edit_events.EditEventsInteractor;
 import view.CalenderWeekView;
@@ -82,7 +85,10 @@ public class Main {
     // 4. Use case 3: generate the schedule
     ViewModel<SchedulerState> schedulerViewModel = new ViewModel<>(SchedulerState.empty());
     SchedulerController schedulerController = new SchedulerController(
-        new SchedulerInteractor(storage, storage, storage, new SchedulerPresenter(schedulerViewModel)));
+        new SchedulerInteractor(storage, storage, storage, storage, new SchedulerPresenter(schedulerViewModel)));
+    //    The form's values are remembered between runs: saved after each successful Generate, loaded below.
+    SchedulerSettingsController schedulerSettingsController = new SchedulerSettingsController(
+        new SchedulerSettingsInteractor(storage, new SchedulerSettingsPresenter(schedulerViewModel)));
     SchedulerView schedulerView = new SchedulerView(schedulerViewModel, schedulerController);
 
     // 5. Use case 4: view and edit the schedule on the week calendar
@@ -102,6 +108,7 @@ public class Main {
 
     // Populate the views with any previously saved data.
     taskController.loadTasks();
+    schedulerSettingsController.loadSettings();
     importController.loadEvents();
     if (storage.getSchedule() != null) {
       calendarController.viewSchedule();
