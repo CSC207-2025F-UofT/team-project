@@ -1,6 +1,5 @@
 package data_visualizer_app.interface_adapter;
 
-public interface IViewManagerModelListener
-{
-    void viewChanged();
+public interface IViewManagerModelListener {
+  void viewChanged();
 }
