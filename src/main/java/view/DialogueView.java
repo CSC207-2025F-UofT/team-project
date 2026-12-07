@@ -17,13 +17,12 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
 
 /**
- * The conversation screen: the stats on top, what the character says in
- * the middle, and the player's responses as buttons at the bottom.
+ * The conversation screen: the stats on top, the character's face with
+ * what they say in a speech bubble in the middle, and the player's
+ * responses as buttons at the bottom.
  *
  * After the player picks the response that ends the conversation, the
  * same screen shows what happened and the response buttons are replaced
@@ -42,8 +41,12 @@ public class DialogueView extends JPanel implements PropertyChangeListener {
     private final DialogueViewModel dialogueViewModel;
     private TalkToNpcController talkToNpcController;
 
+    /** The face of the character being talked to is this many pixels wide and high. */
+    private static final int FACE_SIZE = 96;
+
     private final JLabel nameLabel = Theme.heading(" ");
-    private final JTextArea speechArea = Theme.readOnlyText();
+    /** The character's face with what they say in a speech bubble next to it. */
+    private final SpeakerPanel speakerPanel = new SpeakerPanel(Portraits.PLAYER_ID, FACE_SIZE);
     private final JPanel buttonPanel = new JPanel();
 
     public DialogueView(DialogueViewModel dialogueViewModel, HudViewModel hudViewModel) {
@@ -54,18 +57,12 @@ public class DialogueView extends JPanel implements PropertyChangeListener {
         setBackground(Theme.BACKGROUND);
         add(new StatsPanel(hudViewModel), BorderLayout.NORTH);
 
-        // The speech can be a few sentences long, so it sits in a text
-        // area that wraps, inside a scroll pane in case it is very long.
-        speechArea.setFont(Theme.TEXT_FONT.deriveFont(16f));
-        JScrollPane speechScroll = new JScrollPane(speechArea);
-        speechScroll.setBorder(null);
-        speechScroll.setOpaque(false);
-        speechScroll.getViewport().setOpaque(false);
+        speakerPanel.setTextFont(Theme.TEXT_FONT.deriveFont(16f));
 
-        JPanel speechCard = Theme.card();
+        JPanel speechCard = Theme.clearPanel();
         speechCard.setLayout(new BorderLayout(0, 10));
         speechCard.add(nameLabel, BorderLayout.NORTH);
-        speechCard.add(speechScroll, BorderLayout.CENTER);
+        speechCard.add(speakerPanel, BorderLayout.CENTER);
 
         // One column, as many rows as there are buttons.
         buttonPanel.setLayout(new GridLayout(0, 1, 0, Theme.GAP));
@@ -104,16 +101,20 @@ public class DialogueView extends JPanel implements PropertyChangeListener {
     /** Puts the current conversation on screen. */
     private void redraw(final DialogueState state) {
         nameLabel.setText(state.getNpcName());
+        speakerPanel.setSpeaker(state.getNpcId());
 
         // The buttons are different every time, so throw the old ones
         // away and make new ones.
         buttonPanel.removeAll();
 
         if (state.isFinished()) {
-            speechArea.setText(state.getResultMessage());
+            // What happened is told, not said, so the bubble loses its tail.
+            speakerPanel.setSpoken(false);
+            speakerPanel.setText(state.getResultMessage());
             buttonPanel.add(makeBackButton());
         } else {
-            speechArea.setText(state.getText());
+            speakerPanel.setSpoken(true);
+            speakerPanel.setText(state.getText());
             List<String> optionIds = state.getOptionIds();
             List<String> optionTexts = state.getOptionTexts();
             for (int i = 0; i < optionIds.size(); i++) {
@@ -132,7 +133,8 @@ public class DialogueView extends JPanel implements PropertyChangeListener {
      */
     private void showThinking(DialogueState state) {
         nameLabel.setText(state.getNpcName() + " is thinking of what to say");
-        speechArea.setText("...");
+        speakerPanel.setSpoken(true);
+        speakerPanel.setText("...");
         buttonPanel.removeAll();
         buttonPanel.revalidate();
         buttonPanel.repaint();
