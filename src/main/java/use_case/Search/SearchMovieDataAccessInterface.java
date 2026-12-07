@@ -10,6 +10,7 @@ public interface SearchMovieDataAccessInterface {
     /**
      * Asks for the corresponding get movie method.
      * @param movieTitle the movie title
+     * @return return a list of strings with the relevant movie data
      */
     List<String[]> getMovie(String movieTitle);
 }

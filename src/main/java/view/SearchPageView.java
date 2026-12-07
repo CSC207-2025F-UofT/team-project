@@ -2,10 +2,10 @@ package view;
 
 import interface_adapter.ManageWatchlist.ManageWatchlistController;
 import interface_adapter.Favorite.FavoriteController;
-import interface_adapter.Search.SearchBarViewModel;
-import interface_adapter.Search.SearchState;
-import interface_adapter.Search.SearchViewModelListener;
-import interface_adapter.Search.SearchController;
+import interface_adapter.search.SearchBarViewModel;
+import interface_adapter.search.SearchState;
+import interface_adapter.search.SearchViewModelListener;
+import interface_adapter.search.SearchController;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;

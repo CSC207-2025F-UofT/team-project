@@ -25,7 +25,7 @@ import interface_adapter.Login.*;
 import interface_adapter.LoggedIn.LoggedInViewModel;
 import use_case.Login.*;
 import data_access.MovieDataAccessObject;
-import interface_adapter.Search.*;
+import interface_adapter.search.*;
 import use_case.Search.*;
 import view.SearchPageView;
 import view.SearchedResultsPageView;

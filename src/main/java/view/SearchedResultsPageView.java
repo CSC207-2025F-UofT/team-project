@@ -3,7 +3,7 @@ package view;
 import interface_adapter.ManageWatchlist.ManageWatchlistController;
 import interface_adapter.Detail.DetailController;
 import interface_adapter.CommentsAndRatings.CommentsAndRatingsController;
-import interface_adapter.Search.*;
+import interface_adapter.search.*;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -38,33 +38,43 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
     private ManageWatchlistController manageWatchlistController = null;
     private String username = "";
 
-    public SearchedResultsPageView(SearchedViewModel searchedViewModel) {
-        this(searchedViewModel, (IntFunction<String>) null);
+    /**
+     * Overloaded constructor
+     * Builds the results page with an optional add-to-favorites action.
+     * @param newSearchedViewModel the searchedviewmodel
+     */
+    public SearchedResultsPageView(final SearchedViewModel newSearchedViewModel) {
+        this(newSearchedViewModel, (IntFunction<String>) null);
     }
 
     /**
      * Builds the results page with an optional add-to-favorites action.
      *
      * @param searchedViewModel model containing the search results
-     * @param addFavorite action that saves a movie ID and returns feedback, or null to disable adding
+     * @param addFavorite action that saves a movie ID and returns
+     *                    feedback, or null to disable adding
      */
-    public SearchedResultsPageView(SearchedViewModel searchedViewModel, IntFunction<String> addFavorite) {
-        this(searchedViewModel, addFavorite == null ? null : (id, title) -> addFavorite.apply(id));
+    public SearchedResultsPageView(final SearchedViewModel searchedViewModel,
+                                   final IntFunction<String> addFavorite) {
+        this(searchedViewModel, addFavorite
+                == null ? null : (id, title) -> addFavorite.apply(id));
     }
 
     /**
-     * Creates a results page that submits the ID and title from the selected row.
+     * Creates a results page that submits the ID and
+     * title from the selected row.
      * @param model current search results
      * @param addFavorite action returning feedback for the selected movie
      * @return the configured results page
      */
-    public static SearchedResultsPageView withFavoriteAction(SearchedViewModel model,
-            BiFunction<Integer, String, String> addFavorite) {
+    public static SearchedResultsPageView withFavoriteAction(
+            final SearchedViewModel model,
+            final BiFunction<Integer, String, String> addFavorite) {
         return new SearchedResultsPageView(model, addFavorite);
     }
 
-    private SearchedResultsPageView(SearchedViewModel searchedViewModel,
-            BiFunction<Integer, String, String> addFavorite) {
+    private SearchedResultsPageView(final SearchedViewModel searchedViewModel,
+            final BiFunction<Integer, String, String> addFavorite) {
 
         this.searchedViewModel = searchedViewModel;
         this.searchedViewModel.addListener(this);
@@ -110,16 +120,17 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
 
         //results returned in the form of {movie title, description, movie title, release date, poster path, movie ID}
 
-        for(String[] data: results){
+        for (String[] data: results) {
             int movieId = Integer.parseInt(data[3]);
             String movieTitleValue = data[0];
             String posterURL = data[2];
 
             JPanel movieData = new JPanel(new BorderLayout(20, 5));
             movieData.setAlignmentX(Component.LEFT_ALIGNMENT);
-            movieData.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+            movieData.setBorder(BorderFactory.createEmptyBorder(
+                    15, 20, 15, 20));
             movieData.setOpaque(false);
-            try{
+            try {
                 URL url = new URL(posterURL);
                 BufferedImage poster = ImageIO.read(url);
                 int targetWidth = 200;
@@ -192,8 +203,8 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
             viewDetails.addActionListener(
                     new ActionListener() {
                         @Override
-                        public void actionPerformed(ActionEvent e) {
-                            if(e.getSource().equals(viewDetails)){
+                        public void actionPerformed(final ActionEvent e) {
+                            if (e.getSource().equals(viewDetails)) {
                                 movieDetailController.execute(movieId);
                             }
                         }
@@ -203,8 +214,8 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
             watchlistButton.addActionListener(
                     new ActionListener() {
                         @Override
-                        public void actionPerformed(ActionEvent e) {
-                            if(e.getSource().equals(watchlistButton)){
+                        public void actionPerformed(final ActionEvent e) {
+                            if (e.getSource().equals(watchlistButton)) {
                                 manageWatchlistController.add(
                                         username,
                                         String.valueOf(movieId),
@@ -217,8 +228,8 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
             reviews.addActionListener(
                     new ActionListener() {
                         @Override
-                        public void actionPerformed(ActionEvent e) {
-                            if(e.getSource().equals(reviews)){
+                        public void actionPerformed(final ActionEvent e) {
+                            if (e.getSource().equals(reviews)) {
                                 reviewsController.execute(movieId);
                             }
                         }
@@ -237,9 +248,10 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
 
         search.addActionListener(
                 new ActionListener() {
-                    public void actionPerformed(ActionEvent evt) {
+                    public void actionPerformed(final ActionEvent evt) {
                         if (evt.getSource().equals(search)) {
-                            final SearchState currentState = searchedViewModel.getState();
+                            final SearchState currentState
+                                    = searchedViewModel.getState();
 
                             searchController.execute(
                                     currentState.getTitle()
@@ -250,7 +262,6 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
         );
 
         searchInputField.getDocument().addDocumentListener(new DocumentListener() {
-
             private void documentListenerHelper() {
                 final SearchState currentState = searchedViewModel.getState();
                 currentState.setTitle(searchInputField.getText());
@@ -258,17 +269,17 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
             }
 
             @Override
-            public void insertUpdate(DocumentEvent e) {
+            public void insertUpdate(final DocumentEvent e) {
                 documentListenerHelper();
             }
 
             @Override
-            public void removeUpdate(DocumentEvent e) {
+            public void removeUpdate(final DocumentEvent e) {
                 documentListenerHelper();
             }
 
             @Override
-            public void changedUpdate(DocumentEvent e) {
+            public void changedUpdate(final DocumentEvent e) {
                 documentListenerHelper();
             }
         });
@@ -292,7 +303,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
      * React to a button click that results in evt.
      * @param evt the ActionEvent to react to
      */
-    public void actionPerformed(ActionEvent evt) {
+    public void actionPerformed(final ActionEvent evt) {
         System.out.println("Click " + evt.getActionCommand());
     }
 
@@ -302,7 +313,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
         searchErrorField.setText(searchedViewModel.getState().getSearchError());
     }
 
-    private void setFields(SearchState state) {
+    private void setFields(final SearchState state) {
         searchInputField.setText(state.getTitle());
     }
 
@@ -311,34 +322,66 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
      *
      * @param action navigation action to run when Favorites is clicked
      */
-    public void onOpenFavorites(Runnable action) {
+    public void onOpenFavorites(final Runnable action) {
         favourites.addActionListener(event -> action.run());
     }
 
-    public void onOpenWatchlist(Runnable action) {
+    /**
+     * The action to be performed when watchlist button clicked
+     * @param action the action to be performed
+     */
+    public void onOpenWatchlist(final Runnable action) {
         watchlist.addActionListener(event -> action.run());
     }
 
-    public void setUsername(String username) {
-        this.username = username;
+    /**
+     * sets the username
+     * @param newUsername the user's username
+     */
+    public void setUsername(final String newUsername) {
+        this.username = newUsername;
     }
 
-    public void setSearchController(SearchController searchController) {
-        this.searchController = searchController;
+    /**
+     * sets the search controller
+     * @param newSearchController the search controller
+     */
+    public void setSearchController(final SearchController newSearchController) {
+        this.searchController = newSearchController;
     }
 
-    public void setCommentsAndRatingsController(CommentsAndRatingsController reviewsController) {
-        this.reviewsController = reviewsController;
+    /**
+     * Sets the reviews and comments controller
+     * @param newReviewsController the reviews and comments controller
+     */
+    public void setCommentsAndRatingsController(
+            final CommentsAndRatingsController newReviewsController) {
+        this.reviewsController = newReviewsController;
     }
 
-    public void setMovieDetailController(DetailController movieDetailController) {
-        this.movieDetailController = movieDetailController;
+    /**
+     * Ses the movie detail controller
+     * @param newMovieDetailController the movie detail controller
+     */
+    public void setMovieDetailController(
+            final DetailController newMovieDetailController) {
+        this.movieDetailController = newMovieDetailController;
     }
 
-    public void setManageWatchlistController(ManageWatchlistController manageWatchlistController){
-        this.manageWatchlistController = manageWatchlistController;
+    /**
+     * Sets the manage watch list controller
+     * @param newManageWatchlistController the manage watch list controller
+     */
+    public void setManageWatchlistController(
+            final ManageWatchlistController newManageWatchlistController) {
+        this.manageWatchlistController = newManageWatchlistController;
     }
-    public void onLogout(Runnable action) {
+
+    /**
+     * The action to perform when the logout button is clicked
+     * @param action performed
+     */
+    public void onLogout(final Runnable action) {
         logout.addActionListener(e -> action.run());
     }
 }

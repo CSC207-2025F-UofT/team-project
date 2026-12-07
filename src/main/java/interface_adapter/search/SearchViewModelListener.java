@@ -1,4 +1,4 @@
-package interface_adapter.Search;
+package interface_adapter.search;
 
 public interface SearchViewModelListener {
 
