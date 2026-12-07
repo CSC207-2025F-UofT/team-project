@@ -1,0 +1,80 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+hide footbox
+skinparam sequenceParticipantBorderColor #48677A
+skinparam sequenceParticipantBackgroundColor #ECF3F7
+skinparam sequenceLifeLineBorderColor #98ABB5
+skinparam sequenceGroupBorderColor #7494A3
+skinparam sequenceGroupBackgroundColor #EAF3F1
+skinparam sequenceDividerBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign center
+skinparam noteBackgroundColor #FAF6E8
+skinparam noteBorderColor #B7A671
+title UC11 · View Shortlist
+
+participant "ShortlistView" as V
+participant "ViewShortlist\nAction" as A
+participant "ViewShortlist\nController" as C
+participant "ViewShortlist\nInteractor" as I #DDF0E8
+participant "FileShortlist\nDataAccessObject" as D #FBF1DC
+participant "ViewShortlist\nPresenter" as P
+participant "ViewShortlist\nViewModel" as M
+
+== Swing UI thread ==
+note over V,A
+  Selecting the Shortlist tab triggers action.run()
+  through ShortlistTabApplication's change listener.
+  Refresh shortlist invokes the same action.
+end note
+V -> A : run() [refresh]
+A ->> M : setState(loadingState)\nvia UI executor
+M -> V : property-change event
+V -> V : render(state)
+
+== Local worker ==
+A -> A : load()
+note right of A
+  Scheduled by UiTasks.run().
+  Load saved profile and user ID
+  using ProfileRepository.loadSnapshot().
+end note
+alt Missing or unreadable profile
+  A -> P : prepareFailView(message)
+else Valid profile
+  A -> C : execute(userId)
+  C -> I : execute(inputData)
+  I -> D : getSavedPostings(userId)
+  note right of D
+    Read JSON and reconstruct
+    the user's Shortlist.
+  end note
+  alt Loaded successfully (including empty)
+    D --> I : List<JobPosting>
+    I -> P : prepareSuccessView(outputData)
+    P -> P : Build rows and empty-list message
+  else Storage failure
+    D --> I : IllegalStateException
+    I -> P : prepareFailView(message)
+  end
+end
+
+== Swing UI thread ==
+P ->> M : setState(state)\nvia UI executor
+M -> V : property-change event
+V -> V : render(state)
+
+legend bottom
+  DAO call goes through the injected ViewShortlistDataAccessInterface
+  method reference, shortlist::getSavedPostings.
+  Local work does not wait for Finder or Recommendations searches.
+  Executor internals and secondary error paths are abbreviated.
+endlegend
+@enduml

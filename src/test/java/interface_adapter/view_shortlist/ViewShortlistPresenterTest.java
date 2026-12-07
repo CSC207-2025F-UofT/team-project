@@ -2,6 +2,7 @@ package interface_adapter.view_shortlist;
 
 import entity.JobPosting;
 import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,6 +91,26 @@ class ViewShortlistPresenterTest {
     Assertions.assertTrue(state.isError());
     Assertions.assertFalse(state.isLoading());
     Assertions.assertEquals("Could not load your shortlist. Try again.", state.getMessage());
+  }
+
+  @Test
+  void testRemovedListenerReceivesNoFurtherEvents() {
+    ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+    List<PropertyChangeEvent> events = new ArrayList<>();
+    PropertyChangeListener listener = events::add;
+    viewModel.addPropertyChangeListener(listener);
+
+    ViewShortlistState first = new ViewShortlistState(List.of(), "Loading...", true, false);
+    viewModel.setState(first);
+    Assertions.assertEquals(1, events.size());
+    Assertions.assertSame(first, events.get(0).getNewValue());
+
+    viewModel.removePropertyChangeListener(listener);
+    ViewShortlistState second = new ViewShortlistState(List.of(), "Loaded.", false, false);
+    viewModel.setState(second);
+
+    Assertions.assertEquals(1, events.size());
+    Assertions.assertSame(second, viewModel.getState());
   }
 
   @Test

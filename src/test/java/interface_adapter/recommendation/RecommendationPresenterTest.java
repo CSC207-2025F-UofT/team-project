@@ -1,16 +1,37 @@
 package interface_adapter.recommendation;
 
 import entity.JobPosting;
+import entity.User;
 import entity.WorkArrangement;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import use_case.profile.ProfileData;
 import use_case.recommendation.InternshipMatch;
+import use_case.recommendation.KeywordInternshipMatcher;
 import use_case.recommendation.RecommendationOutputData;
 
 /** Tests recommendation presentation and posting identity. */
 class RecommendationPresenterTest {
+
+  @Test
+  void customTermsCanRecommendPostingsWithoutClaimingFullCoverage() {
+    JobPosting posting =
+        new JobPosting.Builder("greenhouse", "example", "1")
+            .title("Intern")
+            .company("Example")
+            .descriptionText("Experience with juggling")
+            .applicationUrl("https://example.com/jobs/1")
+            .build();
+    ProfileData profile = new ProfileData("CS", "", "Juggling", "", "", "ANY");
+    List<InternshipMatch> matches =
+        new KeywordInternshipMatcher().rank(profile.toProfile(new User()), List.of(posting));
+    RecommendationViewModel model = new RecommendationViewModel();
+    new RecommendationPresenter(model, Runnable::run)
+        .presentResults(new RecommendationOutputData(matches, List.of()));
+    Assertions.assertEquals("Custom match only", model.getState().getRows().get(0).getCoverage());
+  }
 
   @Test
   void labelsOnlyConfirmedPreferenceMatches() {
@@ -32,6 +53,8 @@ class RecommendationPresenterTest {
 
     presenter.presentResults(new RecommendationOutputData(matches, List.of()));
     Assertions.assertEquals("Hybrid", model.getState().getRows().get(0).getArrangement());
+    Assertions.assertEquals(
+        "1 of 1 · Limited info", model.getState().getRows().get(0).getCoverage());
   }
 
   @Test
@@ -65,7 +88,7 @@ class RecommendationPresenterTest {
     Assertions.assertEquals(posting.getCompany(), row.getCompany());
     Assertions.assertEquals(posting.getApplicationUrl(), row.getUrl());
     Assertions.assertEquals("Python", row.getSkills());
-    Assertions.assertEquals("Not specified. Check the job posting.", row.getArrangement());
+    Assertions.assertEquals("Not specified", row.getArrangement());
     Assertions.assertEquals("1 of 3 (33%)", row.getCoverage());
     Assertions.assertEquals("Java, SQL", row.getGaps());
   }

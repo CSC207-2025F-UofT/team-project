@@ -42,9 +42,14 @@ public final class RecommendationViewModel
     super(new State(List.of(), "", "", false));
   }
 
-  /** Removes stale rows while a new profile and postings are being retrieved. */
+  /** Starts the initial search with no previous results to display. */
   public void loading() {
-    publish(new State(List.of(), "Finding recommendations…", "", true));
+    preview(List.of(), "Finding recommendations…");
+  }
+
+  /** Keeps refresh disabled while allowing the student to inspect early matches. */
+  public void preview(List<RecommendationRow> rows, String message) {
+    publish(new State(rows, message, "", true));
   }
 
   /** Shows the completed response with a separate partial-source warning, if present. */

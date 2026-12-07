@@ -81,6 +81,33 @@ class AddToShortlistInteractorTest {
         "The job posting could not be saved.", output.error);
   }
 
+  @Test
+  void testNullUserId() {
+    assertInvalidInput(new AddToShortlistInputData(null, createPosting()));
+  }
+
+  @Test
+  void testBlankUserId() {
+    assertInvalidInput(new AddToShortlistInputData("   ", createPosting()));
+  }
+
+  @Test
+  void testNullPosting() {
+    assertInvalidInput(new AddToShortlistInputData("user1", null));
+  }
+
+  private static void assertInvalidInput(AddToShortlistInputData inputData) {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    RecordingOutput output = new RecordingOutput();
+    AddToShortlistInteractor interactor = new AddToShortlistInteractor(dataAccess, output);
+
+    interactor.execute(inputData);
+
+    Assertions.assertEquals(0, dataAccess.saveCalls);
+    Assertions.assertNull(output.success);
+    Assertions.assertEquals("Invalid user or job posting.", output.error);
+  }
+
   private static final class FakeDataAccess
       implements AddToShortlistDataAccessInterface {
 
