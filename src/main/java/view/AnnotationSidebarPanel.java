@@ -1,36 +1,65 @@
 package view;
 
+import interface_adapter.add_annotation.NoteDisplay;
 import interface_adapter.add_annotation.NoteDisplayFormatter;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
+import java.awt.Insets;
+import java.awt.Toolkit;
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.util.function.Consumer;
+import javax.swing.AbstractAction;
+import javax.swing.Action;
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
+import javax.swing.KeyStroke;
 import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.text.DefaultEditorKit;
 
 /**
  * Right-hand sidebar containing the note editor and the reference-lookup panel.
  *
- * <p>Notes are plain text with any math between the LaTeX delimiters {@code \( \)} or
- * {@code \[ \]}. Saved notes are listed with their math drawn.
+ * <p>Notes are plain text. The user adds math only on purpose, by right-clicking in the
+ * editor and choosing Insert inline math (Ctrl+M) or Insert display math (Ctrl+Shift+M),
+ * which puts the LaTeX delimiters {@code \( \)} or {@code \[ \]} around the selection or
+ * at the caret. A live preview shows the note as it will appear on the page, and saved
+ * notes are listed with their math drawn.
  */
 public final class AnnotationSidebarPanel extends JPanel {
   private static final long serialVersionUID = 1L;
   private static final int EDITOR_ROWS = 5;
   private static final int EDITOR_COLUMNS = 24;
   private static final int EDITOR_MARGIN = 8;
-  /** Wrap width of saved notes in the list, in pixels. */
+  /** Wrap width of the preview and of saved notes, in pixels. */
   private static final int NOTE_WRAP_WIDTH = 270;
-  /** Padding around each saved note in the list, in pixels. */
+  /** Padding around the preview and each saved note, in pixels. */
   private static final int CELL_PADDING = 4;
+  /** Colour of problem messages under the preview. */
+  private static final Color PROBLEM_COLOR = new Color(190, 30, 30);
+  /** Opening delimiter of inline math. */
+  private static final String INLINE_OPEN = "\\(";
+  /** Closing delimiter of inline math. */
+  private static final String INLINE_CLOSE = "\\)";
+  /** Opening delimiter of display math. */
+  private static final String DISPLAY_OPEN = "\\[";
+  /** Closing delimiter of display math. */
+  private static final String DISPLAY_CLOSE = "\\]";
 
   /** A saved note in the list: its persisted ID and its content. */
   private static final class AnnotationEntry {
@@ -62,6 +91,8 @@ public final class AnnotationSidebarPanel extends JPanel {
   private final DefaultListModel<AnnotationEntry> annotationListModel = new DefaultListModel<>();
   private final JList<AnnotationEntry> annotationList = new JList<>(annotationListModel);
   private final JTextArea annotationEditor = new JTextArea(EDITOR_ROWS, EDITOR_COLUMNS);
+  private final NoteView preview = new NoteView();
+  private final JLabel problemLabel = new JLabel(" ");
   private final Consumer<String> statusSink;
   private final AddRequestListener addRequestListener;
   private final Consumer<String> deleteRequestListener;
@@ -105,9 +136,7 @@ public final class AnnotationSidebarPanel extends JPanel {
   private JPanel buildAnnotationTab() {
     final JPanel tab = new JPanel(new BorderLayout());
     tab.setBackground(UiStyle.PANEL_BACKGROUND);
-    tab.add(new JScrollPane(annotationEditor), BorderLayout.CENTER);
-    annotationEditor.setMargin(
-      new java.awt.Insets(EDITOR_MARGIN, EDITOR_MARGIN, EDITOR_MARGIN, EDITOR_MARGIN));
+    tab.add(buildEditor(), BorderLayout.NORTH);
 
     final JPanel footer = new JPanel(new BorderLayout());
     footer.setBackground(UiStyle.PANEL_BACKGROUND);
@@ -130,8 +159,129 @@ public final class AnnotationSidebarPanel extends JPanel {
     deleteActions.setBackground(UiStyle.PANEL_BACKGROUND);
     deleteActions.add(deleteButton);
     footer.add(deleteActions, BorderLayout.SOUTH);
-    tab.add(footer, BorderLayout.SOUTH);
+    tab.add(footer, BorderLayout.CENTER);
     return tab;
+  }
+
+  /** Builds the note editor, its math menu and shortcuts, and the live preview. */
+  private JPanel buildEditor() {
+    annotationEditor.setMargin(
+        new Insets(EDITOR_MARGIN, EDITOR_MARGIN, EDITOR_MARGIN, EDITOR_MARGIN));
+    annotationEditor.setLineWrap(true);
+    annotationEditor.setWrapStyleWord(true);
+    final Action inlineMath = mathAction("Insert inline math", false);
+    final Action displayMath = mathAction("Insert display math", true);
+    bindShortcut(inlineMath);
+    bindShortcut(displayMath);
+    annotationEditor.setComponentPopupMenu(buildEditorMenu(inlineMath, displayMath));
+    annotationEditor.getDocument().addDocumentListener(
+        new DocumentListener() {
+          @Override
+          public void insertUpdate(final DocumentEvent event) {
+            refreshPreview();
+          }
+
+          @Override
+          public void removeUpdate(final DocumentEvent event) {
+            refreshPreview();
+          }
+
+          @Override
+          public void changedUpdate(final DocumentEvent event) {
+            refreshPreview();
+          }
+        });
+
+    final JLabel hint =
+        new JLabel("<html>Right-click the note, or press Ctrl+M, to insert math.</html>");
+    hint.setForeground(Color.GRAY);
+
+    preview.setPlaceholder("The preview of your note appears here.");
+    preview.setWrapWidth(NOTE_WRAP_WIDTH);
+    preview.setFont(annotationEditor.getFont());
+    preview.setBorder(BorderFactory.createEmptyBorder(CELL_PADDING, CELL_PADDING,
+        CELL_PADDING, CELL_PADDING));
+    final JScrollPane previewScroll = new JScrollPane(preview);
+    previewScroll.setBorder(BorderFactory.createTitledBorder("Preview"));
+    problemLabel.setForeground(PROBLEM_COLOR);
+
+    final JPanel editor = new JPanel();
+    editor.setLayout(new BoxLayout(editor, BoxLayout.Y_AXIS));
+    editor.setBackground(UiStyle.PANEL_BACKGROUND);
+    for (JComponent part : new JComponent[] {
+        new JScrollPane(annotationEditor), hint, previewScroll, problemLabel}) {
+      part.setAlignmentX(LEFT_ALIGNMENT);
+      editor.add(part);
+    }
+    refreshPreview();
+    return editor;
+  }
+
+  private JPopupMenu buildEditorMenu(final Action inlineMath, final Action displayMath) {
+    final JPopupMenu menu = new JPopupMenu();
+    menu.add(new DefaultEditorKit.CutAction()).setText("Cut");
+    menu.add(new DefaultEditorKit.CopyAction()).setText("Copy");
+    menu.add(new DefaultEditorKit.PasteAction()).setText("Paste");
+    menu.addSeparator();
+    menu.add(inlineMath);
+    menu.add(displayMath);
+    return menu;
+  }
+
+  private Action mathAction(final String name, final boolean display) {
+    final int extraModifier = display ? InputEvent.SHIFT_DOWN_MASK : 0;
+    final Action action =
+        new AbstractAction(name) {
+          private static final long serialVersionUID = 1L;
+
+          @Override
+          public void actionPerformed(final ActionEvent event) {
+            insertMath(display);
+          }
+        };
+    action.putValue(Action.ACCELERATOR_KEY, shortcut(extraModifier));
+    return action;
+  }
+
+  private void bindShortcut(final Action action) {
+    final String key = (String) action.getValue(Action.NAME);
+    annotationEditor.getInputMap().put((KeyStroke) action.getValue(Action.ACCELERATOR_KEY), key);
+    annotationEditor.getActionMap().put(key, action);
+  }
+
+  private static KeyStroke shortcut(final int extraModifier) {
+    return KeyStroke.getKeyStroke(
+        KeyEvent.VK_M, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() | extraModifier);
+  }
+
+  /**
+   * Wraps the selected text in math delimiters, or inserts empty delimiters at the caret
+   * and puts the caret between them.
+   */
+  private void insertMath(final boolean display) {
+    final String open = display ? DISPLAY_OPEN : INLINE_OPEN;
+    final String close = display ? DISPLAY_CLOSE : INLINE_CLOSE;
+    final String selected = annotationEditor.getSelectedText();
+    final int start = annotationEditor.getSelectionStart();
+    if (selected == null || selected.isEmpty()) {
+      annotationEditor.replaceSelection(open + close);
+      annotationEditor.setCaretPosition(start + open.length());
+    } else {
+      annotationEditor.replaceSelection(open + selected + close);
+      annotationEditor.select(start + open.length(), start + open.length() + selected.length());
+    }
+    annotationEditor.requestFocusInWindow();
+  }
+
+  /** Redraws the preview and shows any problem with the note under it. */
+  private void refreshPreview() {
+    final NoteDisplay display = NoteDisplayFormatter.format(annotationEditor.getText().trim());
+    preview.setNote(display);
+    String problem = display.getProblem();
+    if (problem == null && preview.getLatexProblem() != null) {
+      problem = "LaTeX error: " + preview.getLatexProblem();
+    }
+    problemLabel.setText(problem == null ? " " : "<html>" + escapeHtml(problem) + "</html>");
   }
 
   /** Draws each saved note with its math, separated by a thin line. */
@@ -239,5 +389,9 @@ public final class AnnotationSidebarPanel extends JPanel {
   /** Switches the sidebar to the reference-lookup tab. */
   public void showLookupTab() {
     tabs.setSelectedIndex(1);
+  }
+
+  private static String escapeHtml(final String text) {
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
   }
 }

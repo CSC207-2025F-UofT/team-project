@@ -619,7 +619,8 @@ public final class MainFrame extends JFrame
   public void onPlaceNoteMode() {
     viewerPanel.getOverlay().setMode(AnnotationOverlayPanel.Mode.PLACE_NOTE);
     viewerPanel.getTextLayer().clearSelection();
-    setStatus("Place note: click where the note goes, then type it in the sidebar.");
+    setStatus("Place note: click where the note goes, then type it in the sidebar."
+        + " Right-click the note or press Ctrl+M to insert math.");
   }
 
   @Override
