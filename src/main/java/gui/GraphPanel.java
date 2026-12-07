@@ -13,6 +13,14 @@ import java.util.List;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+/**
+ * A Swing panel for displaying graphs containing one or more data lines.
+ * Each line consists of corresponding X and Y coordinates and is assigned a unique color.
+ * Multiple lines can be displayed on the same graph, with their names shown in a legend.
+ * Lines can be updated with new coordinate data without creating a new graph.
+ * The graph includes a title, axis labels, and grid lines.
+ * Both axes start at zero, with upper bounds determined by the largest coordinates across all lines.
+ */
 public class GraphPanel extends JPanel {
 
     private final String title;
@@ -23,7 +31,14 @@ public class GraphPanel extends JPanel {
     private final List<Line> lines = new ArrayList<>();
     private int lineCount = 0;
 
-    // full initialization
+    /**
+     * Creates a graph with specified title, axis labels, and grid density.
+     *
+     * @param title the title displayed above the graph
+     * @param xAxisTitle the label displayed along the X axis
+     * @param yAxisTitle the label displayed along the Y axis
+     * @param gridLines the number of grid intervals on each axis; must be a positive integer
+     */
     public GraphPanel(String title, String xAxisTitle, String yAxisTitle, int gridLines) {
         this.title = title;
         this.xAxisTitle = xAxisTitle;
@@ -35,15 +50,36 @@ public class GraphPanel extends JPanel {
         setBackground(Color.WHITE);
     }
 
+    /**
+     * Creates a graph with specified title and axis labels using a default grid density
+     * of four grid intervals on each axis.
+     *
+     * @param title the title displayed above the graph
+     * @param xAxisTitle the label displayed along the X axis
+     * @param yAxisTitle the label displayed along the Y axis
+     */
     public GraphPanel(String title, String xAxisTitle, String yAxisTitle) {
         this(title, xAxisTitle, yAxisTitle, 4);
     }
 
+    /**
+     * Creates a graph with specified title and no axis labels using a default grid density
+     * of four grid intervals on each axis.
+     *
+     * @param title the title displayed above the graph
+     */
     public GraphPanel(String title) {
         this(title, "", "", 4);
     }
 
-    // pre: xpoints and ypoints not empty and equal in size
+    /**
+     * Adds a new data line to the graph, with a randomly assigned color.
+     *
+     * @param name the name displayed in the graph's legend. A default name is generated if empty
+     * @param xpoints the X coordinates of the data points. Must be non-empty and equal in size to {@code ypoints}
+     * @param ypoints the Y coordinates of the data points. Must be non-empty and equal in size to {@code xpoints}
+     * @return a reference to the created line, which can be used to update its data
+     */
     public Line addLine(String name, double[] xpoints, double[] ypoints) {
         int number = ++lineCount;
         if (name.isEmpty()) {
@@ -64,12 +100,22 @@ public class GraphPanel extends JPanel {
         return line;
     }
 
-    // no title
-    // pre: xpoints and ypoints not empty and equal in size
+    /**
+     * Adds a new data line to the graph, with a randomly assigned color and automatically generated name.
+     * Equivalent to calling {@link #addLine(String, double[], double[])} with an empty name.
+     *
+     * @param xpoints the X coordinates of the data points. Must be non-empty and equal in size to {@code ypoints}
+     * @param ypoints the Y coordinates of the data points. Must be non-empty and equal in size to {@code xpoints}
+     * @return a reference to the created line, which can be used to update its data
+     */
     public Line addLine(double[] xpoints, double[] ypoints) {
         return addLine("", xpoints, ypoints);
     }
 
+    /**
+     * Represents a data line belonging to its enclosing GraphPanel.
+     * Maintains its name and color and allows for coordinate data to be updated.
+     */
     public class Line {
 
         private final String name;
@@ -85,7 +131,12 @@ public class GraphPanel extends JPanel {
             this.ypoints = ypoints;
         }
 
-        // pre: xpoints and ypoints not empty and equal in size
+        /**
+         * Replaces the line's coordinate data with new values and repaints the graph.
+         *
+         * @param xpoints the X coordinates of the data points. Must be non-empty and equal in size to {@code ypoints}
+         * @param ypoints the Y coordinates of the data points. Must be non-empty and equal in size to {@code xpoints}
+         */
         public void update(double[] xpoints, double[] ypoints) {
             double[] newX = xpoints.clone();
             double[] newY = ypoints.clone();
@@ -99,6 +150,12 @@ public class GraphPanel extends JPanel {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * Draws the graph title, legend, grid, axes, axis labels, and data lines.
+     *
+     * @param graphics the <code>Graphics</code> object to protect
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
