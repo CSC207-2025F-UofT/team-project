@@ -1,15 +1,14 @@
 package frameworks.view;
 
 import java.awt.BorderLayout;
-import java.awt.Component;
 
-import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import interface_adapter.adopter_login.AdopterLoginViewModel;
 import interface_adapter.admin_login.AdminLoginViewModel;
+import interface_adapter.adopter_signup.AdopterSignupViewModel;
 import interface_adapter.navigation.NavigationController;
 import interface_adapter.role_select.RoleSelectViewModel;
 
@@ -22,20 +21,28 @@ public class RoleSelectView extends JPanel {
         setLayout(new BorderLayout());
         setName(RoleSelectViewModel.VIEW_NAME);
 
-        final JButton adopterButton = new JButton("Adopter");
-        final JButton adminButton = new JButton("Admin");
+        final JButton adopterButton = FormUtils.primaryButton("Log in as Adopter");
+        final JButton adminButton = FormUtils.primaryButton("Log in as Admin");
+        final JButton signupLink = FormUtils.linkButton("New adopter? Create an account");
+
         adopterButton.addActionListener(e -> navigationController.goTo(AdopterLoginViewModel.VIEW_NAME));
         adminButton.addActionListener(e -> navigationController.goTo(AdminLoginViewModel.VIEW_NAME));
+        signupLink.addActionListener(e -> navigationController.goTo(AdopterSignupViewModel.VIEW_NAME));
 
-        final JLabel or = new JLabel("or");
-        or.setAlignmentX(Component.CENTER_ALIGNMENT);
+        final JLabel or = FormUtils.authSubtitle("or");
 
-        final JPanel content = FormUtils.verticalPanel();
-        content.add(FormUtils.title("Pet Adoption"));
-        content.add(Box.createVerticalStrut(20));
-        content.add(FormUtils.centered(adopterButton));
-        content.add(or);
-        content.add(FormUtils.centered(adminButton));
-        add(content, BorderLayout.CENTER);
+        final JPanel form = FormUtils.authForm();
+        form.add(FormUtils.authTitle("Pet Adoption"));
+        form.add(FormUtils.gap(6));
+        form.add(FormUtils.authSubtitle("Choose how you want to continue"));
+        form.add(FormUtils.gap(28));
+        form.add(adopterButton);
+        form.add(FormUtils.gap(8));
+        form.add(signupLink);
+        form.add(FormUtils.gap(10));
+        form.add(or);
+        form.add(FormUtils.gap(10));
+        form.add(adminButton);
+        add(FormUtils.centerOnPage(form), BorderLayout.CENTER);
     }
 }

@@ -24,7 +24,7 @@ public class AdopterSignupView extends JPanel implements PropertyChangeListener 
     private final JTextField usernameField = new JTextField(15);
     private final JPasswordField passwordField = new JPasswordField(15);
     private final JPasswordField repeatPasswordField = new JPasswordField(15);
-    private final JLabel messageLabel = FormUtils.messageLabel();
+    private final JLabel messageLabel = FormUtils.authMessageLabel();
 
     public AdopterSignupView(AdopterSignupViewModel viewModel,
                              AdopterSignupController controller,
@@ -33,11 +33,9 @@ public class AdopterSignupView extends JPanel implements PropertyChangeListener 
         setName(AdopterSignupViewModel.VIEW_NAME);
         viewModel.addPropertyChangeListener(this);
 
-        final JButton signupButton = new JButton("Sign up");
-        final JButton loginLink = new JButton("Already have an account? Log in");
-        final JButton backButton = new JButton("Back");
-        loginLink.setBorderPainted(false);
-        loginLink.setContentAreaFilled(false);
+        final JButton signupButton = FormUtils.primaryButton("Sign up");
+        final JButton loginLink = FormUtils.linkButton("Already have an account? Log in");
+        final JButton backButton = FormUtils.secondaryButton("Back");
 
         signupButton.addActionListener(e -> controller.execute(
                 usernameField.getText(),
@@ -53,16 +51,25 @@ public class AdopterSignupView extends JPanel implements PropertyChangeListener 
             navigationController.goTo(RoleSelectViewModel.VIEW_NAME);
         });
 
-        final JPanel content = FormUtils.verticalPanel();
-        content.add(FormUtils.title("Create Adopter Account"));
-        content.add(FormUtils.row("Username:", usernameField));
-        content.add(FormUtils.row("Password:", passwordField));
-        content.add(FormUtils.row("Repeat password:", repeatPasswordField));
-        content.add(messageLabel);
-        content.add(FormUtils.centered(signupButton));
-        content.add(FormUtils.centered(loginLink));
-        content.add(FormUtils.centered(backButton));
-        add(content, BorderLayout.CENTER);
+        final JPanel form = FormUtils.authForm();
+        form.add(FormUtils.authTitle("Create Adopter Account"));
+        form.add(FormUtils.gap(6));
+        form.add(FormUtils.authSubtitle("Sign up to start adopting"));
+        form.add(FormUtils.gap(24));
+        form.add(FormUtils.authField("Username", usernameField));
+        form.add(FormUtils.gap(14));
+        form.add(FormUtils.authField("Password", passwordField));
+        form.add(FormUtils.gap(14));
+        form.add(FormUtils.authField("Repeat password", repeatPasswordField));
+        form.add(FormUtils.gap(10));
+        form.add(messageLabel);
+        form.add(FormUtils.gap(10));
+        form.add(signupButton);
+        form.add(FormUtils.gap(8));
+        form.add(loginLink);
+        form.add(FormUtils.gap(4));
+        form.add(backButton);
+        add(FormUtils.centerOnPage(form), BorderLayout.CENTER);
     }
 
     @Override

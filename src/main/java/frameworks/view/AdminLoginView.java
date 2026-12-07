@@ -20,7 +20,7 @@ import interface_adapter.role_select.RoleSelectViewModel;
  */
 public class AdminLoginView extends JPanel implements PropertyChangeListener {
     private final JPasswordField passwordField = new JPasswordField(15);
-    private final JLabel messageLabel = FormUtils.messageLabel();
+    private final JLabel messageLabel = FormUtils.authMessageLabel();
 
     public AdminLoginView(AdminLoginViewModel viewModel,
                           AdminLoginController controller,
@@ -29,8 +29,8 @@ public class AdminLoginView extends JPanel implements PropertyChangeListener {
         setName(AdminLoginViewModel.VIEW_NAME);
         viewModel.addPropertyChangeListener(this);
 
-        final JButton loginButton = new JButton("Login");
-        final JButton backButton = new JButton("Back");
+        final JButton loginButton = FormUtils.primaryButton("Log in");
+        final JButton backButton = FormUtils.secondaryButton("Back");
 
         loginButton.addActionListener(e -> controller.execute(new String(passwordField.getPassword())));
         passwordField.addActionListener(e -> loginButton.doClick());
@@ -40,13 +40,19 @@ public class AdminLoginView extends JPanel implements PropertyChangeListener {
             navigationController.goTo(RoleSelectViewModel.VIEW_NAME);
         });
 
-        final JPanel content = FormUtils.verticalPanel();
-        content.add(FormUtils.title("Admin Login"));
-        content.add(FormUtils.row("Password:", passwordField));
-        content.add(messageLabel);
-        content.add(FormUtils.centered(loginButton));
-        content.add(FormUtils.centered(backButton));
-        add(content, BorderLayout.CENTER);
+        final JPanel form = FormUtils.authForm();
+        form.add(FormUtils.authTitle("Admin Login"));
+        form.add(FormUtils.gap(6));
+        form.add(FormUtils.authSubtitle("Shelter staff only"));
+        form.add(FormUtils.gap(24));
+        form.add(FormUtils.authField("Password", passwordField));
+        form.add(FormUtils.gap(10));
+        form.add(messageLabel);
+        form.add(FormUtils.gap(10));
+        form.add(loginButton);
+        form.add(FormUtils.gap(8));
+        form.add(backButton);
+        add(FormUtils.centerOnPage(form), BorderLayout.CENTER);
     }
 
     @Override
