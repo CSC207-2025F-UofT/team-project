@@ -161,14 +161,16 @@ class FreeDrawInteractorTest {
         Project project = new Project("Test Project");
         FreeDrawDataAccessInterface projectRepository = new InMemoryProjectDataAccessObject(project);
         OutputRecorder recorder = new OutputRecorder();
+        EditHistory history = new EditHistory();
 
-        FreeDrawInputBoundary interactor = new FreeDrawInteractor(projectRepository, recorder, new EditHistory());
+        FreeDrawInputBoundary interactor = new FreeDrawInteractor(projectRepository, recorder, history);
         interactor.execute(inputData);
 
         assertNull(recorder.success);
         assertNotNull(recorder.failure);
         assertEquals("A stroke needs at least one point.", recorder.failure);
         assertTrue(project.getCanvas().getLayers().isEmpty());
+        assertFalse(history.canUndo());
     }
 
     @Test
@@ -177,14 +179,16 @@ class FreeDrawInteractorTest {
         Project project = new Project("Test Project");
         FreeDrawDataAccessInterface projectRepository = new InMemoryProjectDataAccessObject(project);
         OutputRecorder recorder = new OutputRecorder();
+        EditHistory history = new EditHistory();
 
-        FreeDrawInputBoundary interactor = new FreeDrawInteractor(projectRepository, recorder, new EditHistory());
+        FreeDrawInputBoundary interactor = new FreeDrawInteractor(projectRepository, recorder, history);
         interactor.execute(inputData);
 
         assertNull(recorder.success);
         assertNotNull(recorder.failure);
         assertEquals("Colour must be a hex string like #FF0000", recorder.failure);
         assertTrue(project.getCanvas().getLayers().isEmpty());
+        assertFalse(history.canUndo());
     }
 
     @Test
@@ -193,13 +197,15 @@ class FreeDrawInteractorTest {
         Project project = new Project("Test Project");
         FreeDrawDataAccessInterface projectRepository = new InMemoryProjectDataAccessObject(project);
         OutputRecorder recorder = new OutputRecorder();
+        EditHistory history = new EditHistory();
 
-        FreeDrawInputBoundary interactor = new FreeDrawInteractor(projectRepository, recorder, new EditHistory());
+        FreeDrawInputBoundary interactor = new FreeDrawInteractor(projectRepository, recorder, history);
         interactor.execute(inputData);
 
         assertNull(recorder.success);
         assertNotNull(recorder.failure);
         assertEquals("Width must be positive", recorder.failure);
         assertTrue(project.getCanvas().getLayers().isEmpty());
+        assertFalse(history.canUndo());
     }
 }
