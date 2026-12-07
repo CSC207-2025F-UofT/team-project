@@ -2,11 +2,13 @@ import framework_and_drivers.external.ChessAPI;
 import framework_and_drivers.external.FENConverter;
 import framework_and_drivers.external.StockfishAPI;
 import framework_and_drivers.GUI.View;
+import framework_and_drivers.storage.FileGameDataAccess;
 import framework_and_drivers.storage.SessionMemory;
 import interface_adapters.board.BoardPresenter;
 import interface_adapters.board.BoardViewModel;
 import interface_adapters.board.load_game.LoadGameController;
 import interface_adapters.board.navigate_game.NavigateController;
+import interface_adapters.game_eval.EvaluatePositionController;
 import interface_adapters.game_eval.GameEvalPresenter;
 import interface_adapters.game_eval.GameEvalViewModel;
 import interface_adapters.load.game_list.GamesListPresenter;
@@ -20,6 +22,7 @@ import interface_adapters.player_cards.PlayerCardsViewModel;
 import usecases.evaluate_position.EvaluatePositionInteractor;
 import usecases.load_game.LoadGameInteractor;
 import usecases.load_games_list.LoadGamesListInteractor;
+import usecases.load_month_list.LoadMonthListInteractor;
 import usecases.load_player_cards.LoadPlayerCardsInteractor;
 import usecases.load_user.LoadUserInteractor;
 import usecases.navigate_game.NavigateGameInteractor;
@@ -42,6 +45,7 @@ public class Main {
 
             // Memory
             SessionMemory sessionMemory = new SessionMemory();
+            FileGameDataAccess gameDataAccess = new FileGameDataAccess("data");
 
             // View Models
             BoardViewModel navigateGameViewModel = new BoardViewModel();
@@ -58,18 +62,20 @@ public class Main {
             GameEvalPresenter gameEvalPresenter = new GameEvalPresenter(gameEvalViewModel);
 
             // Interactors
-            EvaluatePositionInteractor evaluatePositionInteractor = new EvaluatePositionInteractor(gameEvalPresenter, stockfishAPI);
-            NavigateGameInteractor navigateGameInteractor = new NavigateGameInteractor(evaluatePositionInteractor, navigateGamePresenter, sessionMemory, sessionMemory);
+            EvaluatePositionInteractor evaluatePositionInteractor = new EvaluatePositionInteractor(gameEvalPresenter, stockfishAPI, sessionMemory);
+            NavigateGameInteractor navigateGameInteractor = new NavigateGameInteractor(navigateGamePresenter, sessionMemory, sessionMemory);
             LoadPlayerCardsInteractor loadPlayerCardsInteractor = new LoadPlayerCardsInteractor(playerCardsPresenter, chessAPI, sessionMemory);
             LoadGameInteractor loadGameInteractor = new LoadGameInteractor(navigateGameInteractor, loadPlayerCardsInteractor, sessionMemory, sessionMemory);
+            LoadMonthListInteractor loadMonthListInteractor = new LoadMonthListInteractor(monthListPresenter);
             LoadGamesListInteractor loadGamesListInteractor = new LoadGamesListInteractor(sessionMemory, sessionMemory, gamesListPresenter);
-            LoadUserInteractor loadUserArchivesInteractor = new LoadUserInteractor(monthListPresenter, loadGamesListInteractor, chessAPI, sessionMemory, sessionMemory);
+            LoadUserInteractor loadUserRemoteInteractor = new LoadUserInteractor(loadMonthListInteractor, loadGamesListInteractor, chessAPI, sessionMemory, sessionMemory);
 
             // Controllers
             NavigateController navigateController = new NavigateController(navigateGameInteractor);
             LoadGameController gameLoadController = new LoadGameController(loadGameInteractor);
             MonthListController monthListController = new MonthListController(loadGamesListInteractor);
-            LoadUserController userLoadController = new LoadUserController(loadUserArchivesInteractor);
+            LoadUserController userLoadController = new LoadUserController(loadUserRemoteInteractor);
+            EvaluatePositionController evaluateController = new EvaluatePositionController(evaluatePositionInteractor);
 
             // Views
             View view = new View(navigateGameViewModel,
@@ -80,10 +86,14 @@ public class Main {
             view.setControllers(userLoadController,
                     monthListController,
                     gameLoadController,
-                    navigateController);
+                    navigateController,
+                    evaluateController);
 
             // Trigger interactor to initially populate the squares
-            navigateController.setMove(0);
+            navigateGameInteractor.setMove(0);
+
+            // Reopen the last user from the previous session, using their saved games
+            userLoadController.loadLastUser();
 
             view.show();
         });

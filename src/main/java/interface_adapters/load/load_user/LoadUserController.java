@@ -12,4 +12,11 @@ public class LoadUserController {
     public void accept(String username) {
         loadUserArchivesInteractor.execute(username);
     }
+
+    /**
+     * Loads the last user from the previous session, if there is one.
+     */
+    public void loadLastUser() {
+        loadUserArchivesInteractor.loadLastUser();
+    }
 }

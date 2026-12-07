@@ -1,20 +1,18 @@
 package usecases.load_user;
 
-import java.util.ArrayList;
-
 public class LoadUserOutputData {
-    private final ArrayList<String> monthList;
+    private final String message;
     private final boolean success;
     private final boolean sameUser;
 
-    public LoadUserOutputData(ArrayList<String> monthList, boolean success, boolean sameUser) {
-        this.monthList = monthList;
+    public LoadUserOutputData(String message, boolean success, boolean sameUser) {
+        this.message = message;
         this.success = success;
         this.sameUser = sameUser;
     }
 
-    public ArrayList<String> getMonthList() {
-        return monthList;
+    public String getMessage() {
+        return message;
     }
 
     public boolean isSuccess() {

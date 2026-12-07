@@ -9,6 +9,7 @@ import java.awt.*;
 
 public class UserLoader extends JPanel implements MonthListViewModelListener {
     private final JLabel userNotFoundWarning;
+    private final JLabel sourceLabel;
     private final JTextField userInput;
     private final MonthListViewModel viewModel;
     private LoadUserController controller;
@@ -47,6 +48,11 @@ public class UserLoader extends JPanel implements MonthListViewModelListener {
         userNotFoundWarning.setVisible(false);
         userNotFoundWarning.setBackground(viewModel.getState().getBackground());
 
+        // Says whether the games were loaded from disk or downloaded and saved
+        sourceLabel = new JLabel(" ");
+        sourceLabel.setForeground(new Color(150, 200, 150));
+        sourceLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         JButton enterUser = new JButton("Load Archives");
         enterUser.setAlignmentX(Component.LEFT_ALIGNMENT);
         enterUser.setMaximumSize(new Dimension(Integer.MAX_VALUE, 35));
@@ -57,6 +63,7 @@ public class UserLoader extends JPanel implements MonthListViewModelListener {
         add(Box.createVerticalStrut(10));
         add(enterUser);
         add(userNotFoundWarning);
+        add(sourceLabel);
 
         enterUser.addActionListener(e -> {
             controller.accept(this.getUsername());
@@ -85,6 +92,10 @@ public class UserLoader extends JPanel implements MonthListViewModelListener {
             showNoUserFoundWarning();
         } else {
             hideNoUserFoundWarning();
+            // Shows the username when a user is loaded automatically at startup
+            userInput.setText(viewModel.getState().getUsername());
         }
+        String message = viewModel.getState().getSourceMessage();
+        sourceLabel.setText(message.isEmpty() ? " " : message);
     }
 }

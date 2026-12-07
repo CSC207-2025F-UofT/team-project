@@ -9,6 +9,8 @@ public class MonthListState {
     private final Color warningColor = Color.red;
     private String[] months;
     private boolean failFlag;
+    private String username = "";
+    private String sourceMessage = "";
 
     public String[] getMonths() {
         return months;
@@ -24,6 +26,22 @@ public class MonthListState {
 
     public void setFailFlag(boolean failFlag) {
         this.failFlag = failFlag;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getSourceMessage() {
+        return sourceMessage;
+    }
+
+    public void setSourceMessage(String sourceMessage) {
+        this.sourceMessage = sourceMessage;
     }
 
     public Color getForeground() {
