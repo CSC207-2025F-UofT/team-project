@@ -12,7 +12,7 @@ public class LoadUserPresenter implements LoadUserOutputBoundary {
 
     @Override
     public void userLoaded(LoadUserOutputData outputData) {
-        viewModel.getState().setFailFlag(outputData.isSuccess());
+        viewModel.getState().setFailFlag(!outputData.isSuccess());
         viewModel.getState().setMessage(outputData.getMessage());
         viewModel.getState().setSameUser(outputData.isSameUser());
 

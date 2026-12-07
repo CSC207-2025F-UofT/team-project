@@ -27,7 +27,6 @@ import usecases.load_game.LoadGameInteractor;
 import usecases.load_games_list.LoadGamesListInteractor;
 import usecases.load_month_list.LoadMonthListInteractor;
 import usecases.load_player_cards.LoadPlayerCardsInteractor;
-import usecases.load_user.LoadUserInputData;
 import usecases.load_user.LoadUserInteractor;
 import usecases.navigate_game.NavigateGameInteractor;
 
@@ -74,8 +73,8 @@ public class Main {
             LoadGameInteractor loadGameInteractor = new LoadGameInteractor(navigateGameInteractor, loadPlayerCardsInteractor, sessionMemory, sessionMemory);
             LoadMonthListInteractor loadMonthListInteractor = new LoadMonthListInteractor(monthListPresenter);
             LoadGamesListInteractor loadGamesListInteractor = new LoadGamesListInteractor(sessionMemory, sessionMemory, gamesListPresenter);
-            LoadUserInteractor loadUserRemoteInteractor = new LoadUserInteractor(loadMonthListInteractor, loadGamesListInteractor, loadUserPresenter, chessAPI, sessionMemory, sessionMemory);
-            LoadUserInteractor loadUserLocalInteractor = new LoadUserInteractor(loadMonthListInteractor, loadGamesListInteractor, loadUserPresenter, gameDataAccess, sessionMemory, sessionMemory);
+            LoadUserInteractor loadUserRemoteInteractor = new LoadUserInteractor(loadMonthListInteractor, loadGamesListInteractor, loadUserPresenter, chessAPI, sessionMemory, sessionMemory, gameDataAccess);
+            LoadUserInteractor loadUserLocalInteractor = new LoadUserInteractor(loadMonthListInteractor, loadGamesListInteractor, loadUserPresenter, gameDataAccess, sessionMemory, sessionMemory, gameDataAccess);
 
 
             // Controllers

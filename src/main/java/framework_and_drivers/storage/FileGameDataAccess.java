@@ -101,7 +101,7 @@ public class FileGameDataAccess implements IGameDataAccess, IChessRepo {
     }
 
     @Override
-    public void saveGames(String username, List<ChessGame> games) {
+    public boolean saveGames(String username, List<ChessGame> games) {
         List<String> lines = new ArrayList<>();
         for (ChessGame game : games) {
             lines.add(toLine(game));
@@ -109,8 +109,10 @@ public class FileGameDataAccess implements IGameDataAccess, IChessRepo {
         try {
             Files.createDirectories(directory);
             Files.write(fileFor(username), lines, StandardCharsets.UTF_8);
+            return true;
         } catch (IOException e) {
             System.out.println("Could not save games: " + e.getMessage());
+            return false;
         }
     }
 

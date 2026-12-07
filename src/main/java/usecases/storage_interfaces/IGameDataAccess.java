@@ -21,8 +21,9 @@ public interface IGameDataAccess {
      *
      * @param username the Chess.com username
      * @param games    the games to save
+     * @return True if successful, false if unsuccessful
      */
-    void saveGames(String username, List<ChessGame> games);
+    boolean saveGames(String username, List<ChessGame> games);
 
     /**
      * Returns the last user that was loaded successfully.
