@@ -47,6 +47,7 @@ public class GradeCalculatorView extends JPanel implements TableModelListener, G
 
         gradeTable = new JTable(new GradeCalculatorTableModel(this.gradeTableNames, 0));
         gradeTable.getModel().addTableModelListener(this);
+        gradeTable.putClientProperty("terminateEditOnFocusLost", true);
         JScrollPane tablePanel = new JScrollPane(gradeTable);
 
         JPanel buttons = new JPanel();

@@ -22,7 +22,7 @@ public class GradeCalculatorInteractor implements GradeCalculatorInputBoundary {
             Assessment newAssessment = new Assessment(null, 0.1, 0.0, 0.0);
             for (int i = 0; i < rows[row].length; i++) {
                 // ignore the assessment if total, earned or weight is empty (null)
-                if (rows[row][i] == null && i == 0) {
+                if (rows[row][i] == null && i != 0) {
                     assessments[row] = new Assessment(null, 0.1, 0.0, 0.0);
                     continue assessmentsLoop;
                 }
@@ -66,7 +66,7 @@ public class GradeCalculatorInteractor implements GradeCalculatorInputBoundary {
         }
         if (assessments.length > 0) {
             average = totalPercent / numAssignments;
-            return calculateAverage(assessments) * totalWeight + (100 - totalWeight) * average / 100;
+            return calculateAverage(assessments) / 100 * totalWeight + (100 - totalWeight) * average / 100;
         } else {
             return 0;
         }
@@ -83,7 +83,7 @@ public class GradeCalculatorInteractor implements GradeCalculatorInputBoundary {
             }
         }
         if (totalWeight > 0) {
-            return totalEarned / totalWeight;
+            return totalEarned / totalWeight * 100;
         } else {
             return 0;
         }
