@@ -325,7 +325,7 @@ class ImportCalendarInteractorTest {
         assertNotNull(recorder.success);
         assertNull(recorder.failure);
         assertTrue(recorder.success.getEvents().isEmpty());
-        assertEquals("No events to imported yet.", recorder.success.getStatusMessage());
+        assertEquals("No events imported yet.", recorder.success.getStatusMessage());
     }
 
     @Test
