@@ -26,6 +26,7 @@ import use_case.import_pdf.ImportPdfInteractor;
 import use_case.navigate_page.NavigatePageInteractor;
 import use_case.select_text.SelectTextInteractor;
 import view.MainFrame;
+import view.UiStyle;
 
 /** Composition root: all concrete dependencies are wired here. */
 public final class Main {
@@ -37,6 +38,7 @@ public final class Main {
    * @param args command-line arguments
    */
   public static void main(final String[] args) {
+        UiStyle.install();
     SwingUtilities.invokeLater(
         () -> {
           try {

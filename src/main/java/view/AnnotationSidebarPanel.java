@@ -12,12 +12,14 @@ import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
+import javax.swing.BorderFactory;
 
 /** Right-hand sidebar containing the annotation editor and the reference-lookup panel. */
 public final class AnnotationSidebarPanel extends JPanel {
   private static final long serialVersionUID = 1L;
   private static final int EDITOR_ROWS = 5;
   private static final int EDITOR_COLUMNS = 24;
+  private static final int EDITOR_MARGIN = 8;
 
   /** Receives a request to add an annotation with the entered content. */
   public interface AddRequestListener {
@@ -49,6 +51,8 @@ public final class AnnotationSidebarPanel extends JPanel {
     this.statusSink = statusSink;
     this.addRequestListener = listener;
     setLayout(new BorderLayout());
+    setBackground(UiStyle.PANEL_BACKGROUND);
+    setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, UiStyle.BORDER));
     tabs.addTab("Annotations", buildAnnotationTab());
     tabs.addTab("Reference lookup", buildLookupTab());
     add(tabs, BorderLayout.CENTER);
@@ -65,8 +69,10 @@ public final class AnnotationSidebarPanel extends JPanel {
 
   private JPanel buildAnnotationTab() {
     final JPanel tab = new JPanel(new BorderLayout());
+    tab.setBackground(UiStyle.PANEL_BACKGROUND);
 
     final JPanel kindGroup = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    kindGroup.setBackground(UiStyle.PANEL_BACKGROUND);
     final ButtonGroup group = new ButtonGroup();
     group.add(textKind);
     group.add(latexKind);
@@ -75,18 +81,25 @@ public final class AnnotationSidebarPanel extends JPanel {
     tab.add(kindGroup, BorderLayout.NORTH);
 
     tab.add(new JScrollPane(annotationEditor), BorderLayout.CENTER);
+    annotationEditor.setMargin(
+      new java.awt.Insets(EDITOR_MARGIN, EDITOR_MARGIN, EDITOR_MARGIN, EDITOR_MARGIN));
 
     final JPanel footer = new JPanel(new BorderLayout());
+    footer.setBackground(UiStyle.PANEL_BACKGROUND);
     final JButton addButton = new JButton("Add annotation");
+    UiStyle.styleButton(addButton);
     addButton.addActionListener(event -> handleAdd());
     footer.add(addButton, BorderLayout.NORTH);
-    footer.add(new JScrollPane(new JList<>(annotationListModel)), BorderLayout.CENTER);
+    final JScrollPane savedNotes = new JScrollPane(new JList<>(annotationListModel));
+    savedNotes.getViewport().setBackground(UiStyle.SURFACE);
+    footer.add(savedNotes, BorderLayout.CENTER);
     tab.add(footer, BorderLayout.SOUTH);
     return tab;
   }
 
   private JPanel buildLookupTab() {
     final JPanel tab = new JPanel(new BorderLayout());
+    tab.setBackground(UiStyle.PANEL_BACKGROUND);
     final DefaultListModel<String> markers = new DefaultListModel<>();
     markers.addElement("Lemma 3.2");
     markers.addElement("Footnote 4");
@@ -100,6 +113,7 @@ public final class AnnotationSidebarPanel extends JPanel {
     tab.add(new JScrollPane(result), BorderLayout.CENTER);
 
     final JButton lookupButton = new JButton("Look up");
+    UiStyle.styleButton(lookupButton);
     lookupButton.addActionListener(
         event -> {
           final String selected = markerList.getSelectedValue();

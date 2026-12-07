@@ -20,6 +20,10 @@ public final class DashboardPanel extends JPanel {
   private static final long serialVersionUID = 1L;
   private static final int LIST_WIDTH = 400;
   private static final int LIST_HEIGHT = 300;
+  private static final int DASHBOARD_PADDING = 12;
+  private static final int HEADING_TOP_PADDING = 4;
+  private static final int HEADING_SIDE_PADDING = 4;
+  private static final int HEADING_BOTTOM_PADDING = 12;
   private final DefaultListModel<PdfDocument> documents = new DefaultListModel<>();
   private final JList<PdfDocument> documentList;
 
@@ -35,9 +39,20 @@ public final class DashboardPanel extends JPanel {
       final Runnable onImport,
       final Consumer<PdfDocument> onOpenSelected) {
     setLayout(new BorderLayout());
-    setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+    setBackground(UiStyle.APP_BACKGROUND);
+    setBorder(
+      BorderFactory.createEmptyBorder(
+        DASHBOARD_PADDING, DASHBOARD_PADDING, DASHBOARD_PADDING, DASHBOARD_PADDING));
 
-    add(new JLabel("Saved documents"), BorderLayout.NORTH);
+    final JLabel heading = new JLabel("Saved documents");
+    heading.setForeground(UiStyle.TEXT);
+    heading.setBorder(
+      BorderFactory.createEmptyBorder(
+        HEADING_TOP_PADDING,
+        HEADING_SIDE_PADDING,
+        HEADING_BOTTOM_PADDING,
+        HEADING_SIDE_PADDING));
+    add(heading, BorderLayout.NORTH);
 
     for (PdfDocument document : savedDocuments) {
       documents.addElement(document);
@@ -65,6 +80,8 @@ public final class DashboardPanel extends JPanel {
           }
         });
     final JScrollPane scrollPane = new JScrollPane(documentList);
+    scrollPane.getViewport().setBackground(UiStyle.SURFACE);
+    scrollPane.setBorder(BorderFactory.createLineBorder(UiStyle.BORDER));
     scrollPane.setPreferredSize(new Dimension(LIST_WIDTH, LIST_HEIGHT));
     add(scrollPane, BorderLayout.CENTER);
     documentList.addListSelectionListener(
@@ -78,7 +95,9 @@ public final class DashboardPanel extends JPanel {
         });
 
     final JPanel actions = new JPanel();
+    actions.setBackground(UiStyle.APP_BACKGROUND);
     final JButton importButton = new JButton("Import PDF");
+    UiStyle.styleButton(importButton);
     importButton.addActionListener(event -> onImport.run());
     actions.add(importButton);
     add(actions, BorderLayout.SOUTH);
