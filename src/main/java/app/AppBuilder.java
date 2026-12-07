@@ -18,6 +18,8 @@ import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
+import interface_adapter.logout.LogoutController;
+import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.open_document.OpeningController;
 import interface_adapter.open_document.OpeningPresenter;
 import interface_adapter.open_document.OpeningViewModel;
@@ -39,6 +41,9 @@ import use_case.load_fonts.LoadFontsInteractor;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
+import use_case.logout.LogoutInputBoundary;
+import use_case.logout.LogoutInteractor;
+import use_case.logout.LogoutOutputBoundary;
 import use_case.open_document.OpeningInputBoundary;
 import use_case.open_document.OpeningInteractor;
 import use_case.open_document.OpeningOutputBoundary;
@@ -116,9 +121,19 @@ public class AppBuilder {
         final LoginInputBoundary interactor = new LoginInteractor(fileDataAccess, presenter);
         loginView.setLoginController(new LoginController(interactor));
 
-        // Tell the editor who logged in.
-        loggedInViewModel.addListener(
-                () -> editorView.setCurrentUser(loggedInViewModel.getState().getUsername()));
+        // Tell the editor who logged in; an empty username means nobody is.
+        loggedInViewModel.addListener(() -> {
+            final String username = loggedInViewModel.getState().getUsername();
+            editorView.setCurrentUser(username.isEmpty() ? null : username);
+        });
+        return this;
+    }
+
+    public AppBuilder addLogoutUseCase() {
+        final LogoutOutputBoundary presenter = new LogoutPresenter(viewManagerModel,
+                loggedInViewModel, loginViewModel, openingViewModel);
+        final LogoutInputBoundary interactor = new LogoutInteractor(fileDataAccess, presenter);
+        editorView.setLogoutController(new LogoutController(interactor));
         return this;
     }
 

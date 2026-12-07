@@ -13,6 +13,7 @@ import interface_adapter.open_document.OpeningViewModelListener;
 import interface_adapter.open_document.OpeningViewModel;
 import interface_adapter.open_document.OpeningController;
 // End
+import interface_adapter.logout.LogoutController;
 
 import interface_adapter.spellcheck.SpellcheckController;
 import interface_adapter.spellcheck.SpellcheckViewModel;
@@ -55,6 +56,11 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
     private OpeningController openingController;
     private final OpeningViewModel openingViewModel;
     private boolean updatingDocuments = false;
+    // End
+
+    // Added for logout
+    private final JButton logoutBtn = new JButton("Log out");
+    private LogoutController logoutController;
     // End
 
     public EditorView(EditorViewModel viewModel, OpeningViewModel openingViewModel){
@@ -175,6 +181,12 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
         });
         //
 
+        logoutBtn.addActionListener(e -> {
+            if (logoutController != null) {
+                logoutController.execute();
+            }
+        });
+
         spellcheckBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -200,6 +212,8 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
         //
 
         bar.add(spellcheckBtn);
+        bar.addSeparator();
+        bar.add(logoutBtn);
 
         add(bar, BorderLayout.NORTH);
         add(new JScrollPane(textPane), BorderLayout.CENTER);
@@ -228,6 +242,10 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
         if (openingController != null && currentUser != null) {
             openingController.loadAccessibleDocuments(currentUser);
         }
+    }
+
+    public void setLogoutController(LogoutController logoutController) {
+        this.logoutController = logoutController;
     }
 
     public void setSpellcheckController(SpellcheckController spellcheckController,
