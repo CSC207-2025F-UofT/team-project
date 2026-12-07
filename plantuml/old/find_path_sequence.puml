@@ -1,0 +1,75 @@
+@startuml find_path_sequence
+!include style.iuml
+title Find Path: routing runs on the background "route-tasks" thread
+
+box "Frameworks & Drivers" $DRIVERS
+  participant MapView
+  participant "routeTasks\n: ExecutorService" as RT
+end box
+box "Interface Adapters" $ADAPTERS
+  participant FindPathController as FPC
+  participant RoutePathPresenter as RPP
+  participant RoutePlannerViewModel as VM
+end box
+box "Application Business Rules" $APPLICATION
+  participant FindPathInteractor as FPI
+end box
+box "Enterprise Business Rules" $ENTERPRISE
+  participant Route
+end box
+box "Frameworks & Drivers" $DRIVERS
+  participant BRouterRoutingDataAccessObject as DAO
+  participant "BRouter API" as API
+end box
+
+activate MapView
+MapView -> MapView : pendingPath.cancel(false)
+note right of MapView : drops a request still waiting\nin the queue, so only the\nlatest waypoints get routed
+MapView -> RT : submit(findPathController::execute)
+deactivate MapView
+
+activate RT
+RT -> FPC : execute()
+activate FPC
+FPC -> FPI : execute()
+activate FPI
+FPI -> Route : hasStartAndFinish()
+
+alt fewer than two waypoints
+  FPI -> Route : setGeolocationPoints(empty list)
+  FPI -> RPP : prepareSuccessView(FindPathOutputData with no path)
+else start and end exist
+  FPI -> Route : getMainWaypoints()
+  FPI -> DAO : findPath(waypoints, Instant.now())
+  activate DAO
+  DAO -> API : GET /brouter?profile=hiking-mountain&lonlats=...&format=geojson
+  API --> DAO : GeoJSON (coordinates + seconds from start)
+  DAO --> FPI : Optional<List<GeolocationPoint>>
+  deactivate DAO
+  alt path found
+    FPI -> Route : setGeolocationPoints(path)
+    FPI -> Route : getPathLength(), getPathDuration()
+    FPI -> RPP : prepareSuccessView(FindPathOutputData)
+  else no route
+    FPI -> Route : setGeolocationPoints(empty list)
+    FPI -> RPP : prepareFailView("No walking route found between these points.")
+  end
+end
+
+RPP -> VM : getState().setPath(List<MapPoint>)
+RPP -> VM : getState().setRouteSummary(summary)
+note right of RPP : "Estimated walking time: 27 min (2.3 km)",\nor the error message
+RPP -> VM : notifyStateChanged()
+activate VM
+VM -> MapView : stateChanged()
+MapView -> MapView : SwingUtilities.invokeLater(redraw)
+note right of MapView : the line and time label are\ndrawn on the Swing thread
+VM --> RPP
+deactivate VM
+RPP --> FPI
+FPI --> FPC
+deactivate FPI
+FPC --> RT
+deactivate FPC
+deactivate RT
+@enduml

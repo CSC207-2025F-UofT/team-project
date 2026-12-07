@@ -1,0 +1,23 @@
+' Shared look for every diagram: layer colours from the CSC207 "CA Engine" slide.
+' smetana is PlantUML's built-in layout, so the diagrams render without installing Graphviz.
+!pragma layout smetana
+
+!$DRIVERS = "#D5E8F7"
+!$ADAPTERS = "#D3F5DC"
+!$APPLICATION = "#FCD5D5"
+!$ENTERPRISE = "#FFFDD8"
+
+skinparam dpi 150
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ArrowColor #17375E
+skinparam class {
+  BackgroundColor White
+  BorderColor #17375E
+}
+skinparam sequence {
+  ParticipantBackgroundColor White
+  ParticipantBorderColor #17375E
+  LifeLineBorderColor #17375E
+}
+hide empty members

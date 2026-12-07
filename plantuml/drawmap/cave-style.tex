@@ -1,0 +1,51 @@
+% Shared look for the slide diagrams: CAVE layer colours, as in the course's Clean Architecture visualizer.
+% https://ca-visualizer-for-education.github.io/cave-learn/diagram
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usetikzlibrary{arrows.meta,backgrounds,shapes.multipart}
+
+% Never hyphenate: class names must stay whole.
+\usepackage[none]{hyphenat}
+
+\definecolor{CaveBlue}{HTML}{207FD4}
+\definecolor{CaveGreen}{HTML}{3FAE5C}
+\definecolor{CavePink}{HTML}{E2477C}
+\definecolor{CaveYellow}{HTML}{F5C242}
+
+\tikzset{
+  % Layer backgrounds and their titles.
+  adapters layer/.style={fill=CaveGreen!14, draw=CaveGreen, rounded corners=4pt, line width=.8pt},
+  application layer/.style={fill=CavePink!11, draw=CavePink, rounded corners=4pt, line width=.8pt},
+  enterprise layer/.style={fill=CaveYellow!20, draw=CaveYellow!80!black, rounded corners=4pt, line width=.8pt},
+  drivers layer/.style={fill=CaveBlue!12, draw=CaveBlue, rounded corners=4pt, line width=.8pt},
+  layer label/.style={font=\footnotesize\bfseries, anchor=north west, inner sep=0pt},
+  % Solid coloured boxes for the flow and overview diagrams.
+  cave node/.style={rounded corners=2pt, align=center, inner sep=4pt, font=\scriptsize\bfseries, text=white},
+  cave adapter/.style={cave node, fill=CaveGreen},
+  cave usecase/.style={cave node, fill=CavePink},
+  cave entity/.style={cave node, fill=CaveYellow, text=black},
+  cave framework/.style={cave node, fill=CaveBlue},
+  % Two-part boxes (role in bold, exact class names in small type below) for the class diagram.
+  uml box/.style={rectangle split, rectangle split parts=2, rounded corners=2pt, line width=.7pt,
+    align=left, inner sep=3pt, font=\scriptsize, every second node part/.style={font=\tiny}},
+  uml green/.style={uml box, fill=CaveGreen!8, draw=CaveGreen},
+  uml pink/.style={uml box, fill=CavePink!6, draw=CavePink},
+  uml yellow/.style={uml box, fill=CaveYellow!14, draw=CaveYellow!80!black},
+  uml blue/.style={uml box, fill=CaveBlue!7, draw=CaveBlue},
+  % Solid arrow: depends on / calls. Dashed open triangle: implements.
+  cave arrow/.style={-{Stealth[length=2.2mm,width=1.6mm]}, thick, draw=black!65, rounded corners=2pt},
+  cave implements/.style={-{Triangle[open,length=2.4mm,width=2mm]}, dashed, thick, draw=black!65,
+    rounded corners=2pt},
+  arrow label/.style={font=\tiny, align=center, inner sep=1pt, minimum height=0pt, text=black!75}
+}
+
+% Legend whose top-left sits at #1: the two arrow kinds, dependency inversion, and the Dependency Rule it keeps.
+\newcommand{\cavelegend}[1]{%
+  \begin{scope}[shift={(#1)}, every node/.style={font=\scriptsize, anchor=west, inner sep=0pt, minimum height=0pt}]
+    \draw[cave arrow] (0,0) -- (0.8,0) node[right=3pt] {depends on / calls};
+    \draw[cave implements] (3.5,0) -- (4.3,0) node[right=3pt] {implements};
+    \node at (0,-0.42) {\textbf{Dependency inversion:} the use cases own their interfaces; outer classes depend on
+      them by implementing them.};
+    \node at (0,-0.80) {\textbf{Dependency Rule:} as a result, every arrow that crosses a layer border points
+      inwards.};
+  \end{scope}}

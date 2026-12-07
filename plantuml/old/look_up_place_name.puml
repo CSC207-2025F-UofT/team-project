@@ -1,0 +1,109 @@
+@startuml look_up_place_name
+!include style.iuml
+allowmixing
+title Look Up Place Name use case (name each waypoint in the list, via Nominatim)
+left to right direction
+
+package "Frameworks & Drivers" $DRIVERS {
+  class MapView {
+    -viewModel : RoutePlannerViewModel
+    -lookUpPlaceNameController : LookUpPlaceNameController
+    -placeNameLookups : ExecutorService
+    +setLookUpPlaceNameController(LookUpPlaceNameController) : void
+    +stateChanged() : void
+    -redraw() : void
+  }
+  class NominatimPlaceNameDataAccessObject {
+    -client : HttpClient
+    -lastRequestTime : long
+    +findPlaceName(double, double) : Optional<String>
+    -{static} placeNameIn(JSONObject) : Optional<String>
+    -waitForRateLimit() : void
+  }
+  cloud "Nominatim reverse\ngeocoding API" as NominatimApi
+}
+
+package "Interface Adapters" $ADAPTERS {
+  class LookUpPlaceNameController {
+    -lookUpPlaceNameInteractor : LookUpPlaceNameInputBoundary
+    +execute(double, double) : void
+  }
+  class RoutePlannerPresenter {
+    -viewModel : RoutePlannerViewModel
+    +prepareSuccessView(LookUpPlaceNameOutputData) : void
+    +prepareFailView(double, double) : void
+    -showPlaceName(double, double, String) : void
+  }
+  class RoutePlannerViewModel {
+    -listeners : List<RoutePlannerViewModelListener>
+    -state : RoutePlannerState
+    +getState() : RoutePlannerState
+    +addListener(RoutePlannerViewModelListener) : void
+    +notifyStateChanged() : void
+  }
+  interface RoutePlannerViewModelListener {
+    +stateChanged() : void
+  }
+  class RoutePlannerState <<DS>> {
+    -placeNames : Map<List<Double>, String>
+    +startPlaceNameLookup(double, double) : boolean
+    +setPlaceName(double, double, String) : void
+    +labelOf(WaypointItem) : String
+  }
+}
+
+package "Application Business Rules" $APPLICATION {
+  class LookUpPlaceNameInputData <<DS>> {
+    -latitude : double
+    -longitude : double
+    ~getLatitude() : double
+    ~getLongitude() : double
+  }
+  interface LookUpPlaceNameInputBoundary {
+    +execute(LookUpPlaceNameInputData) : void
+  }
+  class LookUpPlaceNameInteractor {
+    -placeNameDataAccess : PlaceNameDataAccessInterface
+    -presenter : LookUpPlaceNameOutputBoundary
+    +execute(LookUpPlaceNameInputData) : void
+  }
+  interface LookUpPlaceNameOutputBoundary {
+    +prepareSuccessView(LookUpPlaceNameOutputData) : void
+    +prepareFailView(double, double) : void
+  }
+  class LookUpPlaceNameOutputData <<DS>> {
+    -latitude : double
+    -longitude : double
+    -placeName : String
+    +getLatitude() : double
+    +getLongitude() : double
+    +getPlaceName() : String
+  }
+  interface PlaceNameDataAccessInterface {
+    +findPlaceName(double, double) : Optional<String>
+  }
+}
+
+note bottom of LookUpPlaceNameInteractor
+  Uses no entity: place names are only shown
+  in the list, never stored in the Route or database.
+end note
+
+MapView ..|> RoutePlannerViewModelListener
+MapView --> "1" LookUpPlaceNameController : lookUpPlaceNameController
+MapView --> "1" RoutePlannerViewModel : viewModel
+LookUpPlaceNameController --> "1" LookUpPlaceNameInputBoundary : lookUpPlaceNameInteractor
+LookUpPlaceNameController ..> LookUpPlaceNameInputData : <<create>>
+LookUpPlaceNameInputBoundary ..> LookUpPlaceNameInputData
+LookUpPlaceNameInteractor ..|> LookUpPlaceNameInputBoundary
+LookUpPlaceNameInteractor --> "1" LookUpPlaceNameOutputBoundary : presenter
+LookUpPlaceNameInteractor --> "1" PlaceNameDataAccessInterface : placeNameDataAccess
+LookUpPlaceNameInteractor ..> LookUpPlaceNameOutputData : <<create>>
+LookUpPlaceNameOutputBoundary ..> LookUpPlaceNameOutputData
+NominatimPlaceNameDataAccessObject ..|> PlaceNameDataAccessInterface
+NominatimPlaceNameDataAccessObject --> NominatimApi : HTTPS GET (max 1 per second)
+RoutePlannerPresenter ..|> LookUpPlaceNameOutputBoundary
+RoutePlannerPresenter --> "1" RoutePlannerViewModel : viewModel
+RoutePlannerViewModel --> "1" RoutePlannerState : state
+RoutePlannerViewModel --> "*" RoutePlannerViewModelListener : listeners
+@enduml

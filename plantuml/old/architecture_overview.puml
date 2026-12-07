@@ -1,0 +1,51 @@
+@startuml architecture_overview
+!include style.iuml
+set separator none
+title Route planner packages by Clean Architecture layer (all dependencies point inward)
+left to right direction
+
+package "Frameworks & Drivers" $DRIVERS {
+  package views
+  package data_access
+  package app
+}
+
+package "Interface Adapters" $ADAPTERS {
+  package interface_adapter.route_planner
+}
+
+package "Application Business Rules" $APPLICATION {
+  package use_case.add_waypoint
+  package use_case.move_waypoint
+  package use_case.find_path
+  package use_case.look_up_place_name
+  package use_case.save_route
+}
+
+package "Enterprise Business Rules" $ENTERPRISE {
+  package entity
+}
+
+note bottom of app
+  Main + AppBuilder build the engine, imports every package to initialize
+end note
+
+app ..> views
+app ..> data_access
+app ..> interface_adapter.route_planner
+views ..> interface_adapter.route_planner
+interface_adapter.route_planner ..> use_case.add_waypoint
+interface_adapter.route_planner ..> use_case.move_waypoint
+interface_adapter.route_planner ..> use_case.find_path
+interface_adapter.route_planner ..> use_case.look_up_place_name
+interface_adapter.route_planner ..> use_case.save_route
+interface_adapter.route_planner ..> entity
+data_access ..> use_case.find_path
+data_access ..> use_case.look_up_place_name
+data_access ..> use_case.save_route
+data_access ..> entity
+use_case.add_waypoint ..> entity
+use_case.move_waypoint ..> entity
+use_case.find_path ..> entity
+use_case.save_route ..> entity
+@enduml
