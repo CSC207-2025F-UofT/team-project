@@ -38,8 +38,8 @@ public class Board {
     private PrepTurn prepTurn; // saved by placeCard, used to check mana
     private ActionTurn actionTurn;
     private List<CardAbstract> cardsToAction = new ArrayList<>();
-    private Map<Integer, CardAbstract> dissapearHandCardsB = new HashMap<>();
-    private Map<Integer, CardAbstract> dissapearHandCardsR = new HashMap<>();
+    private Map<Integer, CardAbstract> disappearHandCardsB = new HashMap<>();
+    private Map<Integer, CardAbstract> disappearHandCardsR = new HashMap<>();
 
     public Board() {
         for (int r = 0; r < ROWS; r++) {
@@ -62,7 +62,8 @@ public class Board {
     }
 
     /** Place a card in a slot (used by the game logic / demo setup). */
-    public void placeCard(PrepTurn prepTurn, int row, int col, String name, int hp, int atk, int cost, boolean canAct) {
+    public void placeCard(PrepTurn prepTurn, int row, int col, String name, int hp, int atk, int cost, boolean canAct,
+                          int abilityCost) {
         this.prepTurn = prepTurn;
         if (slots[row][col] == null) {
             throw new IllegalArgumentException("Row " + row + ", col " + col + " is a gap");
@@ -79,21 +80,23 @@ public class Board {
         else{
             if (prepTurn.getMana() >= cost){
                 boolean blue = row >= ROWS / 2;
-                slots[row][col].setCard(new BoardCard(new PrepCard(name, hp, atk, cost, blue), canAct));
+                HandCard picked = new HandCard(HandCardFactory.makeCard(name, blue));
+                slots[row][col].setCard(new BoardCard(PrepCardFactory.makeCard((Battle_Folder.Entities.HandCard)
+                        picked.getCard()), canAct, "Prep"));
             }
         }
     }
 
-    public void setDissapearHandCardsB(Map<Integer, CardAbstract> dissapearHandCardsB) {
-        this.dissapearHandCardsB = dissapearHandCardsB;
+    public void setDisappearHandCardsB(Map<Integer, CardAbstract> disappearHandCardsB) {
+        this.disappearHandCardsB = disappearHandCardsB;
     }
 
-    public Map<Integer, CardAbstract> getDissapearHandCardsB() {
-        return dissapearHandCardsB;
+    public Map<Integer, CardAbstract> getDisappearHandCardsB() {
+        return disappearHandCardsB;
     }
 
     public int dissapearHandCardsLen(){
-        return dissapearHandCardsB.size();
+        return disappearHandCardsB.size();
     }
 
 
@@ -111,9 +114,12 @@ public class Board {
 
     /** Moves the card in one slot to another, if the rules allow it. Playing a card costs mana. */
     public void moveCard(int fromRow, int fromCol, int toRow, int toCol) {
-        if (toRow == 12 || toRow == 0){
+        if ((toRow == 12 || toRow == 0)){
             return;
         }
+
+
+
 
         Slot from = slots[fromRow][fromCol];
         Slot target = slots[toRow][toCol];
@@ -153,11 +159,11 @@ public class Board {
 
         for (int i = 0; i < 5; i++){
             if (isBlue && getCardAtSlot(12, i) != null) {
-                dissapearHandCardsB.put(i, getCardAtSlot(12, i).getCard());
+                disappearHandCardsB.put(i, getCardAtSlot(12, i).getCard());
                 slots[12][i].clearCard();
             }
             else if(!isBlue && getCardAtSlot(0, i) != null){
-                dissapearHandCardsR.put(i, getCardAtSlot(0, i).getCard());
+                disappearHandCardsR.put(i, getCardAtSlot(0, i).getCard());
                 slots[0][i].clearCard();
             }
         }
@@ -190,11 +196,39 @@ public class Board {
     }
 
     public Map<Integer, CardAbstract> getDissapearHandCardsR() {
-        return dissapearHandCardsR;
+        return disappearHandCardsR;
     }
 
     public void setDissapearHandCardsR(Map<Integer, CardAbstract> dissapearHandCardsR) {
-        this.dissapearHandCardsR = dissapearHandCardsR;
+        this.disappearHandCardsR = dissapearHandCardsR;
+    }
+
+    public void attack(int fromRow, int fromCol, int toRow, int toCol) {
+        if (getCardAtSlot(fromRow, fromCol) != null || getCardAtSlot(toRow, toCol) != null) {
+            boolean targetDead = getCardAtSlot(fromRow, fromCol).attack(getCardAtSlot(toRow, toCol));
+            if (targetDead){slots[toRow][toCol].clearCard();}
+        }
+    }
+
+    public String endGame() {
+        boolean redIn = false;
+        boolean blueIn = false;
+        for(int i = 2; i < 5; i += 2){
+            for (int j = 0; j < 5; j++){
+
+                if(slots[i][j] != null && slots[i][j].getCard() != null){redIn = true;}
+            }
+        }
+        for(int i = 8; i < 12; i += 2){
+            for (int j = 0; j < 5; j++){
+                if(slots[i][j] != null && slots[i][j].getCard() != null){
+                    blueIn = true;}
+            }
+        }
+        if(redIn && blueIn){return "GIP";}
+        if (redIn){return "Red";}
+        if (blueIn){return "Blue";}
+        return "Draw";
     }
 
     private static class Slot {
@@ -234,6 +268,7 @@ public class Board {
 
         public CardAtSlot nextPhase(){
             card = card.nextPhase();
+            this.updateCanAct(true);
             return this;
         }
 
@@ -246,7 +281,24 @@ public class Board {
             isMovable = !(isMovable);
         }
 
+        public void updateCanAct(boolean update){}
+
         public boolean isMovable(){return isMovable;}
+
+        public void setCard(CardAbstract card) {
+            this.card = card;
+        }
+        public String getPhase(){return "Hand";}
+
+        public boolean attack(CardAtSlot attacked) {
+            if(this.isHighlighted()) {
+                attacked.getCard().ModifyHealth(-1 * card.getAtk());
+                this.updateCanAct(false);
+                return attacked.getCard().getHp() == 0;
+
+            }
+            return false;
+        }
     }
 
     /** A card that is still in a hand. */
@@ -261,8 +313,10 @@ public class Board {
 
         private BoardCard toBoardCard(){
             nextPhase();
-            return new BoardCard(getCard(), false);
+            return new BoardCard(getCard(), false, "Prep");
         }
+
+
 
         /** Cards can go up to the middle row, but not past it. */
         private boolean isOnOwnSide(int row){
@@ -282,16 +336,35 @@ public class Board {
 
     /** A card that is on the board. */
     public static class BoardCard extends CardAtSlot {
-        private final boolean canAct;
-
-        private BoardCard(CardAbstract card, boolean canAct) {
+        private boolean canAct;
+        private String phase;
+        private BoardCard(CardAbstract card, boolean canAct, String phase) {
             super(card);
             this.canAct = canAct;
+            this.phase = phase;
+        }
+        public void updatePhase(){
+            if (phase.equals("Prep")){this.phase = "Action";}
+            else if(phase.equals("Action")){this.phase = "Battle";}
+
+        }
+        public void updateCanAct(boolean update){canAct = update;}
+        @Override
+        public CardAtSlot nextPhase(){
+            setCard(getCard().nextPhase());
+            updatePhase();
+            updateCanAct(true);
+            return this;
         }
 
         @Override
         public boolean isHighlighted() {
             return canAct;
+        }
+
+        @Override
+        public String getPhase(){
+            return phase;
         }
     }
     /** Prep is over: every card on the board becomes an action card. Hand cards and decks are left alone. */
@@ -301,6 +374,17 @@ public class Board {
                 if (slot != null && slot.getCard() instanceof BoardCard) {
                     slot.getCard().nextPhase(); // swaps the card inside the slot
                 } else if (slot != null && slot.getCard() instanceof HandCard) {slot.clearCard();}
+
+                }
+            }
+        }
+
+        public void advanceToBattle(){
+            for (Slot[] row : slots) {
+                for (Slot slot : row) {
+                    if (slot != null && slot.getCard() instanceof BoardCard) {
+                        slot.getCard().nextPhase();
+                    }
 
                 }
             }

@@ -1,6 +1,6 @@
 package Battle_Folder.Entities;
 
-public class ActionTurn {
+public class ActionTurn extends TurnAbstract{
     private int APRemaining = 10;
     private boolean blueTurn;
 
@@ -19,8 +19,9 @@ public class ActionTurn {
     public int getAPRemaining() {
         return APRemaining;
     }
-
+    /** this sets it to current - input **/
     public void setAPRemaining(int APRemaining) {
         this.APRemaining -= APRemaining;
     }
 }
+
