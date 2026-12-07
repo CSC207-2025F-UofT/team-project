@@ -44,7 +44,7 @@ by `data_access/FileDataAccessObject.java`, and loaded again on startup. **Clear
 | Entities | `entity` | `Task`, `Event`, `FocusBlock`, `TimeBlock`, `Schedule` |
 | Use cases | `use_case.*` | One interactor per user story, with input/output boundaries and data-access interfaces |
 | Interface adapters | `interface_adapters.*` | Controllers, presenters and view-model state for each use case |
-| Frameworks & drivers | `view`, `data_access`, `Main` | Swing views, file storage, calendar gateways, wiring |
+| Frameworks & drivers | `view`, `dataaccess`, `Main` | Swing views, file storage, calendar gateways, wiring |
 
 ## Tests
 
