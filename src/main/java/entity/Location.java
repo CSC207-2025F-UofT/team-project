@@ -9,9 +9,9 @@ import java.util.TreeSet;
  * A campus building the player can walk to.
  *
  * A location is open on its {@code openDays}; an empty set means every day.
- * {@code closedInBadWeather} is read from the file now and used by Story 9
- * (weather). {@code npcIds} and {@code pickupItemIds} say what is there, for
- * Stories 7 and 6.
+ * One marked {@code closedInBadWeather} also closes on a day of snow or
+ * extreme temperature. {@code npcIds} and {@code pickupItemIds} say who
+ * and what is there.
  */
 public class Location {
 

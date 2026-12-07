@@ -1,10 +1,9 @@
 package interface_adapter.talk_to_npc;
 
 import interface_adapter.ViewManagerModel;
-import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
-import interface_adapter.result.ResultState;
 import interface_adapter.result.ResultViewModel;
+import use_case.AutoSave;
 import use_case.talk_to_npc.ChooseOptionOutputData;
 import use_case.talk_to_npc.NpcsHereOutputData;
 import use_case.talk_to_npc.StartTalkOutputData;
@@ -68,32 +67,21 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
         dialogueViewModel.setState(state);
         dialogueViewModel.firePropertyChanged();
 
-        viewManagerModel.setState(dialogueViewModel.getViewName());
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(dialogueViewModel.getViewName());
     }
 
     @Override
     public void prepareResultView(ChooseOptionOutputData outputData) {
         // Update the HUD with the latest game state after the response.
-        HudState hudState = new HudState(hudViewModel.getState());
-        hudState.setDay(outputData.getDay());
-        hudState.setRemainingTimeBlocks(outputData.getRemainingTimeBlocks());
-        hudState.setEnergy(outputData.getEnergy());
-        hudState.setSanity(outputData.getSanity());
-        hudState.setAcademicSurvival(outputData.getAcademicSurvival());
-        hudState.setMoney(outputData.getMoney());
-        hudViewModel.setState(hudState);
-        hudViewModel.firePropertyChanged();
+        hudViewModel.showStats(outputData.getDay(), outputData.getRemainingTimeBlocks(),
+                outputData.getEnergy(), outputData.getSanity(), outputData.getAcademicSurvival(),
+                outputData.getMoney());
 
         if (outputData.isGameOver()) {
-            ResultState resultState = ResultState.forFinishedGame(outputData.getStatus(),
-                    outputData.getEnergy(), outputData.getSanity(), outputData.getAcademicSurvival());
             // The dialogue screen is skipped, so carry the reply over to the result screen.
-            resultState.setLastEvent(outputData.getMessage());
-            resultViewModel.setState(resultState);
-            resultViewModel.firePropertyChanged();
-            viewManagerModel.setState(resultViewModel.getViewName());
-            viewManagerModel.firePropertyChanged();
+            resultViewModel.showFinishedGame(outputData.getStatus(), outputData.getEnergy(),
+                    outputData.getSanity(), outputData.getAcademicSurvival(), outputData.getMessage());
+            viewManagerModel.show(resultViewModel.getViewName());
             return;
         }
 
@@ -109,8 +97,8 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
 
     @Override
     public void prepareFailView(String errorMessage) {
-        if (errorMessage.startsWith("Autosave failed.")) {
-            hudViewModel.firePropertyChanged("error", errorMessage);
+        if (AutoSave.FAILED_MESSAGE.equals(errorMessage)) {
+            hudViewModel.showError(errorMessage);
             return;
         }
 
@@ -121,7 +109,6 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
 
     @Override
     public void prepareGameView() {
-        viewManagerModel.setState(gameViewName);
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(gameViewName);
     }
 }

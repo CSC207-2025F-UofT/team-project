@@ -1,35 +1,75 @@
 package view;
 
 import interface_adapter.item.ItemController;
+import interface_adapter.item.ItemRow;
 import interface_adapter.item.PickupViewModel;
-import use_case.ItemDataAccessInterface;
+
 import java.awt.FlowLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 
-/** Location-specific pickup buttons shared by the map and location screens. */
-public final class PickupPanel extends JPanel implements java.beans.PropertyChangeListener {
-    private final ItemDataAccessInterface items;
-    private ItemController controller;
-    private final PickupViewModel viewModel;
-    public PickupPanel(PickupViewModel viewModel, ItemDataAccessInterface items) {
-        this.viewModel = viewModel; this.items = items;
-        setLayout(new FlowLayout(FlowLayout.LEFT));
-        viewModel.addPropertyChangeListener(this);
+/**
+ * A "Pick up" button for each item that can still be picked up today at
+ * the building the player is in. Once an item is taken, its button goes.
+ *
+ * It is its own little panel because two screens need it: the game
+ * screen (with the map) and the location screen. Each screen gets its
+ * own PickupPanel, and both listen to the same PickupViewModel.
+ */
+public final class PickupPanel extends JPanel implements PropertyChangeListener {
+
+    private final PickupViewModel pickupViewModel;
+    private ItemController itemController;
+
+    public PickupPanel(PickupViewModel pickupViewModel) {
+        this.pickupViewModel = pickupViewModel;
+        pickupViewModel.addPropertyChangeListener(this);
+
+        // No gaps of its own, so an empty panel takes up no room at all.
+        setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        setOpaque(false);
         redraw();
     }
-    public void setController(ItemController controller) { this.controller = controller; redraw(); }
-    @Override public void propertyChange(java.beans.PropertyChangeEvent event) { redraw(); }
+
+    /** Given by AppBuilder once the item use cases have been built. */
+    public void setItemController(ItemController itemController) {
+        this.itemController = itemController;
+    }
+
+    @Override
+    public void propertyChange(PropertyChangeEvent evt) {
+        redraw();
+    }
+
+    /** Throws the old buttons away and makes one for each item that is here now. */
     private void redraw() {
         removeAll();
-        for (String id : viewModel.getState()) {
-            var item = items.getItem(id);
-            if (item == null) continue;
-            JButton button = new JButton("Pick up " + item.getName());
-            button.addActionListener(e -> controller.collect(id));
-            button.setEnabled(controller != null);
-            add(button);
+        for (ItemRow item : pickupViewModel.getState()) {
+            add(makePickupButton(item));
+            add(Box.createHorizontalStrut(Theme.GAP));
         }
-        revalidate(); repaint();
+
+        // Swing needs to be told that the panel's contents changed.
+        revalidate();
+        repaint();
+    }
+
+    private JButton makePickupButton(final ItemRow item) {
+        JButton button = Theme.button("Pick up " + item.name());
+        button.setToolTipText(item.description());
+        button.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                if (itemController != null) {
+                    itemController.collect(item.id());
+                }
+            }
+        });
+        return button;
     }
 }

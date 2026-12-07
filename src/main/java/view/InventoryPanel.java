@@ -1,42 +1,99 @@
 package view;
 
+import interface_adapter.item.InventoryState;
 import interface_adapter.item.InventoryViewModel;
 import interface_adapter.item.ItemController;
-import use_case.ItemDataAccessInterface;
+import interface_adapter.item.ItemRow;
+
+import java.awt.Color;
 import java.awt.FlowLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-/** Small ordered inventory display with a Use button for each item. */
+/**
+ * What the player is carrying, in the order it was picked up. An item
+ * that can be used gets a "Use" button. An item that works on its own
+ * (the Cheat Sheet helps during the midterm) is only named, so there is
+ * no button that does nothing.
+ *
+ * Two screens show it (the game screen and the location screen). Each
+ * gets its own InventoryPanel, and both listen to the same
+ * InventoryViewModel.
+ */
 public final class InventoryPanel extends JPanel implements PropertyChangeListener {
-    private final InventoryViewModel viewModel;
-    private final ItemDataAccessInterface items;
-    private ItemController controller;
-    public InventoryPanel(InventoryViewModel viewModel, ItemDataAccessInterface items) {
-        this.viewModel = viewModel; this.items = items;
-        setLayout(new FlowLayout(FlowLayout.LEFT));
-        viewModel.addPropertyChangeListener(this); redraw();
+
+    /** The pale tint behind an item that has no button. */
+    private static final Color ITEM_CHIP_COLOR = new Color(231, 237, 247);
+
+    private final InventoryViewModel inventoryViewModel;
+    private ItemController itemController;
+
+    public InventoryPanel(InventoryViewModel inventoryViewModel) {
+        this.inventoryViewModel = inventoryViewModel;
+        inventoryViewModel.addPropertyChangeListener(this);
+
+        setLayout(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        setBackground(Theme.CARD);
+        setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.BORDER),
+                BorderFactory.createEmptyBorder(8, 6, 8, 6)));
+        redraw();
     }
-    public void setController(ItemController controller) { this.controller = controller; redraw(); }
-    @Override public void propertyChange(PropertyChangeEvent event) { redraw(); }
+
+    /** Given by AppBuilder once the item use cases have been built. */
+    public void setItemController(ItemController itemController) {
+        this.itemController = itemController;
+    }
+
+    @Override
+    public void propertyChange(PropertyChangeEvent evt) {
+        redraw();
+    }
+
+    /** Throws the old contents away and draws what the player is carrying now. */
     private void redraw() {
-        removeAll(); add(new JLabel("Inventory (" + viewModel.getState().size() + "/5):"));
-        for (String id : viewModel.getState()) {
-            var item = items.getItem(id);
-            String name = item == null ? id : item.getName();
-            JButton button = new JButton("Use " + name);
-            button.setEnabled(controller != null && item != null);
-            button.setToolTipText(item != null && !item.hasEffect()
-                    ? "This item will gain an effect in a later story."
-                    : null);
-            button.addActionListener(e -> {
-                if (controller != null) controller.use(id);
-            });
-            add(button);
+        InventoryState state = inventoryViewModel.getState();
+
+        removeAll();
+        JLabel title = Theme.label("Inventory " + state.items().size() + "/" + state.capacity());
+        title.setFont(Theme.BOLD_FONT);
+        add(title);
+        if (state.items().isEmpty()) {
+            add(Theme.note("Empty. Look around the buildings for things to pick up."));
         }
-        revalidate(); repaint();
+        for (ItemRow item : state.items()) {
+            if (item.usable()) {
+                add(makeUseButton(item));
+            } else {
+                Chip chip = new Chip(item.name(), ITEM_CHIP_COLOR, Theme.NAVY);
+                chip.setToolTipText(item.description());
+                add(chip);
+            }
+        }
+        add(Theme.note(state.message()));
+
+        // Swing needs to be told that the panel's contents changed.
+        revalidate();
+        repaint();
+    }
+
+    private JButton makeUseButton(final ItemRow item) {
+        JButton button = Theme.button("Use " + item.name());
+        button.setToolTipText(item.description());
+        button.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                if (itemController != null) {
+                    itemController.use(item.id());
+                }
+            }
+        });
+        return button;
     }
 }

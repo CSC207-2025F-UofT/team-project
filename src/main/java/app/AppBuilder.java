@@ -1,136 +1,140 @@
 package app;
 
-import view.StudySpotView;
-import interface_adapter.study_spot.StudySpotController;
-import interface_adapter.study_spot.StudySpotPresenter;
-import interface_adapter.study_spot.StudySpotViewModel;
-import use_case.study_spot.StudySpotInteractor;
-import interface_adapter.logout.LogoutController;
-import interface_adapter.logout.LogoutPresenter;
-import interface_adapter.quit_game.QuitGameController;
-import interface_adapter.quit_game.QuitGamePresenter;
-import use_case.quit_game.QuitGameInteractor;
-import use_case.logout.LogoutInputBoundary;
-import use_case.logout.LogoutInteractor;
-import use_case.logout.LogoutOutputBoundary;
-import interface_adapter.signup.SignupController;
-import interface_adapter.signup.SignupPresenter;
-import interface_adapter.signup.SignupViewModel;
-import use_case.signup.SignupInputBoundary;
-import use_case.signup.SignupInteractor;
-import use_case.signup.SignupOutputBoundary;
-import view.SignupView;
-import data_access.SqliteUserDataAccessObject;
-import data_access.SqliteConnectionProvider;
-import data_access.Pbkdf2PasswordHasher;
-import entity.UserSession;
-import interface_adapter.login.LoginController;
-import interface_adapter.login.LoginPresenter;
-import interface_adapter.login.LoginViewModel;
-import use_case.login.LoginInputBoundary;
-import use_case.login.LoginInteractor;
-import use_case.login.LoginOutputBoundary;
-import use_case.user.PasswordHasher;
-import use_case.user.UserDataAccessInterface;
-import view.LoginView;
-import data_access.InMemoryGameStateDataAccessObject;
 import data_access.FallbackNpcDialogueGenerator;
+import data_access.FallbackWeatherDataAccessObject;
+import data_access.InMemoryGameStateDataAccessObject;
 import data_access.JsonDialogueDataAccessObject;
+import data_access.JsonItemDataAccessObject;
+import data_access.JsonLocationDataAccessObject;
 import data_access.JsonMidtermWordDataAccessObject;
 import data_access.LlmApiKey;
 import data_access.LlmNpcDialogueGenerator;
+import data_access.OpenMeteoWeatherDataAccessObject;
+import data_access.Pbkdf2PasswordHasher;
 import data_access.ScriptedNpcDialogueGenerator;
+import data_access.SqliteConnectionProvider;
+import data_access.SqliteUserDataAccessObject;
+import entity.UserSession;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.end_day.EndDayController;
+import interface_adapter.end_day.EndDayPresenter;
 import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
-import interface_adapter.new_game.NewGameController;
-import interface_adapter.new_game.NewGamePresenter;
-import interface_adapter.new_game.SwingThreadNewGamePresenter;
-import data_access.FallbackWeatherDataAccessObject;
-import data_access.OpenMeteoWeatherDataAccessObject;
-import interface_adapter.persistence.PersistenceController;
-import interface_adapter.persistence.PersistencePresenter;
-import interface_adapter.persistence.PersistenceViewModel;
+import interface_adapter.item.InventoryViewModel;
+import interface_adapter.item.ItemController;
+import interface_adapter.item.ItemPresenter;
+import interface_adapter.item.PickupViewModel;
+import interface_adapter.login.LoginController;
+import interface_adapter.login.LoginPresenter;
+import interface_adapter.login.LoginViewModel;
+import interface_adapter.logout.LogoutController;
+import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.midterm.MidtermController;
 import interface_adapter.midterm.MidtermEntryViewModel;
 import interface_adapter.midterm.MidtermPresenter;
 import interface_adapter.midterm.MidtermViewModel;
+import interface_adapter.navigate.LocationViewModel;
+import interface_adapter.navigate.MapViewModel;
+import interface_adapter.navigate.NavigateController;
+import interface_adapter.navigate.NavigatePresenter;
+import interface_adapter.new_game.NewGameController;
+import interface_adapter.new_game.NewGamePresenter;
+import interface_adapter.new_game.SwingThreadNewGamePresenter;
+import interface_adapter.persistence.PersistenceController;
+import interface_adapter.persistence.PersistencePresenter;
+import interface_adapter.persistence.PersistenceViewModel;
+import interface_adapter.quit_game.QuitGameController;
+import interface_adapter.quit_game.QuitGamePresenter;
+import interface_adapter.result.ResultViewModel;
+import interface_adapter.signup.SignupController;
+import interface_adapter.signup.SignupPresenter;
+import interface_adapter.signup.SignupViewModel;
+import interface_adapter.study_spot.StudySpotController;
+import interface_adapter.study_spot.StudySpotEntryViewModel;
+import interface_adapter.study_spot.StudySpotPresenter;
+import interface_adapter.study_spot.StudySpotViewModel;
 import interface_adapter.talk_to_npc.DialogueViewModel;
 import interface_adapter.talk_to_npc.NpcsHereViewModel;
 import interface_adapter.talk_to_npc.SwingThreadTalkToNpcPresenter;
 import interface_adapter.talk_to_npc.TalkToNpcController;
 import interface_adapter.talk_to_npc.TalkToNpcPresenter;
-import interface_adapter.end_day.EndDayController;
-import interface_adapter.end_day.EndDayPresenter;
-import interface_adapter.result.ResultViewModel;
-import use_case.end_day.EndDayInputBoundary;
-import use_case.end_day.EndDayInteractor;
-import use_case.end_day.EndDayOutputBoundary;
+import interface_adapter.transcript.PastRunsViewModel;
+import interface_adapter.transcript.TranscriptViewModel;
+import interface_adapter.transcript.ViewTranscriptController;
+import interface_adapter.transcript.ViewTranscriptPresenter;
+import use_case.AutoSave;
 import use_case.GameStateDataAccessInterface;
+import use_case.ItemDataAccessInterface;
 import use_case.LocationDataAccessInterface;
 import use_case.ManageSavesInteractor;
 import use_case.SaveGameDataAccessInterface;
+import use_case.TranscriptDataAccessInterface;
+import use_case.collect_item.CollectItemInputBoundary;
+import use_case.collect_item.CollectItemInteractor;
+import use_case.end_day.EndDayInputBoundary;
+import use_case.end_day.EndDayInteractor;
+import use_case.end_day.EndDayOutputBoundary;
 import use_case.load_game.LoadGameInteractor;
-import use_case.save_game.SaveGameInteractor;
-import use_case.new_game.NewGameInputBoundary;
-import use_case.new_game.NewGameInteractor;
-import use_case.new_game.NewGameOutputBoundary;
+import use_case.login.LoginInputBoundary;
+import use_case.login.LoginInteractor;
+import use_case.login.LoginOutputBoundary;
+import use_case.logout.LogoutInputBoundary;
+import use_case.logout.LogoutInteractor;
+import use_case.logout.LogoutOutputBoundary;
 import use_case.midterm.MidtermInputBoundary;
 import use_case.midterm.MidtermInteractor;
 import use_case.midterm.MidtermOutputBoundary;
 import use_case.midterm.MidtermWordDataAccessInterface;
+import use_case.navigate.NavigateInteractor;
+import use_case.new_game.NewGameInputBoundary;
+import use_case.new_game.NewGameInteractor;
+import use_case.new_game.NewGameOutputBoundary;
+import use_case.quit_game.QuitGameInteractor;
+import use_case.save_game.SaveGameInteractor;
+import use_case.signup.SignupInputBoundary;
+import use_case.signup.SignupInteractor;
+import use_case.signup.SignupOutputBoundary;
+import use_case.study_spot.StudySpotInputBoundary;
+import use_case.study_spot.StudySpotInteractor;
+import use_case.study_spot.StudySpotOutputBoundary;
 import use_case.talk_to_npc.DialogueDataAccessInterface;
 import use_case.talk_to_npc.NpcDialogueGeneratorInterface;
 import use_case.talk_to_npc.TalkToNpcInputBoundary;
 import use_case.talk_to_npc.TalkToNpcInteractor;
 import use_case.talk_to_npc.TalkToNpcOutputBoundary;
-import use_case.AutoSave;
+import use_case.use_item.UseItemInputBoundary;
+import use_case.use_item.UseItemInteractor;
+import use_case.user.PasswordHasher;
+import use_case.user.UserDataAccessInterface;
+import use_case.view_transcript.ViewTranscriptInteractor;
 import view.DialogueView;
 import view.GameView;
+import view.InventoryPanel;
+import view.LocationView;
+import view.LoginView;
+import view.MapView;
 import view.MidtermPanel;
 import view.MidtermView;
+import view.PastRunsDialog;
+import view.PickupPanel;
+import view.ResultView;
+import view.SavedGamesDialog;
+import view.SignupView;
+import view.StudySpotPanel;
+import view.StudySpotView;
 import view.TalkPanel;
 import view.TitleView;
-import view.SavedGamesDialog;
-import view.ViewManager;
-import view.ResultView;
-import view.LocationView;
-import view.MapView;
-import view.InventoryPanel;
-import view.PickupPanel;
 import view.TranscriptView;
-import view.PastRunsDialog;
-import interface_adapter.item.InventoryViewModel;
-import interface_adapter.item.PickupViewModel;
-import interface_adapter.item.ItemController;
-import interface_adapter.item.ItemPresenter;
-import interface_adapter.transcript.TranscriptViewModel;
-import interface_adapter.transcript.PastRunsViewModel;
-import interface_adapter.transcript.ViewTranscriptController;
-import interface_adapter.transcript.ViewTranscriptPresenter;
-import data_access.JsonItemDataAccessObject;
-import use_case.collect_item.CollectItemInteractor;
-import use_case.use_item.UseItemInteractor;
-import use_case.use_item.UseItemInputBoundary;
-import use_case.TranscriptDataAccessInterface;
-import use_case.view_transcript.ViewTranscriptInteractor;
-import data_access.JsonLocationDataAccessObject;
-import interface_adapter.navigate.LocationViewModel;
-import interface_adapter.navigate.MapViewModel;
-import interface_adapter.navigate.NavigateController;
-import interface_adapter.navigate.NavigatePresenter;
-import use_case.navigate.NavigateInteractor;
-import entity.Location;
-import interface_adapter.navigate.LocationState;
+import view.ViewManager;
 
 import java.awt.CardLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.Random;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
-import javax.swing.JOptionPane;
 
 /**
  * Wires the app together (Dependency Injection). This is the only class
@@ -150,7 +154,6 @@ public class AppBuilder {
     private final CardLayout cardLayout = new CardLayout();
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final ViewManager viewManager;
-    private LogoutController logoutController;
 
     private final GameStateDataAccessInterface gameStateDataAccessObject =
             new InMemoryGameStateDataAccessObject();
@@ -175,12 +178,6 @@ public class AppBuilder {
     private ResultViewModel resultViewModel;
     private ResultView resultView;
     private AutoSave autoSave;
-    private StudySpotViewModel studySpotViewModel;
-    private StudySpotView studySpotView;
-    private InventoryViewModel inventoryViewModel;
-    private PickupPanel pickupPanel;
-    private PickupPanel locationPickupPanel;
-    private InventoryPanel inventoryPanel;
     private PastRunsDialog pastRunsDialog;
 
     public AppBuilder(SqliteConnectionProvider connections) {
@@ -193,7 +190,7 @@ public class AppBuilder {
     public AppBuilder addGameView() {
         hudViewModel = new HudViewModel();
         hudViewModel.addPropertyChangeListener(evt -> {
-            if ("error".equals(evt.getPropertyName())) {
+            if (HudViewModel.ERROR_PROPERTY.equals(evt.getPropertyName())) {
                 JOptionPane.showMessageDialog(
                         cardPanel,
                         (String) evt.getNewValue(),
@@ -207,7 +204,7 @@ public class AppBuilder {
         return this;
     }
 
-    /** Adds the New Game use case and its temporary start screen. Requires addGameView(). */
+    /** Adds the New Game use case and the main menu it is started from. Requires addGameView(). */
     public AppBuilder addNewGameUseCase() {
         // A new game is started in the background (the weather can be slow),
         // so the presenter is wrapped to bring its updates onto Swing's thread.
@@ -425,9 +422,7 @@ public class AppBuilder {
                         gameStateDataAccessObject
                 );
 
-        logoutController = new LogoutController(interactor);
-
-        titleView.setLogoutController(logoutController);
+        titleView.setLogoutController(new LogoutController(interactor));
 
         return this;
     }
@@ -480,8 +475,7 @@ public class AppBuilder {
         ViewTranscriptController controller = new ViewTranscriptController(interactor);
 
         transcriptView.addBackAction(() -> {
-            viewManagerModel.setState(titleView.getViewName());
-            viewManagerModel.firePropertyChanged();
+            viewManagerModel.show(titleView.getViewName());
         });
         resultView.addTranscriptAction(controller::viewCurrent);
         pastRunsDialog = new PastRunsDialog(cardPanel, controller, pastRunsViewModel);
@@ -514,8 +508,7 @@ public class AppBuilder {
         cardPanel.add(locationView, locationView.getViewName());
         gameView.addMap(mapView);
         locationView.addBackAction(() -> {
-            viewManagerModel.setState(gameView.getViewName());
-            viewManagerModel.firePropertyChanged();
+            viewManagerModel.show(gameView.getViewName());
         });
 
         NavigatePresenter presenter = new NavigatePresenter(hudViewModel, mapViewModel,
@@ -523,116 +516,105 @@ public class AppBuilder {
         NavigateInteractor interactor = new NavigateInteractor(gameStateDataAccessObject,
                 locationDataAccessObject, presenter, autoSave);
         mapView.setNavigateController(new NavigateController(interactor));
-        mapView.setOpenCurrentLocationAction(locationId -> {
-            Location location = locationDataAccessObject.getLocation(locationId);
-
-            if (location != null) {
-                locationViewModel.setState(new LocationState(
-                        location.getId(),
-                        location.getName(),
-                        location.getDescription(),
-                        "You are already here."
-                ));
-
-                locationViewModel.firePropertyChanged();
-
-                viewManagerModel.setState(locationView.getViewName());
-                viewManagerModel.firePropertyChanged();
-            }
-        });
         return this;
     }
 
-    public AppBuilder addStudySpotView() {
-
-        studySpotViewModel = new StudySpotViewModel();
-        studySpotView = new StudySpotView(studySpotViewModel, hudViewModel);
-
-        cardPanel.add(studySpotView, studySpotView.getViewName());
-        return this;
-    }
-
-
+    /**
+     * Adds the Race for a Robarts Seat (Story 12): its screen, the "Race
+     * for a seat" button and the use case behind them. Requires
+     * addGameView() and addResultView(). Call it after
+     * addPersistenceUseCases(), so a race that ends the day is autosaved,
+     * and after addNavigateUseCase(), so the location screen gets the
+     * button too.
+     */
     public AppBuilder addStudySpotUseCase() {
+        StudySpotViewModel studySpotViewModel = new StudySpotViewModel();
+        StudySpotEntryViewModel studySpotEntryViewModel = new StudySpotEntryViewModel();
+        StudySpotView studySpotView = new StudySpotView(studySpotViewModel, hudViewModel);
+        cardPanel.add(studySpotView, studySpotView.getViewName());
 
-        StudySpotPresenter presenter = new StudySpotPresenter(
-                studySpotViewModel,
-                hudViewModel,
-                resultViewModel,
-                viewManagerModel
-        );
-
-        StudySpotInteractor interactor = new StudySpotInteractor(
-                gameStateDataAccessObject,
-                presenter,
-                autoSave
-        );
-
-        StudySpotController controller = new StudySpotController(interactor);
+        StudySpotOutputBoundary presenter = new StudySpotPresenter(
+                studySpotViewModel, studySpotEntryViewModel, hudViewModel, resultViewModel,
+                viewManagerModel, gameView.getViewName());
+        StudySpotInputBoundary interactor = new StudySpotInteractor(
+                gameStateDataAccessObject, presenter, autoSave);
+        final StudySpotController controller = new StudySpotController(interactor);
 
         studySpotView.setController(controller);
 
-        locationView.addPlayAction(() -> {
+        // The same button goes on two screens, like the Talk buttons, so
+        // each screen gets its own panel.
+        StudySpotPanel gameStudySpotPanel = new StudySpotPanel(studySpotEntryViewModel);
+        gameStudySpotPanel.setStudySpotController(controller);
+        gameView.addStudySpotPanel(gameStudySpotPanel);
+        if (locationView != null) {
+            StudySpotPanel locationStudySpotPanel = new StudySpotPanel(studySpotEntryViewModel);
+            locationStudySpotPanel.setStudySpotController(controller);
+            locationView.addStudySpotPanel(locationStudySpotPanel);
+        }
 
-            studySpotView.resetGame();
-
-            viewManagerModel.setState(
-                    studySpotView.getViewName()
-            );
-
-            viewManagerModel.firePropertyChanged();
-        });
-
-        studySpotView.addBackAction(() -> {
-
-            if (gameStateDataAccessObject.getGameState() != null && "robarts".equals(
-                    gameStateDataAccessObject.getGameState().getCurrentLocationId())) {
-                viewManagerModel.setState(
-                        locationView.getViewName()
-                );
-            } else {
-                viewManagerModel.setState(
-                        gameView.getViewName()
-                );
+        // Whenever the stats panel is refreshed the player may be standing
+        // somewhere else, so check again whether there is a race here.
+        hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (evt.getNewValue() instanceof HudState) {
+                    controller.lookAround();
+                }
             }
-
-            viewManagerModel.firePropertyChanged();
         });
-
         return this;
     }
 
-
-    /** Adds the data-driven pickup and use-item flow without changing Story 7. */
+    /**
+     * Adds picking items up and using them (Story 6): the inventory row,
+     * the "Pick up" buttons and the two use cases behind them. Requires
+     * addGameView() and addResultView(). Call it after
+     * addPersistenceUseCases(), so a game lost by using an item is
+     * autosaved, and after addNavigateUseCase(), so the location screen
+     * gets its "Pick up" buttons too.
+     */
     public AppBuilder addItemUseCase() {
-        JsonItemDataAccessObject itemData = new JsonItemDataAccessObject("items.json");
-        inventoryViewModel = new InventoryViewModel();
+        ItemDataAccessInterface itemDataAccessObject = new JsonItemDataAccessObject("items.json");
+        InventoryViewModel inventoryViewModel = new InventoryViewModel();
         PickupViewModel pickupViewModel = new PickupViewModel();
-        inventoryPanel = new InventoryPanel(inventoryViewModel, itemData);
-        gameView.addInventory(inventoryPanel);
-        pickupPanel = new PickupPanel(pickupViewModel, itemData);
-        gameView.addPickupPanel(pickupPanel);
+
+        ItemPresenter presenter = new ItemPresenter(inventoryViewModel, pickupViewModel, hudViewModel,
+                resultViewModel, viewManagerModel);
+        CollectItemInputBoundary collectInteractor = new CollectItemInteractor(gameStateDataAccessObject,
+                itemDataAccessObject, locationDataAccessObject, presenter);
+        UseItemInputBoundary useInteractor = new UseItemInteractor(gameStateDataAccessObject,
+                itemDataAccessObject, presenter, autoSave);
+        final ItemController controller = new ItemController(collectInteractor, useInteractor);
+
+        // The inventory and the "Pick up" buttons go on two screens, like
+        // the Talk buttons, so each screen gets its own panels.
+        InventoryPanel gameInventoryPanel = new InventoryPanel(inventoryViewModel);
+        gameInventoryPanel.setItemController(controller);
+        gameView.addInventory(gameInventoryPanel);
+        PickupPanel gamePickupPanel = new PickupPanel(pickupViewModel);
+        gamePickupPanel.setItemController(controller);
+        gameView.addPickupPanel(gamePickupPanel);
         if (locationView != null) {
-            locationPickupPanel = new PickupPanel(pickupViewModel, itemData);
+            InventoryPanel locationInventoryPanel = new InventoryPanel(inventoryViewModel);
+            locationInventoryPanel.setItemController(controller);
+            locationView.addInventory(locationInventoryPanel);
+            PickupPanel locationPickupPanel = new PickupPanel(pickupViewModel);
+            locationPickupPanel.setItemController(controller);
             locationView.addPickupPanel(locationPickupPanel);
         }
 
-        ItemPresenter presenter = new ItemPresenter(inventoryViewModel, pickupViewModel, hudViewModel, resultViewModel,
-                viewManagerModel, gameView.getViewName());
-        CollectItemInteractor collect = new CollectItemInteractor(gameStateDataAccessObject,
-                itemData, locationDataAccessObject, presenter);
-        UseItemInputBoundary use = new UseItemInteractor(gameStateDataAccessObject, itemData, presenter, autoSave);
-        ItemController controller = new ItemController(collect, use);
-        inventoryPanel.setController(controller);
-        pickupPanel.setController(controller);
-        if (locationPickupPanel != null) locationPickupPanel.setController(controller);
-
-        hudViewModel.addPropertyChangeListener(evt -> {
-            if (evt.getNewValue() instanceof HudState) {
-                collect.lookAround();
+        // Whenever the stats panel is refreshed the player may be somewhere
+        // else, or a conversation or a midterm may have changed what they
+        // are carrying, so look again.
+        hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (evt.getNewValue() instanceof HudState) {
+                    controller.lookAround();
+                }
             }
         });
-        collect.lookAround();
         return this;
     }
 
@@ -642,12 +624,10 @@ public class AppBuilder {
         application.add(cardPanel);
 
         resultView.addBackAction(() -> {
-            viewManagerModel.setState(titleView.getViewName());
-            viewManagerModel.firePropertyChanged();
+            viewManagerModel.show(titleView.getViewName());
         });
 
-        viewManagerModel.setState(loginView.getViewName());
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(loginView.getViewName());
         return application;
     }
 }

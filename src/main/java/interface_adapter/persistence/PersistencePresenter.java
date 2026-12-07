@@ -4,7 +4,6 @@ import entity.GameStatus;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
-import interface_adapter.result.ResultState;
 import interface_adapter.result.ResultViewModel;
 import use_case.ManageSavesInteractor;
 import use_case.SavedGameSummary;
@@ -70,15 +69,12 @@ public final class PersistencePresenter implements SaveGameOutputBoundary, LoadG
             hud.firePropertyChanged();
 
             if (output.status() == GameStatus.IN_PROGRESS) {
-                views.setState(gameViewName);
+                views.show(gameViewName);
             } else {
-                ResultState resultState = ResultState.forFinishedGame(output.status(),
-                        output.energy(), output.sanity(), output.academicSurvival());
-                resultViewModel.setState(resultState);
-                resultViewModel.firePropertyChanged();
-                views.setState(resultViewModel.getViewName());
+                resultViewModel.showFinishedGame(output.status(), output.energy(), output.sanity(),
+                        output.academicSurvival(), "");
+                views.show(resultViewModel.getViewName());
             }
-            views.firePropertyChanged();
             updateMessage("Game loaded.");
             feedback.firePropertyChanged(PersistenceViewModel.GAME_LOADED);
         });

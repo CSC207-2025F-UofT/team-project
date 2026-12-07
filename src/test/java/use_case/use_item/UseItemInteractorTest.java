@@ -1,5 +1,6 @@
 package use_case.use_item;
 
+import entity.Buff;
 import entity.GameState;
 import entity.Item;
 import entity.Player;
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import use_case.GameStateDataAccessInterface;
 import use_case.ItemDataAccessInterface;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,7 +21,7 @@ class UseItemInteractorTest {
         FakeGameState games = new FakeGameState(game);
         FakePresenter presenter = new FakePresenter();
 
-        new UseItemInteractor(games, new FakeItems(), presenter)
+        new UseItemInteractor(games, new FakeItems(), presenter, null)
                 .execute(new UseItemInputData("protein_bar"));
 
         assertEquals(60, game.getPlayer().getEnergy());
@@ -34,7 +34,7 @@ class UseItemInteractorTest {
         GameState game = GameState.startNew();
         FakeGameState games = new FakeGameState(game);
         FakePresenter presenter = new FakePresenter();
-        UseItemInteractor interactor = new UseItemInteractor(games, new FakeItems(), presenter);
+        UseItemInteractor interactor = new UseItemInteractor(games, new FakeItems(), presenter, null);
 
         interactor.execute(new UseItemInputData("protein_bar"));
         assertEquals("You do not have that item.", presenter.error);
@@ -45,6 +45,49 @@ class UseItemInteractorTest {
         assertEquals("This game is over.", presenter.error);
     }
 
+    @Test
+    void anItemThatWorksOnItsOwnIsNotUsedUp() {
+        GameState game = GameState.startNew();
+        game.getInventory().add("cheat_sheet");
+        FakePresenter presenter = new FakePresenter();
+
+        new UseItemInteractor(new FakeGameState(game), new FakeItems(), presenter, null)
+                .execute(new UseItemInputData("cheat_sheet"));
+
+        assertTrue(presenter.error.startsWith("The Cheat Sheet is not something you use by hand."));
+        assertTrue(game.getInventory().contains("cheat_sheet"));
+    }
+
+    @Test
+    void usingEarplugsGetsTheirBuffReadyForTheNextRace() {
+        GameState game = GameState.startNew();
+        game.getInventory().add("earplugs");
+        FakePresenter presenter = new FakePresenter();
+
+        new UseItemInteractor(new FakeGameState(game), new FakeItems(), presenter, null)
+                .execute(new UseItemInputData("earplugs"));
+
+        assertEquals(-0.2, game.getBuffModifier("study_spot"), 0.0001);
+        assertTrue(presenter.output.inventory().isEmpty());
+    }
+
+    @Test
+    void aSecondPairOfEarplugsIsKeptForLater() {
+        GameState game = GameState.startNew();
+        game.getInventory().add("earplugs");
+        game.getInventory().add("earplugs");
+        FakePresenter presenter = new FakePresenter();
+        UseItemInteractor interactor = new UseItemInteractor(new FakeGameState(game), new FakeItems(),
+                presenter, null);
+
+        interactor.execute(new UseItemInputData("earplugs"));
+        interactor.execute(new UseItemInputData("earplugs"));
+
+        assertEquals("You are already using Earplugs. Keep this one for another time.", presenter.error);
+        assertEquals(-0.2, game.getBuffModifier("study_spot"), 0.0001);
+        assertEquals(1, game.getInventory().size());
+    }
+
     private static final class FakeGameState implements GameStateDataAccessInterface {
         private GameState game;
         private FakeGameState(GameState game) { this.game = game; }
@@ -53,10 +96,13 @@ class UseItemInteractorTest {
     }
 
     private static final class FakeItems implements ItemDataAccessInterface {
-        private final Map<String, Item> items = Map.of("protein_bar",
-                new Item("protein_bar", "Protein Bar", "", new StatEffects(10, 0, 0, 0)));
+        private final Map<String, Item> items = Map.of(
+                "protein_bar", new Item("protein_bar", "Protein Bar", "", new StatEffects(10, 0, 0, 0)),
+                "cheat_sheet", new Item("cheat_sheet", "Cheat Sheet", "It helps at the midterm.",
+                        StatEffects.NONE),
+                "earplugs", new Item("earplugs", "Earplugs", "", StatEffects.NONE,
+                        new Buff("study_spot", -0.2)));
         @Override public Item getItem(String itemId) { return items.get(itemId); }
-        @Override public List<Item> getAllItems() { return List.copyOf(items.values()); }
     }
 
     private static final class FakePresenter implements UseItemOutputBoundary {

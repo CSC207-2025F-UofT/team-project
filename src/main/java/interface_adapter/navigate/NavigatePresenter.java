@@ -2,9 +2,7 @@ package interface_adapter.navigate;
 
 import entity.GameStatus;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
-import interface_adapter.result.ResultState;
 import interface_adapter.result.ResultViewModel;
 import use_case.navigate.MapOutputData;
 import use_case.navigate.NavigateOutputBoundary;
@@ -38,31 +36,25 @@ public class NavigatePresenter implements NavigateOutputBoundary {
 
     @Override
     public void prepareSuccessView(NavigateOutputData output) {
-        HudState hud = new HudState(hudViewModel.getState());
-        hud.setEnergy(output.energy());
-        hud.setSanity(output.sanity());
-        hud.setAcademicSurvival(output.academicSurvival());
-        hud.setMoney(output.money());
-        hudViewModel.setState(hud);
-        hudViewModel.firePropertyChanged();
+        hudViewModel.showStats(output.energy(), output.sanity(), output.academicSurvival(),
+                output.money());
 
         if (output.status() != GameStatus.IN_PROGRESS) {
-            ResultState result = ResultState.forFinishedGame(output.status(), output.energy(),
-                    output.sanity(), output.academicSurvival());
-            result.setLastEvent("You set off for " + output.locationName()
-                    + " and collapsed from exhaustion on the way.");
-            resultViewModel.setState(result);
-            resultViewModel.firePropertyChanged();
-            viewManagerModel.setState(resultViewModel.getViewName());
-            viewManagerModel.firePropertyChanged();
+            resultViewModel.showFinishedGame(output.status(), output.energy(), output.sanity(),
+                    output.academicSurvival(), "You set off for " + output.locationName()
+                            + " and collapsed from exhaustion on the way.");
+            viewManagerModel.show(resultViewModel.getViewName());
             return;
         }
 
+        String arrivalMessage = "You walked here (-" + output.energySpent() + " Energy).";
+        if (output.energySpent() == 0) {
+            arrivalMessage = "You are already here.";
+        }
         locationViewModel.setState(new LocationState(output.locationId(), output.locationName(),
-                output.description(), "You walked here (-" + output.energySpent() + " Energy)."));
+                output.description(), arrivalMessage));
         locationViewModel.firePropertyChanged();
-        viewManagerModel.setState(locationViewModel.getViewName());
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(locationViewModel.getViewName());
     }
 
     @Override

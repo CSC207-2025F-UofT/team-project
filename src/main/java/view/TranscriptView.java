@@ -3,16 +3,12 @@ package view;
 import interface_adapter.transcript.TranscriptState;
 import interface_adapter.transcript.TranscriptViewModel;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -22,25 +18,31 @@ import java.awt.event.MouseEvent;
 /** Displays the day summaries and event history for one run. */
 public final class TranscriptView extends JPanel implements PropertyChangeListener {
     private final TranscriptViewModel viewModel;
-    private final JLabel title = new JLabel("Transcript", SwingConstants.CENTER);
-    private final JLabel grade = new JLabel(" ", SwingConstants.CENTER);
-    private final JLabel error = new JLabel(" ", SwingConstants.CENTER);
+    private final JLabel title = Theme.heading("Transcript");
+    private final JLabel grade = Theme.label(" ");
+    private final JLabel error = Theme.errorLabel();
+    private final JLabel hint = Theme.note("Double-click a day to read everything that happened.");
     private final DefaultTableModel rows = new DefaultTableModel(
             new String[]{"Day", "Weather", "Energy", "Sanity", "Academic", "Money", "What happened"}, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(rows);
-    private final JButton back = new JButton("Back to menu");
+    private final JButton back = Theme.primaryButton("Back to menu");
 
     public TranscriptView(TranscriptViewModel viewModel) {
         this.viewModel = viewModel;
-        setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
-        title.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-        add(title, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        setLayout(new BorderLayout(0, 12));
+        setBackground(Theme.BACKGROUND);
+        setBorder(Theme.padding(Theme.PADDING));
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(title, BorderLayout.WEST);
+        top.add(hint, BorderLayout.EAST);
+        add(top, BorderLayout.NORTH);
+        add(Theme.scrollPane(table), BorderLayout.CENTER);
+        Theme.styleTable(table);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        int[] widths = {45, 65, 70, 70, 85, 70, 620};
+        int[] widths = {50, 170, 70, 70, 85, 70, 620};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -56,14 +58,15 @@ public final class TranscriptView extends JPanel implements PropertyChangeListen
                 }
             }
         });
+        grade.setFont(Theme.BOLD_FONT);
         JPanel footer = new JPanel(new GridLayout(2, 1));
+        footer.setOpaque(false);
         footer.add(grade);
         footer.add(error);
-        JPanel actions = new JPanel(new FlowLayout());
-        actions.add(back);
         JPanel south = new JPanel(new BorderLayout());
+        south.setOpaque(false);
         south.add(footer, BorderLayout.CENTER);
-        south.add(actions, BorderLayout.SOUTH);
+        south.add(back, BorderLayout.EAST);
         add(south, BorderLayout.SOUTH);
         viewModel.addPropertyChangeListener(this);
         refresh(viewModel.getState());
@@ -71,7 +74,7 @@ public final class TranscriptView extends JPanel implements PropertyChangeListen
 
     public void addBackAction(Runnable action) { back.addActionListener(event -> action.run()); }
 
-    public String getViewName() { return "transcript"; }
+    public String getViewName() { return viewModel.getViewName(); }
 
     @Override
     public void propertyChange(PropertyChangeEvent event) { refresh(viewModel.getState()); }
@@ -81,7 +84,6 @@ public final class TranscriptView extends JPanel implements PropertyChangeListen
         title.setText(state.title());
         grade.setText(state.grade().isEmpty() ? " " : state.grade());
         error.setText(state.errorMessage().isEmpty() ? " " : state.errorMessage());
-        error.setForeground(java.awt.Color.RED);
 
         for (var row : state.rows()) {
             rows.addRow(new Object[]{row.day(), row.weather(), row.energy(), row.sanity(),

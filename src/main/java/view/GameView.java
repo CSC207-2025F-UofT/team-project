@@ -1,23 +1,30 @@
 package view;
 
+import interface_adapter.end_day.EndDayController;
 import interface_adapter.hud.HudViewModel;
 import interface_adapter.persistence.PersistenceController;
 import interface_adapter.persistence.PersistenceViewModel;
 import interface_adapter.quit_game.QuitGameController;
-import interface_adapter.end_day.EndDayController;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 
 /**
- * The main in-game screen: the stats panel on top, the campus map in the
- * centre (Story 5), and the actions (Talk, Save, Load, End Day, Quit) at
- * the bottom.
+ * The main in-game screen. From top to bottom: the stats, the campus
+ * map, what can be done at the building the player is in (talk, pick
+ * something up, race, sit the midterm), what they are carrying, and the
+ * game's own buttons (save, load, quit, end the day).
  */
 public class GameView extends JPanel {
 
@@ -27,100 +34,158 @@ public class GameView extends JPanel {
     private TalkPanel talkPanel;
     /** The "Sit the midterm" button, shown at the Exam Centre (Story 13). */
     private MidtermPanel midtermPanel;
-    private final JPanel footer = new JPanel(new BorderLayout());
-    private final JPanel actionPanel = new JPanel(new FlowLayout());
-    private final JButton quitButton = new JButton("Quit Game");
-    private final JButton endDayButton = new JButton("End Day");
-    private final JLabel placeholder = new JLabel("Your week at UofT begins.", SwingConstants.CENTER);
+    /** The "Race for a seat" button, shown at Robarts (Story 12). */
+    private StudySpotPanel studySpotPanel;
+
+    private final JPanel body = new JPanel(new BorderLayout(0, Theme.PADDING));
+    /** What can be done where the player is standing. Empty when there is nothing. */
+    private final JPanel herePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    private final JPanel belowMap = Theme.clearPanel();
+    private final JPanel gameButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+    private final JLabel messageLabel = Theme.note(" ");
+    private final JButton quitButton = Theme.dangerButton("Quit Game");
+    private final JButton endDayButton = Theme.primaryButton("End Day");
 
     public GameView(HudViewModel hudViewModel) {
         setLayout(new BorderLayout());
+        setBackground(Theme.BACKGROUND);
         add(new StatsPanel(hudViewModel), BorderLayout.NORTH);
-        add(placeholder, BorderLayout.CENTER);
 
-        footer.add(actionPanel, BorderLayout.NORTH);
-        add(footer, BorderLayout.SOUTH);
+        body.setOpaque(false);
+        body.setBorder(Theme.padding(Theme.PADDING));
+        herePanel.setOpaque(false);
+        belowMap.setLayout(new BoxLayout(belowMap, BoxLayout.Y_AXIS));
+        herePanel.setAlignmentX(LEFT_ALIGNMENT);
+        belowMap.add(herePanel);
+        body.add(belowMap, BorderLayout.SOUTH);
+        add(body, BorderLayout.CENTER);
+
+        // Both stay hidden until AppBuilder adds their use case.
+        quitButton.setVisible(false);
+        endDayButton.setVisible(false);
+        gameButtons.setOpaque(false);
+        gameButtons.add(quitButton);
+        gameButtons.add(endDayButton);
+        JPanel bottomBar = new JPanel(new BorderLayout());
+        bottomBar.setBackground(Theme.CARD);
+        bottomBar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(10, Theme.PADDING, 10, Theme.PADDING)));
+        bottomBar.add(messageLabel, BorderLayout.WEST);
+        bottomBar.add(gameButtons, BorderLayout.EAST);
+        add(bottomBar, BorderLayout.SOUTH);
     }
 
-    public void addSaveGame(PersistenceController controller, PersistenceViewModel feedback) {
-        JButton saveButton = new JButton("Save Game");
-        JButton loadButton = new JButton("Load Game");
-        JLabel message = new JLabel(" ", SwingConstants.CENTER);
-        footer.add(message, BorderLayout.EAST);
-        saveButton.addActionListener(e -> controller.save());
-        loadButton.addActionListener(e -> controller.load());
-        actionPanel.add(saveButton);
-        actionPanel.add(loadButton);
-        feedback.addPropertyChangeListener(event -> {
-            var state = feedback.getState();
-            if (talkPanel != null) {
-                talkPanel.setButtonsEnabled(!state.busy());
+    public void addSaveGame(final PersistenceController controller, final PersistenceViewModel feedback) {
+        final JButton saveButton = Theme.button("Save Game");
+        final JButton loadButton = Theme.button("Load Game");
+        saveButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                controller.save();
             }
-            if (midtermPanel != null) {
-                midtermPanel.setButtonsEnabled(!state.busy());
+        });
+        loadButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                controller.load();
             }
-            saveButton.setEnabled(!state.busy());
-            loadButton.setEnabled(!state.busy());
-            quitButton.setEnabled(!state.busy());
-            endDayButton.setEnabled(!state.busy());
-            message.setText(state.message());
+        });
+        gameButtons.add(saveButton, 0);
+        gameButtons.add(loadButton, 1);
+
+        // While the game is being saved or loaded nothing else may be
+        // pressed, and the bottom bar says what is going on.
+        feedback.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                boolean free = !feedback.getState().busy();
+                if (talkPanel != null) {
+                    talkPanel.setButtonsEnabled(free);
+                }
+                if (midtermPanel != null) {
+                    midtermPanel.setButtonsEnabled(free);
+                }
+                if (studySpotPanel != null) {
+                    studySpotPanel.setButtonsEnabled(free);
+                }
+                saveButton.setEnabled(free);
+                loadButton.setEnabled(free);
+                quitButton.setEnabled(free);
+                endDayButton.setEnabled(free);
+                String message = feedback.getState().message();
+                messageLabel.setText(message.isEmpty() ? " " : message);
+            }
         });
     }
 
     /**
-     * Puts the Talk buttons at the start of the action row (Story 7).
-     * They only show up while the player is at a building with a
-     * character in it.
+     * Puts the Talk buttons under the map (Story 7). They only show up
+     * while the player is at a building with a character in it.
      */
     public void addTalkPanel(TalkPanel talkPanel) {
         this.talkPanel = talkPanel;
-        actionPanel.add(talkPanel, 0);
+        herePanel.add(talkPanel, 0);
     }
 
     /**
-     * Puts the "Sit the midterm" button at the start of the action row
-     * (Story 13). It only shows up while the player is at the Exam Centre.
+     * Puts the "Sit the midterm" button under the map (Story 13). It only
+     * shows up while the player is at the Exam Centre.
      */
     public void addMidtermPanel(MidtermPanel midtermPanel) {
         this.midtermPanel = midtermPanel;
-        actionPanel.add(midtermPanel, 0);
+        herePanel.add(midtermPanel, 0);
     }
 
-    public void addInventory(InventoryPanel inventoryPanel) {
-        footer.add(inventoryPanel, BorderLayout.CENTER);
+    /**
+     * Puts the "Race for a seat" button under the map (Story 12). It only
+     * shows up while the player is at Robarts.
+     */
+    public void addStudySpotPanel(StudySpotPanel studySpotPanel) {
+        this.studySpotPanel = studySpotPanel;
+        herePanel.add(studySpotPanel, 0);
     }
 
+    /** Puts the "Pick up" buttons under the map (Story 6). */
     public void addPickupPanel(PickupPanel pickupPanel) {
-        footer.add(pickupPanel, BorderLayout.SOUTH);
+        herePanel.add(pickupPanel);
     }
 
-    public void addQuitGame(QuitGameController controller) {
-        quitButton.addActionListener(e -> {
-            int choice = JOptionPane.showConfirmDialog(
-                    this,
-                    "Are you sure you want to quit? Unsaved progress will be lost.",
-                    "Quit Game",
-                    JOptionPane.YES_NO_OPTION,
-                    JOptionPane.WARNING_MESSAGE
-            );
+    /** Puts what the player is carrying under the buttons for this building (Story 6). */
+    public void addInventory(InventoryPanel inventoryPanel) {
+        inventoryPanel.setAlignmentX(LEFT_ALIGNMENT);
+        belowMap.add(Box.createVerticalStrut(10));
+        belowMap.add(inventoryPanel);
+    }
 
-            if (choice == JOptionPane.YES_OPTION) {
+    public void addQuitGame(final QuitGameController controller) {
+        quitButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                int choice = JOptionPane.showConfirmDialog(GameView.this,
+                        "Are you sure you want to quit? Unsaved progress will be lost.",
+                        "Quit Game", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                if (choice == JOptionPane.YES_OPTION) {
+                    controller.execute();
+                }
+            }
+        });
+        quitButton.setVisible(true);
+    }
+
+    public void addEndDay(final EndDayController controller) {
+        endDayButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
                 controller.execute();
             }
         });
-
-        actionPanel.add(quitButton);
-    }
-
-    public void addEndDay(EndDayController controller){
-        endDayButton.addActionListener(e -> controller.execute());
-        actionPanel.add(endDayButton);
+        endDayButton.setVisible(true);
     }
 
     /** Puts the campus map in the centre of the screen (Story 5). */
     public void addMap(MapView mapView) {
-        remove(placeholder);
-        add(mapView, BorderLayout.CENTER);
+        body.add(mapView, BorderLayout.CENTER);
     }
 
     public String getViewName() {

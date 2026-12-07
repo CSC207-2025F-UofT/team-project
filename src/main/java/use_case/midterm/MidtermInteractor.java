@@ -161,7 +161,7 @@ public class MidtermInteractor implements MidtermInputBoundary {
             try {
                 autoSave.save(gameState);
             } catch (GamePersistenceException e) {
-                autoSaveError = "Autosave failed. Please save manually.";
+                autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }
 

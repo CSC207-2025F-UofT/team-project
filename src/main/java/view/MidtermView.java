@@ -7,17 +7,14 @@ import interface_adapter.midterm.MidtermViewModel;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.Timer;
 
@@ -40,15 +37,19 @@ public class MidtermView extends JPanel implements PropertyChangeListener {
     private final MidtermViewModel midtermViewModel;
     private MidtermController midtermController;
 
-    private final JLabel instructionLabel = new JLabel(" ");
-    private final JPanel middlePanel = new JPanel(new BorderLayout(0, 6));
-    private final JPanel buttonPanel = new JPanel(new FlowLayout());
+    private final JLabel instructionLabel = Theme.heading(" ");
+    private final JPanel middlePanel = new JPanel(new BorderLayout(0, 10));
+    private final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
 
     /** Shows the words in step 1 and the result in step 3. */
-    private final JTextArea paperArea = new JTextArea();
+    private final JTextArea paperArea = Theme.readOnlyText();
     /** Where the player types in step 2. */
     private final JTextArea answerArea = new JTextArea(3, 40);
-    private final JLabel cheatSheetLabel = new JLabel(" ");
+    private final JLabel cheatSheetLabel = Theme.note(" ");
+
+    /** The words are big, so they can be read from the back of the hall. */
+    private static final float WORD_FONT_SIZE = 26f;
+    private static final float RESULT_FONT_SIZE = 16f;
 
     /** How many words go on one line of the paper. */
     private static final int WORDS_PER_LINE = 4;
@@ -62,27 +63,32 @@ public class MidtermView extends JPanel implements PropertyChangeListener {
         midtermViewModel.addPropertyChangeListener(this);
 
         setLayout(new BorderLayout());
+        setBackground(Theme.BACKGROUND);
         add(new StatsPanel(hudViewModel), BorderLayout.NORTH);
-
-        instructionLabel.setFont(instructionLabel.getFont().deriveFont(Font.BOLD));
-
-        // A text area (not a label) because eight words, or a result of a
-        // few sentences, need to wrap onto several lines.
-        paperArea.setEditable(false);
-        paperArea.setFocusable(false);
-        paperArea.setLineWrap(true);
-        paperArea.setWrapStyleWord(true);
-        paperArea.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 
         answerArea.setLineWrap(true);
         answerArea.setWrapStyleWord(true);
+        answerArea.setBorder(Theme.padding(Theme.GAP));
+        answerArea.setFont(Theme.TEXT_FONT.deriveFont(RESULT_FONT_SIZE));
+        cheatSheetLabel.setForeground(Theme.GOOD);
+        cheatSheetLabel.setFont(Theme.BOLD_FONT);
 
-        JPanel body = new JPanel(new BorderLayout(0, 6));
-        body.setBorder(BorderFactory.createEmptyBorder(8, 12, 4, 12));
-        body.add(instructionLabel, BorderLayout.NORTH);
-        body.add(middlePanel, BorderLayout.CENTER);
+        middlePanel.setOpaque(false);
+        buttonPanel.setOpaque(false);
+
+        // The paper: the instruction on top, then the words, the answer
+        // box or the result, depending on the step.
+        JPanel paper = Theme.card();
+        paper.setLayout(new BorderLayout(0, 14));
+        paper.add(instructionLabel, BorderLayout.NORTH);
+        paper.add(middlePanel, BorderLayout.CENTER);
+
+        JPanel body = new JPanel(new BorderLayout(0, Theme.PADDING));
+        body.setOpaque(false);
+        body.setBorder(Theme.padding(Theme.PADDING));
+        body.add(paper, BorderLayout.CENTER);
+        body.add(buttonPanel, BorderLayout.SOUTH);
         add(body, BorderLayout.CENTER);
-        add(buttonPanel, BorderLayout.SOUTH);
 
         clock = new Timer(1000, new ActionListener() {
             @Override
@@ -117,7 +123,7 @@ public class MidtermView extends JPanel implements PropertyChangeListener {
         secondsLeft = state.getSecondsToMemorize();
         showTimeLeft();
 
-        paperArea.setFont(paperArea.getFont().deriveFont(Font.BOLD, 20f));
+        paperArea.setFont(Theme.BOLD_FONT.deriveFont(WORD_FONT_SIZE));
         paperArea.setText(layOutPaper(state.getWords()));
 
         middlePanel.removeAll();
@@ -161,10 +167,10 @@ public class MidtermView extends JPanel implements PropertyChangeListener {
         }
 
         middlePanel.removeAll();
-        middlePanel.add(new JScrollPane(answerArea), BorderLayout.CENTER);
+        middlePanel.add(Theme.scrollPane(answerArea), BorderLayout.CENTER);
         middlePanel.add(cheatSheetLabel, BorderLayout.SOUTH);
 
-        JButton handInButton = new JButton("Hand in");
+        JButton handInButton = Theme.primaryButton("Hand in");
         handInButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent evt) {
@@ -188,13 +194,13 @@ public class MidtermView extends JPanel implements PropertyChangeListener {
         clock.stop();
 
         instructionLabel.setText("Pens down.");
-        paperArea.setFont(paperArea.getFont().deriveFont(Font.PLAIN, 13f));
+        paperArea.setFont(Theme.TEXT_FONT.deriveFont(RESULT_FONT_SIZE));
         paperArea.setText(state.getResultMessage());
 
         middlePanel.removeAll();
-        middlePanel.add(new JScrollPane(paperArea), BorderLayout.CENTER);
+        middlePanel.add(paperArea, BorderLayout.CENTER);
 
-        JButton leaveButton = new JButton("Leave the Exam Centre");
+        JButton leaveButton = Theme.primaryButton("Leave the Exam Centre");
         leaveButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent evt) {

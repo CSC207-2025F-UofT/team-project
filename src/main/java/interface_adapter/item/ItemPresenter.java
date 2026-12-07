@@ -1,51 +1,82 @@
 package interface_adapter.item;
 
 import entity.GameStatus;
+import entity.Inventory;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
-import interface_adapter.result.ResultState;
 import interface_adapter.result.ResultViewModel;
+import use_case.ItemOutputData;
 import use_case.collect_item.CollectItemOutputBoundary;
 import use_case.collect_item.CollectItemOutputData;
 import use_case.use_item.UseItemOutputBoundary;
 import use_case.use_item.UseItemOutputData;
 
-/** Updates the inventory/stat views and routes a use-item loss to the result screen. */
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Shows what the two item use cases did: redraws the inventory and the
+ * "Pick up" buttons, refreshes the stats after an item is used, and opens
+ * the result screen if using it lost the game.
+ */
 public final class ItemPresenter implements CollectItemOutputBoundary, UseItemOutputBoundary {
-    private final InventoryViewModel inventory;
-    private final PickupViewModel pickups;
-    private final HudViewModel hud;
-    private final ResultViewModel result;
-    private final ViewManagerModel views;
-    public ItemPresenter(InventoryViewModel inventory, PickupViewModel pickups, HudViewModel hud, ResultViewModel result,
-                         ViewManagerModel views, String gameViewName) {
-        this.inventory = inventory; this.pickups = pickups;
-        this.hud = hud; this.result = result; this.views = views;
+    private final InventoryViewModel inventoryViewModel;
+    private final PickupViewModel pickupViewModel;
+    private final HudViewModel hudViewModel;
+    private final ResultViewModel resultViewModel;
+    private final ViewManagerModel viewManagerModel;
+
+    public ItemPresenter(InventoryViewModel inventoryViewModel, PickupViewModel pickupViewModel,
+                         HudViewModel hudViewModel, ResultViewModel resultViewModel,
+                         ViewManagerModel viewManagerModel) {
+        this.inventoryViewModel = inventoryViewModel;
+        this.pickupViewModel = pickupViewModel;
+        this.hudViewModel = hudViewModel;
+        this.resultViewModel = resultViewModel;
+        this.viewManagerModel = viewManagerModel;
     }
 
-    public ItemPresenter(InventoryViewModel inventory, HudViewModel hud, ResultViewModel result,
-                         ViewManagerModel views, String gameViewName) {
-        this(inventory, new PickupViewModel(), hud, result, views, gameViewName);
+    @Override
+    public void prepareItemView(CollectItemOutputData output) {
+        showInventory(output.inventory(), output.message());
+        pickupViewModel.setState(toRows(output.pickups()));
+        pickupViewModel.firePropertyChanged();
     }
-    @Override public void prepareItemView(CollectItemOutputData output) {
-        inventory.setItemIds(output.inventoryItemIds());
-        pickups.setItemIds(output.availableItemIds());
-    }
-    @Override public void prepareSuccessView(CollectItemOutputData output) {
+
+    @Override
+    public void prepareSuccessView(CollectItemOutputData output) {
         prepareItemView(output);
     }
-    @Override public void prepareSuccessView(UseItemOutputData output) {
-        inventory.setItemIds(output.inventoryItemIds());
-        HudState state = new HudState(hud.getState());
-        state.setEnergy(output.energy()); state.setSanity(output.sanity());
-        state.setAcademicSurvival(output.academicSurvival()); state.setMoney(output.money());
-        hud.setState(state); hud.firePropertyChanged();
+
+    @Override
+    public void prepareSuccessView(UseItemOutputData output) {
+        showInventory(output.inventory(), output.message());
+
+        hudViewModel.showStats(output.energy(), output.sanity(), output.academicSurvival(),
+                output.money());
+
         if (output.status() != GameStatus.IN_PROGRESS) {
-            ResultState finished = ResultState.forFinishedGame(output.status(), output.energy(), output.sanity(), output.academicSurvival());
-            finished.setLastEvent(output.message()); result.setState(finished); result.firePropertyChanged();
-            views.setState(result.getViewName()); views.firePropertyChanged();
+            resultViewModel.showFinishedGame(output.status(), output.energy(), output.sanity(),
+                    output.academicSurvival(), output.message());
+            viewManagerModel.show(resultViewModel.getViewName());
         }
     }
-    @Override public void prepareFailView(String message) { hud.firePropertyChanged("error", message); }
+
+    @Override
+    public void prepareFailView(String message) {
+        hudViewModel.showError(message);
+    }
+
+    private void showInventory(List<ItemOutputData> items, String message) {
+        inventoryViewModel.setState(new InventoryState(toRows(items), Inventory.MAX_CAPACITY, message));
+        inventoryViewModel.firePropertyChanged();
+    }
+
+    private List<ItemRow> toRows(List<ItemOutputData> items) {
+        List<ItemRow> rows = new ArrayList<ItemRow>();
+        for (ItemOutputData item : items) {
+            rows.add(new ItemRow(item.id(), item.name(), item.description(), item.usable()));
+        }
+        return rows;
+    }
 }

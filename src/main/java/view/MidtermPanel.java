@@ -10,8 +10,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import javax.swing.Box;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 /**
@@ -33,9 +33,9 @@ public class MidtermPanel extends JPanel implements PropertyChangeListener {
         this.midtermEntryViewModel = midtermEntryViewModel;
         midtermEntryViewModel.addPropertyChangeListener(this);
 
-        // No vertical gap, so the button lines up with the buttons next
-        // to this panel (Talk, Save, End Day, Back to map, ...).
-        setLayout(new FlowLayout(FlowLayout.CENTER, 5, 0));
+        // No gaps of its own, so an empty panel takes up no room at all.
+        setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        setOpaque(false);
         redraw();
     }
 
@@ -71,10 +71,11 @@ public class MidtermPanel extends JPanel implements PropertyChangeListener {
         removeAll();
         if (state.isAtExamCentre()) {
             if (state.isAlreadySat()) {
-                add(new JLabel("You have sat today's midterm."));
+                add(Theme.note("You have sat today's midterm."));
             } else {
                 add(makeSitButton());
             }
+            add(Box.createHorizontalStrut(Theme.GAP));
         }
 
         // Swing needs to be told that the panel's contents changed.
@@ -83,7 +84,7 @@ public class MidtermPanel extends JPanel implements PropertyChangeListener {
     }
 
     private JButton makeSitButton() {
-        JButton button = new JButton("Sit the midterm");
+        JButton button = Theme.button("Sit the midterm");
         button.setEnabled(buttonsEnabled);
         button.addActionListener(new ActionListener() {
             @Override

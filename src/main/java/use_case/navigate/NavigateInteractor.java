@@ -19,8 +19,9 @@ import java.util.List;
  *
  * A walk costs {@link GameState#travelEnergyCost()} Energy (more in bad
  * weather) and is refused, at no cost, when the building is closed today
- * (by its open days or the weather), the player is already there, or they
- * don't have enough Energy. Walking with exactly enough Energy is allowed
+ * (by its open days or the weather) or they don't have enough Energy.
+ * "Walking" to the building the player is already in costs nothing and
+ * just opens its screen again. Walking with exactly enough Energy is allowed
  * and drops it to 0, which loses the game.
  */
 public class NavigateInteractor implements NavigateInputBoundary {
@@ -57,8 +58,12 @@ public class NavigateInteractor implements NavigateInputBoundary {
             presenter.prepareFailView("There's no such place on campus.");
             return;
         }
+        Player player = game.getPlayer();
         if (destination.getId().equals(game.getCurrentLocationId())) {
-            presenter.prepareFailView("You're already at " + destination.getName() + ".");
+            // No walk is needed: open the building's screen again at no cost.
+            presenter.prepareSuccessView(new NavigateOutputData(destination.getId(), destination.getName(),
+                    destination.getDescription(), 0, player.getEnergy(), player.getSanity(),
+                    player.getAcademicSurvival(), player.getMoney(), game.getStatus()));
             return;
         }
         String closedReason = game.closedReason(destination);
@@ -67,7 +72,7 @@ public class NavigateInteractor implements NavigateInputBoundary {
             return;
         }
         int cost = game.travelEnergyCost();
-        if (game.getPlayer().getEnergy() < cost) {
+        if (player.getEnergy() < cost) {
             presenter.prepareFailView("You're too tired to walk to " + destination.getName()
                     + " (it takes " + cost + " Energy). End the day to rest.");
             return;
@@ -86,11 +91,10 @@ public class NavigateInteractor implements NavigateInputBoundary {
             try {
                 autoSave.save(game);
             } catch (GamePersistenceException e) {
-                autoSaveError = "Autosave failed. Please save manually.";
+                autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }
 
-        Player player = game.getPlayer();
         presenter.prepareSuccessView(new NavigateOutputData(destination.getId(), destination.getName(),
                 destination.getDescription(), cost, player.getEnergy(), player.getSanity(),
                 player.getAcademicSurvival(), player.getMoney(), status));

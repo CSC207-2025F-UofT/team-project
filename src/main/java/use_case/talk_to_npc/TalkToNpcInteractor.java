@@ -7,6 +7,7 @@ import entity.GameStatus;
 import entity.Location;
 import entity.NPC;
 import entity.Player;
+import entity.Weather;
 import use_case.GameStateDataAccessInterface;
 import use_case.AutoSave;
 import use_case.GamePersistenceException;
@@ -32,7 +33,7 @@ import java.util.List;
  */
 public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
 
-    /** What the generator is told about the weather until Story 9 adds real weather. */
+    /** What the generator is told about the weather in a game that has no forecast. */
     public static final String WEATHER_UNKNOWN = "unknown";
 
     private final GameStateDataAccessInterface gameStateDataAccess;
@@ -218,7 +219,7 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
             try {
                 autoSave.save(gameState);
             } catch (GamePersistenceException e) {
-                autoSaveError = "Autosave failed. Please save manually.";
+                autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }
 
@@ -291,10 +292,17 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
             return scriptedLine;
         }
 
+        // The character can mention today's weather, if the game has any.
+        String weatherText = WEATHER_UNKNOWN;
+        Weather weather = gameState.getWeatherToday();
+        if (weather != null) {
+            weatherText = weather.describe();
+        }
+
         NpcDialogueRequest request = new NpcDialogueRequest(
                 npc.getName(),
                 npc.getPersona(),
-                WEATHER_UNKNOWN,
+                weatherText,
                 describePlayer(gameState),
                 option.getText(),
                 scriptedLine);

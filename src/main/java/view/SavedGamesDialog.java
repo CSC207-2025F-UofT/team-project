@@ -5,7 +5,6 @@ import interface_adapter.persistence.PersistenceController;
 import interface_adapter.persistence.PersistenceViewModel;
 import use_case.SavedGameSummary;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -15,14 +14,11 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.time.ZoneId;
@@ -46,9 +42,9 @@ public final class SavedGamesDialog {
     private final JTable table = new JTable(rows);
     private final JLabel preview = new JLabel();
     private final JLabel status = new JLabel(" ");
-    private final JButton load = new JButton("Load");
-    private final JButton delete = new JButton("Delete");
-    private final JButton close = new JButton("Close");
+    private final JButton load = Theme.primaryButton("Load");
+    private final JButton delete = Theme.dangerButton("Delete");
+    private final JButton close = Theme.button("Close");
 
     private JDialog dialog;
     private List<SavedGameSummary> saves = List.of();
@@ -109,29 +105,25 @@ public final class SavedGamesDialog {
         });
 
         JPanel content = new JPanel(new BorderLayout(0, 12));
-        content.setBorder(BorderFactory.createEmptyBorder(16, 18, 14, 18));
-        JLabel heading = new JLabel("Saved Games");
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
-        heading.setForeground(new Color(35, 62, 92));
-        content.add(heading, BorderLayout.NORTH);
+        content.setBackground(Theme.BACKGROUND);
+        content.setBorder(Theme.padding(Theme.PADDING));
+        content.add(Theme.heading("Saved Games"), BorderLayout.NORTH);
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setFillsViewportHeight(true);
-        table.setRowHeight(24);
+        Theme.styleTable(table);
         table.getColumnModel().getColumn(0).setPreferredWidth(225);
         table.getColumnModel().getColumn(1).setPreferredWidth(65);
         table.getColumnModel().getColumn(2).setPreferredWidth(190);
-        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer();
-        renderer.putClientProperty("html.disable", true);
-        table.setDefaultRenderer(Object.class, renderer);
-        JScrollPane scroll = new JScrollPane(table);
+        JScrollPane scroll = Theme.scrollPane(table);
         scroll.setPreferredSize(new Dimension(510, 190));
         content.add(scroll, BorderLayout.CENTER);
 
         JPanel details = new JPanel(new BorderLayout(0, 8));
+        details.setOpaque(false);
         details.add(preview, BorderLayout.NORTH);
         details.add(status, BorderLayout.CENTER);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.GAP, 0));
+        actions.setOpaque(false);
         actions.add(delete);
         actions.add(close);
         actions.add(load);

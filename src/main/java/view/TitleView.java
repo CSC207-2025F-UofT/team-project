@@ -1,98 +1,140 @@
 package view;
 
-import interface_adapter.new_game.NewGameController;
 import interface_adapter.logout.LogoutController;
+import interface_adapter.new_game.NewGameController;
 import interface_adapter.persistence.PersistenceController;
 import interface_adapter.persistence.PersistenceViewModel;
 
+import java.awt.Dimension;
+import java.awt.GridBagLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
 
+/**
+ * The main menu, shown after logging in: start a new game, load a saved
+ * one, look at past runs, or log out.
+ */
 public class TitleView extends JPanel {
 
     public static final String VIEW_NAME = "title";
 
+    /** Every menu button is this size, so they line up in one column. */
+    private static final Dimension BUTTON_SIZE = new Dimension(260, 44);
+
     private LogoutController logoutController;
 
-    private final JButton newGameButton = new JButton("New Game");
-    private final JButton loadGameButton = new JButton("Load Game");
-    private final JButton pastRunsButton = new JButton("Past Runs");
-    private final JLabel message = new JLabel(" ");
+    private final JButton newGameButton = Theme.primaryButton("New Game");
+    private final JButton loadGameButton = Theme.button("Load Game");
+    private final JButton pastRunsButton = Theme.button("Past Runs");
+    private final JButton logoutButton = Theme.button("Log out");
+    private final JLabel message = Theme.note(" ");
 
-    public TitleView(NewGameController newGameController) {
+    public TitleView(final NewGameController newGameController) {
+        // A GridBagLayout with one thing in it keeps that thing in the middle.
         setLayout(new GridBagLayout());
+        setBackground(Theme.BACKGROUND);
 
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        gbc.insets = new Insets(10, 10, 10, 10);
+        JLabel titleLabel = Theme.title("UofTears");
+        JLabel subtitleLabel = Theme.note("Survive the Semester");
+        subtitleLabel.setFont(Theme.TEXT_FONT.deriveFont(18f));
 
-        JLabel titleLabel = new JLabel("UofTears: Survive the Semester");
-        add(titleLabel, gbc);
+        JPanel column = Theme.clearPanel();
+        column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
+        addCentred(column, titleLabel, 4);
+        addCentred(column, subtitleLabel, 32);
+        addCentred(column, sized(newGameButton), 10);
+        addCentred(column, sized(loadGameButton), 10);
+        addCentred(column, sized(pastRunsButton), 10);
+        addCentred(column, sized(logoutButton), 20);
+        addCentred(column, message, 0);
+        add(column);
 
-        gbc.gridy = 1;
         // Fetching the weather can take a few seconds, so the game starts in
         // the background and the button is off until it has.
-        newGameButton.addActionListener(e -> {
-            newGameButton.setEnabled(false);
-            message.setText("Checking today's Toronto weather...");
-            newGameController.executeInBackground(() -> {
-                newGameButton.setEnabled(true);
-                message.setText(" ");
-            });
-        });
-        add(newGameButton, gbc);
-
-        gbc.gridy = 2;
-        loadGameButton.setEnabled(false);
-        loadGameButton.setToolTipText(
-                "Available after Story 3 integration"
-        );
-        add(loadGameButton, gbc);
-
-        gbc.gridy = 3;
-        pastRunsButton.setEnabled(false);
-        add(pastRunsButton, gbc);
-
-        gbc.gridy = 4;
-        JButton logoutButton = new JButton("Log out");
-        logoutButton.addActionListener(e -> {
-            if (logoutController != null) {
-                logoutController.execute();
+        newGameButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                newGameButton.setEnabled(false);
+                message.setText("Checking today's Toronto weather...");
+                newGameController.executeInBackground(new Runnable() {
+                    @Override
+                    public void run() {
+                        newGameButton.setEnabled(true);
+                        message.setText(" ");
+                    }
+                });
             }
         });
-        add(logoutButton, gbc);
 
-        gbc.gridy = 5;
-        add(message, gbc);
-    }
+        // These two are switched on once AppBuilder adds their use case.
+        loadGameButton.setEnabled(false);
+        pastRunsButton.setEnabled(false);
 
-    public void addLoadGame(PersistenceController controller, PersistenceViewModel feedback){
-        loadGameButton.setEnabled(true);
-        loadGameButton.setToolTipText(null);
-
-        loadGameButton.addActionListener(e -> controller.load());
-
-        feedback.addPropertyChangeListener(event -> {
-            var state = feedback.getState();
-            newGameButton.setEnabled(!state.busy());
-            loadGameButton.setEnabled(!state.busy());
-            pastRunsButton.setEnabled(!state.busy());
-            message.setText(state.message());
+        logoutButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                if (logoutController != null) {
+                    logoutController.execute();
+                }
+            }
         });
     }
 
-    public void addPastRunsAction(Runnable action) {
-        pastRunsButton.setEnabled(true);
-        pastRunsButton.addActionListener(event -> action.run());
+    /** Adds one thing to the column, centred, with some space under it. */
+    private void addCentred(JPanel column, JComponent part, int spaceBelow) {
+        part.setAlignmentX(CENTER_ALIGNMENT);
+        column.add(part);
+        column.add(Box.createVerticalStrut(spaceBelow));
     }
 
-    public void setLogoutController(
-            LogoutController logoutController) {
+    private JButton sized(JButton button) {
+        button.setPreferredSize(BUTTON_SIZE);
+        button.setMaximumSize(BUTTON_SIZE);
+        return button;
+    }
+
+    public void addLoadGame(final PersistenceController controller, final PersistenceViewModel feedback) {
+        loadGameButton.setEnabled(true);
+        loadGameButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                controller.load();
+            }
+        });
+
+        // While saves are being found or loaded, nothing else may be started.
+        feedback.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                boolean free = !feedback.getState().busy();
+                newGameButton.setEnabled(free);
+                loadGameButton.setEnabled(free);
+                pastRunsButton.setEnabled(free);
+                String text = feedback.getState().message();
+                message.setText(text.isEmpty() ? " " : text);
+            }
+        });
+    }
+
+    public void addPastRunsAction(final Runnable action) {
+        pastRunsButton.setEnabled(true);
+        pastRunsButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                action.run();
+            }
+        });
+    }
+
+    public void setLogoutController(LogoutController logoutController) {
         this.logoutController = logoutController;
     }
 

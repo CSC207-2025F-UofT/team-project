@@ -2,6 +2,7 @@ package use_case.study_spot;
 
 import entity.GameStatus;
 
+/** How the race went, and the player's stats and day afterwards. */
 public class StudySpotOutputData {
 
     private final String result;
@@ -13,11 +14,15 @@ public class StudySpotOutputData {
     private final int money;
     private final int day;
     private final int remainingTimeBlocks;
-    private final String currentLocationId;
+    private final boolean dayEnded;
     private final GameStatus status;
 
+    /**
+     * @param reactionTime how long the click took in milliseconds; negative for an early click
+     * @param dayEnded     true if the race used the day's last time block
+     */
     public StudySpotOutputData(String result, String message, long reactionTime, int energy, int sanity, int academicSurvival,
-                               int money, int day, int remainingTimeBlocks, String currentLocationId, GameStatus status) {
+                               int money, int day, int remainingTimeBlocks, boolean dayEnded, GameStatus status) {
         this.result = result;
         this.message = message;
         this.reactionTime = reactionTime;
@@ -27,7 +32,7 @@ public class StudySpotOutputData {
         this.money = money;
         this.day = day;
         this.remainingTimeBlocks = remainingTimeBlocks;
-        this.currentLocationId = currentLocationId;
+        this.dayEnded = dayEnded;
         this.status = status;
     }
 
@@ -67,8 +72,9 @@ public class StudySpotOutputData {
         return remainingTimeBlocks;
     }
 
-    public String getCurrentLocationId(){
-        return currentLocationId;
+    /** True if the race used the day's last time block, so a new day has begun. */
+    public boolean isDayEnded(){
+        return dayEnded;
     }
 
     public GameStatus getStatus(){

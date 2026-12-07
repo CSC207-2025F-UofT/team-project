@@ -5,12 +5,27 @@ import use_case.collect_item.CollectItemInputData;
 import use_case.use_item.UseItemInputBoundary;
 import use_case.use_item.UseItemInputData;
 
+/** Turns the "Pick up" and "Use" buttons into calls on the two item use cases. */
 public final class ItemController {
-    private final CollectItemInputBoundary collect;
-    private final UseItemInputBoundary use;
-    public ItemController(CollectItemInputBoundary collect, UseItemInputBoundary use) {
-        this.collect = collect; this.use = use;
+    private final CollectItemInputBoundary collectItemInteractor;
+    private final UseItemInputBoundary useItemInteractor;
+
+    public ItemController(CollectItemInputBoundary collectItemInteractor,
+                          UseItemInputBoundary useItemInteractor) {
+        this.collectItemInteractor = collectItemInteractor;
+        this.useItemInteractor = useItemInteractor;
     }
-    public void collect(String itemId) { collect.execute(new CollectItemInputData(itemId)); }
-    public void use(String itemId) { use.execute(new UseItemInputData(itemId)); }
+
+    /** The player may have moved, so check what can be picked up here. */
+    public void lookAround() {
+        collectItemInteractor.lookAround();
+    }
+
+    public void collect(String itemId) {
+        collectItemInteractor.execute(new CollectItemInputData(itemId));
+    }
+
+    public void use(String itemId) {
+        useItemInteractor.execute(new UseItemInputData(itemId));
+    }
 }

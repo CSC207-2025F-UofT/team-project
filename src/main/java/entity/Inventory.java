@@ -24,8 +24,6 @@ public final class Inventory {
         return true;
     }
 
-    public boolean addItem(String itemId) { return add(itemId); }
-
     /** Returns whether every item can fit without partially changing the inventory. */
     public boolean canAddAll(Collection<String> ids) {
         return ids != null && itemIds.size() + ids.size() <= MAX_CAPACITY
@@ -43,12 +41,8 @@ public final class Inventory {
         return itemIds.remove(itemId);
     }
 
-    public boolean removeItem(String itemId) { return remove(itemId); }
-
     public boolean contains(String itemId) { return itemIds.contains(itemId); }
     public boolean isFull() { return itemIds.size() >= MAX_CAPACITY; }
     public int size() { return itemIds.size(); }
-    public int getSize() { return size(); }
     public List<String> getItemIds() { return Collections.unmodifiableList(itemIds); }
-    public List<String> getItems() { return getItemIds(); }
 }

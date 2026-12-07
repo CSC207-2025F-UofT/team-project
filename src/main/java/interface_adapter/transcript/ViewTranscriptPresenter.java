@@ -28,8 +28,7 @@ public final class ViewTranscriptPresenter implements ViewTranscriptOutputBounda
                         + "   Grade: " + output.summary().gradeLetter(),
                 makeRows(output), makeDayDetails(output), ""));
         transcript.firePropertyChanged();
-        views.setState(transcript.getViewName());
-        views.firePropertyChanged();
+        views.show(transcript.getViewName());
     }
 
     @Override

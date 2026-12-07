@@ -9,8 +9,8 @@ import java.util.UUID;
 
 /**
  * Everything about one game in progress. apply(Outcome) is the single place
- * where an action changes the game, so every rule (clamping, losing, and
- * later time blocks, weather and end of day) is written exactly once.
+ * where an action changes the game, so every rule (clamping, losing, time
+ * blocks and the end of the day) is written exactly once.
  */
 public class GameState {
 
@@ -19,7 +19,7 @@ public class GameState {
     public static final int TIME_BLOCK_PER_DAY = 3;
     /** Energy it costs to walk to another building, before weather. */
     public static final int BASE_TRAVEL_ENERGY = 5;
-    /** Buffs can never make a challenge easier than this (Story 12). */
+    /** Buffs can never make a challenge easier than this. */
     public static final double MIN_DIFFICULTY = 0.5;
 
     private final UUID runId;
@@ -79,9 +79,10 @@ public class GameState {
     }
 
     /**
-     * Applies an action's result to the game and returns the new status.
-     * Later stories extend the body (time blocks, items, weather, end of day);
-     * the signature stays the same so callers never change.
+     * Applies an action's result to the game and returns the new status:
+     * the stat changes, items gained and lost, a move to another building
+     * and the time blocks used. Using the day's last time block starts the
+     * next day.
      */
     public GameStatus apply(Outcome outcome) {
         if (status == GameStatus.WON || status == GameStatus.LOST) {
@@ -108,6 +109,11 @@ public class GameState {
         return status;
     }
 
+    /**
+     * Ends today: the player sleeps (+20 Energy) and wakes up at the
+     * Residence on the next day. After the last day the week is over, and
+     * Academic Survival decides whether it was won or lost.
+     */
     public GameStatus startNextDay(){
         if (status != GameStatus.IN_PROGRESS){
             return status;
@@ -138,7 +144,7 @@ public class GameState {
         pickedUpToday.clear();
 
         return status;
-      }
+    }
 
     public int getDay() {
         return day;
@@ -178,11 +184,17 @@ public class GameState {
         return Collections.unmodifiableList(daySummaries);
     }
 
+    /** Remembers how today ended, for the transcript. A day is only recorded once. */
     private void recordDaySummary() {
         for (DaySummary summary : daySummaries) {
-            if (summary.day() == day) return;
+            if (summary.day() == day) {
+                return;
+            }
         }
-        daySummaries.add(new DaySummary(day, DaySummary.UNKNOWN_WEATHER, player.getEnergy(), player.getSanity(),
+        // With no forecast for today, DaySummary writes a dash instead.
+        Weather weather = getWeatherToday();
+        String weatherText = weather == null ? null : weather.describe();
+        daySummaries.add(new DaySummary(day, weatherText, player.getEnergy(), player.getSanity(),
                 player.getAcademicSurvival(), player.getMoney()));
     }
 
@@ -265,9 +277,9 @@ public class GameState {
     }
 
     /**
-     * How hard a challenge of this kind is today (1.0 is normal). For now
-     * this is the weather's difficulty; Story 12 lowers it with buffs for
-     * the given kind (never below {@link #MIN_DIFFICULTY}).
+     * How hard a challenge of this kind is today (1.0 is normal): the
+     * weather's difficulty, changed by any buff the player has ready for
+     * this kind of challenge (never below {@link #MIN_DIFFICULTY}).
      */
     public double effectiveDifficulty(String challengeKind) {
         Weather weather = getWeatherToday();
@@ -283,7 +295,7 @@ public class GameState {
 
     /** Returns the active gameplay buffs. */
     public List<Buff> getActiveBuffs() {
-        return java.util.Collections.unmodifiableList(activeBuffs);
+        return Collections.unmodifiableList(activeBuffs);
     }
 
     /** Returns the total difficulty modifier for an activity. */

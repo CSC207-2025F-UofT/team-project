@@ -9,6 +9,8 @@ import entity.NPC;
 import entity.Outcome;
 import entity.Player;
 import entity.StatEffects;
+import entity.Weather;
+import entity.WeatherCondition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.GameStateDataAccessInterface;
@@ -690,6 +692,18 @@ class TalkToNpcInteractorTest {
         assertEquals("Buy a snack ($8)", request.getPlayerChoice());
         assertEquals("You eat the snack.", request.getScriptedLine());
         assertEquals(TalkToNpcInteractor.WEATHER_UNKNOWN, request.getWeather());
+    }
+
+    @Test
+    void theGeneratorIsToldTodaysWeather() {
+        FakeDialogueGenerator generator = useTheGuideWithAGenerator();
+        List<Weather> forecast = new ArrayList<Weather>();
+        forecast.add(Weather.of(WeatherCondition.SNOW, -8, -2));
+        gameStateDataAccess.gameState.setForecast(forecast);
+
+        interactor.choose(new ChooseOptionInputData("guide", "more", "buy_snack"));
+
+        assertEquals("Snow, -8 to -2 °C", generator.requests.get(0).getWeather());
     }
 
     @Test

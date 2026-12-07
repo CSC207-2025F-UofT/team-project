@@ -202,8 +202,8 @@ public class LlmNpcDialogueGenerator implements NpcDialogueGeneratorInterface {
         if (!request.getPersona().isEmpty()) {
             message = message + "About the character: " + request.getPersona() + "\n";
         }
-        // Until the game has real weather (Story 9) there is nothing to
-        // say about it, and "unknown" would only confuse the model.
+        // A game without a forecast has nothing to say about the
+        // weather, and "unknown" would only confuse the model.
         if (!TalkToNpcInteractor.WEATHER_UNKNOWN.equals(request.getWeather())) {
             message = message + "Weather today: " + request.getWeather() + "\n";
         }

@@ -13,7 +13,6 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -43,8 +42,8 @@ public class DialogueView extends JPanel implements PropertyChangeListener {
     private final DialogueViewModel dialogueViewModel;
     private TalkToNpcController talkToNpcController;
 
-    private final JLabel nameLabel = new JLabel();
-    private final JTextArea speechArea = new JTextArea();
+    private final JLabel nameLabel = Theme.heading(" ");
+    private final JTextArea speechArea = Theme.readOnlyText();
     private final JPanel buttonPanel = new JPanel();
 
     public DialogueView(DialogueViewModel dialogueViewModel, HudViewModel hudViewModel) {
@@ -52,25 +51,32 @@ public class DialogueView extends JPanel implements PropertyChangeListener {
         dialogueViewModel.addPropertyChangeListener(this);
 
         setLayout(new BorderLayout());
+        setBackground(Theme.BACKGROUND);
         add(new StatsPanel(hudViewModel), BorderLayout.NORTH);
 
-        // A text area (not a label) because the speech can be a few
-        // sentences long and needs to wrap onto several lines.
-        speechArea.setEditable(false);
-        speechArea.setLineWrap(true);
-        speechArea.setWrapStyleWord(true);
-        speechArea.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+        // The speech can be a few sentences long, so it sits in a text
+        // area that wraps, inside a scroll pane in case it is very long.
+        speechArea.setFont(Theme.TEXT_FONT.deriveFont(16f));
+        JScrollPane speechScroll = new JScrollPane(speechArea);
+        speechScroll.setBorder(null);
+        speechScroll.setOpaque(false);
+        speechScroll.getViewport().setOpaque(false);
 
-        JPanel speechPanel = new JPanel(new BorderLayout());
-        speechPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        speechPanel.add(nameLabel, BorderLayout.NORTH);
-        speechPanel.add(new JScrollPane(speechArea), BorderLayout.CENTER);
-        add(speechPanel, BorderLayout.CENTER);
+        JPanel speechCard = Theme.card();
+        speechCard.setLayout(new BorderLayout(0, 10));
+        speechCard.add(nameLabel, BorderLayout.NORTH);
+        speechCard.add(speechScroll, BorderLayout.CENTER);
 
         // One column, as many rows as there are buttons.
-        buttonPanel.setLayout(new GridLayout(0, 1, 0, 4));
-        buttonPanel.setBorder(BorderFactory.createEmptyBorder(0, 8, 8, 8));
-        add(buttonPanel, BorderLayout.SOUTH);
+        buttonPanel.setLayout(new GridLayout(0, 1, 0, Theme.GAP));
+        buttonPanel.setOpaque(false);
+
+        JPanel body = new JPanel(new BorderLayout(0, Theme.PADDING));
+        body.setOpaque(false);
+        body.setBorder(Theme.padding(Theme.PADDING));
+        body.add(speechCard, BorderLayout.CENTER);
+        body.add(buttonPanel, BorderLayout.SOUTH);
+        add(body, BorderLayout.CENTER);
     }
 
     /** Given by AppBuilder once the talk use case has been built. */
@@ -177,7 +183,7 @@ public class DialogueView extends JPanel implements PropertyChangeListener {
     }
 
     private JButton makeOptionButton(final DialogueState state, final String optionId, String optionText) {
-        JButton button = new JButton(optionText);
+        JButton button = Theme.button(optionText);
         button.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent evt) {
@@ -188,7 +194,7 @@ public class DialogueView extends JPanel implements PropertyChangeListener {
     }
 
     private JButton makeBackButton() {
-        JButton button = new JButton("Back");
+        JButton button = Theme.primaryButton("Back");
         button.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent evt) {

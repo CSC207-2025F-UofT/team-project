@@ -10,8 +10,22 @@ import use_case.AutoSave;
 import use_case.GamePersistenceException;
 import use_case.GameStateDataAccessInterface;
 
+/**
+ * The rules for the Race for a Robarts Seat (Story 12).
+ *
+ * The screen times the click and this class judges it, the same split
+ * as the midterm: a quick click is Great, a slower one is OK, and a slow
+ * or early one is a Miss. Bad weather makes the two limits tighter and
+ * Earplugs loosen them again for one race.
+ */
 public class StudySpotInteractor implements StudySpotInputBoundary {
 
+    /** Robarts' id in locations.json. */
+    public static final String ROBARTS_ID = "robarts";
+    /** The name this challenge goes by when asking GameState how hard today is. */
+    public static final String CHALLENGE_KIND = "study_spot";
+
+    /** The slowest click, in milliseconds, that is still Great or OK on a normal day. */
     private static final int GREAT_THRESHOLD = 300;
     private static final int OK_THRESHOLD = 500;
 
@@ -26,28 +40,53 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
     }
 
     @Override
+    public void lookAround() {
+        presenter.prepareAvailabilityView(findProblem(gameStateDataAccess.getGameState()) == null);
+    }
+
+    @Override
+    public void start() {
+        String problem = findProblem(gameStateDataAccess.getGameState());
+        if (problem != null) {
+            presenter.prepareFailView(problem);
+            return;
+        }
+        presenter.prepareRaceView();
+    }
+
+    @Override
+    public void leave() {
+        presenter.prepareGameView();
+    }
+
+    /** Why there is no race for this game right now, or null if there is one. */
+    private String findProblem(GameState game) {
+        if (game == null) {
+            return "Start a new game first.";
+        }
+        if (game.getStatus() != GameStatus.IN_PROGRESS) {
+            return "This game is over.";
+        }
+        if (!ROBARTS_ID.equals(game.getCurrentLocationId())) {
+            return "You must be at Robarts to play.";
+        }
+        return null;
+    }
+
+    @Override
     public void execute(StudySpotInputData inputData) {
 
         GameState game = gameStateDataAccess.getGameState();
 
-        if (game == null) {
-            presenter.prepareFailView("Start a new game first.");
-            return;
-        }
-
-        if (game.getStatus() != GameStatus.IN_PROGRESS) {
-            presenter.prepareFailView("This game is over.");
-            return;
-        }
-
-        if (!"robarts".equals(game.getCurrentLocationId())) {
-            presenter.prepareFailView("You must be at Robarts to play.");
+        String problem = findProblem(game);
+        if (problem != null) {
+            presenter.prepareFailView(problem);
             return;
         }
 
         long reactionTime = inputData.getReactionTime();
 
-        double difficulty = game.effectiveDifficulty("study_spot");
+        double difficulty = game.effectiveDifficulty(CHALLENGE_KIND);
 
         Weather weather = game.getWeatherToday();
 
@@ -79,7 +118,7 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
             effects = new StatEffects(-energyPenalty, -10, 0, 0);
         }
 
-        game.consumeBuffs("study_spot");
+        game.consumeBuffs(CHALLENGE_KIND);
 
         int previousDay = game.getDay();
 
@@ -100,7 +139,7 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
             try {
                 autoSave.save(game);
             } catch (GamePersistenceException e) {
-                autoSaveError = "Autosave failed. Please save manually.";
+                autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }
 
@@ -116,7 +155,7 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
                         player.getAcademicSurvival(),
                         player.getMoney(), game.getDay(),
                         game.getRemainingTimeBlocks(),
-                        game.getCurrentLocationId(),
+                        dayEnded,
                         status));
         if (autoSaveError != null) {
             presenter.prepareFailView(autoSaveError);

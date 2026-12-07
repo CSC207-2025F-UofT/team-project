@@ -20,7 +20,7 @@ import use_case.load_game.LoadGameInteractor;
 import use_case.new_game.NewGameInteractor;
 import use_case.save_game.SaveGameInteractor;
 import view.GameView;
-import view.StartView;
+import view.TitleView;
 
 import javax.swing.JButton;
 import javax.swing.SwingUtilities;
@@ -67,14 +67,15 @@ class PersistenceIntegrationTest {
                 messages.add(feedback.getState().message());
             }
         });
-        var start = new StartView(new NewGameController(new NewGameInteractor(active,
-                new NewGamePresenter(hud, views, GameView.VIEW_NAME))));
+        var newGame = new NewGameController(new NewGameInteractor(active,
+                new NewGamePresenter(hud, views, GameView.VIEW_NAME)));
+        var title = new TitleView(newGame);
         var game = new GameView(hud);
 
         SwingUtilities.invokeAndWait(() -> {
-            start.addLoadGame(controller, feedback);
+            title.addLoadGame(controller, feedback);
             game.addSaveGame(controller, feedback);
-            button(start, "Load Game").doClick();
+            button(title, "Load Game").doClick();
         });
         assertEquals(List.of(), selections.poll(10, TimeUnit.SECONDS));
         assertNull(active.getGameState());
@@ -93,7 +94,8 @@ class PersistenceIntegrationTest {
         assertEquals("Game saved.", messages.poll(10, TimeUnit.SECONDS));
 
         SwingUtilities.invokeAndWait(() -> {
-            button(start, "New Game").doClick();
+            // The menu's New Game button works in the background, so start the game directly.
+            newGame.execute();
             assertEquals(1, hud.getState().getDay());
             button(game, "Load Game").doClick();
         });

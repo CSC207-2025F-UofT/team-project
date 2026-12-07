@@ -1,76 +1,103 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
+import interface_adapter.login.LoginViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupViewModel;
-import interface_adapter.ViewManagerModel;
 
-import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
+/**
+ * Where a new player makes an account: a username and the password
+ * typed twice. After signing up they are sent back to the login screen.
+ */
 public class SignupView extends JPanel implements PropertyChangeListener {
 
     private final SignupViewModel signupViewModel;
+    private ViewManagerModel viewManagerModel;
+    private SignupController signupController;
 
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
     private final JPasswordField repeatPasswordField = new JPasswordField(20);
-    private final JLabel errorLabel = new JLabel("");
-
-    private SignupController signupController;
-    private ViewManagerModel viewManagerModel;
+    private final JLabel errorLabel = Theme.errorLabel();
 
     public SignupView(SignupViewModel signupViewModel) {
         this.signupViewModel = signupViewModel;
         this.signupViewModel.addPropertyChangeListener(this);
 
-        setLayout(new BorderLayout());
+        // A GridBagLayout with one thing in it keeps that thing in the middle.
+        setLayout(new GridBagLayout());
+        setBackground(Theme.BACKGROUND);
 
-        JLabel title = new JLabel("UofTears - Sign Up", JLabel.CENTER);
-        add(title, BorderLayout.NORTH);
+        JLabel title = Theme.title("UofTears");
+        JLabel subtitle = Theme.note("Make an account to start your week");
+        title.setAlignmentX(CENTER_ALIGNMENT);
+        subtitle.setAlignmentX(CENTER_ALIGNMENT);
 
-        JPanel formPanel = new JPanel(new GridLayout(5, 2, 10, 10));
+        Theme.styleField(usernameField);
+        Theme.styleField(passwordField);
+        Theme.styleField(repeatPasswordField);
 
-        formPanel.add(new JLabel("Username:"));
-        formPanel.add(usernameField);
+        JButton signupButton = Theme.primaryButton("Sign Up");
+        JButton backButton = Theme.button("Back to Login");
 
-        formPanel.add(new JLabel("Password:"));
-        formPanel.add(passwordField);
+        // Labels above their boxes, and the two buttons at the bottom.
+        JPanel form = Theme.card();
+        form.setLayout(new GridLayout(0, 1, 0, 6));
+        form.add(Theme.label("Username"));
+        form.add(usernameField);
+        form.add(Theme.label("Password"));
+        form.add(passwordField);
+        form.add(Theme.label("Repeat password"));
+        form.add(repeatPasswordField);
+        form.add(errorLabel);
+        form.add(signupButton);
+        form.add(backButton);
+        form.setMaximumSize(new Dimension(360, form.getPreferredSize().height));
 
-        formPanel.add(new JLabel("Repeat Password:"));
-        formPanel.add(repeatPasswordField);
+        JPanel column = Theme.clearPanel();
+        column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
+        column.add(title);
+        column.add(Box.createVerticalStrut(4));
+        column.add(subtitle);
+        column.add(Box.createVerticalStrut(24));
+        column.add(form);
+        add(column);
 
-        JButton signupButton = new JButton("Sign Up");
-        formPanel.add(signupButton);
-
-        JButton backButton = new JButton("Back to Login");
-        formPanel.add(backButton);
-
-        formPanel.add(errorLabel);
-        formPanel.add(new JLabel(""));
-        add(formPanel, BorderLayout.CENTER);
-
-        signupButton.addActionListener(event -> {
-            if (signupController != null) {
-                signupController.execute(
-                        usernameField.getText(),
-                        new String(passwordField.getPassword()),
-                        new String(repeatPasswordField.getPassword())
-                );
+        ActionListener signup = new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                if (signupController != null) {
+                    signupController.execute(usernameField.getText(),
+                            new String(passwordField.getPassword()),
+                            new String(repeatPasswordField.getPassword()));
+                }
             }
-        });
+        };
+        signupButton.addActionListener(signup);
+        // Pressing Enter in the last box signs up too.
+        repeatPasswordField.addActionListener(signup);
 
-        backButton.addActionListener(event -> {
-            if (viewManagerModel != null) {
-                viewManagerModel.setState("login");
-                viewManagerModel.firePropertyChanged();
+        backButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                if (viewManagerModel != null) {
+                    viewManagerModel.show(LoginViewModel.VIEW_NAME);
+                }
             }
         });
     }
@@ -89,7 +116,7 @@ public class SignupView extends JPanel implements PropertyChangeListener {
 
     @Override
     public void propertyChange(PropertyChangeEvent event) {
-        SignupViewModel.SignupState state = signupViewModel.getState();
-        errorLabel.setText(state.getErrorMessage());
+        String error = signupViewModel.getState().getErrorMessage();
+        errorLabel.setText(error.isEmpty() ? " " : error);
     }
 }

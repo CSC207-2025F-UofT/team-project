@@ -2,7 +2,6 @@ package interface_adapter.logout;
 
 import interface_adapter.ViewManagerModel;
 import use_case.logout.LogoutOutputBoundary;
-import view.LoginView;
 
 /**
  * Presenter for the Logout use case.
@@ -24,7 +23,6 @@ public class LogoutPresenter implements LogoutOutputBoundary {
     public void prepareSuccessView() {
         clearLoginFields.run();
 
-        viewManagerModel.setState(loginViewName);
-        viewManagerModel.firePropertyChanged();
+        viewManagerModel.show(loginViewName);
     }
 }

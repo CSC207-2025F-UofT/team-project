@@ -8,45 +8,51 @@ import interface_adapter.navigate.NavigateController;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import java.util.function.Consumer;
 
 /**
- * The campus map, shown in the centre of the game screen. One button per
+ * The campus map, shown in the centre of the game screen. One tile per
  * building. A closed building is greyed out but can still be clicked, so
- * the player is told why it is closed (and nothing is charged).
+ * the player is told why it is closed (and nothing is charged). Clicking
+ * the building the player is already in opens its screen again.
  */
 public class MapView extends JPanel implements PropertyChangeListener {
 
-    private static final Color CLOSED_TEXT = Color.GRAY;
-
     private final MapViewModel mapViewModel;
-    private final JLabel header = new JLabel(" ", SwingConstants.CENTER);
-    private final JPanel buildingPanel = new JPanel(new GridLayout(0, 3, 8, 8));
+    private final JLabel header = Theme.heading(" ");
+    private final JLabel costLabel = Theme.note(" ");
+    private final JPanel buildingPanel = new JPanel(new GridLayout(0, 3, 12, 12));
     private NavigateController controller;
-    private Consumer<String> openCurrentLocationAction;
 
     public MapView(MapViewModel mapViewModel, HudViewModel hudViewModel) {
         this.mapViewModel = mapViewModel;
-        setLayout(new BorderLayout(0, 6));
-        setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
-        add(header, BorderLayout.NORTH);
+        setLayout(new BorderLayout(0, 12));
+        setOpaque(false);
+
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(header, BorderLayout.WEST);
+        top.add(costLabel, BorderLayout.EAST);
+        add(top, BorderLayout.NORTH);
+
+        buildingPanel.setOpaque(false);
         add(buildingPanel, BorderLayout.CENTER);
 
         mapViewModel.addPropertyChangeListener(this);
         // The day, the player's location or the travel cost may have changed.
-        hudViewModel.addPropertyChangeListener(evt -> {
-            if (controller != null && evt.getNewValue() instanceof HudState) {
-                controller.showMap();
+        hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (controller != null && evt.getNewValue() instanceof HudState) {
+                    controller.showMap();
+                }
             }
         });
     }
@@ -54,10 +60,6 @@ public class MapView extends JPanel implements PropertyChangeListener {
     public void setNavigateController(NavigateController controller) {
         this.controller = controller;
         controller.showMap();
-    }
-
-    public void setOpenCurrentLocationAction(Consumer<String> action) {
-        this.openCurrentLocationAction = action;
     }
 
     @Override
@@ -79,33 +81,37 @@ public class MapView extends JPanel implements PropertyChangeListener {
             if (current) {
                 here = building.name();
             }
-            buildingPanel.add(makeButton(building, current));
+            buildingPanel.add(makeTile(building, current, state.travelEnergyCost()));
         }
-        header.setText(here.isEmpty() ? " " : "You are at " + here
-                + ". Walking anywhere costs " + state.travelEnergyCost() + " Energy.");
+        header.setText(here.isEmpty() ? "Campus" : "You are at " + here);
+        costLabel.setText("Walking anywhere costs " + state.travelEnergyCost() + " Energy");
+
+        // Swing needs to be told that the panel's contents changed.
         buildingPanel.revalidate();
         buildingPanel.repaint();
     }
 
-    private JButton makeButton(MapState.Building building, boolean current) {
-        JButton button = new JButton();
+    private RoundButton makeTile(final MapState.Building building, boolean current, int cost) {
+        RoundButton tile;
         if (current) {
-            button.setText(building.name() + " (here)");
-            button.setFont(button.getFont().deriveFont(Font.BOLD));
+            tile = new RoundButton(building.name(), Theme.NAVY, Color.WHITE, null);
+            tile.setSubtitle("You are here");
         } else if (!building.isOpen()) {
-            button.setText(building.name() + " (closed)");
-            button.setForeground(CLOSED_TEXT);
-            button.setToolTipText(building.closedReason());
+            tile = new RoundButton(building.name(), Theme.DISABLED, Theme.MUTED, null);
+            tile.setSubtitle("Closed today");
+            tile.setToolTipText(building.closedReason());
         } else {
-            button.setText(building.name());
+            tile = new RoundButton(building.name(), Theme.CARD, Theme.INK, Theme.BORDER);
+            tile.setSubtitle("Walk here (-" + cost + " Energy)");
         }
-        button.addActionListener(e -> {
-            if (current && openCurrentLocationAction != null) {
-                openCurrentLocationAction.accept(building.id());
-            } else if (controller != null) {
-                controller.execute(building.id());
+        tile.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                if (controller != null) {
+                    controller.execute(building.id());
+                }
             }
         });
-        return button;
+        return tile;
     }
 }
