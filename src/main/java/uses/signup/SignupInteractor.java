@@ -6,6 +6,10 @@ import uses.session.UserSession;
 
 import java.util.regex.Pattern;
 
+/**
+ * Interactor for the sign-up use case, which validates a new account, saves it and logs the user
+ * in.
+ */
 public class SignupInteractor implements SignupInputBoundary {
 
     /** Letters, digits, '_' and '-' only, so the username can be used directly as a stored id. */

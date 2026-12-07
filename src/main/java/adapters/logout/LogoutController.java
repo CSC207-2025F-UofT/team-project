@@ -5,6 +5,10 @@ import uses.logout.LogoutInputBoundary;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
+/**
+ * Controller for the log-out use case, which saves the user's collections and ends the session:
+ * turns the view's request into input data.
+ */
 public final class LogoutController {
     private final LogoutInputBoundary interactor;
     private final Executor executor;

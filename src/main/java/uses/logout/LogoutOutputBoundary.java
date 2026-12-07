@@ -1,5 +1,9 @@
 package uses.logout;
 
+/**
+ * Output boundary of the log-out use case, which saves the user's collections and ends the session.
+ * The presenter implements it.
+ */
 public interface LogoutOutputBoundary {
     void prepareSuccessView(LogoutOutputData outputData);
 

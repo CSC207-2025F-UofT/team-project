@@ -6,6 +6,10 @@ import adapters.taskbar.TaskbarViewModel;
 import uses.signup.SignupOutputBoundary;
 import uses.signup.SignupOutputData;
 
+/**
+ * Presenter for the sign-up use case, which validates a new account, saves it and logs the user in:
+ * turns its results into view state.
+ */
 public class SignupPresenter implements SignupOutputBoundary {
     private final SignupViewModel signupViewModel;
     private final ViewManagerModel viewManagerModel;
@@ -38,14 +42,11 @@ public class SignupPresenter implements SignupOutputBoundary {
         SignupState signupState = new SignupState();
         if (errorMessage.contains("Username")) {
             signupState.setUsernameError(errorMessage);
-        }
-        else if (errorMessage.contains("Passwords")) {
+        } else if (errorMessage.contains("Passwords")) {
             signupState.setRepeatPasswordError(errorMessage);
-        }
-        else if (errorMessage.contains("Password")) {
+        } else if (errorMessage.contains("Password")) {
             signupState.setPasswordError(errorMessage);
-        }
-        else {
+        } else {
             // General failures reuse the username error so the view still shows them.
             signupState.setUsernameError(errorMessage);
         }

@@ -5,6 +5,10 @@ import adapters.outfit.OutfitViewModel;
 import uses.getOutfits.GetOutfitsOutputBoundary;
 import uses.getOutfits.GetOutfitsOutputData;
 
+/**
+ * Presenter for the get-outfits use case, which lists the user's collections: turns its results
+ * into view state.
+ */
 public class GetOutfitsPresenter implements GetOutfitsOutputBoundary {
   private final OutfitViewModel viewModel;
 

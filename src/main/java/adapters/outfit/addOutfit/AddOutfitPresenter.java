@@ -4,6 +4,10 @@ import adapters.outfit.OutfitState;
 import adapters.outfit.OutfitViewModel;
 import uses.addOutfit.AddOutfitOutputBoundary;
 
+/**
+ * Presenter for the add-outfit use case, which creates a new, empty collection for the user: turns
+ * its results into view state.
+ */
 public class AddOutfitPresenter implements AddOutfitOutputBoundary {
   private final OutfitViewModel viewModel;
 

@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * The result of a successful run of the browse use case, which loads products a block at a time
+ * using the user's search and filters.
+ */
 public final class BrowseOutputData {
     private final List<ProductSummary> items;
     private final boolean hasMore;

@@ -36,6 +36,9 @@ public final class ViewProductOutputData {
     /** Image URLs to try in order. */
     private final List<String> imageUrls;
 
+    // Callers use the generated builder, which names every field, so the long parameter
+    // list is never written out by hand.
+    @SuppressWarnings("checkstyle:ParameterNumber")
     @Builder
     private ViewProductOutputData(String productId, String title, String description,
                                   String brand, String category, OptionalDouble price,

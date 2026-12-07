@@ -6,10 +6,14 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
-public class Main {
+/** Starts the app, or shows a friendly message if it cannot start. */
+public final class Main {
     static final String TITLE = "Could not start";
     static final String CONNECTION_FAILED = "Could not connect to the product database.\n"
             + "Check your internet connection and try again.";
+
+    private Main() {
+    }
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {

@@ -8,14 +8,28 @@ import adapters.outfit.getOutfitProducts.GetOutfitProductsController;
 import adapters.outfit.getOutfits.GetOutfitsController;
 import adapters.outfit.removeOutfit.RemoveOutfitController;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
+/** The My Collections page: the list of collections, and the products in the one opened. */
 public class OutfitView extends JPanel implements PropertyChangeListener {
   private static final String LIST_CARD = "list";
   private static final String PRODUCTS_CARD = "products";

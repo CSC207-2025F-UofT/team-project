@@ -5,6 +5,10 @@ import adapters.taskbar.TaskbarViewModel;
 import uses.saveUser.SaveUserOutputBoundary;
 import uses.saveUser.SaveUserOutputData;
 
+/**
+ * Presenter for the save use case, which writes the logged-in user's collections to the database:
+ * turns its results into view state.
+ */
 public final class SaveUserPresenter implements SaveUserOutputBoundary {
     static final String SAVED_MESSAGE = "Saved.";
 

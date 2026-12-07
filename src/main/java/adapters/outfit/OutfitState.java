@@ -9,6 +9,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * View state for the My Collections page: the collection names, the collection being shown and its
+ * products, and any error.
+ */
 @Getter
 @Setter
 public class OutfitState {

@@ -9,6 +9,7 @@ import uses.session.UserSession;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Interactor for the get-outfit-products use case, which lists the products in one collection. */
 public class GetOutfitProductsInteractor implements GetOutfitProductsInputBoundary {
   private final UserSession session;
   private final GetOutfitProductsOutputBoundary presenter;

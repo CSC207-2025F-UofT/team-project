@@ -6,7 +6,11 @@ import uses.session.UserSession;
 import java.util.HashMap;
 import java.util.HashSet;
 
-public class GetOutfitSelectionInteractor implements GetOutfitSelectionInputBoundary{
+/**
+ * Interactor for the get-outfit-selection use case, which lists the user's collections and which of
+ * them hold a given product.
+ */
+public class GetOutfitSelectionInteractor implements GetOutfitSelectionInputBoundary {
   private final UserSession session;
   private final GetOutfitSelectionOutputBoundary presenter;
 

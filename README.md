@@ -107,6 +107,10 @@ mvn compile exec:java
 
 Run the tests with `mvn test`. They use hand-written fakes and need no database or network.
 
+Code style is checked with **Checkstyle** using [`checkstyle.xml`](checkstyle.xml). Run
+`mvn checkstyle:check`, or `mvn verify` to run the tests and the style check together; the
+build fails on any warning.
+
 ---
 
 # Use Cases

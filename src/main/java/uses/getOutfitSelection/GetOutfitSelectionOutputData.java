@@ -4,6 +4,10 @@ import lombok.Getter;
 
 import java.util.Map;
 
+/**
+ * The result of a successful run of the get-outfit-selection use case, which lists the user's
+ * collections and which of them hold a given product.
+ */
 @Getter
 public class GetOutfitSelectionOutputData {
   private Map<String, Boolean> outfits;

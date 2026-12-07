@@ -6,6 +6,10 @@ import adapters.taskbar.TaskbarViewModel;
 import uses.logout.LogoutOutputBoundary;
 import uses.logout.LogoutOutputData;
 
+/**
+ * Presenter for the log-out use case, which saves the user's collections and ends the session:
+ * turns its results into view state.
+ */
 public final class LogoutPresenter implements LogoutOutputBoundary {
     private final TaskbarViewModel taskbarViewModel;
     private final ViewManagerModel viewManagerModel;

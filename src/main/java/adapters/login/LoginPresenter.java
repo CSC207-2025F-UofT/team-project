@@ -6,6 +6,10 @@ import adapters.taskbar.TaskbarViewModel;
 import uses.login.LoginOutputBoundary;
 import uses.login.LoginOutputData;
 
+/**
+ * Presenter for the log-in use case, which checks a username and password and starts the user's
+ * session: turns its results into view state.
+ */
 public class LoginPresenter implements LoginOutputBoundary {
     private final LoginViewModel loginViewModel;
     private final ViewManagerModel viewManagerModel;

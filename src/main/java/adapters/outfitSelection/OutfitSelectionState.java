@@ -6,6 +6,10 @@ import lombok.Setter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * View state for the outfit picker: which collections hold the product, whether it is saved
+ * anywhere, and any error.
+ */
 @Getter
 @Setter
 public class OutfitSelectionState {

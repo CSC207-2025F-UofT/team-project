@@ -25,6 +25,7 @@ import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.function.Consumer;
 
+/** The browse page: a scrolling grid of product cards with the search bar and filters. */
 public final class BrowseView extends JPanel implements PropertyChangeListener {
     public static final int BLOCK_SIZE = 20;
     /** More products load when this many screen heights, or fewer, are left below the view. */

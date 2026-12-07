@@ -5,6 +5,10 @@ import uses.saveUser.SaveUserInputBoundary;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
+/**
+ * Controller for the save use case, which writes the logged-in user's collections to the database:
+ * turns the view's request into input data.
+ */
 public final class SaveUserController {
     private final SaveUserInputBoundary interactor;
     private final Executor executor;

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/** One page of products returned by the data layer, and whether more follow. */
 public final class ProductBlock {
     @Getter
     private final List<Product> products;

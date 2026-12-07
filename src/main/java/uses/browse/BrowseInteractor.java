@@ -3,13 +3,16 @@ package uses.browse;
 import entity.Product;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+/**
+ * Interactor for the browse use case, which loads products a block at a time using the user's
+ * search and filters.
+ */
 public final class BrowseInteractor implements BrowseInputBoundary {
     private static final String LOAD_ERROR = "Unable to load products. Please try again.";
     private static final String INVALID_PRICE = "Prices must be numbers of 0 or more.";

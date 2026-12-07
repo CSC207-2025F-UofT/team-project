@@ -1,5 +1,6 @@
 package adapters.login;
 
+/** View state for the log-in use case. */
 public class LoginState {
     private String usernameError = null;
     private String passwordError = null;

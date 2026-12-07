@@ -7,6 +7,10 @@ import uses.session.UserSession;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Interactor for the save-outfit-selection use case, which puts a product into the ticked
+ * collections and takes it out of the others.
+ */
 public class SaveOutfitSelectionInteractor implements SaveOutfitSelectionInputBoundary {
   static final String PRODUCT_NOT_FOUND = "This item is no longer available.";
   static final String LOOKUP_FAILED = "Could not update your collections. Please try again.";

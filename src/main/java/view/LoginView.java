@@ -14,6 +14,7 @@ import javax.swing.SwingUtilities;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
+/** The log-in screen. */
 public class LoginView extends JPanel implements PropertyChangeListener {
     private final JTextField usernameInputField = new JTextField(15);
     private final JPasswordField passwordInputField = new JPasswordField(15);
@@ -21,13 +22,14 @@ public class LoginView extends JPanel implements PropertyChangeListener {
     private final JButton loginButton;
     private final JButton signupButton;
 
-    public LoginView(LoginController controller, LoginViewModel loginViewModel, String signupViewName, ViewManagerModel viewManagerModel) {
+    public LoginView(LoginController controller, LoginViewModel loginViewModel,
+                     String signupViewName, ViewManagerModel viewManagerModel) {
 
         this.loginController = controller;
         loginViewModel.addPropertyChangeListener(this);
 
-        loginButton = new JButton(LoginViewModel.Login_BUTTON_LABEL);
-        signupButton = new JButton(LoginViewModel.Signup_BUTTON_LABEL);
+        loginButton = new JButton(LoginViewModel.LOGIN_BUTTON_LABEL);
+        signupButton = new JButton(LoginViewModel.SIGNUP_BUTTON_LABEL);
         signupButton.addActionListener(event -> {
             viewManagerModel.setActiveView(signupViewName);
             viewManagerModel.firePropertyChanged();

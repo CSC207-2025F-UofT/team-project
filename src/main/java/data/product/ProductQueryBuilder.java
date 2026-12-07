@@ -16,7 +16,8 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>{@link #first()}: products the database returns, in no
  *       particular order.</li>
- *   <li>{@link #nearest(int, float[])} or {@link #nearest(int, double[])}: the closest {@code count} products, ordered by
+ *   <li>{@link #nearest(int, float[])} or {@link #nearest(int, double[])}: the closest
+ *       {@code count} products, ordered by
  *       embedding similarity using {@code VectorDistance}.</li>
  * </ul>
  * Any number of hard filters can be added; they are combined with AND and applied in both modes.

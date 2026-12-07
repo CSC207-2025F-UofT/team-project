@@ -3,7 +3,8 @@ package uses.getOutfits;
 import entity.User;
 import uses.session.UserSession;
 
-public class GetOutfitsInteractor implements GetOutfitsInputBoundary{
+/** Interactor for the get-outfits use case, which lists the user's collections. */
+public class GetOutfitsInteractor implements GetOutfitsInputBoundary {
   private final UserSession session;
   private final GetOutfitsOutputBoundary presenter;
 

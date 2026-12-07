@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * What the browse page shows for one product: its title, images and price, already formatted for
+ * display.
+ */
 public final class ProductCard {
     private final String id;
     private final String title;

@@ -3,6 +3,9 @@ package uses.saveUser;
 import entity.User;
 import uses.session.UserSession;
 
+/**
+ * Interactor for the save use case, which writes the logged-in user's collections to the database.
+ */
 public final class SaveUserInteractor implements SaveUserInputBoundary {
     static final String NOT_LOGGED_IN = "You are not logged in.";
     static final String SAVE_FAILED = "Could not save your collections. Please try again.";

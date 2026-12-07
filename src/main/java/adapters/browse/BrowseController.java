@@ -6,6 +6,10 @@ import uses.browse.BrowseInputData;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * Controller for the browse use case, which loads products a block at a time using the user's
+ * search and filters: turns the view's request into input data.
+ */
 public final class BrowseController {
     private final BrowseInputBoundary interactor;
     private final ExecutorService executor;

@@ -6,13 +6,28 @@ import adapters.outfitSelection.OutfitSelectionViewModel;
 import adapters.outfitSelection.getOutfitSelection.GetOutfitSelectionController;
 import adapters.outfitSelection.saveOutfitSelection.SaveOutfitSelectionController;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Frame;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** The outfit picker: tick the collections a product belongs in, or create a new one. */
 public class OutfitSelectionDialog extends JDialog implements PropertyChangeListener {
   private final GetOutfitSelectionController getController;
   private final SaveOutfitSelectionController saveController;

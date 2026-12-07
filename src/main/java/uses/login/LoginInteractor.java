@@ -5,6 +5,10 @@ import uses.session.UserSession;
 
 import java.util.Optional;
 
+/**
+ * Interactor for the log-in use case, which checks a username and password and starts the user's
+ * session.
+ */
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginDataAccessInterface userRepository;
     private final LoginOutputBoundary loginPresenter;
