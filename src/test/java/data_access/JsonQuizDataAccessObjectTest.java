@@ -162,4 +162,59 @@ class JsonQuizDataAccessObjectTest {
         assertTrue(dao.loadAllAttempts().isEmpty());
     }
 
+    @Test
+    void clearingQuizzesPreservesAttempts() {
+        dao.saveQuiz(quiz);
+        dao.saveAttempt(attempt);
+
+        dao.clearAllQuizzes();
+
+        assertTrue(dao.loadAllQuizzes().isEmpty());
+        assertEquals(1, dao.loadAllAttempts().size());
+
+        assertTrue(dao.findQuizById(quiz.getId()).isEmpty());
+        assertTrue(dao.findById(attempt.getId()).isPresent());
+    }
+
+    @Test
+    void clearingHistoryPreservesQuizzes() {
+        dao.saveQuiz(quiz);
+        dao.saveAttempt(attempt);
+
+        dao.clearAllAttempts();
+
+        assertTrue(dao.loadAllAttempts().isEmpty());
+        assertEquals(1, dao.loadAllQuizzes().size());
+
+        assertTrue(dao.findById(attempt.getId()).isEmpty());
+        assertTrue(dao.findQuizById(quiz.getId()).isPresent());
+    }
+
+    @Test
+    void clearedDataRemainsEmptyAfterRestart() {
+        dao.saveQuiz(quiz);
+        dao.saveAttempt(attempt);
+
+        dao.clearAllQuizzes();
+        dao.clearAllAttempts();
+
+        JsonQuizDataAccessObject newDao =
+                new JsonQuizDataAccessObject(
+                        tempDir.resolve("quizzes.json"),
+                        tempDir.resolve("attempts.json")
+                );
+
+        assertTrue(newDao.loadAllQuizzes().isEmpty());
+        assertTrue(newDao.loadAllAttempts().isEmpty());
+    }
+
+    @Test
+    void clearingEmptyStorageDoesNotFail() {
+        dao.clearAllQuizzes();
+        dao.clearAllAttempts();
+
+        assertTrue(dao.loadAllQuizzes().isEmpty());
+        assertTrue(dao.loadAllAttempts().isEmpty());
+    }
+
 }

@@ -14,4 +14,18 @@ public class BrowseController {
     public void refresh() {
         interactor.refresh();
     }
+
+    /**
+     * Forwards the request to clear saved quizzes.
+     */
+    public void clearQuizzes() {
+        interactor.clearQuizzes();
+    }
+
+    /**
+     * Forwards the request to clear attempt history.
+     */
+    public void clearHistory() {
+        interactor.clearHistory();
+    }
 }

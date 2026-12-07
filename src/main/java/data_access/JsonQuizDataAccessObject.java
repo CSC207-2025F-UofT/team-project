@@ -57,6 +57,22 @@ public class JsonQuizDataAccessObject implements
         this.attemptsPath = attemptsPath;
     }
 
+    /**
+     * Clears all saved quizzes while preserving attempt history.
+     */
+    @Override
+    public void clearAllQuizzes() {
+        writeList(quizzesPath, List.of());
+    }
+
+    /**
+     * Clears all saved attempts while preserving saved quizzes.
+     */
+    @Override
+    public void clearAllAttempts() {
+        writeList(attemptsPath, List.of());
+    }
+
     @Override
     public List<Quiz> loadAllQuizzes() {
         return readList(quizzesPath, QUIZ_LIST_TYPE);

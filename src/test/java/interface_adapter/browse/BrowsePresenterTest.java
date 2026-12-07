@@ -130,4 +130,35 @@ class BrowsePresenterTest {
         assertEquals("",
                 viewModel.getState().getErrorMessage());
     }
+
+    @Test
+    void clearFailurePreservesDisplayedData() {
+
+        BrowseState.Row quizRow = new BrowseState.Row(
+                "quiz-001", "Geography", "1", "2026-12-06");
+
+        BrowseState.Row attemptRow = new BrowseState.Row(
+                "attempt-001", "Geography", "1/1", "2026-12-06");
+
+        viewModel.setState(new BrowseState(
+                List.of(quizRow),
+                List.of(attemptRow),
+                ""
+        ));
+
+        presenter.prepareClearFailView(
+                "Unable to clear saved quizzes.");
+
+        BrowseState state = viewModel.getState();
+
+        assertEquals(List.of(quizRow), state.getQuizzes());
+        assertEquals(List.of(attemptRow), state.getAttempts());
+
+        assertEquals(
+                "Unable to clear saved quizzes.",
+                state.getErrorMessage()
+        );
+
+        assertEquals("browse", manager.getState());
+    }
 }

@@ -89,6 +89,28 @@ public class BrowsePresenter
         showBrowseView();
     }
 
+    /**
+     * Displays a deletion error while retaining the
+     * previously displayed quiz and attempt lists.
+     *
+     * @param errorMessage description of the failure
+     */
+    @Override
+    public void prepareClearFailView(String errorMessage) {
+
+        BrowseState currentState = viewModel.getState();
+
+        viewModel.setState(new BrowseState(
+                currentState.getQuizzes(),
+                currentState.getAttempts(),
+                errorMessage
+        ));
+
+        viewModel.firePropertyChanged();
+
+        showBrowseView();
+    }
+
     private String formatDate(long timestamp) {
         return dateFormatter.format(
                 Instant.ofEpochMilli(timestamp)

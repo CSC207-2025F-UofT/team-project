@@ -133,4 +133,78 @@ class BrowseInteractorTest {
 
         verify(presenter, never()).prepareList(any());
     }
+
+    @Test
+    void clearQuizzesRefreshesLists() {
+
+        when(dataAccess.loadAllQuizzes())
+                .thenReturn(List.of());
+
+        when(dataAccess.loadAllAttempts())
+                .thenReturn(List.of());
+
+        interactor.clearQuizzes();
+
+        verify(dataAccess).clearAllQuizzes();
+        verify(dataAccess, never()).clearAllAttempts();
+
+        verify(dataAccess).loadAllQuizzes();
+        verify(dataAccess).loadAllAttempts();
+
+        verify(presenter).prepareList(any(BrowseOutputData.class));
+        verify(presenter, never()).prepareClearFailView(anyString());
+    }
+
+    @Test
+    void clearHistoryRefreshesLists() {
+
+        when(dataAccess.loadAllQuizzes())
+                .thenReturn(List.of());
+
+        when(dataAccess.loadAllAttempts())
+                .thenReturn(List.of());
+
+        interactor.clearHistory();
+
+        verify(dataAccess).clearAllAttempts();
+        verify(dataAccess, never()).clearAllQuizzes();
+
+        verify(dataAccess).loadAllQuizzes();
+        verify(dataAccess).loadAllAttempts();
+
+        verify(presenter).prepareList(any(BrowseOutputData.class));
+        verify(presenter, never()).prepareClearFailView(anyString());
+    }
+
+    @Test
+    void clearQuizzesHandlesStorageFailure() {
+
+        doThrow(new RuntimeException("Storage unavailable"))
+                .when(dataAccess).clearAllQuizzes();
+
+        interactor.clearQuizzes();
+
+        verify(presenter).prepareClearFailView(
+                "Unable to clear saved quizzes.");
+
+        verify(presenter, never()).prepareList(any());
+        verify(dataAccess, never()).loadAllQuizzes();
+        verify(dataAccess, never()).clearAllAttempts();
+    }
+
+    @Test
+    void clearHistoryHandlesStorageFailure() {
+
+        doThrow(new RuntimeException("Storage unavailable"))
+                .when(dataAccess).clearAllAttempts();
+
+        interactor.clearHistory();
+
+        verify(presenter).prepareClearFailView(
+                "Unable to clear attempt history.");
+
+        verify(presenter, never()).prepareList(any());
+        verify(dataAccess, never()).loadAllAttempts();
+        verify(dataAccess, never()).clearAllQuizzes();
+    }
 }

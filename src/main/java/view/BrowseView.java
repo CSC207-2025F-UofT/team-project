@@ -236,8 +236,11 @@ public class BrowseView extends JPanel
     private final JButton createButton =
             new JButton("Create Quiz");
 
-    private final JButton refreshButton =
-            new JButton("Refresh");
+    private final JButton clearQuizzesButton =
+            new JButton("Clear Saved Quizzes");
+
+    private final JButton clearHistoryButton =
+            new JButton("Clear History");
 
     private final JLabel statusLabel = new JLabel();
 
@@ -280,7 +283,6 @@ public class BrowseView extends JPanel
 
         header.add(new JLabel("Trivia Studio"));
         header.add(createButton);
-        header.add(refreshButton);
 
         JPanel quizzesPanel =
                 new JPanel(new BorderLayout());
@@ -289,8 +291,15 @@ public class BrowseView extends JPanel
                 new JScrollPane(quizTable),
                 BorderLayout.CENTER);
 
+        // Actions available for saved quizzes.
+        JPanel quizActions = new JPanel(
+                new FlowLayout(FlowLayout.CENTER));
+
+        quizActions.add(playButton);
+        quizActions.add(clearQuizzesButton);
+
         quizzesPanel.add(
-                playButton,
+                quizActions,
                 BorderLayout.SOUTH);
 
         JPanel historyPanel =
@@ -300,8 +309,15 @@ public class BrowseView extends JPanel
                 new JScrollPane(attemptTable),
                 BorderLayout.CENTER);
 
+        // Actions available for previous attempts.
+        JPanel historyActions = new JPanel(
+                new FlowLayout(FlowLayout.CENTER));
+
+        historyActions.add(resultsButton);
+        historyActions.add(clearHistoryButton);
+
         historyPanel.add(
-                resultsButton,
+                historyActions,
                 BorderLayout.SOUTH);
 
         JTabbedPane tabs = new JTabbedPane();
@@ -319,9 +335,27 @@ public class BrowseView extends JPanel
         resultsButton.setEnabled(false);
         createButton.setEnabled(false);
 
-        refreshButton.addActionListener(event -> {
-            if (controller != null) {
-                controller.refresh();
+        // Require confirmation before permanently deleting quizzes.
+        clearQuizzesButton.addActionListener(event -> {
+            if (controller != null && confirmClear(
+                    "Clear Saved Quizzes",
+                    "Delete all saved quizzes?\n"
+                            + "Your attempt history will be kept.\n"
+                            + "This action cannot be undone.")) {
+
+                controller.clearQuizzes();
+            }
+        });
+
+// Require confirmation before permanently deleting attempts.
+        clearHistoryButton.addActionListener(event -> {
+            if (controller != null && confirmClear(
+                    "Clear History",
+                    "Delete all previous attempts?\n"
+                            + "Your saved quizzes will be kept.\n"
+                            + "This action cannot be undone.")) {
+
+                controller.clearHistory();
             }
         });
 
@@ -357,6 +391,27 @@ public class BrowseView extends JPanel
         });
 
         showState(viewModel.getState());
+    }
+
+    /**
+     * Asks the user to confirm a permanent deletion.
+     * Closing the dialog or selecting No cancels the action.
+     *
+     * @param title the dialog title
+     * @param message the confirmation message
+     * @return true if the user confirms deletion
+     */
+    private boolean confirmClear(String title, String message) {
+
+        final int answer = JOptionPane.showConfirmDialog(
+                this,
+                message,
+                title,
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+
+        return answer == JOptionPane.YES_OPTION;
     }
 
     private static DefaultTableModel createTableModel(
@@ -409,6 +464,13 @@ public class BrowseView extends JPanel
                     row.name, row.detail, row.date
             });
         }
+
+        // Disable deletion when the corresponding list is empty.
+        clearQuizzesButton.setEnabled(
+                !state.getQuizzes().isEmpty());
+
+        clearHistoryButton.setEnabled(
+                !state.getAttempts().isEmpty());
 
         updateStatusLabel(state);
     }
