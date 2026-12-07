@@ -86,6 +86,9 @@ public class AppBuilder {
     public AppBuilder addWatchlistView() {
         watchlistViewModel = new WatchlistViewModel();
         watchlistView = new WatchlistView(watchlistViewModel);
+        if (movieDetailsController != null) {
+            watchlistView.connectMovieDetails(movieDetailsController, this::showMovieDetailsView);
+        }
         cardPanel.add(watchlistView, WatchlistViewModel.VIEW_NAME);
         addGoToMenuItem("Watchlist", WatchlistViewModel.VIEW_NAME);
         return this;
@@ -133,10 +136,10 @@ public class AppBuilder {
                 new MovieDetailsDataAccessObject(movieDataAccessObject), presenter);
         movieDetailsController = new MovieDetailsController(interactor);
         if (exploreView != null) {
-            exploreView.connectMovieDetails(movieDetailsController, () -> {
-                viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
-                viewManagerModel.notifyViewChanged();
-            });
+            exploreView.connectMovieDetails(movieDetailsController, this::showMovieDetailsView);
+        }
+        if (watchlistView != null) {
+            watchlistView.connectMovieDetails(movieDetailsController, this::showMovieDetailsView);
         }
         if (watchlistController != null && watchlistViewModel != null) {
             movieDetailsView.connectWatchlist(watchlistController, watchlistViewModel);
@@ -207,12 +210,15 @@ public class AppBuilder {
                 new RecommendationsPresenter(recommendationsViewModel));
         recommendationsView.setRecommendationsController(new RecommendationsController(recommendationsInteractor));
         if (movieDetailsController != null) {
-            recommendationsView.connectMovieDetails(movieDetailsController, () -> {
-                viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
-                viewManagerModel.notifyViewChanged();
-            });
+            recommendationsView.connectMovieDetails(
+                    movieDetailsController, this::showMovieDetailsView);
         }
         return this;
+    }
+
+    private void showMovieDetailsView() {
+        viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
     }
 
     private void addGoToMenuItem(String label, String viewName) {
