@@ -100,6 +100,8 @@ import interface_adapter.trip_memories.ViewTripMemoriesPresenter;
 import interface_adapter.trip_memories.ViewTripMemoriesViewModel;
 import use_case.trip_memories.ViewTripMemoriesInteractor;
 import view.TripMemoriesView;
+import use_case.trip_memories.AuthorizedJournalEntryInteractor;
+import use_case.write_journal_entry.WriteJournalEntryInputBoundary;
 
 
 import view.ActivityRecommendationsView;
@@ -125,6 +127,9 @@ public class Main {
         // Application navigation.
         CardLayout cardLayout = new CardLayout();
         JPanel cards = new JPanel(cardLayout);
+
+        // Initialized after the Journal and Memory views exist.
+        final Runnable[] clearUc3OnLogout = {() -> {}};
 
         // Unified My Trips navigation
         JTabbedPane tripTabs = new JTabbedPane();
@@ -692,6 +697,7 @@ public class Main {
                 // Logout
                 () -> {
                     sessionManager.logout();
+                    clearUc3OnLogout[0].run();
 
                     // Clear Saved Trips & Memories
                     savedTripsViewModel.setTrips(
@@ -776,8 +782,17 @@ public class Main {
                         photoStorage,
                         journalPresenter);
 
+        WriteJournalEntryInputBoundary authorizedJournalInteractor =
+            new AuthorizedJournalEntryInteractor(
+                journalInteractor,
+                tripGateway,
+                userIdSupplier,
+                journalPresenter
+            );
+
         WriteJournalEntryController journalController =
-                new WriteJournalEntryController(journalInteractor);
+            new WriteJournalEntryController(
+                authorizedJournalInteractor);
 
         WriteJournalEntryView journalView =
                 new WriteJournalEntryView(
@@ -809,6 +824,20 @@ public class Main {
             new TripMemoriesView(
                 tripMemoriesViewModel
             );
+
+
+// Clear UC3 and Journal state when the user logs out.
+        clearUc3OnLogout[0] = () -> {
+            savedTripsViewModel.setTrips(
+                java.util.Collections.emptyList(),
+                java.util.Collections.emptyList()
+            );
+
+            tripMemoriesViewModel.clear();
+
+            journalView.prepareForTrip(null);
+        };
+
 
         // Open the selected trip's overview or memories.
         savedTripsView.setOpenTripDetails(trip -> {
