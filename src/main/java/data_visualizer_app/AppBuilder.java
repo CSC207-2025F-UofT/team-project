@@ -104,7 +104,15 @@ public class AppBuilder
                 (this.dataToVisualizationViewModel);
         this.dataToVisualizationView.setViewManagerModel(this.viewManagerModel);
 
-        this.dataToVisualizationView.setWorkingSetDataAccessObject(this.workingSetDataAccessObject);
+        this.dataToVisualizationView.setExportDataFetcher(() -> {
+            if (this.workingSetDataAccessObject.getWorkingSet() != null) {
+                return new data_visualizer_app.use_case.export.ExportData(
+                        this.workingSetDataAccessObject.getWorkingSet().getData()
+                );
+            }
+            return null;
+        });
+
 
         this.cardPanel.add(dataToVisualizationView, DataToVisualizationViewModel.VIEW_NAME);
 
@@ -226,14 +234,6 @@ public class AppBuilder
         if (this.dataToVisualizationView != null) {
             this.dataToVisualizationView.setSaveDataController(saveDataController);
             this.dataToVisualizationView.setSaveDataViewModel(saveDataViewModel);
-            if (this.workingSetDataAccessObject.getWorkingSet() != null) {
-                data_visualizer_app.entity.DataTable table = this.workingSetDataAccessObject
-                        .getWorkingSet().getData();
-                data_visualizer_app.use_case.export.ExportData pureData =
-                        new data_visualizer_app.use_case.export.ExportData(table);
-
-                this.dataToVisualizationView.setExportData(pureData);
-            }
         }
 
         return this;
