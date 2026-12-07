@@ -7,6 +7,9 @@ import database.DatabaseManager;
 import interface_adapter.add_annotation.AddAnnotationController;
 import interface_adapter.add_annotation.AddAnnotationPresenter;
 import interface_adapter.add_annotation.AddAnnotationViewModel;
+import interface_adapter.delete_annotation.DeleteAnnotationController;
+import interface_adapter.delete_annotation.DeleteAnnotationPresenter;
+import interface_adapter.delete_annotation.DeleteAnnotationViewModel;
 import interface_adapter.import_pdf.ImportPdfController;
 import interface_adapter.import_pdf.ImportPdfPresenter;
 import interface_adapter.import_pdf.ImportPdfViewModel;
@@ -25,6 +28,7 @@ import java.nio.file.Paths;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import use_case.add_annotation.AddAnnotationInteractor;
+import use_case.delete_annotation.DeleteAnnotationInteractor;
 import use_case.import_pdf.ImportPdfInteractor;
 import use_case.load_annotations.LoadAnnotationsInteractor;
 import use_case.navigate_page.NavigatePageInteractor;
@@ -71,6 +75,13 @@ public final class Main {
                     new LoadAnnotationsInteractor(
                         annotationDAO, new LoadAnnotationsPresenter(loadAnnotationsViewModel)));
 
+            final DeleteAnnotationViewModel deleteAnnotationViewModel =
+                new DeleteAnnotationViewModel();
+            final DeleteAnnotationController deleteAnnotationController =
+                new DeleteAnnotationController(
+                    new DeleteAnnotationInteractor(
+                        annotationDAO, new DeleteAnnotationPresenter(deleteAnnotationViewModel)));
+
             final ImportPdfViewModel importViewModel = new ImportPdfViewModel();
             final SqliteDocumentDAO documentDAO = new SqliteDocumentDAO(database);
             final ImportPdfController importController =
@@ -103,7 +114,9 @@ public final class Main {
                     selectTextViewModel,
                     documentDAO.findAll(),
                     loadAnnotationsController,
-                    loadAnnotationsViewModel)
+                    loadAnnotationsViewModel,
+                    deleteAnnotationController,
+                    deleteAnnotationViewModel)
                 .setVisible(true);
           } catch (Exception exception) {
             JOptionPane.showMessageDialog(

@@ -10,9 +10,12 @@ import java.awt.event.MouseEvent;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
+import javax.swing.JMenuItem;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
@@ -39,6 +42,8 @@ public final class AnnotationOverlayPanel extends JPanel {
 
   /** A placed annotation marker stored in normalized page coordinates. */
   public static final class PlacedAnnotation {
+    /** Persisted annotation identifier. */
+    private final String id;
     /** One-based page the annotation belongs to. */
     private final int page;
     /** Normalized horizontal position in the range [0, 1]. */
@@ -60,16 +65,23 @@ public final class AnnotationOverlayPanel extends JPanel {
      * @param isLatex whether the content is LaTeX
      */
     public PlacedAnnotation(
+      final String annotationId,
         final int pageNumber,
         final double normalizedX,
         final double normalizedY,
         final String text,
         final boolean isLatex) {
+      this.id = annotationId;
       this.page = pageNumber;
       this.pageX = normalizedX;
       this.pageY = normalizedY;
       this.content = text;
       this.latex = isLatex;
+    }
+
+    /** Returns the persisted annotation identifier. */
+    public String getId() {
+      return id;
     }
 
     /** Returns the one-based page. */
@@ -149,6 +161,8 @@ public final class AnnotationOverlayPanel extends JPanel {
   private Mode mode = Mode.PLACE_NOTE;
   /** Listener for selection gestures, or null. */
   private transient SelectionGestures selectionGestures;
+  /** Callback for deleting a persisted annotation. */
+  private transient Consumer<String> deleteAnnotationHandler;
   /** Whether a selection drag is in progress. */
   private boolean selecting;
 
@@ -240,6 +254,11 @@ public final class AnnotationOverlayPanel extends JPanel {
     this.selectionGestures = listener;
   }
 
+  /** Sets the callback invoked by a marker's delete menu. */
+  public void setDeleteAnnotationHandler(final Consumer<String> handler) {
+    this.deleteAnnotationHandler = handler;
+  }
+
   /** Removes every marker, for example when another document is opened. */
   public void clearMarkers() {
     annotationsByPage.clear();
@@ -267,6 +286,14 @@ public final class AnnotationOverlayPanel extends JPanel {
   public void addMarker(final PlacedAnnotation annotation) {
     annotationsByPage.computeIfAbsent(annotation.getPage(), key -> new java.util.ArrayList<>())
         .add(annotation);
+    relayoutMarkers();
+  }
+
+  /** Removes a marker by annotation ID from every page. */
+  public void removeMarker(final String annotationId) {
+    for (List<PlacedAnnotation> pageAnnotations : annotationsByPage.values()) {
+      pageAnnotations.removeIf(annotation -> annotation.getId().equals(annotationId));
+    }
     relayoutMarkers();
   }
 
@@ -332,6 +359,30 @@ public final class AnnotationOverlayPanel extends JPanel {
     marker.setOpaque(true);
     marker.setBackground(new Color(255, 244, 180));
     marker.setBorder(BorderFactory.createLineBorder(Color.ORANGE));
+    marker.setToolTipText("Right-click to delete this annotation");
+    marker.addMouseListener(
+        new MouseAdapter() {
+          @Override
+          public void mousePressed(final MouseEvent event) {
+            showDeleteMenu(event);
+          }
+
+          @Override
+          public void mouseReleased(final MouseEvent event) {
+            showDeleteMenu(event);
+          }
+
+          private void showDeleteMenu(final MouseEvent event) {
+            if (!event.isPopupTrigger() || deleteAnnotationHandler == null) {
+              return;
+            }
+            final JPopupMenu menu = new JPopupMenu();
+            final JMenuItem delete = new JMenuItem("Delete annotation");
+            delete.addActionListener(action -> deleteAnnotationHandler.accept(annotation.getId()));
+            menu.add(delete);
+            menu.show(marker, event.getX(), event.getY());
+          }
+        });
     final int pointX = (int) Math.round(annotation.getX() * getWidth());
     final int pointY = (int) Math.round(annotation.getY() * getHeight());
     final int boundedX = Math.min(pointX, Math.max(0, getWidth() - MARKER_WIDTH));

@@ -21,7 +21,7 @@ public final class AddAnnotationPresenter implements AddAnnotationOutputBoundary
 
   @Override
   public void prepareSuccessView(final AddAnnotationOutputData outputData) {
-    viewModel.showSuccess("Annotation saved: " + outputData.getAnnotationId());
+    viewModel.showAnnotationAdded(outputData.getAnnotationId());
   }
 
   @Override

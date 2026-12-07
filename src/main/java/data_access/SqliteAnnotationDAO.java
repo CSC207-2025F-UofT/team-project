@@ -4,6 +4,7 @@ import database.DatabaseManager;
 import entity.Annotation;
 import entity.AnnotationPosition;
 import use_case.add_annotation.AddAnnotationDataAccessInterface;
+import use_case.delete_annotation.DeleteAnnotationDataAccessInterface;
 import use_case.load_annotations.LoadAnnotationsDataAccessInterface;
 
 import java.sql.Connection;
@@ -15,7 +16,10 @@ import java.util.List;
 
 /** Data access object for the SQLite database. */
 public final class SqliteAnnotationDAO
-  implements AddAnnotationDataAccessInterface, LoadAnnotationsDataAccessInterface {
+  implements
+      AddAnnotationDataAccessInterface,
+      DeleteAnnotationDataAccessInterface,
+      LoadAnnotationsDataAccessInterface {
   /** Prepared statement index for the annotation ID. */
   private static final int ID_COLUMN = 1;
   /** Prepared statement index for the document ID. */
@@ -72,6 +76,25 @@ public final class SqliteAnnotationDAO
     } catch (SQLException exception) {
         throw new RuntimeException(
           "Failed to save annotation", exception);
+    }
+  }
+
+  @Override
+  public void deleteById(final String annotationId) {
+    try (Connection connection = databaseManager.connect()) {
+      try (PreparedStatement references =
+          connection.prepareStatement(
+              "UPDATE annotations SET refers_to = NULL WHERE refers_to = ?")) {
+        references.setString(1, annotationId);
+        references.executeUpdate();
+      }
+      try (PreparedStatement statement =
+          connection.prepareStatement("DELETE FROM annotations WHERE id = ?")) {
+        statement.setString(1, annotationId);
+        statement.executeUpdate();
+      }
+    } catch (SQLException exception) {
+      throw new RuntimeException("Failed to delete annotation", exception);
     }
   }
 

@@ -14,6 +14,8 @@ public final class AddAnnotationViewModel {
   private String message = "";
   /** Whether the most recent operation succeeded. */
   private boolean success;
+  /** ID created by the most recent successful add operation. */
+  private String annotationId;
   /** State change event support. */
   private final PropertyChangeSupport propertyChangeSupport =
       new PropertyChangeSupport(this);
@@ -30,7 +32,7 @@ public final class AddAnnotationViewModel {
 
   /** @return an immutable snapshot of the current state */
   public AddAnnotationViewModelState getState() {
-    return new AddAnnotationViewModelState(message, success);
+    return new AddAnnotationViewModelState(message, success, annotationId);
   }
 
   /**
@@ -57,7 +59,12 @@ public final class AddAnnotationViewModel {
   * @param statusMessage the success message
    */
   public void showSuccess(final String statusMessage) {
-    updateState(statusMessage, true);
+    updateState(statusMessage, true, null);
+  }
+
+  /** Records a successful annotation add with its persisted identifier. */
+  public void showAnnotationAdded(final String annotationIdentifier) {
+    updateState("Annotation saved: " + annotationIdentifier, true, annotationIdentifier);
   }
 
   /**
@@ -65,14 +72,17 @@ public final class AddAnnotationViewModel {
   * @param statusMessage the error message
    */
   public void showError(final String statusMessage) {
-    updateState(statusMessage, false);
+    updateState(statusMessage, false, null);
   }
 
   private void updateState(
-      final String statusMessage, final boolean operationSucceeded) {
+      final String statusMessage,
+      final boolean operationSucceeded,
+      final String addedId) {
     AddAnnotationViewModelState previousState = getState();
     message = statusMessage;
     success = operationSucceeded;
+    annotationId = addedId;
     propertyChangeSupport.firePropertyChange(
         STATE_PROPERTY, null, getState());
   }

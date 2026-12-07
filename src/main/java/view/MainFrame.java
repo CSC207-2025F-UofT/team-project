@@ -4,6 +4,9 @@ import interface_adapter.add_annotation.AddAnnotationController;
 import interface_adapter.add_annotation.AddAnnotationControllerPosition;
 import interface_adapter.add_annotation.AddAnnotationViewModel;
 import interface_adapter.add_annotation.AddAnnotationViewModelState;
+import interface_adapter.delete_annotation.DeleteAnnotationController;
+import interface_adapter.delete_annotation.DeleteAnnotationViewModel;
+import interface_adapter.delete_annotation.DeleteAnnotationViewModelState;
 import interface_adapter.import_pdf.ImportPdfController;
 import interface_adapter.import_pdf.ImportPdfViewModel;
 import interface_adapter.import_pdf.ImportPdfViewModelState;
@@ -98,6 +101,7 @@ public final class MainFrame extends JFrame
   private final ToolbarPanel toolbarPanel = new ToolbarPanel(this);
   private final JLabel statusLabel = new JLabel("Ready");
   private final transient AddAnnotationController annotationController;
+  private final transient DeleteAnnotationController deleteAnnotationController;
   private final transient ImportPdfController importController;
   private final transient LoadAnnotationsController loadAnnotationsController;
   private final transient NavigatePageController navigateController;
@@ -124,6 +128,7 @@ public final class MainFrame extends JFrame
 
   private AnnotationSidebarPanel sidebarPanel;
   private DashboardPanel dashboardPanel;
+  private AnnotationOverlayPanel annotationOverlay;
   private File lastDirectory;
   private String documentId;
   private String documentTitle;
@@ -168,7 +173,7 @@ public final class MainFrame extends JFrame
       final NavigatePageViewModel pageViewModel,
       final SelectTextController textController,
       final SelectTextViewModel textViewModel) {
-      this(
+    this(
         addAnnotationController,
         addAnnotationViewModel,
         importPdfController,
@@ -177,20 +182,24 @@ public final class MainFrame extends JFrame
         pageViewModel,
         textController,
         textViewModel,
-        Collections.emptyList());
-      }
+        Collections.emptyList(),
+        null,
+        null,
+        null,
+        null);
+  }
 
-      /** Creates the wired window and populates the dashboard with saved documents. */
-      public MainFrame(
-        final AddAnnotationController addAnnotationController,
-        final AddAnnotationViewModel addAnnotationViewModel,
-        final ImportPdfController importPdfController,
-        final ImportPdfViewModel importPdfViewModel,
-        final NavigatePageController pageController,
-        final NavigatePageViewModel pageViewModel,
-        final SelectTextController textController,
-        final SelectTextViewModel textViewModel,
-        final List<PdfDocument> savedDocuments) {
+  /** Creates the wired window and populates the dashboard with saved documents. */
+  public MainFrame(
+      final AddAnnotationController addAnnotationController,
+      final AddAnnotationViewModel addAnnotationViewModel,
+      final ImportPdfController importPdfController,
+      final ImportPdfViewModel importPdfViewModel,
+      final NavigatePageController pageController,
+      final NavigatePageViewModel pageViewModel,
+      final SelectTextController textController,
+      final SelectTextViewModel textViewModel,
+      final List<PdfDocument> savedDocuments) {
       this(
           addAnnotationController,
           addAnnotationViewModel,
@@ -202,52 +211,89 @@ public final class MainFrame extends JFrame
           textViewModel,
           savedDocuments,
           null,
+          null,
+          null,
           null);
-    }
+  }
 
-    /** Creates the wired window with persistence for loading saved annotations. */
-    public MainFrame(
-        final AddAnnotationController addAnnotationController,
-        final AddAnnotationViewModel addAnnotationViewModel,
-        final ImportPdfController importPdfController,
-        final ImportPdfViewModel importPdfViewModel,
-        final NavigatePageController pageController,
-        final NavigatePageViewModel pageViewModel,
-        final SelectTextController textController,
-        final SelectTextViewModel textViewModel,
-        final List<PdfDocument> savedDocuments,
-        final LoadAnnotationsController annotationsController) {
-        this(
-          addAnnotationController,
-          addAnnotationViewModel,
-          importPdfController,
-          importPdfViewModel,
-          pageController,
-          pageViewModel,
-          textController,
-          textViewModel,
-          savedDocuments,
-          annotationsController,
-          null);
-      }
+  /** Creates the wired window with saved annotation loading. */
+  public MainFrame(
+      final AddAnnotationController addAnnotationController,
+      final AddAnnotationViewModel addAnnotationViewModel,
+      final ImportPdfController importPdfController,
+      final ImportPdfViewModel importPdfViewModel,
+      final NavigatePageController pageController,
+      final NavigatePageViewModel pageViewModel,
+      final SelectTextController textController,
+      final SelectTextViewModel textViewModel,
+      final List<PdfDocument> savedDocuments,
+      final LoadAnnotationsController annotationsController,
+      final LoadAnnotationsViewModel annotationsViewModel) {
+    this(
+        addAnnotationController,
+        addAnnotationViewModel,
+        importPdfController,
+        importPdfViewModel,
+        pageController,
+        pageViewModel,
+        textController,
+        textViewModel,
+        savedDocuments,
+        annotationsController,
+        annotationsViewModel,
+        null,
+        null);
+  }
 
-      /** Creates the wired window with annotation loading controller and state. */
-      public MainFrame(
-        final AddAnnotationController addAnnotationController,
-        final AddAnnotationViewModel addAnnotationViewModel,
-        final ImportPdfController importPdfController,
-        final ImportPdfViewModel importPdfViewModel,
-        final NavigatePageController pageController,
-        final NavigatePageViewModel pageViewModel,
-        final SelectTextController textController,
-        final SelectTextViewModel textViewModel,
-        final List<PdfDocument> savedDocuments,
-        final LoadAnnotationsController annotationsController,
-        final LoadAnnotationsViewModel annotationsViewModel) {
+  /** Creates the wired window with annotation deletion and saved documents. */
+  public MainFrame(
+      final AddAnnotationController addAnnotationController,
+      final AddAnnotationViewModel addAnnotationViewModel,
+      final ImportPdfController importPdfController,
+      final ImportPdfViewModel importPdfViewModel,
+      final NavigatePageController pageController,
+      final NavigatePageViewModel pageViewModel,
+      final SelectTextController textController,
+      final SelectTextViewModel textViewModel,
+      final DeleteAnnotationController deleteController,
+      final DeleteAnnotationViewModel deleteViewModel,
+      final List<PdfDocument> savedDocuments) {
+    this(
+        addAnnotationController,
+        addAnnotationViewModel,
+        importPdfController,
+        importPdfViewModel,
+        pageController,
+        pageViewModel,
+        textController,
+        textViewModel,
+        savedDocuments,
+        null,
+        null,
+        deleteController,
+        deleteViewModel);
+  }
+
+  /** Creates the wired window with saved annotation loading and deletion. */
+  public MainFrame(
+      final AddAnnotationController addAnnotationController,
+      final AddAnnotationViewModel addAnnotationViewModel,
+      final ImportPdfController importPdfController,
+      final ImportPdfViewModel importPdfViewModel,
+      final NavigatePageController pageController,
+      final NavigatePageViewModel pageViewModel,
+      final SelectTextController textController,
+      final SelectTextViewModel textViewModel,
+      final List<PdfDocument> savedDocuments,
+      final LoadAnnotationsController annotationsController,
+      final LoadAnnotationsViewModel annotationsViewModel,
+      final DeleteAnnotationController deleteController,
+      final DeleteAnnotationViewModel deleteViewModel) {
     super(APP_TITLE);
     this.annotationController = addAnnotationController;
+    this.deleteAnnotationController = deleteController;
     this.importController = importPdfController;
-      this.loadAnnotationsController = annotationsController;
+    this.loadAnnotationsController = annotationsController;
     this.navigateController = pageController;
     this.selectTextController = textController;
     this.savedDocuments = savedDocuments;
@@ -255,6 +301,14 @@ public final class MainFrame extends JFrame
       addAnnotationViewModel.addPropertyChangeListener(
           event ->
               onEdt(() -> onAnnotationState((AddAnnotationViewModelState) event.getNewValue())));
+    }
+    if (deleteViewModel != null) {
+      deleteViewModel.addPropertyChangeListener(
+        event ->
+          onEdt(
+            () ->
+              onDeleteAnnotationState(
+                (DeleteAnnotationViewModelState) event.getNewValue())));
     }
     if (importPdfViewModel != null) {
       importPdfViewModel.addPropertyChangeListener(
@@ -294,14 +348,17 @@ public final class MainFrame extends JFrame
     cardPanel.add(viewerPanel, VIEWER_CARD);
     add(cardPanel, BorderLayout.CENTER);
 
-    sidebarPanel = new AnnotationSidebarPanel(this::setStatus, this::requestAnnotation);
+    sidebarPanel =
+      new AnnotationSidebarPanel(
+        this::setStatus, this::requestAnnotation, this::requestDeleteAnnotation);
     sidebarPanel.setPreferredSize(new Dimension(SIDEBAR_WIDTH, 0));
     add(sidebarPanel, BorderLayout.EAST);
     add(statusLabel, BorderLayout.SOUTH);
 
-    final AnnotationOverlayPanel overlay = viewerPanel.getOverlay();
-    overlay.setSelectionGestures(this);
-    overlay.setMode(AnnotationOverlayPanel.Mode.SELECT_TEXT);
+    annotationOverlay = viewerPanel.getOverlay();
+    annotationOverlay.setSelectionGestures(this);
+    annotationOverlay.setDeleteAnnotationHandler(this::requestDeleteAnnotation);
+    annotationOverlay.setMode(AnnotationOverlayPanel.Mode.SELECT_TEXT);
     toolbarPanel.setSelectTextMode(true);
     viewerPanel.bindTextShortcuts(this::copySelection, this::selectAllText);
     refitTimer.setRepeats(false);
@@ -351,8 +408,8 @@ public final class MainFrame extends JFrame
     fitWidth = true;
     fittedWidth = -1;
     pendingRequest = null;
-    viewerPanel.getOverlay().clearMarkers();
-    viewerPanel.getOverlay().clearPendingPosition();
+    annotationOverlay.clearMarkers();
+    annotationOverlay.clearPendingPosition();
     viewerPanel.getTextLayer().clear();
     sidebarPanel.clearSavedEntries();
     setTitle(APP_TITLE + " - " + documentTitle);
@@ -386,8 +443,8 @@ public final class MainFrame extends JFrame
       final double y = annotation.getY() == null ? 0.5 : annotation.getY();
       viewerPanel.getOverlay().addMarker(
           new AnnotationOverlayPanel.PlacedAnnotation(
-              annotation.getPage(), x, y, annotation.getLatex(), false));
-      sidebarPanel.addSavedEntry(annotation.getLatex());
+            annotation.getId(), annotation.getPage(), x, y, annotation.getLatex(), false));
+        sidebarPanel.addSavedEntry(annotation.getId(), annotation.getLatex());
     }
   }
 
@@ -477,7 +534,7 @@ public final class MainFrame extends JFrame
     if (pageChanged) {
       final AnnotationOverlayPanel overlay = viewerPanel.getOverlay();
       overlay.setPage(currentPage);
-      overlay.clearPendingPosition();
+      annotationOverlay.clearPendingPosition();
       viewerPanel.getTextLayer().clear();
       viewerPanel.scrollToTop();
       loadTextLayer();
@@ -698,19 +755,37 @@ public final class MainFrame extends JFrame
   private void onAnnotationState(final AddAnnotationViewModelState state) {
     setStatus(state.getMessage());
     if (state.isSuccess() && pendingRequest != null) {
-      final AnnotationOverlayPanel overlay = viewerPanel.getOverlay();
-      overlay.addMarker(
+      annotationOverlay.addMarker(
           new AnnotationOverlayPanel.PlacedAnnotation(
+              state.getAnnotationId(),
               pendingRequest.page,
               pendingRequest.pageX,
               pendingRequest.pageY,
               pendingRequest.content,
               pendingRequest.latex));
       final String prefix = pendingRequest.latex ? "[LaTeX] " : "";
-      sidebarPanel.addSavedEntry(prefix + pendingRequest.content);
+        sidebarPanel.addSavedEntry(
+          state.getAnnotationId(), prefix + pendingRequest.content);
       sidebarPanel.clearEditor();
-      overlay.clearPendingPosition();
+      annotationOverlay.clearPendingPosition();
       pendingRequest = null;
+    }
+  }
+
+  private void requestDeleteAnnotation(final String annotationId) {
+    if (deleteAnnotationController == null) {
+      setStatus("Annotation backend is not wired in this preview.");
+      return;
+    }
+    setStatus("Deleting annotation...");
+    pdfWorker.execute(() -> deleteAnnotationController.deleteAnnotation(annotationId));
+  }
+
+  private void onDeleteAnnotationState(final DeleteAnnotationViewModelState state) {
+    setStatus(state.getMessage());
+    if (state.isSuccess() && state.getDeletedAnnotationId() != null) {
+      annotationOverlay.removeMarker(state.getDeletedAnnotationId());
+      sidebarPanel.removeSavedEntry(state.getDeletedAnnotationId());
     }
   }
 

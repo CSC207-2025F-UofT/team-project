@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import database.DatabaseManager;
 import entity.Annotation;
 import entity.AnnotationPosition;
-
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -43,21 +42,21 @@ class SqliteAnnotationDAOTest {
 
   @Test
   void savesAndFindsAnnotationWithNullableCoordinates() {
-    Annotation annotation =
-      new Annotation(
-        "annotation-1",
-        "document-1",
-        2,
-        new AnnotationPosition(null, 3.5, null, 4.5),
-        "x^2",
-        "manual",
-        null);
+    final Annotation annotation =
+        new Annotation(
+            "annotation-1",
+            "document-1",
+            2,
+            new AnnotationPosition(null, 3.5, null, 4.5),
+            "x^2",
+            "manual",
+            null);
     dao.save(annotation);
 
-    List<Annotation> found = dao.findByDocumentAndPage("document-1", 2);
+    final List<Annotation> found = dao.findByDocumentAndPage("document-1", 2);
 
     assertEquals(1, found.size());
-    Annotation loaded = found.get(0);
+    final Annotation loaded = found.get(0);
     assertEquals("annotation-1", loaded.getId());
     assertEquals("document-1", loaded.getDocumentId());
     assertEquals(2, loaded.getPage());
@@ -74,17 +73,18 @@ class SqliteAnnotationDAOTest {
 
   @Test
   void rejectsAnnotationForMissingDocument() {
-    Annotation annotation =
-      new Annotation(
-        "annotation-1",
-        "missing-document",
-        1,
-        new AnnotationPosition(0.0, 0.0, 1.0, 1.0),
-        "x",
-        "manual",
-        null);
+    final Annotation annotation =
+        new Annotation(
+            "annotation-1",
+            "missing-document",
+            1,
+            new AnnotationPosition(0.0, 0.0, 1.0, 1.0),
+            "x",
+            "manual",
+            null);
 
-    RuntimeException exception = assertThrows(RuntimeException.class, () -> dao.save(annotation));
+    final RuntimeException exception =
+        assertThrows(RuntimeException.class, () -> dao.save(annotation));
 
     assertEquals("Failed to save annotation", exception.getMessage());
   }
@@ -120,5 +120,34 @@ class SqliteAnnotationDAOTest {
     assertEquals("annotation-page-3", reloaded.get(1).getId());
     assertEquals(3, reloaded.get(1).getPage());
     assertEquals(0, dao.findByDocument("another-document").size());
+  }
+
+  @Test
+  void deletesAnnotationAndClearsReferencesToIt() {
+    dao.save(
+        new Annotation(
+            "annotation-1",
+            "document-1",
+            1,
+            new AnnotationPosition(0.1, 0.2, null, null),
+            "first",
+            "manual",
+            null));
+    dao.save(
+        new Annotation(
+            "annotation-2",
+            "document-1",
+            1,
+            new AnnotationPosition(0.3, 0.4, null, null),
+            "second",
+            "auto-reference",
+            "annotation-1"));
+
+    dao.deleteById("annotation-1");
+
+    final List<Annotation> remaining = dao.findByDocumentAndPage("document-1", 1);
+    assertEquals(1, remaining.size());
+    assertEquals("annotation-2", remaining.get(0).getId());
+    assertNull(remaining.get(0).getRefersTo());
   }
 }

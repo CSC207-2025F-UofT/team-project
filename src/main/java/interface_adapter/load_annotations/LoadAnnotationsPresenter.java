@@ -24,7 +24,11 @@ public final class LoadAnnotationsPresenter implements LoadAnnotationsOutputBoun
     for (LoadAnnotationsOutputData.AnnotationData annotation : outputData.getAnnotations()) {
       annotations.add(
           new LoadAnnotationsViewModelState.AnnotationState(
-              annotation.getPage(), annotation.getX(), annotation.getY(), annotation.getLatex()));
+              annotation.getId(),
+              annotation.getPage(),
+              annotation.getX(),
+              annotation.getY(),
+              annotation.getLatex()));
     }
     viewModel.showSuccess(outputData.getDocumentId(), annotations);
   }

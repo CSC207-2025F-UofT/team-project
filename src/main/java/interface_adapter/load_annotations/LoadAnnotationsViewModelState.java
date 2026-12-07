@@ -46,6 +46,7 @@ public final class LoadAnnotationsViewModelState {
 
   /** UI-facing values needed to display one saved annotation. */
   public static final class AnnotationState {
+    private final String id;
     private final int page;
     private final Double x;
     private final Double y;
@@ -53,14 +54,19 @@ public final class LoadAnnotationsViewModelState {
 
     /** Creates the display data for one saved annotation. */
     public AnnotationState(
-        final int pageNumber, final Double coordinateX, final Double coordinateY,
+        final String annotationId,
+        final int pageNumber,
+        final Double coordinateX,
+        final Double coordinateY,
         final String latexContent) {
+      this.id = annotationId;
       this.page = pageNumber;
       this.x = coordinateX;
       this.y = coordinateY;
       this.latex = latexContent;
     }
 
+    public String getId() { return id; }
     public int getPage() { return page; }
     public Double getX() { return x; }
     public Double getY() { return y; }
