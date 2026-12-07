@@ -1,0 +1,112 @@
+@startuml move_waypoint
+!include style.iuml
+title Move Waypoint use case (drag a row in the route plan list to reorder)
+left to right direction
+
+package "Frameworks & Drivers" $DRIVERS {
+  class MapView {
+    -viewModel : RoutePlannerViewModel
+    -moveWaypointController : MoveWaypointController
+    +setMoveWaypointController(MoveWaypointController) : void
+    +stateChanged() : void
+    -moveWaypoint(int, int) : void
+  }
+}
+
+package "Interface Adapters" $ADAPTERS {
+  class MoveWaypointController {
+    -moveWaypointInteractor : MoveWaypointInputBoundary
+    +execute(int, int) : void
+  }
+  class RoutePlannerPresenter {
+    -viewModel : RoutePlannerViewModel
+    +prepareSuccessView(MoveWaypointOutputData) : void
+    +prepareFailView(String) : void
+    -showWaypoints(List<Geolocation>) : void
+  }
+  class RoutePlannerViewModel {
+    -listeners : List<RoutePlannerViewModelListener>
+    -state : RoutePlannerState
+    +getState() : RoutePlannerState
+    +addListener(RoutePlannerViewModelListener) : void
+    +notifyStateChanged() : void
+  }
+  interface RoutePlannerViewModelListener {
+    +stateChanged() : void
+  }
+  class RoutePlannerState <<DS>> {
+    -waypoints : List<WaypointItem>
+    -error : String
+    +setWaypoints(List<WaypointItem>) : void
+    +setError(String) : void
+  }
+  class WaypointItem <<DS>> {
+    -role : String
+    -latitude : double
+    -longitude : double
+  }
+}
+
+package "Application Business Rules" $APPLICATION {
+  class MoveWaypointInputData <<DS>> {
+    -fromIndex : int
+    -toIndex : int
+    ~getFromIndex() : int
+    ~getToIndex() : int
+  }
+  interface MoveWaypointInputBoundary {
+    +execute(MoveWaypointInputData) : void
+  }
+  class MoveWaypointInteractor {
+    -route : Route
+    -presenter : MoveWaypointOutputBoundary
+    +execute(MoveWaypointInputData) : void
+  }
+  interface MoveWaypointOutputBoundary {
+    +prepareSuccessView(MoveWaypointOutputData) : void
+    +prepareFailView(String) : void
+  }
+  class MoveWaypointOutputData <<DS>> {
+    -mainWaypoints : List<Geolocation>
+    +getMainWaypoints() : List<Geolocation>
+  }
+}
+
+package "Enterprise Business Rules" $ENTERPRISE {
+  class Route {
+    -mainWaypoints : List<Geolocation>
+    +hasMainWaypointAt(int) : boolean
+    +moveMainWaypoint(int, int) : void
+    +getMainWaypoints() : List<Geolocation>
+  }
+  class Geolocation {
+    -latitude : double
+    -longitude : double
+  }
+}
+
+note bottom of RoutePlannerPresenter
+  Shared with Add Waypoint and Look Up Place Name:
+  it renames rows to Start / Stop n / End after every change.
+end note
+
+MapView ..|> RoutePlannerViewModelListener
+MapView --> "1" MoveWaypointController : moveWaypointController
+MapView --> "1" RoutePlannerViewModel : viewModel
+MoveWaypointController --> "1" MoveWaypointInputBoundary : moveWaypointInteractor
+MoveWaypointController ..> MoveWaypointInputData : <<create>>
+MoveWaypointInputBoundary ..> MoveWaypointInputData
+MoveWaypointInteractor ..|> MoveWaypointInputBoundary
+MoveWaypointInteractor --> "1" MoveWaypointOutputBoundary : presenter
+MoveWaypointInteractor --> "1" Route : route
+MoveWaypointInteractor ..> MoveWaypointOutputData : <<create>>
+MoveWaypointOutputBoundary ..> MoveWaypointOutputData
+MoveWaypointOutputData ..> Geolocation
+RoutePlannerPresenter ..|> MoveWaypointOutputBoundary
+RoutePlannerPresenter --> "1" RoutePlannerViewModel : viewModel
+RoutePlannerPresenter ..> WaypointItem : <<create>>
+RoutePlannerViewModel --> "1" RoutePlannerState : state
+RoutePlannerViewModel --> "*" RoutePlannerViewModelListener : listeners
+RoutePlannerState --> "*" WaypointItem : waypoints
+Route --> "*" Geolocation : mainWaypoints
+@enduml

@@ -1,0 +1,112 @@
+@startuml add_waypoint
+!include style.iuml
+title Add Waypoint use case (click the map to add a main waypoint)
+left to right direction
+
+package "Frameworks & Drivers" $DRIVERS {
+  class MapView {
+    -viewModel : RoutePlannerViewModel
+    -addWaypointController : AddWaypointController
+    +setAddWaypointController(AddWaypointController) : void
+    +stateChanged() : void
+    -addWaypoint(double, double) : void
+  }
+}
+
+package "Interface Adapters" $ADAPTERS {
+  class AddWaypointController {
+    -addWaypointInteractor : AddWaypointInputBoundary
+    +execute(double, double) : void
+  }
+  class RoutePlannerPresenter {
+    -viewModel : RoutePlannerViewModel
+    +prepareSuccessView(AddWaypointOutputData) : void
+    +prepareFailView(String) : void
+    -showWaypoints(List<Geolocation>) : void
+  }
+  class RoutePlannerViewModel {
+    -listeners : List<RoutePlannerViewModelListener>
+    -state : RoutePlannerState
+    +getState() : RoutePlannerState
+    +addListener(RoutePlannerViewModelListener) : void
+    +notifyStateChanged() : void
+  }
+  interface RoutePlannerViewModelListener {
+    +stateChanged() : void
+  }
+  class RoutePlannerState <<DS>> {
+    -waypoints : List<WaypointItem>
+    -error : String
+    +setWaypoints(List<WaypointItem>) : void
+    +setError(String) : void
+  }
+  class WaypointItem <<DS>> {
+    -role : String
+    -latitude : double
+    -longitude : double
+  }
+}
+
+package "Application Business Rules" $APPLICATION {
+  class AddWaypointInputData <<DS>> {
+    -latitude : double
+    -longitude : double
+    ~getLatitude() : double
+    ~getLongitude() : double
+  }
+  interface AddWaypointInputBoundary {
+    +execute(AddWaypointInputData) : void
+  }
+  class AddWaypointInteractor {
+    -route : Route
+    -presenter : AddWaypointOutputBoundary
+    +execute(AddWaypointInputData) : void
+  }
+  interface AddWaypointOutputBoundary {
+    +prepareSuccessView(AddWaypointOutputData) : void
+    +prepareFailView(String) : void
+  }
+  class AddWaypointOutputData <<DS>> {
+    -mainWaypoints : List<Geolocation>
+    +getMainWaypoints() : List<Geolocation>
+  }
+}
+
+package "Enterprise Business Rules" $ENTERPRISE {
+  class Route {
+    -mainWaypoints : List<Geolocation>
+    +addMainWaypoint(Geolocation) : void
+    +getMainWaypoints() : List<Geolocation>
+  }
+  class Geolocation {
+    -latitude : double
+    -longitude : double
+    +{static} isValid(double, double) : boolean
+  }
+}
+
+note bottom of AddWaypointInteractor
+  No Data Access Interface: the planned Route lives in memory.
+  AppBuilder gives the same Route to every route-planner interactor.
+end note
+
+MapView ..|> RoutePlannerViewModelListener
+MapView --> "1" AddWaypointController : addWaypointController
+MapView --> "1" RoutePlannerViewModel : viewModel
+AddWaypointController --> "1" AddWaypointInputBoundary : addWaypointInteractor
+AddWaypointController ..> AddWaypointInputData : <<create>>
+AddWaypointInputBoundary ..> AddWaypointInputData
+AddWaypointInteractor ..|> AddWaypointInputBoundary
+AddWaypointInteractor --> "1" AddWaypointOutputBoundary : presenter
+AddWaypointInteractor --> "1" Route : route
+AddWaypointInteractor ..> Geolocation : <<create>>
+AddWaypointInteractor ..> AddWaypointOutputData : <<create>>
+AddWaypointOutputBoundary ..> AddWaypointOutputData
+RoutePlannerPresenter ..|> AddWaypointOutputBoundary
+RoutePlannerPresenter --> "1" RoutePlannerViewModel : viewModel
+RoutePlannerPresenter ..> WaypointItem : <<create>>
+RoutePlannerViewModel --> "1" RoutePlannerState : state
+RoutePlannerViewModel --> "*" RoutePlannerViewModelListener : listeners
+RoutePlannerState --> "*" WaypointItem : waypoints
+Route --> "*" Geolocation : mainWaypoints
+@enduml

@@ -43,3 +43,8 @@ mvn.bat
 ### Other ###
 .claude
 
+
+### Diagrams ###
+#plantuml/
+plantuml/**/*.aux
+plantuml/**/*.log
