@@ -24,16 +24,8 @@ public class PetCardPanel extends JPanel {
     // 1. main row: row with image, animal type, name
     // 2. detail panel: this is the expandable panel that contains detailed info about pets
 
-    public PetCardPanel(
-            String petID,
-            String name,
-            String breed,
-            boolean isAdmin,
-            ViewPetDetailsController detailsController,
-            ViewPetDetailsViewModel detailsViewModel) {
-        this.petId = petID;
-        this.detailsController = detailsController;
-        this.detailsViewModel = detailsViewModel;
+    public PetCardPanel(String petID, String name, String breed, String gender, String vaccine,
+                        int age, int weight, String imagePath, boolean isAdmin) {
 
         // setup for the whole pet card (main row and expandable panel)
         setLayout(new BorderLayout());
@@ -54,6 +46,7 @@ public class PetCardPanel extends JPanel {
         petImage.setOpaque(true); // make the label transparent to show the background color
         petImage.setBackground(new Color(235, 238, 242));
         petImage.setBorder(new LineBorder(new Color(200, 205, 210)));
+        applyPetImage(petImage, imagePath);
 
         // animal type (breed) and name
         JPanel textPanel = new JPanel();
@@ -71,7 +64,7 @@ public class PetCardPanel extends JPanel {
         textPanel.add(nameLabel);
 
         // remove button (-) on the pet card is shown when the user is admin
-        JPanel rightTopPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0)); // arrange to the right side)
+        JPanel rightTopPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0)); // arrange to the right side
         rightTopPanel.setBackground(Color.WHITE);
         removeButton.setPreferredSize(new Dimension(34, 28));
         removeButton.setVisible(isAdmin); // remove button is shown only when isAdmin is true
@@ -129,7 +122,7 @@ public class PetCardPanel extends JPanel {
         });
 
         // when expand button is clicked, it calls the displayDetails (either expanding or collapsing the detail panel)
-        // here, displayDetails method does not require any event info(action event), so just used actionevent for name
+        // here, displayDetails method does not require any event info(action event), so just used action event for name
         expandButton.addActionListener(actionevent -> displayDetails());
 
         bottomSection.add(expandButton, BorderLayout.NORTH);
@@ -145,6 +138,51 @@ public class PetCardPanel extends JPanel {
     public void setRemovePetAction(Consumer<String> removePetAction) {
         this.removePetAction = removePetAction;
         removeButton.setEnabled(removePetAction != null);
+    }
+
+    // method for showing pet images on the pet cards
+    private void applyPetImage(JLabel label, String imagePath) {
+        // when the image path is null or blank, just set is as the text 'pet image'
+        if (imagePath == null || imagePath.isBlank()) {
+            label.setText("Pet Image");
+            label.setIcon(null);
+            return;
+        }
+
+        try {
+            ImageIcon imageIcon;
+            // for external image url
+            if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+                imageIcon = new ImageIcon(java.net.URI.create(imagePath).toURL());
+            } else {
+                imageIcon = new ImageIcon(imagePath);
+            }
+
+            // if the image is not in a valid form, set it as the default text 'Pet image'
+            if (imageIcon.getIconWidth() <= 0 || imageIcon.getIconHeight() <= 0) {
+                label.setIcon(null);
+                label.setText("Pet Image");
+                return;
+            }
+            // otherwise, delete text 'Pet image' and put the resized image into the image icon.
+
+            // resizing the image to fit in to the image area
+            double scale = Math.min(
+                    125.0 / imageIcon.getIconWidth(),
+                    115.0 / imageIcon.getIconHeight());
+            int width = Math.max(1, (int) (imageIcon.getIconWidth() * scale)); // return the new width that is calculated
+            int height = Math.max(1, (int) (imageIcon.getIconHeight() * scale));
+
+            // applying the resized image
+            Image resized = imageIcon.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
+            label.setText(null);
+            label.setIcon(new ImageIcon(resized));
+
+        // when exception occurs, just recover the default state 'Pet image' text
+        } catch (Exception e) {
+            label.setText("Pet Image");
+            label.setIcon(null);
+        }
     }
 
     // method that is called when expand button is clicked

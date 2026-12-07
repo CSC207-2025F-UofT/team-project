@@ -246,8 +246,29 @@ public class PetGalleryView extends JPanel {
 
         for (Pet pet : displayedPets) {
 
-            ViewPetDetailsViewModel detailsViewModel =
-                    new ViewPetDetailsViewModel();
+    // based on pets from FilterPetsState, remove previous pet cards and create a new
+    // pet card panel and show it on the view
+    private void newPetCards(List<entity.Pet> pets) {
+        petCardsContainer.removeAll();
+        boolean isAdmin = (currentRole == Role.ADMIN);
+
+        if (pets != null) {
+            for (entity.Pet pet : pets) {
+                PetCardPanel card = new PetCardPanel(
+                        pet.getPetID(),
+                        pet.getName(),
+                        pet.getBreed(),
+                        pet.getGender(),
+                        pet.getVaccine(),
+                        pet.getAge(),
+                        (int) pet.getWeight(),
+                        pet.getImagePath(),
+                        isAdmin
+                );
+                // enable pet removal only for admins when the handler is available
+                if (isAdmin && removePetHandler != null) {
+                    card.setRemovePetAction(removePetHandler::removePet);
+                }
 
             ViewPetDetailsController detailsController =
                     detailsControllerFactory.apply(
