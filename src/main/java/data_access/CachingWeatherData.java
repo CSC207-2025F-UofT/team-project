@@ -2,8 +2,9 @@ package data_access;
 
 import entity.WeatherData;
 import use_case.algorithm.WeatherDataAccessInterface;
-
-public class CachingWeatherData implements WeatherDataAccessInterface {
+import use_case.welcome.WelcomeWeatherDataAccessInterface;
+public class CachingWeatherData implements WeatherDataAccessInterface,
+    WelcomeWeatherDataAccessInterface {
 
   private final WeatherDataAccessInterface weatherDataAccess;
   private WeatherData cachedWeather;
