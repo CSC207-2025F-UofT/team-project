@@ -1,3 +1,4 @@
+
 package interface_adapter.Login;
 
 import interface_adapter.ViewManagerModel;
@@ -8,35 +9,47 @@ import use_case.Login.LoginOutputBoundary;
 import use_case.Login.LoginOutputData;
 
 /**
- * Updates login state and navigates to search after successful login
+ * Updates login state and navigates to search after successful login.
  */
-
 public class LoginPresenter implements LoginOutputBoundary {
+
+    /**
+     * The view model for the login form.
+     */
     private final LoginViewModel loginViewModel;
+
+    /**
+     * The view model for the logged-in user.
+     */
     private final LoggedInViewModel loggedInViewModel;
+
+    /**
+     * The model responsible for application navigation.
+     */
     private final ViewManagerModel viewManagerModel;
 
     /**
-     * Creates a LoginPresenter with the dependencies required for its operation
+     * Creates a LoginPresenter with the required dependencies.
      *
-     * @param viewManagerModel the model responsible for application navigation
-     * @param loggedInViewModel the view model for the logged-in user
-     * @param loginViewModel the view model for the login form
+     * @param managerModel the model responsible for application navigation
+     * @param loggedInModel the view model for the logged-in user
+     * @param loginModel the view model for the login form
      */
-    public LoginPresenter(ViewManagerModel viewManagerModel,
-                          LoggedInViewModel loggedInViewModel,
-                          LoginViewModel loginViewModel) {
-        this.viewManagerModel = viewManagerModel;
-        this.loggedInViewModel = loggedInViewModel;
-        this.loginViewModel = loginViewModel;
+    public LoginPresenter(final ViewManagerModel managerModel,
+                          final LoggedInViewModel loggedInModel,
+                          final LoginViewModel loginModel) {
+        this.viewManagerModel = managerModel;
+        this.loggedInViewModel = loggedInModel;
+        this.loginViewModel = loginModel;
     }
 
     /**
-     * Updates view state to reflect a successful Login request
+     * Updates view state to reflect a successful Login request.
+     *
      * @param response the successful use case response
      */
     @Override
-    public void prepareSuccessView(LoginOutputData response) {
+    public void prepareSuccessView(final LoginOutputData response) {
         final LoggedInState loggedInState = loggedInViewModel.getState();
         loggedInState.setUsername(response.getUsername());
         this.loggedInViewModel.notifyStateChanged();
@@ -49,11 +62,12 @@ public class LoginPresenter implements LoginOutputBoundary {
     }
 
     /**
-     * Updates view state to display a failed Login request
+     * Updates view state to display a failed Login request.
+     *
      * @param error the message describing the failure
      */
     @Override
-    public void prepareFailView(String error) {
+    public void prepareFailView(final String error) {
         final LoginState loginState = loginViewModel.getState();
         loginState.setLoginError(error);
         loginViewModel.notifyStateChanged();

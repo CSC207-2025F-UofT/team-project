@@ -1,3 +1,4 @@
+
 package interface_adapter.Logout;
 
 import interface_adapter.ViewManagerModel;
@@ -9,43 +10,56 @@ import use_case.Logout.LogoutOutputBoundary;
 import use_case.Logout.LogoutOutputData;
 
 /**
- * Clears logged-in view state and returns the application to login
+ * Clears logged-in view state and returns the application to login.
  */
 public class LogoutPresenter implements LogoutOutputBoundary {
-        private LoggedInViewModel loggedInViewModel;
-        private ViewManagerModel viewManagerModel;
-        private LoginViewModel loginViewModel;
 
     /**
-     * Creates a LogoutPresenter with the dependencies required for its operation
-     *
-     * @param viewManagerModel the model responsible for application navigation
-     * @param loggedInViewModel the view model for the logged-in user
-     * @param loginViewModel the view model for the login form
+     * The view model for the logged-in user.
      */
-        public LogoutPresenter(ViewManagerModel viewManagerModel,
-                               LoggedInViewModel loggedInViewModel,
-                               LoginViewModel loginViewModel) {
-            this.viewManagerModel = viewManagerModel;
-            this.loggedInViewModel = loggedInViewModel;
-            this.loginViewModel = loginViewModel;
-        }
+    private LoggedInViewModel loggedInViewModel;
 
     /**
-     * Updates view state to reflect a successful Logout request
+     * The model responsible for application navigation.
+     */
+    private ViewManagerModel viewManagerModel;
+
+    /**
+     * The view model for the login form.
+     */
+    private LoginViewModel loginViewModel;
+
+    /**
+     * Creates a LogoutPresenter with the required dependencies.
+     *
+     * @param managerModel the model for application navigation
+     * @param loggedInModel the view model for the logged-in user
+     * @param loginModel the view model for the login form
+     */
+    public LogoutPresenter(final ViewManagerModel managerModel,
+                           final LoggedInViewModel loggedInModel,
+                           final LoginViewModel loginModel) {
+        this.viewManagerModel = managerModel;
+        this.loggedInViewModel = loggedInModel;
+        this.loginViewModel = loginModel;
+    }
+
+    /**
+     * Updates view state to reflect a successful Logout request.
+     *
      * @param response the successful use case response
      */
     @Override
-        public void prepareSuccessView(LogoutOutputData response) {
-            final LoggedInState loggedInState = loggedInViewModel.getState();
-            loggedInState.setUsername("");
-            loggedInViewModel.notifyStateChanged();
+    public void prepareSuccessView(final LogoutOutputData response) {
+        final LoggedInState loggedInState = loggedInViewModel.getState();
+        loggedInState.setUsername("");
+        loggedInViewModel.notifyStateChanged();
 
-            final LoginState loginState = loginViewModel.getState();
-            loginState.setUsername(response.getUsername());
-            loginViewModel.notifyStateChanged();
+        final LoginState loginState = loginViewModel.getState();
+        loginState.setUsername(response.getUsername());
+        loginViewModel.notifyStateChanged();
 
-            this.viewManagerModel.setState(LoginViewModel.VIEW_NAME);
-            this.viewManagerModel.notifyViewChanged();
-        }
+        this.viewManagerModel.setState(LoginViewModel.VIEW_NAME);
+        this.viewManagerModel.notifyViewChanged();
+    }
 }

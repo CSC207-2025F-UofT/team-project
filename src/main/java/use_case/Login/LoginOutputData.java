@@ -1,25 +1,31 @@
+
 package use_case.Login;
 
 /**
- * Carries the authenticated username to the login presenter
+ * Carries the authenticated username to the login presenter.
  */
 public class LoginOutputData {
+
+    /**
+     * The authenticated username.
+     */
     private final String username;
 
     /**
-     * Creates LoginOutputData with the dependencies for its operation
+     * Creates LoginOutputData with the authenticated username.
      *
-     * @param username the username associated with the account
+     * @param outputUsername the username associated with the account
      */
-    public LoginOutputData(String username){
-        this.username = username;
+    public LoginOutputData(final String outputUsername) {
+        this.username = outputUsername;
     }
 
     /**
-     * Returns the username
+     * Returns the username.
+     *
      * @return username
      */
-    public String getUsername(){
+    public String getUsername() {
         return username;
     }
 }
