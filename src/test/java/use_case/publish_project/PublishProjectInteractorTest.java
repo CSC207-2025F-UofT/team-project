@@ -5,9 +5,12 @@ import entity.User;
 import org.junit.jupiter.api.Test;
 import use_case.authentication.UserSession;
 
+import java.io.IOException;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 public class PublishProjectInteractorTest {
+
     @Test
     void successPublishNewProject() {
         // input data
@@ -18,6 +21,8 @@ public class PublishProjectInteractorTest {
         UserSession userSession = getUserSession();
 
         // DAOs
+        boolean[] written = { false };
+        boolean[] saved = { false };
         LocalDataAccessInterface localDAO = new LocalDataAccessInterface() {
             @Override
             public Project findProject(String projectId) {
@@ -26,13 +31,24 @@ public class PublishProjectInteractorTest {
                 }
                 return null;
             }
+
+            @Override
+            public void writeProject(Project p) {
+                written[0] = true;
+            }
+
+            @Override
+            public void markSaved(String projectId) {
+                saved[0] = true;
+                assertEquals("1351", projectId);
+            }
         };
 
         boolean[] added = { false };
         boolean[] modified = { false };
         PublishProjectDataAccessInterface communityDAO = new PublishProjectDataAccessInterface() {
             @Override
-            public void addToCommunity(Project project, String projectId, String name, String description,
+            public void addToCommunity(Project p, String projectId, String name, String description,
                                        String userId, String displayName) {
                 added[0] = true;
                 assertEquals("1351", projectId);
@@ -43,7 +59,7 @@ public class PublishProjectInteractorTest {
             }
 
             @Override
-            public void modifyInCommunity(Project project, String projectId, String name, String description,
+            public void modifyInCommunity(Project p, String projectId, String name, String description,
                                           String userId, String displayName) {
                 modified[0] = true;
             }
@@ -73,6 +89,8 @@ public class PublishProjectInteractorTest {
         assertTrue(project.getIsPublished());
         assertTrue(added[0]);
         assertFalse(modified[0]);
+        assertTrue(written[0]);
+        assertTrue(saved[0]);
     }
 
     @Test
@@ -86,6 +104,8 @@ public class PublishProjectInteractorTest {
         UserSession userSession = getUserSession();
 
         // DAOs
+        boolean[] written = { false };
+        boolean[] saved = { false };
         LocalDataAccessInterface localDAO = new LocalDataAccessInterface() {
             @Override
             public Project findProject(String projectId) {
@@ -94,19 +114,30 @@ public class PublishProjectInteractorTest {
                 }
                 return null;
             }
+
+            @Override
+            public void writeProject(Project p) {
+                written[0] = true;
+            }
+
+            @Override
+            public void markSaved(String projectId) {
+                saved[0] = true;
+                assertEquals("1351", projectId);
+            }
         };
 
         boolean[] added = { false };
         boolean[] modified = { false };
         PublishProjectDataAccessInterface communityDAO = new PublishProjectDataAccessInterface() {
             @Override
-            public void addToCommunity(Project project, String projectId, String name, String description,
+            public void addToCommunity(Project p, String projectId, String name, String description,
                                        String userId, String displayName) {
                 added[0] = true;
             }
 
             @Override
-            public void modifyInCommunity(Project project, String projectId, String name, String description,
+            public void modifyInCommunity(Project p, String projectId, String name, String description,
                                           String userId, String displayName) {
                 modified[0] = true;
                 assertEquals("1351", projectId);
@@ -123,7 +154,7 @@ public class PublishProjectInteractorTest {
             @Override
             public void prepareSuccessView(PublishProjectOutputData outputData) {
                 successCalled[0] = true;
-                assertEquals("myProject", outputData.getName());
+                assertEquals("myProjectUpdated", outputData.getName());
             }
 
             @Override
@@ -141,6 +172,68 @@ public class PublishProjectInteractorTest {
         assertTrue(project.getIsPublished());
         assertFalse(added[0]);
         assertTrue(modified[0]);
+        assertTrue(written[0]);
+        assertTrue(saved[0]);
+    }
+
+    @Test
+    void failureLocalSaveIOExceptionTest() {
+        PublishProjectInputData inputData = new PublishProjectInputData(
+                "1351", "myProject", "test for publishing use case");
+        Project project = new Project("myProject", "1351");
+        UserSession userSession = getUserSession();
+
+        LocalDataAccessInterface localDAO = new LocalDataAccessInterface() {
+            @Override
+            public Project findProject(String projectId) {
+                if (projectId.equals("1351")) {
+                    return project;
+                }
+                return null;
+            }
+
+            @Override
+            public void writeProject(Project p) throws IOException {
+                throw new IOException("Disk full");
+            }
+
+            @Override
+            public void markSaved(String projectId) {
+                fail("markSaved should not be called if writeProject fails.");
+            }
+        };
+
+        PublishProjectDataAccessInterface communityDAO = new PublishProjectDataAccessInterface() {
+            @Override
+            public void addToCommunity(Project p, String projectId, String name, String description,
+                                       String userId, String displayName) {
+            }
+
+            @Override
+            public void modifyInCommunity(Project p, String projectId, String name, String description,
+                                          String userId, String displayName) {
+            }
+        };
+
+        boolean[] failCalled = { false };
+        PublishProjectOutputBoundary presenter = new PublishProjectOutputBoundary() {
+            @Override
+            public void prepareSuccessView(PublishProjectOutputData outputData) {
+                fail("Use case success is unexpected.");
+            }
+
+            @Override
+            public void prepareFailView(String error) {
+                failCalled[0] = true;
+                assertEquals("Published to community, but failed to save locally: Disk full", error);
+            }
+        };
+
+        PublishProjectInteractor interactor = new PublishProjectInteractor(
+                localDAO, communityDAO, presenter, userSession);
+        interactor.execute(inputData);
+
+        assertTrue(failCalled[0]);
     }
 
     @Test
@@ -170,6 +263,14 @@ public class PublishProjectInteractorTest {
             @Override
             public Project findProject(String projectId) {
                 return null;
+            }
+
+            @Override
+            public void writeProject(Project project) throws IOException {
+            }
+
+            @Override
+            public void markSaved(String projectId) {
             }
         };
 
@@ -228,6 +329,14 @@ public class PublishProjectInteractorTest {
             public Project findProject(String projectId) {
                 return null;
             }
+
+            @Override
+            public void writeProject(Project project) throws IOException {
+            }
+
+            @Override
+            public void markSaved(String projectId) {
+            }
         };
 
         boolean[] added = { false };
@@ -284,6 +393,14 @@ public class PublishProjectInteractorTest {
             @Override
             public Project findProject(String projectId) {
                 return null;
+            }
+
+            @Override
+            public void writeProject(Project project) throws IOException {
+            }
+
+            @Override
+            public void markSaved(String projectId) {
             }
         };
 
@@ -342,6 +459,14 @@ public class PublishProjectInteractorTest {
             public Project findProject(String projectId) {
                 return null;
             }
+
+            @Override
+            public void writeProject(Project project) throws IOException {
+            }
+
+            @Override
+            public void markSaved(String projectId) {
+            }
         };
 
         boolean[] added = { false };
@@ -399,6 +524,14 @@ public class PublishProjectInteractorTest {
             public Project findProject(String projectId) {
                 return null;
             }
+
+            @Override
+            public void writeProject(Project project) throws IOException {
+            }
+
+            @Override
+            public void markSaved(String projectId) {
+            }
         };
 
         boolean[] added = { false };
@@ -445,7 +578,6 @@ public class PublishProjectInteractorTest {
     private static UserSession getUserSession() {
         User user = new User("1109", "Demo", "demo@example.com", "DemoPassword123");
 
-        // user session
         return new UserSession() {
             private User currentUser = user;
 

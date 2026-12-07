@@ -95,7 +95,7 @@ class ProjectStorageTest {
         Project project = new Project("Original");
         BufferedImage pixels = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
         pixels.setRGB(0, 0, 0xFF123456);
-        project.getCanvas().addLayer(new Image("Image", 0, 0, "unused.png", pixels));
+        project.getCanvas().addLayer(new Image(project.getId(), "Image", 0, 0, "unused.png", pixels));
         return project;
     }
 

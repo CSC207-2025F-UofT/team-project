@@ -128,6 +128,16 @@ public class ExportProjectInteractorTest {
         }
 
         @Override
+        public void setCurrentProject(Project project) {
+
+        }
+
+        @Override
+        public Project getCurrentProject() {
+            return null;
+        }
+
+        @Override
         public boolean containsProject(String projectId) {
             return project.getId().equals(projectId);
         }

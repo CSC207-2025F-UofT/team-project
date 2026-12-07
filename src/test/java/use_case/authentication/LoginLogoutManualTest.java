@@ -1,5 +1,7 @@
 package use_case.authentication;
 
+import data_access.FileUserDataAccessObject;
+import data_access.SavedProjectsDataAccess;
 import entity.User;
 import use_case.login.LoginInputData;
 import use_case.login.LoginInteractor;
@@ -9,15 +11,19 @@ import use_case.logout.LogoutInteractor;
 import use_case.logout.LogoutOutputBoundary;
 import data_access.Pbkdf2PasswordHasher;
 
+import java.io.File;
+import java.nio.file.Path;
+
 /**
  * Manual checks for login and logout.
  */
 public class LoginLogoutManualTest {
 
     public static void main(String[] args) {
-        InMemoryUserDataAccessObject users =
-                new InMemoryUserDataAccessObject();
-        InMemoryUserSession session = new InMemoryUserSession();
+        SavedProjectsDataAccess users =
+                new SavedProjectsDataAccess();
+        Path userFile = new File("local_data/auth-preview/users.csv").toPath();
+        FileUserDataAccessObject session = new FileUserDataAccessObject(userFile);
         TestPresenter presenter = new TestPresenter();
 
 
@@ -29,10 +35,10 @@ public class LoginLogoutManualTest {
                 "Elya",
                 "elya@example.com",
                 hasher.hash("correct-password"));
-        users.save(user);
+        session.save(user);
 
         LoginInteractor login = new LoginInteractor(
-                users, hasher, session, presenter);
+                session, hasher, session, presenter);
 
         LogoutInteractor logout =
                 new LogoutInteractor(session, presenter);
@@ -69,7 +75,7 @@ public class LoginLogoutManualTest {
         check(presenter.success, "Logout succeeds");
         check(session.getCurrentUser() == null,
                 "Logout clears the session");
-        check(users.findByEmail("elya@example.com") == user,
+        check(session.findByEmail("elya@example.com") == user,
                 "Logout does not delete the account");
 
         logout.execute();

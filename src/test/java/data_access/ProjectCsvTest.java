@@ -24,7 +24,9 @@ class ProjectCsvTest {
     @ValueSource(strings = {"My \"Collage\"", "\"Collage\"", "My, \"Collage\"",
             "Two \"\" quotes", "Plain name", "名字"})
     void quotedNamesAndPathsSurviveSaveAndOpen(String name) throws IOException {
-        Path index = directory.resolve("storage, \"quoted\"").resolve("projects.csv");
+        boolean isWindows = System.getProperty("os.name").toLowerCase().contains("win");
+        String folderName = isWindows ? "storage, 'quoted'" : "storage, \"quoted\"";
+        Path index = directory.resolve(folderName).resolve("projects.csv");
         SavedProjectsDataAccess writer = new SavedProjectsDataAccess(index);
         Project original = new Project(name);
         original.getPalette().setName(name);

@@ -9,12 +9,15 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.open_project.OpenProjectPresenter;
+import use_case.authentication.UserSession;
 import use_case.open_project.*;
 import use_case.save_project.*;
 import use_case.create_project.*;
+import use_case.undo_redo.EditHistory;
 import view.ViewManager;
 
 import java.awt.image.BufferedImage;
+import java.io.File;
 import java.nio.file.*;
 import java.util.*;
 
@@ -44,7 +47,8 @@ public class OpenProjectTest {
     @org.junit.jupiter.api.Test
     void saveOpenWorkflowPreservesStateAndRejectsInvalidRequests() throws Exception {
         Path index = directory.resolve("local_data/projects.csv");
-        InMemoryUserSession session = new InMemoryUserSession();
+        Path userFile = new File("local_data/auth-preview/users.csv").toPath();
+        UserSession session = new FileUserDataAccessObject(userFile);
         User user = new User("test", "Test User", "test@example.com", "hash");
         session.setCurrentUser(user);
         SavedProjectsDataAccess initial = new SavedProjectsDataAccess(index);
@@ -53,7 +57,7 @@ public class OpenProjectTest {
         project.getCanvas().changeBackgroundColor("#F0F0F0");
         project.getPalette().setName("Test palette");
         project.getPalette().generate("#FF0000", "test", Arrays.asList("#FF0000", "#0000FF"));
-        Drawing drawing = new Drawing("Ink", 2, 3);
+        Drawing drawing = new Drawing("1", "Ink", 2, 3);
         drawing.adjustTransparency(0.5);
         Stroke stroke = new Stroke("#FF0000", 3);
         stroke.addPoint(1, 1); stroke.addPoint(8, 8);
@@ -61,9 +65,9 @@ public class OpenProjectTest {
         project.getCanvas().addLayer(drawing);
         BufferedImage pixels = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
         pixels.setRGB(0, 0, 0xFF0000FF);
-        Image image = new Image("Photo", 3, 4, "unused-original.png", pixels);
+        Image image = new Image("2", "Photo", 3, 4, "unused-original.png", pixels);
         project.getCanvas().addLayer(image);
-        Drawing hidden = new Drawing("Hidden", 0, 0);
+        Drawing hidden = new Drawing("3", "Hidden", 0, 0);
         hidden.toggleLayer();
         project.getCanvas().addLayer(hidden);
         initial.setCurrentProject(project);
@@ -171,7 +175,7 @@ public class OpenProjectTest {
             HomeViewModel uiHome = new HomeViewModel();
             ViewManagerModel uiViews = new ViewManagerModel();
             view.HomeView homeView = new view.HomeView(uiHome);
-            view.CanvasView canvasView = new view.CanvasView(uiCanvas, uiDraw, new interface_adapter.draw_shape.DrawShapeViewModel(), new interface_adapter.colour_palette.ColourPaletteViewModel(), new interface_adapter.search_for_image.SearchForImageViewModel());
+            view.CanvasView canvasView = new view.CanvasView(uiCanvas, uiDraw, new interface_adapter.draw_shape.DrawShapeViewModel(), new interface_adapter.colour_palette.ColourPaletteViewModel(), new interface_adapter.search_for_image.SearchForImageViewModel(), views);
             ViewManager manager = new ViewManager(uiViews);
             manager.addView(HomeViewModel.VIEW_NAME, homeView);
             manager.addView(CanvasViewModel.VIEW_NAME, canvasView);
@@ -223,8 +227,9 @@ public class OpenProjectTest {
         check(displayed.getStrokes().get(0).getStrokeId().equals(restoredInk.getStrokes().get(0).getStrokeId()),
                 "Open keeps stroke IDs for Select tool");
         reader.setCurrentProject(loaded);
+        EditHistory editHistory = new EditHistory();
         new use_case.free_draw.FreeDrawInteractor(reader,
-                new interface_adapter.free_draw.FreeDrawPresenter(free, canvas))
+                new interface_adapter.free_draw.FreeDrawPresenter(free, canvas), editHistory)
                 .execute(new use_case.free_draw.FreeDrawInputData(restoredInk.getLayerId(), "#000000", 2,
                         Arrays.asList(new java.awt.geom.Point2D.Double(5, 6))));
         check(displayed.getStrokes().size() == 2 && restoredInk.getStrokes().size() == 2,
