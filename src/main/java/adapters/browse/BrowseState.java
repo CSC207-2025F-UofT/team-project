@@ -72,8 +72,4 @@ public final class BrowseState {
     public boolean isEmpty() {
         return cards.isEmpty();
     }
-
-    public int getLoadedCount() {
-        return cards.size();
-    }
 }

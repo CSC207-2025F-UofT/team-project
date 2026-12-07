@@ -17,20 +17,24 @@ class LogoutPresenterTest {
 
     @Test
     void successGoesToLoginAndClearsTheTaskbar() {
-        viewModel.setState(new TaskbarState("Saved.", ""));
+        viewModel.setState(new TaskbarState("alice", "Saved.", ""));
 
         presenter.prepareSuccessView(new LogoutOutputData("alice"));
 
         assertEquals("login", viewManagerModel.getActiveView());
         assertEquals("", viewModel.getState().getMessage());
         assertEquals("", viewModel.getState().getError());
+        assertEquals("", viewModel.getState().getUsername());
     }
 
     @Test
     void failureShowsErrorAndStaysOnTheCurrentView() {
+        viewModel.setState(new TaskbarState("alice", "", ""));
+
         presenter.prepareFailView("Could not save.");
 
         assertEquals("Could not save.", viewModel.getState().getError());
         assertNull(viewManagerModel.getActiveView());
+        assertEquals("alice", viewModel.getState().getUsername());
     }
 }

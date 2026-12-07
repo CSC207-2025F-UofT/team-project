@@ -21,6 +21,7 @@ class SaveUserPresenterTest {
         presenter.prepareSuccessView(new SaveUserOutputData("alice"));
 
         assertEquals(SaveUserPresenter.SAVED_MESSAGE, viewModel.getState().getMessage());
+        assertEquals("alice", viewModel.getState().getUsername());
         assertEquals("", viewModel.getState().getError());
         assertEquals(1, published.size());
     }
@@ -33,5 +34,6 @@ class SaveUserPresenterTest {
 
         assertEquals("Could not save.", viewModel.getState().getError());
         assertEquals("", viewModel.getState().getMessage());
+        assertEquals("alice", viewModel.getState().getUsername());
     }
 }

@@ -16,13 +16,13 @@ public final class SaveUserPresenter implements SaveUserOutputBoundary {
 
     @Override
     public void prepareSuccessView(SaveUserOutputData outputData) {
-        taskbarViewModel.setState(new TaskbarState(SAVED_MESSAGE, ""));
+        taskbarViewModel.setState(new TaskbarState(outputData.getUsername(), SAVED_MESSAGE, ""));
         taskbarViewModel.firePropertyChanged();
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-        taskbarViewModel.setState(new TaskbarState("", errorMessage));
+        taskbarViewModel.setState(taskbarViewModel.getState().withStatus("", errorMessage));
         taskbarViewModel.firePropertyChanged();
     }
 }

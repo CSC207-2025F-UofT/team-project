@@ -3,8 +3,6 @@ package uses.login;
 import entity.User;
 import uses.session.UserSession;
 
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Optional;
 
 public class LoginInteractor implements LoginInputBoundary {
@@ -36,11 +34,7 @@ public class LoginInteractor implements LoginInputBoundary {
                 return;
             }
             User user = maybeUser.get();
-            HashMap<String, HashSet<String>> outfitProductIds = new HashMap<>();
-            for (String outfitName : user.getOutfitNames()) {
-                outfitProductIds.put(outfitName, user.getOutfitItemIds(outfitName));
-            }
-            loginOutputData = new LoginOutputData(user.getUsername(), outfitProductIds);
+            loginOutputData = new LoginOutputData(user.getUsername());
             session.logIn(user);
         } catch (RuntimeException exception) {
             loginPresenter.prepareFailView("Could not log in. Please try again.");

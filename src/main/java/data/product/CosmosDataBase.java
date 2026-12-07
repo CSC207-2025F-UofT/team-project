@@ -15,7 +15,6 @@ import uses.browse.BrowseFilters;
 import uses.browse.BrowseDataAccessInterface;
 import uses.browse.ProductBlock;
 import uses.saveOutfitSelection.SaveOutfitSelectionDataAccessInterface;
-import uses.toggleSaveProduct.ToggleSaveProductDataAccessInterface;
 import uses.viewProduct.ViewProductDataAccessInterface;
 
 import java.util.ArrayList;
@@ -34,7 +33,7 @@ import java.util.Optional;
  * product's page.
  */
 public class CosmosDataBase implements BrowseDataAccessInterface, ProductLookup,
-        ToggleSaveProductDataAccessInterface, SaveOutfitSelectionDataAccessInterface,
+        SaveOutfitSelectionDataAccessInterface,
         ViewProductDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
     /** The most IDs sent in one {@code IN (...)} lookup, to keep each query small. */

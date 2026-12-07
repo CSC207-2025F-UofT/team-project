@@ -1,18 +1,22 @@
 package adapters.signup;
 
 import adapters.ViewManagerModel;
+import adapters.taskbar.TaskbarState;
+import adapters.taskbar.TaskbarViewModel;
 import uses.signup.SignupOutputBoundary;
 import uses.signup.SignupOutputData;
 
 public class SignupPresenter implements SignupOutputBoundary {
     private final SignupViewModel signupViewModel;
     private final ViewManagerModel viewManagerModel;
+    private final TaskbarViewModel taskbarViewModel;
     private final String nextViewName;
 
     public SignupPresenter(SignupViewModel signupViewModel, ViewManagerModel viewManagerModel,
-                           String nextViewName) {
+                           TaskbarViewModel taskbarViewModel, String nextViewName) {
         this.signupViewModel = signupViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.taskbarViewModel = taskbarViewModel;
         this.nextViewName = nextViewName;
     }
 
@@ -21,6 +25,9 @@ public class SignupPresenter implements SignupOutputBoundary {
         // Tells the view that the request has finished.
         signupViewModel.setState(new SignupState());
         signupViewModel.firePropertyChanged();
+        // The taskbar on the next page shows who is logged in.
+        taskbarViewModel.setState(new TaskbarState(outputData.getUsername(), "", ""));
+        taskbarViewModel.firePropertyChanged();
         viewManagerModel.setActiveView(nextViewName);
         viewManagerModel.firePropertyChanged();
     }

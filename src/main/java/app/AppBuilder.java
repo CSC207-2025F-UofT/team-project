@@ -155,14 +155,14 @@ public class AppBuilder {
                 saveUserController, logoutController);
 
         SignupPresenter signupPresenter = new SignupPresenter(
-                signupViewModel, viewManagerModel, viewModel.getViewName());
+                signupViewModel, viewManagerModel, taskbarViewModel, viewModel.getViewName());
         SignupInteractor signupInteractor = new SignupInteractor(
                 userDataBase, signupPresenter, userFactory, session);
         SignupView signupView = new SignupView(
                 new SignupController(signupInteractor), signupViewModel,
                 loginViewModel.getViewName(), viewManagerModel);
         LoginPresenter loginPresenter = new LoginPresenter(
-                loginViewModel, viewManagerModel, viewModel.getViewName());
+                loginViewModel, viewManagerModel, taskbarViewModel, viewModel.getViewName());
         LoginInteractor loginInteractor = new LoginInteractor(userDataBase, loginPresenter, session);
         LoginView loginView = new LoginView(new LoginController(loginInteractor),
                 loginViewModel, signupViewModel.getViewName(), viewManagerModel);
