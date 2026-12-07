@@ -15,6 +15,7 @@ import interface_adapter.Workout.WorkoutDraftViewModel;
 import interface_adapter.Workout.WorkoutDraftViewModelListener;
 import interface_adapter.Workout.Workout_Draft_Access.WorkoutDraftAccessController;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseController;
+import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseState;
 import interface_adapter.Workout.Workout_Draft_Add_Exercise.WorkoutDraftAddExerciseViewModel;
 import interface_adapter.Workout.Workout_Draft_Discard.WorkoutDraftDiscardController;
 import interface_adapter.Workout.Workout_Submit.WorkoutSubmitController;
@@ -34,6 +35,7 @@ public class WorkoutDraftView extends JPanel implements MasterViewListener, Work
     private final MasterViewManager masterViewManager;
     private final WorkoutDraftViewModel workoutDraftViewModel;
     private final ExerciseAccessViewModel exerciseAccessViewModel;
+    private final WorkoutDraftAddExerciseViewModel workoutDraftAddExerciseViewModel;
     private final JLabel heading = new JLabel();
     private final JButton backButton = new JButton("\u2190 Discard Workout");
     private final JPanel exerciseContainer = new JPanel();
@@ -56,11 +58,12 @@ public class WorkoutDraftView extends JPanel implements MasterViewListener, Work
         this.masterViewManager = masterViewManager;
         this.workoutDraftViewModel = workoutDraftViewModel;
         this.exerciseAccessViewModel = java.util.Objects.requireNonNull(exerciseAccessViewModel);
+        this.workoutDraftAddExerciseViewModel = workoutDraftAddExerciseViewModel;
         setLayout(new BorderLayout());
 
         JPanel mainContent = buildMainContent();
 
-        workoutDraftAddExerciseView = new WorkoutDraftAddExerciseView(workoutDraftAddExerciseViewModel,
+        workoutDraftAddExerciseView = new WorkoutDraftAddExerciseView(workoutDraftViewModel, workoutDraftAddExerciseViewModel,
                 this::closeAddExerciseView);
 
         // Both children fill the same area; the palette layer is on top.
@@ -84,7 +87,7 @@ public class WorkoutDraftView extends JPanel implements MasterViewListener, Work
             addExerciseButton.setEnabled(false);
             backButton.setEnabled(false);
             completeButton.setEnabled(false);
-            workoutDraftAddExerciseView.open();
+            workoutDraftAddExerciseView.open(false);
             updateActionButtons();
         });
         addRoutineButton.addActionListener(event -> {
@@ -250,12 +253,26 @@ public class WorkoutDraftView extends JPanel implements MasterViewListener, Work
     }
 
     /** Render each exercise in its original list order. */
-    public void renderExercises(List<ExerciseData> exercises) {
+    public void renderExercises(List<ExerciseData> exercises, List<String> uncommittedRoutineExercises) {
         exerciseContainer.removeAll();
         if (exercises == null || exercises.isEmpty()) {
-            JLabel empty = new JLabel("No exercises yet.");
+            JLabel empty = new JLabel("No exercises recorded yet.");
             empty.setAlignmentX(Component.LEFT_ALIGNMENT);
             exerciseContainer.add(empty);
+            if (uncommittedRoutineExercises != null || uncommittedRoutineExercises.equals(List.of())) {
+                int startIndex = 0;
+                for (String exerciseName : uncommittedRoutineExercises) {
+                    ExerciseData uncommittedRoutineExerciseData = new ExerciseData(exerciseName, 0, 0, 0);
+
+                    JButton card =  createExerciseCard(uncommittedRoutineExerciseData);
+                    card.addActionListener(event -> {
+                        presetAddExerciseView(
+                                uncommittedRoutineExerciseData,
+                                startIndex);});
+                    exerciseContainer.add(card);
+                    exerciseContainer.add(Box.createVerticalStrut(12));
+                }
+            }
         } else {
             for (int i = 0; i < exercises.size(); i++) {
                 final int exerciseIndex = i;
@@ -264,6 +281,19 @@ public class WorkoutDraftView extends JPanel implements MasterViewListener, Work
 
                 JButton card = createExerciseCard(exercise);
                 card.addActionListener(event -> openExercise(exercise, exerciseIndex));
+                exerciseContainer.add(card);
+                exerciseContainer.add(Box.createVerticalStrut(12));
+            }
+            // start at the next exercise index in exercise container
+            int currentExerciseIndex = exercises.size();
+            for (String exerciseName : uncommittedRoutineExercises) {
+                ExerciseData uncommittedRoutineExerciseData = new ExerciseData(exerciseName, 0, 0, 0);
+
+                JButton card =  createExerciseCard(uncommittedRoutineExerciseData);
+                card.addActionListener(event -> {
+                    presetAddExerciseView(
+                            uncommittedRoutineExerciseData,
+                            currentExerciseIndex - exercises.size());});
                 exerciseContainer.add(card);
                 exerciseContainer.add(Box.createVerticalStrut(12));
             }
@@ -303,6 +333,13 @@ public class WorkoutDraftView extends JPanel implements MasterViewListener, Work
         card.setPreferredSize(new Dimension(240, 112));
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 112));
         return card;
+    }
+
+    private void presetAddExerciseView(ExerciseData uncommittedRoutineExercise, int index) {
+        final WorkoutDraftAddExerciseState state = workoutDraftAddExerciseViewModel.getState();
+        state.setExerciseName(uncommittedRoutineExercise.getName());
+        workoutDraftAddExerciseView.setEraseIndex(index);
+        workoutDraftAddExerciseView.open(true);
     }
 
     private void openExercise(ExerciseData exercise, int exerciseIndex) {
@@ -351,10 +388,11 @@ public class WorkoutDraftView extends JPanel implements MasterViewListener, Work
         if (state.getWorkoutDraft() != null && state.getWorkoutDraft().getWorkout() != null) {
             heading.setText(state.getWorkoutDraft().getWorkout().getName());
             List<ExerciseData> exercises = state.getWorkoutDraft().getWorkout().getExercises();
-            renderExercises(exercises == null ? List.of() : exercises);
+            List<String> uncommittedRoutineExercises = state.getUncommittedRoutineExercises();
+            renderExercises(exercises == null ? List.of() : exercises, uncommittedRoutineExercises == null ? List.of() : uncommittedRoutineExercises);
         } else {
             heading.setText("Workout");
-            renderExercises(List.of());
+            renderExercises(List.of(), List.of());
         }
         updateActionButtons();
     }

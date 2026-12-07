@@ -93,8 +93,30 @@ final class HistoryViewSupport {
     }
 
     // ExerciseEntry has no measurement-type metadata. Do not guess units.
-    static String repsOrDistance(ExerciseEntry exercise) { return number(exercise.getRepsOrDistance()); }
-    static String weightOrTime(ExerciseEntry exercise) { return number(exercise.getWeightOrTime()); }
+    static String repsOrDistance(ExerciseEntry exercise) {
+        if (exercise.getName().toLowerCase(Locale.ROOT).contains("run")) {
+            double convertedDistance = exercise.getRepsOrDistance()/1000;
+            return number(convertedDistance) + " km";
+        }
+        return number(exercise.getRepsOrDistance()); }
+    static String weightOrTime(ExerciseEntry exercise) {
+        if (exercise.getName().toLowerCase(Locale.ROOT).contains("run")) {
+            double rawTime = exercise.getWeightOrTime();
+            return convertSecondsToTime(rawTime);
+        }
+        return number(exercise.getWeightOrTime()) + " kg"; }
+
+
+    private static String convertSecondsToTime(double rawTime) {
+        long totalSeconds = Math.round(rawTime);
+
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+
+        return String.format(Locale.ROOT, "%d:%02d:%02d",
+                hours, minutes, seconds);
+    }
 
     static JButton card(String title, String... details) {
         StringBuilder html = new StringBuilder("<html><b>").append(escape(title)).append("</b>");

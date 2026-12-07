@@ -591,7 +591,7 @@ public class AppBuilder {
             throw new IllegalStateException("Workout draft discard use case already added.");
         }
         final WorkoutDraftDiscardPresenter outputBoundary = new WorkoutDraftDiscardPresenter(
-                masterViewManager, workoutHomepageViewModel);
+                masterViewManager, workoutHomepageViewModel, workoutDraftViewModel);
         final DiscardWorkoutDraftInputBoundary interactor = new DiscardWorkoutDraftInteractor(
                 workoutDraftDataAccess, outputBoundary);
         final WorkoutDraftDiscardController controller = new WorkoutDraftDiscardController(interactor);

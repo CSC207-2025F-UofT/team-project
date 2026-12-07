@@ -49,6 +49,7 @@ public class UseRoutineInteractor implements UseRoutineInputBoundary {
         // Retrieve the current draft, if one exists.
         WorkoutDraft existingDraft = workoutDraftDataAccess.getDraft();
 
+
         List<Exercise> exercises = new ArrayList<>();
 
         // Preserve the exercises already in the current workout.
@@ -56,11 +57,8 @@ public class UseRoutineInteractor implements UseRoutineInputBoundary {
             exercises.addAll(existingDraft.getWorkout().getExercises());
         }
 
-        // Append the exercises from the selected routine.
-        for (String exerciseName : routine.getExercises()) {
-            Exercise exercise = new Exercise(exerciseName, dateTime, 0, 0, 0);
-            exercises.add(exercise);
-        }
+        List<String> routineExercises = routine.getExercises();
+
 
         Workout workout;
         WorkoutDraft draft;
@@ -116,6 +114,6 @@ public class UseRoutineInteractor implements UseRoutineInputBoundary {
         );
 
         outputBoundary.prepareSuccessView(
-                new UseRoutineOutputData(workoutDraftData));
+                new UseRoutineOutputData(workoutDraftData, routineExercises));
     }
 }

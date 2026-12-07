@@ -34,8 +34,7 @@ public final class WorkoutHomepageView extends JPanel
     private static final Color COMPLETED_PRESSED = new Color(214, 239, 220);
     private static final Color COMPLETED_BORDER = new Color(171, 219, 181);
     private static final Color COMPLETED_CHECK = new Color(35, 133, 66);
-    private static final double KG_PER_LB = 0.45359237;
-    private static final double METRES_PER_MILE = 1609.344;
+    private static final double METRES_PER_KM = 1000.0;
 
     private final MasterViewManager masterViewManager;
     private final WorkoutHomepageViewModel viewModel;
@@ -211,12 +210,12 @@ public final class WorkoutHomepageView extends JPanel
             type = "Strength";
             firstLabel = "Reps";
             secondLabel = "Weight";
-            secondValue = formatNumber(second / KG_PER_LB) + " lbs";
+            secondValue = formatNumber(second) + " kg";
         } else if (goal.getType() == GoalType.RUNNING) {
             type = "Running";
             firstLabel = "Distance";
             secondLabel = "Time";
-            firstValue = formatNumber(first / METRES_PER_MILE) + " miles";
+            firstValue = formatNumber(first / METRES_PER_KM) + " km";
             secondValue = formatDuration(second);
         }
 

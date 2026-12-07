@@ -142,12 +142,6 @@ public class RoutineAddExerciseView extends JPanel implements RoutineAddExercise
         errorLabel.setForeground(new Color(180, 30, 30));
         errorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         fields.add(errorLabel);
-        JLabel storageNote = new JLabel("Currently, only the exercise name is saved.");
-        storageNote.setForeground(Color.DARK_GRAY);
-        storageNote.setFont(storageNote.getFont().deriveFont(11f));
-        storageNote.setAlignmentX(Component.LEFT_ALIGNMENT);
-        fields.add(Box.createVerticalStrut(4));
-        fields.add(storageNote);
         // Allow the form to fit smaller windows without clipping the pickers.
         JScrollPane fieldScroll = new JScrollPane(fields);
         fieldScroll.setBorder(BorderFactory.createEmptyBorder());
