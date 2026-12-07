@@ -4,6 +4,7 @@ import data_access.FallbackNpcDialogueGenerator;
 import data_access.FallbackWeatherDataAccessObject;
 import data_access.InMemoryGameStateDataAccessObject;
 import data_access.JsonDialogueDataAccessObject;
+import data_access.JsonIntroDataAccessObject;
 import data_access.JsonItemDataAccessObject;
 import data_access.JsonLocationDataAccessObject;
 import data_access.JsonMidtermWordDataAccessObject;
@@ -20,6 +21,9 @@ import interface_adapter.end_day.EndDayController;
 import interface_adapter.end_day.EndDayPresenter;
 import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
+import interface_adapter.intro.IntroViewModel;
+import interface_adapter.intro.ViewIntroController;
+import interface_adapter.intro.ViewIntroPresenter;
 import interface_adapter.item.InventoryViewModel;
 import interface_adapter.item.ItemController;
 import interface_adapter.item.ItemPresenter;
@@ -106,9 +110,14 @@ import use_case.use_item.UseItemInputBoundary;
 import use_case.use_item.UseItemInteractor;
 import use_case.user.PasswordHasher;
 import use_case.user.UserDataAccessInterface;
+import use_case.view_intro.IntroDataAccessInterface;
+import use_case.view_intro.ViewIntroInputBoundary;
+import use_case.view_intro.ViewIntroInteractor;
+import use_case.view_intro.ViewIntroOutputBoundary;
 import use_case.view_transcript.ViewTranscriptInteractor;
 import view.DialogueView;
 import view.GameView;
+import view.IntroView;
 import view.InventoryPanel;
 import view.LocationView;
 import view.LoginView;
@@ -162,6 +171,8 @@ public class AppBuilder {
             new JsonLocationDataAccessObject("locations.json");
 
     private HudViewModel hudViewModel;
+    /** Kept because two screens start a game: the main menu and the intro. */
+    private NewGameController newGameController;
     private GameView gameView;
     private TitleView titleView;
     private final UserDataAccessInterface userDataAccessObject;
@@ -213,10 +224,34 @@ public class AppBuilder {
         NewGameInputBoundary interactor = new NewGameInteractor(gameStateDataAccessObject, presenter,
                 new OpenMeteoWeatherDataAccessObject(WEATHER_TIMEOUT),
                 new FallbackWeatherDataAccessObject());
-        NewGameController controller = new NewGameController(interactor);
+        newGameController = new NewGameController(interactor);
 
-        titleView = new TitleView(controller);
+        titleView = new TitleView(newGameController);
         cardPanel.add(titleView, titleView.getViewName());
+        return this;
+    }
+
+    /**
+     * Adds the intro (Story 15): the screen where the don explains the
+     * week, and the use case behind it. Requires addNewGameUseCase(),
+     * because New Game opens the intro and the intro's last page starts
+     * the game.
+     */
+    public AppBuilder addIntroUseCase() {
+        IntroViewModel introViewModel = new IntroViewModel();
+        IntroView introView = new IntroView(introViewModel);
+        cardPanel.add(introView, introView.getViewName());
+
+        IntroDataAccessInterface introDataAccessObject = new JsonIntroDataAccessObject("intro.json");
+        ViewIntroOutputBoundary presenter = new ViewIntroPresenter(
+                introViewModel, viewManagerModel, titleView.getViewName());
+        ViewIntroInputBoundary interactor = new ViewIntroInteractor(
+                introDataAccessObject, presenter, userSession::getCurrentUsername);
+        ViewIntroController controller = new ViewIntroController(interactor);
+
+        introView.setViewIntroController(controller);
+        introView.setNewGameController(newGameController);
+        titleView.setViewIntroController(controller);
         return this;
     }
 
