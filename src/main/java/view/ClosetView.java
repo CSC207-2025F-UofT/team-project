@@ -13,12 +13,24 @@ import interface_adapter.browse_closet.BrowseClosetState;
 import interface_adapter.browse_closet.BrowseClosetViewModel;
 import interface_adapter.browse_closet.ClosetItemDisplayData;
 import interface_adapter.welcome.WelcomeController;
-
-import javax.swing.*;
-import javax.swing.plaf.basic.BasicScrollBarUI;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.GridLayout;
+import java.awt.Image;
 import java.util.List;
 import java.util.Objects;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingConstants;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 
 public class ClosetView extends JPanel {
   private BrowseClosetController viewClosetController;

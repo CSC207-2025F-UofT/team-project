@@ -1,6 +1,11 @@
 package app;
 
-import data_access.*;
+import data_access.CachingWeatherData;
+import data_access.ClosetData;
+import data_access.OpenWeatherData;
+import data_access.SecurePasswordHasher;
+import data_access.UserDataAccess;
+import data_access.UserImages;
 import entity.user.UserSession;
 import interface_adapter.SignUp.SignUpController;
 import interface_adapter.SignUp.SignUpPresenter;
@@ -28,10 +33,25 @@ import interface_adapter.questionnaire.QuestionnaireViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomePresenter;
 import interface_adapter.welcome.WelcomeViewModel;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.awt.event.HierarchyEvent;
+import java.util.HashMap;
+import java.util.Map;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
-import use_case.algorithm.*;
+import use_case.algorithm.AlgorithmInputBoundary;
+import use_case.algorithm.AlgorithmInteractor;
+import use_case.algorithm.AlgorithmOutputBoundary;
+import use_case.algorithm.OutfitSelectionMethod;
+import use_case.algorithm.PersonalizedMethod;
+import use_case.algorithm.RandomMethod;
+import use_case.algorithm.WeatherDataAccessInterface;
 import use_case.browse_closet.BrowseClosetInteractor;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
@@ -47,13 +67,15 @@ import use_case.sign_up.SignUpInputBoundary;
 import use_case.sign_up.SignUpInteractor;
 import use_case.sign_up.SignUpOutputBoundary;
 import use_case.welcome.WelcomeInteractor;
-import view.*;
-
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.HierarchyEvent;
-import java.util.HashMap;
-import java.util.Map;
+import view.AddClothingView;
+import view.ClosetView;
+import view.GeneratedOutfitView;
+import view.LoginView;
+import view.ProfileView;
+import view.QuestionnaireView;
+import view.SignUpView;
+import view.ViewManager;
+import view.WelcomeView;
 
 
 /**
@@ -155,7 +177,7 @@ public class AppBuilder {
   public AppBuilder addProfileUseCase() {
     final ProfileOutputBoundary presenter = new ProfilePresenter(profileViewModel, viewManagerModel);
     final ProfileInputBoundary interactor = new ProfileInteractor(userDatabase, presenter, userSession,
-            new OpenWeatherData());
+        new OpenWeatherData());
     final ProfileController controller = new ProfileController(interactor);
 
     profileView.setProfileController(controller);
@@ -280,8 +302,8 @@ public class AppBuilder {
     final ClosetView view = new ClosetView(viewModel);
     final BrowseClosetPresenter presenter = new BrowseClosetPresenter(viewModel);
     final BrowseClosetInteractor interactor = new BrowseClosetInteractor(
-            closetData,
-            presenter);
+        closetData,
+        presenter);
     final BrowseClosetController controller = new BrowseClosetController(interactor);
 
     view.setViewClosetController(controller);
