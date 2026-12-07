@@ -75,11 +75,9 @@ import interface_adapter.view_applications.ViewApplicationsViewModel;
 import interface_adapter.review_application.ReviewApplicationController;
 import interface_adapter.review_application.ReviewApplicationPresenter;
 import interface_adapter.review_application.ReviewApplicationViewModel;
-import interface_adapter.view_pet_details.ViewPetDetailsController;
-import interface_adapter.view_pet_details.ViewPetDetailsPresenter;
-
-import java.util.List;
-import entity.Pet;
+import use_case.view_applications.ViewApplicationsInteractor;
+import use_case.review_application.ReviewApplicationInteractor;
+import frameworks.configuration.ApplicationInitializer;
 
 /**
  * Builds all the objects and connects them. This is the only class that
@@ -239,6 +237,22 @@ public final class Main {
         final AdopterView adopterView = new AdopterView(adopterViewModel, applicationFormViewModel, viewManagerModel);
         adopterView.setTrackApplicationController(trackApplicationController);
         adopterView.setCancelApplicationController(cancelApplicationController);
+
+        adopterView.setPetGalleryButtonAction(event -> {
+
+            petGalleryView.setRole(PetGalleryView.Role.ADOPTER);
+
+            petGalleryView.setPortalButtonAction(e ->
+                    viewManagerModel.switchTo(
+                            adopterViewModel.getViewName()));
+
+            filterPetsController.execute(
+                    "Breed", "Size", "Age", "Gender");
+
+            viewManagerModel.switchTo(
+                    filterPetsViewModel.getViewName());
+        });
+
         cards.add(adopterView, adopterViewModel.getViewName());
         final ApplicationFormView applicationFormView = new ApplicationFormView(applicationFormViewModel,
                 adopterViewModel, viewManagerModel);

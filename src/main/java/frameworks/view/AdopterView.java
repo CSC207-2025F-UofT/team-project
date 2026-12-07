@@ -12,6 +12,7 @@ import use_case.track_application.ApplicationSummary;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
@@ -26,7 +27,7 @@ public class AdopterView extends JPanel implements PropertyChangeListener {
     private final JLabel messageLabel = new JLabel("");
 
     private final JButton petGalleryButton = new JButton("Pet Gallery");
-    private final JButton logoutButton = new JButton("Logout");
+    // private final JButton logoutButton = new JButton("Logout");
     private final JButton adoptButton = new JButton("Adopt a Pet!");
 
     private final JPanel applicationsPanel = new JPanel();
@@ -47,7 +48,7 @@ public class AdopterView extends JPanel implements PropertyChangeListener {
         JPanel topPanel = new JPanel(new BorderLayout());
 
         topPanel.add(petGalleryButton, BorderLayout.WEST);
-        topPanel.add(logoutButton, BorderLayout.EAST);
+        // topPanel.add(logoutButton, BorderLayout.EAST);
 
         // Centre panel
         JPanel centrePanel = new JPanel();
@@ -56,7 +57,11 @@ public class AdopterView extends JPanel implements PropertyChangeListener {
                 new BoxLayout(centrePanel, BoxLayout.Y_AXIS));
 
         welcomeLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        welcomeLabel.setFont(new Font("SansSerif", Font.BOLD, 24));
         adoptButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        adoptButton.setFont(new Font("SansSerif", Font.BOLD, 15));
+        adoptButton.setPreferredSize(new Dimension(150, 35));
+        adoptButton.setMaximumSize(new Dimension(200, 50));
         messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         centrePanel.add(welcomeLabel);
@@ -78,10 +83,18 @@ public class AdopterView extends JPanel implements PropertyChangeListener {
                 new JScrollPane(applicationsPanel),
                 BorderLayout.CENTER);
 
+        // Position the application status panel
+        statusPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        statusPanel.setPreferredSize(new Dimension(650, 220));
+        statusPanel.setMaximumSize(new Dimension(650, 220));
+
+        centrePanel.add(Box.createVerticalStrut(25));
+        centrePanel.add(statusPanel);
+        centrePanel.add(Box.createVerticalGlue());
+
         // Add panels to the main view
         add(topPanel, BorderLayout.NORTH);
         add(centrePanel, BorderLayout.CENTER);
-        add(statusPanel, BorderLayout.SOUTH);
 
         // Initialize the displayed applications
         updateApplications(adopterViewModel.getState());
@@ -92,13 +105,13 @@ public class AdopterView extends JPanel implements PropertyChangeListener {
                     new ApplicationFormState();
 
             formState.setAdopterUsername(
-                    adopterViewModel.getState().getUsername());
+                    this.adopterViewModel.getState().getUsername());
 
-            applicationFormViewModel.setState(formState);
-            applicationFormViewModel.firePropertyChanged();
+            this.applicationFormViewModel.setState(formState);
+            this.applicationFormViewModel.firePropertyChanged();
 
-            viewManagerModel.switchTo(
-                    applicationFormViewModel.getViewName());
+            this.viewManagerModel.switchTo(
+                    this.applicationFormViewModel.getViewName());
         });
     }
 
@@ -110,9 +123,13 @@ public class AdopterView extends JPanel implements PropertyChangeListener {
         this.cancelApplicationController = controller;
     }
 
-    public String getViewName() {
-        return adopterViewModel.getViewName();
+    public void setPetGalleryButtonAction(ActionListener listener) {
+        petGalleryButton.addActionListener(listener);
     }
+
+    // public void setLogoutButtonAction(ActionListener listener) {
+    //    logoutButton.addActionListener(listener);
+    // }
 
     private void updateApplications(AdopterState state) {
 
