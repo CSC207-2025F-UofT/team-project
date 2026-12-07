@@ -28,8 +28,6 @@ import use_case.job_match.JobMatchStudentDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
-import use_case.job_grouping.CreateJobGroupDataAccessInterface;
-import use_case.add_course.FileCourseDataAccessInterface;
 import use_case.undo.UndoDataAccessInterface;
 
 /**
@@ -46,8 +44,7 @@ public class FileStudentDataAccessObject
         SkillDataAccessInterface,
         CreateJobGroupDataAccessInterface,
         JobMatchStudentDataAccessInterface,
-        FileCourseDataAccessInterface,
-        JobFilterDataAccessInterface
+        JobFilterDataAccessInterface,
         FileCourseDataAccessInterface,
         UndoDataAccessInterface {
 

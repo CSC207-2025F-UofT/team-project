@@ -5,9 +5,6 @@ import entity.StudentFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
-
-import entity.Student;
-import entity.StudentFactory;
 import use_case.undo.CommandHistory;
 
 /** The Interactor for the Add Course Use Case. */

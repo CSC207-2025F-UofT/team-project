@@ -39,7 +39,6 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
   private final JLabel messageLabel = new JLabel(" ");
   private final DefaultListModel<String> coursesListModel = new DefaultListModel<>();
   private final JList<String> coursesList = new JList<>(coursesListModel);
-  private final JLabel coursesLabel = new JLabel(" ");
   private UndoController undoController;
   private AddCourseController addCourseController;
 
@@ -70,6 +69,7 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
         addCourseController.switchToLoggedInView();
       }
     });
+
     final JPanel footer = new JPanel(new BorderLayout());
     footer.setBackground(Color.WHITE);
     footer.add(backButton, BorderLayout.WEST);
@@ -114,26 +114,6 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
       }
     });
 
-    final JPanel form = new JPanel();
-    form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-    form.setBackground(Color.WHITE);
-    for (JComponent c : new JComponent[] {formTitle, coursesInfo, addButton, messageLabel}) {
-      c.setAlignmentX(Component.LEFT_ALIGNMENT);
-    }
-    form.add(formTitle);
-    form.add(Box.createVerticalStrut(10));
-    form.add(coursesInfo);
-    form.add(Box.createVerticalStrut(6));
-    form.add(addButton);
-    form.add(Box.createVerticalStrut(10));
-    form.add(messageLabel);
-    final JButton backButton = new JButton("Back");
-    backButton.addActionListener(evt -> {
-      if (addCourseController != null) {
-        addCourseController.switchToLoggedInView();
-      }
-    });
-
     final JButton undoButton = new JButton("Undo");
     undoButton.addActionListener(evt -> {
       if (undoController != null) {
@@ -141,11 +121,27 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
       }
     });
 
-    final JPanel buttons = new JPanel();
-    buttons.setBackground(Color.WHITE);
-    buttons.add(addButton);
-    buttons.add(backButton);
-    buttons.add(undoButton);
+    // One row: [Add] [Undo]
+    final JPanel buttonRow = new JPanel();
+    buttonRow.setLayout(new BoxLayout(buttonRow, BoxLayout.X_AXIS));
+    buttonRow.setBackground(Color.WHITE);
+    buttonRow.add(addButton);
+    buttonRow.add(Box.createHorizontalStrut(8));
+    buttonRow.add(undoButton);
+
+    final JPanel form = new JPanel();
+    form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+    form.setBackground(Color.WHITE);
+    for (JComponent c : new JComponent[] {formTitle, coursesInfo, buttonRow, messageLabel}) {
+      c.setAlignmentX(Component.LEFT_ALIGNMENT);
+    }
+    form.add(formTitle);
+    form.add(Box.createVerticalStrut(10));
+    form.add(coursesInfo);
+    form.add(Box.createVerticalStrut(6));
+    form.add(buttonRow);
+    form.add(Box.createVerticalStrut(10));
+    form.add(messageLabel);
 
     // Wrapper keeps the form at the top instead of stretching it
     final JPanel panel = new JPanel(new BorderLayout());
