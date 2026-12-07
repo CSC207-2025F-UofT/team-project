@@ -10,9 +10,10 @@ public class UserProfile {
     private String biography;
     private String contactUrl;
     private String profilePictureUrl;
+    private String spotifyUserId;
 
     private UserProfile(String username, String firstName, String lastName, int age, String gender, String occupation,
-    String biography, String contactUrl, String profilePictureUrl) {
+    String biography, String contactUrl, String profilePictureUrl, String spotifyUserId) {
         this.username = username;
         this.firstName = firstName;
         this.lastName = lastName;
@@ -22,6 +23,7 @@ public class UserProfile {
         this.biography = biography;
         this.contactUrl = contactUrl;
         this.profilePictureUrl = profilePictureUrl;
+        this.spotifyUserId = spotifyUserId;
     }
 
     public String getUsername() {
@@ -92,9 +94,18 @@ public class UserProfile {
         this.profilePictureUrl = profilePictureUrl;
     }
 
+    public String getSpotifyUserId() {
+        return spotifyUserId;
+    }
+
+    public void setSpotifyUserId(String spotifyUserId) {
+        this.spotifyUserId = spotifyUserId;
+    }
+
     public static UserProfile UserProfileFactory(String username, String firstName, String lastName, Integer age,
                                                  String gender, String occupation, String biography, String contactUrl,
-                                                 String profilePictureUrl) {
-        return new UserProfile(username, firstName, lastName, age, gender, occupation, biography, contactUrl, profilePictureUrl);
+                                                 String profilePictureUrl, String spotifyUserId) {
+        return new UserProfile(username, firstName, lastName, age, gender, occupation,
+                biography, contactUrl, profilePictureUrl, spotifyUserId);
     }
 }
