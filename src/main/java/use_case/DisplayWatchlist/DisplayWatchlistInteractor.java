@@ -5,18 +5,33 @@ import entities.WatchlistMovie;
 import java.util.ArrayList;
 import java.util.List;
 
-public class DisplayWatchlistInteractor implements DisplayWatchlistInputBoundary {
+/**
+ * Interactor for loading and displaying a user's watchlist.
+ */
+public final class DisplayWatchlistInteractor
+        implements DisplayWatchlistInputBoundary {
+
+    /** The data access object for loading the watchlist. */
     private final DisplayWatchlistDataAccessInterface dataAccess;
+
+    /** The presenter for the Display Watchlist use case. */
     private final DisplayWatchlistOutputBoundary presenter;
 
-    public DisplayWatchlistInteractor(DisplayWatchlistDataAccessInterface dataAccess,
-                                    DisplayWatchlistOutputBoundary presenter) {
-        this.dataAccess = dataAccess;
-        this.presenter = presenter;
+    /**
+     * Creates a display watchlist interactor.
+     *
+     * @param watchlistDataAccess the watchlist data access object
+     * @param watchlistPresenter the watchlist presenter
+     */
+    public DisplayWatchlistInteractor(
+            final DisplayWatchlistDataAccessInterface watchlistDataAccess,
+            final DisplayWatchlistOutputBoundary watchlistPresenter) {
+        this.dataAccess = watchlistDataAccess;
+        this.presenter = watchlistPresenter;
     }
 
     @Override
-    public void execute(DisplayWatchlistInputData inputData) {
+    public void execute(final DisplayWatchlistInputData inputData) {
         final String username = inputData.getUsername();
 
         // Step 1: make sure we know which user's watchlist to load.

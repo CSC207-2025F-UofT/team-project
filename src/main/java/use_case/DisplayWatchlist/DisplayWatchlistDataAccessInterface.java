@@ -11,6 +11,7 @@ public interface DisplayWatchlistDataAccessInterface {
 
     /**
      * Returns all the movies saved in the given user's watchlist.
+     *
      * @param username the user whose watchlist is requested
      * @return the list of movies in the user's watchlist (empty if none)
      */

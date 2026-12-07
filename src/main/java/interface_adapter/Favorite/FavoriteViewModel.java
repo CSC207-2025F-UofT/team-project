@@ -5,7 +5,9 @@ import java.util.List;
 
 /** Holds the result state that the view displays after a favourite request. */
 public class FavoriteViewModel {
-    private FavoriteState state = new FavoriteState("", 0, "", false);
+    /** Most recently published result. */
+    private FavoriteState currentState = new FavoriteState("", 0, "", false);
+    /** Observers registered for result changes. */
     private final List<FavoriteViewModelListener> listeners = new ArrayList<>();
 
     /**
@@ -14,7 +16,7 @@ public class FavoriteViewModel {
      * @return the most recently published state
      */
     public FavoriteState getState() {
-        return state;
+        return currentState;
     }
 
     /**
@@ -22,11 +24,11 @@ public class FavoriteViewModel {
      *
      * @param state latest result of an add request
      */
-    public void setState(FavoriteState state) {
+    public void setState(final FavoriteState state) {
         if (state == null) {
             throw new IllegalArgumentException("Favorite state cannot be null");
         }
-        this.state = state;
+        currentState = state;
         for (FavoriteViewModelListener listener : new ArrayList<>(listeners)) {
             listener.onFavoriteStateChanged(state);
         }
@@ -37,7 +39,7 @@ public class FavoriteViewModel {
      *
      * @param listener observer of favorite state changes
      */
-    public void addListener(FavoriteViewModelListener listener) {
+    public void addListener(final FavoriteViewModelListener listener) {
         if (listener != null && !listeners.contains(listener)) {
             listeners.add(listener);
         }
@@ -48,7 +50,7 @@ public class FavoriteViewModel {
      *
      * @param listener observer of favorite state changes
      */
-    public void removeListener(FavoriteViewModelListener listener) {
+    public void removeListener(final FavoriteViewModelListener listener) {
         listeners.remove(listener);
     }
 }

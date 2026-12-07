@@ -2,21 +2,25 @@ package use_case.Favorite;
 
 /** Successful result returned by the add-to-favourites use case. */
 public class FavoriteOutputData {
+    /** Account that owns the movie selection. */
     private final String username;
+    /** TMDB ID of the selected movie. */
     private final int tmdbMovieId;
+    /** Feedback displayed after adding a movie. */
     private final String message;
 
     /**
      * Captures the confirmed addition and its feedback.
      *
-     * @param username account that owns the favorites
-     * @param tmdbMovieId TMDB identifier of the selected movie
-     * @param message feedback to display
+     * @param account account that owns the favorites
+     * @param selectedId TMDB identifier of the selected movie
+     * @param feedback feedback to display
      */
-    public FavoriteOutputData(String username, int tmdbMovieId, String message) {
-        this.username = username;
-        this.tmdbMovieId = tmdbMovieId;
-        this.message = message;
+    public FavoriteOutputData(
+            final String account, final int selectedId, final String feedback) {
+        this.username = account;
+        this.tmdbMovieId = selectedId;
+        this.message = feedback;
     }
 
     /**
