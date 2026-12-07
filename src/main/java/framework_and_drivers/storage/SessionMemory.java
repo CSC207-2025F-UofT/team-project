@@ -11,7 +11,7 @@ import java.util.List;
 
 public class SessionMemory implements IGameArchiveStorage, IActiveGameStorage, IUserStorage {
 
-    private HashMap<String, List<ChessGame>> gameArchive;
+    private HashMap<String, List<ChessGame>> gameArchive = new HashMap<>();
     private ChessGame activeGame = new ChessGame();
     private int currentMove = 0;
     private String username = "White";
