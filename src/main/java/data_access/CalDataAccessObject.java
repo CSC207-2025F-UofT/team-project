@@ -75,7 +75,7 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
             final JSONObject responseBody = new JSONObject(response.body().string());
             if (response.isSuccessful() && SUCCESS.equals(responseBody.optString(STATUS))) {
                 final JSONArray data = responseBody.getJSONArray(DATA);
-                final Appointment[] allAppointments= new Appointment[data.length()];
+                final List<Appointment> allAppointments= new ArrayList<>();
                 for (int i = 0; i < data.length(); i++){
                     final JSONObject eachAppointment = data.getJSONObject(i);
                     final JSONObject metadata = eachAppointment.getJSONObject(METADATA);
@@ -94,10 +94,10 @@ public class CalDataAccessObject implements ViewDoctorCalendarDataAccessInterfac
                             patient.getString(EMAIL),
                             metadata.getString(VISIT_REASON),
                             patient.getString(PHONE_NUMBER));
-                    allAppointments[i] = appointment;
+                    allAppointments.add(appointment);
                 }
 
-                Arrays.sort(allAppointments, Comparator.comparing(Appointment::getStartTime));
+                allAppointments.sort(Comparator.comparing(Appointment::getStartTime));
 
                 HashMap<LocalDate, List<String[]>> appointmentMap = new HashMap<>();
                 for (Appointment appointment : allAppointments ){
