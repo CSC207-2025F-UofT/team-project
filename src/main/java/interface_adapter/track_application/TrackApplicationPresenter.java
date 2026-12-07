@@ -28,7 +28,8 @@ public class TrackApplicationPresenter implements TrackApplicationOutputBoundary
     public void prepareFailView(String error) {
         final AdopterState state = adopterViewModel.getState();
 
-        state.setError("");
+        state.setError(error);
+        state.setMessage("");
 
         adopterViewModel.setState(state);
         adopterViewModel.firePropertyChanged();

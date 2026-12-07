@@ -171,14 +171,18 @@ public class AdopterView extends JPanel implements PropertyChangeListener {
 
                     JButton cancelButton =
                             new JButton("Cancel Application");
+                    cancelButton.setFont(new Font("SansSerif", Font.PLAIN, 12));
+                    cancelButton.setPreferredSize(new Dimension(140, 28));
 
                     cancelButton.addActionListener(e ->
                             cancelApplicationController.execute(
                                     application.getApplicationID(),
                                     state.getUsername()));
 
-                    applicationPanel.add(
-                            cancelButton, BorderLayout.EAST);
+                    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+                    buttonPanel.add(cancelButton);
+
+                    applicationPanel.add(buttonPanel, BorderLayout.EAST);
                 }
 
                 applicationPanel.setBorder(

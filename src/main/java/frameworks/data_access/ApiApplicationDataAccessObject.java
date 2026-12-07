@@ -115,8 +115,10 @@ public class ApiApplicationDataAccessObject
 
             String response = apiClient.get(path);
 
-            JsonArray results = JsonParser.parseString(response)
-                    .getAsJsonArray();
+            JsonObject responseObject = JsonParser.parseString(response)
+                    .getAsJsonObject();
+
+            JsonArray results = responseObject.getAsJsonArray("applications");
 
             List<ApplicationSummary> applications =
                     new ArrayList<>();

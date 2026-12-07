@@ -33,6 +33,7 @@ public class TrackApplicationInteractor implements TrackApplicationInputBoundary
                     inputData.getAdopterUsername());
 
         } catch (RuntimeException e) {
+
             presenter.prepareFailView(
                     "Unable to retrieve applications.");
             return;
