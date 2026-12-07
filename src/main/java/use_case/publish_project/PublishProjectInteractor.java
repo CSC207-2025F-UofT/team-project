@@ -57,7 +57,7 @@ public class PublishProjectInteractor implements PublishProjectInputBoundary {
                     return;
                 }
 
-                final PublishProjectOutputData outputData = new PublishProjectOutputData(project.getName());
+                final PublishProjectOutputData outputData = new PublishProjectOutputData(inputData.getName());
                 publishProjectPresenter.prepareSuccessView(outputData);
             }
         }
