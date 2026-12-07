@@ -9,7 +9,7 @@ public class WorkoutDraftState {
 
     private String errorMessage;
     private WorkoutDraftData workoutDraft;
-    private List<String> exerciseSearchResults = new ArrayList<>();
+    private List<String> uncommittedRoutineExercises;
 
     /**
      * Returns the current workout draft data.
@@ -30,24 +30,6 @@ public class WorkoutDraftState {
     }
 
     /**
-     * Returns the matching exercise names from the latest search.
-     *
-     * @return a copy of the matching exercise names
-     */
-    public List<String> getExerciseSearchResults() {
-        return new ArrayList<>(exerciseSearchResults);
-    }
-
-    /**
-     * Sets the matching exercise names from an exercise search.
-     *
-     * @param exerciseSearchResults the matching exercise names
-     */
-    public void setExerciseSearchResults(List<String> exerciseSearchResults) {
-        this.exerciseSearchResults = new ArrayList<>(exerciseSearchResults);
-    }
-
-    /**
      * Returns the current error message.
      *
      * @return the error message, or null if there is no error
@@ -63,6 +45,18 @@ public class WorkoutDraftState {
      */
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    public List<String> getUncommittedRoutineExercises() {
+        return uncommittedRoutineExercises;
+    }
+
+    public void setUncommittedRoutineExercises(List<String> uncommittedRoutineExercises) {
+        this.uncommittedRoutineExercises = new ArrayList<>(uncommittedRoutineExercises);
+    }
+
+    public void removeUncommittedRoutineExercise(int index) {
+        uncommittedRoutineExercises.remove(index);
     }
 
 }

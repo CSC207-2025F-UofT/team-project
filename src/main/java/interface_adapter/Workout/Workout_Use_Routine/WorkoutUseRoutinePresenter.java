@@ -36,6 +36,7 @@ public class WorkoutUseRoutinePresenter implements UseRoutineOutputBoundary {
     public void prepareSuccessView(UseRoutineOutputData outputData) {
         final WorkoutDraftState state = workoutDraftViewModel.getState();
         state.setWorkoutDraft(outputData.getWorkoutDraft());
+        state.setUncommittedRoutineExercises(outputData.getExercises());
         workoutDraftViewModel.notifyStateChanged();
 
         masterViewManager.setState(WorkoutDraftViewModel.VIEW_NAME);
