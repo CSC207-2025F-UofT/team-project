@@ -229,4 +229,30 @@ Main Success Scenario:
 ---
 ## How to Run
 
+### Prerequisites
+- **Java (JDK) 8 or newer.** Check with `java -version`.
+- **Maven.** Check with `mvn -version`.
+- **A Spotify account**, for connecting Spotify and searching for songs. The app's Spotify integration is in Development Mode, so your Spotify account's email must be added to the app's user list in the Spotify Developer Dashboard. Ask the team member who manages the Spotify app to add you.
+
+### Steps
+1. Clone the repository and go into it:
+   ```bash
+   git clone https://github.com/DAKaredia/team-project.git
+   cd team-project
+   ```
+2. Build the app:
+   ```bash
+   mvn compile
+   ```
+3. Run the app:
+   ```bash
+   mvn exec:java -Dexec.mainClass=app.Main
+   ```
+
+### Where the app stores data
+- `users.csv` (in the project folder): app accounts. It is created the first time someone signs up.
+- `~/.music-explorer/spotify-connections.json`: each user's saved Spotify connection.
+
+You can also run the app from IntelliJ by opening `src/main/java/app/Main.java` and clicking Run.
+
 ---
