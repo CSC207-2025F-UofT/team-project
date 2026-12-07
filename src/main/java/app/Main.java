@@ -8,6 +8,7 @@ import entity.Scene;
 import entity.Terrain;
 import entity.Vector3D;
 
+import view.ScenePanel;
 import view.ThemeMenu;
 
 import javax.swing.JComboBox;
@@ -31,8 +32,9 @@ public final class Main {
             installLookAndFeel();
             JFrame window = new JFrame("Terrain Physics Simulator");
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            window.setJMenuBar(menuBar());
-            window.setContentPane(testingGrounds());
+            JMenuBar menuBar = menuBar();
+            window.setJMenuBar(menuBar);
+            window.setContentPane(testingGrounds(menuBar));
             window.pack();
             window.setLocationRelativeTo(null);
             window.setVisible(true);
@@ -54,6 +56,7 @@ public final class Main {
         ThemeMenu.install(ThemeMenu.savedTheme());
     }
 
+    /** The menu bar with only "View"; {@link #showScene} puts each scene's "File" menu in front of it. */
     private static JMenuBar menuBar() {
         JMenu view = new JMenu("View");
         view.add(ThemeMenu.create());
@@ -72,20 +75,15 @@ public final class Main {
         return scenes;
     }
 
-    static JPanel testingGrounds() {
+    static JPanel testingGrounds(JMenuBar menuBar) {
         Map<String, Supplier<Scene>> scenes = sampleScenes();
         JPanel center = new JPanel(new BorderLayout());
         String first = scenes.keySet().iterator().next();
-        center.add(createPreview(scenes.get(first).get()), BorderLayout.CENTER);
+        showScene(createPreview(scenes.get(first).get()), center, menuBar);
 
         JComboBox<String> picker = new JComboBox<>(scenes.keySet().toArray(new String[0]));
-        picker.addActionListener(event -> {
-            Scene scene = scenes.get(picker.getSelectedItem()).get();
-            center.removeAll();
-            center.add(createPreview(scene), BorderLayout.CENTER);
-            center.revalidate();
-            center.repaint();
-        });
+        picker.addActionListener(event ->
+                showScene(createPreview(scenes.get(picker.getSelectedItem()).get()), center, menuBar));
 
         JPanel root = new JPanel(new BorderLayout());
         root.add(picker, BorderLayout.NORTH);
@@ -93,7 +91,25 @@ public final class Main {
         return root;
     }
 
-    static JPanel createPreview(Scene scene) {
+    /**
+     * Shows the scene in the center and makes its File menu the first menu in the bar,
+     * so Save and Load act on the scene that is on screen.
+     */
+    private static void showScene(ScenePanel scene, JPanel center, JMenuBar menuBar) {
+        center.removeAll();
+        center.add(scene, BorderLayout.CENTER);
+        center.revalidate();
+        center.repaint();
+
+        if (menuBar.getMenuCount() > 1) {
+            menuBar.remove(0);
+        }
+        menuBar.add(scene.fileMenu(), 0);
+        menuBar.revalidate();
+        menuBar.repaint();
+    }
+
+    static ScenePanel createPreview(Scene scene) {
         return new AppBuilder(scene, new SceneTerrainMapper())
                 .addSimulationView()
                 .addSaveSceneUseCase()

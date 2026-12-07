@@ -12,14 +12,19 @@ import interface_adapter.remove_object.RemoveObjectViewModel;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
+import javax.swing.KeyStroke;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.Toolkit;
+import java.awt.event.KeyEvent;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
@@ -38,9 +43,10 @@ public final class ScenePanel extends JPanel implements SceneView {
      */
     private static final double MAX_TICK_SECONDS = 0.1;
 
-    private final JPanel fileControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
+    private final JPanel statusBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
     private final JPanel simulationControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 7));
-    private final JButton saveButton = new JButton("Save Scene");
+    private final JMenu fileMenu = new JMenu("File");
+    private final JMenuItem saveItem = new JMenuItem("Save Scene...");
     private final JLabel status = new JLabel();
     private final JFileChooser chooser = new JFileChooser();
     private final TerrainView3D terrain;
@@ -65,12 +71,16 @@ public final class ScenePanel extends JPanel implements SceneView {
         dropObjects = new DropObjectPanel(dropController, dropViewModel, removeController, removeViewModel);
         prompts = new PromptPanel(presenter);
         chooser.setFileFilter(new FileNameExtensionFilter("JSON scene files", "json"));
-        JButton loadButton = new JButton("Load Scene");
-        saveButton.addActionListener(event -> presenter.saveRequested());
-        loadButton.addActionListener(event -> presenter.loadRequested());
-        fileControls.add(saveButton);
-        fileControls.add(loadButton);
-        fileControls.add(status);
+        JMenuItem loadItem = new JMenuItem("Load Scene...");
+        int shortcut = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        saveItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, shortcut));
+        loadItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, shortcut));
+        saveItem.addActionListener(event -> presenter.saveRequested());
+        loadItem.addActionListener(event -> presenter.loadRequested());
+        fileMenu.setMnemonic(KeyEvent.VK_F);
+        fileMenu.add(saveItem);
+        fileMenu.add(loadItem);
+        statusBar.add(status);
 
         clock = new Timer(TICK_MILLIS, event -> {
             long now = System.nanoTime();
@@ -127,8 +137,17 @@ public final class ScenePanel extends JPanel implements SceneView {
         add(dropObjects, BorderLayout.EAST);
     }
 
+    /** Shows the status line (scene name, saved/loaded messages) above the simulation. */
     public void addFileControls() {
-        add(fileControls, BorderLayout.NORTH);
+        add(statusBar, BorderLayout.NORTH);
+    }
+
+    /**
+     * The "File" menu with Save Scene and Load Scene for this scene.
+     * Put it in the window's menu bar; it acts on this panel only.
+     */
+    public JMenu fileMenu() {
+        return fileMenu;
     }
 
     public void addSimulationControls() {
@@ -197,7 +216,7 @@ public final class ScenePanel extends JPanel implements SceneView {
     @Override
     public void display(SimulationState state, CameraPose camera) {
         status.setText(state.getStatusText());
-        saveButton.setEnabled(state.hasTerrain());
+        saveItem.setEnabled(state.hasTerrain());
         terrain.display(state, camera);
         dropObjects.setSimulationState(state);
         showSpeed(state.getSimSpeed());

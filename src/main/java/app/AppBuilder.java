@@ -37,7 +37,6 @@ import use_case.simulation.StepInteractor;
 import use_case.simulation.StopInteractor;
 import view.ScenePanel;
 
-import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 public final class AppBuilder {
@@ -103,7 +102,7 @@ public final class AppBuilder {
         return this;
     }
 
-    public JPanel build() {
+    public ScenePanel build() {
         return app;
     }
 }
