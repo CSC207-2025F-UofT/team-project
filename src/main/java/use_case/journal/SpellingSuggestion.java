@@ -8,6 +8,7 @@ public final class SpellingSuggestion {
   private final int end;
   private final List<String> replacements;
 
+  /** Creates a suggestion for the text between start (inclusive) and end (exclusive). */
   public SpellingSuggestion(int start, int end, List<String> replacements) {
     this.start = start;
     this.end = end;

@@ -1,8 +1,11 @@
 package use_case.view_dashboard;
 
+/** Receives the user's dashboard. */
 public interface ViewDashboardOutputBoundary {
 
-    void prepareSuccessView(ViewDashboardOutputData outputData);
+  /** Shows the user's quests grouped by status and their total EXP. */
+  void prepareSuccessView(ViewDashboardOutputData outputData);
 
-    void prepareFailView(String errorMessage);
+  /** Shows why the dashboard could not be loaded. */
+  void prepareFailView(String errorMessage);
 }

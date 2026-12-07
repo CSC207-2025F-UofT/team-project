@@ -24,12 +24,12 @@ public class AddSideQuestPresenter implements AddSideQuestOutputBoundary {
    * @param outputData info about the saved quest
    */
   @Override
-    public void prepareSuccessView(AddSideQuestOutputData outputData) {
+  public void prepareSuccessView(AddSideQuestOutputData outputData) {
     AddSideQuestState state = viewModel.getState();
     state.setErrorMessage(null);
     state.setSavedQuestId(outputData.getQuestId());
     state.setSuccessMessage("Added \"" + outputData.getQuestName() + "\"! It's worth "
-            + outputData.getExp() + " XP.");
+        + outputData.getExp() + " XP.");
     viewModel.firePropertyChanged();
   }
 
@@ -39,7 +39,7 @@ public class AddSideQuestPresenter implements AddSideQuestOutputBoundary {
    * @param error what went wrong
    */
   @Override
-    public void prepareFailView(String error) {
+  public void prepareFailView(String error) {
     AddSideQuestState state = viewModel.getState();
     state.setSuccessMessage(null);
     state.setSavedQuestId(null);

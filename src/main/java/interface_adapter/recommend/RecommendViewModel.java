@@ -9,28 +9,30 @@ import java.beans.PropertyChangeSupport;
  */
 public class RecommendViewModel {
 
-    // View names, used by the ViewManager to switch screens
-    public static final String QUESTIONNAIRE_VIEW = "questionnaire";
-    public static final String RECOMMENDATION_VIEW = "recommendation";
+  // View names, used by the ViewManager to switch screens
+  public static final String QUESTIONNAIRE_VIEW = "questionnaire";
+  public static final String RECOMMENDATION_VIEW = "recommendation";
 
-    public static final String STATE_PROPERTY = "state";
+  public static final String STATE_PROPERTY = "state";
 
-    private RecommendState state = new RecommendState();
-    private final PropertyChangeSupport support = new PropertyChangeSupport(this);
+  private RecommendState state = new RecommendState();
+  private final PropertyChangeSupport support = new PropertyChangeSupport(this);
 
-    public RecommendState getState() {
-        return state;
-    }
+  public RecommendState getState() {
+    return state;
+  }
 
-    public void setState(RecommendState state) {
-        this.state = state;
-    }
+  public void setState(RecommendState state) {
+    this.state = state;
+  }
 
-    public void firePropertyChanged() {
-        support.firePropertyChange(STATE_PROPERTY, null, state);
-    }
+  /** Notifies listeners that the recommendation state changed. */
+  public void firePropertyChanged() {
+    support.firePropertyChange(STATE_PROPERTY, null, state);
+  }
 
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
-    }
+  /** Registers a listener that is told whenever the recommendation state changes. */
+  public void addPropertyChangeListener(PropertyChangeListener listener) {
+    support.addPropertyChangeListener(listener);
+  }
 }

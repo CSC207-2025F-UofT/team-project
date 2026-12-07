@@ -7,6 +7,7 @@ public final class JournalEntryForm {
   public final String entry;
   public final BufferedImage photo;
 
+  /** Creates the form contents shown in the journal entry view. */
   public JournalEntryForm(String entry, BufferedImage photo) {
     this.entry = entry;
     this.photo = photo;

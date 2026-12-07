@@ -9,13 +9,15 @@ public final class JournalEntryInteractor implements JournalEntryInputBoundary {
   private final JournalEntryDataAccessInterface storage;
   private final JournalSpellingGateway spelling;
 
-  public JournalEntryInteractor(JournalEntryDataAccessInterface storage, JournalSpellingGateway spelling) {
+  /** Creates the interactor from journal storage and a spell checker. */
+  public JournalEntryInteractor(JournalEntryDataAccessInterface storage,
+      JournalSpellingGateway spelling) {
     this.storage = storage;
     this.spelling = spelling;
   }
 
   @Override
-    public JournalEntry load(String questId) throws IOException {
+  public JournalEntry load(String questId) throws IOException {
     return storage.find(questId).orElseGet(() -> new JournalEntry(questId, "", null));
   }
 
@@ -25,7 +27,7 @@ public final class JournalEntryInteractor implements JournalEntryInputBoundary {
   }
 
   @Override
-    public List<SpellingSuggestion> checkSpelling(String reflection) throws IOException {
+  public List<SpellingSuggestion> checkSpelling(String reflection) throws IOException {
     return spelling.check(reflection);
   }
 }

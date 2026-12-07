@@ -16,7 +16,6 @@ import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Predicate;
-
 import javax.imageio.ImageIO;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -38,27 +37,31 @@ public final class JournalEntryView extends JPanel {
   private final JLabel photoPreview;
   private BufferedImage photo;
 
+  /** Builds the screen for writing the journal entry of one quest. */
   public JournalEntryView(final String questName, final JournalEntryForm initialContents,
-                            final Predicate<JournalEntryForm> saveEntry, final Runnable returnToJournal,
-                            final JournalEntryController journalController) {
+      final Predicate<JournalEntryForm> saveEntry,
+      final Runnable returnToJournal,
+      final JournalEntryController journalController) {
     this.journalController = journalController;
     setLayout(null);
     setBackground(JournalStyle.PAPER);
     setPreferredSize(new Dimension(JournalStyle.WIDTH, JournalStyle.HEIGHT));
     JournalStyle.addPageHeader(this, "Journal Entry",
-                () -> navigateBackFromEntry(initialContents, saveEntry, returnToJournal));
+        () -> navigateBackFromEntry(initialContents, saveEntry, returnToJournal));
 
-    final JLabel questNameLabel = JournalStyle.label(questName, JournalStyle.UI_FONT.deriveFont(14f));
+    final JLabel questNameLabel =
+        JournalStyle.label(questName, JournalStyle.UI_FONT.deriveFont(14f));
     questNameLabel.setBounds(55, 57, 304, 23);
     questNameLabel.setToolTipText(questName);
     add(questNameLabel);
 
-    final JButton insertPhotoButton = JournalStyle.roundedButton("Insert Photo", JournalStyle.PHOTO_BUTTON,
-                this::choosePhoto);
+    final JButton insertPhotoButton = JournalStyle.roundedButton("Insert Photo",
+        JournalStyle.PHOTO_BUTTON, this::choosePhoto);
     insertPhotoButton.setBounds(71, 84, 130, 24);
     add(insertPhotoButton);
 
-    spellCheckButton = JournalStyle.roundedButton(SPELL_CHECK, JournalStyle.PHOTO_BUTTON, this::checkSpelling);
+    spellCheckButton =
+        JournalStyle.roundedButton(SPELL_CHECK, JournalStyle.PHOTO_BUTTON, this::checkSpelling);
     spellCheckButton.setBounds(213, 84, 130, 24);
     spellCheckButton.setToolTipText("Check reflection spelling on this device");
     add(spellCheckButton);
@@ -68,7 +71,7 @@ public final class JournalEntryView extends JPanel {
     add(photoPreview);
 
     entryTextArea = new JournalTextArea("Journal entry", initialContents.entry,
-                "Add a description for your side quest...", 366, 275);
+        "Add a description for your side quest...", 366, 275);
     add(createEntryTextPanel(entryTextArea));
   }
 
@@ -83,18 +86,19 @@ public final class JournalEntryView extends JPanel {
     spellCheckButton.setText("Checking…");
     new SwingWorker<List<SpellingSuggestion>, Void>() {
       @Override
-            protected List<SpellingSuggestion> doInBackground() throws IOException {
+      protected List<SpellingSuggestion> doInBackground() throws IOException {
         return journalController.checkSpelling(reflection);
       }
 
       @Override
-            protected void done() {
+      protected void done() {
         try {
           if (isShowing()) {
             if (reflection.equals(entryTextArea.getText())) {
               reviewSpelling(reflection, get());
             } else {
-              showSpellingMessage("The reflection changed. Check spelling again for the latest text.");
+              showSpellingMessage(
+                  "The reflection changed. Check spelling again for the latest text.");
             }
           }
         } catch (InterruptedException exception) {
@@ -106,7 +110,7 @@ public final class JournalEntryView extends JPanel {
           spellCheckButton.setEnabled(true);
         }
       }
-        }.execute();
+    }.execute();
   }
 
   private void reviewSpelling(String reflection, List<SpellingSuggestion> matches) {
@@ -129,19 +133,21 @@ public final class JournalEntryView extends JPanel {
       List<String> suggestions = match.getReplacements();
       JComboBox<String> replacements = new JComboBox<>(suggestions.toArray(new String[0]));
       Object[] message = suggestions.isEmpty()
-                    ? new Object[]{"Check the spelling of “" + word + "”.", "No suggestions available."}
-                    : new Object[]{"Check the spelling of “" + word + "”.", replacements};
+          ? new Object[]{"Check the spelling of “" + word + "”.",
+              "No suggestions available."}
+          : new Object[]{"Check the spelling of “" + word + "”.", replacements};
       String[] actions = suggestions.isEmpty()
-                    ? new String[]{"Skip", "Done"} : new String[]{"Skip", "Done", "Replace"};
-      int choice = JOptionPane.showOptionDialog(this, message, SPELL_CHECK, JOptionPane.DEFAULT_OPTION,
-                    JOptionPane.PLAIN_MESSAGE, null, actions, actions[0]);
+          ? new String[]{"Skip", "Done"} : new String[]{"Skip", "Done", "Replace"};
+      int choice = JOptionPane.showOptionDialog(this, message, SPELL_CHECK,
+          JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, actions, actions[0]);
       if (choice == JOptionPane.CLOSED_OPTION || choice == 1) {
         break;
       }
       if (choice == 2) {
         String replacement = replacements.getItemAt(replacements.getSelectedIndex());
         String currentText = entryTextArea.getText();
-        String correctedText = currentText.substring(0, start) + replacement + currentText.substring(end);
+        String correctedText =
+            currentText.substring(0, start) + replacement + currentText.substring(end);
         entryTextArea.replaceRange(replacement, start, end);
         if (correctedText.equals(entryTextArea.getText())) {
           offset += replacement.length() - (end - start);
@@ -160,13 +166,13 @@ public final class JournalEntryView extends JPanel {
   private JLabel createPhotoPreview() {
     final JLabel photoPreviewLabel = new JLabel(JournalStyle.loadScaledIcon("polaroid", 168, 196)) {
       @Override
-            protected void paintComponent(Graphics graphics) {
+      protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         if (photo != null) {
           paintPhoto(graphics);
         }
       }
-        };
+    };
     photoPreviewLabel.getAccessibleContext().setAccessibleName("Journal photo preview");
     photoPreviewLabel.setBounds(123, 155, 168, 196);
     return photoPreviewLabel;
@@ -183,8 +189,8 @@ public final class JournalEntryView extends JPanel {
   private void choosePhoto() {
     Window owner = SwingUtilities.getWindowAncestor(this);
     FileDialog photoPicker = owner instanceof Dialog
-                ? new FileDialog((Dialog) owner, "Insert Photo", FileDialog.LOAD)
-                : new FileDialog((Frame) owner, "Insert Photo", FileDialog.LOAD);
+        ? new FileDialog((Dialog) owner, "Insert Photo", FileDialog.LOAD)
+        : new FileDialog((Frame) owner, "Insert Photo", FileDialog.LOAD);
     photoPicker.setDirectory(new File(System.getProperty("user.home"), "Downloads").getPath());
     photoPicker.setVisible(true);
     File[] selectedFiles = photoPicker.getFiles();
@@ -212,24 +218,27 @@ public final class JournalEntryView extends JPanel {
     int scaledWidth = (int) Math.ceil(photo.getWidth() * scale);
     int scaledHeight = (int) Math.ceil(photo.getHeight() * scale);
     photoGraphics.clipRect(8, 9, width, height);
-    photoGraphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    photoGraphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+        RenderingHints.VALUE_INTERPOLATION_BILINEAR);
     photoGraphics.drawImage(photo, 8 + (width - scaledWidth) / 2, 9 + (height - scaledHeight) / 2,
-                scaledWidth, scaledHeight, null);
+        scaledWidth, scaledHeight, null);
     photoGraphics.dispose();
   }
 
-  private void navigateBackFromEntry(JournalEntryForm initialContents, Predicate<JournalEntryForm> saveEntry,
-                                       Runnable returnToJournal) {
+  private void navigateBackFromEntry(JournalEntryForm initialContents,
+      Predicate<JournalEntryForm> saveEntry, Runnable returnToJournal) {
     JournalEntryForm editedContents = new JournalEntryForm(entryTextArea.getText(), photo);
-    if (editedContents.entry.equals(initialContents.entry) && editedContents.photo == initialContents.photo) {
+    if (editedContents.entry.equals(initialContents.entry)
+        && editedContents.photo == initialContents.photo) {
       returnToJournal.run();
       return;
     }
 
-    JDialog promptDialog = createModalDialog("Save your entry?");
+    final JDialog promptDialog = createModalDialog("Save your entry?");
     JPanel content = createRoundedGreenPanel(36);
     content.setPreferredSize(new Dimension(360, 148));
-    JLabel saveQuestionLabel = JournalStyle.label("Save your entry?", JournalStyle.UI_FONT.deriveFont(15f));
+    JLabel saveQuestionLabel =
+        JournalStyle.label("Save your entry?", JournalStyle.UI_FONT.deriveFont(15f));
     saveQuestionLabel.setBounds(0, 18, 360, 31);
     content.add(saveQuestionLabel);
 
@@ -251,14 +260,15 @@ public final class JournalEntryView extends JPanel {
   }
 
   private void showPhotoError() {
-    JDialog promptDialog = createModalDialog("Photo could not be opened");
+    final JDialog promptDialog = createModalDialog("Photo could not be opened");
     JPanel content = createRoundedGreenPanel(36);
     content.setPreferredSize(new Dimension(360, 110));
     JLabel message = JournalStyle.label("Choose a readable image, such as a JPEG or PNG.",
-                JournalStyle.UI_FONT.deriveFont(13f));
+        JournalStyle.UI_FONT.deriveFont(13f));
     message.setBounds(0, 14, 360, 30);
     content.add(message);
-    JButton dismissButton = JournalStyle.roundedButton("OK", JournalStyle.PAPER, promptDialog::dispose);
+    JButton dismissButton =
+        JournalStyle.roundedButton("OK", JournalStyle.PAPER, promptDialog::dispose);
     dismissButton.setBounds(134, 57, 92, 33);
     content.add(dismissButton);
     showDialog(promptDialog, content, dismissButton);
@@ -266,7 +276,7 @@ public final class JournalEntryView extends JPanel {
 
   private JDialog createModalDialog(String dialogTitle) {
     JDialog modalDialog = new JDialog(SwingUtilities.getWindowAncestor(this), dialogTitle,
-                Dialog.ModalityType.APPLICATION_MODAL);
+        Dialog.ModalityType.APPLICATION_MODAL);
     modalDialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
     return modalDialog;
   }
@@ -282,10 +292,10 @@ public final class JournalEntryView extends JPanel {
   private static JPanel createRoundedGreenPanel(int arc) {
     JPanel panel = new JPanel(null) {
       @Override
-            protected void paintComponent(Graphics graphics) {
+      protected void paintComponent(Graphics graphics) {
         JournalStyle.paintRounded(graphics, JournalStyle.GREEN, getWidth(), getHeight(), arc);
       }
-        };
+    };
     panel.setOpaque(false);
     return panel;
   }

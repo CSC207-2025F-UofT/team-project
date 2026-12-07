@@ -1,7 +1,6 @@
 package use_case.cancel_quest;
 
 import entity.UserQuest;
-
 import java.time.Clock;
 import java.time.LocalDateTime;
 
@@ -11,35 +10,36 @@ import java.time.LocalDateTime;
  */
 public class CancelQuestInteractor implements CancelQuestInputBoundary {
 
-    private final CancelQuestUserQuestDataAccessInterface userQuestData;
-    private final CancelQuestOutputBoundary presenter;
-    private final Clock clock;
+  private final CancelQuestUserQuestDataAccessInterface userQuestData;
+  private final CancelQuestOutputBoundary presenter;
+  private final Clock clock;
 
-    public CancelQuestInteractor(CancelQuestUserQuestDataAccessInterface userQuestData,
-                                 CancelQuestOutputBoundary presenter,
-                                 Clock clock) {
-        this.userQuestData = userQuestData;
-        this.presenter = presenter;
-        this.clock = clock;
+  /** Creates the interactor; the clock decides the time a quest is marked as cancelled. */
+  public CancelQuestInteractor(CancelQuestUserQuestDataAccessInterface userQuestData,
+      CancelQuestOutputBoundary presenter,
+      Clock clock) {
+    this.userQuestData = userQuestData;
+    this.presenter = presenter;
+    this.clock = clock;
+  }
+
+  @Override
+  public void execute(CancelQuestInputData inputData) {
+    UserQuest userQuest = userQuestData.getUserQuest(
+        inputData.getUsername(), inputData.getQuestId());
+    if (userQuest == null) {
+      presenter.prepareFailView("You haven't accepted this quest.");
+      return;
+    }
+    if (!userQuest.isInProgress()) {
+      presenter.prepareFailView("This quest is already "
+          + userQuest.getStatus().name().toLowerCase() + ".");
+      return;
     }
 
-    @Override
-    public void execute(CancelQuestInputData inputData) {
-        UserQuest userQuest = userQuestData.getUserQuest(
-                inputData.getUsername(), inputData.getQuestId());
-        if (userQuest == null) {
-            presenter.prepareFailView("You haven't accepted this quest.");
-            return;
-        }
-        if (!userQuest.isInProgress()) {
-            presenter.prepareFailView("This quest is already "
-                    + userQuest.getStatus().name().toLowerCase() + ".");
-            return;
-        }
+    userQuest.cancel(LocalDateTime.now(clock));
+    userQuestData.saveUserQuest(userQuest);
 
-        userQuest.cancel(LocalDateTime.now(clock));
-        userQuestData.saveUserQuest(userQuest);
-
-        presenter.prepareSuccessView(new CancelQuestOutputData(inputData.getQuestId()));
-    }
+    presenter.prepareSuccessView(new CancelQuestOutputData(inputData.getQuestId()));
+  }
 }

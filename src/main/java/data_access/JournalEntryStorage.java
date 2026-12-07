@@ -18,19 +18,20 @@ import use_case.journal.JournalEntryDataAccessInterface;
 public final class JournalEntryStorage implements JournalEntryDataAccessInterface {
   private final Path directory;
 
+  /** Creates storage that keeps one properties file per journal entry in the given folder. */
   public JournalEntryStorage(Path directory) {
     this.directory = directory;
   }
 
   @Override
-    public Optional<JournalEntry> find(String questId) throws IOException {
+  public Optional<JournalEntry> find(String questId) throws IOException {
     Properties entry = new Properties();
     try (InputStream input = Files.newInputStream(entryPath(questId))) {
       entry.load(input);
       String encodedPhoto = entry.getProperty("photo");
       byte[] photo = encodedPhoto == null ? null : Base64.getDecoder().decode(encodedPhoto);
       return Optional.of(new JournalEntry(questId,
-                    entry.getProperty("entry", ""), photo));
+          entry.getProperty("entry", ""), photo));
     } catch (NoSuchFileException exception) {
       return Optional.empty();
     } catch (IllegalArgumentException exception) {
@@ -39,7 +40,7 @@ public final class JournalEntryStorage implements JournalEntryDataAccessInterfac
   }
 
   @Override
-    public void save(JournalEntry journalEntry) throws IOException {
+  public void save(JournalEntry journalEntry) throws IOException {
     Properties entry = new Properties();
     entry.setProperty("entry", journalEntry.getEntry());
     byte[] photo = journalEntry.getPhoto();
@@ -53,8 +54,8 @@ public final class JournalEntryStorage implements JournalEntryDataAccessInterfac
       try (OutputStream output = Files.newOutputStream(temporaryEntry)) {
         entry.store(output, null);
       }
-      Files.move(temporaryEntry, entryPath(journalEntry.getQuestId()), StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING);
+      Files.move(temporaryEntry, entryPath(journalEntry.getQuestId()),
+          StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     } finally {
       Files.deleteIfExists(temporaryEntry);
     }
@@ -62,7 +63,7 @@ public final class JournalEntryStorage implements JournalEntryDataAccessInterfac
 
   private Path entryPath(String questId) {
     String filename = Base64.getUrlEncoder().withoutPadding()
-                .encodeToString(questId.getBytes(StandardCharsets.UTF_8));
+        .encodeToString(questId.getBytes(StandardCharsets.UTF_8));
     return directory.resolve(filename + ".properties");
   }
 }

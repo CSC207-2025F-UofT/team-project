@@ -19,64 +19,65 @@ import javax.swing.filechooser.FileNameExtensionFilter;
  * view-model code: it only has showUserProfile(...), setAvatar(...) and setProfileActions(...).
  */
 public final class ProfileCardBinder {
-    private final HomePageView homePageView;
-    private final ViewProfileViewModel viewProfileViewModel;
-    private final SetProfilePictureViewModel setProfilePictureViewModel;
-    private final SetProfilePictureController setProfilePictureController;
+  private final HomePageView homePageView;
+  private final ViewProfileViewModel viewProfileViewModel;
+  private final SetProfilePictureViewModel setProfilePictureViewModel;
+  private final SetProfilePictureController setProfilePictureController;
 
-    public ProfileCardBinder(HomePageView homePageView,
-                             ViewProfileViewModel viewProfileViewModel,
-                             SetProfilePictureViewModel setProfilePictureViewModel,
-                             SetProfilePictureController setProfilePictureController) {
-        this.homePageView = homePageView;
-        this.viewProfileViewModel = viewProfileViewModel;
-        this.setProfilePictureViewModel = setProfilePictureViewModel;
-        this.setProfilePictureController = setProfilePictureController;
-        viewProfileViewModel.addPropertyChangeListener(event -> showProfile());
-        setProfilePictureViewModel.addPropertyChangeListener(event -> showNewPicture());
-        // The pencil does nothing because usernames can't be changed; the camera changes the picture.
-        homePageView.setProfileActions(() -> { }, this::choosePicture);
-    }
+  /** Connects the home page profile card to the profile view models and controller. */
+  public ProfileCardBinder(HomePageView homePageView,
+      ViewProfileViewModel viewProfileViewModel,
+      SetProfilePictureViewModel setProfilePictureViewModel,
+      SetProfilePictureController setProfilePictureController) {
+    this.homePageView = homePageView;
+    this.viewProfileViewModel = viewProfileViewModel;
+    this.setProfilePictureViewModel = setProfilePictureViewModel;
+    this.setProfilePictureController = setProfilePictureController;
+    viewProfileViewModel.addPropertyChangeListener(event -> showProfile());
+    setProfilePictureViewModel.addPropertyChangeListener(event -> showNewPicture());
+    // The pencil does nothing because usernames can't be changed; the camera changes the picture.
+    homePageView.setProfileActions(() -> {}, this::choosePicture);
+  }
 
-    private void choosePicture() {
-        JFileChooser chooser = new JFileChooser();
-        chooser.setFileFilter(new FileNameExtensionFilter("Images", "png", "jpg", "jpeg"));
-        if (chooser.showOpenDialog(homePageView) == JFileChooser.APPROVE_OPTION) {
-            setProfilePictureController.execute(chooser.getSelectedFile().getPath());
-        }
+  private void choosePicture() {
+    JFileChooser chooser = new JFileChooser();
+    chooser.setFileFilter(new FileNameExtensionFilter("Images", "png", "jpg", "jpeg"));
+    if (chooser.showOpenDialog(homePageView) == JFileChooser.APPROVE_OPTION) {
+      setProfilePictureController.execute(chooser.getSelectedFile().getPath());
     }
+  }
 
-    /** View Profile finished: show the username, level, XP and picture. */
-    private void showProfile() {
-        ViewProfileState state = viewProfileViewModel.getState();
-        if (state.getErrorMessage() != null) {
-            JOptionPane.showMessageDialog(homePageView, state.getErrorMessage());
-            return;
-        }
-        homePageView.showUserProfile(state.getUsername(), state.getLevel(),
-                state.getExpIntoLevel(), state.getExpPerLevel());
-        homePageView.setAvatar(loadPicture(state.getProfilePicturePath()));
+  /** View Profile finished: show the username, level, XP and picture. */
+  private void showProfile() {
+    ViewProfileState state = viewProfileViewModel.getState();
+    if (state.getErrorMessage() != null) {
+      JOptionPane.showMessageDialog(homePageView, state.getErrorMessage());
+      return;
     }
+    homePageView.showUserProfile(state.getUsername(), state.getLevel(),
+        state.getExpIntoLevel(), state.getExpPerLevel());
+    homePageView.setAvatar(loadPicture(state.getProfilePicturePath()));
+  }
 
-    /** Set Profile Picture finished: show the new picture, or the error. */
-    private void showNewPicture() {
-        SetProfilePictureState state = setProfilePictureViewModel.getState();
-        if (state.getErrorMessage() != null) {
-            JOptionPane.showMessageDialog(homePageView, state.getErrorMessage());
-            return;
-        }
-        homePageView.setAvatar(loadPicture(state.getProfilePicturePath()));
+  /** Set Profile Picture finished: show the new picture, or the error. */
+  private void showNewPicture() {
+    SetProfilePictureState state = setProfilePictureViewModel.getState();
+    if (state.getErrorMessage() != null) {
+      JOptionPane.showMessageDialog(homePageView, state.getErrorMessage());
+      return;
     }
+    homePageView.setAvatar(loadPicture(state.getProfilePicturePath()));
+  }
 
-    /** Loads the picture, or returns null (the placeholder) if there is none or it can't be read. */
-    private static Image loadPicture(String path) {
-        if (path == null) {
-            return null;
-        }
-        try {
-            return ImageIO.read(new File(path));
-        } catch (IOException e) {
-            return null;
-        }
+  /** Loads the picture, or returns null (the placeholder) if there is none or it can't be read. */
+  private static Image loadPicture(String path) {
+    if (path == null) {
+      return null;
     }
+    try {
+      return ImageIO.read(new File(path));
+    } catch (IOException e) {
+      return null;
+    }
+  }
 }

@@ -1,8 +1,11 @@
 package use_case.cancel_quest;
 
+/** Receives the result of cancelling a quest. */
 public interface CancelQuestOutputBoundary {
 
-    void prepareSuccessView(CancelQuestOutputData outputData);
+  /** Shows that the quest was cancelled. */
+  void prepareSuccessView(CancelQuestOutputData outputData);
 
-    void prepareFailView(String errorMessage);
+  /** Shows why the quest could not be cancelled. */
+  void prepareFailView(String errorMessage);
 }

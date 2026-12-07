@@ -1,13 +1,16 @@
 package view.homepage;
 
 
-import javax.swing.*;
-import javax.swing.plaf.basic.BasicScrollBarUI;
-import javax.swing.plaf.basic.BasicScrollPaneUI;
-import javax.swing.text.SimpleAttributeSet;
-import javax.swing.text.StyleConstants;
-import javax.swing.text.StyledDocument;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.Point;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
@@ -16,15 +19,39 @@ import java.awt.geom.Ellipse2D;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.InputMap;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollBar;
+import javax.swing.JScrollPane;
+import javax.swing.JTextPane;
+import javax.swing.JToggleButton;
+import javax.swing.KeyStroke;
+import javax.swing.SwingConstants;
+import javax.swing.plaf.basic.BasicScrollBarUI;
+import javax.swing.plaf.basic.BasicScrollPaneUI;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
 
-/** The home page: the user's profile card, their current quests, and the recommended quests below them. */
+/**
+ * The home page: the user's profile card, their current quests, and the recommended quests below
+ * them.
+ */
 public final class HomePageView extends JPanel {
 
+  /** What the home page needs to show one current quest. */
   public static final class QuestRow {
     private final String questName;
     private final Runnable onCompleteQuest;
     private final Runnable onCancelQuest;
 
+    /** Creates a row; the actions run when the quest's buttons are pressed. */
     public QuestRow(String questName, Runnable onCompleteQuest, Runnable onCancelQuest) {
       this.questName = questName;
       this.onCompleteQuest = onCompleteQuest;
@@ -32,12 +59,15 @@ public final class HomePageView extends JPanel {
     }
   }
 
+  /** What the home page needs to show one recommended quest. */
   public static final class RecommendedQuest {
     private final String questName;
     private final Runnable onStartQuest;
     private final Consumer<Boolean> onFavoriteChange;
 
-    public RecommendedQuest(String questName, Runnable onStartQuest, Consumer<Boolean> onFavoriteChange) {
+    /** Creates a card; onFavoriteChange may be null when starring is not available. */
+    public RecommendedQuest(String questName, Runnable onStartQuest,
+        Consumer<Boolean> onFavoriteChange) {
       this.questName = questName;
       this.onStartQuest = onStartQuest;
       this.onFavoriteChange = onFavoriteChange;
@@ -56,10 +86,12 @@ public final class HomePageView extends JPanel {
   private static final String RECOMMENDED_PROMPT = "Click the grey arrow to start a Questionnaire!";
   private static final int RECOMMENDED_WHEEL_PIXELS = 40;
 
-  private final JLabel usernameLabel = HomePageStyle.label("Username", HomePageStyle.UI_FONT.deriveFont(20f));
-  private final JLabel levelLabel = HomePageStyle.label("LEVEL 1", HomePageStyle.UI_FONT.deriveFont(11f)
-          .deriveFont(Collections.singletonMap(TextAttribute.TRACKING, 0.12f)));
-  private final JLabel xpLabel = HomePageStyle.label("0/100 XP", HomePageStyle.UI_FONT.deriveFont(14f));
+  private final JLabel usernameLabel =
+      HomePageStyle.label("Username", HomePageStyle.UI_FONT.deriveFont(20f));
+  private final JLabel levelLabel = HomePageStyle.label("LEVEL 1", HomePageStyle.UI_FONT
+      .deriveFont(11f).deriveFont(Collections.singletonMap(TextAttribute.TRACKING, 0.12f)));
+  private final JLabel xpLabel =
+      HomePageStyle.label("0/100 XP", HomePageStyle.UI_FONT.deriveFont(14f));
   private final JComponent xpBar = createXpBar();
   private final JComponent avatarView = createAvatarView();
   private final JPanel questCardsPanel = new JPanel();
@@ -73,8 +105,8 @@ public final class HomePageView extends JPanel {
   private double pendingRecommendedScrollPixels;
   private int dragStartScreenX;
   private int dragStartViewX;
-  private Runnable onEditUsername = () -> { };
-  private Runnable onChangePhoto = () -> { };
+  private Runnable onEditUsername = () -> {};
+  private Runnable onChangePhoto = () -> {};
   private Runnable onOpenRecommendations;
 
   // Lets the recommended row be dragged with the mouse, wherever on a card the drag starts.
@@ -91,15 +123,17 @@ public final class HomePageView extends JPanel {
     }
   };
 
+  /** Builds the home page with an empty profile card and no quests. */
   public HomePageView() {
     setLayout(null);
     setBackground(HomePageStyle.PAPER);
-    setPreferredSize(new Dimension(HomePageStyle.WIDTH, HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT));
+    setPreferredSize(new Dimension(HomePageStyle.WIDTH,
+        HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT));
     HomePageStyle.addPageHeader(this, "Home");
     add(createUserProfilePanel());
 
     JLabel currentQuestsCaption = HomePageStyle.label("Current Quests",
-            HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 18f));
+        HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 18f));
     currentQuestsCaption.setBounds(18, CURRENT_QUESTS_CAPTION_Y, HomePageStyle.WIDTH - 36, 28);
     add(currentQuestsCaption);
 
@@ -116,7 +150,7 @@ public final class HomePageView extends JPanel {
     int recommendedY = getHeight() - RECOMMENDED_HEIGHT - 8;
     recommendedSection.setBounds(0, recommendedY, getWidth(), RECOMMENDED_HEIGHT);
     questScrollPane.setBounds(0, CURRENT_QUESTS_Y, getWidth(),
-            Math.max(0, recommendedY - 8 - CURRENT_QUESTS_Y));
+        Math.max(0, recommendedY - 8 - CURRENT_QUESTS_Y));
   }
 
   private void configureQuestScrollPane() {
@@ -153,8 +187,8 @@ public final class HomePageView extends JPanel {
     JScrollBar verticalScrollBar = questScrollPane.getVerticalScrollBar();
     int direction = wheelRotation < 0 ? -1 : 1;
     int pixelsPerWheelNotch = event.getScrollType() == MouseWheelEvent.WHEEL_BLOCK_SCROLL
-            ? verticalScrollBar.getBlockIncrement(direction)
-            : event.getScrollAmount() * verticalScrollBar.getUnitIncrement(direction);
+        ? verticalScrollBar.getBlockIncrement(direction)
+        : event.getScrollAmount() * verticalScrollBar.getUnitIncrement(direction);
     pendingScrollPixels += wheelRotation * pixelsPerWheelNotch;
     int wholePixelsToScroll = (int) pendingScrollPixels;
     pendingScrollPixels -= wholePixelsToScroll;
@@ -164,6 +198,7 @@ public final class HomePageView extends JPanel {
 
   // ----- Public API for later linking ---------------------------------------------------
 
+  /** Sets what happens when the user edits their username or changes their photo. */
   public void setProfileActions(Runnable onEditUsername, Runnable onChangePhoto) {
     this.onEditUsername = onEditUsername;
     this.onChangePhoto = onChangePhoto;
@@ -177,11 +212,13 @@ public final class HomePageView extends JPanel {
     this.onOpenRecommendations = onOpenRecommendations;
   }
 
+  /** Shows the user's name, level and progress towards the next level. */
   public void showUserProfile(String username, int level, int currentXp, int xpForNextLevel) {
     usernameLabel.setText(username);
     usernameLabel.setToolTipText(username);
     levelLabel.setText("LEVEL " + level);
-    xpProgress = xpForNextLevel <= 0 ? 0 : Math.max(0, Math.min(1, (double) currentXp / xpForNextLevel));
+    xpProgress =
+        xpForNextLevel <= 0 ? 0 : Math.max(0, Math.min(1, (double) currentXp / xpForNextLevel));
     xpLabel.setText(currentXp + "/" + xpForNextLevel + " XP");
     xpBar.repaint();
   }
@@ -192,11 +229,13 @@ public final class HomePageView extends JPanel {
     avatarView.repaint();
   }
 
+  /** Replaces the current quest cards; an empty list shows a placeholder message. */
   public void showCurrentQuests(List<QuestRow> quests) {
     pendingScrollPixels = 0;
     questCardsPanel.removeAll();
     if (quests.isEmpty()) {
-      JLabel emptyStateLabel = HomePageStyle.label("There are no current quests yet.", HomePageStyle.UI_FONT.deriveFont(14f));
+      JLabel emptyStateLabel = HomePageStyle.label("There are no current quests yet.",
+          HomePageStyle.UI_FONT.deriveFont(14f));
       emptyStateLabel.setAlignmentX(CENTER_ALIGNMENT);
       questCardsPanel.add(Box.createVerticalStrut(24));
       questCardsPanel.add(emptyStateLabel);
@@ -212,6 +251,7 @@ public final class HomePageView extends JPanel {
     questCardsPanel.repaint();
   }
 
+  /** Replaces the recommended quest cards; an empty list shows the questionnaire prompt. */
   public void showRecommendedQuests(List<RecommendedQuest> quests) {
     pendingRecommendedScrollPixels = 0;
     recommendedCardsPanel.removeAll();
@@ -244,8 +284,8 @@ public final class HomePageView extends JPanel {
     profileCard.setBounds(7, PROFILE_Y, 400, PROFILE_HEIGHT);
 
     // Added before the avatar so the camera badge paints on top of it.
-    JButton changePhotoButton = HomePageStyle.paintedButton("Change photo", HomePageStyle::paintCameraBadge,
-            () -> onChangePhoto.run());
+    JButton changePhotoButton = HomePageStyle.paintedButton("Change photo",
+        HomePageStyle::paintCameraBadge, () -> onChangePhoto.run());
     changePhotoButton.setBounds(95, 98, 44, 44);
     profileCard.add(changePhotoButton);
 
@@ -256,8 +296,8 @@ public final class HomePageView extends JPanel {
     usernameLabel.setBounds(152, 30, 136, 32);
     profileCard.add(usernameLabel);
 
-    JButton editUsernameButton = HomePageStyle.paintedButton("Edit username", HomePageStyle::paintPencil,
-            () -> onEditUsername.run());
+    JButton editUsernameButton = HomePageStyle.paintedButton("Edit username",
+        HomePageStyle::paintPencil, () -> onEditUsername.run());
     editUsernameButton.setBounds(292, 32, 28, 28);
     profileCard.add(editUsernameButton);
 
@@ -280,24 +320,28 @@ public final class HomePageView extends JPanel {
       @Override
       protected void paintComponent(Graphics graphics) {
         Graphics2D avatarGraphics = (Graphics2D) graphics.create();
-        avatarGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        avatarGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+            RenderingHints.VALUE_ANTIALIAS_ON);
         avatarGraphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         int avatarW = getWidth();
         int avatarH = getHeight();
         avatarGraphics.setClip(new Ellipse2D.Float(0, 0, avatarW, avatarH));
         if (avatarImage == null) {
-          avatarGraphics.setPaint(new GradientPaint(0, 0, new Color(0xbfe0f5), 0, avatarH, new Color(0xeaf5fb)));
+          avatarGraphics.setPaint(new GradientPaint(0, 0, new Color(0xbfe0f5), 0, avatarH,
+              new Color(0xeaf5fb)));
           avatarGraphics.fillRect(0, 0, avatarW, avatarH);
           avatarGraphics.setColor(new Color(0xa8c957));
-          avatarGraphics.fill(new Ellipse2D.Float(-avatarW * .2f, avatarH * .6f, avatarW * 1.4f, avatarH));
+          avatarGraphics.fill(new Ellipse2D.Float(-avatarW * .2f, avatarH * .6f, avatarW * 1.4f,
+              avatarH));
         } else {
           int imageW = Math.max(1, avatarImage.getWidth(null));
           int imageH = Math.max(1, avatarImage.getHeight(null));
           double scale = Math.max((double) avatarW / imageW, (double) avatarH / imageH);
           int drawW = (int) Math.round(imageW * scale);
           int drawH = (int) Math.round(imageH * scale);
-          avatarGraphics.drawImage(avatarImage, (avatarW - drawW) / 2, (avatarH - drawH) / 2, drawW, drawH, null);
+          avatarGraphics.drawImage(avatarImage, (avatarW - drawW) / 2, (avatarH - drawH) / 2, drawW,
+              drawH, null);
         }
         avatarGraphics.dispose();
       }
@@ -308,11 +352,12 @@ public final class HomePageView extends JPanel {
     return new JComponent() {
       @Override
       protected void paintComponent(Graphics graphics) {
-        HomePageStyle.paintRounded(graphics, HomePageStyle.XP_TRACK, getWidth(), getHeight(), getHeight());
+        HomePageStyle.paintRounded(graphics, HomePageStyle.XP_TRACK, getWidth(), getHeight(),
+            getHeight());
         int fillWidth = (int) Math.round(getWidth() * xpProgress);
         if (fillWidth > 0) {
           HomePageStyle.paintRounded(graphics, HomePageStyle.XP_FILL,
-                  Math.max(fillWidth, getHeight()), getHeight(), getHeight());
+              Math.max(fillWidth, getHeight()), getHeight(), getHeight());
         }
       }
     };
@@ -332,17 +377,18 @@ public final class HomePageView extends JPanel {
     questCard.setPreferredSize(cardSize);
     questCard.setMaximumSize(cardSize);
 
-    JLabel questNameLabel = HomePageStyle.label(quest.questName, HomePageStyle.UI_FONT.deriveFont(14f));
+    JLabel questNameLabel =
+        HomePageStyle.label(quest.questName, HomePageStyle.UI_FONT.deriveFont(14f));
     questNameLabel.setToolTipText(quest.questName);
     questNameLabel.setBounds(12, 12, 354, 39);
     questCard.add(questNameLabel);
 
     JButton completeQuestButton = HomePageStyle.roundedButton(
-            "Complete Quest", HomePageStyle.PAPER, quest.onCompleteQuest);
+        "Complete Quest", HomePageStyle.PAPER, quest.onCompleteQuest);
     JButton cancelQuestButton = HomePageStyle.roundedButton(
-            "Cancel Quest", HomePageStyle.PAPER, quest.onCancelQuest);
+        "Cancel Quest", HomePageStyle.PAPER, quest.onCancelQuest);
     int buttonWidth = Math.max(completeQuestButton.getPreferredSize().width,
-            cancelQuestButton.getPreferredSize().width);
+        cancelQuestButton.getPreferredSize().width);
     int buttonGap = 12;
     int buttonRowX = (cardSize.width - 2 * buttonWidth - buttonGap) / 2;
     completeQuestButton.setBounds(buttonRowX, 64, buttonWidth, 24);
@@ -358,7 +404,8 @@ public final class HomePageView extends JPanel {
     JPanel recommendedSection = new JPanel(null);
     recommendedSection.setOpaque(false);
 
-    JLabel recommendedHeading = HomePageStyle.label("Recommended for you", HomePageStyle.UI_FONT.deriveFont(24f));
+    JLabel recommendedHeading =
+        HomePageStyle.label("Recommended for you", HomePageStyle.UI_FONT.deriveFont(24f));
     recommendedHeading.setHorizontalAlignment(SwingConstants.LEFT);
     recommendedHeading.setBounds(14, 0, HomePageStyle.WIDTH - 28, 36);
     recommendedSection.add(recommendedHeading);
@@ -378,8 +425,8 @@ public final class HomePageView extends JPanel {
     recommendedScrollPane.setBounds(8, 46, 362, RECOMMENDED_CARD_HEIGHT + 4);
     recommendedSection.add(recommendedScrollPane);
 
-    JButton nextButton = HomePageStyle.paintedButton("See all recommendations", HomePageStyle::paintNextArrow,
-            this::openRecommendationsOrScroll);
+    JButton nextButton = HomePageStyle.paintedButton("See all recommendations",
+        HomePageStyle::paintNextArrow, this::openRecommendationsOrScroll);
     nextButton.setBounds(376, 46 + (RECOMMENDED_CARD_HEIGHT - 30) / 2, 30, 30);
     recommendedSection.add(nextButton);
     return recommendedSection;
@@ -387,7 +434,7 @@ public final class HomePageView extends JPanel {
 
   private int maxRecommendedScrollX() {
     return Math.max(0, recommendedCardsPanel.getPreferredSize().width
-            - recommendedScrollPane.getViewport().getWidth());
+        - recommendedScrollPane.getViewport().getWidth());
   }
 
   private void setRecommendedScrollX(int scrollX) {
@@ -404,7 +451,8 @@ public final class HomePageView extends JPanel {
     pendingRecommendedScrollPixels += wheelRotation * RECOMMENDED_WHEEL_PIXELS;
     int wholePixelsToScroll = (int) pendingRecommendedScrollPixels;
     pendingRecommendedScrollPixels -= wholePixelsToScroll;
-    setRecommendedScrollX(recommendedScrollPane.getViewport().getViewPosition().x + wholePixelsToScroll);
+    setRecommendedScrollX(recommendedScrollPane.getViewport().getViewPosition().x
+        + wholePixelsToScroll);
     event.consume();
   }
 
@@ -427,12 +475,15 @@ public final class HomePageView extends JPanel {
     }
   }
 
-  /** A text box shown instead of quest cards until the questionnaire has produced recommendations. */
+  /**
+   * A text box shown instead of quest cards until the questionnaire has produced recommendations.
+   */
   private JPanel createQuestionnairePromptCard() {
     JPanel promptCard = new JPanel(null) {
       @Override
       protected void paintComponent(Graphics graphics) {
-        HomePageStyle.paintRounded(graphics, HomePageStyle.RECOMMENDED_CARD, getWidth(), getHeight(), 36);
+        HomePageStyle.paintRounded(graphics, HomePageStyle.RECOMMENDED_CARD, getWidth(),
+            getHeight(), 36);
       }
     };
     promptCard.setOpaque(false);
@@ -463,7 +514,8 @@ public final class HomePageView extends JPanel {
     JPanel recommendedCard = new JPanel(null) {
       @Override
       protected void paintComponent(Graphics graphics) {
-        HomePageStyle.paintRounded(graphics, HomePageStyle.RECOMMENDED_CARD, getWidth(), getHeight(), 36);
+        HomePageStyle.paintRounded(graphics, HomePageStyle.RECOMMENDED_CARD, getWidth(),
+            getHeight(), 36);
       }
     };
     recommendedCard.setOpaque(false);
@@ -497,7 +549,8 @@ public final class HomePageView extends JPanel {
       @Override
       protected void paintComponent(Graphics graphics) {
         Graphics2D heartGraphics = (Graphics2D) graphics.create();
-        heartGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        heartGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+            RenderingHints.VALUE_ANTIALIAS_ON);
         HomePageStyle.paintHeart(heartGraphics, getWidth(), getHeight(), isSelected());
         heartGraphics.dispose();
       }
@@ -518,8 +571,9 @@ public final class HomePageView extends JPanel {
     recommendedCard.add(favoriteButton);
 
     JButton startQuestButton = HomePageStyle.roundedButton("Start Quest", Color.WHITE,
-            quest.onStartQuest == null ? () -> { } : quest.onStartQuest);
-    startQuestButton.setBounds((RECOMMENDED_CARD_WIDTH - 88) / 2, RECOMMENDED_CARD_HEIGHT - 26 - 9, 88, 26);
+        quest.onStartQuest == null ? () -> {} : quest.onStartQuest);
+    startQuestButton.setBounds((RECOMMENDED_CARD_WIDTH - 88) / 2, RECOMMENDED_CARD_HEIGHT - 26 - 9,
+        88, 26);
     recommendedCard.add(startQuestButton);
     return recommendedCard;
   }

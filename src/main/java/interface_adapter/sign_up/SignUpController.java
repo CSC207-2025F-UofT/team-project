@@ -7,14 +7,16 @@ import use_case.sign_up.SignupInputData;
  * Passes what the user typed on the Signup page to the sign_up use case.
  */
 public class SignUpController {
-    private final SignupInputBoundary interactor;
+  private final SignupInputBoundary interactor;
 
-    public SignUpController(SignupInputBoundary interactor) {
-        this.interactor = interactor;
-    }
+  /** Creates a controller that forwards sign up requests to the given use case. */
+  public SignUpController(SignupInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    public void execute(String username, String password) {
-        SignupInputData inputData = new SignupInputData(username, password);
-        interactor.execute(inputData);
-    }
+  /** Asks the Sign Up use case to create an account with the username and password typed. */
+  public void execute(String username, String password) {
+    SignupInputData inputData = new SignupInputData(username, password);
+    interactor.execute(inputData);
+  }
 }

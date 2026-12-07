@@ -5,5 +5,6 @@ package use_case.accept_quest;
  * screens (catalogue, recommendations, map), so they all go through this.
  */
 public interface AcceptQuestInputBoundary {
-    void execute(AcceptQuestInputData inputData);
+  /** Starts the given quest for the given user; the result goes to the output boundary. */
+  void execute(AcceptQuestInputData inputData);
 }

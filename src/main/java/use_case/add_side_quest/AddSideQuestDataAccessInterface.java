@@ -1,8 +1,9 @@
 package use_case.add_side_quest;
-import entity.SideQuest;
 
+import entity.SideQuest;
 import java.util.List;
 
+/** Storage for the side quest catalog, as needed by Add Side Quest. */
 public interface AddSideQuestDataAccessInterface {
 
   /**

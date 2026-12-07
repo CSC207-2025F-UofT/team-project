@@ -18,7 +18,7 @@ public class AddSideQuestInteractor implements AddSideQuestInputBoundary {
    * @param outputBoundary who gets told about the result (the presenter)
    */
   public AddSideQuestInteractor(AddSideQuestDataAccessInterface dataAccess,
-                                AddSideQuestOutputBoundary outputBoundary) {
+      AddSideQuestOutputBoundary outputBoundary) {
     this.dataAccess = dataAccess;
     this.outputBoundary = outputBoundary;
   }
@@ -30,11 +30,12 @@ public class AddSideQuestInteractor implements AddSideQuestInputBoundary {
    * @param inputData what the user entered on the form
    */
   @Override
-    public void execute(AddSideQuestInputData inputData) {
+  public void execute(AddSideQuestInputData inputData) {
     String budget;
     String expectedTime;
 
-    if (inputData.getQuestDescription() == null || inputData.getQuestDescription().trim().isEmpty()) {
+    if (inputData.getQuestDescription() == null
+        || inputData.getQuestDescription().trim().isEmpty()) {
       outputBoundary.prepareFailView("Please enter a description for your Side Quest.");
       return;
     } else if (inputData.getBudget() < 0) {
@@ -43,18 +44,21 @@ public class AddSideQuestInteractor implements AddSideQuestInputBoundary {
     } else if (inputData.getExpectedTime() <= 0) {
       outputBoundary.prepareFailView("Expected time (in minutes) must be greater than 0.");
       return;
-    } else if (!"indoor".equals(inputData.getIsIndoor()) && !"outdoor".equals(inputData.getIsIndoor())
-            && !"either".equals(inputData.getIsIndoor())) {
+    } else if (!"indoor".equals(inputData.getIsIndoor())
+        && !"outdoor".equals(inputData.getIsIndoor())
+        && !"either".equals(inputData.getIsIndoor())) {
       outputBoundary.prepareFailView("Please select a valid activity type.");
       return;
     } else if (inputData.getLocation() == null) {
-      outputBoundary.prepareFailView("Please select a location in which your Side Quest occurred at.");
+      outputBoundary.prepareFailView(
+          "Please select a location in which your Side Quest occurred at.");
       return;
     } else if (inputData.getInterests() == null || inputData.getInterests().isEmpty()) {
       outputBoundary.prepareFailView("Please select at least one interest.");
       return;
     } else if (inputData.getInterests().size() > 5) {
-      // Ensure that the tags for each side quest cannot exceed 5, so it doesn't become bloated with tags.
+      // Ensure that the tags for each side quest cannot exceed 5,
+      // so it doesn't become bloated with tags.
       outputBoundary.prepareFailView("Please select up to 5 tags.");
       return;
     }
@@ -80,9 +84,9 @@ public class AddSideQuestInteractor implements AddSideQuestInputBoundary {
     }
 
     SideQuest sideQuest = new SideQuest(inputData.getQuestDescription(), dataAccess.getNextId(),
-            inputData.getIsIndoor(), budget, expectedTime, "not started",
-            inputData.getLocation(), inputData.getInterests(), false, inputData.getQuestType()
-        );
+        inputData.getIsIndoor(), budget, expectedTime, "not started",
+        inputData.getLocation(), inputData.getInterests(), false, inputData.getQuestType()
+    );
 
     try {
       dataAccess.save(sideQuest);
@@ -92,6 +96,6 @@ public class AddSideQuestInteractor implements AddSideQuestInputBoundary {
     }
 
     outputBoundary.prepareSuccessView(new AddSideQuestOutputData(
-            sideQuest.getId(), sideQuest.getName(), sideQuest.getExp()));
+        sideQuest.getId(), sideQuest.getName(), sideQuest.getExp()));
   }
 }

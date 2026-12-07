@@ -2,7 +2,6 @@ package view.homepage;
 
 import interface_adapter.recommend.QuestSummary;
 import interface_adapter.recommend.RecommendViewModel;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -15,36 +14,38 @@ import java.util.function.Consumer;
  */
 public final class RecommendedCarouselBinder {
 
-    private static final int MAX_CARDS = 6;
+  private static final int MAX_CARDS = 6;
 
-    private final HomePageView homePageView;
-    private final RecommendViewModel viewModel;
-    private final Consumer<QuestSummary> onViewQuest;
-    private final BiConsumer<QuestSummary, Boolean> onFavoriteChange;
+  private final HomePageView homePageView;
+  private final RecommendViewModel viewModel;
+  private final Consumer<QuestSummary> onViewQuest;
+  private final BiConsumer<QuestSummary, Boolean> onFavoriteChange;
 
-    /**
-     * @param onViewQuest      called with the quest whose card's "View Quest" button was pressed
-     * @param onFavoriteChange called with the quest and its new starred state when a heart is toggled
-     */
-    public RecommendedCarouselBinder(HomePageView homePageView, RecommendViewModel viewModel,
-                                     Consumer<QuestSummary> onViewQuest,
-                                     BiConsumer<QuestSummary, Boolean> onFavoriteChange) {
-        this.homePageView = homePageView;
-        this.viewModel = viewModel;
-        this.onViewQuest = onViewQuest;
-        this.onFavoriteChange = onFavoriteChange;
-        viewModel.addPropertyChangeListener(event -> refresh());
-        refresh();
+  /**
+   * Creates a binder that fills the home page's recommended quest carousel.
+   *
+   * @param onViewQuest      called with the quest whose card's "View Quest" button was pressed
+   * @param onFavoriteChange called with the quest and its new starred state when a heart is toggled
+   */
+  public RecommendedCarouselBinder(HomePageView homePageView, RecommendViewModel viewModel,
+      Consumer<QuestSummary> onViewQuest,
+      BiConsumer<QuestSummary, Boolean> onFavoriteChange) {
+    this.homePageView = homePageView;
+    this.viewModel = viewModel;
+    this.onViewQuest = onViewQuest;
+    this.onFavoriteChange = onFavoriteChange;
+    viewModel.addPropertyChangeListener(event -> refresh());
+    refresh();
+  }
+
+  private void refresh() {
+    List<QuestSummary> summaries = viewModel.getState().getQuestSummaries();
+    List<HomePageView.RecommendedQuest> cards = new ArrayList<>();
+    for (QuestSummary summary : summaries.subList(0, Math.min(MAX_CARDS, summaries.size()))) {
+      cards.add(new HomePageView.RecommendedQuest(summary.getName(),
+          () -> onViewQuest.accept(summary),
+          starred -> onFavoriteChange.accept(summary, starred)));
     }
-
-    private void refresh() {
-        List<QuestSummary> summaries = viewModel.getState().getQuestSummaries();
-        List<HomePageView.RecommendedQuest> cards = new ArrayList<>();
-        for (QuestSummary summary : summaries.subList(0, Math.min(MAX_CARDS, summaries.size()))) {
-            cards.add(new HomePageView.RecommendedQuest(summary.getName(),
-                    () -> onViewQuest.accept(summary),
-                    starred -> onFavoriteChange.accept(summary, starred)));
-        }
-        homePageView.showRecommendedQuests(cards);
-    }
+    homePageView.showRecommendedQuests(cards);
+  }
 }

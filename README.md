@@ -57,7 +57,7 @@ Side Quest App focused on Productivity & Entertainment
 * **User Story 3**: As user, I want to save a written reflection and/or an optional photo for a side quest so that I can revisit what I did and remember what I learned or enjoyed at any progress level.
 * **User Story 4**: As a user, I want to be able to see nearby side quests.
 * **User Story 5**: As a user, I want to receive a list of recommended side quests so that I can choose side quests I am interested in.
-* **User Story 6**: As a user, I want to be able to log a side quest I completed as an entry in the app for other people to see, as well as browse a collection of default side quests to complete.
+* **User Story 6**: As a user, I want to be able to log a side quest I completed as an entry in the app so I can complete it later, as well as browse a collection of default side quests to complete.
 
 [Back to top](#linked-out)
 
@@ -194,7 +194,7 @@ Stars are per user, like progress, rather than stored on the shared quest: a sta
 
 **Lead:** Pauline Nguyen <br>
 **Primary actor:** App user <br>
-***Goal**: Save a reflection associated with a side quest and reopen it later.  
+**Goal**: Save a reflection associated with a side quest and reopen it later.  
 **MVP scope**: Open a quest's journal editor, write and save a text reflection, and reopen it after restarting the app.
 
 <details>
@@ -292,7 +292,7 @@ The system displays the sidequest that ‘fits’ the user’s preference the mo
 User can view the activity type, budget, and location of the sidequest and decide to accept or decline. <br>
 
 
-### Use Case 6: <Defaults/Adding Quests>
+### Use Case 6: Defaults/Adding Quests
 **Lead:** Isaac Wan <br>
 **Primary actor:** App user <br>
 **Goal:** Allow the user to add Side Quests they have completed to the system, along with the Side Quests' corresponding information such as quest name, description, estimated completion time, xp earned etc. Moreover, users should be allowed to view a catalogue of default side quests to complete.
@@ -303,8 +303,6 @@ User can view the activity type, budget, and location of the sidequest and decid
 **Preconditions:**
 
 1. The user is logged in.
-2. The user fills in all the mandatory fields when adding their quest.
-3. The user is on the "Add Quest" page.
 
 **Trigger:** The user opens the Add Quest tab.
 
@@ -345,7 +343,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 | Lucy | Sign Up, Log In |
 | Joon | **Recommend Quest** <br> **Precondition** <br> The user has completed the questionnaire, and their preference has been logged into the system. <br> **Trigger** <br> The user opens up the quest recommendation page. <br> **Main Scenario** <br> 1. The user opens up the system, and navigates to the quest recommendation page. <br> 2. The system displays a list of sidequests based on the user’s preference, from the sidequest that is closest to a certain limit. <br> 3. The user accepts certain sidequests, and the system logs the quest into the current quests. <br> **Alternate Scenario** <br> The user declines certain sidequests, and the recommendation engine removes the sidequest from the list and the UI. |
 | Serena | [Find a Nearby Side Quest on the Map](#serena) |
-| Isaac | Create Side Quests |
+| Isaac | [Create Side Quests](#isaac) |
 | Daniel | [Use Case 2.1: Accept Quest, Use Case 2.2: Complete Quest, Use Case 2.3: Cancel Quest, Use Case 2.4: View Progress, Use Case 2.5: Star Quest](#daniel) |
 
 ### Pauline
@@ -388,7 +386,8 @@ The user selects **View Entry** for a quest in the Journal.
 
 **Implementation and integration**
 
-- `JournalEntryInteractor` loads and saves entries through the journal input and data-access interfaces. `JournalEntryStorage` persists entries locally.
+- `JournalEntryInteractor` loads and saves entries through the journal input and data-access interfaces.
+- `JournalEntryStorage` saves entries locally by quest ID. Accounts using the same local app data share the journal entry for a given quest.
 - `JournalEntryController` connects the editor to the use case. `JournalView` provides the **View Entry** action, `JournalEntryView` handles editing and the save prompt, and `JournalPanel` handles screen changes and error messages.
 - The Journal uses Isaac's quest catalogue for quest IDs and names and Daniel's quest-progress data to group quests by status.
 
@@ -613,6 +612,49 @@ The user selects **View Entry** for a quest in the Journal.
 
 </details>
 
+### Isaac
+
+<details>
+<summary><strong>Create Side Quests</strong></summary>
+
+**Lead** — Isaac Wan  
+**Primary actor** — App user  
+**Goal** — Add a custom side quest to the quest catalogue. See [Use Case 6](#use-case-6-defaultsadding-quests) for the full use case.
+
+**Preconditions**
+
+- The user is logged in.
+- The quest catalogue has loaded from `add-side-quest.csv`.
+
+**Trigger**
+
+The user opens the **Add Quest** tab.
+
+**Main success scenario**
+
+1. The user enters a description and picks an activity type (indoor or outdoor), a budget in CAD, an expected time in minutes, a location on the map, and up to 5 interests.
+2. The user clicks **Add Quest**.
+3. The system sorts the budget and expected time into their categories (for example, `less_than_twenty` or `under_30_minutes`).
+4. The system saves the quest as a custom quest worth 20 XP and shows "Added "*quest description*"! It's worth 20 XP."
+
+**Alternative flows and exceptions**
+
+- **2a. A field is missing or invalid** (no description, a negative budget, an expected time of 0 minutes or less, no location, no interests, or more than 5 interests). The system shows a message naming the problem and nothing is saved.
+- **4a. The save fails.** The system shows "Your Side Quest couldn't be saved. Please try again."
+
+**Success postcondition** — The new side quest is stored in the quest catalogue with the next available ID. It starts as **not started** and is not starred.
+
+**Failure postcondition** — The user stays on the Add Quest tab, sees the error message, and no data is changed.
+
+**Implementation and integration**
+
+- `AddSideQuestInteractor` validates the input, sorts the budget and time into categories, and saves the quest through `AddSideQuestDataAccessInterface`.
+- `SideQuestDataAccessObject` stores all side quests, both default and custom, in `add-side-quest.csv` and gives each new quest the next available ID.
+- `AddSideQuestController` and `AddSideQuestPresenter` connect `AddSideQuestView` to the use case. `LocationPicker` lets the user choose the quest's location on the map.
+- The quest catalogue is shared with the rest of the app: the Journal uses it for quest IDs and names, and Progress, Map and Recommendations read quests from it.
+
+</details>
+
 [Back to top](#linked-out)
 
 ---
@@ -747,9 +789,9 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 
 **Journal spell-checking (Use Case 3)**
 
-- **API** — LanguageTool's embedded Java API. [LanguageTool Java API documentation](https://dev.languagetool.org/java-api)
-- **How we use it**: When the user selects **Spell Check**, `LanguageToolJournalSpellingGateway` calls `JLanguageTool.check(...)` with Canadian English dictionary rules. The Journal uses the returned text positions and suggested replacements to offer spelling corrections. The reflection is checked locally.
-- **Call status**: Successfully called from Java. The passing `LanguageToolJournalSpellingGatewayTest` verifies that the checker finds `speling` at the correct position in a multiline reflection and suggests `spelling`.
+- **API Name:** LanguageTool embedded Java API
+- **Documentation:** [LanguageTool Java API](https://dev.languagetool.org/java-api)
+- **How it is used in the program:** When the user selects **Spell Check**, `LanguageToolJournalSpellingGateway` calls `JLanguageTool.check(...)` with Canadian English rules. The Journal uses the returned text positions and suggested replacements to offer spelling corrections. Reflections are checked locally on the device. `LanguageToolJournalSpellingGatewayTest` verifies that the checker finds `speling` at the correct position in a multiline reflection and suggests `spelling`.
 
 [Back to top](#linked-out)
 
@@ -765,14 +807,21 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 
 ---
 
-## How to Run (Complete Later After Implementation)
+## How to Run 
+### Requirements
+- Java Development Kit (JDK) 11
+- IntelliJ IDEA
+- An internet connection for downloading Maven dependencies and OpenStreetMap tiles
+
+### Run in IntelliJ IDEA
+1. Clone or download the repository.
+2. In IntelliJ IDEA, open the project folder containing `pom.xml` and let IntelliJ import the Maven dependencies.
+3. Go to **File → Project Structure → Project** and select **JDK 11** as the Project SDK.
+4. Open `src/main/java/app/Main.java` and click the green **Run** arrow next to `main`.
+5. When the app opens, select **Sign Up** to create an account with a unique username, then sign in to reach the home screen.
+
+If the app cannot find its data files, go to **Run → Edit Configurations** and set the working directory to the project folder containing `pom.xml`.
 
 [Back to top](#linked-out)
 
 ---
-
-## Notes
-
-**Why We Chose The Name "Linked Out":**
-
-[Back to top](#linked-out)

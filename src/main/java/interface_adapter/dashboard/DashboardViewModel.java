@@ -10,39 +10,39 @@ import java.beans.PropertyChangeSupport;
  */
 public class DashboardViewModel {
 
-    /** Name of the property fired when the state changes. */
-    public static final String STATE_PROPERTY = "state";
+  /** Name of the property fired when the state changes. */
+  public static final String STATE_PROPERTY = "state";
 
-    /** Name the view manager can use for this view. */
-    public static final String VIEW_NAME = "dashboard";
+  /** Name the view manager can use for this view. */
+  public static final String VIEW_NAME = "dashboard";
 
-    private final PropertyChangeSupport support = new PropertyChangeSupport(this);
-    private DashboardState state = new DashboardState();
+  private final PropertyChangeSupport support = new PropertyChangeSupport(this);
+  private DashboardState state = new DashboardState();
 
-    public DashboardState getState() {
-        return state;
-    }
+  public DashboardState getState() {
+    return state;
+  }
 
-    /**
-     * Replaces the current state. Call {@link #firePropertyChanged()} afterwards.
-     *
-     * @param state the new state
-     */
-    public void setState(DashboardState state) {
-        this.state = state;
-    }
+  /**
+   * Replaces the current state. Call {@link #firePropertyChanged()} afterwards.
+   *
+   * @param state the new state
+   */
+  public void setState(DashboardState state) {
+    this.state = state;
+  }
 
-    /** Tells every listener that the state changed. */
-    public void firePropertyChanged() {
-        support.firePropertyChange(STATE_PROPERTY, null, state);
-    }
+  /** Tells every listener that the state changed. */
+  public void firePropertyChanged() {
+    support.firePropertyChange(STATE_PROPERTY, null, state);
+  }
 
-    /**
-     * Registers a view to be told about state changes.
-     *
-     * @param listener the view
-     */
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
-    }
+  /**
+   * Registers a view to be told about state changes.
+   *
+   * @param listener the view
+   */
+  public void addPropertyChangeListener(PropertyChangeListener listener) {
+    support.addPropertyChangeListener(listener);
+  }
 }
