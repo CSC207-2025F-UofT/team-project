@@ -34,11 +34,11 @@ class AddOutfitSelectionPresenterTest {
   void failureShowsTheMessageWithoutTouchingTheSaveError() {
     presenter.prepareSuccessView();
 
-    presenter.prepareFailView("Outfit already exists: Summer");
+    presenter.prepareFailView("Collection already exists: Summer");
 
     OutfitSelectionState state = viewModel.getState();
     assertFalse(state.isOutfitCreated());
-    assertEquals("Outfit already exists: Summer", state.getCreateError());
+    assertEquals("Collection already exists: Summer", state.getCreateError());
     assertNull(state.getError());
   }
 }

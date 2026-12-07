@@ -71,7 +71,7 @@ public class OutfitDemo {
 
     ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(viewManagerModel);
-    JFrame frame = new JFrame("Outfit demo (fake data)");
+    JFrame frame = new JFrame("Collection demo (fake data)");
 
     // Outfit screen, wired the way AppBuilder will do it.
     OutfitViewModel outfitVM = new OutfitViewModel();
@@ -117,7 +117,7 @@ public class OutfitDemo {
   /** Stand-in for the browse screen: a few fake products, each with an "add to outfit" button. */
   private static JPanel productsPanel(User user, OutfitSelectionDialog dialog, Runnable openOutfits) {
     JPanel panel = new JPanel(new BorderLayout());
-    JButton myOutfits = new JButton("My Outfits");
+    JButton myOutfits = new JButton("My Collections");
     myOutfits.addActionListener(e -> openOutfits.run());
     JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
     top.add(myOutfits);
@@ -131,7 +131,7 @@ public class OutfitDemo {
               productID + (user.productIsSaved(productID) ? "   (saved)" : ""));
       refresh.run();
 
-      JButton add = new JButton("Add to outfit");
+      JButton add = new JButton("Add to collection");
       add.addActionListener(e -> {
         dialog.open(productID);   // modal: returns once the dialog closes
         refresh.run();            // the Saved checkbox may have changed

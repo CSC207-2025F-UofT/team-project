@@ -21,7 +21,6 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
   private static final String PRODUCTS_CARD = "products";
   // Name of the built-in outfit, which cannot be removed.
   private static final String SAVED = "Saved";
-  private static final int COLUMN_COUNT = 4;
 
   private final OutfitViewModel viewModel;
   private final AddOutfitController addOutfitController;
@@ -33,10 +32,10 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
   private final JPanel body = new JPanel(cards);
   private final JPanel listPanel = new JPanel();
   private final JPanel productsPanel = new JPanel();
-  private final JPanel[] productColumns = new JPanel[COLUMN_COUNT];
-  private final JLabel emptyProductsLabel = Theme.caption("No products in this outfit yet.");
+  private final JPanel productsGrid = ProductCardPanel.createGrid();
+  private final JLabel emptyProductsLabel = Theme.caption("No products in this collection yet.");
   private final JLabel productsTitle = Theme.heading("");
-  private final JTextField nameField = Theme.field(new HintTextField("New outfit name", 18));
+  private final JTextField nameField = Theme.field(new HintTextField("New collection name", 18));
   private Consumer<String> onProductSelected = productId -> { };
 
   public OutfitView(OutfitViewModel viewModel, AddOutfitController addOutfitController,
@@ -75,21 +74,13 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
     listCard.add(addRow, BorderLayout.NORTH);
     listCard.add(Theme.flatScroll(new JScrollPane(listTop)), BorderLayout.CENTER);
 
-    // Products card: back button and outfit name on top, products underneath in columns,
+    // Products card: back button and collection name on top, products underneath in a grid,
     // laid out like the browse page.
-    JPanel columnsPanel = new JPanel();
-    columnsPanel.setLayout(new BoxLayout(columnsPanel, BoxLayout.X_AXIS));
-    for (int index = 0; index < COLUMN_COUNT; index++) {
-      productColumns[index] = new JPanel();
-      productColumns[index].setLayout(new BoxLayout(productColumns[index], BoxLayout.Y_AXIS));
-      productColumns[index].setAlignmentY(TOP_ALIGNMENT);
-      productColumns[index].setBorder(BorderFactory.createEmptyBorder(8, 8, 12, 8));
-      columnsPanel.add(productColumns[index]);
-    }
+    productsGrid.setBorder(BorderFactory.createEmptyBorder(8, 0, 30, 0));
     emptyProductsLabel.setBorder(BorderFactory.createEmptyBorder(12, 24, 12, 24));
     productsPanel.setLayout(new BorderLayout());
     productsPanel.add(emptyProductsLabel, BorderLayout.NORTH);
-    productsPanel.add(columnsPanel, BorderLayout.CENTER);
+    productsPanel.add(productsGrid, BorderLayout.CENTER);
     JPanel productsHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     productsHeader.setBorder(BorderFactory.createEmptyBorder(0, 12, 8, 16));
     productsHeader.add(backButton);
@@ -191,20 +182,13 @@ public class OutfitView extends JPanel implements PropertyChangeListener {
   }
 
   private void rebuildProducts(List<ProductCard> products) {
-    for (JPanel column : productColumns) {
-      column.removeAll();
-    }
+    productsGrid.removeAll();
     emptyProductsLabel.setVisible(products.isEmpty());
     double displayScale = ProductCardPanel.displayScale(this);
-    for (int index = 0; index < products.size(); index++) {
-      JPanel column = productColumns[index % COLUMN_COUNT];
+    for (ProductCard product : products) {
       // Looked up on click, so a later setOnProductSelected also applies to existing cards.
-      JPanel card = ProductCardPanel.create(products.get(index), displayScale,
-              productId -> onProductSelected.accept(productId), () -> { });
-      // Otherwise a column with fewer cards stretches its cards to match the tallest column.
-      card.setMaximumSize(new Dimension(ProductCardPanel.CARD_WIDTH, card.getPreferredSize().height));
-      column.add(card);
-      column.add(Box.createVerticalStrut(16));
+      productsGrid.add(ProductCardPanel.create(product, displayScale,
+              productId -> onProductSelected.accept(productId), () -> { }));
     }
     productsPanel.revalidate();
     productsPanel.repaint();

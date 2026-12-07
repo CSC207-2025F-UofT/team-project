@@ -5,6 +5,7 @@ import javax.swing.ButtonModel;
 import javax.swing.JComponent;
 import javax.swing.BorderFactory;
 import javax.swing.plaf.basic.BasicButtonUI;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -23,6 +24,11 @@ final class RoundedButtonUI extends BasicButtonUI {
     /** How strongly a button stands out. */
     enum Variant { PRIMARY, SECONDARY, GHOST, LINK }
 
+    /**
+     * Client property: a {@link Float} from 0 to 1 for how opaque the button's fill is, so a
+     * bar can fade the button's background with its own. The text is always drawn solid.
+     */
+    static final String FILL_ALPHA = "OnlyFashion.fillAlpha";
     private static final int ARC = 10;
     private final Variant variant;
 
@@ -60,9 +66,15 @@ final class RoundedButtonUI extends BasicButtonUI {
             boolean hover = model.isRollover() && button.isEnabled();
             boolean pressed = model.isArmed() && model.isPressed();
             Color fill = fillColor(hover, pressed, button.isSelected());
+            Object fillAlpha = button.getClientProperty(FILL_ALPHA);
             if (fill != null) {
+                if (fillAlpha instanceof Float) {
+                    g.setComposite(AlphaComposite.getInstance(
+                            AlphaComposite.SRC_OVER, (Float) fillAlpha));
+                }
                 g.setColor(fill);
                 g.fillRoundRect(0, 0, width - 1, height - 1, ARC, ARC);
+                g.setComposite(AlphaComposite.SrcOver);
             }
             if (variant == Variant.SECONDARY) {
                 g.setColor(hover ? Theme.BRAND : Theme.BORDER);

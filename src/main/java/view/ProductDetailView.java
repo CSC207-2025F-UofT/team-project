@@ -341,7 +341,8 @@ public final class ProductDetailView extends JPanel implements PropertyChangeLis
             imageLabel.setText(ViewProductViewModel.LOADING_TEXT);
             // A new label per product, so a slow image for an earlier product lands nowhere.
             ProductCardPanel.loadImage(state.getImageUrls(), imageLabel, imageBox.width,
-                    imageBox.height, ProductCardPanel.displayScale(this), () -> { });
+                    imageBox.height, ProductCardPanel.displayScale(this),
+                    ProductImageIcon.Scaling.FIT, () -> { });
         }
         setImage(imageLabel);
         setUnderImage(state.getTitle(), true);

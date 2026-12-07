@@ -39,7 +39,7 @@ public class SignupView extends JPanel implements PropertyChangeListener {
         repeatPasswordInputField.addActionListener(event -> submit());
 
         AuthForm form = new AuthForm(SignupViewModel.TITLE_LABEL,
-                "Create an account to save items and build outfits.");
+                "Create an account to save items and build collections.");
         form.addField(SignupViewModel.USERNAME_LABEL, usernameInputField);
         form.addField(SignupViewModel.PASSWORD_LABEL, passwordInputField);
         form.addField(SignupViewModel.REPEAT_PASSWORD_LABEL, repeatPasswordInputField);

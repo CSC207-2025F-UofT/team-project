@@ -13,9 +13,13 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
 import javax.swing.event.ChangeListener;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
@@ -23,18 +27,22 @@ import java.util.function.Consumer;
 
 public final class BrowseView extends JPanel implements PropertyChangeListener {
     public static final int BLOCK_SIZE = 20;
-    private static final int COLUMN_COUNT = 4;
     /** More products load when this many screen heights, or fewer, are left below the view. */
     private static final double LOAD_AHEAD_SCREENS = 1.5;
 
     private final BrowseViewModel viewModel;
     private final JScrollPane scrollPane;
-    private final JPanel[] columns;
+    private final JPanel grid;
     private final JPanel statusPanel;
     private final JLabel statusLabel;
     private final JLabel noticeLabel;
     private final JButton retryButton;
     private final FilterPanel filterPanel = new FilterPanel(this::applyFilters);
+    private final FadingHeader header;
+    private final JPanel gridTop;
+    // The space kept above the results for the search bar, and the last scroll position.
+    private int headerSpace = -1;
+    private int lastScrollValue;
 
     private BrowseController controller;
     private Consumer<String> onProductSelected = productId -> { };
@@ -47,23 +55,15 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
     private int lastBlockSize = BLOCK_SIZE;
 
     public BrowseView(BrowseViewModel viewModel) {
-        super(new BorderLayout());
+        // Laid out in doLayout: the search bar floats over the top of the scrolling results.
+        super(null);
         this.viewModel = viewModel;
 
-        JPanel columnsPanel = new JPanel();
-        columnsPanel.setLayout(new BoxLayout(columnsPanel, BoxLayout.X_AXIS));
-        columns = new JPanel[COLUMN_COUNT];
-        for (int index = 0; index < COLUMN_COUNT; index++) {
-            columns[index] = new JPanel();
-            columns[index].setLayout(new BoxLayout(columns[index], BoxLayout.Y_AXIS));
-            // Without this, columns of different heights are re-centred as cards are added.
-            columns[index].setAlignmentY(TOP_ALIGNMENT);
-            columns[index].setBorder(BorderFactory.createEmptyBorder(20, 8, 12, 8));
-            columnsPanel.add(columns[index]);
-        }
+        grid = ProductCardPanel.createGrid();
+        grid.setBorder(BorderFactory.createEmptyBorder(20, 0, 30, 0));
 
-        JPanel gridTop = new JPanel(new BorderLayout());
-        gridTop.add(columnsPanel, BorderLayout.NORTH);
+        gridTop = new JPanel(new BorderLayout());
+        gridTop.add(grid, BorderLayout.NORTH);
         // Shown after the cards, where the user is when the results run out.
         noticeLabel = new JLabel("", JLabel.CENTER);
         noticeLabel.setVerticalAlignment(JLabel.TOP);
@@ -71,9 +71,21 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         noticeLabel.setBorder(BorderFactory.createEmptyBorder(8, 8, 24, 8));
         gridTop.add(noticeLabel, BorderLayout.CENTER);
         scrollPane = Theme.flatScroll(new JScrollPane(gridTop));
-        ChangeListener scrollListener = event -> checkScrollPosition();
+        // The results show through the faded search bar, so the viewport must repaint rather
+        // than copy pixels on screen when it scrolls, or it would copy the bar along with them.
+        scrollPane.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+        ChangeListener scrollListener = event -> {
+            fadeHeaderIfScrolledDown();
+            checkScrollPosition();
+        };
         scrollPane.getVerticalScrollBar().getModel().addChangeListener(scrollListener);
-        add(scrollPane, BorderLayout.CENTER);
+        // The bar stops short of the scrollbar, so it moves when the scrollbar comes and goes.
+        scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                revalidate();
+            }
+        });
 
         statusPanel = new JPanel();
         statusPanel.setLayout(new BoxLayout(statusPanel, BoxLayout.X_AXIS));
@@ -89,12 +101,53 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         statusPanel.add(Box.createHorizontalStrut(8));
         statusPanel.add(retryButton);
 
-        JPanel header = new JPanel(new BorderLayout());
+        header = new FadingHeader(new BorderLayout(), Theme.SURFACE, scrollPane);
         header.add(filterPanel, BorderLayout.NORTH);
         header.add(statusPanel, BorderLayout.SOUTH);
-        add(header, BorderLayout.NORTH);
+        // Added first, so it is painted over the results.
+        add(header);
+        add(scrollPane);
         updateStatus(viewModel.getState());
         viewModel.addPropertyChangeListener(this);
+    }
+
+    /**
+     * Places the results across the whole view and the search bar over their top. The results
+     * start below the bar, so it covers nothing until the user scrolls.
+     */
+    @Override
+    public void doLayout() {
+        scrollPane.setBounds(0, 0, getWidth(), getHeight());
+        scrollPane.doLayout();
+        JViewport viewport = scrollPane.getViewport();
+        int headerHeight = header.getPreferredSize().height;
+        header.setBounds(0, 0, viewport.getX() + viewport.getWidth(), headerHeight);
+        if (headerHeight != headerSpace) {
+            headerSpace = headerHeight;
+            gridTop.setBorder(BorderFactory.createEmptyBorder(headerHeight, 0, 0, 0));
+        }
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+        Dimension results = scrollPane.getPreferredSize();
+        Dimension bar = header.getPreferredSize();
+        return new Dimension(Math.max(results.width, bar.width), results.height);
+    }
+
+    /** The search bar overlaps the results, so Swing must paint the bar after them. */
+    @Override
+    public boolean isOptimizedDrawingEnabled() {
+        return false;
+    }
+
+    /** Fades the search bar when the results move down, never when they move up. */
+    private void fadeHeaderIfScrolledDown() {
+        int value = scrollPane.getVerticalScrollBar().getValue();
+        if (value > lastScrollValue) {
+            header.fade();
+        }
+        lastScrollValue = value;
     }
 
     private void applyFilters() {
@@ -113,6 +166,18 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         this.onProductSelected = onProductSelected == null
                 ? productId -> { }
                 : onProductSelected;
+    }
+
+    /**
+     * Clears the search box and every filter, and shows the unfiltered products from the top,
+     * as when the user first arrives. A search still running finishes first and is replaced.
+     */
+    public void resetSearch() {
+        filterPanel.clear();
+        appliedFilters = FilterForm.empty();
+        header.makeSolid();
+        scrollPane.getVerticalScrollBar().setValue(0);
+        loadInitialBlock();
     }
 
     public void loadInitialBlock() {
@@ -144,9 +209,7 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
     private void appendNewCards(BrowseState state) {
         List<ProductCard> cards = state.getCards();
         if (state.getSearchId() != renderedSearchId) {
-            for (JPanel column : columns) {
-                column.removeAll();
-            }
+            grid.removeAll();
             renderedCount = 0;
             renderedSearchId = state.getSearchId();
             scrollPane.getVerticalScrollBar().setValue(0);
@@ -156,9 +219,7 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         }
         for (int index = renderedCount; index < cards.size(); index++) {
             ProductCard product = cards.get(index);
-            JPanel cardPanel = createCard(product);
-            columns[index % COLUMN_COUNT].add(cardPanel);
-            columns[index % COLUMN_COUNT].add(Box.createVerticalStrut(18));
+            grid.add(createCard(product));
         }
         renderedCount = cards.size();
     }

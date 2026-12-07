@@ -74,7 +74,7 @@ class RemoveOutfitInteractorTest {
     new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Saved"));
 
     assertEquals(1, output.failCalls);
-    assertEquals("The Saved outfit cannot be removed", output.failMessage);
+    assertEquals("The Saved collection cannot be removed", output.failMessage);
     assertEquals(0, output.successCalls);
   }
 
@@ -97,7 +97,7 @@ class RemoveOutfitInteractorTest {
     new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("Nope"));
 
     assertEquals(1, output.failCalls);
-    assertEquals("No such outfit: Nope", output.failMessage);
+    assertEquals("No such collection: Nope", output.failMessage);
     assertEquals(0, output.successCalls);
   }
 
@@ -120,7 +120,7 @@ class RemoveOutfitInteractorTest {
 
     new RemoveOutfitInteractor(loggedIn(user), output).execute(new RemoveOutfitInputData("summer"));
 
-    assertEquals("No such outfit: summer", output.failMessage);
+    assertEquals("No such collection: summer", output.failMessage);
     assertEquals(Set.of("Saved", "Summer"), user.getOutfitNames());
   }
 
@@ -135,7 +135,7 @@ class RemoveOutfitInteractorTest {
 
     assertEquals(1, output.successCalls);
     assertEquals(1, output.failCalls);
-    assertEquals("No such outfit: Summer", output.failMessage);
+    assertEquals("No such collection: Summer", output.failMessage);
   }
 
   @Test
@@ -187,7 +187,7 @@ class RemoveOutfitInteractorTest {
     interactor.execute(new RemoveOutfitInputData("Saved"));
 
     assertEquals(2, output.failCalls);
-    assertEquals("The Saved outfit cannot be removed", output.failMessage);
+    assertEquals("The Saved collection cannot be removed", output.failMessage);
   }
 
   @Test

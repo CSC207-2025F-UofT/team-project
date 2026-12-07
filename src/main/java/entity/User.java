@@ -162,10 +162,10 @@ public class User {
    */
   public void addOutfit(String outfitName) {
     if (outfitName == null || outfitName.isBlank()) {
-      throw new IllegalArgumentException("Outfit name cannot be empty");
+      throw new IllegalArgumentException("Collection name cannot be empty");
     }
     if (outfitList.containsKey(outfitName)) {
-      throw new IllegalArgumentException("Outfit already exists: " + outfitName);
+      throw new IllegalArgumentException("Collection already exists: " + outfitName);
     }
     outfitList.put(outfitName, new LinkedHashMap<>());
   }
@@ -178,10 +178,10 @@ public class User {
    */
   public void removeOutfit(String outfitName) {
     if (SAVED.equals(outfitName)) {
-      throw new IllegalArgumentException("The Saved outfit cannot be removed");
+      throw new IllegalArgumentException("The Saved collection cannot be removed");
     }
     if (outfitList.remove(outfitName) == null) {
-      throw new IllegalArgumentException("No such outfit: " + outfitName);
+      throw new IllegalArgumentException("No such collection: " + outfitName);
     }
   }
 
@@ -197,7 +197,7 @@ public class User {
   private LinkedHashMap<String, Product> outfit(String outfitName) {
     LinkedHashMap<String, Product> outfit = outfitList.get(outfitName);
     if (outfit == null) {
-      throw new IllegalArgumentException("No such outfit: " + outfitName);
+      throw new IllegalArgumentException("No such collection: " + outfitName);
     }
     return outfit;
   }

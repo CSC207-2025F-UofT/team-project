@@ -10,7 +10,7 @@ import uses.session.UserSession;
 public final class LogoutInteractor implements LogoutInputBoundary {
     static final String NOT_LOGGED_IN = "You are not logged in.";
     static final String SAVE_FAILED =
-            "Could not save your outfits, so you are still logged in. Please try again.";
+            "Could not save your collections, so you are still logged in. Please try again.";
 
     private final UserSession session;
     private final LogoutDataAccessInterface dataAccess;

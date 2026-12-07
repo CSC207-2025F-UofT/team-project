@@ -4,16 +4,17 @@ import adapters.browse.ProductCard;
 
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
 import java.awt.GraphicsConfiguration;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -22,9 +23,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.net.URLConnection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 
 /**
  * Draws one product as a card: its image, loaded in the background, and its title. Used by
@@ -32,12 +35,32 @@ import java.util.function.Consumer;
  */
 final class ProductCardPanel {
     static final int CARD_WIDTH = 244;
-    static final int CARD_IMAGE_WIDTH = 220;
-    // Fixed so that cards do not resize, and move their neighbours, when images arrive.
-    static final int CARD_IMAGE_HEIGHT = 280;
-    private static final int CARD_TITLE_HEIGHT = 48;
+    // The photo's height until it loads, and if it fails to load.
+    private static final int CARD_PLACEHOLDER_HEIGHT = 300;
+    // A very tall photo is cropped to this, so that one card cannot fill a whole column.
+    private static final int CARD_MAX_IMAGE_HEIGHT = 2 * CARD_WIDTH;
+    private static final int CARD_TITLE_PADDING = 12;
+    private static final int CARD_TITLE_WIDTH = CARD_WIDTH - 2 * CARD_TITLE_PADDING;
+    private static final int CARD_TITLE_LINES = 2;
+    private static final int CARD_TITLE_HEIGHT = 36;
+    // The smallest gap between columns, and between a column and the edge, before the grid
+    // drops a column.
+    private static final int GRID_MIN_GAP = 12;
+    // The gap between a card and the one below it.
+    private static final int GRID_CARD_GAP = 16;
 
     private ProductCardPanel() {
+    }
+
+    /**
+     * Builds an empty panel that lays out cards in columns that fill its width, with equal gaps
+     * between columns and at the edges, each card under the end of the shortest column. Add
+     * cards with {@link JPanel#add(Component)}.
+     *
+     * @return the grid panel
+     */
+    static JPanel createGrid() {
+        return new JPanel(new MasonryLayout(CARD_WIDTH, GRID_MIN_GAP, GRID_CARD_GAP));
     }
 
     /**
@@ -63,46 +86,74 @@ final class ProductCardPanel {
      */
     static JPanel create(ProductCard product, double displayScale, Consumer<String> onSelected,
                          Runnable onImageSettled) {
-        RoundedPanel card = new RoundedPanel(null, Theme.RADIUS);
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        // The photo fills the top edge to edge; the card rounds its corners.
+        RoundedPanel card = new RoundedPanel(new BorderLayout(), Theme.RADIUS);
+        card.setRoundsChildren(true);
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.setBorder(BorderFactory.createEmptyBorder(8, 8, 10, 8));
         card.setMinimumSize(new Dimension(CARD_WIDTH, 80));
         card.setMaximumSize(new Dimension(CARD_WIDTH, Integer.MAX_VALUE));
 
-        JLabel imageLabel = new JLabel();
-        imageLabel.setOpaque(true);
+        JLabel imageLabel = new JLabel() {
+            // Not opaque, so that when the photo arrives Swing repaints the whole card and the
+            // card can round the photo's corners again; the background is painted here instead.
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                graphics.setColor(getBackground());
+                graphics.fillRect(0, 0, getWidth(), getHeight());
+                super.paintComponent(graphics);
+            }
+        };
+        imageLabel.setOpaque(false);
         imageLabel.setBackground(Theme.pastel(product.getId()));
         imageLabel.setForeground(Theme.MUTED);
         imageLabel.setFont(Theme.font(java.awt.Font.PLAIN, 12));
         imageLabel.setHorizontalAlignment(JLabel.CENTER);
         imageLabel.setVerticalAlignment(JLabel.CENTER);
-        fixSize(imageLabel, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT);
-        imageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        fixSize(imageLabel, CARD_WIDTH, CARD_PLACEHOLDER_HEIGHT);
         List<String> imageUrls = product.getImageUrls();
         if (imageUrls.isEmpty()) {
             imageLabel.setText("No image");
         } else {
             imageLabel.setText("Loading...");
-            loadImage(imageUrls, imageLabel, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT, displayScale,
-                    onImageSettled);
+            // The photo is the card's width and as tall as its shape makes it, so once it
+            // arrives the card takes its height and the grid moves the cards below it.
+            loadImage(imageUrls, imageLabel, CARD_WIDTH, CARD_MAX_IMAGE_HEIGHT, displayScale,
+                    ProductImageIcon.Scaling.FIT_WIDTH, () -> {
+                        if (imageLabel.getIcon() != null) {
+                            fixSize(imageLabel, CARD_WIDTH, imageLabel.getIcon().getIconHeight());
+                            card.revalidate();
+                        }
+                        onImageSettled.run();
+                    });
         }
 
         String title = product.getTitle() == null ? "" : product.getTitle();
         JLabel titleLabel = new JLabel();
-        // Font first: the HTML layout, and so where lines wrap, is computed from it.
         titleLabel.setFont(Theme.font(java.awt.Font.PLAIN, 13));
-        // Swing's HTML renderer scales CSS px by about 1.3, so 160px fills the 220px label.
-        titleLabel.setText("<html><div style='width:160px'>"
-                + escapeHtml(shortTitle(title)) + "</div></html>");
+        // Wrapped here, measured with the label's font, so a long title ends in "..." on the
+        // last line instead of being cut off part-way through a line.
+        FontMetrics metrics = titleLabel.getFontMetrics(titleLabel.getFont());
+        List<String> lines = wrapTitle(title, metrics::stringWidth, CARD_TITLE_WIDTH,
+                CARD_TITLE_LINES);
+        StringBuilder html = new StringBuilder("<html>");
+        for (int index = 0; index < lines.size(); index++) {
+            html.append(index == 0 ? "" : "<br>").append(escapeHtml(lines.get(index)));
+        }
+        titleLabel.setText(html.append("</html>").toString());
         titleLabel.setForeground(Theme.TEXT);
         titleLabel.setVerticalAlignment(JLabel.TOP);
         titleLabel.setToolTipText(title);
-        fixSize(titleLabel, CARD_IMAGE_WIDTH, CARD_TITLE_HEIGHT);
-        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.add(imageLabel);
-        card.add(Box.createVerticalStrut(10));
-        card.add(titleLabel);
+        fixSize(titleLabel, CARD_TITLE_WIDTH, CARD_TITLE_HEIGHT);
+
+        // The title sits in its own strip under the photo, divided from it by a line.
+        JPanel titleStrip = new JPanel(new BorderLayout());
+        titleStrip.setOpaque(false);
+        titleStrip.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(10, CARD_TITLE_PADDING, 8, CARD_TITLE_PADDING)));
+        titleStrip.add(titleLabel, BorderLayout.CENTER);
+        card.add(imageLabel, BorderLayout.CENTER);
+        card.add(titleStrip, BorderLayout.SOUTH);
 
         MouseAdapter selectionListener = new MouseAdapter() {
             @Override
@@ -134,17 +185,19 @@ final class ProductCardPanel {
 
     /**
      * Downloads the first image that loads, in the background, and shows it in the label
-     * fitted inside the given box. Shows "No image" if none loads. Call on the EDT.
+     * placed in the given box. Shows "No image" if none loads. Call on the EDT.
      *
      * @param imageUrls the URLs to try, in order
      * @param imageLabel the label to show the image in
-     * @param boxWidth the width the image must fit in
-     * @param boxHeight the height the image must fit in
+     * @param boxWidth the width of the box the image is shown in
+     * @param boxHeight the height of the box the image is shown in
      * @param displayScale the value of {@link #displayScale(Component)} for the target screen
+     * @param scaling whether the image is fitted inside the box or crops to fill it
      * @param onImageSettled called on the EDT once the image has loaded or failed
      */
     static void loadImage(List<String> imageUrls, JLabel imageLabel, int boxWidth, int boxHeight,
-                          double displayScale, Runnable onImageSettled) {
+                          double displayScale, ProductImageIcon.Scaling scaling,
+                          Runnable onImageSettled) {
         new SwingWorker<ProductImageIcon, Void>() {
             @Override
             protected ProductImageIcon doInBackground() throws IOException {
@@ -183,7 +236,7 @@ final class ProductCardPanel {
                 if (source == null) {
                     return null;
                 }
-                return new ProductImageIcon(source, boxWidth, boxHeight, displayScale);
+                return ProductImageIcon.create(source, boxWidth, boxHeight, displayScale, scaling);
             }
 
             @Override
@@ -222,11 +275,57 @@ final class ProductCardPanel {
         component.setMaximumSize(size);
     }
 
-    private static String shortTitle(String title) {
-        if (title.length() <= 72) {
-            return title;
+    /**
+     * Breaks a title into at most {@code maxLines} lines no wider than {@code maxWidth}, between
+     * words where possible. If it does not fit, the last line ends in "...".
+     *
+     * @param widthOf the drawn width of a piece of text, such as {@code FontMetrics::stringWidth}
+     * @return the lines, empty for a blank title
+     */
+    static List<String> wrapTitle(String title, ToIntFunction<String> widthOf, int maxWidth,
+                                  int maxLines) {
+        List<String> lines = new ArrayList<>();
+        String rest = title.trim().replaceAll("\\s+", " ");
+        while (!rest.isEmpty() && lines.size() < maxLines) {
+            boolean lastLine = lines.size() == maxLines - 1;
+            if (widthOf.applyAsInt(rest) <= maxWidth) {
+                lines.add(rest);
+                return lines;
+            }
+            if (lastLine) {
+                lines.add(withEllipsis(rest, widthOf, maxWidth));
+                return lines;
+            }
+            int end = longestFittingPrefix(rest, widthOf, maxWidth);
+            int space = rest.lastIndexOf(' ', end);
+            // Break at the last space that fits; a single over-long word is broken mid-word.
+            int breakAt = space > 0 ? space : Math.max(1, end);
+            lines.add(rest.substring(0, breakAt).trim());
+            rest = rest.substring(breakAt).trim();
         }
-        return title.substring(0, 69) + "...";
+        return lines;
+    }
+
+    private static String withEllipsis(String text, ToIntFunction<String> widthOf, int maxWidth) {
+        String ellipsis = "...";
+        int end = longestFittingPrefix(text, widthOf, maxWidth - widthOf.applyAsInt(ellipsis));
+        int space = text.lastIndexOf(' ', end);
+        // Prefer to cut between words, unless that would drop most of the line.
+        if (space > end / 2) {
+            end = space;
+        }
+        return text.substring(0, end).trim() + ellipsis;
+    }
+
+    /** The length of the longest start of the text that is at most {@code maxWidth} wide. */
+    private static int longestFittingPrefix(String text, ToIntFunction<String> widthOf,
+                                            int maxWidth) {
+        int length = 0;
+        while (length < text.length()
+                && widthOf.applyAsInt(text.substring(0, length + 1)) <= maxWidth) {
+            length++;
+        }
+        return length;
     }
 
     static String escapeHtml(String text) {
