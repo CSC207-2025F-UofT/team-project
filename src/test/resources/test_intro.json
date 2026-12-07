@@ -1,0 +1,8 @@
+{
+  "guideName": "Pat, the test guide",
+  "pages": [
+    {"title": " First ", "text": "  Hello {name}, this is page one.  "},
+    {"title": "Empty", "text": "   "},
+    {"title": "Second", "text": "Good luck, {name}. Goodbye, {name}."}
+  ]
+}

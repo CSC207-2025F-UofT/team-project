@@ -1,0 +1,49 @@
+{
+  "locations": [
+    {
+      "id": "residence",
+      "name": "Residence",
+      "description": "Your dorm room. The bed is unmade, the mini-fridge hums, and your roommate's alarm has been going off for twenty minutes.",
+      "openDays": [],
+      "closedInBadWeather": false,
+      "npcIds": [],
+      "pickupItemIds": ["coffee"]
+    },
+    {
+      "id": "robarts",
+      "name": "Robarts Library",
+      "description": "Thirteen floors of concrete and silence. Every seat is taken by someone who has clearly been here since yesterday.",
+      "openDays": [],
+      "closedInBadWeather": false,
+      "npcIds": [],
+      "pickupItemIds": ["earplugs"]
+    },
+    {
+      "id": "bahen",
+      "name": "Bahen Centre",
+      "description": "Fluorescent lights, a broken vending machine and the faint sound of someone crying over a segfault.",
+      "openDays": [1, 2, 3, 4, 5, 6],
+      "closedInBadWeather": false,
+      "npcIds": ["stressed_ta"],
+      "pickupItemIds": ["cheat_sheet"]
+    },
+    {
+      "id": "food_trucks",
+      "name": "Food Trucks",
+      "description": "A row of trucks on St. George Street. The line for shawarma is long, but it moves.",
+      "openDays": [],
+      "closedInBadWeather": true,
+      "npcIds": ["shawarma_lady"],
+      "pickupItemIds": []
+    },
+    {
+      "id": "exam_hall",
+      "name": "Exam Centre",
+      "description": "The Exam Centre on McCaul Street. Rows of tiny desks under a ceiling that seems higher than it should be. Somebody is already sharpening a pencil.",
+      "openDays": [3, 6],
+      "closedInBadWeather": false,
+      "npcIds": [],
+      "pickupItemIds": []
+    }
+  ]
+}

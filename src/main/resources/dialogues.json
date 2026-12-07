@@ -1,0 +1,127 @@
+{
+  "npcs": [
+    {
+      "id": "shawarma_lady",
+      "name": "Shawarma Lady",
+      "persona": "Has run the busiest food truck on St. George Street for twenty years. Blunt, fast-talking and impatient with anyone holding up the line, but she has a soft spot for students who look hungry or worn out. Calls everyone 'kid'.",
+      "startNodeId": "greeting",
+      "nodes": [
+        {
+          "id": "greeting",
+          "text": "Next! What'll it be, kid? And before you ask: no, there is no student discount.",
+          "options": [
+            {
+              "id": "ask_for_recommendation",
+              "text": "Ask what she recommends",
+              "nextNodeId": "recommendation"
+            },
+            {
+              "id": "ask_about_day",
+              "text": "Ask how her day is going",
+              "message": "She talks your ear off for ten minutes about her grandkids. It is weirdly comforting, but your legs are tired from standing in line.",
+              "energy": -5,
+              "sanity": 10,
+              "academic": 0,
+              "money": 0
+            },
+            {
+              "id": "complain_about_prices",
+              "text": "Complain about the prices",
+              "message": "She points her tongs at you. \"You think tahini grows on trees? Next!\" Everyone in line is staring. You walk away embarrassed.",
+              "energy": 0,
+              "sanity": -10,
+              "academic": 0,
+              "money": 0
+            }
+          ]
+        },
+        {
+          "id": "recommendation",
+          "text": "The chicken shawarma, extra garlic sauce. Eight dollars. You look like you have not eaten a real meal since Tuesday.",
+          "options": [
+            {
+              "id": "buy_shawarma",
+              "text": "Buy one ($8)",
+              "message": "She wraps it up faster than you can count your change. It is hot, it is huge, and for five minutes nothing else in the world matters.",
+              "energy": 20,
+              "sanity": 5,
+              "academic": 0,
+              "money": -8
+            },
+            {
+              "id": "walk_away_hungry",
+              "text": "Say you'll think about it",
+              "message": "\"Think fast, the line is long,\" she says, already looking past you. You walk away hungry, smelling garlic sauce the whole way.",
+              "energy": 0,
+              "sanity": -5,
+              "academic": 0,
+              "money": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stressed_ta",
+      "name": "Stressed TA",
+      "persona": "A sleep-deprived graduate student drowning in marking. Dry, deadpan and overwhelmed, and runs on vending-machine coffee, but honestly wants students to understand the material.",
+      "startNodeId": "greeting",
+      "nodes": [
+        {
+          "id": "greeting",
+          "text": "Office hours ended four minutes ago. I have three hundred midterms to mark and I have not slept since the weekend. What do you need?",
+          "options": [
+            {
+              "id": "ask_for_help",
+              "text": "Ask for help with the assignment",
+              "nextNodeId": "help"
+            },
+            {
+              "id": "ask_if_okay",
+              "text": "Ask if they are doing okay",
+              "message": "The TA stares at you. Nobody has asked that all semester. \"No,\" they say, \"but thank you.\" They dig a protein bar out of a desk drawer and push it into your hands.",
+              "energy": 0,
+              "sanity": 5,
+              "academic": 0,
+              "money": 0,
+              "itemsGained": ["protein_bar"]
+            },
+            {
+              "id": "ask_for_extension",
+              "text": "Ask for an extension",
+              "message": "The TA laughs for an uncomfortably long time, then stops very suddenly. \"No.\"",
+              "energy": 0,
+              "sanity": -10,
+              "academic": 0,
+              "money": 0
+            }
+          ]
+        },
+        {
+          "id": "help",
+          "text": "Fine. Which part? And please do not say \"all of it\".",
+          "options": [
+            {
+              "id": "ask_about_recursion",
+              "text": "Question 3, the recursion one",
+              "message": "The TA walks you through it on the whiteboard, one stack frame at a time. Somewhere around the third frame it finally clicks. Your brain hurts, but in a good way.",
+              "energy": -10,
+              "sanity": 0,
+              "academic": 10,
+              "money": 0
+            },
+            {
+              "id": "ask_about_everything",
+              "text": "All of it",
+              "message": "The TA sighs so deeply that the whiteboard fogs up. You leave with two vague hints and a look of pure disappointment.",
+              "energy": 0,
+              "sanity": -10,
+              "academic": 3,
+              "money": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

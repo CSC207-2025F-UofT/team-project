@@ -1,0 +1,8 @@
+{
+  "items": [
+    {"id": "coffee", "name": "Coffee", "description": "A strong cup of coffee.", "energy": 20, "sanity": -5, "academic": 0, "money": 0},
+    {"id": "earplugs", "name": "Earplugs", "description": "Reduces Robarts race difficulty by 0.2 for one race.", "energy": 0, "sanity": 0, "academic": 0, "money": 0, "buffKind": "study_spot", "difficultyModifier": -0.2},
+    {"id": "cheat_sheet", "name": "Cheat Sheet", "description": "Keeps two of the words in front of you during a midterm. The invigilator takes it afterwards.", "energy": 0, "sanity": 0, "academic": 0, "money": 0},
+    {"id": "protein_bar", "name": "Protein Bar", "description": "A dense, slightly stale snack.", "energy": 10, "sanity": 0, "academic": 0, "money": 0}
+  ]
+}
