@@ -17,7 +17,6 @@ import com.google.api.services.calendar.Calendar;
 import com.google.api.services.calendar.CalendarScopes;
 import com.google.api.services.calendar.model.EventDateTime;
 import com.google.api.services.calendar.model.Events;
-import entity.Event;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,9 +31,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
 import usecase.importcalendar.CalendarImportException;
-import usecase.importcalendar.CalendarSourceGateway;
 import usecase.importcalendar.ImportCalendarInputData;
 import usecase.importcalendar.ImportSourceType;
 
@@ -44,7 +41,7 @@ import usecase.importcalendar.ImportSourceType;
  * <p>The first import opens a browser window so the student can log in. The login is then saved in
  * the "tokens" folder, so later imports don't ask again until the student signs out.
  */
-public class GoogleCalendarGateway implements CalendarSourceGateway {
+public class GoogleCalendarGateway extends AbstractCalendarGateway {
   /** Application name. */
   private static final String APPLICATION_NAME = "Clean Merge";
 
@@ -68,6 +65,16 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
   @Override
   public ImportSourceType getSourceType() {
     return ImportSourceType.GOOGLE_CALENDAR;
+  }
+
+  @Override
+  protected String getMissingIdentifierMessage() {
+    return "Please choose a Google Calendar to import.";
+  }
+
+  @Override
+  protected String getIdPrefix() {
+    return "gcal";
   }
 
   private Credential getCredentials(final NetHttpTransport httpTransport) throws IOException {
@@ -140,12 +147,8 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
   }
 
   @Override
-  public List<Event> fetchEvents(ImportCalendarInputData input) throws CalendarImportException {
-    String calendarId = input.getSourceIdentifier();
-    if (calendarId == null || calendarId.isBlank()) {
-      throw new CalendarImportException("Please choose a Google Calendar to import.");
-    }
-
+  protected List<RawEvent> loadRawEvents(ImportCalendarInputData input)
+      throws CalendarImportException {
     try {
       // Build a new authorized API client service.
       final NetHttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
@@ -164,14 +167,11 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
         }
       }
 
-      List<Event> result = new ArrayList<>();
+      List<RawEvent> result = new ArrayList<>();
       List<com.google.api.services.calendar.model.Event> items = events.getItems();
       if (items != null) {
         for (com.google.api.services.calendar.model.Event googleEvent : items) {
-          Event converted = convertEvent(googleEvent);
-          if (converted != null) {
-            result.add(converted);
-          }
+          result.add(convertEvent(googleEvent));
         }
       }
       return result;
@@ -191,25 +191,13 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
     }
   }
 
-  private Event convertEvent(com.google.api.services.calendar.model.Event googleEvent) {
-    LocalDateTime start = toLocalDateTime(googleEvent.getStart());
-    LocalDateTime end = toLocalDateTime(googleEvent.getEnd());
-    if (start == null || end == null || !end.isAfter(start)) {
-      return null;
-    }
-    String id = null;
-    if (googleEvent.getId() != null && !googleEvent.getId().isBlank()) {
-      id = "gcal:" + googleEvent.getId();
-    } else {
-      id = UUID.randomUUID().toString();
-    }
-    String title = null;
-    if (googleEvent.getSummary() != null && !googleEvent.getSummary().isBlank()) {
-      title = googleEvent.getSummary();
-    } else {
-      title = "(No Title)";
-    }
-    return new Event(id, title, googleEvent.getDescription(), start, end);
+  private RawEvent convertEvent(com.google.api.services.calendar.model.Event googleEvent) {
+    return new RawEvent(
+        googleEvent.getId(),
+        googleEvent.getSummary(),
+        googleEvent.getDescription(),
+        toLocalDateTime(googleEvent.getStart()),
+        toLocalDateTime(googleEvent.getEnd()));
   }
 
   private LocalDateTime toLocalDateTime(EventDateTime eventDateTime) {

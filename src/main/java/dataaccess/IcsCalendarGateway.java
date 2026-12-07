@@ -1,6 +1,5 @@
 package dataaccess;
 
-import entity.Event;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,9 +12,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import usecase.importcalendar.CalendarImportException;
-import usecase.importcalendar.CalendarSourceGateway;
 import usecase.importcalendar.ImportCalendarInputData;
 import usecase.importcalendar.ImportSourceType;
 
@@ -25,7 +22,7 @@ import usecase.importcalendar.ImportSourceType;
  *
  * <p>Events whose times can't be read are skipped instead of stopping the whole import.
  */
-public class IcsCalendarGateway implements CalendarSourceGateway {
+public class IcsCalendarGateway extends AbstractCalendarGateway {
   private static final DateTimeFormatter DATE_TIME_FORMAT =
       DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");
   private static final DateTimeFormatter DATE_ONLY_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
@@ -36,18 +33,27 @@ public class IcsCalendarGateway implements CalendarSourceGateway {
   }
 
   @Override
-  public List<Event> fetchEvents(ImportCalendarInputData input) throws CalendarImportException {
-    String filePath = input.getSourceIdentifier();
+  protected String getMissingIdentifierMessage() {
+    return "Please choose a .ics file to import.";
+  }
 
-    if (filePath == null || filePath.isBlank()) {
-      throw new CalendarImportException("Please choose a .ics file to import.");
-    }
+  @Override
+  protected String getIdPrefix() {
+    return "ics";
+  }
 
-    Path path = Path.of(filePath);
+  @Override
+  protected void validateSource(ImportCalendarInputData input) throws CalendarImportException {
+    Path path = Path.of(input.getSourceIdentifier());
     if (!Files.exists(path) || !Files.isRegularFile(path)) {
       throw new CalendarImportException("Selected file does not exist or is not a valid file.");
     }
+  }
 
+  @Override
+  protected List<RawEvent> loadRawEvents(ImportCalendarInputData input)
+      throws CalendarImportException {
+    Path path = Path.of(input.getSourceIdentifier());
     List<String> rawLines;
     try {
       rawLines = Files.readAllLines(path, StandardCharsets.UTF_8);
@@ -76,8 +82,8 @@ public class IcsCalendarGateway implements CalendarSourceGateway {
     return unfoldLines;
   }
 
-  private List<Event> parseEvents(List<String> lines) {
-    List<Event> events = new ArrayList<>();
+  private List<RawEvent> parseEvents(List<String> lines) {
+    List<RawEvent> events = new ArrayList<>();
 
     boolean inEvent = false;
     String uid = null;
@@ -95,24 +101,7 @@ public class IcsCalendarGateway implements CalendarSourceGateway {
         end = null;
       } else if (line.equals("END:VEVENT") && inEvent) {
         inEvent = false;
-        if (start != null && end != null && end.isAfter(start)) {
-
-          String id;
-          if (uid != null && !uid.isBlank()) {
-            id = "ics:" + uid;
-          } else {
-            id = UUID.randomUUID().toString();
-          }
-
-          String title;
-          if (summary != null && !summary.isBlank()) {
-            title = summary;
-          } else {
-            title = "(No Title)";
-          }
-          Event event = new Event(id, title, description, start, end);
-          events.add(event);
-        }
+        events.add(new RawEvent(uid, summary, description, start, end));
       } else if (inEvent) {
         int colonIndex = line.indexOf(':');
         if (colonIndex < 0) {
