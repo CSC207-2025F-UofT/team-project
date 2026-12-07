@@ -26,7 +26,7 @@ public class RunExportDemo {
 
         ExportView exportView = new ExportView(viewModel);
         exportView.setController(controller);
-        exportView.setExportDataAccess(() -> fakeData);
+        exportView.setExportData(fakeData);
 
         JFrame frame = new JFrame("Export Test Window");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

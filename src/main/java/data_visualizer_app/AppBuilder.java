@@ -104,6 +104,8 @@ public class AppBuilder
                 (this.dataToVisualizationViewModel);
         this.dataToVisualizationView.setViewManagerModel(this.viewManagerModel);
 
+        this.dataToVisualizationView.setWorkingSetDataAccessObject(this.workingSetDataAccessObject);
+
         this.cardPanel.add(dataToVisualizationView, DataToVisualizationViewModel.VIEW_NAME);
 
         return this;
