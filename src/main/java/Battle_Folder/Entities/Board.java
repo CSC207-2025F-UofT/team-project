@@ -36,6 +36,7 @@ public class Board {
     // null where the layout has a gap
     private final Slot[][] slots = new Slot[ROWS][COLS];
     private PrepTurn prepTurn; // saved by placeCard, used to check mana
+    private BattleTurn battleTurn;
     private ActionTurn actionTurn;
     private List<CardAbstract> cardsToAction = new ArrayList<>();
     private Map<Integer, CardAbstract> disappearHandCardsB = new HashMap<>();
@@ -88,8 +89,25 @@ public class Board {
         }
     }
 
+    public void placeSpell(BattleTurn battleTurn, int row, int col, String name, boolean canAct) {
+        this.battleTurn = battleTurn;
+        if (slots[row][col] == null) {
+            throw new IllegalArgumentException("Row " + row + ", col " + col + " is a gap");
+        } else if (LAYOUT[row].charAt(col) != 'L') {
+            throw new IllegalArgumentException("Row " + row + ", col " + col + " is a deck");
+        } else if (row == 12 || row == 0) {
+            boolean blue = row != 0; // the top hand is red's
+            HandSpell card = new HandSpell(SpellFactory.makeSpell(name));
+            card.updateCanPlace(battleTurn);
+            slots[row][col].setSpell(card);
+        } else {
+            throw new IllegalArgumentException("Spells can only be placed in a hand row");
+        }
+    }
+
     public void setDisappearHandCardsB(Map<Integer, CardAbstract> disappearHandCardsB) {
         this.disappearHandCardsB = disappearHandCardsB;
+
     }
 
     public Map<Integer, CardAbstract> getDisappearHandCardsB() {
@@ -111,6 +129,88 @@ public class Board {
 
     private void placeDeck(int row, int col){
         slots[row][col].setCard(new CardAtSlot(null));
+    }
+
+
+    public void castSpell(int fromRow, int fromCol, int toRow, int toCol){
+        if ((toRow == 12 || toRow == 0)){
+            return;
+        }
+
+
+
+
+        Slot from = slots[fromRow][fromCol];
+        Slot target = slots[toRow][toCol];
+        if (battleTurn == null || from == null || target == null) {  // check for valid clicks i think
+            return;
+        }
+
+        SpellAtSlot selected = from.getSpell();
+        if (!(selected instanceof HandSpell) || !(target.getCard() instanceof BoardCard)) {
+            return;
+        }
+        if (!selected.isHighlighted()) {
+            return;
+        }
+        if (!isValidSpellTarget(fromRow, selected.getCard(), target.getCard().getCard())) {
+            return;
+        }
+
+        if(selected.getCard() instanceof ChainLightning){
+            castSpellOnAll(fromRow, fromCol);
+            return;
+        }
+
+        if (selected.cast(target.getCard())) {
+            target.clearCard();
+        }
+        from.clearCard();
+    }
+
+    /** Same as castSpell, but hits every valid board card: all enemies for harmful spells, all teammates otherwise. */
+    public void castSpellOnAll(int fromRow, int fromCol) {
+        Slot from = slots[fromRow][fromCol];
+        if (battleTurn == null || from == null || !(from.getSpell() instanceof HandSpell)) {
+            return;
+        }
+
+        SpellAtSlot selected = from.getSpell();
+        if (!selected.isHighlighted()) {
+            return;
+        }
+
+        for (int r = 1; r < ROWS - 1; r++) {
+            for (int c = 0; c < COLS; c++) {
+                Slot slot = slots[r][c];
+                if (slot != null && slot.getCard() instanceof BoardCard
+                        && isValidSpellTarget(fromRow, selected.getCard(), slot.getCard().getCard())) {
+                    if (selected.cast(slot.getCard())) {
+                        slot.clearCard();
+                    }
+                }
+            }
+        }
+        from.clearCard();
+    }
+
+    /** Harmful spells need an enemy of the caster, other spells need a teammate. The caster owns the hand row. */
+    private boolean isValidSpellTarget(int fromRow, SpellAbstract spell, CardAbstract target) {
+        boolean casterIsBlue = fromRow == ROWS - 1;
+        boolean sameSide = target.isOwner() == casterIsBlue;
+        return spell.isHarmful() != sameSide;
+    }
+
+    /** Switches to a new battle turn and re-checks which hand spells can be cast. */
+    public void setBattleTurn(BattleTurn battleTurn) {
+        this.battleTurn = battleTurn;
+        for (Slot[] row : slots) {
+            for (Slot slot : row) {
+                if (slot != null && slot.getSpell() instanceof HandSpell) {
+                    ((HandSpell) slot.getSpell()).updateCanPlace(battleTurn);
+                }
+            }
+        }
     }
 
     /** Moves the card in one slot to another, if the rules allow it. Playing a card costs mana. */
@@ -143,6 +243,8 @@ public class Board {
         if(selectedClass.equals("Infantry")){
             if(toRow != 4 && toRow != 8){return;}
         }
+
+
 
         int cost = 0;
         if (selected instanceof HandCard) {
@@ -188,6 +290,11 @@ public class Board {
     /** What is in a slot, or null if it is empty or a gap. */
     public CardAtSlot getCardAtSlot(int row, int col) {
         return slots[row][col] == null ? null : slots[row][col].getCard();
+    }
+
+    /** The spell in a hand slot, or null if there isn't one. */
+    public SpellAtSlot getSpellAtSlot(int row, int col) {
+        return slots[row][col] == null ? null : slots[row][col].getSpell();
     }
 
     public String[] getLayout() {
@@ -247,6 +354,7 @@ public class Board {
 
     private static class Slot {
         private CardAtSlot card;
+        private SpellAtSlot spell;
         private final int row;
 
         Slot(int row) {
@@ -257,12 +365,22 @@ public class Board {
             return card;
         }
 
+        SpellAtSlot getSpell() {
+            return spell;
+        }
+
         void setCard(CardAtSlot c) {
             card = c;
         }
 
+        void setSpell(SpellAtSlot s) {
+            spell = s;
+            card = null;
+        }
+
         void clearCard() {
             card = null;
+            spell = null;
         }
     }
 
@@ -315,6 +433,75 @@ public class Board {
         }
     }
 
+    public static class SpellAtSlot{
+        private SpellAbstract card;
+        boolean isMovable;
+
+        private SpellAtSlot(SpellAbstract card) {
+            this.card = card;
+            this.isMovable = false;
+        }
+
+        public SpellAbstract getCard() {
+            return card;
+        }
+
+
+        /** Whether this should be highlighted as usable. */
+        public boolean isHighlighted() {
+            return false;
+        }
+
+        public void lockMoveable(){
+            isMovable = !(isMovable);
+        }
+
+        public void updateCanAct(boolean update){}
+
+        public boolean isMovable(){return isMovable;}
+
+        public void setCard(SpellAbstract card) {
+            this.card = card;
+        }
+
+        public boolean cast(CardAtSlot attacked) {
+            if(this.isHighlighted()) {
+                card.castTarget(attacked.getCard());
+                this.updateCanAct(false);
+                return attacked.getCard().getHp() == 0;
+
+            }
+            return false;
+        }
+    }
+
+
+
+    public static class HandSpell extends SpellAtSlot{
+        private boolean canPlace;
+
+
+
+        private HandSpell(SpellAbstract spell){
+            super(spell);
+            lockMoveable();
+            this.canPlace = false;
+        }
+
+        private BoardSpell toBoardCard(){
+            return new BoardSpell(getCard(), false);
+        }
+        public void updateCanPlace(BattleTurn battleTurn){
+            this.canPlace = battleTurn.getCastsRemaining() == 0;
+        }
+
+        @Override
+        public boolean isHighlighted() {
+            return canPlace && isMovable();
+        }
+
+    }
+
     /** A card that is still in a hand. */
     public static class HandCard extends CardAtSlot {
         private boolean canPlace;
@@ -349,6 +536,20 @@ public class Board {
     }
 
     /** A card that is on the board. */
+
+    public static class BoardSpell extends SpellAtSlot{
+        private boolean canAct;
+        private BoardSpell(SpellAbstract card, boolean canAct) {
+            super(card);
+            this.canAct = canAct;
+        }
+        public void updateCanAct(boolean update){canAct = update;}
+        public boolean isHighlighted() {
+            return canAct;
+        }
+
+    }
+
     public static class BoardCard extends CardAtSlot {
         private boolean canAct;
         private String phase;
@@ -389,18 +590,18 @@ public class Board {
                     slot.getCard().nextPhase(); // swaps the card inside the slot
                 } else if (slot != null && slot.getCard() instanceof HandCard) {slot.clearCard();}
 
-                }
-            }
-        }
-
-        public void advanceToBattle(){
-            for (Slot[] row : slots) {
-                for (Slot slot : row) {
-                    if (slot != null && slot.getCard() instanceof BoardCard) {
-                        slot.getCard().nextPhase();
-                    }
-
-                }
             }
         }
     }
+
+    public void advanceToBattle(){
+        for (Slot[] row : slots) {
+            for (Slot slot : row) {
+                if (slot != null && slot.getCard() instanceof BoardCard) {
+                    slot.getCard().nextPhase();
+                }
+
+            }
+        }
+    }
+}

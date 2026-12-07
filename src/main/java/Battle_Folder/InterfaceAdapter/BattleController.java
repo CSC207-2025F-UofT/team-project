@@ -33,7 +33,9 @@ public class BattleController {
     }
     private PrepCard createPrepCard(HandCard card){return interactor.createPrepCard(card);}
     public void moveCard(int fromRow, int fromCol, int toRow, int toCol) {
-        interactor.moveCard(fromRow, fromCol, toRow, toCol);
+        if (!inBattle()){
+        interactor.moveCard(fromRow, fromCol, toRow, toCol);}
+        else{interactor.castSpell(fromRow, fromCol, toRow, toCol);}
     }
 
     /** Updates the ability charges of a board card. */

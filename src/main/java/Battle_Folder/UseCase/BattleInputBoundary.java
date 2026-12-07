@@ -33,4 +33,6 @@ public interface BattleInputBoundary {
     boolean isInBattle();
 
     void attack(int fromRow, int fromCol, int toRow, int toCol);
+
+    void castSpell(int fromRow, int fromCol, int toRow, int toCol);
 }
