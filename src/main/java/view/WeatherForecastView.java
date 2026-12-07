@@ -1,4 +1,3 @@
-
 package view;
 
 import interface_adapter.weather_forecast.WeatherForecastController;
@@ -29,6 +28,8 @@ public class WeatherForecastView extends JPanel
     private final JPanel forecastCards = new JPanel(new FlowLayout(
             FlowLayout.LEFT, 10, 8));
 
+    private final CardLayout weatherCardLayout = new CardLayout();
+    private final JPanel weatherContent = new JPanel(weatherCardLayout);
     private final JPanel todayCard = new JPanel(new BorderLayout());
     private final JLabel todayCity = new JLabel("Search for a city");
     private final JLabel todayWeather = new JLabel(" ");
@@ -139,10 +140,99 @@ public class WeatherForecastView extends JPanel
         contentPanel.add(todayCard, BorderLayout.NORTH);
         contentPanel.add(scrollPane, BorderLayout.CENTER);
 
-        add(contentPanel, BorderLayout.CENTER);
+        // Switch between the welcome card and actual weather results.
+        weatherContent.setOpaque(false);
+
+        weatherContent.add(createWeatherWelcomeCard(), "welcome");
+        weatherContent.add(contentPanel, "forecast");
+
+        add(weatherContent, BorderLayout.CENTER);
+
+        // Show the welcome card before the first search.
+        weatherCardLayout.show(weatherContent, "welcome");
 
         searchButton.addActionListener(e -> searchWeather());
         cityField.addActionListener(e -> searchWeather());
+    }
+
+    private JPanel createWeatherWelcomeCard() {
+        JPanel wrapper = new JPanel(new GridBagLayout());
+        wrapper.setOpaque(false);
+
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(229, 225, 242)),
+            new EmptyBorder(38, 50, 38, 50)
+        ));
+
+        card.setPreferredSize(new Dimension(650, 340));
+
+        JLabel icon = new JLabel("\u2600");
+        icon.setFont(new Font("SansSerif", Font.PLAIN, 48));
+        icon.setForeground(PURPLE);
+        icon.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel heading = new JLabel("Your forecast starts here");
+        heading.setFont(new Font("SansSerif", Font.BOLD, 25));
+        heading.setForeground(TEXT);
+        heading.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel description = new JLabel(
+            "Search for a city to explore its 7-day weather outlook."
+        );
+        description.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        description.setForeground(MUTED);
+        description.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel popular = new JLabel("POPULAR DESTINATIONS");
+        popular.setFont(new Font("SansSerif", Font.BOLD, 12));
+        popular.setForeground(PURPLE);
+        popular.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JPanel cityButtons = new JPanel(
+            new FlowLayout(FlowLayout.CENTER, 12, 0)
+        );
+        cityButtons.setOpaque(false);
+
+        cityButtons.add(createCityShortcut("Toronto"));
+        cityButtons.add(createCityShortcut("Tokyo"));
+        cityButtons.add(createCityShortcut("Paris"));
+
+        card.add(icon);
+        card.add(Box.createVerticalStrut(14));
+        card.add(heading);
+        card.add(Box.createVerticalStrut(12));
+        card.add(description);
+        card.add(Box.createVerticalStrut(30));
+        card.add(popular);
+        card.add(Box.createVerticalStrut(16));
+        card.add(cityButtons);
+
+        wrapper.add(card);
+        return wrapper;
+    }
+
+    private JButton createCityShortcut(String city) {
+        JButton button = new JButton(city);
+
+        button.setFont(new Font("SansSerif", Font.BOLD, 13));
+        button.setForeground(PURPLE);
+        button.setBackground(new Color(240, 235, 250));
+        button.setOpaque(true);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(225, 218, 244)),
+            new EmptyBorder(10, 18, 10, 18)
+        ));
+
+        button.addActionListener(e -> {
+            cityField.setText(city);
+            searchWeather();
+        });
+
+        return button;
     }
 
     private void searchWeather() {
@@ -189,13 +279,14 @@ public class WeatherForecastView extends JPanel
         List<String> days = viewModel.getForecastDays();
 
         if (days.isEmpty()) {
+            weatherCardLayout.show(weatherContent, "welcome");
             todayCity.setText("Search for a city");
             todayWeather.setText(" ");
             todayIcon.setText("");
             todayIcon.setIcon(null);
             todayTemperature.setText(" ");
         } else {
-
+            weatherCardLayout.show(weatherContent, "forecast");
             todayCity.setText(viewModel.getCity());
 
             String[] firstDay = days.get(0).split("\\|");
