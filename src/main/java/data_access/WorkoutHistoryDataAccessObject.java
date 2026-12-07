@@ -133,7 +133,7 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
         if (record == null) {
             throw new JsonParseException("workout #" + index + " is null");
         }
-        requireField(record.name, "name", "workout #" + index);
+        // name may be missing, in which case a timestamp is used instead.
         requireField(record.loggedAt, "loggedAt", "workout #" + index);
 
         List<Exercise> exercises = new ArrayList<>();
