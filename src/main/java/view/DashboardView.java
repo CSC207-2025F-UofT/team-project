@@ -47,17 +47,76 @@ public class DashboardView extends JPanel {
         add(content, BorderLayout.CENTER);
     }
 
+
     private JPanel section(String title, String description, Runnable open) {
-        JPanel section = RoamlyStyle.surface(new BorderLayout(0, 10), 16);
-        JButton button = new JButton(title);
-        button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.addActionListener(event -> open.run());
-        section.add(button, BorderLayout.NORTH);
-        JLabel detail = new JLabel(description);
-        detail.setForeground(RoamlyStyle.MUTED);
-        detail.setVerticalAlignment(SwingConstants.TOP);
-        section.add(detail, BorderLayout.CENTER);
-        return section;
+        JPanel card = RoamlyStyle.surface(new BorderLayout(0, 12), 20);
+
+        // Purple icon container
+        JPanel iconBox = new JPanel(new GridBagLayout());
+        iconBox.setBackground(new Color(239, 235, 250));
+        iconBox.setPreferredSize(new Dimension(54, 54));
+
+        String symbol;
+        switch (title) {
+            case "My Trips":
+                symbol = "\u2708";
+                break;
+            case "Travel Journal":
+                symbol = "\u270E";
+                break;
+            case "Weather":
+                symbol = "\u2600";
+                break;
+            default:
+                symbol = "$";
+        }
+
+        JLabel icon = new JLabel(symbol);
+        icon.setFont(new Font("SansSerif", Font.BOLD, 25));
+        icon.setForeground(RoamlyStyle.ACCENT);
+        iconBox.add(icon);
+
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        top.setOpaque(false);
+        top.add(iconBox);
+
+        JPanel details = new JPanel();
+        details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
+        details.setOpaque(false);
+
+        JLabel heading = RoamlyStyle.heading(title, 20);
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel subtitle = new JLabel(description);
+        subtitle.setForeground(RoamlyStyle.MUTED);
+        subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        details.add(heading);
+        details.add(Box.createVerticalStrut(10));
+        details.add(subtitle);
+
+        JLabel explore = new JLabel("Explore  \u2192");
+        explore.setFont(new Font("SansSerif", Font.BOLD, 13));
+        explore.setForeground(RoamlyStyle.ACCENT);
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        footer.setOpaque(false);
+        footer.add(explore);
+
+        card.add(top, BorderLayout.NORTH);
+        card.add(details, BorderLayout.CENTER);
+        card.add(footer, BorderLayout.SOUTH);
+
+        // Keep Andrew's original navigation callback.
+        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        card.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                open.run();
+            }
+        });
+
+        return card;
     }
 
     public void setUsername(String username) {

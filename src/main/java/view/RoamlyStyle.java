@@ -32,10 +32,27 @@ public final class RoamlyStyle {
     }
 
     static void primary(JButton button) {
+        // Use a consistent appearance on macOS and Windows.
+        button.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+
         button.setBackground(ACCENT);
         button.setForeground(Color.WHITE);
+
         button.setOpaque(true);
-        button.setMargin(new Insets(7, 15, 7, 15));
+        button.setContentAreaFilled(true);
+        button.setBorderPainted(false);
+        button.setFocusPainted(false);
+
+        button.setFont(
+            button.getFont().deriveFont(Font.BOLD, 14f)
+        );
+
+        button.setBorder(
+            BorderFactory.createEmptyBorder(11, 20, 11, 20)
+        );
+        button.setCursor(
+            Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
     }
 
     static void alignForm(JPanel form) {
