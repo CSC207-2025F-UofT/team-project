@@ -47,7 +47,7 @@ public class AdopterLoginPresenter implements AdopterLoginOutputBoundary {
         loginState.setNotice(null);
         loginViewModel.firePropertyChanged();
 
-        viewManagerModel.switchTo(loggedInViewModel.getViewName());
+        viewManagerModel.switchTo(adopterViewModel.getViewName());
     }
 
     @Override
