@@ -1,13 +1,11 @@
 package Battle_Folder.Entities;
 
 public class HandCard extends CardAbstract {
-    private final String battleClass;
     private final String type;
 
     public HandCard(String name, int hp, int atk, int cost, String battleClass, String type, boolean owner,
                     int abilityCost, boolean ranged) {
-        super(name, hp, atk, cost, owner, abilityCost, ranged);
-        this.battleClass = battleClass;
+        super(name, hp, atk, cost, owner, abilityCost, ranged, battleClass);
         this.type = type;
     }
 
@@ -16,9 +14,6 @@ public class HandCard extends CardAbstract {
         return PrepCardFactory.makeCard(this);
     }
 
-    public String getBattleClass() {
-        return battleClass;
-    }
 
     public String getType() {
         return type;
@@ -31,4 +26,13 @@ class FlintHand extends HandCard {
         super("Flint", 200, 100, 1, "Archer",
                 "Fire", owner, 1, true);
     }
+}
+
+class NathanielHand extends HandCard{
+
+    public NathanielHand(boolean owner){
+        super("Nathaniel", 500, 150, 1,
+                "Infantry", "Normal", owner, 1, false);
+    }
+
 }
