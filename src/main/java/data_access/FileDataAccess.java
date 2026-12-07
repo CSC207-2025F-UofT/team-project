@@ -5,6 +5,8 @@ import entity.Document;
 import entity.User;
 
 import use_case.create_document.CreationDataAccessInterface;
+import use_case.create_shared_document.CreateSharedDocumentDataAccessInterface;
+import use_case.join_shared_document.JoinSharedDocumentDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.save_document.SavingDataAccessInterface;
@@ -20,7 +22,8 @@ import java.util.*;
 public class FileDataAccess implements CreationDataAccessInterface,
         SavingDataAccessInterface, OpeningDataAccessInterface,
         LoginUserDataAccessInterface, SignupUserDataAccessInterface,
-        LogoutUserDataAccessInterface {
+        LogoutUserDataAccessInterface, CreateSharedDocumentDataAccessInterface,
+        JoinSharedDocumentDataAccessInterface {
 
     private static final String DOCUMENT_HEADER =
             "name,createdBy,accessedBy,password,contents";
