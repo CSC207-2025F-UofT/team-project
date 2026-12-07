@@ -1,0 +1,39 @@
+package interface_adapter.signup;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class SignupViewModel {
+    public static final String TITLE_LABEL = "TITLE";
+    public static final String USERNAME_LABEL = "Username";
+    public static final String PASSWORD_LABEL = "Password";
+    public static final String PASSWORD_CONFIRM_LABEL = "Password Confirmation";
+
+    public static final String TO_LOGIN_BUTTON_LABEL = "Login";
+    public static final String SIGNUP_BUTTON_LABEL = "Sign up";
+    public static final String CANCEL_BUTTON_LABEL = "Cancel";
+
+    private final List<SignupViewModelListener> listeners = new ArrayList<>();
+
+    public static final String VIEW_NAME =  "signup";
+
+    private SignupState state = new SignupState();
+
+    public SignupState getState() {
+        return this.state;
+    }
+
+    public void setState(SignupState state) {
+        this.state = state;
+    }
+
+    public void addListener(SignupViewModelListener listener) {
+        listeners.add(listener);
+    }
+
+    public void notifyStateChanged() {
+        for (SignupViewModelListener listener : listeners) {
+            listener.stateChanged();
+        }
+    }
+}
