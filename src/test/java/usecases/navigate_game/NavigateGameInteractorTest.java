@@ -30,7 +30,7 @@ class NavigateGameInteractorTest {
         storage.setUsername("bOB");
         outputs = new ArrayList<>();
         evaluations = new ArrayList<>();
-        interactor = new NavigateGameInteractor(evaluations::add, outputs::add, storage, storage);
+        interactor = new NavigateGameInteractor(outputs::add, storage, storage);
     }
 
     @Test

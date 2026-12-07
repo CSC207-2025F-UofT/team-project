@@ -39,7 +39,7 @@ class BoardPresenterTest {
             return initialBoard();
         });
         NavigateGameInteractor interactor =
-                new NavigateGameInteractor(fen -> { }, presenter, storage, storage);
+                new NavigateGameInteractor(presenter, storage, storage);
         controller = new NavigateController(interactor);
     }
 
