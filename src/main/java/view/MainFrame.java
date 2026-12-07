@@ -443,7 +443,7 @@ public final class MainFrame extends JFrame
       final double y = annotation.getY() == null ? 0.5 : annotation.getY();
       viewerPanel.getOverlay().addMarker(
           new AnnotationOverlayPanel.PlacedAnnotation(
-            annotation.getId(), annotation.getPage(), x, y, annotation.getLatex(), false));
+            annotation.getId(), annotation.getPage(), x, y, annotation.getLatex()));
         sidebarPanel.addSavedEntry(annotation.getId(), annotation.getLatex());
     }
   }
@@ -761,8 +761,7 @@ public final class MainFrame extends JFrame
               pendingRequest.page,
               pendingRequest.pageX,
               pendingRequest.pageY,
-              pendingRequest.content,
-              pendingRequest.latex));
+              pendingRequest.content));
       final String prefix = pendingRequest.latex ? "[LaTeX] " : "";
         sidebarPanel.addSavedEntry(
           state.getAnnotationId(), prefix + pendingRequest.content);

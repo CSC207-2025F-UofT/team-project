@@ -1,7 +1,9 @@
 package view;
 
+import interface_adapter.add_annotation.NoteDisplayFormatter;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
@@ -13,10 +15,8 @@ import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JMenuItem;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
 /**
@@ -31,14 +31,14 @@ import javax.swing.SwingUtilities;
  */
 public final class AnnotationOverlayPanel extends JPanel {
   private static final long serialVersionUID = 1L;
-  /** Width of a marker label in pixels. */
-  private static final int MARKER_WIDTH = 150;
-  /** Height of a marker label in pixels. */
-  private static final int MARKER_HEIGHT = 26;
+  /** Widest a note on the page may be before its text wraps, in pixels. */
+  private static final int MARKER_WRAP_WIDTH = 220;
+  /** Padding inside a note on the page, in pixels. */
+  private static final int MARKER_PADDING = 3;
+  /** Background of a note on the page. */
+  private static final Color MARKER_BACKGROUND = new Color(255, 244, 180);
   /** Diameter of the pending-position dot in pixels. */
   private static final int PENDING_DOT = 8;
-  /** Maximum number of content characters shown on a marker. */
-  private static final int MAX_MARKER_TEXT = 24;
 
   /** A placed annotation marker stored in normalized page coordinates. */
   public static final class PlacedAnnotation {
@@ -50,33 +50,29 @@ public final class AnnotationOverlayPanel extends JPanel {
     private final double pageX;
     /** Normalized vertical position in the range [0, 1]. */
     private final double pageY;
-    /** Annotation content as entered by the user. */
+    /** Note content as entered by the user, with any math between LaTeX delimiters. */
     private final String content;
-    /** Whether the content should be rendered as LaTeX by the future renderer. */
-    private final boolean latex;
 
     /**
      * Creates a placed annotation.
      *
+     * @param annotationId persisted annotation identifier
      * @param pageNumber one-based page
      * @param normalizedX normalized x coordinate
      * @param normalizedY normalized y coordinate
-     * @param text annotation content
-     * @param isLatex whether the content is LaTeX
+     * @param text note content, with any math between LaTeX delimiters
      */
     public PlacedAnnotation(
       final String annotationId,
         final int pageNumber,
         final double normalizedX,
         final double normalizedY,
-        final String text,
-        final boolean isLatex) {
+        final String text) {
       this.id = annotationId;
       this.page = pageNumber;
       this.pageX = normalizedX;
       this.pageY = normalizedY;
       this.content = text;
-      this.latex = isLatex;
     }
 
     /** Returns the persisted annotation identifier. */
@@ -102,11 +98,6 @@ public final class AnnotationOverlayPanel extends JPanel {
     /** Returns the annotation content. */
     public String getContent() {
       return content;
-    }
-
-    /** Returns whether the content is LaTeX. */
-    public boolean isLatex() {
-      return latex;
     }
   }
 
@@ -354,12 +345,22 @@ public final class AnnotationOverlayPanel extends JPanel {
     repaint();
   }
 
-  private JLabel buildMarker(final PlacedAnnotation annotation) {
-    final JLabel marker = new JLabel(displayText(annotation), SwingConstants.LEFT);
+  private NoteView buildMarker(final PlacedAnnotation annotation) {
+    final NoteView marker = new NoteView();
     marker.setOpaque(true);
-    marker.setBackground(new Color(255, 244, 180));
-    marker.setBorder(BorderFactory.createLineBorder(Color.ORANGE));
-    marker.setToolTipText("Right-click to delete this annotation");
+    marker.setBackground(MARKER_BACKGROUND);
+    marker.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(Color.ORANGE),
+        BorderFactory.createEmptyBorder(
+            MARKER_PADDING, MARKER_PADDING, MARKER_PADDING, MARKER_PADDING)));
+    marker.setWrapWidth(MARKER_WRAP_WIDTH);
+    marker.setNote(NoteDisplayFormatter.format(annotation.getContent()));
+    if (marker.getLatexProblem() == null) {
+      marker.setToolTipText("Right-click to delete this annotation");
+    } else {
+      marker.setToolTipText(
+          "LaTeX error: " + marker.getLatexProblem() + ". Right-click to delete this annotation");
+    }
     marker.addMouseListener(
         new MouseAdapter() {
           @Override
@@ -385,19 +386,11 @@ public final class AnnotationOverlayPanel extends JPanel {
         });
     final int pointX = (int) Math.round(annotation.getX() * getWidth());
     final int pointY = (int) Math.round(annotation.getY() * getHeight());
-    final int boundedX = Math.min(pointX, Math.max(0, getWidth() - MARKER_WIDTH));
-    final int boundedY = Math.min(pointY, Math.max(0, getHeight() - MARKER_HEIGHT));
-    marker.setBounds(boundedX, boundedY, MARKER_WIDTH, MARKER_HEIGHT);
+    final Dimension size = marker.getPreferredSize();
+    final int boundedX = Math.min(pointX, Math.max(0, getWidth() - size.width));
+    final int boundedY = Math.min(pointY, Math.max(0, getHeight() - size.height));
+    marker.setBounds(boundedX, boundedY, size.width, size.height);
     return marker;
-  }
-
-  private static String displayText(final PlacedAnnotation annotation) {
-    final String prefix = annotation.isLatex() ? "[LaTeX] " : "";
-    String text = annotation.getContent();
-    if (text.length() > MAX_MARKER_TEXT) {
-      text = text.substring(0, MAX_MARKER_TEXT) + "...";
-    }
-    return prefix + text;
   }
 
   private boolean maybeShowContextMenu(final MouseEvent event) {
