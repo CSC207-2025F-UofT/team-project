@@ -185,10 +185,6 @@ public final class FinanceTrackerView extends JFrame {
     });
     actions.add(changeCurrency);
 
-    // addPlaceholderButton(actions, "Change Currency");
-
-    addPlaceholderButton(actions, "Upload Receipt");
-
     JButton logout = new JButton("Log Out");
     logout.addActionListener(event -> logOut());
     actions.add(logout);
@@ -285,15 +281,6 @@ public final class FinanceTrackerView extends JFrame {
     }
     loadSelectedAccount();
   }
-
-  private void addPlaceholderButton(JPanel actions, String feature) {
-    JButton button = new JButton(feature);
-    button.addActionListener(event -> JOptionPane.showMessageDialog(this,
-        feature + " is a placeholder for now. The team can implement this feature later.",
-        "Coming Soon", JOptionPane.INFORMATION_MESSAGE));
-    actions.add(button);
-  }
-
   private void styleTotal(JLabel label, Color color) {
     label.setFont(new Font("SansSerif", Font.BOLD, 17));
     label.setForeground(color);
