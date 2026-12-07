@@ -155,9 +155,12 @@ public class IcsCalendarGateway extends AbstractCalendarGateway {
     try {
       if (value.length() == 8) {
         return LocalDate.parse(value, DATE_ONLY_FORMAT).atStartOfDay();
-      } else if (header.contains("TZID")) {
+      } else if (header.contains("TZID=")) {
         LocalDateTime localDateTime = LocalDateTime.parse(value, DATE_TIME_FORMAT);
-        String tzid = header.substring(header.indexOf("TZID=") + 5);
+        int tzStart = header.indexOf("TZID=") + 5;
+        int tzEnd = header.indexOf(';', tzStart);
+        String tzid = (tzEnd >= 0) ? header.substring(tzStart, tzEnd) : header.substring(tzStart);
+        tzid = tzid.replace("\"", "").strip();
         return localDateTime
             .atZone(ZoneId.of(tzid))
             .withZoneSameInstant(ZoneId.systemDefault())
