@@ -20,7 +20,7 @@ public class OutfitSelectionDialog extends JDialog implements PropertyChangeList
   private final JButton confirm = Theme.primaryButton(OutfitSelectionViewModel.CONFIRM_BUTTON_LABEL);
   private final JButton create = Theme.secondaryButton("Create");
   private final JPanel checkboxPanel = new JPanel();
-  private final JTextField newOutfitField = Theme.field(new HintTextField("New outfit name", 14));
+  private final JTextField newOutfitField = Theme.field(new HintTextField("New collection name", 14));
   private final JLabel createErrorLabel = new JLabel(" ");
   private final Map<String, Boolean> working = new LinkedHashMap<>();  // local edits
   private String productID;

@@ -55,7 +55,7 @@ class AddOutfitInteractorTest {
     new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("Summer"));
 
     assertEquals(1, output.failCalls);
-    assertEquals("Outfit already exists: Summer", output.failMessage);
+    assertEquals("Collection already exists: Summer", output.failMessage);
     assertEquals(0, output.successCalls);
   }
 
@@ -78,7 +78,7 @@ class AddOutfitInteractorTest {
 
     new AddOutfitInteractor(loggedIn(user), output).execute(new AddOutfitInputData("Saved"));
 
-    assertEquals("Outfit already exists: Saved", output.failMessage);
+    assertEquals("Collection already exists: Saved", output.failMessage);
     assertEquals(0, output.successCalls);
     assertEquals(Set.of("p1"), user.getSavedItemIDs());
   }
@@ -141,7 +141,7 @@ class AddOutfitInteractorTest {
     AddOutfitInteractor interactor = new AddOutfitInteractor(loggedIn(user), output);
 
     interactor.execute(new AddOutfitInputData("Party"));
-    assertEquals("Outfit already exists: Party", output.failMessage);
+    assertEquals("Collection already exists: Party", output.failMessage);
 
     interactor.execute(new AddOutfitInputData("Beach"));
     assertEquals(Set.of("Party", "Saved", "Beach"), user.getOutfitNames());
@@ -159,7 +159,7 @@ class AddOutfitInteractorTest {
     interactor.execute(new AddOutfitInputData("Winter"));
 
     assertEquals(2, output.failCalls);
-    assertEquals("Outfit already exists: Winter", output.failMessage);
+    assertEquals("Collection already exists: Winter", output.failMessage);
   }
 
   @Test

@@ -6,7 +6,6 @@ import adapters.taskbar.TaskbarState;
 import adapters.taskbar.TaskbarViewModel;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -14,18 +13,23 @@ import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
 /**
  * The screen after login: a taskbar on top and the chosen page underneath. Browse is shown
- * first; the taskbar switches between Browse and My Outfits. Switching pages is purely a view
- * concern, so it does not go through a use case. The taskbar can also save the user and log
- * out, through their controllers.
+ * first; the taskbar switches between Browse and My Collections, and the logo goes back to
+ * Browse with the search cleared. Switching pages is purely a view concern, so it does not go
+ * through a use case. The taskbar can also save the user and log out, through their
+ * controllers.
  */
 public final class HomeView extends JPanel implements PropertyChangeListener {
     private static final String BROWSE_PAGE = "browse";
@@ -35,9 +39,10 @@ public final class HomeView extends JPanel implements PropertyChangeListener {
 
     private final CardLayout pages = new CardLayout();
     private final JPanel pageArea = new JPanel(pages);
+    private final BrowseView browseView;
     private final OutfitView outfitView;
     private final JButton browseButton = Theme.ghostButton("Browse");
-    private final JButton outfitsButton = Theme.ghostButton("My Outfits");
+    private final JButton outfitsButton = Theme.ghostButton("My Collections");
     private final JButton saveButton = Theme.secondaryButton(TaskbarViewModel.SAVE_BUTTON_LABEL);
     private final JButton logoutButton = Theme.ghostButton(TaskbarViewModel.LOGOUT_BUTTON_LABEL);
     private final JLabel statusLabel = new JLabel();
@@ -46,6 +51,7 @@ public final class HomeView extends JPanel implements PropertyChangeListener {
                     TaskbarViewModel taskbarViewModel, SaveUserController saveUserController,
                     LogoutController logoutController) {
         super(new BorderLayout());
+        this.browseView = browseView;
         this.outfitView = outfitView;
         taskbarViewModel.addPropertyChangeListener(this);
 
@@ -84,17 +90,22 @@ public final class HomeView extends JPanel implements PropertyChangeListener {
 
     private JPanel createTaskbar() {
         Wordmark appName = new Wordmark(22);
+        // Clicking the logo goes home, as on most sites: to the browse page, with the search
+        // and filters cleared. The Browse button instead keeps the current search.
+        appName.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        appName.setToolTipText("Go to Browse and clear the search");
+        appName.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                showBrowse();
+                browseView.resetSearch();
+            }
+        });
 
         JPanel nav = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         nav.setOpaque(false);
         nav.add(browseButton);
         nav.add(outfitsButton);
-
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        left.setOpaque(false);
-        left.add(appName);
-        left.add(Box.createHorizontalStrut(28));
-        left.add(nav);
 
         statusLabel.setFont(Theme.font(Font.PLAIN, 12));
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -103,22 +114,44 @@ public final class HomeView extends JPanel implements PropertyChangeListener {
         actions.add(saveButton);
         actions.add(logoutButton);
 
-        JPanel taskbar = new JPanel(new BorderLayout());
+        // Three columns: page buttons on the left, the logo in the middle, account actions on
+        // the right. The side columns always share the spare width equally, so the logo stays
+        // centred in the bar however wide the buttons on either side are.
+        JPanel taskbar = new JPanel(new GridBagLayout());
         taskbar.setBackground(Theme.SURFACE);
         taskbar.setPreferredSize(new Dimension(0, 60));
         taskbar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
-                BorderFactory.createEmptyBorder(0, 24, 0, 20)));
-        taskbar.add(centredVertically(left), BorderLayout.WEST);
-        taskbar.add(centredVertically(actions), BorderLayout.EAST);
+                BorderFactory.createEmptyBorder(0, 20, 0, 20)));
+        taskbar.add(sideColumn(nav, GridBagConstraints.WEST), column(0, 1));
+        taskbar.add(appName, column(1, 0));
+        taskbar.add(sideColumn(actions, GridBagConstraints.EAST), column(2, 1));
         return taskbar;
     }
 
-    private static JPanel centredVertically(JPanel content) {
+    /**
+     * Wraps the content of a side column, vertically centred against the given edge. It asks
+     * for no width of its own, so both side columns get the same share of the bar.
+     */
+    private static JPanel sideColumn(JPanel content, int anchor) {
         JPanel holder = new JPanel(new GridBagLayout());
         holder.setOpaque(false);
-        holder.add(content);
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.anchor = anchor;
+        constraints.weightx = 1;
+        holder.add(content, constraints);
+        holder.setPreferredSize(new Dimension(0, 0));
+        holder.setMinimumSize(new Dimension(0, 0));
         return holder;
+    }
+
+    private static GridBagConstraints column(int column, double weight) {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = column;
+        constraints.weightx = weight;
+        constraints.fill = weight > 0 ? GridBagConstraints.BOTH : GridBagConstraints.NONE;
+        constraints.weighty = 1;
+        return constraints;
     }
 
     @Override

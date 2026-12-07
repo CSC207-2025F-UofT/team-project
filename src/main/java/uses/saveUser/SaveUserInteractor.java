@@ -5,7 +5,7 @@ import uses.session.UserSession;
 
 public final class SaveUserInteractor implements SaveUserInputBoundary {
     static final String NOT_LOGGED_IN = "You are not logged in.";
-    static final String SAVE_FAILED = "Could not save your outfits. Please try again.";
+    static final String SAVE_FAILED = "Could not save your collections. Please try again.";
 
     private final UserSession session;
     private final SaveUserDataAccessInterface dataAccess;

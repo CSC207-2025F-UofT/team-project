@@ -9,7 +9,7 @@ import java.util.Optional;
 
 public class SaveOutfitSelectionInteractor implements SaveOutfitSelectionInputBoundary {
   static final String PRODUCT_NOT_FOUND = "This item is no longer available.";
-  static final String LOOKUP_FAILED = "Could not update your outfits. Please try again.";
+  static final String LOOKUP_FAILED = "Could not update your collections. Please try again.";
 
   private final UserSession session;
   private final SaveOutfitSelectionDataAccessInterface dataAccess;

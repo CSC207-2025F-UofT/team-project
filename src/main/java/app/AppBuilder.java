@@ -168,9 +168,10 @@ public class AppBuilder {
                 loginViewModel, signupViewModel.getViewName(), viewManagerModel);
 
         ViewManager viewManager = new ViewManager(viewManagerModel);
-        // The first view added is the one shown at startup.
-        viewManager.addView(signupViewModel.getViewName(), signupView);
+        // The first view added is the one shown at startup. Login comes first because
+        // returning users log in far more often than new users sign up.
         viewManager.addView(loginViewModel.getViewName(), loginView);
+        viewManager.addView(signupViewModel.getViewName(), signupView);
         viewManager.addView(viewModel.getViewName(), homeView);
         viewManagerModel.addPropertyChangeListener(event -> {
             if (viewModel.getViewName().equals(event.getNewValue())) {

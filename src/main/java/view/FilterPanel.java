@@ -37,7 +37,8 @@ final class FilterPanel extends JPanel {
 
     FilterPanel(Runnable onApply) {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBackground(Theme.SURFACE);
+        // The bar it sits on paints the background, so that it can fade.
+        setOpaque(false);
         setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
                 BorderFactory.createEmptyBorder(14, 18, 10, 18)));
@@ -94,6 +95,17 @@ final class FilterPanel extends JPanel {
         }
         return new FilterForm(searchField.getText(), colors, gender,
                 minPriceField.getText(), maxPriceField.getText());
+    }
+
+    /** Empties the search box and resets every filter to its default. */
+    void clear() {
+        searchField.setText("");
+        for (ColorSlot slot : colorSlots) {
+            slot.setColor(null);
+        }
+        genderBox.setSelectedIndex(0);
+        minPriceField.setText("");
+        maxPriceField.setText("");
     }
 
     void setApplyEnabled(boolean enabled) {

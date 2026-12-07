@@ -38,7 +38,7 @@ public class LoginView extends JPanel implements PropertyChangeListener {
         passwordInputField.addActionListener(event -> submit());
 
         AuthForm form = new AuthForm(loginViewModel.TITLE_LABEL,
-                "Welcome back. Log in to see your outfits.");
+                "Welcome back. Log in to see your collections.");
         form.addField(loginViewModel.USERNAME_LABEL, usernameInputField);
         form.addField(loginViewModel.PASSWORD_LABEL, passwordInputField);
         form.addActions(loginButton, "New here?", signupButton);
