@@ -109,6 +109,30 @@ class KeywordInternshipMatcherTest {
     assertEquals(context, mathExcerpt(context));
   }
 
+  @Test
+  void excerptStopsAtSpacesExactlyOnTheWindowEdges() {
+    String context = "a".repeat(63) + " Math " + "b".repeat(83);
+    assertEquals("…" + context + "…", mathExcerpt("before " + context + " after"));
+  }
+
+  @Test
+  void excerptRecognizesNonbreakingSpacesBetweenWords() {
+    String context = "a".repeat(64) + " Math " + "b".repeat(84);
+    assertEquals("…" + context + "…", mathExcerpt("before\u00a0" + context + "\u00a0after"));
+  }
+
+  @Test
+  void tiedMatchesUseCompanyThenStableIdRegardlessOfArrivalOrder() {
+    JobPosting first = job("a", "1", "Intern", "", "Java", WorkArrangement.UNKNOWN);
+    JobPosting second = job("a", "2", "Intern", "", "Java", WorkArrangement.UNKNOWN);
+    JobPosting other = new JobPosting.Builder("greenhouse", "other", "3")
+        .title("Intern").company("Zzz Labs").descriptionText("Java")
+        .applicationUrl("https://example.org/3").build();
+    QualificationProfile student = profile("Java", "", "", "ANY");
+    assertEquals(List.of(first, second, other),
+        postings(matcher.rank(student, List.of(other, second, first))));
+  }
+
   private String mathExcerpt(String description) {
     JobPosting posting = job("a", "1", "Intern", "", description, WorkArrangement.UNKNOWN);
     return matcher.rank(profile("Math", "", "", "ANY"), List.of(posting)).get(0).getExcerpt();

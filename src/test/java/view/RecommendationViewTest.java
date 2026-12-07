@@ -21,6 +21,21 @@ import org.junit.jupiter.api.Test;
 class RecommendationViewTest {
 
   @Test
+  void longTitlesAreReadOnlyAndAvailableInFullAsTooltips() throws Exception {
+    onEdt(() -> {
+      RecommendationViewModel model = new RecommendationViewModel();
+      RecommendationView view = createView(model, id -> {});
+      String title = "Software Engineering Intern, Data Infrastructure and Analytics";
+      model.display(List.of(createRow("job-1", title)), "1 matching internship", "");
+      JTable table = components(view, JTable.class).get(0);
+      Assertions.assertFalse(table.isCellEditable(0, 0));
+      Component cell = table.prepareRenderer(table.getCellRenderer(0, 0), 0, 0);
+      Assertions.assertEquals(title, ((javax.swing.JComponent) cell).getToolTipText());
+      return null;
+    });
+  }
+
+  @Test
   void testSaveUsesCorrectStableIdAfterSorting() throws Exception {
     onEdt(
         () -> {

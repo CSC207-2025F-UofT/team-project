@@ -16,6 +16,29 @@ import use_case.recommendation.RecommendationOutputData;
 class RecommendationPresenterTest {
 
   @Test
+  void refreshKeepsOnSiteMatchVisibleThroughProgressAndFailure() {
+    RecommendationViewModel model = new RecommendationViewModel();
+    RecommendationPresenter presenter = new RecommendationPresenter(model, Runnable::run);
+    JobPosting job = new JobPosting.Builder("greenhouse", "example", "1")
+        .title("Intern").company("Example").workArrangement(WorkArrangement.ONSITE)
+        .applicationUrl("https://example.org/jobs/1").build();
+    presenter.presentResults(new RecommendationOutputData(
+        List.of(new InternshipMatch(job, List.of("SQL"))), List.of(),
+        Optional.of(WorkArrangement.ONSITE)));
+    RecommendationRow row = model.getState().getRows().get(0);
+    Assertions.assertEquals("On-site (matches your preference)", row.getArrangement());
+    presenter.presentRefresh(0, 0, false);
+    Assertions.assertTrue(model.getState().isLoading());
+    Assertions.assertFalse(model.getState().getMessage().contains("0 of 0"));
+    presenter.presentRefresh(1, 1, false);
+    Assertions.assertTrue(model.getState().getMessage().contains("1 of 1 company board checked"));
+    presenter.presentRefresh(1, 1, true);
+    Assertions.assertFalse(model.getState().isLoading());
+    Assertions.assertFalse(model.getState().getWarning().isBlank());
+    Assertions.assertEquals(List.of(row), model.getState().getRows());
+  }
+
+  @Test
   void customTermsCanRecommendPostingsWithoutClaimingFullCoverage() {
     JobPosting posting =
         new JobPosting.Builder("greenhouse", "example", "1")
