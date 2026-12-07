@@ -8,95 +8,124 @@ import org.junit.jupiter.api.Test;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * Unit tests for MoviePosterInteractor (Use Case 5).
+ * Unit tests for PosterInteractor (Use Case 5).
  */
-class PosterInteractorTest {
+final class PosterInteractorTest {
 
-    @Test
-    void testValidPosterSuccess() {
-        BufferedImage mockPoster = new BufferedImage(100, 150, BufferedImage.TYPE_INT_RGB);
-        BufferedImage mockPlaceholder = new BufferedImage(100, 150, BufferedImage.TYPE_INT_RGB);
+  /** Mock poster image width in pixels. */
+  private static final int MOCK_WIDTH = 100;
 
-        PosterDataAccessInterface mockDao = new PosterDataAccessInterface() {
-            @Override
-            public BufferedImage fetchPosterImage(String posterUrl) {
-                return mockPoster;
-            }
+  /** Mock poster image height in pixels. */
+  private static final int MOCK_HEIGHT = 150;
 
-            @Override
-            public BufferedImage getDefaultPlaceholderImage() {
-                return mockPlaceholder;
-            }
-        };
+  /**
+   * Tests successful retrieval of a valid movie poster image.
+   */
+  @Test
+  void testValidPosterSuccess() {
+    BufferedImage mockPoster = new BufferedImage(
+        MOCK_WIDTH, MOCK_HEIGHT, BufferedImage.TYPE_INT_RGB);
+    BufferedImage mockPlaceholder = new BufferedImage(
+        MOCK_WIDTH, MOCK_HEIGHT, BufferedImage.TYPE_INT_RGB);
 
-        PosterViewModel viewModel = new PosterViewModel();
-        PosterPresenter presenter = new PosterPresenter(viewModel);
-        PosterInteractor interactor = new PosterInteractor(mockDao, presenter);
+    PosterDataAccessInterface mockDao = new PosterDataAccessInterface() {
+      @Override
+      public BufferedImage fetchPosterImage(final String posterUrl) {
+        return mockPoster;
+      }
 
-        interactor.execute(new PosterInputData("Interstellar", "https://image.tmdb.org/t/p/w500/abc.jpg"));
+      @Override
+      public BufferedImage getDefaultPlaceholderImage() {
+        return mockPlaceholder;
+      }
+    };
 
-        PosterState state = viewModel.getState();
-        assertEquals("Interstellar", state.getMovieTitle());
-        assertSame(mockPoster, state.getPosterImage());
-        assertFalse(state.isPlaceholder());
-    }
+    PosterViewModel viewModel = new PosterViewModel();
+    PosterPresenter presenter = new PosterPresenter(viewModel);
+    PosterInteractor interactor = new PosterInteractor(mockDao, presenter);
 
-    @Test
-    void testNullOrInvalidPosterUsesPlaceholder() {
-        BufferedImage mockPlaceholder = new BufferedImage(100, 150, BufferedImage.TYPE_INT_RGB);
+    interactor.execute(new PosterInputData(
+        "Interstellar", "https://image.tmdb.org/t/p/w500/abc.jpg"));
 
-        PosterDataAccessInterface mockDao = new PosterDataAccessInterface() {
-            @Override
-            public BufferedImage fetchPosterImage(String posterUrl) {
-                fail("Should not attempt network fetch when URL is null, blank, or ends with null");
-                return null;
-            }
+    PosterState state = viewModel.getState();
+    assertEquals("Interstellar", state.getMovieTitle());
+    assertSame(mockPoster, state.getPosterImage());
+    assertFalse(state.isPlaceholder());
+  }
 
-            @Override
-            public BufferedImage getDefaultPlaceholderImage() {
-                return mockPlaceholder;
-            }
-        };
+  /**
+   * Tests fallback to placeholder image when URL is null, blank, or invalid.
+   */
+  @Test
+  void testNullOrInvalidPosterUsesPlaceholder() {
+    BufferedImage mockPlaceholder = new BufferedImage(
+        MOCK_WIDTH, MOCK_HEIGHT, BufferedImage.TYPE_INT_RGB);
 
-        PosterOutputBoundary mockPresenter = outputData -> {
-            assertEquals("Unknown Movie", outputData.getMovieTitle());
-            assertSame(mockPlaceholder, outputData.getPosterImage());
-            assertTrue(outputData.isPlaceholder());
-        };
+    PosterDataAccessInterface mockDao = new PosterDataAccessInterface() {
+      @Override
+      public BufferedImage fetchPosterImage(final String posterUrl) {
+        fail("Should not attempt network fetch for invalid URL");
+        return null;
+      }
 
-        PosterInteractor interactor = new PosterInteractor(mockDao, mockPresenter);
+      @Override
+      public BufferedImage getDefaultPlaceholderImage() {
+        return mockPlaceholder;
+      }
+    };
 
-        interactor.execute(new PosterInputData("Unknown Movie", "https://image.tmdb.org/t/p/w500null"));
-        interactor.execute(new PosterInputData("Unknown Movie", ""));
-        interactor.execute(new PosterInputData("Unknown Movie", null));
-    }
+    PosterOutputBoundary mockPresenter = outputData -> {
+      assertEquals("Unknown Movie", outputData.getMovieTitle());
+      assertSame(mockPlaceholder, outputData.getPosterImage());
+      assertTrue(outputData.isPlaceholder());
+    };
 
-    @Test
-    void testNetworkFailureUsesPlaceholder() {
-        BufferedImage mockPlaceholder = new BufferedImage(100, 150, BufferedImage.TYPE_INT_RGB);
+    PosterInteractor interactor =
+        new PosterInteractor(mockDao, mockPresenter);
 
-        PosterDataAccessInterface mockDao = new PosterDataAccessInterface() {
-            @Override
-            public BufferedImage fetchPosterImage(String posterUrl) throws IOException {
-                throw new IOException("Simulated network timeout");
-            }
+    interactor.execute(new PosterInputData(
+        "Unknown Movie", "https://image.tmdb.org/t/p/w500null"));
+    interactor.execute(new PosterInputData("Unknown Movie", ""));
+    interactor.execute(new PosterInputData("Unknown Movie", null));
+  }
 
-            @Override
-            public BufferedImage getDefaultPlaceholderImage() {
-                return mockPlaceholder;
-            }
-        };
+  /**
+   * Tests fallback to placeholder image when network fetch fails.
+   */
+  @Test
+  void testNetworkFailureUsesPlaceholder() {
+    BufferedImage mockPlaceholder = new BufferedImage(
+        MOCK_WIDTH, MOCK_HEIGHT, BufferedImage.TYPE_INT_RGB);
 
-        PosterOutputBoundary mockPresenter = outputData -> {
-            assertEquals("Inception", outputData.getMovieTitle());
-            assertSame(mockPlaceholder, outputData.getPosterImage());
-            assertTrue(outputData.isPlaceholder());
-        };
+    PosterDataAccessInterface mockDao = new PosterDataAccessInterface() {
+      @Override
+      public BufferedImage fetchPosterImage(final String posterUrl)
+          throws IOException {
+        throw new IOException("Simulated network timeout");
+      }
 
-        PosterInteractor interactor = new PosterInteractor(mockDao, mockPresenter);
-        interactor.execute(new PosterInputData("Inception", "https://image.tmdb.org/t/p/w500/broken.jpg"));
-    }
+      @Override
+      public BufferedImage getDefaultPlaceholderImage() {
+        return mockPlaceholder;
+      }
+    };
+
+    PosterOutputBoundary mockPresenter = outputData -> {
+      assertEquals("Inception", outputData.getMovieTitle());
+      assertSame(mockPlaceholder, outputData.getPosterImage());
+      assertTrue(outputData.isPlaceholder());
+    };
+
+    PosterInteractor interactor =
+        new PosterInteractor(mockDao, mockPresenter);
+    interactor.execute(new PosterInputData(
+        "Inception", "https://image.tmdb.org/t/p/w500/broken.jpg"));
+  }
 }
