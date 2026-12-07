@@ -9,7 +9,9 @@ import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -50,6 +52,7 @@ public final class SimpleResumePdfRenderer {
   private static final float BODY_SIZE = 10f;
   private static final float DATE_SIZE = 9.5f;
   private static final float BODY_LEADING = 13.5f;
+  private static final float MAX_DATES_SHARE = 0.4f;
   private static final float BULLET_INDENT = 10f;
   private static final float BULLET_TEXT_INDENT = 20f;
   private static final String BULLET = "•";
@@ -105,12 +108,63 @@ public final class SimpleResumePdfRenderer {
     return from + DATE_DASH + (to.isEmpty() ? "Present" : to);
   }
 
+  /**
+   * Lists the characters in the draft that the PDF fonts cannot draw, such as Chinese, Korean or
+   * Arabic letters and emoji, so the builder can ask the student to replace them instead of the
+   * PDF quietly showing question marks. Whitespace and invisible control or formatting characters
+   * are left out because they are never shown as question marks.
+   *
+   * @param draft what the student typed; may be null
+   * @return each unsupported character once, in the order it first appears
+   */
+  public static List<String> unsupportedCharacters(ResumeDraft draft) {
+    Set<String> found = new LinkedHashSet<>();
+    if (draft == null) {
+      return new ArrayList<>(found);
+    }
+    ContactInfo contact = draft.getContact();
+    collectUnsupported(found, contact.getFullName(), contact.getEmail(), contact.getPhone(),
+        contact.getLocation(), contact.getLink(), draft.getSummary(), draft.getSkills());
+    for (ExperienceEntry entry : draft.getExperience()) {
+      collectUnsupported(found, entry.getPosition(), entry.getCompany(), entry.getStartDate(),
+          entry.getEndDate(), entry.getHighlights());
+    }
+    for (EducationEntry entry : draft.getEducation()) {
+      collectUnsupported(found, entry.getSchool(), entry.getProgram(), entry.getStartDate(),
+          entry.getEndDate());
+    }
+    for (CertificationEntry entry : draft.getCertifications()) {
+      collectUnsupported(found, entry.getName(), entry.getDescription(), entry.getStartDate(),
+          entry.getEndDate());
+    }
+    return new ArrayList<>(found);
+  }
+
+  private static void collectUnsupported(Set<String> found, String... texts) {
+    for (String text : texts) {
+      if (text == null) {
+        continue;
+      }
+      int index = 0;
+      while (index < text.length()) {
+        int codePoint = text.codePointAt(index);
+        index += Character.charCount(codePoint);
+        boolean skipped = isInvisible(codePoint) || Character.isWhitespace(codePoint);
+        if (!skipped && !canDraw(codePoint)) {
+          found.add(new String(Character.toChars(codePoint)));
+        }
+      }
+    }
+  }
+
   private static String nameOf(ContactInfo contact) {
     return contact.getFullName().isEmpty() ? NAME_PLACEHOLDER : contact.getFullName();
   }
 
   private static void writeHeader(PageWriter writer, ContactInfo contact) throws IOException {
-    writer.centered(nameOf(contact), BOLD, NAME_SIZE, ACCENT, NAME_SIZE + 4f);
+    for (String nameLine : wrap(nameOf(contact), BOLD, NAME_SIZE, CONTENT_WIDTH)) {
+      writer.centered(nameLine, BOLD, NAME_SIZE, ACCENT, NAME_SIZE + 4f);
+    }
     List<String> lines = joinToWidth(contact.getContactLines(), SEPARATOR, REGULAR, CONTACT_SIZE);
     for (String line : lines) {
       writer.centered(line, REGULAR, CONTACT_SIZE, MUTED, CONTACT_SIZE + 4f);
@@ -212,6 +266,17 @@ public final class SimpleResumePdfRenderer {
     List<String> lines = new ArrayList<>();
     StringBuilder current = new StringBuilder();
     for (String item : items) {
+      if (width(item, font, size) > CONTENT_WIDTH) {
+        // An item too wide for a line of its own, such as a long portfolio link, starts on a
+        // new line and is broken up the same way as long words in a paragraph.
+        if (current.length() > 0) {
+          lines.add(current.toString());
+        }
+        List<String> pieces = wrap(item, font, size, CONTENT_WIDTH);
+        lines.addAll(pieces.subList(0, pieces.size() - 1));
+        current = new StringBuilder(pieces.get(pieces.size() - 1));
+        continue;
+      }
       String candidate = current.length() == 0 ? item : current + separator + item;
       if (current.length() > 0 && width(candidate, font, size) > CONTENT_WIDTH) {
         lines.add(current.toString());
@@ -276,7 +341,9 @@ public final class SimpleResumePdfRenderer {
 
   /**
    * Replaces characters the built-in PDF fonts cannot draw (for example emoji or CJK text) with a
-   * question mark, so unusual input never stops a resume from being generated.
+   * question mark and drops invisible control characters, so unusual input never stops a PDF from
+   * being drawn. The builder uses {@link #unsupportedCharacters} to stop such a resume from being
+   * generated, so the question marks only ever appear in the live preview.
    */
   static String safe(String text) {
     if (text == null) {
@@ -293,11 +360,19 @@ public final class SimpleResumePdfRenderer {
         clean.appendCodePoint(codePoint);
       } else if (canDraw(codePoint)) {
         clean.appendCodePoint(codePoint);
-      } else {
+      } else if (!isInvisible(codePoint)) {
         clean.append('?');
       }
     }
     return clean.toString();
+  }
+
+  /** Control and formatting characters (such as zero-width spaces) that have no visible shape. */
+  private static boolean isInvisible(int codePoint) {
+    if (codePoint == '\t' || codePoint == '\n' || codePoint == '\r') {
+      return false;
+    }
+    return Character.isISOControl(codePoint) || Character.getType(codePoint) == Character.FORMAT;
   }
 
   private static boolean canDraw(int codePoint) {
@@ -382,9 +457,12 @@ public final class SimpleResumePdfRenderer {
       cursorY -= BODY_LEADING;
       String cleanDates = safe(dates);
       float datesWidth = cleanDates.isEmpty() ? 0f : width(cleanDates, REGULAR, DATE_SIZE);
-      float titleWidth = CONTENT_WIDTH - (datesWidth == 0f ? 0f : datesWidth + 12f);
+      // Dates longer than a normal period go on their own line(s) under the title instead of
+      // squeezing the title or running off the left of the page.
+      boolean datesBeside = datesWidth <= CONTENT_WIDTH * MAX_DATES_SHARE;
+      float titleWidth = CONTENT_WIDTH - (datesBeside && datesWidth > 0f ? datesWidth + 12f : 0f);
       List<String> titleLines = wrap(title, BOLD, TITLE_SIZE, titleWidth);
-      if (!cleanDates.isEmpty()) {
+      if (datesBeside && !cleanDates.isEmpty()) {
         draw(cleanDates, REGULAR, DATE_SIZE, MUTED, PAGE_WIDTH - MARGIN - datesWidth);
       }
       for (int index = 0; index < titleLines.size(); index++) {
@@ -393,6 +471,13 @@ public final class SimpleResumePdfRenderer {
           cursorY -= BODY_LEADING;
         }
         draw(titleLines.get(index), BOLD, TITLE_SIZE, TEXT, MARGIN);
+      }
+      if (!datesBeside) {
+        for (String line : wrap(cleanDates, REGULAR, DATE_SIZE, CONTENT_WIDTH)) {
+          keepTogether(BODY_LEADING);
+          cursorY -= BODY_LEADING;
+          draw(line, REGULAR, DATE_SIZE, MUTED, MARGIN);
+        }
       }
     }
 

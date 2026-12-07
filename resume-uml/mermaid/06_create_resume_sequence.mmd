@@ -23,7 +23,11 @@ sequenceDiagram
 
   alt Full name is empty (checked in view)
     B->>B: errorLabel = "Please enter your full name."
-  else Full name entered
+  else Characters the PDF fonts cannot draw, e.g. Chinese (checked in view)
+    B->>R: unsupportedCharacters(draft)
+    R-->>B: ["李", "明"]
+    B->>B: errorLabel = "These characters can't be shown in the PDF: 李 明. ..."
+  else Full name entered, every character drawable
     B->>R: render(draft)
     R-->>B: pdf bytes
     B->>RP: showGenerated(pdf, draft.suggestedResumeName())

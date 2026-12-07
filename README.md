@@ -130,6 +130,7 @@ Main success scenario:
 
 Extensions:
 - 4a. The full name is missing, so the system asks the user to fill it in
+- 4b. A field contains characters the PDF fonts cannot draw (for example Chinese letters or emoji), so the system names those characters and asks the user to replace them before generating
 - 5a. The user clicks Back on the review screen, so they return to the builder with their draft intact and nothing is saved
 - 6a. The resume name is empty, so the system shows "Resume name cannot be empty"
 - 6b. Saving fails (for example, another copy of the app is saving), so the system shows the reason and keeps the draft on the review screen for another try

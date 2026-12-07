@@ -74,6 +74,7 @@ public class ResumeBuilderView extends JPanel
   private static final Color HINT_COLOR = new Color(110, 110, 110);
   private static final Color ERROR_COLOR = new Color(160, 30, 30);
   private static final int PREVIEW_DELAY_MS = 350;
+  private static final int MAX_LISTED_CHARACTERS = 8;
 
   private final String viewName = ResumeBuilderViewModel.VIEW_NAME;
   private final ResumeBuilderViewModel viewModel;
@@ -107,6 +108,7 @@ public class ResumeBuilderView extends JPanel
   private BiConsumer<byte[], String> onImport;
   private Runnable onBack;
   private boolean loading;
+  private boolean showingCharacterWarning;
   private Supplier<File> pdfChooser = this::choosePdf;
   private Function<ResumeDraft, byte[]> renderer = SimpleResumePdfRenderer::render;
 
@@ -256,6 +258,11 @@ public class ResumeBuilderView extends JPanel
       fullNameField.requestFocusInWindow();
       return;
     }
+    List<String> unsupported = SimpleResumePdfRenderer.unsupportedCharacters(draft);
+    if (!unsupported.isEmpty()) {
+      showCharacterWarning(unsupported);
+      return;
+    }
     if (onGenerate == null) {
       errorLabel.setText("Generate is not connected yet.");
       return;
@@ -269,6 +276,7 @@ public class ResumeBuilderView extends JPanel
       return;
     }
     errorLabel.setText(" ");
+    showingCharacterWarning = false;
     onGenerate.accept(pdf, draft.suggestedResumeName());
   }
 
@@ -341,6 +349,7 @@ public class ResumeBuilderView extends JPanel
   void refreshPreviewNow() {
     previewTimer.stop();
     ResumeDraft draft = readDraft();
+    updateCharacterWarning(draft);
     if (draft.isBlank()) {
       previewPanel.setPreviewText(PREVIEW_PLACEHOLDER);
       return;
@@ -352,10 +361,42 @@ public class ResumeBuilderView extends JPanel
     }
   }
 
+  /**
+   * Warns as soon as the form holds characters the PDF cannot draw, and clears the warning once
+   * they are gone. Other errors in the label are left alone.
+   */
+  private void updateCharacterWarning(ResumeDraft draft) {
+    List<String> unsupported = SimpleResumePdfRenderer.unsupportedCharacters(draft);
+    if (!unsupported.isEmpty()) {
+      showCharacterWarning(unsupported);
+    } else if (showingCharacterWarning) {
+      errorLabel.setText(" ");
+      showingCharacterWarning = false;
+    }
+  }
+
+  private void showCharacterWarning(List<String> unsupported) {
+    errorLabel.setText(characterWarning(unsupported));
+    showingCharacterWarning = true;
+  }
+
+  /** Builds the message naming characters the PDF cannot draw, for example Chinese letters. */
+  static String characterWarning(List<String> unsupported) {
+    List<String> listed = unsupported.subList(0, Math.min(unsupported.size(),
+        MAX_LISTED_CHARACTERS));
+    String more = unsupported.size() > listed.size() ? " and others" : "";
+    return "These characters can't be shown in the PDF: " + String.join(" ", listed) + more
+        + ". Please replace them, for example by writing your name in English letters.";
+  }
+
   @Override
   public void stateChanged() {
     ResumeBuilderState state = viewModel.getState();
     errorLabel.setText(state.getError().isEmpty() ? " " : state.getError());
+    showingCharacterWarning = false;
+    if (state.getError().isEmpty()) {
+      updateCharacterWarning(readDraft());
+    }
     if (!sameContent(state.getDraft(), readDraft())) {
       loadDraft(state.getDraft());
       refreshPreviewNow();
