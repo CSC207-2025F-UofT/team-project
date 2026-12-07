@@ -12,8 +12,8 @@ public class SaveRouteController {
         this.saveRouteInteractor = saveRouteInteractor;
     }
 
-    // Saves the planned route under the given name; slow (network), so call it off the Swing thread.
-    public void execute(String name) {
-        saveRouteInteractor.execute(new SaveRouteInputData(name));
+    // Saves the planned route under the given name for the given user; slow (network), so call it off the Swing thread.
+    public void execute(String name, String username) {
+        saveRouteInteractor.execute(new SaveRouteInputData(name, username));
     }
 }

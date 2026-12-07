@@ -25,7 +25,7 @@ A CSC207 team project: a desktop app for pedestrians, written in Java Swing on a
 
 1. Install JDK 17 or newer and Maven 3.9 or newer. The app needs internet access for the map, BRouter, Nominatim and MongoDB.
 2. Clone the repository and open a terminal in its folder.
-3. To save routes, set the `MONGO_URI` environment variable to the MongoDB connection string (ask the team for it; never commit it). Without it the app still runs, but saving shows an error.
+3. Set the `MONGO_URI` environment variable to the MongoDB connection string (ask the team for it; never commit it). It is the only database setting: the app and `SeedData` both read it, and the app will not start without it.
 
    ```bash
    export MONGO_URI="mongodb+srv://<user>:<password>@<cluster>/"     # macOS / Linux
@@ -39,7 +39,7 @@ A CSC207 team project: a desktop app for pedestrians, written in Java Swing on a
    ```bash
    mvn compile exec:java -Dexec.mainClass=app.Main
    ```
-   In PowerShell, quote the property: `mvn compile exec:java "-Dexec.mainClass=app.Main"`. In IntelliJ, open the folder as a Maven project and run `app.Main`.
+   In PowerShell, quote the property: `mvn compile exec:java "-Dexec.mainClass=app.Main"`. In IntelliJ, open the folder as a Maven project, add `MONGO_URI` to the run configuration's environment variables, and run `app.Main`. The app opens on the log-in screen.
 
 5. Optional: fill the database with fake users and routes and print their recommendations. This needs `MONGO_URI`. Fake documents are marked `seed=true`, so running it again only replaces fake data.
 
@@ -59,9 +59,9 @@ mvn checkstyle:checkstyle # same check as an HTML report in target/reports/check
 
 Both diagram sets are in `plantuml/`. Run these commands from the repository root.
 
-### Slide diagrams: `plantuml/project/` and `plantuml/drawmap/` (TikZ / LaTeX)
+### Slide diagrams: `plantuml/project/`, `drawmap/`, `accounts/` and `recommendations/` (TikZ / LaTeX)
 
-These diagrams are made with **TikZ (LaTeX)**, not PlantUML, for exact control over layout and arrows. There are four diagrams:
+These diagrams are made with **TikZ (LaTeX)**, not PlantUML, for exact control over layout and arrows. There are eight diagrams:
 
 | Diagram | Shows |
 |---|---|
@@ -69,12 +69,16 @@ These diagrams are made with **TikZ (LaTeX)**, not PlantUML, for exact control o
 | `drawmap/drawmap-overall` | Route planning: Clean Architecture overview |
 | `drawmap/drawmap-flow` | Route planning: request-to-response flow |
 | `drawmap/drawmap-class` | Route planning: every class, grouped by role |
+| `accounts/accounts-flow` | Accounts and friends: request-to-response flow |
+| `accounts/accounts-class` | Accounts and friends: every class, grouped by role |
+| `recommendations/recommendations-flow` | Routes screen and recommendations: request-to-response flow |
+| `recommendations/recommendations-class` | Routes screen and recommendations: every class, grouped by role |
 
 Each diagram shows dependency inversion with two kinds of arrow:
 - a solid arrow means "depends on" or "calls";
 - a dashed arrow with an open triangle means "implements".
 
-Controllers call input boundaries, which interactors implement. Interactors call output boundaries and data access interfaces, which presenters and data access objects implement. So every arrow that crosses a layer border points inwards. The colours follow the course's CAVE layer colours and are shared through `cave-style.tex`.
+Controllers call input boundaries, which interactors implement. Interactors call output boundaries and data access interfaces, which presenters and data access objects implement. So every arrow that crosses a layer border points inwards. The account screens have no interface adapters: their views call the interactors directly and show what they return. The recommendation algorithms compare routes through `RouteSimilarityStrategy`, which `FrechetRouteSimilarity` implements (the Strategy pattern). The colours follow the course's CAVE layer colours and are shared through `cave-style.tex`.
 
 You need two tools:
 - a LaTeX distribution: TeX Live or MiKTeX, with the `standalone`, `tikz`, `lmodern` and `hyphenat` packages;
@@ -85,19 +89,27 @@ cd plantuml/project
 pdflatex project-overall.tex && pdftoppm -singlefile -png -r 250 project-overall.pdf project-overall
 cd ../drawmap
 for f in drawmap-overall drawmap-flow drawmap-class; do pdflatex $f.tex && pdftoppm -singlefile -png -r 250 $f.pdf $f; done
+cd ../accounts
+for f in accounts-flow accounts-class; do pdflatex $f.tex && pdftoppm -singlefile -png -r 250 $f.pdf $f; done
+cd ../recommendations
+for f in recommendations-flow recommendations-class; do pdflatex $f.tex && pdftoppm -singlefile -png -r 250 $f.pdf $f; done
 ```
 ```powershell
 cd plantuml/project
 pdflatex project-overall.tex; pdftoppm -singlefile -png -r 250 project-overall.pdf project-overall
 cd ../drawmap
 foreach ($f in "drawmap-overall", "drawmap-flow", "drawmap-class") { pdflatex "$f.tex"; pdftoppm -singlefile -png -r 250 "$f.pdf" $f }
+cd ../accounts
+foreach ($f in "accounts-flow", "accounts-class") { pdflatex "$f.tex"; pdftoppm -singlefile -png -r 250 "$f.pdf" $f }
+cd ../recommendations
+foreach ($f in "recommendations-flow", "recommendations-class") { pdflatex "$f.tex"; pdftoppm -singlefile -png -r 250 "$f.pdf" $f }
 ```
 
 Each command writes a PNG next to its `.tex` file. A Beamer deck can also include the PDFs directly.
 
 ### Detailed UML: `plantuml/old/` (PlantUML)
 
-These are detailed class and sequence diagrams for each route-planning use case, written in PlantUML. They share `style.iuml`, which uses PlantUML's built-in Smetana layout, so Graphviz is not needed. Download `plantuml.jar` from [plantuml.com](https://plantuml.com/download), then run:
+These are detailed class and sequence diagrams for each route-planning use case, plus `architecture_overview`, which shows every package of the project on its layer. They are written in PlantUML. They share `style.iuml`, which uses PlantUML's built-in Smetana layout, so Graphviz is not needed. Download `plantuml.jar` from [plantuml.com](https://plantuml.com/download), then run:
 
 ```bash
 java -jar plantuml.jar -tpng "plantuml/old/*.puml"

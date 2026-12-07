@@ -1,0 +1,69 @@
+% Routes screen and recommendations: request-to-response flow across the Clean Architecture layers.
+% RecommendRoutesInteractor implements its input boundary, calls its output boundary, and runs the
+% recommendation algorithms, which compare route shapes through the RouteSimilarityStrategy interface.
+\documentclass[tikz,border=4pt]{standalone}
+\input{../drawmap/cave-style}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \begin{scope}[on background layer]
+    \filldraw[adapters layer] (-8.05,-1.95) rectangle (-3.25,2.65);
+    \filldraw[application layer] (-3.05,-1.95) rectangle (7.00,2.65);
+    \filldraw[enterprise layer] (7.20,-1.95) rectangle (10.10,2.65);
+    \filldraw[drivers layer] (-8.05,-3.95) rectangle (10.10,-2.15);
+  \end{scope}
+  \node[layer label, text=CaveGreen!55!black] at (-7.85,2.48) {Interface Adapters};
+  \node[layer label, text=CavePink!65!black] at (-2.85,2.48) {Application Business Rules};
+  \node[layer label, text=CaveYellow!45!black] at (7.35,2.48) {Enterprise Rules};
+  \node[layer label, text=CaveBlue!65!black] at (-2.85,-2.32) {Frameworks \& Drivers};
+
+  % Interface adapters.
+  \node[cave adapter, text width=4.2cm] (controller) at (-5.65,1.70) {RecommendationsController};
+  \node[cave adapter, text width=4.2cm] (presenter) at (-5.65,0.35)
+    {RecommendationsPresenter\\scores $\rightarrow$ list labels};
+  \node[cave adapter, text width=4.2cm] (model) at (-5.65,-1.00)
+    {RecommendationsViewModel\\+ RouteItem (label, path)};
+
+  % Use cases: recommend_routes, and the recommendation algorithms it runs.
+  \node[cave usecase, text width=2.2cm] (input) at (-1.75,1.70) {\guillemotleft interface\guillemotright\\Input boundary};
+  \node[cave usecase, text width=2.2cm] (output) at (-1.75,0.35)
+    {\guillemotleft interface\guillemotright\\Output boundary\\+ output data};
+  \node[cave usecase, text width=2.85cm, minimum height=1.8cm] (interactor) at (1.65,1.02)
+    {RecommendRoutes-\\Interactor\\your routes + the\\picks for you};
+  \node[cave usecase, text width=2.6cm] (algorithms) at (5.35,1.80)
+    {Recommendation-\\Interactor\\+ WalkerSimilarity};
+  \node[cave usecase, text width=2.6cm] (strategy) at (5.35,0.15)
+    {\guillemotleft interface\guillemotright\\RouteSimilarity-\\Strategy};
+  \node[cave usecase, text width=2.6cm] (frechet) at (5.35,-1.30) {FrechetRoute-\\Similarity};
+  \node[cave usecase, text width=2.85cm] (access) at (1.65,-1.20)
+    {\guillemotleft interface\guillemotright\\Data access};
+  \node[cave entity, text width=2.1cm] (entities) at (8.65,1.50) {Walker\\WalkRoute\\GeoPoint};
+
+  % Frameworks and drivers.
+  \node[cave framework, text width=4.2cm] (view) at (-5.65,-3.20) {RecommendationsView\\3 tabs + RouteMap};
+  \node[cave framework, text width=3.5cm] (dao) at (1.65,-3.20) {MongoRecommendation-\\DataAccess};
+  \node[cave framework, text width=2.2cm] (seed) at (5.35,-3.20) {SeedData\\console tool};
+
+  % Request: view -> controller -> input boundary, which the interactor implements.
+  \draw[cave arrow] (view.west) -- (-7.90,-3.20) |- (controller.west);
+  \draw[cave arrow] (controller.east) -- (input.west);
+  \draw[cave implements] (interactor.west |- input.east) -- (input.east);
+  % Work: the interactor runs the algorithms, which compare routes through the strategy interface.
+  \draw[cave arrow] (interactor.east |- 0,1.95) -- (algorithms.west |- 0,1.95);
+  \draw[cave arrow] (algorithms.south) -- (strategy.north) node[arrow label, midway, right] {Strategy pattern};
+  \draw[cave implements] (frechet.north) -- (strategy.south);
+  \draw[cave arrow] (algorithms.east) -- (entities.west |- algorithms.east);
+  % Both interactors read walkers and routes through the data access interface, which the DAO implements.
+  \draw[cave arrow] (interactor.south) -- (access.north);
+  \draw[cave arrow] (algorithms.west |- 0,1.55) -- (3.55,1.55) |- (access.east);
+  \draw[cave implements] (dao.north) -- (access.south);
+  \draw[cave arrow] (seed.north) -- (frechet.south) node[arrow label, pos=0.3, right] {runs the\\algorithms};
+  % Response: the interactor calls its output boundary; the presenter implements it and updates the view model.
+  \draw[cave arrow] (interactor.west |- output.east) -- (output.east);
+  \draw[cave implements] (presenter.east) -- (output.west);
+  \draw[cave arrow] (presenter.south) -- (model.north);
+  \draw[cave arrow] (view.north) -- (model.south);
+
+  \cavelegend{-8.00,-4.40}
+\end{tikzpicture}
+\end{document}

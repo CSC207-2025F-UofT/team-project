@@ -10,6 +10,7 @@ import interface_adapter.route_planner.RoutePlannerViewModelListener;
 import interface_adapter.route_planner.SaveRouteController;
 import interface_adapter.route_planner.WaypointItem;
 
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
@@ -115,7 +116,8 @@ public class MapView extends JPanel implements RoutePlannerViewModelListener {
     private void saveRoute() {
         final String name = JOptionPane.showInputDialog(this, "Route name:", viewModel.getState().getRouteName());
         if (name != null) {
-            routeTasks.submit(() -> saveRouteController.execute(name));
+            final String username = viewModel.getState().getUsername();
+            routeTasks.submit(() -> saveRouteController.execute(name, username));
         }
     }
 

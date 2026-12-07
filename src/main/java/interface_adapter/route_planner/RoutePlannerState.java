@@ -19,6 +19,16 @@ public class RoutePlannerState {
     private String routeName = "";
     private String saveStatus;
     private String error;
+    private String username;
+
+    // The logged-in user, who owns the routes saved from this screen.
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
 
     public List<WaypointItem> getWaypoints() {
         return waypoints;

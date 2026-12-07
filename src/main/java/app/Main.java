@@ -1,48 +1,48 @@
 package app;
 
-import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
+import com.mongodb.client.MongoDatabase;
+import data_access.MongoRecommendationDataAccess;
+import data_access.MongoRouteDataAccessObject;
 import data_access.MongoUserDataAccessObject;
 
-import javax.swing.*;
-
-// Connects to the database, then lets AppBuilder put the app together.
-public class Main {
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
+// Connects to the database named by the MONGO_URI environment variable, then lets AppBuilder put the app together.
 public final class Main {
+
+    private static final String DATABASE_NAME = "StravaClone"; // MongoDB names are case-sensitive
 
     private Main() {
     }
 
-    private static final String DATABASE_NAME = "StravaClone"; // MongoDB names are case-sensitive
-
     public static void main(String[] args) {
-        final String uri = System.getenv("MONGODB_URI");
+        final String uri = System.getenv("MONGO_URI");
         if (uri == null || uri.isBlank()) {
-            System.err.println("MONGODB_URI is not set. Add it to your run configuration's environment variables.");
+            System.err.println("MONGO_URI is not set. Add it to your run configuration's environment variables.");
             return;
         }
 
-        final MongoClient client = MongoClients.create(uri);
-        final MongoUserDataAccessObject userDataAccess =
-                new MongoUserDataAccessObject(client.getDatabase(DATABASE_NAME));
+        final MongoDatabase database = MongoClients.create(uri).getDatabase(DATABASE_NAME);
+        final MongoUserDataAccessObject userDataAccess = new MongoUserDataAccessObject(database);
+        final MongoRecommendationDataAccess recommendationDataAccess = new MongoRecommendationDataAccess(database);
 
         SwingUtilities.invokeLater(() -> {
             final JFrame application = new AppBuilder()
                     .addMapView()
                     .addAddWaypointUseCase()
+                    .addMoveWaypointUseCase()
+                    .addFindPathUseCase()
+                    .addLookUpPlaceNameUseCase()
+                    .addSaveRouteUseCase(new MongoRouteDataAccessObject(database))
+                    .addRecommendationsUseCase(recommendationDataAccess)
                     .addSignupUseCase(userDataAccess)
                     .addLoginUseCase(userDataAccess)
                     .addSearchUsersUseCase(userDataAccess)
                     .addAddFriendUseCase(userDataAccess)
                     .addListFriendsUseCase(userDataAccess)
                     .addViewStatsUseCase(userDataAccess)
-                    .addMoveWaypointUseCase()
-                    .addFindPathUseCase()
-                    .addLookUpPlaceNameUseCase()
-                    .addSaveRouteUseCase()
                     .build();
 
             application.pack();

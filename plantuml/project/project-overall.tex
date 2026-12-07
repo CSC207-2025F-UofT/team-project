@@ -1,5 +1,5 @@
 % Whole project: Clean Architecture layers as rows (entities on top), the three features as columns.
-% Route planning from map-draw-feature, recommendations from main, accounts and social from feature/database-signin.
+% Route planning, accounts and social, and recommendations with the Routes screen, as wired in app.AppBuilder.
 \documentclass[tikz,border=4pt]{standalone}
 \input{../drawmap/cave-style}
 
@@ -41,15 +41,18 @@
   \node[cave framework, text width=2.2cm] (jview) at (-0.30,-1.75) {Swing views\\Login, Landing,\\Stats, Friends};
   \node[cave framework, text width=2.4cm] (jdao) at (2.70,-1.75) {DAO\\MongoDB: Users,\\reads Routes};
 
-  % Recommendations: no screen yet; the SeedData console tool drives the interactor.
+  % Recommendations: the Routes screen goes through a controller, presenter and view model;
+  % the SeedData console tool still drives the algorithms directly.
   \node[cave entity, text width=3.6cm] (dent) at (7.10,4.43) {Entities\\Walker, WalkRoute, GeoPoint};
   \node[cave usecase, text width=5.2cm] (duc) at (7.10,2.45)
-    {Use case: recommendation\\RecommendationInteractor\\+ route and walker\\similarity strategies};
-  \node[cave framework, text width=2.0cm] (seed) at (5.60,-1.75) {SeedData\\console tool};
-  \node[cave framework, text width=2.4cm] (ddao) at (8.70,-1.75) {DAO\\MongoDB: Users,\\Routes};
+    {Use cases\\recommend\_routes, which runs\\recommendation: Recommendation-\\Interactor + similarity strategies};
+  \node[cave adapter, text width=2.7cm] (dia) at (5.60,0.35) {Controller\\+ presenter\\+ view model};
+  \node[cave framework, text width=2.2cm] (dview) at (5.60,-1.75) {Swing view\\Routes: 3 tabs\\on a RouteMap};
+  \node[cave framework, text width=2.2cm] (ddao) at (8.90,-1.75) {DAO\\MongoDB: Users,\\Routes};
+  \node[cave framework, text width=2.0cm] (seed) at (7.55,-3.25) {SeedData\\console tool};
 
-  \node[cave framework, text width=6.0cm] at (-1.50,-3.25)
-    {Composition root: Main + AppBuilder\\build the screens, inject the DAOs};
+  \node[cave framework, text width=10.2cm] at (-1.20,-3.25)
+    {Composition root: Main reads MONGO\_URI and builds the DAOs;\\AppBuilder injects them and switches screens:\\Login $\rightarrow$ Landing $\rightarrow$ Map / Routes / Stats / Friends};
 
   % Route planning arrows.
   \draw[cave arrow] (aview.north) -- (aia.south);
@@ -68,6 +71,10 @@
   \draw[cave arrow] (juc.north -| -1.20,0) |- (aent.east) node[arrow label, pos=0.75, above] {view\_stats\\reads Route};
 
   % Recommendations arrows.
+  \draw[cave arrow] (dview.north) -- (dia.south);
+  \draw[cave arrow] (dia.north -| 4.85,0) -- (duc.south -| 4.85,0) node[arrow label, pos=0.3, right] {input\\boundary};
+  \draw[cave implements] (dia.north -| 6.35,0) -- (duc.south -| 6.35,0)
+    node[arrow label, pos=0.3, right] {output\\boundary};
   \draw[cave arrow] (seed.north) -- (seed.north |- duc.south);
   \draw[cave implements] (ddao.north) -- (ddao.north |- duc.south)
     node[arrow label, pos=0.8, right] {data access\\interface};
