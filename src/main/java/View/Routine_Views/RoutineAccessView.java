@@ -9,6 +9,7 @@ import interface_adapter.Routine_Access.RoutineAccessState;
 import interface_adapter.Routine_Access.RoutineAccessViewModel;
 import interface_adapter.Routine_Access.RoutineAccessViewModelListener;
 import interface_adapter.Routine_Editing.GetRoutineController;
+import interface_adapter.Routine_Editing.RoutineEditingViewModel;
 import interface_adapter.Routines_Access.RoutinesAccessViewModel;
 import interface_adapter.Routines_Delete_Routine.RoutinesDeleteRoutineController;
 import interface_adapter.Workout.Workout_Use_Routine.WorkoutUseRoutineController;
@@ -32,6 +33,7 @@ public final class RoutineAccessView extends JPanel implements MasterViewListene
     private final JLabel heading = new JLabel("Routine");
     private final JLabel error = new JLabel(" ");
     private final JButton backButton = new JButton("\u2190 Back");
+    private final JButton editRoutineButton = new JButton("<html><u>Edit Routine</u></html>");
     private final JButton deleteRoutineButton = new JButton("Delete Routine");
     private final JButton useRoutineButton = new JButton("Start Workout / Add to Workout");
     private final JPanel exerciseContainer = new JPanel();
@@ -42,6 +44,7 @@ public final class RoutineAccessView extends JPanel implements MasterViewListene
     private final JButton secondaryChoice = new JButton();
     private final JButton cancelChoice = new JButton("Cancel");
     private GetRoutineController routineAccessController;
+    private GetRoutineController routineEditingController;
     private WorkoutUseRoutineController workoutUseRoutineController;
     private RoutinesDeleteRoutineController routinesDeleteRoutineController;
     private boolean busy, refreshing;
@@ -71,6 +74,7 @@ public final class RoutineAccessView extends JPanel implements MasterViewListene
         backButton.addActionListener(e -> {
             if (backButton.isEnabled() && active()) navigate(RoutinesAccessViewModel.VIEW_NAME);
         });
+        editRoutineButton.addActionListener(e -> editRoutine());
         useRoutineButton.addActionListener(e -> showNameChoice());
         deleteRoutineButton.addActionListener(e -> showDeleteChoice());
         viewModel.addListener(this);
@@ -80,6 +84,10 @@ public final class RoutineAccessView extends JPanel implements MasterViewListene
 
     public void setRoutineAccessController(GetRoutineController controller) {
         routineAccessController = Objects.requireNonNull(controller);
+    }
+    public void setRoutineEditingController(GetRoutineController controller) {
+        routineEditingController = Objects.requireNonNull(controller);
+        updateButtons();
     }
     public void setWorkoutUseRoutineController(WorkoutUseRoutineController controller) {
         workoutUseRoutineController = Objects.requireNonNull(controller); updateButtons();
@@ -102,6 +110,16 @@ public final class RoutineAccessView extends JPanel implements MasterViewListene
         styleLink(backButton, ACCENT); styleLink(deleteRoutineButton, DELETE);
         navigation.add(backButton, BorderLayout.WEST); navigation.add(deleteRoutineButton, BorderLayout.EAST);
         header.add(navigation, BorderLayout.NORTH); header.add(heading, BorderLayout.CENTER);
+        // A small text link below the routine title, above its exercises.
+        styleLink(editRoutineButton, ACCENT);
+        editRoutineButton.setFont(editRoutineButton.getFont().deriveFont(Font.PLAIN, 13f));
+        editRoutineButton.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+        editRoutineButton.setBorderPainted(false);
+        editRoutineButton.getAccessibleContext().setAccessibleName("Edit Routine");
+        JPanel editRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        editRow.setOpaque(false);
+        editRow.add(editRoutineButton);
+        header.add(editRow, BorderLayout.SOUTH);
         content.add(header, BorderLayout.NORTH);
         exerciseContainer.setLayout(new BoxLayout(exerciseContainer, BoxLayout.Y_AXIS));
         exerciseContainer.setBackground(PAGE_BACKGROUND);
@@ -184,6 +202,22 @@ public final class RoutineAccessView extends JPanel implements MasterViewListene
         wrapper.add(form); panel.add(wrapper, constraints);
         return panel;
     }
+    private void editRoutine() {
+        if (!active() || !editRoutineButton.isEnabled()) return;
+        final String name = viewModel.getState().getRoutineName();
+        busy = true;
+        error.setVisible(false);
+        updateButtons();
+        try {
+            // The editing presenter populates the editor and changes the active card.
+            routineEditingController.execute(name);
+        } catch (RuntimeException ex) {
+            showError("Unable to open routine editor. Please try again.", ex);
+        } finally {
+            busy = false;
+            updateButtons();
+        }
+    }
     private void showNameChoice() {
         if (!active() || !useRoutineButton.isEnabled()) return;
         RoutineAccessState state = viewModel.getState();
@@ -261,6 +295,7 @@ public final class RoutineAccessView extends JPanel implements MasterViewListene
         RoutineAccessState state = viewModel.getState();
         boolean selected = present(state.getRoutineName());
         backButton.setEnabled(available);
+        editRoutineButton.setEnabled(available && selected && routineEditingController != null);
         deleteRoutineButton.setEnabled(available && selected && routinesDeleteRoutineController != null);
         useRoutineButton.setEnabled(available && selected && present(state.getRoutineId()) && workoutUseRoutineController != null);
         for (Component child : exerciseContainer.getComponents()) if (child instanceof JButton button) button.setEnabled(available && selected);
@@ -281,8 +316,9 @@ public final class RoutineAccessView extends JPanel implements MasterViewListene
         String current = manager.getCurrentViewName();
         String old = previousView; previousView = current;
         if (!VIEW_NAME.equals(current)) { closeOverlay(); return; }
-        // Initial entry already has data from the access presenter. Refresh after returning from exercise details.
-        if (ExerciseAccessViewModel.VIEW_NAME.equals(old) && !refreshing && routineAccessController != null) {
+        // Refresh after returning directly from exercise details or the routine editor.
+        if ((ExerciseAccessViewModel.VIEW_NAME.equals(old) || RoutineEditingViewModel.VIEW_NAME.equals(old))
+                && !refreshing && routineAccessController != null) {
             String name = viewModel.getState().getRoutineName();
             if (present(name)) {
                 refreshing = true; updateButtons();

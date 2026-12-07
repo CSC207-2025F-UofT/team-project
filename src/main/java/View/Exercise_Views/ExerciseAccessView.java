@@ -2,6 +2,7 @@ package View.Exercise_Views;
 
 import View.Workout_Views.WorkoutDraftView;
 import View.Routine_Views.RoutineAccessView;
+import interface_adapter.Routine_Editing.RoutineEditingViewModel;
 import interface_adapter.Routine_Remove_Exercise.RoutineRemoveExerciseController;
 import interface_adapter.Exercise_Access.ExerciseAccessState;
 import interface_adapter.Exercise_Access.ExerciseAccessViewModel;
@@ -122,9 +123,13 @@ public class ExerciseAccessView extends JPanel implements ExerciseAccessViewMode
         updateButtons();
     }
 
+    private boolean routineCaller(String caller) {
+        return ROUTINE_ACCESS_VIEW_NAME.equals(caller)
+                || RoutineEditingViewModel.VIEW_NAME.equals(caller);
+    }
+
     private boolean supportedCaller(String caller) {
-        return WorkoutDraftView.VIEW_NAME.equals(caller)
-                || ROUTINE_ACCESS_VIEW_NAME.equals(caller);
+        return WorkoutDraftView.VIEW_NAME.equals(caller) || routineCaller(caller);
     }
 
     private void goBack() {
@@ -150,7 +155,7 @@ public class ExerciseAccessView extends JPanel implements ExerciseAccessViewMode
         try {
             if (WorkoutDraftView.VIEW_NAME.equals(state.getViewCaller())) {
                 workoutDraftDeleteExerciseController.execute(state.getExerciseIndex());
-            } else if (ROUTINE_ACCESS_VIEW_NAME.equals(state.getViewCaller())) {
+            } else if (routineCaller(state.getViewCaller())) {
                 routineRemoveExerciseController.execute(state.getRoutineName(), state.getRoutineExerciseName());
             }
         } catch (RuntimeException exception) {
@@ -169,7 +174,7 @@ public class ExerciseAccessView extends JPanel implements ExerciseAccessViewMode
     private void updateButtons() {
         ExerciseAccessState state = viewModel.getState();
         boolean workoutCaller = WorkoutDraftView.VIEW_NAME.equals(state.getViewCaller());
-        boolean routineCaller = ROUTINE_ACCESS_VIEW_NAME.equals(state.getViewCaller());
+        boolean routineCaller = routineCaller(state.getViewCaller());
         boolean canDeleteWorkout = workoutCaller && state.getExercise() != null
                 && state.getExerciseIndex() >= 0 && workoutDraftDeleteExerciseController != null;
         boolean canDeleteRoutine = routineCaller && present(state.getRoutineName())
