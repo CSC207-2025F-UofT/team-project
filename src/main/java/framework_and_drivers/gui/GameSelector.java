@@ -1,6 +1,7 @@
 package framework_and_drivers.GUI;
 
 import interface_adapters.board.load_game.LoadGameController;
+import interface_adapters.game_eval.EvaluatePositionController;
 import interface_adapters.load.game_list.GamesListViewModel;
 import interface_adapters.load.game_list.GamesListViewModelListener;
 
@@ -13,6 +14,7 @@ import java.awt.*;
 public class GameSelector extends JPanel implements GamesListViewModelListener {
     private final GamesListViewModel viewModel;
     private LoadGameController controller;
+    private EvaluatePositionController evaluateController;
     private final JComboBox<String> gameSelector;
 
     /**
@@ -47,6 +49,7 @@ public class GameSelector extends JPanel implements GamesListViewModelListener {
 
         loadGameButton.addActionListener(e -> {
             controller.accept(gameSelector.getSelectedIndex());
+            evaluateController.evaluate();
         });
 
         add(gameInfo);
@@ -74,4 +77,12 @@ public class GameSelector extends JPanel implements GamesListViewModelListener {
         setForeground(viewModel.getState().getForeground());
     }
 
+    /**
+     * Sets the controller that evaluates the position after the board changes.
+     *
+     * @param evaluateController the Evaluate Position controller
+     */
+    public void setEvaluateController(EvaluatePositionController evaluateController) {
+        this.evaluateController = evaluateController;
+    }
 }

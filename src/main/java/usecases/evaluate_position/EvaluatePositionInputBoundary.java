@@ -1,5 +1,8 @@
 package usecases.evaluate_position;
 
+/** Input boundary for the Evaluate Position use case. */
 public interface EvaluatePositionInputBoundary {
-    void execute(String FEN);
+
+    /** Evaluates the position currently shown on the board. */
+    void execute();
 }

@@ -1,12 +1,14 @@
 package framework_and_drivers.GUI;
 
 import interface_adapters.board.navigate_game.NavigateController;
+import interface_adapters.game_eval.EvaluatePositionController;
 
 import javax.swing.*;
 import java.awt.*;
 
 public class GameMoveScroller extends JPanel {
     private NavigateController controller;
+    private EvaluatePositionController evaluateController;
 
     /**
      * Creates the previous and next buttons and registers their action listeners.
@@ -27,10 +29,12 @@ public class GameMoveScroller extends JPanel {
 
         previousMoveButton.addActionListener(e -> {
             controller.prevMove();
+            evaluateController.evaluate();
         });
 
         nextMoveButton.addActionListener(e -> {
             controller.nextMove();
+            evaluateController.evaluate();
         });
 
         add(previousMoveButton);
@@ -39,5 +43,14 @@ public class GameMoveScroller extends JPanel {
 
     public void setController(NavigateController controller){
         this.controller = controller;
+    }
+
+    /**
+     * Sets the controller that evaluates the position after the board changes.
+     *
+     * @param evaluateController the Evaluate Position controller
+     */
+    public void setEvaluateController(EvaluatePositionController evaluateController) {
+        this.evaluateController = evaluateController;
     }
 }

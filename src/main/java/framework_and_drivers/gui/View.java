@@ -3,6 +3,7 @@ package framework_and_drivers.GUI;
 import interface_adapters.board.BoardViewModel;
 import interface_adapters.board.load_game.LoadGameController;
 import interface_adapters.board.navigate_game.NavigateController;
+import interface_adapters.game_eval.EvaluatePositionController;
 import interface_adapters.game_eval.GameEvalViewModel;
 import interface_adapters.load.game_list.GamesListViewModel;
 import interface_adapters.load.load_user.LoadUserController;
@@ -92,15 +93,19 @@ public class View {
      * @param monthLoadController loads a month's games (month list)
      * @param gameLoadController  opens a game (Load Game button)
      * @param replayController    moves through the game (previous and next buttons)
+     * @param evaluateController  evaluates the position shown on the board
      */
     public void setControllers(LoadUserController userLoadController,
                                MonthListController monthLoadController,
                                LoadGameController gameLoadController,
-                               NavigateController replayController) {
+                               NavigateController replayController,
+                               EvaluatePositionController evaluateController) {
         userLoader.setController(userLoadController);
         monthSelector.setController(monthLoadController);
         gameSelector.setController(gameLoadController);
         gameMoveScroller.setController(replayController);
+        gameSelector.setEvaluateController(evaluateController);
+        gameMoveScroller.setEvaluateController(evaluateController);
     }
 
     /**
