@@ -637,8 +637,9 @@ public final class MainFrame extends JFrame
 
   @Override
   public void onShowDashboard() {
+    dashboardPanel.clearSelection();
     cardLayout.show(cardPanel, DASHBOARD_CARD);
-    setStatus("[wireframe] Back to the saved-documents dashboard");
+    setStatus("Saved-documents dashboard");
   }
 
   @Override

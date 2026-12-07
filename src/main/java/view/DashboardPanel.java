@@ -21,6 +21,7 @@ public final class DashboardPanel extends JPanel {
   private static final int LIST_WIDTH = 400;
   private static final int LIST_HEIGHT = 300;
   private final DefaultListModel<PdfDocument> documents = new DefaultListModel<>();
+  private final JList<PdfDocument> documentList;
 
   /**
    * Builds the dashboard.
@@ -41,7 +42,7 @@ public final class DashboardPanel extends JPanel {
     for (PdfDocument document : savedDocuments) {
       documents.addElement(document);
     }
-    final JList<PdfDocument> documentList = new JList<>(documents);
+    documentList = new JList<>(documents);
     documentList.setCellRenderer(
         new DefaultListCellRenderer() {
           private static final long serialVersionUID = 1L;
@@ -92,5 +93,10 @@ public final class DashboardPanel extends JPanel {
       }
     }
     documents.add(0, document);
+  }
+
+  /** Clears the current row so it can be selected and opened again. */
+  public void clearSelection() {
+    documentList.clearSelection();
   }
 }
