@@ -13,9 +13,12 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
 
     private final CurrencyConversionController controller;
     private final CurrencyConversionViewModel viewModel;
-    private static final Color PURPLE = new Color(105, 91, 190);
-    private static final Color BACKGROUND = new Color(248, 249, 253);
-    private static final Color TEXT_COLOR = new Color(36, 42, 58);
+    private static final Color PURPLE = RoamlyStyle.ACCENT;
+    private static final Color BACKGROUND = RoamlyStyle.BACKGROUND;
+    private static final Color TEXT_COLOR = RoamlyStyle.INK;
+
+    private static final Color MUTED = RoamlyStyle.MUTED;
+    private static final Color SOFT_PURPLE = new Color(241, 237, 251);
 
     private final JTextField amountField = new JTextField(12);
     private final JButton convertButton = new JButton("Convert");
@@ -36,10 +39,26 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
         setBorder(new EmptyBorder(25, 30, 25, 30));
 
         // ===== Title =====
-        JLabel titleLabel = new JLabel("Currency Conversion");
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 24));
-        titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        add(titleLabel, BorderLayout.NORTH);
+        JPanel headerPanel = new JPanel();
+        headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
+        headerPanel.setOpaque(false);
+
+        JLabel titleLabel = new JLabel("Currency Converter");
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 30));
+        titleLabel.setForeground(TEXT_COLOR);
+        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel subtitleLabel = new JLabel(
+            "Make every currency feel familiar, wherever you go.");
+        subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        subtitleLabel.setForeground(MUTED);
+        subtitleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        headerPanel.add(titleLabel);
+        headerPanel.add(Box.createVerticalStrut(8));
+        headerPanel.add(subtitleLabel);
+
+        add(headerPanel, BorderLayout.NORTH);
 
         // ===== Main content panel =====
         JPanel contentPanel = new JPanel(new GridLayout(1, 2, 20, 0));
@@ -51,11 +70,15 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
         Font resultFont = new Font("SansSerif", Font.BOLD, 18);
 
         // Row 1: Amount
-        JPanel amountPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+        JPanel amountPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
         JLabel amountLabel = new JLabel("Amount (CAD):");
         amountLabel.setFont(labelFont);
         amountField.setFont(inputFont);
-        amountField.setPreferredSize(new Dimension(220, 35));
+        amountField.setPreferredSize(new Dimension(240, 42));
+        amountField.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 223, 235)),
+            new EmptyBorder(5, 12, 5, 12)
+        ));
         amountField.setHorizontalAlignment(JTextField.RIGHT);
 
         amountPanel.add(amountLabel);
@@ -66,7 +89,7 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
         JLabel convertLabel = new JLabel("Convert to:");
         convertLabel.setFont(labelFont);
         currencyBox.setFont(inputFont);
-        currencyBox.setPreferredSize(new Dimension(120, 35));
+        currencyBox.setPreferredSize(new Dimension(160, 42));
 
         currencyPanel.add(convertLabel);
         currencyPanel.add(currencyBox);
@@ -74,7 +97,7 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
         // Row 3: Button
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 15));
         convertButton.setFont(new Font("SansSerif", Font.BOLD, 18));
-        convertButton.setPreferredSize(new Dimension(180, 42));
+        convertButton.setPreferredSize(new Dimension(240, 46));
         convertButton.setBackground(PURPLE);
         convertButton.setForeground(Color.WHITE);
         convertButton.setOpaque(true);
@@ -87,10 +110,10 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
         resultPanel.setLayout(new BoxLayout(resultPanel, BoxLayout.Y_AXIS));
         resultPanel.setBorder(new EmptyBorder(10, 0, 0, 0));
 
-        resultLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
+        resultLabel.setFont(new Font("SansSerif", Font.BOLD, 34));
+        resultLabel.setForeground(new Color(105, 91, 190));
         errorLabel.setFont(new Font("SansSerif", Font.PLAIN, 16));
         errorLabel.setForeground(Color.RED);
-        resultLabel.setForeground(new Color(20, 20, 20));
 
         JLabel convertedTitle = new JLabel("Converted Amount");
         convertedTitle.setFont(new Font("SansSerif", Font.PLAIN, 15));
@@ -108,8 +131,8 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
         rateTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         exchangeRateLabel.setFont(
-                new Font("SansSerif", Font.BOLD, 16));
-        exchangeRateLabel.setForeground(TEXT_COLOR);
+                new Font("SansSerif", Font.PLAIN, 16));
+        exchangeRateLabel.setForeground(new Color(92, 99, 118));
         exchangeRateLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         resultPanel.add(rateTitle);
@@ -128,7 +151,7 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
                 new EmptyBorder(20, 20, 20, 20)
         ));
 
-        JLabel exchangeTitle = new JLabel("Exchange");
+        JLabel exchangeTitle = new JLabel("⇄  Currency Exchange");
         exchangeTitle.setFont(
                 new Font("SansSerif", Font.BOLD, 20));
         exchangeTitle.setForeground(PURPLE);
@@ -150,9 +173,9 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
         buttonPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         formPanel.add(amountPanel);
-        formPanel.add(Box.createVerticalStrut(15));
-        formPanel.add(currencyPanel);
         formPanel.add(Box.createVerticalStrut(20));
+        formPanel.add(currencyPanel);
+        formPanel.add(Box.createVerticalStrut(28));
         formPanel.add(buttonPanel);
 
         // Keep the controls near the top.
@@ -172,14 +195,34 @@ public class CurrencyConversionView extends JPanel implements PropertyChangeList
                 new EmptyBorder(20, 20, 20, 20)
         ));
 
-        JLabel resultTitle = new JLabel("Result");
+        JLabel resultTitle = new JLabel("Your Conversion");
         resultTitle.setFont(
                 new Font("SansSerif", Font.BOLD, 20));
         resultTitle.setForeground(PURPLE);
 
-        resultPanel.setOpaque(false);
+        // Result heading
         resultCard.add(resultTitle, BorderLayout.NORTH);
-        resultCard.add(resultPanel, BorderLayout.CENTER);
+
+// Lavender result highlight
+        JPanel resultHighlight = new JPanel(new BorderLayout());
+        resultHighlight.setBackground(new Color(241, 237, 252));
+        resultHighlight.setBorder(
+            BorderFactory.createEmptyBorder(22, 26, 22, 26)
+        );
+
+// Keep the existing conversion result components
+        resultPanel.setOpaque(false);
+        resultHighlight.add(resultPanel, BorderLayout.CENTER);
+
+// Keep the highlight at the top of the result card
+        JPanel resultContainer = new JPanel(new BorderLayout());
+        resultContainer.setOpaque(false);
+        resultContainer.setBorder(
+            BorderFactory.createEmptyBorder(24, 0, 0, 0)
+        );
+
+        resultContainer.add(resultHighlight, BorderLayout.NORTH);
+        resultCard.add(resultContainer, BorderLayout.CENTER);
 
         // Combine both cards.
         contentPanel.add(exchangeCard);
