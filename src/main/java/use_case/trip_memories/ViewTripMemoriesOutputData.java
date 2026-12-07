@@ -34,7 +34,7 @@ public class ViewTripMemoriesOutputData {
   public int getPhotoCount() {
     int count = 0;
     for (JournalEntry entry : entries) {
-      count += entry.getPhotos().size();
+      count += entry.getPhotoPaths().size();
     }
     return count;
   }

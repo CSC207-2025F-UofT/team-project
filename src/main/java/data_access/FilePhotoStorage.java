@@ -1,6 +1,6 @@
 package data_access;
 
-import use_case.write_journal_entry.PhotoStorage;
+import use_case.journal.PhotoStorage;
 
 import java.io.IOException;
 import java.nio.file.Files;

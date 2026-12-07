@@ -1,7 +1,6 @@
 package view;
 
 import entity.JournalEntry;
-import entity.Photo;
 import entity.Trip;
 import interface_adapter.trip_memories.ViewTripMemoriesViewModel;
 import use_case.trip_memories.ViewTripMemoriesOutputData;
@@ -97,12 +96,12 @@ public class TripMemoriesView extends JPanel
     return card;
   }
 
-  private JLabel loadPhoto(Photo photo) {
 
+  private JLabel loadPhoto(String photoPath) {
     Path path;
 
     try {
-      path = Paths.get(photo.getFilePath());
+      path = Paths.get(photoPath);
     } catch (RuntimeException e) {
       return label("Photo unavailable", 12, false);
     }
@@ -127,8 +126,11 @@ public class TripMemoriesView extends JPanel
         (double) height / original.getIconHeight()
     );
 
-    int scaledWidth = Math.max(1, (int) (original.getIconWidth() * scale));
-    int scaledHeight = Math.max(1, (int) (original.getIconHeight() * scale));
+    int scaledWidth = Math.max(
+        1, (int) (original.getIconWidth() * scale));
+
+    int scaledHeight = Math.max(
+        1, (int) (original.getIconHeight() * scale));
 
     Image scaled = original.getImage()
         .getScaledInstance(
@@ -140,8 +142,10 @@ public class TripMemoriesView extends JPanel
     JLabel photoLabel = new JLabel(new ImageIcon(scaled));
 
     photoLabel.setBorder(new EmptyBorder(5, 0, 5, 8));
+
     return photoLabel;
   }
+
 
   private void render() {
     content.removeAll();
@@ -256,17 +260,18 @@ public class TripMemoriesView extends JPanel
         text.setBorder(null);
         entryCard.add(text);
 
-        if (!entry.getPhotos().isEmpty()) {
+        if (!entry.getPhotoPaths().isEmpty()) {
           entryCard.add(Box.createVerticalStrut(14));
 
           JPanel photoPanel = new JPanel(new FlowLayout(
-                  FlowLayout.LEFT, 8, 8));
+              FlowLayout.LEFT, 8, 8));
 
           photoPanel.setOpaque(false);
 
-          for (Photo photo : entry.getPhotos()) {
-            photoPanel.add(loadPhoto(photo));
+          for (String photoPath : entry.getPhotoPaths()) {
+            photoPanel.add(loadPhoto(photoPath));
           }
+
           entryCard.add(photoPanel);
         }
 
