@@ -13,8 +13,8 @@ import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import data_access.Database;
-import data_access.SqliteCourseDataAccessObject;
+import frameworks_and_drivers.data_access.Database;
+import frameworks_and_drivers.data_access.SqliteCourseDataAccessObject;
 import entities.Course;
 import io.github.cdimascio.dotenv.Dotenv;
 
