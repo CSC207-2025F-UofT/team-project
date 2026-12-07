@@ -8,10 +8,13 @@ import entity.Scene;
 import entity.Terrain;
 import entity.Vector3D;
 
+import com.formdev.flatlaf.FlatLightLaf;
+
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -23,6 +26,7 @@ public final class Main {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
+            installLookAndFeel();
             JFrame window = new JFrame("Terrain Physics Simulator");
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             window.setContentPane(testingGrounds());
@@ -30,6 +34,18 @@ public final class Main {
             window.setLocationRelativeTo(null);
             window.setVisible(true);
         });
+    }
+
+    /** Must run before any Swing component is created. Falls back to the default look if FlatLaf can't start. */
+    private static void installLookAndFeel() {
+        UIManager.put("Button.arc", 10);
+        UIManager.put("Component.arc", 10);
+        UIManager.put("TextComponent.arc", 8);
+        UIManager.put("ScrollBar.thumbArc", 999);
+        UIManager.put("ScrollBar.width", 12);
+        UIManager.put("Slider.trackWidth", 4);
+        UIManager.put("Component.focusWidth", 1);
+        FlatLightLaf.setup();
     }
 
     static Map<String, Supplier<Scene>> sampleScenes() {
