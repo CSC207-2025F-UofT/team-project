@@ -1,5 +1,6 @@
 package view;
 
+import entity.PdfDocument;
 import interface_adapter.add_annotation.AddAnnotationController;
 import interface_adapter.add_annotation.AddAnnotationControllerPosition;
 import interface_adapter.add_annotation.AddAnnotationViewModel;
@@ -20,7 +21,6 @@ import interface_adapter.navigate_page.NavigatePageViewModelState;
 import interface_adapter.select_text.SelectTextController;
 import interface_adapter.select_text.SelectTextViewModel;
 import interface_adapter.select_text.TextLayerViewModelState;
-import entity.PdfDocument;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -197,20 +197,20 @@ public final class MainFrame extends JFrame
       final SelectTextController textController,
       final SelectTextViewModel textViewModel,
       final List<PdfDocument> savedDocuments) {
-      this(
-          addAnnotationController,
-          addAnnotationViewModel,
-          importPdfController,
-          importPdfViewModel,
-          pageController,
-          pageViewModel,
-          textController,
-          textViewModel,
-          savedDocuments,
-          null,
-          null,
-          null,
-          null);
+    this(
+        addAnnotationController,
+        addAnnotationViewModel,
+        importPdfController,
+        importPdfViewModel,
+        pageController,
+        pageViewModel,
+        textController,
+        textViewModel,
+        savedDocuments,
+        null,
+        null,
+        null,
+        null);
   }
 
   /** Creates the wired window with saved annotation loading. */
@@ -301,11 +301,11 @@ public final class MainFrame extends JFrame
     }
     if (deleteViewModel != null) {
       deleteViewModel.addPropertyChangeListener(
-        event ->
-          onEdt(
-            () ->
-              onDeleteAnnotationState(
-                (DeleteAnnotationViewModelState) event.getNewValue())));
+          event ->
+              onEdt(
+                  () ->
+                      onDeleteAnnotationState(
+                          (DeleteAnnotationViewModelState) event.getNewValue())));
     }
     if (importPdfViewModel != null) {
       importPdfViewModel.addPropertyChangeListener(
@@ -313,11 +313,11 @@ public final class MainFrame extends JFrame
     }
     if (annotationsViewModel != null) {
       annotationsViewModel.addPropertyChangeListener(
-        event ->
-          onEdt(
-            () ->
-              onLoadAnnotationsState(
-                (LoadAnnotationsViewModelState) event.getNewValue())));
+          event ->
+              onEdt(
+                  () ->
+                      onLoadAnnotationsState(
+                          (LoadAnnotationsViewModelState) event.getNewValue())));
     }
     if (pageViewModel != null) {
       pageViewModel.addPropertyChangeListener(
@@ -340,14 +340,14 @@ public final class MainFrame extends JFrame
     add(toolbarPanel, BorderLayout.NORTH);
 
     dashboardPanel =
-      new DashboardPanel(savedDocuments, this::onImportPdf, this::openSelectedDocument);
+        new DashboardPanel(savedDocuments, this::onImportPdf, this::openSelectedDocument);
     cardPanel.add(dashboardPanel, DASHBOARD_CARD);
     cardPanel.add(viewerPanel, VIEWER_CARD);
     add(cardPanel, BorderLayout.CENTER);
 
     sidebarPanel =
-      new AnnotationSidebarPanel(
-        this::setStatus, this::requestAnnotation, this::requestDeleteAnnotation);
+        new AnnotationSidebarPanel(
+            this::setStatus, this::requestAnnotation, this::requestDeleteAnnotation);
     sidebarPanel.setPreferredSize(new Dimension(SIDEBAR_WIDTH, 0));
     add(sidebarPanel, BorderLayout.EAST);
     add(statusLabel, BorderLayout.SOUTH);
@@ -440,8 +440,8 @@ public final class MainFrame extends JFrame
       final double y = annotation.getY() == null ? 0.5 : annotation.getY();
       viewerPanel.getOverlay().addMarker(
           new AnnotationOverlayPanel.PlacedAnnotation(
-            annotation.getId(), annotation.getPage(), x, y, annotation.getLatex()));
-        sidebarPanel.addSavedEntry(annotation.getId(), annotation.getLatex());
+              annotation.getId(), annotation.getPage(), x, y, annotation.getLatex()));
+      sidebarPanel.addSavedEntry(annotation.getId(), annotation.getLatex());
     }
   }
 
@@ -814,7 +814,8 @@ public final class MainFrame extends JFrame
     if (documentId == null) {
       setStatus("No document open yet — import a PDF to start taking notes.");
     } else {
-      setStatus("All changes are saved automatically to the local database as you add or delete notes.");
+      setStatus("All changes are saved automatically to the local database"
+          + " as you add or delete notes.");
     }
   }
 

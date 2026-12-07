@@ -63,7 +63,7 @@ public final class AnnotationOverlayPanel extends JPanel {
      * @param text note content, with any math between LaTeX delimiters
      */
     public PlacedAnnotation(
-      final String annotationId,
+        final String annotationId,
         final int pageNumber,
         final double normalizedX,
         final double normalizedY,

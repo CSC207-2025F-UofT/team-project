@@ -153,7 +153,7 @@ public final class AnnotationSidebarPanel extends JPanel {
     UiStyle.styleButton(deleteButton);
     deleteButton.setEnabled(false);
     annotationList.addListSelectionListener(
-      event -> deleteButton.setEnabled(annotationList.getSelectedValue() != null));
+        event -> deleteButton.setEnabled(annotationList.getSelectedValue() != null));
     deleteButton.addActionListener(event -> deleteSelectedAnnotation());
     final JPanel deleteActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 4));
     deleteActions.setBackground(UiStyle.PANEL_BACKGROUND);
