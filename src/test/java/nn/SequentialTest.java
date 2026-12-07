@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 import tensor.Device;
 import tensor.Tensor;
 import tensor.TensorOps;
+import tensor.HardwareConfig;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,8 +19,14 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
 
 public class SequentialTest {
+    @BeforeAll
+    static void setUp() {
+        HardwareConfig.initialize();
+    }
+
     @TempDir
     Path tmp;
 

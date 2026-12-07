@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tensor.Device;
 import tensor.Tensor;
+import tensor.HardwareConfig;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -21,8 +22,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
 
 public class MNISTLoaderTest {
+    @BeforeAll
+    static void setUp() {
+        HardwareConfig.initialize();
+    }
+
     private static final int N = 20;
     private static final int PIXELS = MNISTLoader.ROWS * MNISTLoader.COLS;
     private static final String BAD_MIRROR = "file:///does/not/exist/";

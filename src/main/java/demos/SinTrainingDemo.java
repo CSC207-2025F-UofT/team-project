@@ -5,12 +5,14 @@ import tensor.TensorOps;
 import tensor.Device;
 import tensor.backend.BackendFactory;
 import tensor.backend.TensorBackend;
+import tensor.HardwareConfig;
 
 import java.util.Random;
 
 public class SinTrainingDemo {
 
     public static void main(String[] args) {
+        HardwareConfig.initialize();
         TensorBackend backend = BackendFactory.backendFor(Device.CPU);
         Random rng = new Random(207);
 

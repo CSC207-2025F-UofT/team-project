@@ -9,8 +9,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
 
 public class TensorOpsTest {
+    @BeforeAll
+    public static void setUp() {
+        HardwareConfig.initialize();
+    }
+
     private static final float EPS = 1e-5f;
 
     private static Tensor vec(boolean requiresGrad, float... data) {
