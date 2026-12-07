@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 public final class Exercise {
-    // these entities are immutable due to the final attributes; may require changes later.
     private final String name;
     private final LocalDateTime loggedAt;
     private final int sets;
