@@ -1,5 +1,7 @@
 package app;
 
+import data_access.BRouterRoutingDataAccessObject;
+import data_access.NominatimPlaceNameDataAccessObject;
 import entity.Route;
 import entity.User;
 import interface_adapter.add_waypoint.AddWaypointController;
@@ -22,11 +24,28 @@ import use_case.view_stats.ViewStatsInteractor;
 import views.FriendsView;
 import views.LandingView;
 import views.LoginView;
+import interface_adapter.route_planner.AddWaypointController;
+import interface_adapter.route_planner.FindPathController;
+import interface_adapter.route_planner.LookUpPlaceNameController;
+import interface_adapter.route_planner.MoveWaypointController;
+import interface_adapter.route_planner.RoutePathPresenter;
+import interface_adapter.route_planner.RoutePlannerPresenter;
+import interface_adapter.route_planner.RoutePlannerViewModel;
+import use_case.add_waypoint.AddWaypointInputBoundary;
+import use_case.add_waypoint.AddWaypointInteractor;
+import use_case.find_path.FindPathInputBoundary;
+import use_case.find_path.FindPathInteractor;
+import use_case.look_up_place_name.LookUpPlaceNameInputBoundary;
+import use_case.look_up_place_name.LookUpPlaceNameInteractor;
+import use_case.move_waypoint.MoveWaypointInputBoundary;
+import use_case.move_waypoint.MoveWaypointInteractor;
 import views.MapView;
 import views.StatsView;
 
 import javax.swing.*;
 import java.awt.*;
+import javax.swing.JFrame;
+import javax.swing.WindowConstants;
 
 // Builds the application and switches between its screens:
 // Login -> Landing -> Map / Stats / Friends (each with a Back button).
@@ -36,6 +55,7 @@ public class AppBuilder {
 
     private final JFrame application = new JFrame(APP_NAME);
     private final Route plannedRoute = new Route("Untitled route");
+    private RoutePlannerViewModel routePlannerViewModel;
     private MapView mapView;
     private SignupInteractor signupInteractor;
     private LoginInteractor loginInteractor;
@@ -45,13 +65,14 @@ public class AppBuilder {
     private ViewStatsInteractor viewStatsInteractor;
 
     public AppBuilder addMapView() {
-        mapView = new MapView();
+        routePlannerViewModel = new RoutePlannerViewModel();
+        mapView = new MapView(routePlannerViewModel);
         return this;
     }
 
     public AppBuilder addAddWaypointUseCase() {
-        final AddWaypointOutputBoundary presenter = new AddWaypointPresenter();
-        final AddWaypointInputBoundary interactor = new AddWaypointInteractor(plannedRoute, presenter);
+        final AddWaypointInputBoundary interactor =
+                new AddWaypointInteractor(plannedRoute, new RoutePlannerPresenter(routePlannerViewModel));
         mapView.setAddWaypointController(new AddWaypointController(interactor));
         return this;
     }
@@ -88,6 +109,27 @@ public class AppBuilder {
 
     // Starts on the login screen. Without the sign-up/log-in use cases
     // (e.g. testing the map with no database), it goes straight to the map.
+    public AppBuilder addMoveWaypointUseCase() {
+        final MoveWaypointInputBoundary interactor =
+                new MoveWaypointInteractor(plannedRoute, new RoutePlannerPresenter(routePlannerViewModel));
+        mapView.setMoveWaypointController(new MoveWaypointController(interactor));
+        return this;
+    }
+
+    public AppBuilder addFindPathUseCase() {
+        final FindPathInputBoundary interactor = new FindPathInteractor(plannedRoute,
+                new BRouterRoutingDataAccessObject(), new RoutePathPresenter(routePlannerViewModel));
+        mapView.setFindPathController(new FindPathController(interactor));
+        return this;
+    }
+
+    public AppBuilder addLookUpPlaceNameUseCase() {
+        final LookUpPlaceNameInputBoundary interactor = new LookUpPlaceNameInteractor(
+                new NominatimPlaceNameDataAccessObject(), new RoutePlannerPresenter(routePlannerViewModel));
+        mapView.setLookUpPlaceNameController(new LookUpPlaceNameController(interactor));
+        return this;
+    }
+
     public JFrame build() {
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         if (signupInteractor == null || loginInteractor == null) {

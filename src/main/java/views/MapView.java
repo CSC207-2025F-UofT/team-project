@@ -1,50 +1,114 @@
 package views;
 
-import interface_adapter.add_waypoint.AddWaypointController;
-import org.openstreetmap.gui.jmapviewer.Coordinate;
-import org.openstreetmap.gui.jmapviewer.DefaultMapController;
-import org.openstreetmap.gui.jmapviewer.JMapViewer;
-import org.openstreetmap.gui.jmapviewer.MemoryTileCache;
-import org.openstreetmap.gui.jmapviewer.interfaces.ICoordinate;
+import interface_adapter.route_planner.AddWaypointController;
+import interface_adapter.route_planner.FindPathController;
+import interface_adapter.route_planner.LookUpPlaceNameController;
+import interface_adapter.route_planner.MoveWaypointController;
+import interface_adapter.route_planner.RoutePlannerState;
+import interface_adapter.route_planner.RoutePlannerViewModel;
+import interface_adapter.route_planner.RoutePlannerViewModelListener;
+import interface_adapter.route_planner.WaypointItem;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 
-// Route planning screen: left-click adds a waypoint, left-drag pans, scroll zooms.
-public class MapView extends JPanel {
+// The route planner screen: the map on the left, the draggable waypoint list on the right.
+// Network work (paths and place names) runs on background threads so the screen never freezes.
+public class MapView extends JPanel implements RoutePlannerViewModelListener {
 
-    private final JMapViewer map = new JMapViewer(new MemoryTileCache());
+    private final RoutePlannerViewModel viewModel;
+    private final RouteMap map = new RouteMap(this::addWaypoint);
+    private final WaypointListPanel waypointList = new WaypointListPanel(this::moveWaypoint);
+    private final ExecutorService pathFinding = backgroundThread("path-finding");
+    private final ExecutorService placeNameLookups = backgroundThread("place-name-lookups");
+    private Future<?> pendingPath;
     private AddWaypointController addWaypointController;
+    private MoveWaypointController moveWaypointController;
+    private FindPathController findPathController;
+    private LookUpPlaceNameController lookUpPlaceNameController;
 
-    public MapView() {
+    public MapView(RoutePlannerViewModel viewModel) {
         super(new BorderLayout());
-
-        final DefaultMapController mouseControls = new DefaultMapController(map);
-        mouseControls.setMovementMouseButton(MouseEvent.BUTTON1);
-        mouseControls.setDoubleClickZoomEnabled(false);
-
-        map.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 1) {
-                    addWaypointAt(e.getPoint());
-                }
-            }
-        });
-        map.setDisplayPosition(new Coordinate(43.6629, -79.3957), 14); // UofT
+        this.viewModel = viewModel;
+        viewModel.addListener(this);
 
         add(map, BorderLayout.CENTER);
-        setPreferredSize(new Dimension(800, 600));
+        add(waypointList, BorderLayout.EAST);
+        setPreferredSize(new Dimension(1060, 600));
     }
 
     public void setAddWaypointController(AddWaypointController addWaypointController) {
         this.addWaypointController = addWaypointController;
     }
 
-    private void addWaypointAt(Point pixel) {
-        final ICoordinate position = map.getPosition(pixel);
-        addWaypointController.execute(position.getLat(), position.getLon());
+    public void setMoveWaypointController(MoveWaypointController moveWaypointController) {
+        this.moveWaypointController = moveWaypointController;
+    }
+
+    public void setFindPathController(FindPathController findPathController) {
+        this.findPathController = findPathController;
+    }
+
+    public void setLookUpPlaceNameController(LookUpPlaceNameController lookUpPlaceNameController) {
+        this.lookUpPlaceNameController = lookUpPlaceNameController;
+    }
+
+    // Updates can come from background threads, so redrawing is always handed to the Swing thread.
+    @Override
+    public void stateChanged() {
+        if (SwingUtilities.isEventDispatchThread()) {
+            redraw();
+        }
+        else {
+            SwingUtilities.invokeLater(this::redraw);
+        }
+    }
+
+    private void redraw() {
+        final RoutePlannerState state = viewModel.getState();
+        map.showWaypoints(state.getWaypoints());
+        map.showPath(state.getPath());
+        map.showSummary(state.getRouteSummary());
+        waypointList.display(state.getWaypoints().stream().map(state::labelOf).collect(Collectors.toList()),
+                state.getError());
+
+        for (WaypointItem waypoint : state.getWaypoints()) {
+            if (state.startPlaceNameLookup(waypoint.getLatitude(), waypoint.getLongitude())) {
+                placeNameLookups.submit(() ->
+                        lookUpPlaceNameController.execute(waypoint.getLatitude(), waypoint.getLongitude()));
+            }
+        }
+    }
+
+    private void addWaypoint(double latitude, double longitude) {
+        addWaypointController.execute(latitude, longitude);
+        findPathInBackground();
+    }
+
+    private void moveWaypoint(int fromIndex, int toIndex) {
+        moveWaypointController.execute(fromIndex, toIndex);
+        findPathInBackground();
+    }
+
+    // Drops a path request still waiting in the queue, so only the latest waypoints get routed.
+    private void findPathInBackground() {
+        if (pendingPath != null) {
+            pendingPath.cancel(false);
+        }
+        pendingPath = pathFinding.submit(findPathController::execute);
+    }
+
+    private static ExecutorService backgroundThread(String name) {
+        return Executors.newSingleThreadExecutor(task -> {
+            final Thread thread = new Thread(task, name);
+            thread.setDaemon(true);
+            return thread;
+        });
     }
 }

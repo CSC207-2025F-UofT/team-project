@@ -8,6 +8,13 @@ import javax.swing.*;
 
 // Connects to the database, then lets AppBuilder put the app together.
 public class Main {
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+
+public final class Main {
+
+    private Main() {
+    }
 
     private static final String DATABASE_NAME = "StravaClone"; // MongoDB names are case-sensitive
 
@@ -32,6 +39,9 @@ public class Main {
                     .addAddFriendUseCase(userDataAccess)
                     .addListFriendsUseCase(userDataAccess)
                     .addViewStatsUseCase(userDataAccess)
+                    .addMoveWaypointUseCase()
+                    .addFindPathUseCase()
+                    .addLookUpPlaceNameUseCase()
                     .build();
 
             application.pack();
