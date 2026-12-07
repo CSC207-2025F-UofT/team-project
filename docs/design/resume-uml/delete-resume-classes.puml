@@ -1,0 +1,182 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam defaultFontColor #1B1B1B
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam ArrowColor #333333
+skinparam titleFontSize 20
+skinparam classBorderColor #333333
+skinparam classBackgroundColor #FFFFFF
+skinparam classHeaderBackgroundColor #F2F2F2
+skinparam classAttributeIconSize 0
+skinparam stereotypeCBackgroundColor #FFFFFF
+skinparam nodesep 40
+skinparam ranksep 50
+hide circle
+hide empty fields
+hide empty methods
+top to bottom direction
+title UC9 Delete Resume — Class Diagram
+
+class SavedResumeView {
+  -viewModel: SavedResumeViewModel
+  -deleteResumeController: DeleteResumeController
+  -onOpenBuilder: Runnable
+  -pdfOpener: PdfOpener
+  -deleteConfirmation: Predicate<String>
+  --
+  +setDeleteResumeController(deleteResumeController: DeleteResumeController): void
+  +setOnOpenBuilder(onOpenBuilder: Runnable): void
+  +actionPerformed(event: ActionEvent): void
+  +stateChanged(): void
+  +getViewName(): String
+}
+
+class DeleteResumeController {
+  -deleteResumeUseCase: DeleteResumeInputBoundary
+  --
+  +deleteResume(id: String): void
+}
+
+class DeleteResumeInputData {
+  -id: String
+  --
+  +getId(): String
+}
+
+interface DeleteResumeInputBoundary <<interface>> {
+  +execute(inputData: DeleteResumeInputData): void
+}
+
+class DeleteResumeInteractor {
+  -resumeDataAccessObject: DeleteResumeDataAccessInterface
+  -outputBoundary: DeleteResumeOutputBoundary
+  -owner: User
+  --
+  +execute(inputData: DeleteResumeInputData): void
+}
+
+interface DeleteResumeOutputBoundary <<interface>> {
+  +prepareSuccessView(outputData: DeleteResumeOutputData): void
+  +prepareFailView(error: String): void
+}
+
+class DeleteResumeOutputData {
+  -id: String
+  --
+  +getId(): String
+}
+
+interface DeleteResumeDataAccessInterface <<interface>> {
+  +findById(id: String): Optional<Resume>
+  +delete(id: String): void
+}
+
+class FileResumeDataAccess {
+  -path: Path
+  --
+  +save(resume: Resume): void
+  +findById(id: String): Optional<Resume>
+  +findAllByOwner(ownerId: String): List<Resume>
+  +delete(id: String): void
+}
+
+class ResumeDataAccessException <<exception>>
+
+class DeleteResumePresenter {
+  -savedResumeViewModel: SavedResumeViewModel
+  --
+  +prepareSuccessView(outputData: DeleteResumeOutputData): void
+  +prepareFailView(error: String): void
+}
+
+abstract class "ResumeViewModel<S>" as ResumeViewModel {
+  -listeners: List<ResumeStateListener>
+  -state: S
+  --
+  +getState(): S
+  +setState(state: S): void
+  +addListener(listener: ResumeStateListener): void
+  +notifyListeners(): void
+}
+
+class SavedResumeViewModel {
+  {static} +VIEW_NAME: String
+  {static} +TITLE_LABEL: String
+  {static} +VIEW_BUTTON_LABEL: String
+  {static} +DELETE_BUTTON_LABEL: String
+  {static} +BUILDER_BUTTON_LABEL: String
+}
+
+class SavedResumeState {
+  -resumes: List<SavedResumeRow>
+  -error: String
+  --
+  +getResumes(): List<SavedResumeRow>
+  +setResumes(resumes: List<SavedResumeRow>): void
+  +getError(): String
+  +setError(error: String): void
+}
+
+class SavedResumeRow {
+  -id: String
+  -name: String
+  -date: String
+  -pdf: byte[]
+  --
+  +getId(): String
+  +getName(): String
+  +getDate(): String
+  +getPdf(): byte[]
+}
+
+class Resume {
+  -id: String
+  -owner: User
+  -name: String
+  -date: LocalDate
+  -pdf: byte[]
+  --
+  +getId(): String
+  +getOwner(): User
+  +getName(): String
+  +getDate(): LocalDate
+  +getPdf(): byte[]
+}
+
+class User {
+  -name: String
+  -userId: String
+  -email: String
+  --
+  +getName(): String
+  +getUserId(): String
+  +getEmail(): String
+}
+
+SavedResumeView --> "1" DeleteResumeController : deleteResumeController
+SavedResumeView --> "1" SavedResumeViewModel : viewModel
+DeleteResumeController --> "1" DeleteResumeInputBoundary : deleteResumeUseCase
+DeleteResumeController ..> DeleteResumeInputData : <<create>>
+DeleteResumeInteractor ..|> DeleteResumeInputBoundary
+DeleteResumeInteractor --> "1" DeleteResumeDataAccessInterface : resumeDataAccessObject
+DeleteResumeInteractor --> "1" DeleteResumeOutputBoundary : outputBoundary
+DeleteResumeInteractor --> "1" User : owner
+DeleteResumeInteractor ..> DeleteResumeOutputData : <<create>>
+DeleteResumeInteractor ..> ResumeDataAccessException : catches
+FileResumeDataAccess ..|> DeleteResumeDataAccessInterface
+DeleteResumeDataAccessInterface ..> Resume
+DeleteResumePresenter ..|> DeleteResumeOutputBoundary
+DeleteResumePresenter --> "1" SavedResumeViewModel : savedResumeViewModel
+SavedResumeViewModel --|> ResumeViewModel : <<bind>> S = SavedResumeState
+SavedResumeViewModel ..> SavedResumeState
+SavedResumeState o-- "0..*" SavedResumeRow : resumes
+Resume --> "1" User : owner
+
+legend bottom
+  Another user's resume is reported as "Resume not found."
+  Swing components, private styling constants and private or test-only methods are omitted.
+endlegend
+@enduml

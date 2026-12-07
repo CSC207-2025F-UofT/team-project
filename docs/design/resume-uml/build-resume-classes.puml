@@ -1,0 +1,379 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam defaultFontColor #1B1B1B
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam ArrowColor #333333
+skinparam titleFontSize 20
+skinparam classBorderColor #333333
+skinparam classBackgroundColor #FFFFFF
+skinparam classHeaderBackgroundColor #F2F2F2
+skinparam classAttributeIconSize 0
+skinparam stereotypeCBackgroundColor #FFFFFF
+skinparam nodesep 40
+skinparam ranksep 50
+hide circle
+hide empty fields
+hide empty methods
+top to bottom direction
+title UC3 Build Resume — Class Diagram
+
+class ResumeBuilderView {
+  -viewModel: ResumeBuilderViewModel
+  -onGenerate: BiConsumer<byte[], String>
+  -onImport: BiConsumer<byte[], String>
+  -onBack: Runnable
+  -loading: boolean
+  -showingCharacterWarning: boolean
+  -pdfChooser: Supplier<File>
+  -renderer: Function<ResumeDraft, byte[]>
+  --
+  +setOnGenerate(onGenerate: BiConsumer<byte[], String>): void
+  +setOnImport(onImport: BiConsumer<byte[], String>): void
+  +setOnBack(onBack: Runnable): void
+  +actionPerformed(event: ActionEvent): void
+  +stateChanged(): void
+  +getViewName(): String
+}
+
+class ResumeDraft {
+  -contact: ContactInfo
+  -summary: String
+  -experience: List<ExperienceEntry>
+  -education: List<EducationEntry>
+  -skills: String
+  -certifications: List<CertificationEntry>
+  --
+  {static} +empty(): ResumeDraft
+  +getContact(): ContactInfo
+  +getSummary(): String
+  +getExperience(): List<ExperienceEntry>
+  +getEducation(): List<EducationEntry>
+  +getSkills(): String
+  +getCertifications(): List<CertificationEntry>
+  +getSkillList(): List<String>
+  +getFilledExperience(): List<ExperienceEntry>
+  +getFilledEducation(): List<EducationEntry>
+  +getFilledCertifications(): List<CertificationEntry>
+  +isBlank(): boolean
+  +suggestedResumeName(): String
+  +equals(other: Object): boolean
+  +hashCode(): int
+}
+
+class ContactInfo {
+  -fullName: String
+  -email: String
+  -phone: String
+  -location: String
+  -link: String
+  --
+  {static} +empty(): ContactInfo
+  +getFullName(): String
+  +getEmail(): String
+  +getPhone(): String
+  +getLocation(): String
+  +getLink(): String
+  +getContactLines(): List<String>
+  +isBlank(): boolean
+  +equals(other: Object): boolean
+  +hashCode(): int
+}
+
+class ExperienceEntry {
+  -position: String
+  -company: String
+  -startDate: String
+  -endDate: String
+  -highlights: String
+  --
+  +getPosition(): String
+  +getCompany(): String
+  +getStartDate(): String
+  +getEndDate(): String
+  +getHighlights(): String
+  +getHighlightList(): List<String>
+  +isBlank(): boolean
+  +equals(other: Object): boolean
+  +hashCode(): int
+}
+
+class EducationEntry {
+  -school: String
+  -program: String
+  -startDate: String
+  -endDate: String
+  --
+  +getSchool(): String
+  +getProgram(): String
+  +getStartDate(): String
+  +getEndDate(): String
+  +isBlank(): boolean
+  +equals(other: Object): boolean
+  +hashCode(): int
+}
+
+class CertificationEntry {
+  -name: String
+  -description: String
+  -startDate: String
+  -endDate: String
+  --
+  +getName(): String
+  +getDescription(): String
+  +getStartDate(): String
+  +getEndDate(): String
+  +isBlank(): boolean
+  +equals(other: Object): boolean
+  +hashCode(): int
+}
+
+class SimpleResumePdfRenderer {
+  {static} +NAME_PLACEHOLDER: String
+  --
+  {static} +render(draft: ResumeDraft): byte[]
+  {static} +period(start: String, end: String): String
+  {static} +unsupportedCharacters(draft: ResumeDraft): List<String>
+}
+
+class ResumeReviewPresenter {
+  -reviewViewModel: CompletedResumeViewModel
+  -viewManagerModel: ViewManagerModel
+  --
+  +showGenerated(pdf: byte[], suggestedName: String): void
+  +showImported(pdf: byte[], suggestedName: String): void
+}
+
+class CompletedResumeView {
+  -viewModel: CompletedResumeViewModel
+  -shownPdf: byte[]
+  -createResumeController: CreateResumeController
+  -importResumeController: ImportResumeController
+  -onBack: Runnable
+  -pdfOpener: PdfOpener
+  --
+  +setCreateResumeController(createResumeController: CreateResumeController): void
+  +setImportResumeController(importResumeController: ImportResumeController): void
+  +setOnBack(onBack: Runnable): void
+  +actionPerformed(event: ActionEvent): void
+  +stateChanged(): void
+  +getViewName(): String
+}
+
+class CreateResumeController {
+  -createResumeUseCase: CreateResumeInputBoundary
+  --
+  +createResume(name: String, pdf: byte[]): void
+}
+
+class CreateResumeInputData {
+  -name: String
+  -pdf: byte[]
+  --
+  +getName(): String
+  +getPdf(): byte[]
+}
+
+interface CreateResumeInputBoundary <<interface>> {
+  +execute(createResumeInputData: CreateResumeInputData): void
+}
+
+class CreateResumeInteractor {
+  -resumeDataAccessObject: CreateResumeDataAccessInterface
+  -outputBoundary: CreateResumeOutputBoundary
+  -owner: User
+  --
+  +execute(inputData: CreateResumeInputData): void
+}
+
+class NewResumeRules {
+  {static} +EMPTY_NAME: String
+  {static} +INVALID_PDF: String
+  --
+  {static} +problemWith(name: String, pdf: byte[]): Optional<String>
+}
+
+interface CreateResumeOutputBoundary <<interface>> {
+  +prepareSuccessView(outputData: CreateResumeOutputData): void
+  +prepareFailView(error: String): void
+}
+
+class CreateResumeOutputData {
+  -id: String
+  -name: String
+  -date: LocalDate
+  --
+  +getId(): String
+  +getName(): String
+  +getDate(): LocalDate
+}
+
+interface CreateResumeDataAccessInterface <<interface>> {
+  +save(resume: Resume): void
+}
+
+class FileResumeDataAccess {
+  -path: Path
+  --
+  +save(resume: Resume): void
+  +findById(id: String): Optional<Resume>
+  +findAllByOwner(ownerId: String): List<Resume>
+  +delete(id: String): void
+}
+
+class ResumeDataAccessException <<exception>>
+
+class CreateResumePresenter {
+  -screens: ResumeSaveScreens
+  --
+  +prepareSuccessView(outputData: CreateResumeOutputData): void
+  +prepareFailView(error: String): void
+}
+
+class ResumeSaveScreens {
+  -builderViewModel: ResumeBuilderViewModel
+  -reviewViewModel: CompletedResumeViewModel
+  -viewManagerModel: ViewManagerModel
+  --
+  +showSaved(clearBuilder: boolean): void
+  +showFailure(error: String): void
+}
+
+abstract class "ResumeViewModel<S>" as ResumeViewModel {
+  -listeners: List<ResumeStateListener>
+  -state: S
+  --
+  +getState(): S
+  +setState(state: S): void
+  +addListener(listener: ResumeStateListener): void
+  +notifyListeners(): void
+}
+
+class ResumeBuilderViewModel {
+  {static} +VIEW_NAME: String
+  {static} +TITLE_LABEL: String
+  {static} +FULL_NAME_LABEL: String
+  {static} +GENERATE_BUTTON_LABEL: String
+  {static} +IMPORT_BUTTON_LABEL: String
+  {static} +BACK_BUTTON_LABEL: String
+}
+
+class ResumeBuilderState {
+  -draft: ResumeDraft
+  -error: String
+  --
+  +getDraft(): ResumeDraft
+  +setDraft(draft: ResumeDraft): void
+  +getError(): String
+  +setError(error: String): void
+}
+
+class CompletedResumeViewModel {
+  {static} +VIEW_NAME: String
+  {static} +TITLE_LABEL: String
+  {static} +NAME_LABEL: String
+  {static} +VIEW_BUTTON_LABEL: String
+  {static} +SAVE_BUTTON_LABEL: String
+  {static} +BACK_BUTTON_LABEL: String
+}
+
+class CompletedResumeState {
+  -id: String
+  -name: String
+  -date: LocalDate
+  -pdf: byte[]
+  -imported: boolean
+  -error: String
+  --
+  +getId(): String
+  +setId(id: String): void
+  +getName(): String
+  +setName(name: String): void
+  +getDate(): LocalDate
+  +setDate(date: LocalDate): void
+  +getPdf(): byte[]
+  +setPdf(pdf: byte[]): void
+  +isImported(): boolean
+  +setImported(imported: boolean): void
+  +getError(): String
+  +setError(error: String): void
+}
+
+class ViewManagerModel {
+  -support: PropertyChangeSupport
+  -state: String
+  --
+  +getState(): String
+  +setState(state: String): void
+  +firePropertyChanged(): void
+  +addPropertyChangeListener(listener: PropertyChangeListener): void
+}
+
+class Resume {
+  -id: String
+  -owner: User
+  -name: String
+  -date: LocalDate
+  -pdf: byte[]
+  --
+  +getId(): String
+  +getOwner(): User
+  +getName(): String
+  +getDate(): LocalDate
+  +getPdf(): byte[]
+}
+
+class User {
+  -name: String
+  -userId: String
+  -email: String
+  --
+  +getName(): String
+  +getUserId(): String
+  +getEmail(): String
+}
+
+ResumeBuilderView --> "1" ResumeBuilderViewModel : viewModel
+ResumeBuilderView ..> ResumeDraft : <<create>>
+ResumeBuilderView ..> SimpleResumePdfRenderer : renders with
+ResumeBuilderView ..> ResumeReviewPresenter : onGenerate callback
+ResumeDraft *-- "1" ContactInfo : contact
+ResumeDraft *-- "0..*" ExperienceEntry : experience
+ResumeDraft *-- "0..*" EducationEntry : education
+ResumeDraft *-- "0..*" CertificationEntry : certifications
+SimpleResumePdfRenderer ..> ResumeDraft
+ResumeBuilderViewModel --|> ResumeViewModel : <<bind>> S = ResumeBuilderState
+ResumeBuilderViewModel ..> ResumeBuilderState
+ResumeBuilderState --> "1" ResumeDraft : draft
+CompletedResumeView --> "1" CreateResumeController : createResumeController
+CreateResumeController --> "1" CreateResumeInputBoundary : createResumeUseCase
+CreateResumeController ..> CreateResumeInputData : <<create>>
+CreateResumeInteractor ..|> CreateResumeInputBoundary
+CreateResumeInteractor --> "1" CreateResumeDataAccessInterface : resumeDataAccessObject
+CreateResumeInteractor --> "1" CreateResumeOutputBoundary : outputBoundary
+CreateResumeInteractor --> "1" User : owner
+CreateResumeInteractor ..> NewResumeRules : uses
+CreateResumeInteractor ..> Resume : <<create>>
+CreateResumeInteractor ..> CreateResumeOutputData : <<create>>
+CreateResumeInteractor ..> ResumeDataAccessException : catches
+FileResumeDataAccess ..|> CreateResumeDataAccessInterface
+CreateResumeDataAccessInterface ..> Resume
+CreateResumePresenter ..|> CreateResumeOutputBoundary
+CreateResumePresenter --> "1" ResumeSaveScreens : screens
+ResumeReviewPresenter --> "1" CompletedResumeViewModel : reviewViewModel
+ResumeReviewPresenter --> "1" ViewManagerModel : viewManagerModel
+CompletedResumeView --> "1" CompletedResumeViewModel : viewModel
+CompletedResumeViewModel --|> ResumeViewModel : <<bind>> S = CompletedResumeState
+CompletedResumeViewModel ..> CompletedResumeState
+ResumeSaveScreens --> "1" CompletedResumeViewModel : reviewViewModel
+ResumeSaveScreens --> "1" ResumeBuilderViewModel : builderViewModel
+ResumeSaveScreens --> "1" ViewManagerModel : viewManagerModel
+Resume --> "1" User : owner
+
+legend bottom
+  ResumeFeatureFactory injects the builder's onGenerate callback (ResumeReviewPresenter::showGenerated).
+  Swing components, private styling constants and private or test-only methods are omitted.
+endlegend
+@enduml

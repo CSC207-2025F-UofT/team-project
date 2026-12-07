@@ -1,0 +1,57 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam dpi 144
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
+skinparam classBackgroundColor #EEF3F7
+skinparam classBorderColor #47637C
+skinparam classFontStyle bold
+skinparam interfaceBackgroundColor #E0F2EC
+skinparam interfaceBorderColor #347461
+skinparam classAttributeIconSize 0
+skinparam classFontSize 15
+skinparam nodesep 28
+skinparam ranksep 28
+hide empty members
+title UC6 · Edit a qualification profile
+
+class UpdateProfileController
+interface UpdateProfileInputBoundary #DEF2EA {
+  +loadProfile(): void
+  +readSnapshot(): Optional<SavedProfile>
+  +execute(input: ProfileData, baseline: SavedProfile): void
+}
+class UpdateProfileInteractor
+interface ProfileRepository #DEF2EA {
+  +loadSnapshot(): Optional<SavedProfile>
+  +update(QualificationProfile, SavedProfile): SavedProfile
+}
+interface ProfileSaveOutputBoundary #DEF2EA {
+  +presentSaved(saved: SavedProfile): void
+  +presentError(message: String): void
+}
+interface UpdateProfileOutputBoundary #DEF2EA {
+  +presentLoaded(saved: SavedProfile): void
+  +presentMissing(): void
+  +presentLoadError(message: String): void
+}
+class UpdateProfilePresenter
+class ProfileViewModel
+
+UpdateProfileController -right-> UpdateProfileInputBoundary : update
+UpdateProfileInteractor ..up|> UpdateProfileInputBoundary
+UpdateProfileInteractor --> ProfileRepository : profiles
+UpdateProfileInteractor --> UpdateProfileOutputBoundary : output
+UpdateProfileOutputBoundary -right-|> ProfileSaveOutputBoundary
+UpdateProfilePresenter ..up|> UpdateProfileOutputBoundary
+UpdateProfilePresenter --> ProfileViewModel : model
+UpdateProfileController --> ProfileViewModel : model
+@enduml

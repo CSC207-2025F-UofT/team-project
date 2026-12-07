@@ -1,0 +1,57 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+hide footbox
+skinparam sequenceParticipantBorderColor #48677A
+skinparam sequenceParticipantBackgroundColor #ECF3F7
+skinparam sequenceLifeLineBorderColor #98ABB5
+skinparam sequenceGroupBorderColor #7494A3
+skinparam sequenceGroupBackgroundColor #EAF3F1
+skinparam sequenceDividerBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign center
+skinparam noteBackgroundColor #FAF6E8
+skinparam noteBorderColor #B7A671
+title Finder · Displaying results and saving a selection
+
+participant "SearchJobsInteractor" as I
+participant "SearchResultPosting\nOutputDecorator" as D
+participant "SearchResult\nPostingLookup" as L
+participant "SearchJobsPresenter" as P
+participant "SearchJobsViewModel" as M
+participant "FinderView" as V
+participant "SaveToShortlistAction" as A
+participant "ProfileRepository" as R #DDF0E8
+participant "AddToShortlistController" as U #DDF0E8
+
+== Publish results for this Finder tab ==
+I -> D : prepareSuccessView(output)
+D -> L : replaceResults(output.getJobs())
+D -> P : prepareSuccessView(output)
+P -> M : setState(state) on UI executor
+M -> V : property-change event
+V -> V : render(state)
+
+== User selects a row and clicks Save to Shortlist ==
+V -> A : accept(selected stable ID)
+A -> L : findById(stableId)
+L --> A : optional original JobPosting
+alt Posting no longer in this tab's results
+  A -> A : Report selection error on UI executor
+else Posting found
+  A -> R : loadSnapshot() on worker
+  R --> A : optional saved profile
+  alt Profile exists
+    A -> U : execute(owner userId, posting)
+  else No saved profile
+    A -> A : Prompt user to create a profile
+  end
+end
+
+@enduml

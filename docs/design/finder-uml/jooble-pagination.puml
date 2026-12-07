@@ -1,0 +1,55 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+hide footbox
+skinparam sequenceParticipantBorderColor #48677A
+skinparam sequenceParticipantBackgroundColor #ECF3F7
+skinparam sequenceLifeLineBorderColor #98ABB5
+skinparam sequenceGroupBorderColor #7494A3
+skinparam sequenceGroupBackgroundColor #EAF3F1
+skinparam sequenceDividerBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign center
+skinparam noteBackgroundColor #FAF6E8
+skinparam noteBorderColor #B7A671
+title Finder · Jooble search and Load more
+
+participant "FinderView" as V
+participant "SearchJobsController" as C
+participant "SearchJobsInteractor" as I
+participant "PagedInternshipSearch" as S
+participant "JoobleJobSearch" as J
+participant "Jooble API" as API #FBF1DC
+participant "SearchJobsOutputBoundary" as O #DDF0E8
+
+alt New search with at least one criterion
+  V -> C : execute(query, company, location)
+  C -> I : execute(input) on worker
+  I -> S : «create» session with criteria\nand nextPage = 1
+else Load more while more results are available
+  V -> C : loadMore()
+  C -> I : execute(SearchJobsInputData.more())\non worker
+end
+I -> S : nextBatch()
+S -> S : target = displayed + 10
+loop More pages available AND buffered matches below target
+  S -> J : fetchPage(criteria, nextPage)
+  J -> API : POST search criteria and page number
+  API --> J : jobs and optional totalCount
+  J --> S : Page
+  S -> S : Deduplicate by stable ID, filter internship titles\nand employer, buffer matches, advance page
+end
+S --> I : SearchJobsOutputData\n(all visible rows, hasMore, warnings)
+I -> O : prepareSuccessView(output)
+note over S,J
+  A full buffer needs no HTTP call.
+  A failed later page keeps its number and earlier results for retry.
+end note
+
+@enduml

@@ -1,0 +1,69 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam dpi 144
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
+hide footbox
+skinparam participantBackgroundColor #EEF3F7
+skinparam participantBorderColor #47637C
+skinparam sequenceLifeLineBorderColor #A0B1BC
+skinparam sequenceGroupBorderColor #8FA4B2
+skinparam sequenceGroupBackgroundColor #E7F2EE
+skinparam sequenceGroupBodyBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+title UC7 · Load, update and refresh recommendations
+
+participant RecommendationInteractor as I
+participant ProfileRepository as R
+participant JobSource as J
+participant InternshipMatcher as M
+participant RecommendationOutputBoundary as O
+
+[-> I : execute(refreshPostings)
+I -> R : loadSnapshot()
+R --> I : saved profile and revision, if available
+break Missing or unreadable profile
+  I -> O : presentError(message)
+end
+alt Reuse an active search or completed results
+  opt Profile revision changed
+    I -> M : rank(latest profile, available postings)
+    M --> I : updated matches
+    I -> O : presentResults(data)
+  end
+  note over I,J : Any search in progress continues with the latest profile.
+else First search or explicit refresh
+  I -> J : fetch(progress) or refresh(progress)
+  loop As boards report progress
+    J -> I : onBoard(postings, checked, total)
+    alt No completed list yet
+      I -> M : rank current batch
+      I -> O : periodically present ranked previews
+    else Previous results available
+      I -> O : periodically presentRefresh(checked, total, false)
+    end
+  end
+  alt Search succeeds
+    J --> I : postings and any failed boards
+    opt Preview cannot be reused
+      I -> M : rank(latest profile, fetched postings)
+    end
+    I -> O : presentResults(final data)
+  else Search fails
+    J --> I : JobSourceException
+    alt Previous results available
+      I -> O : presentRefresh(checked, total, true)
+    else No previous results
+      I -> O : presentError(message)
+    end
+  end
+end
+@enduml

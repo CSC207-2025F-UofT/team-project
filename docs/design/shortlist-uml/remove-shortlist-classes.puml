@@ -1,0 +1,70 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+skinparam classBorderColor #466273
+skinparam classBackgroundColor #F0F5F8
+skinparam classAttributeIconSize 0
+skinparam nodesep 22
+skinparam ranksep 30
+hide empty members
+hide circle
+top to bottom direction
+title Shortlist · UC12 Remove from Shortlist
+
+package "Frameworks & Drivers" #F6F1E6 {
+  class ShortlistView
+  class RemoveFromShortlistAction
+  class FileShortlistDataAccessObject
+}
+package "Interface Adapters" #EDF3F7 {
+  class RemoveFromShortlistController
+  class RemoveFromShortlistPresenter
+  class ViewShortlistViewModel
+}
+package "Use Cases" #EAF4EE {
+  interface RemoveFromShortlistInputBoundary
+  class RemoveFromShortlistInteractor
+  interface RemoveFromShortlistOutputBoundary
+  interface RemoveFromShortlistDataAccessInterface {
+    + removeIfPresent(userId, postingId) : Optional<JobPosting>
+  }
+  interface ProfileRepository
+}
+package "Entities" #E8EDF8 {
+  class Shortlist
+  class JobPosting
+}
+
+RemoveFromShortlistAction --> RemoveFromShortlistController
+RemoveFromShortlistAction ..> ProfileRepository
+RemoveFromShortlistAction ..> RemoveFromShortlistOutputBoundary : error feedback
+RemoveFromShortlistController --> RemoveFromShortlistInputBoundary
+RemoveFromShortlistInteractor ..|> RemoveFromShortlistInputBoundary
+RemoveFromShortlistInteractor --> RemoveFromShortlistOutputBoundary
+RemoveFromShortlistInteractor --> RemoveFromShortlistDataAccessInterface
+RemoveFromShortlistPresenter ..|> RemoveFromShortlistOutputBoundary
+RemoveFromShortlistPresenter --> ViewShortlistViewModel
+FileShortlistDataAccessObject ..|> RemoveFromShortlistDataAccessInterface
+FileShortlistDataAccessObject ..> Shortlist
+Shortlist --> "0..*" JobPosting : saved postings
+RemoveFromShortlistDataAccessInterface ..> JobPosting
+ShortlistView ..> ViewShortlistViewModel : observes
+RemoveFromShortlistController -[hidden]down-> RemoveFromShortlistInteractor
+RemoveFromShortlistInteractor -[hidden]down-> Shortlist
+
+legend bottom
+  Solid arrow: reference / association
+  Dashed arrow: dependency
+  Dashed triangle: interface realization
+  The remove callback is injected by ShortlistTabApplication.
+  The presenter updates the shared view model after persistence.
+  DTOs, secondary dependencies and composition root omitted.
+endlegend
+@enduml

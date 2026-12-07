@@ -1,0 +1,85 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+hide footbox
+skinparam sequenceParticipantBorderColor #48677A
+skinparam sequenceParticipantBackgroundColor #ECF3F7
+skinparam sequenceLifeLineBorderColor #98ABB5
+skinparam sequenceGroupBorderColor #7494A3
+skinparam sequenceGroupBackgroundColor #EAF3F1
+skinparam sequenceDividerBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign center
+skinparam noteBackgroundColor #FAF6E8
+skinparam noteBorderColor #B7A671
+title UC8 · Add to Shortlist
+
+participant "FinderView or\nRecommendationView" as V
+participant "SaveToShortlist\nAction" as A
+participant "AddToShortlist\nController" as C
+participant "AddToShortlist\nInteractor" as I #DDF0E8
+participant "FileShortlist\nDataAccessObject" as D #FBF1DC
+participant "AddToShortlist\nPresenter" as P
+participant "AddToShortlist\nViewModel" as M
+
+== Swing UI thread ==
+V -> A : accept(stableId)
+note over V,A
+  User clicks Save to Shortlist.
+  Callback resolves the selected posting via
+  SearchResultPostingLookup.findById().
+  Partial Finder results are eligible.
+end note
+alt Posting not found
+  A ->> P : prepareFailView(message)\nvia UI executor
+else Posting found
+  == Local worker ==
+  A -> A : save(posting)
+  note right of A
+    Scheduled with worker.execute().
+    ProfileRepository.loadSnapshot()
+    supplies the saved user's ID.
+  end note
+  alt Profile missing or unreadable
+    A ->> P : prepareFailView(message)\nvia UI executor
+  else Valid profile
+    A -> C : execute(userId, posting)
+    C -> I : execute(inputData)
+    I -> D : saveIfAbsent(userId, posting)
+    note right of D
+      Lock and read JSON;
+      Shortlist.addPosting();
+      write only if newly added.
+    end note
+    alt Saved successfully
+      D --> I : true
+      I -> P : prepareSuccessView(outputData)
+    else Already saved
+      D --> I : false
+      I -> P : prepareFailView(message)
+    else Storage failure
+      D --> I : IllegalStateException
+      I -> P : prepareFailView(message)
+    end
+  end
+end
+
+== Swing UI thread ==
+P ->> M : setState(state)\nvia UI executor
+note over M
+  ProfileApplication's registered listener
+  displays the success/error JOptionPane.
+end note
+
+legend bottom
+  Core flow with representative failure paths.
+  Controller, interactor and DAO calls are synchronous on the local worker.
+  Executor tasks, profile lookup and listener details are abbreviated.
+endlegend
+@enduml

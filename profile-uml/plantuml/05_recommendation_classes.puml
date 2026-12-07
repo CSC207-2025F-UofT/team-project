@@ -1,0 +1,75 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam dpi 144
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
+skinparam classBackgroundColor #EEF3F7
+skinparam classBorderColor #47637C
+skinparam classFontStyle bold
+skinparam interfaceBackgroundColor #E0F2EC
+skinparam interfaceBorderColor #347461
+skinparam classAttributeIconSize 0
+skinparam classFontSize 15
+skinparam nodesep 28
+skinparam ranksep 28
+hide empty members
+title UC7 and UC10 · Recommendations and skill gaps
+class RecommendationController {
+  +open()
+  +profileChanged()
+  +execute()
+}
+interface RecommendationInputBoundary #DEF2EA {
+  +execute(refreshPostings: boolean)
+}
+class RecommendationInteractor
+interface ProfileRepository #DEF2EA {
+  +loadSnapshot()
+}
+interface JobSource #DEF2EA {
+  +fetch(progress)
+  +refresh(progress)
+}
+interface InternshipMatcher #DEF2EA {
+  +rank(profile, postings)
+}
+class KeywordInternshipMatcher
+class InternshipMatch {
+  +getMatchedSkills()
+  +getMissingSkills()
+  +getExcerpt()
+  +getCoveragePercent()
+}
+interface RecommendationOutputBoundary #DEF2EA {
+  +presentResults(data)
+  +presentRefresh(checked, total, failed)
+  +presentError(message)
+}
+class RecommendationPresenter
+class RecommendationViewModel
+class RecommendationView
+class RecommendationPostingOutputDecorator
+
+RecommendationController --> RecommendationInputBoundary
+RecommendationInteractor ..up|> RecommendationInputBoundary
+RecommendationInteractor --> ProfileRepository
+RecommendationInteractor --> JobSource
+RecommendationInteractor --> InternshipMatcher
+KeywordInternshipMatcher ..up|> InternshipMatcher
+KeywordInternshipMatcher ..> InternshipMatch : creates
+RecommendationInteractor --> RecommendationOutputBoundary
+RecommendationPresenter ..up|> RecommendationOutputBoundary
+RecommendationPostingOutputDecorator ..up|> RecommendationOutputBoundary
+RecommendationPostingOutputDecorator --> RecommendationPresenter : forwards
+RecommendationPresenter --> RecommendationViewModel : publishes rows
+RecommendationView --> RecommendationViewModel : observes
+RecommendationController --> RecommendationViewModel : loading state
+@enduml

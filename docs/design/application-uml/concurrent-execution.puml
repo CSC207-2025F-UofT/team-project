@@ -1,0 +1,50 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+skinparam rectangleBorderColor #48677A
+skinparam rectangleBackgroundColor #ECF3F7
+skinparam noteBackgroundColor #FAF6E8
+skinparam noteBorderColor #B7A671
+skinparam nodesep 18
+skinparam ranksep 25
+skinparam defaultTextAlignment center
+top to bottom direction
+
+title Application · Independent background execution
+
+rectangle "**Main**\nCreates four background executors\nand shuts them down on window close" as MAIN
+rectangle "**ApplicationExecutors**\nInjected executor configuration\n(three workers + UI executor)" as CONFIG #ECF3F7
+rectangle "**ProfileApplication**\nWires Finder, Profile,\nRecommendations and Shortlist" as PROFILE #ECF3F7
+rectangle "**TailorResumeApplication**\nWires AI analysis" as TAILOR #ECF3F7
+
+rectangle "**Local worker**\nlocal-actions\n----\nProfile operations\nShortlist add/view/remove" as LOCAL #EAF4EE
+rectangle "**Finder pool**\n2 threads\n----\nGreenhouse / Jooble\nsearch requests" as FINDER #EAF4EE
+rectangle "**Recommendation pool**\n2 threads\n----\nJob retrieval\nand skill matching" as RECOMMEND #EAF4EE
+rectangle "**AI worker**\nresume-tailoring-ai\n----\nPDF extraction\nand OpenAI analysis" as AI #EAF4EE
+
+MAIN -down-> CONFIG : creates
+CONFIG -down-> PROFILE : injects
+MAIN -down-> TAILOR : injects AI + UI executors
+PROFILE -down-> LOCAL
+PROFILE -down-> FINDER
+PROFILE -down-> RECOMMEND
+TAILOR -down-> AI
+
+LOCAL -[hidden]right-> FINDER
+FINDER -[hidden]right-> RECOMMEND
+RECOMMEND -[hidden]right-> AI
+
+legend bottom
+  |= Swing UI updates |= |
+  | Presenters schedule state updates through SwingUtilities::invokeLater. | All workers use the EDT for UI updates. |
+  | Recommendations queue behind local writes. | Network searches no longer occupy the local queue. |
+  | AI dialog setup uses the local worker; AI analysis uses its dedicated worker. | Executor ownership remains in Main. |
+endlegend
+@enduml
