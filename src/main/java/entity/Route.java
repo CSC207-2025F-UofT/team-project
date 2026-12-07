@@ -10,8 +10,8 @@ import java.util.Optional;
 // Methods are synchronized because the path is filled in on a background thread while the user keeps editing.
 public class Route {
 
-    private final String id;
-    private final String name;
+    private String id;
+    private String name;
     private final List<Geolocation> mainWaypoints;
     private List<GeolocationPoint> geolocationPoints;
     private final long runDuration;
@@ -85,12 +85,21 @@ public class Route {
         return Optional.of(new Geolocation(latitude, longitude));
     }
 
-    public String getId() {
+    public synchronized String getId() {
         return id;
     }
 
-    public String getName() {
+    // Set once the route has been stored, to the id the database gave it.
+    public synchronized void setId(String id) {
+        this.id = id;
+    }
+
+    public synchronized String getName() {
         return name;
+    }
+
+    public synchronized void setName(String name) {
+        this.name = name;
     }
 
     public synchronized List<Geolocation> getMainWaypoints() {

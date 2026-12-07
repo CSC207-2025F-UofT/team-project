@@ -43,6 +43,9 @@ mvn.bat
 ### Other ###
 .claude
 
+
+### Diagrams ###
+#plantuml/
 ### Node.js (not used by this project) ###
 node_modules/
 package.json

@@ -1,0 +1,138 @@
+@startuml find_path
+!include style.iuml
+allowmixing
+title Find Path use case (walking route between the main waypoints, via BRouter)
+left to right direction
+
+package "Frameworks & Drivers" $DRIVERS {
+  class MapView {
+    -viewModel : RoutePlannerViewModel
+    -findPathController : FindPathController
+    -routeTasks : ExecutorService
+    -pendingPath : Future<?>
+    +setFindPathController(FindPathController) : void
+    +stateChanged() : void
+    -findPathInBackground() : void
+  }
+}
+
+package "Interface Adapters" $ADAPTERS {
+  class FindPathController {
+    -findPathInteractor : FindPathInputBoundary
+    +execute() : void
+  }
+  class RoutePathPresenter {
+    -viewModel : RoutePlannerViewModel
+    +prepareSuccessView(FindPathOutputData) : void
+    +prepareFailView(String) : void
+    -show(List<MapPoint>, String) : void
+    -{static} summaryOf(Duration, double) : String
+  }
+  class RoutePlannerViewModel {
+    -listeners : List<RoutePlannerViewModelListener>
+    -state : RoutePlannerState
+    +getState() : RoutePlannerState
+    +addListener(RoutePlannerViewModelListener) : void
+    +notifyStateChanged() : void
+  }
+  interface RoutePlannerViewModelListener {
+    +stateChanged() : void
+  }
+  class RoutePlannerState <<DS>> {
+    -path : List<MapPoint>
+    -routeSummary : String
+    +setPath(List<MapPoint>) : void
+    +setRouteSummary(String) : void
+  }
+  class MapPoint <<DS>> {
+    -latitude : double
+    -longitude : double
+  }
+}
+
+package "Application Business Rules" $APPLICATION {
+  interface FindPathInputBoundary {
+    +execute() : void
+  }
+  class FindPathInteractor {
+    -route : Route
+    -routingDataAccess : RoutingDataAccessInterface
+    -presenter : FindPathOutputBoundary
+    +execute() : void
+    -showPath(List<GeolocationPoint>) : void
+  }
+  interface FindPathOutputBoundary {
+    +prepareSuccessView(FindPathOutputData) : void
+    +prepareFailView(String) : void
+  }
+  class FindPathOutputData <<DS>> {
+    -path : List<Geolocation>
+    -lengthMetres : double
+    -duration : Duration
+    +getPath() : List<Geolocation>
+    +getLengthMetres() : double
+    +getDuration() : Duration
+  }
+  interface RoutingDataAccessInterface {
+    +findPath(List<Geolocation>, Instant) : Optional<List<GeolocationPoint>>
+  }
+}
+
+package "Frameworks & Drivers " as DataAccess $DRIVERS {
+  class BRouterRoutingDataAccessObject {
+    -client : HttpClient
+    +findPath(List<Geolocation>, Instant) : Optional<List<GeolocationPoint>>
+    -{static} pathIn(JSONObject, Instant) : List<GeolocationPoint>
+  }
+  cloud "BRouter web API\n(hiking-mountain profile)" as BRouterApi
+}
+
+package "Enterprise Business Rules" $ENTERPRISE {
+  class Route {
+    -mainWaypoints : List<Geolocation>
+    -geolocationPoints : List<GeolocationPoint>
+    +hasStartAndFinish() : boolean
+    +getMainWaypoints() : List<Geolocation>
+    +setGeolocationPoints(List<GeolocationPoint>) : void
+    +getPathLength() : double
+    +getPathDuration() : Duration
+  }
+  class GeolocationPoint {
+    -location : Geolocation
+    -timestamp : Instant
+  }
+  class Geolocation {
+    -latitude : double
+    -longitude : double
+    +distanceTo(Geolocation) : double
+  }
+}
+
+note bottom of FindPathInteractor
+  No Input Data: the interactor reads the
+  main waypoints from the shared Route.
+end note
+
+MapView ..|> RoutePlannerViewModelListener
+MapView --> "1" FindPathController : findPathController
+MapView --> "1" RoutePlannerViewModel : viewModel
+FindPathController --> "1" FindPathInputBoundary : findPathInteractor
+FindPathInteractor ..|> FindPathInputBoundary
+FindPathInteractor --> "1" FindPathOutputBoundary : presenter
+FindPathInteractor --> "1" RoutingDataAccessInterface : routingDataAccess
+FindPathInteractor --> "1" Route : route
+FindPathInteractor ..> FindPathOutputData : <<create>>
+FindPathOutputBoundary ..> FindPathOutputData
+RoutingDataAccessInterface ..> GeolocationPoint
+RoutingDataAccessInterface <|.. BRouterRoutingDataAccessObject
+BRouterRoutingDataAccessObject --> BRouterApi : HTTPS GET (GeoJSON)
+RoutePathPresenter ..|> FindPathOutputBoundary
+RoutePathPresenter --> "1" RoutePlannerViewModel : viewModel
+RoutePathPresenter ..> MapPoint : <<create>>
+RoutePlannerViewModel --> "1" RoutePlannerState : state
+RoutePlannerViewModel --> "*" RoutePlannerViewModelListener : listeners
+RoutePlannerState --> "*" MapPoint : path
+Route --> "*" Geolocation : mainWaypoints
+Route --> "*" GeolocationPoint : geolocationPoints
+GeolocationPoint --> "1" Geolocation : location
+@enduml

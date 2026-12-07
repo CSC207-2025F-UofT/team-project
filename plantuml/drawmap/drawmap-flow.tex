@@ -1,0 +1,53 @@
+% Route planner: request-to-response flow across the Clean Architecture layers.
+% Dependency inversion: the interactor implements its input boundary and owns its output boundary and
+% data access interface, which the presenters and data access objects implement.
+\documentclass[tikz,border=4pt]{standalone}
+\input{cave-style}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \begin{scope}[on background layer]
+    \filldraw[adapters layer] (-7.65,-1.55) rectangle (-3.25,2.65);
+    \filldraw[application layer] (-3.05,-1.55) rectangle (4.45,2.65);
+    \filldraw[enterprise layer] (4.65,-1.55) rectangle (7.75,2.65);
+    \filldraw[drivers layer] (-7.65,-3.45) rectangle (7.75,-1.75);
+  \end{scope}
+  \node[layer label, text=CaveGreen!55!black] at (-7.45,2.48) {Interface Adapters};
+  \node[layer label, text=CavePink!65!black] at (-2.85,2.48) {Application Business Rules};
+  \node[layer label, text=CaveYellow!45!black] at (4.80,2.48) {Enterprise Rules};
+  \node[layer label, text=CaveBlue!65!black] at (-3.00,-1.92) {Frameworks \& Drivers};
+
+  % Interface adapters and the Swing view.
+  \node[cave adapter, text width=3.6cm] (controller) at (-5.30,1.70) {Controllers\\one per use case};
+  \node[cave adapter, text width=3.6cm] (presenter) at (-5.30,0.35)
+    {Presenters\\RoutePlannerPresenter\\RoutePathPresenter\\SaveRoutePresenter};
+  \node[cave adapter, text width=3.6cm] (model) at (-5.30,-1.00) {RoutePlannerViewModel\\+ RoutePlannerState};
+  \node[cave framework, text width=3.6cm] (view) at (-5.30,-2.80) {MapView\\RouteMap, WaypointListPanel};
+
+  % The use case layer owns every interface its outer neighbours touch.
+  \node[cave usecase, text width=2.2cm] (input) at (-1.75,1.70) {\guillemotleft interface\guillemotright\\Input boundary};
+  \node[cave usecase, text width=2.2cm] (output) at (-1.75,0.35) {\guillemotleft interface\guillemotright\\Output boundary};
+  \node[cave usecase, text width=3.8cm, minimum height=1.8cm] (interactor) at (2.30,1.02)
+    {Interactors\\AddWaypoint, FindPath,\\MoveWaypoint, SaveRoute,\\LookUpPlaceName};
+  \node[cave usecase, text width=3.8cm] (access) at (2.30,-0.80)
+    {\guillemotleft interface\guillemotright\ Data access\\Routing, PlaceName, SaveRoute};
+  \node[cave entity, text width=2.65cm] (entities) at (6.20,1.02) {Route\\Geolocation\\GeolocationPoint};
+  \node[cave framework, text width=4.6cm] (daos) at (2.30,-2.80) {BRouter, Nominatim, MongoDB\\data access objects};
+
+  % Request: view -> controller -> input boundary, which the interactor implements.
+  \draw[cave arrow] (view.west) -- (-7.50,-2.80) |- (controller.west);
+  \draw[cave arrow] (controller.east) -- (input.west);
+  \draw[cave implements] (interactor.west |- input.east) -- (input.east);
+  % Work: the interactor uses entities and its data access interface; the data access objects implement it.
+  \draw[cave arrow] (interactor.east) -- (entities.west);
+  \draw[cave arrow] (interactor.south) -- (access.north);
+  \draw[cave implements] (daos.north) -- (access.south);
+  % Response: the interactor calls its output boundary; presenters implement it and update the view model.
+  \draw[cave arrow] (interactor.west |- output.east) -- (output.east);
+  \draw[cave implements] (presenter.east) -- (output.west);
+  \draw[cave arrow] (presenter.south) -- (model.north);
+  \draw[cave arrow] (view.north) -- (model.south);
+
+  \cavelegend{-7.60,-3.90}
+\end{tikzpicture}
+\end{document}

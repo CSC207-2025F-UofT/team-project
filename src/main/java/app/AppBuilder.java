@@ -1,6 +1,7 @@
 package app;
 
 import data_access.BRouterRoutingDataAccessObject;
+import data_access.MongoRouteDataAccessObject;
 import data_access.NominatimPlaceNameDataAccessObject;
 import entity.Route;
 import entity.User;
@@ -31,6 +32,8 @@ import interface_adapter.route_planner.MoveWaypointController;
 import interface_adapter.route_planner.RoutePathPresenter;
 import interface_adapter.route_planner.RoutePlannerPresenter;
 import interface_adapter.route_planner.RoutePlannerViewModel;
+import interface_adapter.route_planner.SaveRouteController;
+import interface_adapter.route_planner.SaveRoutePresenter;
 import use_case.add_waypoint.AddWaypointInputBoundary;
 import use_case.add_waypoint.AddWaypointInteractor;
 import use_case.find_path.FindPathInputBoundary;
@@ -39,6 +42,8 @@ import use_case.look_up_place_name.LookUpPlaceNameInputBoundary;
 import use_case.look_up_place_name.LookUpPlaceNameInteractor;
 import use_case.move_waypoint.MoveWaypointInputBoundary;
 import use_case.move_waypoint.MoveWaypointInteractor;
+import use_case.save_route.SaveRouteInputBoundary;
+import use_case.save_route.SaveRouteInteractor;
 import views.MapView;
 import views.StatsView;
 
@@ -127,6 +132,14 @@ public class AppBuilder {
         final LookUpPlaceNameInputBoundary interactor = new LookUpPlaceNameInteractor(
                 new NominatimPlaceNameDataAccessObject(), new RoutePlannerPresenter(routePlannerViewModel));
         mapView.setLookUpPlaceNameController(new LookUpPlaceNameController(interactor));
+        return this;
+    }
+
+    public AppBuilder addSaveRouteUseCase() {
+        final SaveRouteInputBoundary interactor = new SaveRouteInteractor(plannedRoute,
+                new MongoRouteDataAccessObject(System.getenv("MONGO_URI")),
+                new SaveRoutePresenter(routePlannerViewModel));
+        mapView.setSaveRouteController(new SaveRouteController(interactor));
         return this;
     }
 
