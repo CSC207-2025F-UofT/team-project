@@ -115,6 +115,7 @@ public final class GenerateMealViewModel {
         public final String instructions;
         public final String originalSummary;
         public final boolean adjusted;
+        public final boolean canSkipMissingWeights;
         public final List<IngredientDetails> ingredientDetails;
         final RecipeNutrition nutrition;
 
@@ -134,6 +135,7 @@ public final class GenerateMealViewModel {
             this.adjusted = adjusted;
             this.ingredientDetails = List.copyOf(ingredientDetails);
             this.nutrition = nutrition;
+            this.canSkipMissingWeights = nutrition != null && nutrition.canSkipMissingWeights();
             this.generatedDish = generatedDish;
             this.saveUnavailableReason = saveUnavailableReason;
         }
@@ -152,12 +154,15 @@ public final class GenerateMealViewModel {
         public final String measure;
         public final String weightStatus;
         public final String nutritionStatus;
+        public final boolean skipped;
         public final List<String> inputs;
 
-        IngredientDetails(String measure, String weightStatus, String nutritionStatus, List<String> inputs) {
+        IngredientDetails(String measure, String weightStatus, String nutritionStatus,
+                          boolean skipped, List<String> inputs) {
             this.measure = measure;
             this.weightStatus = weightStatus;
             this.nutritionStatus = nutritionStatus;
+            this.skipped = skipped;
             this.inputs = List.copyOf(inputs);
         }
     }

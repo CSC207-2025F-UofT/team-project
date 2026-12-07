@@ -102,13 +102,17 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
                 ? "Original recipe amounts" : "Scaled recipe amounts";
         String recipeTitle = result.title + " (" + result.source + ")";
 
-        String originalSummary = result.original == null ? "" : "Original recipe · " + totals(result.original);
+        RecipeNutrition nutrition = result.nutrition;
+        boolean skipped = nutrition != null && nutrition.hasSkippedIngredients();
+        String originalSummary = result.original == null ? ""
+                : (skipped ? "Included original amounts · " : "Original recipe · ") + totals(result.original);
         String summary;
         if (result.original == null) {
             summary = result.calories == null ? "Complete nutrition unavailable."
                     : "Recipe total · " + format(result.calories) + " kcal";
         } else if (result.calories == null) {
-            summary = "Calorie target not applied";
+            summary = "Calorie target not applied"
+                    + (result.scalingIssue.isEmpty() ? "" : " · " + result.scalingIssue);
         } else {
             summary = "Adjusted serving · " + totals(result.mainIngredients);
         }
@@ -140,14 +144,27 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
         List<String> dishPreview = new ArrayList<>();
 
         if (result.generatedDish != null) {
-            dishPreview.add((result.calories == null ? "Original recipe · " : "Adjusted serving · ") + totals(main));
+            String serving = result.calories == null
+                    ? (skipped ? "Partial estimate · " : "Original recipe · ")
+                    : (skipped ? "Adjusted serving (partial) · " : "Adjusted serving · ");
+            dishPreview.add(serving + totals(main));
+            if (skipped) {
+                if (result.calories == null) {
+                    dishPreview.add(summary);
+                }
+                dishPreview.add("Skipped · " + String.join(", ", nutrition.skippedIngredientNames()));
+            }
             for (GenerateMealOutputData.Row row : main.rows) {
                 dishPreview.add(row.ingredient + " — " + (row.grams == null ? "weight unknown" : format(row.grams) + " g"));
             }
         }
 
-        List<GenerateMealViewModel.IngredientDetails> details = result.nutrition == null ? List.of()
-                : result.nutrition.ingredients.stream().map(this::formatIngredientDetails).collect(Collectors.toList());
+        List<GenerateMealViewModel.IngredientDetails> details = new ArrayList<>();
+        if (nutrition != null) {
+            for (int index = 0; index < nutrition.ingredients.size(); index++) {
+                details.add(formatIngredientDetails(nutrition.ingredients.get(index), nutrition.isSkipped(index)));
+            }
+        }
         return new GenerateMealViewModel.Recipe(result.title, recipeTitle, tableTitle,
                 summary, missingIngredients, rows, result.instructions, dishPreview,
                 result.generatedDish, result.saveUnavailableReason, originalSummary, result.calories != null,
@@ -163,7 +180,8 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
                 + " g · Carbs " + format(known.getCarbs()) + " g · Fat " + format(known.getFat()) + " g";
     }
 
-    private GenerateMealViewModel.IngredientDetails formatIngredientDetails(RecipeNutrition.Ingredient ingredient) {
+    private GenerateMealViewModel.IngredientDetails formatIngredientDetails(RecipeNutrition.Ingredient ingredient,
+                                                                                 boolean skipped) {
         String weightStatus;
         switch (ingredient.weightSource) {
             case DIRECT:
@@ -194,7 +212,7 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary, 
             nutritionStatus += " (user edited)";
         }
         return new GenerateMealViewModel.IngredientDetails(ingredient.measure,
-                weightStatus, nutritionStatus, List.of(input(ingredient.grams), input(ingredient.caloriesPer100g),
+                skipped ? "Skipped" : weightStatus, nutritionStatus, skipped, List.of(input(ingredient.grams), input(ingredient.caloriesPer100g),
                 input(ingredient.macrosPer100g.protein), input(ingredient.macrosPer100g.carbs),
                 input(ingredient.macrosPer100g.fat)));
     }

@@ -64,6 +64,8 @@ public final class GenerateMealView extends JPanel {
     private final JLabel status = new JLabel(" ");
     private final JLabel completeness = new JLabel();
     private final JLabel editMessage = new JLabel(" ");
+    private final JButton skipMissingWeights = new JButton("Skip missing weights");
+    private boolean invalidEdit;
     private final JButton addDish = new JButton("Add Dish to Meal Plan");
     private final JLabel dishMessage = new JLabel();
     private SaveDishDialog saveDishDialog;
@@ -168,6 +170,9 @@ public final class GenerateMealView extends JPanel {
         resultHeader.add(completeness);
         resultHeader.add(tableHint);
         resultHeader.add(editMessage);
+        skipMissingWeights.setVisible(false);
+        skipMissingWeights.addActionListener(event -> skipMissingWeights());
+        resultHeader.add(skipMissingWeights);
         addDish.setEnabled(false);
         addDish.addActionListener(event -> openSaveDishDialog());
         viewModel.addIngredientCorrectionListener(event -> {
@@ -176,8 +181,9 @@ public final class GenerateMealView extends JPanel {
                 return;
             }
             String message = (String) event.getNewValue();
-            editMessage.setText(message.isEmpty() ? " " : message);
-            if (message.isEmpty()) {
+            invalidEdit = !message.isEmpty();
+            editMessage.setText(invalidEdit ? message : " ");
+            if (!invalidEdit) {
                 displayedRecipe = viewModel.getRecipes().get(recipeIndex);
                 updateRecipeSummary(displayedRecipe);
                 portions.fireTableRowsUpdated(0, portions.getRowCount() - 1);
@@ -324,6 +330,7 @@ public final class GenerateMealView extends JPanel {
         }
         displayedRecipe = recipe;
         displayedRecipeIndex = recipe == null ? -1 : recipeTabs.getSelectedIndex();
+        invalidEdit = false;
         editMessage.setText(" ");
         editMessage.setVisible(recipe != null);
         tableHint.setVisible(recipe != null && !recipe.ingredientDetails.isEmpty());
@@ -339,6 +346,7 @@ public final class GenerateMealView extends JPanel {
 
     private void updateRecipeSummary(GenerateMealViewModel.Recipe recipe) {
         addDish.setEnabled(recipe != null && recipe.canSave());
+        skipMissingWeights.setVisible(recipe != null && !recipe.ingredientDetails.isEmpty());
         originalSummary.setText(recipe == null ? "" : recipe.originalSummary);
         originalSummary.setVisible(recipe != null && !recipe.originalSummary.isEmpty());
         dishMessage.setText(recipe == null ? "" : recipe.saveUnavailableReason);
@@ -403,6 +411,10 @@ public final class GenerateMealView extends JPanel {
                     }
                     return displayedRecipe.ingredientDetails.get(row).inputs.get(0);
                 case 2:
+                    if (!displayedRecipe.ingredientDetails.isEmpty()
+                            && displayedRecipe.ingredientDetails.get(row).skipped) {
+                        return displayedRecipe.ingredientDetails.get(row).weightStatus;
+                    }
                     return displayedRecipe.adjusted ? ingredient.amount : "—";
                 case 3:
                     return displayedRecipe.adjusted ? ingredient.calories : "—";
@@ -420,7 +432,7 @@ public final class GenerateMealView extends JPanel {
             List<String> fields = new ArrayList<>(displayedRecipe.ingredientDetails.get(row).inputs);
             String input = Objects.toString(value, "").strip();
             int field = inputIndex(column);
-            if (!fields.get(field).equals(input)) {
+            if (!fields.get(field).equals(input) || invalidEdit) {
                 fields.set(field, input);
                 controller.correctIngredient(displayedRecipeIndex, displayedRecipe, row, fields);
             }
@@ -431,11 +443,19 @@ public final class GenerateMealView extends JPanel {
         }
     }
 
+    private boolean commitPendingEdit() {
+        return (!results.isEditing() || results.getCellEditor().stopCellEditing()) && !invalidEdit;
+    }
+
+    private void skipMissingWeights() {
+        if (commitPendingEdit() && displayedRecipe != null && displayedRecipe.canSkipMissingWeights) {
+            controller.skipMissingWeights(displayedRecipeIndex, displayedRecipe);
+        }
+    }
+
     private void openSaveDishDialog() {
-        if (results.isEditing()) {
-            if (!results.getCellEditor().stopCellEditing() || !editMessage.getText().isBlank()) {
-                return;
-            }
+        if (!commitPendingEdit()) {
+            return;
         }
         int selected = recipeTabs.getSelectedIndex();
         if (selected < 0) {

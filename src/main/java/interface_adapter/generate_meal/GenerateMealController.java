@@ -32,6 +32,10 @@ public final class GenerateMealController {
                 ingredientIndex, fields.get(0), fields.get(1), fields.get(2), fields.get(3), fields.get(4)));
     }
 
+    public void skipMissingWeights(int recipeIndex, GenerateMealViewModel.Recipe recipe) {
+        useCase.skipMissingWeights(recipeIndex, recipe.nutrition);
+    }
+
     public void loadMealSlots(LocalDate date) {
         saveGeneratedDish.loadMealSlots(date);
     }
