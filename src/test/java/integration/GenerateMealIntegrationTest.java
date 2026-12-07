@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import app.AppBuilder;
-import data_access.GenerateMealDataAccessAdapter;
-import data_access.InMemoryFoodDataAccessObject;
-import data_access.InMemoryMealPlanDataAccessObject;
-import data_access.JsonFoodDataAccessObject;
-import data_access.JsonUserHistoryDataAccessObject;
-import data_access.SaveGeneratedDishDataAccessAdapter;
+import data_access.meal_generator.GenerateMealDataAccessObject;
+import data_access.food_bank.InMemoryFoodBankDataAccessObject;
+import data_access.user_history.InMemoryMealPlanDataAccessObject;
+import data_access.food_bank.JsonFoodBankDataAccessObject;
+import data_access.user_history.JsonUserHistoryDataAccessObject;
+import data_access.meal_generator.SaveGeneratedDishDataAccessObject;
 import entity.DailyMealPlan;
 import entity.FoodItem;
 import entity.FoodPortion;
@@ -22,11 +22,11 @@ import entity.MealSchedule;
 import entity.MealSlot;
 import entity.NutritionTotals;
 import entity.PlannedMeal;
-import interface_adapter.generate_meal.GenerateMealController;
-import interface_adapter.generate_meal.GenerateMealPresenter;
-import interface_adapter.generate_meal.GenerateMealViewModel.MealSlotChoices;
-import interface_adapter.generate_meal.GenerateMealViewModel.SaveResult;
-import interface_adapter.generate_meal.GenerateMealViewModel;
+import interface_adapter.meal_generator.GenerateMealController;
+import interface_adapter.meal_generator.GenerateMealPresenter;
+import interface_adapter.meal_generator.GenerateMealViewModel.MealSlotChoices;
+import interface_adapter.meal_generator.GenerateMealViewModel.SaveResult;
+import interface_adapter.meal_generator.GenerateMealViewModel;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -74,8 +74,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import use_case.edit_meal.PlannedMealDataAccessException;
-import use_case.food_bank.FoodBankLookup;
+import use_case.planned_meal.PlannedMealDataAccessException;
+import use_case.food_bank.FoodBankLookupDataAccessInterface;
 import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInputData;
 import use_case.meal_generator.generate_meal.GenerateMealInteractor;
@@ -90,9 +90,9 @@ import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchHelper;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInterface;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchOutputData;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
-import view.AddPlannedMealView;
-import view.CreatePlanView;
-import view.GenerateMealView;
+import view.daily_summary.planned_meal.AddPlannedPortionView;
+import view.daily_summary.planned_meal.CreatePlanView;
+import view.meal_generator.GenerateMealView;
 import view.food_bank.FoodBankView;
 
 /**
@@ -109,7 +109,7 @@ class GenerateMealIntegrationTest {
 
     @Test
     void filtersIngredientNamesAsTextChanges() throws Exception {
-        InMemoryFoodDataAccessObject repository = new InMemoryFoodDataAccessObject();
+        InMemoryFoodBankDataAccessObject repository = new InMemoryFoodBankDataAccessObject();
         repository.addFood(salmon());
         repository.addFood(new FoodItem("salt", "Sea Salt", new NutritionTotals(0, 0, 0, 0)));
         SwingUtilities.invokeAndWait(() -> {
@@ -140,7 +140,7 @@ class GenerateMealIntegrationTest {
 
     @Test
     void navigatesResultsAndDismissesSearchWithKeyboard() throws Exception {
-        InMemoryFoodDataAccessObject repository = new InMemoryFoodDataAccessObject();
+        InMemoryFoodBankDataAccessObject repository = new InMemoryFoodBankDataAccessObject();
         repository.addFood(salmon());
         repository.addFood(new FoodItem("salt", "Sea Salt", new NutritionTotals(0, 0, 0, 0)));
         SwingUtilities.invokeAndWait(() -> {
@@ -251,7 +251,7 @@ class GenerateMealIntegrationTest {
 
     @Test
     void refreshRetainsAnEditedFoodByIdAndRemovesItAfterDeletion() throws Exception {
-        InMemoryFoodDataAccessObject repository = new InMemoryFoodDataAccessObject();
+        InMemoryFoodBankDataAccessObject repository = new InMemoryFoodBankDataAccessObject();
         repository.addFood(salmon());
         FoodItem edited = new FoodItem("salmon", "Wild Salmon", new NutritionTotals(245, 20, 0, 10));
         AtomicReference<FoodItem> searchedFood = new AtomicReference<>();
@@ -362,18 +362,18 @@ class GenerateMealIntegrationTest {
     @Test
     void resolvesPersistedIngredientsThroughTheSharedLookup(@TempDir Path directory) throws Exception {
         Path file = directory.resolve("foods.json");
-        new JsonFoodDataAccessObject(file).addFood(salmon());
-        FoodBankLookup lookup = new JsonFoodDataAccessObject(file);
+        new JsonFoodBankDataAccessObject(file).addFood(salmon());
+        FoodBankLookupDataAccessInterface lookup = new JsonFoodBankDataAccessObject(file);
         assertNull(lookup.getFoodById("missing"));
         RecipeSearchInterface search = request -> {
             assertEquals("salmon", request.getFoods().get(0).getId());
             return recipeResult("Persisted recipe");
         };
         GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, SwingUtilities::invokeLater);
-        var plans = new InMemoryMealPlanDataAccessObject(new InMemoryFoodDataAccessObject());
+        var plans = new InMemoryMealPlanDataAccessObject(new InMemoryFoodBankDataAccessObject());
         GenerateMealController controller = new GenerateMealController(
-                new GenerateMealInteractor(new GenerateMealDataAccessAdapter(lookup), presenter, search),
-                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(plans), presenter));
+                new GenerateMealInteractor(new GenerateMealDataAccessObject(lookup), presenter, search),
+                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessObject(plans), presenter));
         searchAndWait(controller, 200);
 
         assertEquals("Persisted recipe (Test source)", viewModel.getRecipeTitle());
@@ -385,7 +385,7 @@ class GenerateMealIntegrationTest {
         double scale = targetCalories / (537.15 + 358.02);
         LocalDate date = LocalDate.now().plusDays(1);
         Path foodFile = directory.resolve("foods.json");
-        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodFile);
+        JsonFoodBankDataAccessObject foodBank = new JsonFoodBankDataAccessObject(foodFile);
         foodBank.addFood(salmon());
         foodBank.addFood(new FoodItem("avocado", "Avocado, raw", new NutritionTotals(160, 2, 8.8, 15)));
         byte[] originalFoods = Files.readAllBytes(foodFile);
@@ -429,8 +429,8 @@ class GenerateMealIntegrationTest {
         });
         GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, SwingUtilities::invokeLater);
         GenerateMealController controller = new GenerateMealController(
-                new GenerateMealInteractor(new GenerateMealDataAccessAdapter(foodBank), presenter, search),
-                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(plans), presenter));
+                new GenerateMealInteractor(new GenerateMealDataAccessObject(foodBank), presenter, search),
+                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessObject(plans), presenter));
 
         AtomicReference<MealSlotChoices> mealSlots = new AtomicReference<>();
         AtomicReference<SaveResult> saveResult = new AtomicReference<>();
@@ -486,7 +486,7 @@ class GenerateMealIntegrationTest {
 
         assertTrue(portions.get(1).getFoodId().startsWith("dish-"));
         assertArrayEquals(originalFoods, Files.readAllBytes(foodFile));
-        assertEquals(2, new JsonFoodDataAccessObject(foodFile).getAllFoods().size());
+        assertEquals(2, new JsonFoodBankDataAccessObject(foodFile).getAllFoods().size());
         assertSame(selected, viewModel.getRecipes().get(0));
     }
 
@@ -495,7 +495,7 @@ class GenerateMealIntegrationTest {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a desktop display");
         Path foodFile = directory.resolve("foods.json");
         Path historyFile = directory.resolve("history.json");
-        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodFile);
+        JsonFoodBankDataAccessObject foodBank = new JsonFoodBankDataAccessObject(foodFile);
         foodBank.addFood(salmon());
         var history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
         LocalDate date = LocalDate.now();
@@ -547,7 +547,7 @@ class GenerateMealIntegrationTest {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a desktop display");
         Path foodFile = directory.resolve("foods.json");
         Path historyFile = directory.resolve("history.json");
-        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodFile);
+        JsonFoodBankDataAccessObject foodBank = new JsonFoodBankDataAccessObject(foodFile);
         foodBank.addFood(salmon());
         LocalDate date = LocalDate.now();
         var history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
@@ -616,7 +616,7 @@ class GenerateMealIntegrationTest {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a desktop display");
         Path foods = directory.resolve("foods.json");
         Path plans = directory.resolve("plans.json");
-        var bank = new JsonFoodDataAccessObject(foods);
+        var bank = new JsonFoodBankDataAccessObject(foods);
         bank.addFood(salmon());
         bank.addFood(new FoodItem("avocado", "Avocado", new NutritionTotals(160, 2, 8.8, 15)));
         bank.addFood(new FoodItem("oil", "Olive Oil", new NutritionTotals(884, 0, 0, 100)));
@@ -864,7 +864,7 @@ class GenerateMealIntegrationTest {
      */
     @Test
     void generatesFromSavedFoodAndUsesThePortionInAMealPlan() throws Exception {
-        InMemoryFoodDataAccessObject foodBankRepository = new InMemoryFoodDataAccessObject();
+        InMemoryFoodBankDataAccessObject foodBankRepository = new InMemoryFoodBankDataAccessObject();
         AppBuilder app = new AppBuilder(foodBankRepository);
         RecipeSearchDataAccessInterface gateway = new RecipeSearchDataAccessInterface() {
             @Override
@@ -928,7 +928,7 @@ class GenerateMealIntegrationTest {
             click(createPlan, "Create Plan");
             assertLabel(createPlan, "Plan created for " + date);
 
-            AddPlannedMealView plannedMeal = app.buildAddPlannedMealView();
+            AddPlannedPortionView plannedMeal = app.buildAddPlannedMealView();
             String grams = table.getValueAt(0, 2).toString().replace(" g", "");
             setFields(plannedMeal, List.of(date.toString(), grams, ""));
             click(plannedMeal, "Load Options");
@@ -962,7 +962,7 @@ class GenerateMealIntegrationTest {
             return new RecipeSearchOutputData(List.of(roast));
         };
 
-        InMemoryFoodDataAccessObject foodBankRepository = new InMemoryFoodDataAccessObject();
+        InMemoryFoodBankDataAccessObject foodBankRepository = new InMemoryFoodBankDataAccessObject();
         AppBuilder app = new AppBuilder(foodBankRepository);
         GenerateMealView[] view = new GenerateMealView[1];
         AtomicBoolean renderedOffEdt = new AtomicBoolean();
@@ -1083,7 +1083,7 @@ class GenerateMealIntegrationTest {
 
     @Test
     void correctsOriginalIngredientsAndSavesOnlyTheFinalizedAdjustedDish() throws Exception {
-        InMemoryFoodDataAccessObject foodBank = new InMemoryFoodDataAccessObject();
+        InMemoryFoodBankDataAccessObject foodBank = new InMemoryFoodBankDataAccessObject();
         foodBank.addFood(salmon());
         InMemoryMealPlanDataAccessObject plans = new InMemoryMealPlanDataAccessObject(foodBank);
         LocalDate date = LocalDate.now().plusDays(1);
@@ -1110,8 +1110,8 @@ class GenerateMealIntegrationTest {
             }
         });
         GenerateMealController controller = new GenerateMealController(
-                new GenerateMealInteractor(new GenerateMealDataAccessAdapter(foodBank), presenter, search),
-                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(plans), presenter));
+                new GenerateMealInteractor(new GenerateMealDataAccessObject(foodBank), presenter, search),
+                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessObject(plans), presenter));
         GenerateMealView[] view = new GenerateMealView[1];
         SwingUtilities.invokeAndWait(() -> {
             view[0] = new GenerateMealView(controller, viewModel);
@@ -1289,11 +1289,11 @@ class GenerateMealIntegrationTest {
     }
 
     private GenerateMealController controllerWith(RecipeSearchInterface search, Executor uiExecutor) {
-        InMemoryFoodDataAccessObject foodBank = new InMemoryFoodDataAccessObject();
+        InMemoryFoodBankDataAccessObject foodBank = new InMemoryFoodBankDataAccessObject();
         foodBank.addFood(salmon());
         GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, uiExecutor);
-        return new GenerateMealController(new GenerateMealInteractor(new GenerateMealDataAccessAdapter(foodBank), presenter, search),
-                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessAdapter(
+        return new GenerateMealController(new GenerateMealInteractor(new GenerateMealDataAccessObject(foodBank), presenter, search),
+                new SaveGeneratedDishInteractor(new SaveGeneratedDishDataAccessObject(
                         new InMemoryMealPlanDataAccessObject(foodBank)), presenter));
     }
 

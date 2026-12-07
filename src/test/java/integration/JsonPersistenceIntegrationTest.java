@@ -1,8 +1,8 @@
 package integration;
 
 import app.AppBuilder;
-import data_access.JsonFoodDataAccessObject;
-import data_access.JsonUserHistoryDataAccessObject;
+import data_access.food_bank.JsonFoodBankDataAccessObject;
+import data_access.user_history.JsonUserHistoryDataAccessObject;
 import entity.DailyFoodLog;
 import entity.DailyMealPlan;
 import entity.FoodItem;
@@ -37,13 +37,13 @@ class JsonPersistenceIntegrationTest {
     private static final String PLAN_ID = "plan-dec05";
     private static final String SLOT_ID = "breakfast";
 
-    private JsonFoodDataAccessObject openFoodBank() throws IOException {
-        return new JsonFoodDataAccessObject(
+    private JsonFoodBankDataAccessObject openFoodBank() throws IOException {
+        return new JsonFoodBankDataAccessObject(
                 tempDir.resolve("food_bank.json"));
     }
 
     private JsonUserHistoryDataAccessObject openHistory(
-            JsonFoodDataAccessObject bank) throws IOException {
+            JsonFoodBankDataAccessObject bank) throws IOException {
 
         return new JsonUserHistoryDataAccessObject(
                 tempDir.resolve("user_history.json"), bank);
@@ -53,7 +53,7 @@ class JsonPersistenceIntegrationTest {
     void bothRepositoriesSurviveRestartAndShareFoodLookup()
             throws Exception {
 
-        JsonFoodDataAccessObject bank = openFoodBank();
+        JsonFoodBankDataAccessObject bank = openFoodBank();
         JsonUserHistoryDataAccessObject history = openHistory(bank);
 
         bank.addFood(new FoodItem(
@@ -88,7 +88,7 @@ class JsonPersistenceIntegrationTest {
                 tempDir.resolve("user_history.json")));
 
         // Simulate restart by creating fresh repository instances.
-        JsonFoodDataAccessObject restoredBank = openFoodBank();
+        JsonFoodBankDataAccessObject restoredBank = openFoodBank();
 
         JsonUserHistoryDataAccessObject restoredHistory =
                 openHistory(restoredBank);
@@ -125,7 +125,7 @@ class JsonPersistenceIntegrationTest {
     void deletingFoodDoesNotEraseSavedHistoricalNutrition()
             throws Exception {
 
-        JsonFoodDataAccessObject bank = openFoodBank();
+        JsonFoodBankDataAccessObject bank = openFoodBank();
         JsonUserHistoryDataAccessObject history = openHistory(bank);
 
         bank.addFood(new FoodItem(
@@ -167,7 +167,7 @@ class JsonPersistenceIntegrationTest {
         bank.deleteFood(FOOD_ID);
 
         // Reopen both repositories.
-        JsonFoodDataAccessObject restoredBank = openFoodBank();
+        JsonFoodBankDataAccessObject restoredBank = openFoodBank();
 
         JsonUserHistoryDataAccessObject restoredHistory =
                 openHistory(restoredBank);

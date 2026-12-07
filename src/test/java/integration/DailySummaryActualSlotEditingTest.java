@@ -1,30 +1,30 @@
 package integration;
 
 import entity.NutritionTotals;
-import interface_adapter.actual_meal.AddActualMealSlotController;
-import interface_adapter.actual_meal.AddActualMealSlotViewModel;
-import interface_adapter.actual_meal.AddActualFoodController;
-import interface_adapter.actual_meal.AddActualFoodViewModel;
-import interface_adapter.actual_meal.RemoveActualFoodController;
-import interface_adapter.actual_meal.RemoveActualFoodViewModel;
-import interface_adapter.actual_meal.ChangeActualFoodController;
-import interface_adapter.actual_meal.ChangeActualFoodViewModel;
-import interface_adapter.actual_meal.RemoveActualMealSlotController;
-import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
+import interface_adapter.actual_meal.actual_meal_slot.add_actual_meal_slot.AddActualMealSlotController;
+import interface_adapter.actual_meal.actual_meal_slot.add_actual_meal_slot.AddActualMealSlotViewModel;
+import interface_adapter.actual_meal.actual_portion.add_actual_portion.AddActualPortionController;
+import interface_adapter.actual_meal.actual_portion.add_actual_portion.AddActualPortionViewModel;
+import interface_adapter.actual_meal.actual_portion.remove_actual_portion.RemoveActualPortionController;
+import interface_adapter.actual_meal.actual_portion.remove_actual_portion.RemoveActualPortionViewModel;
+import interface_adapter.actual_meal.actual_portion.change_actual_portion.ChangeActualPortionController;
+import interface_adapter.actual_meal.actual_portion.change_actual_portion.ChangeActualPortionViewModel;
+import interface_adapter.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotController;
+import interface_adapter.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryViewModel;
 import org.junit.jupiter.api.Test;
-import use_case.actual_meal.food.AddActualFoodInputBoundary;
-import use_case.actual_meal.food.AddActualFoodInputData;
-import use_case.actual_meal.food.RemoveActualFoodInputBoundary;
-import use_case.actual_meal.food.RemoveActualFoodInputData;
-import use_case.actual_meal.food.ChangeActualFoodInputBoundary;
-import use_case.actual_meal.food.ChangeActualFoodInputData;
-import use_case.actual_meal.slot.RemoveActualMealSlotInputBoundary;
-import use_case.actual_meal.slot.RemoveActualMealSlotInputData;
+import use_case.actual_meal.actual_portion.add_actual_portion.AddActualPortionInputBoundary;
+import use_case.actual_meal.actual_portion.add_actual_portion.AddActualPortionInputData;
+import use_case.actual_meal.actual_portion.remove_actual_portion.RemoveActualPortionInputBoundary;
+import use_case.actual_meal.actual_portion.remove_actual_portion.RemoveActualPortionInputData;
+import use_case.actual_meal.actual_portion.change_actual_portion.ChangeActualPortionInputBoundary;
+import use_case.actual_meal.actual_portion.change_actual_portion.ChangeActualPortionInputData;
+import use_case.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotInputBoundary;
+import use_case.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotInputData;
 import use_case.daily_summary.MealSummaryData;
-import view.DailySummaryView;
-import view.components.MealDisplayPanel;
+import view.daily_summary.DailySummaryView;
+import view.shared_components.MealDisplayPanel;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -85,30 +85,30 @@ class DailySummaryActualSlotEditingTest {
                         public void execute(RemoveActualMealSlotInputData inputData) { }
                     }),
                     new RemoveActualMealSlotViewModel());
-            view.configureActualFoodAdding(new AddActualFoodController(
-                    new AddActualFoodInputBoundary() {
+            view.configureActualFoodAdding(new AddActualPortionController(
+                    new AddActualPortionInputBoundary() {
                         @Override
                         public void loadFoods() { }
 
                         @Override
-                        public void execute(AddActualFoodInputData inputData) { }
-                    }), new AddActualFoodViewModel());
-            view.configureActualFoodRemoval(new RemoveActualFoodController(
-                    new RemoveActualFoodInputBoundary() {
+                        public void execute(AddActualPortionInputData inputData) { }
+                    }), new AddActualPortionViewModel());
+            view.configureActualFoodRemoval(new RemoveActualPortionController(
+                    new RemoveActualPortionInputBoundary() {
                         @Override
                         public void loadOptions(LocalDate date, String slotId) { }
 
                         @Override
-                        public void execute(RemoveActualFoodInputData inputData) { }
-                    }), new RemoveActualFoodViewModel());
-            view.configureActualFoodChanging(new ChangeActualFoodController(
-                    new ChangeActualFoodInputBoundary() {
+                        public void execute(RemoveActualPortionInputData inputData) { }
+                    }), new RemoveActualPortionViewModel());
+            view.configureActualFoodChanging(new ChangeActualPortionController(
+                    new ChangeActualPortionInputBoundary() {
                         @Override
                         public void loadOptions(LocalDate date, String slotId) { }
 
                         @Override
-                        public void execute(ChangeActualFoodInputData inputData) { }
-                    }), new ChangeActualFoodViewModel());
+                        public void execute(ChangeActualPortionInputData inputData) { }
+                    }), new ChangeActualPortionViewModel());
 
             List<MealDisplayPanel> panels = new ArrayList<>();
             collectPanels(view, panels);
