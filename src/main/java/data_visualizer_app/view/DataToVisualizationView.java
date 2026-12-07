@@ -12,7 +12,6 @@ import data_visualizer_app.interface_adapter.room.RoomController;
 import data_visualizer_app.interface_adapter.room.RoomState;
 import data_visualizer_app.interface_adapter.room.RoomViewModel;
 import data_visualizer_app.interface_adapter.room.RoomViewModelListener;
-import data_visualizer_app.use_case.export.ExportDataProvider;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -45,6 +44,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
 
     private ViewManagerModel viewManagerModel;
     private SaveDataController saveDataController;
+    private data_visualizer_app.data_access.InMemoryWorkingSetDataAccessObject workingSetDAO;
 
     /** The current data prepared for export. */
     private data_visualizer_app.use_case.export.ExportData currentExportData;
@@ -144,6 +144,22 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
 
         // Opens the export window with the current chart and data.
         exportButton.addActionListener(e -> {
+
+            data_visualizer_app.entity.DataTable latestTable = null;
+            if (this.workingSetDAO != null && this.workingSetDAO.getWorkingSet() != null) {
+                latestTable = this.workingSetDAO.getWorkingSet().getData();
+            }
+
+            if (latestTable == null || latestTable.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                        "No data loaded yet! Please import data first.",
+                        "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            data_visualizer_app.use_case.export.ExportData latestExportData =
+                    new data_visualizer_app.use_case.export.ExportData(latestTable);
+
             JFrame exportWindow = new JFrame("Export Data");
             exportWindow.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
             exportWindow.setSize(600, 400);
@@ -153,14 +169,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
             exportView.setController(this.saveDataController);
 
             // Pass the pure data container using the access interface.
-            if (this.currentExportData != null) {
-                exportView.setExportDataAccess(new ExportDataProvider() {
-                    @Override
-                    public data_visualizer_app.use_case.export.ExportData getExportData() {
-                        return currentExportData;
-                    }
-                });
-            }
+            exportView.setExportData(latestExportData);
 
             // Get the current chart image.
             if (chartPanel.getChart() != null) {
@@ -452,5 +461,8 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         {
             this.roomViewModel.addListener(this);
         }
+    }
+    public void setWorkingSetDataAccessObject(data_visualizer_app.data_access.InMemoryWorkingSetDataAccessObject workingSetDAO) {
+        this.workingSetDAO = workingSetDAO;
     }
 }

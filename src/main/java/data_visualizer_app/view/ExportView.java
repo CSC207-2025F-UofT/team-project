@@ -2,7 +2,6 @@ package data_visualizer_app.view;
 
 import data_visualizer_app.interface_adapter.export.*;
 import data_visualizer_app.use_case.export.ExportData;
-import data_visualizer_app.use_case.export.ExportDataProvider;
 import data_visualizer_app.use_case.export.ExportType;
 
 import javax.swing.*;
@@ -25,15 +24,14 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
     /** The data to be exported. */
     private ExportData currentData;
 
-    /** The interface to fetch the latest export data. */
-    private ExportDataProvider dataAccess;
-
     private final JComboBox<ExportType> formatDropdown;
     private final JButton exportButton;
 
-    private final DataTableAdapter tableAdapter;
+    private DataTableAdapter tableAdapter;
 
-    private final JCheckBox openFileCheckbox;
+    private JTable previewTable;
+
+    private JCheckBox openFileCheckbox;
 
     /** The chart image to be exported. */
     private BufferedImage currentImage;
@@ -68,7 +66,7 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
 
         // Use the Adapter to bridge data with JTable
         tableAdapter = new DataTableAdapter(currentData);
-        JTable previewTable = new JTable(tableAdapter);
+        previewTable = new JTable(tableAdapter);
 
         JPanel controlPanel = new JPanel(new FlowLayout());
         formatDropdown = new JComboBox<>(ExportType.values());
@@ -99,15 +97,13 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
     /**
      * Sets the data access interface to fetch the latest data.
      *
-     * @param dataAccess the export data access
+     * @param exportData the export data access
      */
-    public void setExportDataAccess(ExportDataProvider dataAccess) {
-        this.dataAccess = dataAccess;
-        if (this.dataAccess != null) {
-            this.currentData = this.dataAccess.getExportData();
-            if (tableAdapter != null) {
-                tableAdapter.fireTableDataChanged();
-            }
+    public void setExportData(ExportData exportData) {
+        this.currentData = exportData;
+        if (tableAdapter != null && previewTable != null) {
+            tableAdapter = new DataTableAdapter(this.currentData);
+            previewTable.setModel(tableAdapter);
         }
     }
 
@@ -118,9 +114,8 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
     @Override
     public void actionPerformed(ActionEvent evt) {
         if (evt.getSource().equals(exportButton)) {
-            if (this.dataAccess != null) {
-                this.currentData = this.dataAccess.getExportData();
-            }
+            System.out.println("--- DEBUG EXPORT ---");
+            System.out.println("Current Data object: " + this.currentData);
             if (currentData == null || currentData.getDataTable() == null || currentData
                     .getDataTable().isEmpty()) {
                 JOptionPane.showMessageDialog(this,
