@@ -1,9 +1,10 @@
-
 package app;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
+import frameworks.data_access.ApiClient;
+import frameworks.data_access.ApiPetDataAccessObject;
 import data_access.InMemoryPetDataAccessObject;
 import frameworks.view.PetGalleryView;
 
@@ -15,22 +16,58 @@ import interface_adapter.view_pet_details.ViewPetDetailsController;
 import interface_adapter.view_pet_details.ViewPetDetailsPresenter;
 
 import use_case.filter_pets.FilterPetsInteractor;
+import use_case.filter_pets.FilterPetsDataAccessInterface;
+
 import use_case.view_pet_details.ViewPetDetailsInteractor;
+import use_case.view_pet_details.ViewPetDetailsDataAccessInterface;
 
 public class PetGalleryTestMain {
 
+  private static final boolean USE_REAL_API = true;
+
+  private static final String API_BASE_URL =
+          "https://b4x2yy34u3.execute-api.us-east-2.amazonaws.com/dev";
+
   public static void main(String[] args) {
+
     SwingUtilities.invokeLater(
-            PetGalleryTestMain::buildAndShow);
+            PetGalleryTestMain::buildAndShow
+    );
   }
 
   private static void buildAndShow() {
 
-    // Temporary database
-    final InMemoryPetDataAccessObject petDao =
-            new InMemoryPetDataAccessObject();
+    // 1. Select data source
 
-    // Filtering use case
+    final FilterPetsDataAccessInterface filterDao;
+    final ViewPetDetailsDataAccessInterface detailsDao;
+
+    if (USE_REAL_API) {
+
+      final ApiClient apiClient =
+              new ApiClient(API_BASE_URL);
+
+      final ApiPetDataAccessObject apiPetDao =
+              new ApiPetDataAccessObject(apiClient);
+
+      filterDao = apiPetDao;
+      detailsDao = apiPetDao;
+
+      System.out.println("[TEST MODE] AWS API");
+
+    } else {
+
+      final InMemoryPetDataAccessObject memoryDao =
+              new InMemoryPetDataAccessObject();
+
+      filterDao = memoryDao;
+      detailsDao = memoryDao;
+
+      System.out.println("[TEST MODE] In-memory");
+    }
+
+    // 2. Filtering use case
+
     final FilterPetsViewModel filterPetsViewModel =
             new FilterPetsViewModel("pet gallery");
 
@@ -39,42 +76,62 @@ public class PetGalleryTestMain {
 
     final FilterPetsInteractor filterPetsInteractor =
             new FilterPetsInteractor(
-                    petDao,
-                    filterPetsPresenter);
+                    filterDao,
+                    filterPetsPresenter
+            );
 
     final FilterPetsController filterPetsController =
             new FilterPetsController(filterPetsInteractor);
 
-    // Pet gallery and details use case
+    // 3. Gallery and pet details use case
+
     final PetGalleryView galleryView =
             new PetGalleryView(
                     viewModel -> new ViewPetDetailsController(
                             new ViewPetDetailsInteractor(
-                                    petDao,
+                                    detailsDao,
                                     new ViewPetDetailsPresenter(
                                             viewModel)
                             )
                     )
             );
 
+    // 4. Connect filtering
+
     galleryView.setFilterPetsController(
-            filterPetsController);
+            filterPetsController
+    );
 
     galleryView.setFilterPetsViewModel(
-            filterPetsViewModel);
+            filterPetsViewModel
+    );
 
     galleryView.setRole(
-            PetGalleryView.Role.VISITOR);
+            PetGalleryView.Role.VISITOR
+    );
 
-    // Directly load sample pets
-    galleryView.setPets(petDao.getAll());
+    // 5. Load pets directly from selected DAO
 
-    // Create test window
-    final JFrame frame =
-            new JFrame("Pet Gallery - In-Memory Test");
+    filterPetsController.execute(
+            "Breed",
+            "Size",
+            "Age",
+            "Gender"
+    );
+
+    galleryView.reloadViewModel();
+
+    // 6. Create test window
+
+    final JFrame frame = new JFrame(
+            USE_REAL_API
+                    ? "Pet Gallery - AWS API Test"
+                    : "Pet Gallery - In-Memory Test"
+    );
 
     frame.setDefaultCloseOperation(
-            JFrame.EXIT_ON_CLOSE);
+            JFrame.EXIT_ON_CLOSE
+    );
 
     frame.add(galleryView);
     frame.setSize(850, 620);

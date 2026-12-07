@@ -244,54 +244,9 @@ public final class Main {
         cards.add(applicationFormView, applicationFormViewModel.getViewName());
         new ViewManager(cards, cardLayout, viewManagerModel);
 
-//        // initial gallery load for user role = visitor
-//        filterPetsController.execute("Breed", "Size", "Age", "Gender");
-//        petGalleryView.reloadViewModel();
-
-
-        // TEMPORARY TEST: Display sample pets without AWS
-
-        final List<Pet> samplePets = List.of(
-
-                new Pet(
-                        "TEST-001",
-                        "Mochi",
-                        "Golden Retriever",
-                        "Female",
-                        true,
-                        2,
-                        25.5,
-                        ""
-                ),
-
-                new Pet(
-                        "TEST-002",
-                        "Luna",
-                        "British Shorthair",
-                        "Female",
-                        true,
-                        3,
-                        4.5,
-                        ""
-                ),
-
-                new Pet(
-                        "TEST-003",
-                        "Max",
-                        "German Shepherd",
-                        "Male",
-                        false,
-                        4,
-                        32.0,
-                        ""
-                )
-        );
-
-        petGalleryView.setPets(samplePets);
-
-        System.out.println(
-                "Number of sample pets: " + samplePets.size()
-        );
+        // initial gallery load for user role = visitor
+        filterPetsController.execute("Breed", "Size", "Age", "Gender");
+        petGalleryView.reloadViewModel();
 
 
         viewManagerModel.addPropertyChangeListener(evt -> {
@@ -321,9 +276,7 @@ public final class Main {
                 adopterView.refreshApplications();
             } else if (filterPetsViewModel.getViewName().equals(newValue)) {
                 // Refresh the gallery view when returning to it after navigating to another screen.
-//                petGalleryView.reloadViewModel();
-                // Temporarily disabled for sample pet testing
-                // petGalleryView.reloadViewModel();
+                petGalleryView.reloadViewModel();
             }
         });
 
