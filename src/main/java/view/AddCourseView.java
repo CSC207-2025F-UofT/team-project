@@ -4,6 +4,7 @@ import interface_adapter.add_course.AddCourseController;
 import interface_adapter.add_course.AddCourseState;
 import interface_adapter.add_course.AddCourseViewModel;
 import interface_adapter.add_course.AddCourseViewModelListener;
+import interface_adapter.undo.UndoController;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -30,6 +31,7 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
   private final JTextField coursesInputField = new JTextField(20);
   private final JLabel messageLabel = new JLabel(" ");
   private final JLabel coursesLabel = new JLabel(" ");
+  private UndoController undoController;
   private AddCourseController addCourseController;
 
   public AddCourseView(AddCourseViewModel addCourseViewModel) {
@@ -64,10 +66,18 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
       }
     });
 
+    final JButton undoButton = new JButton("Undo");
+    undoButton.addActionListener(evt -> {
+      if (undoController != null) {
+        undoController.execute();
+      }
+    });
+
     final JPanel buttons = new JPanel();
     buttons.setBackground(Color.WHITE);
     buttons.add(addButton);
     buttons.add(backButton);
+    buttons.add(undoButton);
 
     final JPanel column = new JPanel();
     column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
@@ -102,5 +112,8 @@ public class AddCourseView extends JPanel implements AddCourseViewModelListener 
 
   public void setAddCourseController(AddCourseController addCourseController) {
     this.addCourseController = addCourseController;
+  }
+  public void setUndoController(UndoController undoController) {
+    this.undoController = undoController;
   }
 }

@@ -6,6 +6,7 @@ import java.util.regex.Pattern;
 
 import entity.Student;
 import entity.StudentFactory;
+import use_case.undo.CommandHistory;
 
 /** The Interactor for the Add Course Use Case. */
 public class AddCourseInteractor implements AddCourseInputBoundary {
@@ -13,19 +14,21 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
   private final FileCourseDataAccessInterface fileDataAccessObject;
   private final MemoryCourseDataAccessInterface memoryDataAccessObject;
   private final AddCourseOutputBoundary addCoursePresenter;
+  private final CommandHistory commandHistory;
   private final StudentFactory studentFactory;
 
   public AddCourseInteractor(
           FileCourseDataAccessInterface fileDataAccessObject,
           MemoryCourseDataAccessInterface memoryDataAccessObject,
           AddCourseOutputBoundary addCoursePresenter,
-          StudentFactory studentFactory) {
+          StudentFactory studentFactory,
+          CommandHistory commandHistory) {
     this.fileDataAccessObject = fileDataAccessObject;
     this.memoryDataAccessObject = memoryDataAccessObject;
     this.addCoursePresenter = addCoursePresenter;
     this.studentFactory = studentFactory;
+    this.commandHistory = commandHistory;
   }
-
   @Override
   public void execute(AddCourseInputData addCourseInputData) {
     final String username = fileDataAccessObject.getCurrentUsername();
@@ -83,7 +86,7 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
             allCourses,
             student.getSkills(),
             student.getJobGroups());
-    fileDataAccessObject.save(updatedStudent);
+    commandHistory.run(new AddCourseCommand(fileDataAccessObject, student, updatedStudent));
 
     addCoursePresenter.prepareSuccessView(
         new AddCourseOutputData(addedCourses, rejectedCourses, allCourses));

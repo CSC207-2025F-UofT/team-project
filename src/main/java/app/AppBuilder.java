@@ -54,6 +54,12 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import use_case.undo.CommandHistory;
+import interface_adapter.undo.UndoController;
+import interface_adapter.undo.UndoPresenter;
+import use_case.undo.UndoInputBoundary;
+import use_case.undo.UndoInteractor;
+import use_case.undo.UndoOutputBoundary;
 import view.AddCourseView;
 import view.CreateJobGroupView;
 import view.JobListView;
@@ -71,6 +77,7 @@ import java.awt.*;
 public class AppBuilder {
   private final JPanel cardPanel = new JPanel();
   final StudentFactory studentFactory = new StudentFactory();
+  final CommandHistory commandHistory = new CommandHistory();
   final ViewManagerModel viewManagerModel = new ViewManagerModel();
 
   // set which data access implementation to use, can be any
@@ -266,15 +273,22 @@ public class AppBuilder {
         new AddCoursePresenter(viewManagerModel, addCourseViewModel);
 
     final AddCourseInputBoundary addCourseInteractor =
-        new AddCourseInteractor(
-            userDataAccessObject,
-            courseApiDataAccessObject,
-            addCourseOutputBoundary,
-            studentFactory);
-
+            new AddCourseInteractor(
+                    userDataAccessObject,
+                    courseApiDataAccessObject,
+                    addCourseOutputBoundary,
+                    studentFactory,
+                    commandHistory);
     final AddCourseController addCourseController = new AddCourseController(addCourseInteractor);
     addCourseView.setAddCourseController(addCourseController);
     loggedInView.setAddCourseController(addCourseController);
+
+    // Undo: uses the same commandHistory as AddCourseInteractor, and updates the Add Course page.
+    final UndoOutputBoundary undoOutputBoundary = new UndoPresenter(addCourseViewModel);
+    final UndoInputBoundary undoInteractor =
+            new UndoInteractor(commandHistory, userDataAccessObject, undoOutputBoundary);
+    final UndoController undoController = new UndoController(undoInteractor);
+    addCourseView.setUndoController(undoController);
     return this;
   }
 

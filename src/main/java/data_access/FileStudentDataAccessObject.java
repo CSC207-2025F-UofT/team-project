@@ -10,6 +10,7 @@ import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 import use_case.job_grouping.CreateJobGroupDataAccessInterface;
 import use_case.add_course.FileCourseDataAccessInterface;
+import use_case.undo.UndoDataAccessInterface;
 
 import java.io.*;
 import java.util.*;
@@ -22,7 +23,8 @@ public class FileStudentDataAccessObject
         SkillDataAccessInterface,
         CreateJobGroupDataAccessInterface,
         JobMatchStudentDataAccessInterface,
-        FileCourseDataAccessInterface {
+        FileCourseDataAccessInterface,
+        UndoDataAccessInterface {
 
   private static final String HEADER = "username,password";
 
