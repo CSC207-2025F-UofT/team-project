@@ -30,9 +30,9 @@ public class PlayerCardsManager implements PlayerCardsViewModelListener {
     public void playerCardsChanged() {
         PlayerCardsState state = viewModel.getState();
         updateCard(userPlayerCard, state.getUserPlayerPfp(), state.getUserName(),
-                state.getUserElo(), state.getSize(), state.getBackground(), state.getFont(), state.getTextColor());
+                state.getUserElo(), state.getSize(), state.getBackground(), state.getFont(), state.getForeground());
         updateCard(opponentPlayerCard, state.getOpponentPlayerPfp(), state.getOpponentName(),
-                state.getOpponentElo(), state.getSize(), state.getBackground(), state.getFont(), state.getTextColor());
+                state.getOpponentElo(), state.getSize(), state.getBackground(), state.getFont(), state.getForeground());
     }
 
     /**

@@ -1,21 +1,21 @@
 package interface_adapters.player_cards;
 
+import interface_adapters.DefaultViewstate;
+
 import java.awt.*;
 
-public class PlayerCardsState {
-    private String userPlayerPfp;
-    private String opponentPlayerPfp;
-    private String userName;
-    private String opponentName;
-    private int userElo;
-    private int opponentElo;
+public class PlayerCardsState extends DefaultViewstate {
+    private String userPlayerPfp = "";
+    private String opponentPlayerPfp = "";
+    private String userName = "No game loaded";
+    private String opponentName = "No game loaded";
+    private int userElo = 0;
+    private int opponentElo = 0;
     private int size = 60;
-    private Color background = new Color(100, 100, 100);
-    private Font font;
-    private Color textColor;
+    private Color background = new Color(72, 80, 84);
 
     public PlayerCardsState(String userPlayerPfp, String opponentPlayerPfp, String userName, String opponentName,
-                            int userElo, int opponentElo, int size, Color background, Font font, Color textColor) {
+                            int userElo, int opponentElo, int size, Color background) {
         this.userPlayerPfp = userPlayerPfp;
         this.opponentPlayerPfp = opponentPlayerPfp;
         this.userName = userName;
@@ -24,8 +24,6 @@ public class PlayerCardsState {
         this.opponentElo = opponentElo;
         this.size = size;
         this.background = background;
-        this.font = font;
-        this.textColor = textColor;
     }
 
     /**
@@ -48,8 +46,6 @@ public class PlayerCardsState {
         this.opponentElo = state.getOpponentElo();
         this.size = state.getSize();
         this.background = state.getBackground();
-        this.font = state.getFont();
-        this.textColor = state.getTextColor();
     }
 
     /**
@@ -172,43 +168,12 @@ public class PlayerCardsState {
         return background;
     }
 
+
     /**
      * Sets the background color of the player cards.
      * @param background the cards' background color
      */
     public void setBackground(Color background) {
         this.background = background;
-    }
-
-    /**
-     * Gets the font of the player cards.
-     * @return the cards' font
-     */
-    public Font getFont() {
-        return font;
-    }
-
-    /**
-     * Sets the font of the player cards
-     * @param font the cards' font
-     */
-    public void setFont(Font font) {
-        this.font = font;
-    }
-
-    /**
-     * Gets the text color of the player cards
-     * @return the cards' text color
-     */
-    public Color getTextColor() {
-        return textColor;
-    }
-
-    /**
-     * Sets the text color of the player cards
-     * @param textColor the cards' text color
-     */
-    public void setTextColor(Color textColor) {
-        this.textColor = textColor;
     }
 }

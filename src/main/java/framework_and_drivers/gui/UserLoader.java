@@ -1,5 +1,6 @@
 package framework_and_drivers.gui;
 
+import interface_adapters.DefaultViewstate;
 import interface_adapters.load.load_user.LoadUserController;
 import interface_adapters.load.load_user.LoadUserViewModel;
 import interface_adapters.load.load_user.LoadUserViewModelListener;
@@ -21,18 +22,18 @@ public class UserLoader extends JPanel implements LoadUserViewModelListener {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBackground(viewModel.getState().getBackground());
 
-        JLabel usernameInfo = new JLabel("Chess.com Username");
+        JLabel usernameInfo = new JLabel(viewModel.getState().getUsernameInfo());
         usernameInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
         usernameInfo.setFont(viewModel.getState().getFont());
-        usernameInfo.setForeground(Color.WHITE);
+        usernameInfo.setForeground(viewModel.getState().getForeground());
 
         // Username input bar
         userInput = new JTextField();
         userInput.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         userInput.setPreferredSize(new Dimension(200, 32));
-        userInput.setBackground(new Color(65, 75, 78));
-        userInput.setForeground(Color.WHITE);
-        userInput.setCaretColor(Color.WHITE);
+        userInput.setBackground(viewModel.getState().getInputBackground());
+        userInput.setForeground(viewModel.getState().getForeground());
+        userInput.setCaretColor(viewModel.getState().getForeground());
         userInput.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(90, 100, 103)),
                 BorderFactory.createEmptyBorder(5, 8, 5, 8)
@@ -41,10 +42,10 @@ public class UserLoader extends JPanel implements LoadUserViewModelListener {
 
         // Says whether the games were loaded from disk or downloaded and saved
         message = new JLabel(" ");
-        message.setForeground(new Color(150, 200, 150));
+        message.setForeground(viewModel.getState().getSuccessColor());
         message.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JButton enterUser = new JButton("Load Archives");
+        JButton enterUser = new JButton(viewModel.getState().getLoadButtonText());
         enterUser.setAlignmentX(Component.LEFT_ALIGNMENT);
         enterUser.setMaximumSize(new Dimension(Integer.MAX_VALUE, 35));
 
@@ -72,12 +73,11 @@ public class UserLoader extends JPanel implements LoadUserViewModelListener {
     public void userLoaded() {
         String outputMessage = viewModel.getState().getMessage();
         if (viewModel.getState().isFailFlag()) {
-            // TODO: swap out for viewmodel stuff
-            message.setForeground(Color.red);
+            message.setForeground(viewModel.getState().getErrorColor());
         } else if(viewModel.getState().isSameUser()){
-            message.setForeground(Color.yellow);
+            message.setForeground(viewModel.getState().getWarningColor());
         } else {
-            message.setForeground(Color.green);
+            message.setForeground(viewModel.getState().getSuccessColor());
             // Shows the username when a user is loaded automatically at startup
             userInput.setText(viewModel.getState().getUsername());
         }

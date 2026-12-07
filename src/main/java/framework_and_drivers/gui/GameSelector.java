@@ -32,18 +32,18 @@ public class GameSelector extends JPanel implements GamesListViewModelListener {
 
         setBorder(BorderFactory.createEmptyBorder(20, 15, 20, 15));
 
-        JLabel gameInfo = new JLabel("Select Game");
+        JLabel gameInfo = new JLabel(viewModel.getState().getGameListInfoText());
         gameInfo.setForeground(viewModel.getState().getForeground());
         gameInfo.setFont(viewModel.getState().getFont());
         gameInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
 
         gameSelector = new JComboBox<>();
-        gameSelector.setPreferredSize(new Dimension(210, 32));
-        gameSelector.setMaximumSize(new Dimension(210, 32));
+        gameSelector.setPreferredSize(viewModel.getState().getSize());
+        gameSelector.setMaximumSize(viewModel.getState().getSize());
         gameSelector.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JButton loadGameButton = new JButton("Load Game");
+        JButton loadGameButton = new JButton(viewModel.getState().getLoadGameButtonText());
         loadGameButton.setAlignmentX(Component.LEFT_ALIGNMENT);
         loadGameButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
 
@@ -73,8 +73,6 @@ public class GameSelector extends JPanel implements GamesListViewModelListener {
     @Override
     public void gameListChanged(){
         gameSelector.setModel(new DefaultComboBoxModel<>(viewModel.getState().getGames()));
-        setBackground(viewModel.getState().getBackground());
-        setForeground(viewModel.getState().getForeground());
     }
 
     /**

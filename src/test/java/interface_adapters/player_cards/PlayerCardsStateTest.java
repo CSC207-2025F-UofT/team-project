@@ -12,7 +12,7 @@ class PlayerCardsStateTest {
     @Test
     void constructorSetsEveryValue() {
         PlayerCardsState state =
-                new PlayerCardsState("a.png", "b.png", "enoch", "caleb", 67, 2000, 80, Color.BLACK, new Font(Font.SANS_SERIF, Font.BOLD, 13), Color.WHITE);
+                new PlayerCardsState("a.png", "b.png", "enoch", "caleb", 67, 2000, 80, Color.BLACK);
 
         assertEquals("a.png", state.getUserPlayerPfp());
         assertEquals("b.png", state.getOpponentPlayerPfp());
@@ -22,8 +22,6 @@ class PlayerCardsStateTest {
         assertEquals(2000, state.getOpponentElo());
         assertEquals(80, state.getSize());
         assertEquals(Color.BLACK, state.getBackground());
-        assertEquals(new Font(Font.SANS_SERIF, Font.BOLD, 13), state.getFont());
-        assertEquals(Color.WHITE, state.getTextColor());
     }
 
     @Test
@@ -52,7 +50,7 @@ class PlayerCardsStateTest {
     @Test
     void setStateCopiesEveryValue() {
         PlayerCardsState source =
-                new PlayerCardsState("a.png", "b.png", "enoch", "caleb", 67, 2000, 80, Color.BLACK, new Font(Font.SANS_SERIF, Font.BOLD, 13), Color.WHITE);
+                new PlayerCardsState("a.png", "b.png", "enoch", "caleb", 67, 2000, 80, Color.BLACK);
         PlayerCardsState target = new PlayerCardsState();
 
         target.setState(source);
@@ -65,7 +63,5 @@ class PlayerCardsStateTest {
         assertEquals(2000, target.getOpponentElo());
         assertEquals(80, target.getSize());
         assertEquals(Color.BLACK, target.getBackground());
-        assertEquals(new Font(Font.SANS_SERIF, Font.BOLD, 13), target.getFont());
-        assertEquals(Color.WHITE, target.getTextColor());
     }
 }

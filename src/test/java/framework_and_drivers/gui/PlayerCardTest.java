@@ -13,7 +13,7 @@ import java.util.List;
 import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 
-import framework_and_drivers.GUI.PlayerCard;
+import framework_and_drivers.gui.PlayerCard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

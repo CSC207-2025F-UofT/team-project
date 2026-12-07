@@ -6,25 +6,7 @@ import java.util.ArrayList;
 public class PlayerCardsViewModel {
     private final ArrayList<PlayerCardsViewModelListener> listeners = new ArrayList<>();
 
-    private final PlayerCardsState state;
-
-    /**
-     * Creates the view model with placeholder cards shown before any game is loaded.
-     */
-    public PlayerCardsViewModel() {
-        state = new PlayerCardsState(
-                "",
-                "",
-                "No game loaded",
-                "No game loaded",
-                0,
-                0,
-                60,
-                new Color(72, 80, 84),
-                new Font("SansSerif", Font.BOLD, 13),
-                new Color(180, 185, 190)
-        );
-    }
+    private final PlayerCardsState state = new PlayerCardsState();
 
     public void addListener(PlayerCardsViewModelListener listener) {
         listeners.add(listener);

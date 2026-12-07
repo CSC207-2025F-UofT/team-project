@@ -22,17 +22,18 @@ public class MonthSelector extends JPanel implements MonthListViewModelListener 
         viewModel.addListener(this);
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBackground(viewModel.getState().getBackground());
+        setForeground(viewModel.getState().getForeground());
 
         setBorder(BorderFactory.createEmptyBorder(20, 15, 20, 15));
 
-        JLabel monthInfo = new JLabel("Select Month");
+        JLabel monthInfo = new JLabel(viewModel.getState().getMonthInfoText());
         monthInfo.setForeground(viewModel.getState().getForeground());
         monthInfo.setFont(viewModel.getState().getFont());
         monthInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         monthSelector = new JComboBox<>();
-        monthSelector.setPreferredSize(new Dimension(210, 32));
-        monthSelector.setMaximumSize(new Dimension(210, 32));
+        monthSelector.setPreferredSize(viewModel.getState().getSize());
+        monthSelector.setMaximumSize(viewModel.getState().getSize());
         monthSelector.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         monthSelector.addActionListener(e -> {

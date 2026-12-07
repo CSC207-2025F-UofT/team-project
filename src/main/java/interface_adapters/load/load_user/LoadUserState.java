@@ -1,16 +1,16 @@
 package interface_adapters.load.load_user;
 
+import interface_adapters.DefaultViewstate;
+
 import java.awt.*;
 
-public class LoadUserState {
-    private final Color foreground = new Color(245, 245, 245);
-    private final Font font = new Font("SansSerif", Font.BOLD, 13);
-    private final Color background = new Color(45, 52, 54);
-    private final Color warningColor = Color.red;
+public class LoadUserState extends DefaultViewstate {
     private boolean failFlag;
     private boolean sameUser;
     private String username = "";
     private String message = "";
+    private final String usernameInfo = "Chess.com Username";
+    private final String loadButtonText = "Load Archives";
 
     public boolean isFailFlag() {
         return failFlag;
@@ -44,19 +44,11 @@ public class LoadUserState {
         this.message = message;
     }
 
-    public Color getForeground() {
-        return foreground;
+    public String getUsernameInfo() {
+        return usernameInfo;
     }
 
-    public Font getFont() {
-        return font;
-    }
-
-    public Color getBackground() {
-        return background;
-    }
-
-    public Color getWarningColor() {
-        return warningColor;
+    public String getLoadButtonText() {
+        return loadButtonText;
     }
 }

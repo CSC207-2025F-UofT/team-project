@@ -1,15 +1,17 @@
 package interface_adapters.load.game_list;
 
+import interface_adapters.DefaultViewstate;
+
 import java.awt.*;
 
 /**
  * Represents the presentation state for the games list view
  */
-public class GamesListState {
+public class GamesListState extends DefaultViewstate {
     private String[] games;
-    private Color foreground = new Color(245, 245, 245);
-    private Color background = new Color(45, 52, 54);
-    private Font font = new Font("SansSerif", Font.BOLD, 13);
+    private final String gameListInfoText = "Select Game";
+    private final String loadGameButtonText = "Load Game";
+    private final Dimension size = new Dimension(210, 32);
 
     /**
      * Returns the array of display labels for the games in the list
@@ -27,39 +29,15 @@ public class GamesListState {
         this.games = games;
     }
 
-    /**
-     * Returns the foreground color used
-     * @return the foreground color
-     */
-    public Color getForeground() {return foreground;}
+    public String getGameListInfoText() {
+        return gameListInfoText;
+    }
 
-    /**
-     * Sets the foreground color used
-     * @param foreground the foreground color to set
-     */
-    public void setForeground(Color foreground) {this.foreground = foreground;}
+    public Dimension getSize() {
+        return size;
+    }
 
-    /**
-     * Returns the background color used
-     * @return the background color
-     */
-    public Color getBackground() {return background;}
-
-    /**
-     * Sets the background color used
-     * @param background the background color to set
-     */
-    public void setBackground(Color background) {this.background = background;}
-
-    /**
-     * Returns the font used
-     * @return the font
-     */
-    public Font getFont() {return font;}
-
-    /**
-     * Sets the font used
-     * @param font the font to set
-     */
-    public void setFont(Font font) {this.font = font;}
+    public String getLoadGameButtonText() {
+        return loadGameButtonText;
+    }
 }
