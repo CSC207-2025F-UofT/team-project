@@ -5,14 +5,25 @@ public class RemovePlannedPortionOutputData {
     private final double protein;
     private final double carbs;
     private final double fat;
+    private final boolean complete;
 
     public RemovePlannedPortionOutputData(
             double calories, double protein,
             double carbs, double fat) {
+        this(calories, protein, carbs, fat, true);
+    }
+
+    public RemovePlannedPortionOutputData(double calories, double protein, double carbs, double fat,
+                                          boolean complete) {
         this.calories = calories;
         this.protein = protein;
         this.carbs = carbs;
         this.fat = fat;
+        this.complete = complete;
+    }
+
+    public boolean isComplete() {
+        return complete;
     }
 
     public double getCalories() { return calories; }

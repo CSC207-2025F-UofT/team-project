@@ -5,7 +5,9 @@ import use_case.meal_generator.generate_meal.GenerateMealOutputData.GeneratedDis
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeNutrition;
 
 /** Stores display-ready ingredient choices, recipe candidates, and search status. */
 public final class GenerateMealViewModel {
@@ -18,8 +20,14 @@ public final class GenerateMealViewModel {
         return ingredients;
     }
 
+    public void addIngredientChoicesListener(PropertyChangeListener listener) {
+        changes.addPropertyChangeListener("ingredients", listener);
+    }
+
     void setIngredients(List<Ingredient> ingredients) {
+        List<Ingredient> previous = this.ingredients;
         this.ingredients = List.copyOf(ingredients);
+        changes.firePropertyChange("ingredients", previous, this.ingredients);
     }
 
     public List<Recipe> getRecipes() {
@@ -61,6 +69,22 @@ public final class GenerateMealViewModel {
         changes.firePropertyChange("result", null, this);
     }
 
+    public void addIngredientCorrectionListener(PropertyChangeListener listener) {
+        changes.addPropertyChangeListener("ingredientCorrection", listener);
+    }
+
+    void publishIngredientCorrection(int index, RecipeNutrition previous, Recipe recipe, String message) {
+        if (index < 0 || index >= recipes.size() || recipes.get(index).nutrition != previous) {
+            return;
+        }
+        if (recipe != null) {
+            List<Recipe> corrected = new ArrayList<>(recipes);
+            corrected.set(index, recipe);
+            recipes = List.copyOf(corrected);
+        }
+        changes.firePropertyChange("ingredientCorrection", index, message);
+    }
+
     public void addMealSlotChoicesListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener("mealSlotChoices", listener);
     }
@@ -89,10 +113,15 @@ public final class GenerateMealViewModel {
         public final String missingIngredients;
         public final List<Row> rows;
         public final String instructions;
+        public final String originalSummary;
+        public final boolean adjusted;
+        public final List<IngredientDetails> ingredientDetails;
+        final RecipeNutrition nutrition;
 
         Recipe(String tabTitle, String title, String tableTitle, String summary,
                String missingIngredients, List<Row> rows, String instructions,
-               List<String> dishPreview, GeneratedDish generatedDish, String saveUnavailableReason) {
+               List<String> dishPreview, GeneratedDish generatedDish, String saveUnavailableReason,
+               String originalSummary, boolean adjusted, List<IngredientDetails> ingredientDetails, RecipeNutrition nutrition) {
             this.tabTitle = tabTitle;
             this.title = title;
             this.tableTitle = tableTitle;
@@ -101,12 +130,35 @@ public final class GenerateMealViewModel {
             this.rows = List.copyOf(rows);
             this.instructions = instructions;
             this.dishPreview = List.copyOf(dishPreview);
+            this.originalSummary = originalSummary;
+            this.adjusted = adjusted;
+            this.ingredientDetails = List.copyOf(ingredientDetails);
+            this.nutrition = nutrition;
             this.generatedDish = generatedDish;
             this.saveUnavailableReason = saveUnavailableReason;
         }
 
+        public boolean isIncomplete() {
+            return generatedDish != null && generatedDish.isIncomplete();
+        }
+
         public boolean canSave() {
             return generatedDish != null;
+        }
+    }
+
+    /** Display data and editable references for one original recipe row. */
+    public static final class IngredientDetails {
+        public final String measure;
+        public final String weightStatus;
+        public final String nutritionStatus;
+        public final List<String> inputs;
+
+        IngredientDetails(String measure, String weightStatus, String nutritionStatus, List<String> inputs) {
+            this.measure = measure;
+            this.weightStatus = weightStatus;
+            this.nutritionStatus = nutritionStatus;
+            this.inputs = List.copyOf(inputs);
         }
     }
 
@@ -145,19 +197,25 @@ public final class GenerateMealViewModel {
 
     public static final class Ingredient {
         private final String foodId;
-        private final String label;
+        private final String name;
+        private final String calories;
 
-        Ingredient(String foodId, String label) {
+        Ingredient(String foodId, String name, String calories) {
             this.foodId = foodId;
-            this.label = label;
+            this.name = name;
+            this.calories = calories;
         }
 
         public String getFoodId() {
             return foodId;
         }
 
+        public String getName() {
+            return name;
+        }
+
         public String getLabel() {
-            return label;
+            return name + " (" + calories + ")";
         }
     }
 

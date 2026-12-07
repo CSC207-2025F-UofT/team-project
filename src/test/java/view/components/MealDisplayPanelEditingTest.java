@@ -151,12 +151,12 @@ class MealDisplayPanelEditingTest {
     }
 
     @Test
-    void showsTheNutritionEstimateNoteOnlyUnderTheGeneratedDish() throws Exception {
+    void marksPartialDishAndAggregateNutrition() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             MealDisplayPanel panel = new MealDisplayPanel("Planned");
-            NutritionTotals dishNutrition = new NutritionTotals(400, 20, 40, 12);
+            NutritionTotals dishNutrition = NutritionTotals.fromKnown(400.0, 20.0, null, 12.0);
             FoodPortion dish = new FoodPortion("dish-4cb7cdb7-a7fd-4c86-8e29-058d60f943dc",
-                    "Salmon Bowl", 250, dishNutrition);
+                    "Salmon Bowl", 250, dishNutrition, true);
             FoodPortion rice = new FoodPortion("rice", "Rice", 80, new NutritionTotals(100, 2, 20, 0));
             NutritionTotals total = dishNutrition.add(rice.getNutrition());
             panel.updateData(List.of(new MealDisplayData("dinner", "Dinner", List.of(dish, rice), total)), total);
@@ -165,13 +165,13 @@ class MealDisplayPanelEditingTest {
             assertNotNull(disclosure);
             disclosure.doClick();
 
-            JLabel dishName = findLabel(panel, "Salmon Bowl — 250.0 g");
+            JLabel dishName = findLabel(panel, "Salmon Bowl — 250.0 g known weight");
             JLabel foodName = findLabel(panel, "Rice — 80.0 g");
             assertNotNull(dishName);
             assertNotNull(foodName);
-            String note = "Nutrition estimate includes main ingredients only.";
-            assertNotNull(findLabel(dishName.getParent(), note));
-            assertNull(findLabel(foodName.getParent(), note));
+            assertNotNull(findLabel(dishName.getParent(), "400.0 kcal · partial nutrition"));
+            assertNotNull(findLabel(foodName.getParent(), "100.0 kcal"));
+            assertNotNull(findLabel(panel, "Partial nutrition: 500.0 kcal"));
         });
     }
 

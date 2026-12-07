@@ -291,9 +291,9 @@ public class DailySummaryView extends JPanel {
         PortionChoice[] choices = new PortionChoice[portions.size()];
         for (int index = 0; index < portions.size(); index++) {
             FoodPortion portion = portions.get(index);
-            choices[index] = new PortionChoice(index, String.format(Locale.US,
-                    "%d. %s — %.1f g", index + 1,
-                    portion.getFoodName(), portion.getQuantityGrams()));
+            String weight = portion.hasPartialWeight() ? "incomplete weight"
+                    : String.format(Locale.US, "%.1f g", portion.getQuantityGrams());
+            choices[index] = new PortionChoice(index, (index + 1) + ". " + portion.getFoodName() + " — " + weight);
         }
         PortionChoice selected = (PortionChoice) JOptionPane.showInputDialog(this,
                 "Choose a planned food portion:", "Remove Food from " + meal.getSlotName(),
@@ -329,19 +329,24 @@ public class DailySummaryView extends JPanel {
         }
 
         List<FoodPortion> portions = meal.getPlannedPortions();
-        PortionChoice[] choices = new PortionChoice[portions.size()];
+        List<PortionChoice> choices = new ArrayList<>();
         for (int index = 0; index < portions.size(); index++) {
             FoodPortion portion = portions.get(index);
-            choices[index] = new PortionChoice(index, String.format(Locale.US,
-                    "%d. %s — %.1f g", index + 1,
-                    portion.getFoodName(), portion.getQuantityGrams()));
+            if (!portion.hasPartialWeight()) {
+                choices.add(new PortionChoice(index, String.format(Locale.US, "%d. %s — %.1f g",
+                        index + 1, portion.getFoodName(), portion.getQuantityGrams())));
+            }
         }
-        int initialIndex = Math.min(selectedPlannedPortions.getOrDefault(slotId, 0),
-                choices.length - 1);
-        JComboBox<PortionChoice> portionBox = new JComboBox<>(choices);
-        portionBox.setSelectedIndex(initialIndex);
-        JTextField gramsField = new JTextField(
-                Double.toString(portions.get(initialIndex).getQuantityGrams()));
+        if (choices.isEmpty()) {
+            messageLabel.setText("This meal has no portions with a complete weight to edit.");
+            return;
+        }
+        int lastSelected = selectedPlannedPortions.getOrDefault(slotId, 0);
+        PortionChoice initial = choices.stream().filter(choice -> choice.index == lastSelected)
+                .findFirst().orElse(choices.get(0));
+        JComboBox<PortionChoice> portionBox = new JComboBox<>(choices.toArray(PortionChoice[]::new));
+        portionBox.setSelectedItem(initial);
+        JTextField gramsField = new JTextField(Double.toString(portions.get(initial.index).getQuantityGrams()));
         portionBox.addActionListener(event -> {
             PortionChoice selected = (PortionChoice) portionBox.getSelectedItem();
             if (selected != null) {

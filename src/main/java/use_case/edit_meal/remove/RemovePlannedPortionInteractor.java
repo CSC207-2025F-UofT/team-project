@@ -86,7 +86,8 @@ public class RemovePlannedPortionInteractor
                             totals.getCalories(),
                             totals.getProtein(),
                             totals.getCarbs(),
-                            totals.getFat()));
+                            totals.getFat(),
+                            totals.isComplete()));
         }
         catch (PlannedMealDataAccessException exception) {
             presenter.prepareFailView(

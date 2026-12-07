@@ -12,6 +12,11 @@ package entity;
  * instead of modifying the existing object.
  */
 public class NutritionTotals {
+    public static final int MISSING_CALORIES = 1;
+    public static final int MISSING_PROTEIN = 2;
+    public static final int MISSING_CARBS = 4;
+    public static final int MISSING_FAT = 8;
+    private final int missingNutrients;
 
     // Energy measured in kilocalories (kcal).
     private final double calories;
@@ -40,6 +45,15 @@ public class NutritionTotals {
     public NutritionTotals(double calories, double protein,
                            double carbs, double fat) {
 
+        this(calories, protein, carbs, fat, 0);
+    }
+
+    /** Creates totals with a mask indicating which values have missing contributions. */
+    public NutritionTotals(double calories, double protein, double carbs, double fat, int missingNutrients) {
+        if ((missingNutrients & ~15) != 0) {
+            throw new IllegalArgumentException("Invalid missing nutrient mask.");
+        }
+        this.missingNutrients = missingNutrients;
         // Ensure all nutritional values are valid before storing them.
         if (!Double.isFinite(calories)
                 || !Double.isFinite(protein)
@@ -58,6 +72,26 @@ public class NutritionTotals {
         this.protein = protein;
         this.carbs = carbs;
         this.fat = fat;
+    }
+
+    /** Builds a partial contribution while preserving the difference between unknown and zero. */
+    public static NutritionTotals fromKnown(Double calories, Double protein, Double carbs, Double fat) {
+        int missing = (calories == null ? MISSING_CALORIES : 0) | (protein == null ? MISSING_PROTEIN : 0)
+                | (carbs == null ? MISSING_CARBS : 0) | (fat == null ? MISSING_FAT : 0);
+        return new NutritionTotals(calories == null ? 0 : calories, protein == null ? 0 : protein,
+                carbs == null ? 0 : carbs, fat == null ? 0 : fat, missing);
+    }
+
+    public int getMissingNutrients() {
+        return missingNutrients;
+    }
+
+    public boolean isComplete() {
+        return missingNutrients == 0;
+    }
+
+    public boolean isKnown(int nutrient) {
+        return (missingNutrients & nutrient) == 0;
     }
 
     /**
@@ -113,7 +147,8 @@ public class NutritionTotals {
                 calories + other.calories,
                 protein + other.protein,
                 carbs + other.carbs,
-                fat + other.fat
+                fat + other.fat,
+                missingNutrients | other.missingNutrients
         );
     }
 
@@ -144,7 +179,8 @@ public class NutritionTotals {
                 calories * factor,
                 protein * factor,
                 carbs * factor,
-                fat * factor
+                fat * factor,
+                missingNutrients
         );
     }
 }

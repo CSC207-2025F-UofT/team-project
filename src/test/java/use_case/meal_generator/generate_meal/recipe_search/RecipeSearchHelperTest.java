@@ -194,6 +194,42 @@ class RecipeSearchHelperTest {
     }
 
     @Test
+    void prefersIngredientSpecificProviderConversionAndFallsBackToLocalReferences() throws Exception {
+        FoodItem egg = new FoodItem("egg", "Whole Egg", new NutritionTotals(143, 13, 1, 10));
+        FoodItem oil = new FoodItem("oil", "Olive Oil", new NutritionTotals(884, 0, 0, 100));
+        RecipeSearchDataAccessInterface source = gateway("Recipe provider", terms -> List.of(recipe(
+                new RecipeSearchDataAccessInterface.Ingredient("Egg", "1 large, beaten", null),
+                new RecipeSearchDataAccessInterface.Ingredient("Olive Oil", "½ tbsp", null))));
+        List<String> conversions = new ArrayList<>();
+        PortionDataAccess portions = new PortionDataAccess() {
+            @Override
+            public double toGrams(String name, double amount, String unit) throws IOException {
+                conversions.add(name + " " + amount + " " + unit);
+                if (name.equals("Egg")) {
+                    return 52;
+                }
+                throw new IOException("Volume conversion unavailable");
+            }
+
+            @Override
+            public Map<String, Estimate> estimatePortions(List<String> ingredientLines) {
+                throw new AssertionError("All weights and references were resolved");
+            }
+        };
+
+        RecipeSearchOutputData.Recipe selected = successfulSearch(
+                new RecipeSearchHelper(List.of(source), portions), List.of(salmon(), egg, oil), 400).recipes.get(0);
+        assertEquals(List.of("Egg 1.0 large", "Olive Oil 0.5 tablespoon"), conversions);
+        assertEquals(RecipeNutrition.WeightSource.DIRECT, selected.nutrition.ingredients.get(0).weightSource);
+        assertEquals(RecipeNutrition.WeightSource.PROVIDER_ESTIMATE, selected.nutrition.ingredients.get(1).weightSource);
+        assertEquals(RecipeNutrition.WeightSource.LOCAL_ESTIMATE, selected.nutrition.ingredients.get(2).weightSource);
+        assertEquals(52.0, selected.original.rows.get(1).grams);
+        assertEquals(6.75, selected.original.rows.get(2).grams);
+        assertEquals(400.0, selected.calories, 1e-9);
+        assertEquals(52 / 6.75, selected.rows.get(1).grams / selected.rows.get(2).grams, 1e-9);
+    }
+
+    @Test
     void searchesWithTheBaseNameAndKeepsUserNutritionForTheMatchingFood() throws Exception {
         FoodItem canned = new FoodItem("canned", "Beef, cured, corned beef, canned",
                 new NutritionTotals(250, 10, 0, 10));

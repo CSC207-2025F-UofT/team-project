@@ -17,7 +17,8 @@ public class SwapPlannedMealsPresenter implements SwapPlannedMealsOutputBoundary
     @Override
     public void prepareSuccessView(SwapPlannedMealsOutputData outputData) {
         viewModel.update(String.format(Locale.US,
-                "Meals swapped. First: %.1f kcal; second: %.1f kcal; day: %.1f kcal.",
+                "Meals swapped.%s First %.1f kcal · Second %.1f kcal · Day %.1f kcal",
+                outputData.areCaloriesComplete() ? "" : " Partial calorie totals.",
                 outputData.getFirstMealCalories(), outputData.getSecondMealCalories(),
                 outputData.getDailyCalories()), true);
     }

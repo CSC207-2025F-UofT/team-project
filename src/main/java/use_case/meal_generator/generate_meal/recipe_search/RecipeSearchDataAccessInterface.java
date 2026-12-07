@@ -90,6 +90,8 @@ public interface RecipeSearchDataAccessInterface {
         public final String name;
         /** Original amount and unit, or an empty string when unavailable. */
         public final String measure;
+        /** Equivalent provider measure used for conversion, when supplied. */
+        public final String conversionMeasure;
         /** Kilocalories for the original ingredient amount, or null when unavailable. */
         public final Double calories;
         public final Macros macros;
@@ -104,8 +106,13 @@ public interface RecipeSearchDataAccessInterface {
         }
 
         public Ingredient(String name, String measure, Double calories, Macros macros) {
+            this(name, measure, measure, calories, macros);
+        }
+
+        public Ingredient(String name, String measure, String conversionMeasure, Double calories, Macros macros) {
             this.name = Objects.requireNonNull(name);
             this.measure = Objects.requireNonNullElse(measure, "");
+            this.conversionMeasure = Objects.requireNonNullElse(conversionMeasure, this.measure);
             this.calories = calories;
             this.macros = Objects.requireNonNull(macros);
         }
@@ -166,6 +173,10 @@ public interface RecipeSearchDataAccessInterface {
         public final Macros macros;
 
         public IngredientNutrition(String name, double calories, Macros macros) {
+            this(name, Double.valueOf(calories), macros);
+        }
+
+        public IngredientNutrition(String name, Double calories, Macros macros) {
             this.name = Objects.requireNonNull(name);
             this.calories = Macros.validAmount(calories);
             this.macros = Objects.requireNonNull(macros);

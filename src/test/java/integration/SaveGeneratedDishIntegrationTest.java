@@ -69,6 +69,41 @@ class SaveGeneratedDishIntegrationTest {
     private final Output output = new Output();
 
     @Test
+    void requiresAcknowledgementAndPersistsKnownZeroSeparatelyFromUnknown(@TempDir Path directory) throws Exception {
+        Path foodsFile = directory.resolve("foods.json");
+        Path historyFile = directory.resolve("history.json");
+        JsonFoodDataAccessObject foodBank = new JsonFoodDataAccessObject(foodsFile);
+        foodBank.addFood(SALMON);
+        byte[] foodsBefore = Files.readAllBytes(foodsFile);
+        JsonUserHistoryDataAccessObject history = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
+        createPlan(history);
+        byte[] historyBefore = Files.readAllBytes(historyFile);
+        DishSnapshot partial = new DishSnapshot("Unknown serving", 0,
+                NutritionTotals.fromKnown(null, 0.0, null, 2.0), true);
+        SaveGeneratedDishInputBoundary useCase = saveUseCase(history);
+
+        useCase.execute(new SaveGeneratedDishInputData(DATE, SLOT, partial));
+        assertFalse(output.result.success);
+        assertArrayEquals(historyBefore, Files.readAllBytes(historyFile));
+
+        useCase.execute(new SaveGeneratedDishInputData(DATE, SLOT, partial, true));
+        assertTrue(output.result.success);
+        var reopened = new JsonUserHistoryDataAccessObject(historyFile, foodBank);
+        FoodPortion saved = portions(reopened).get(1);
+        assertTrue(saved.hasPartialWeight());
+        assertEquals(0.0, saved.getQuantityGrams());
+        NutritionTotals nutrition = saved.getNutrition();
+        assertEquals(0.0, nutrition.getProtein());
+        assertEquals(0.0, nutrition.getCalories());
+        assertTrue(nutrition.isKnown(NutritionTotals.MISSING_PROTEIN));
+        assertFalse(nutrition.isKnown(NutritionTotals.MISSING_CALORIES));
+        assertFalse(nutrition.isKnown(NutritionTotals.MISSING_CARBS));
+        assertFalse(reopened.findPlanByDate(DATE).getTotalNutrition().isComplete());
+        assertTrue(portions(reopened).get(0).getNutrition().isComplete());
+        assertArrayEquals(foodsBefore, Files.readAllBytes(foodsFile));
+    }
+
+    @Test
     void restartsWithBothDishesAndSupportsExistingPortionEdits(@TempDir Path directory) throws Exception {
         Path foodsFile = directory.resolve("foods.json");
         Path historyFile = directory.resolve("history.json");

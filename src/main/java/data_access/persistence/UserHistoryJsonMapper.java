@@ -30,6 +30,7 @@ public final class UserHistoryJsonMapper {
         data.protein = nutrition.getProtein();
         data.carbs = nutrition.getCarbs();
         data.fat = nutrition.getFat();
+        data.missingNutrients = nutrition.isComplete() ? null : nutrition.getMissingNutrients();
 
         return data;
     }
@@ -43,7 +44,8 @@ public final class UserHistoryJsonMapper {
                 require(data.calories, "Calories"),
                 require(data.protein, "Protein"),
                 require(data.carbs, "Carbs"),
-                require(data.fat, "Fat")
+                require(data.fat, "Fat"),
+                data.missingNutrients == null ? 0 : data.missingNutrients
         );
     }
 
@@ -57,6 +59,7 @@ public final class UserHistoryJsonMapper {
         data.foodId = portion.getFoodId();
         data.foodName = portion.getFoodName();
         data.quantityGrams = portion.getQuantityGrams();
+        data.partialWeight = portion.hasPartialWeight() ? Boolean.TRUE : null;
         data.nutrition = toNutritionData(
                 portion.getNutrition());
 
@@ -72,7 +75,8 @@ public final class UserHistoryJsonMapper {
                 data.foodId,
                 data.foodName,
                 require(data.quantityGrams, "Food quantity"),
-                toNutritionTotals(data.nutrition)
+                toNutritionTotals(data.nutrition),
+                Boolean.TRUE.equals(data.partialWeight)
         );
     }
 

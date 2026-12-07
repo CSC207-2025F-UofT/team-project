@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
+import use_case.meal_generator.generate_meal.GenerateMealInputData.IngredientCorrection;
 import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary.RecipeFailureReason;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.GeneratedDish;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
@@ -82,34 +83,84 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
         outputBoundary.prepareSuccessView(GenerateMealOutputData.forRecipes(recipes), isCurrent);
     }
 
+    @Override
+    public void correctIngredient(IngredientCorrection correction) {
+        GenerateMealOutputData.Recipe recipe;
+        try {
+            recipe = toGeneratedRecipe(correction.recipe.correct(correction.ingredientIndex,
+                    optionalNumber(correction.grams), optionalNumber(correction.calories),
+                    optionalNumber(correction.protein), optionalNumber(correction.carbs), optionalNumber(correction.fat)));
+        } catch (IllegalArgumentException exception) {
+            outputBoundary.prepareIngredientCorrection(correction.recipeIndex, correction.recipe, null,
+                    "Enter a positive weight and nonnegative nutrition values, or leave unknown fields blank.");
+            return;
+        }
+        outputBoundary.prepareIngredientCorrection(correction.recipeIndex, correction.recipe, recipe, "");
+    }
+
+    private static Double optionalNumber(String text) {
+        return text.isBlank() ? null : Double.valueOf(text.strip());
+    }
+
     private static GenerateMealOutputData.Recipe toGeneratedRecipe(RecipeSearchOutputData.Recipe recipe) {
         List<GenerateMealOutputData.Row> rows = recipe.rows.stream()
                 .map(GenerateMealInteractor::toGeneratedRow)
                 .collect(Collectors.toList());
 
-        RecipeSearchOutputData.MainIngredients main = recipe.mainIngredients;
-        List<GenerateMealOutputData.Row> mainRows = main.rows.stream()
-                .map(GenerateMealInteractor::toGeneratedRow)
-                .collect(Collectors.toList());
-
-        GenerateMealOutputData.MainIngredients mainIngredients =
-                new GenerateMealOutputData.MainIngredients(
-                        mainRows, main.grams, main.calories,
-                        main.macros.protein, main.macros.carbs, main.macros.fat);
-
-        String saveUnavailableReason = recipe.title == null || recipe.title.isBlank()
-                ? "The recipe title is missing." : mainIngredients.saveUnavailableReason();
-        GeneratedDish generatedDish = null;
-        if (saveUnavailableReason.isEmpty()) {
-            NutritionTotals nutrition = new NutritionTotals(mainIngredients.calories,
-                    mainIngredients.protein, mainIngredients.carbs, mainIngredients.fat);
-            generatedDish = new GeneratedDish(recipe.title, mainIngredients.grams, nutrition);
-        }
+        GenerateMealOutputData.MainIngredients mainIngredients = toTotals(recipe.mainIngredients);
+        String saveUnavailableReason = resultSaveUnavailableReason(recipe, mainIngredients);
+        GeneratedDish generatedDish = saveUnavailableReason.isEmpty()
+                ? new GeneratedDish(recipe.title, mainIngredients.knownGrams,
+                        mainIngredients.knownNutrition, mainIngredients.grams == null)
+                : null;
 
         return new GenerateMealOutputData.Recipe(recipe.source,
                 recipe.title == null ? "" : recipe.title,
                 recipe.missingIngredientNames, rows, recipe.calories,
-                recipe.instructions, mainIngredients, generatedDish, saveUnavailableReason);
+                recipe.instructions, mainIngredients, generatedDish, saveUnavailableReason,
+                recipe.original == null ? null : toTotals(recipe.original), recipe.nutrition);
+    }
+
+    private static String resultSaveUnavailableReason(RecipeSearchOutputData.Recipe recipe,
+                                                      GenerateMealOutputData.MainIngredients totals) {
+        if (recipe.title == null || recipe.title.isBlank()) {
+            return "The recipe title is missing.";
+        }
+        if (totals.rows.isEmpty()) {
+            return "No ingredient data is available.";
+        }
+        if (recipe.nutrition == null) {
+            String reason = totals.saveUnavailableReason();
+            if (!reason.isEmpty()) {
+                return reason;
+            }
+        }
+        return totals.knownNutrition == null ? "Recipe weight or nutrition is out of range." : "";
+    }
+
+    private static GenerateMealOutputData.MainIngredients toTotals(RecipeSearchOutputData.MainIngredients totals) {
+        List<GenerateMealOutputData.Row> rows =
+                totals.rows.stream().map(GenerateMealInteractor::toGeneratedRow).collect(Collectors.toList());
+        double knownGrams = 0;
+        NutritionTotals nutrition = new NutritionTotals(0, 0, 0, 0);
+        try {
+            for (GenerateMealOutputData.Row row : rows) {
+                if (row.grams != null) {
+                    if (!Double.isFinite(row.grams) || row.grams <= 0) {
+                        throw new IllegalArgumentException("Ingredient weight is out of range.");
+                    }
+                    knownGrams += row.grams;
+                }
+                nutrition = nutrition.add(NutritionTotals.fromKnown(row.calories, row.protein, row.carbs, row.fat));
+            }
+        } catch (IllegalArgumentException exception) {
+            nutrition = null;
+        }
+        if (!totals.validRange || !Double.isFinite(knownGrams)) {
+            nutrition = null;
+        }
+        return new GenerateMealOutputData.MainIngredients(rows, totals.grams, totals.calories,
+                totals.macros.protein, totals.macros.carbs, totals.macros.fat, nutrition, knownGrams);
     }
 
     private static GenerateMealOutputData.Row toGeneratedRow(RecipeSearchOutputData.Row row) {

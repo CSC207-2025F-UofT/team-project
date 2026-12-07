@@ -54,6 +54,18 @@ class SpoonacularRecipeClientTest {
     }
 
     @Test
+    void preservesTheRecipeMeasureAlongsideTheProviderConversion() {
+        var json = JsonParser.parseString("{\"extendedIngredients\":[{\"id\":1,\"name\":\"olive oil\","
+                + "\"original\":\"1 tablespoon olive oil\","
+                + "\"measures\":{\"metric\":{\"amount\":13.5,\"unitShort\":\"g\"}}}]}")
+                .getAsJsonObject();
+
+        var oil = SpoonacularRecipeClient.parseIngredients(json).get(0);
+        assertEquals("1 tablespoon olive oil", oil.measure);
+        assertEquals("13.5 g", oil.conversionMeasure);
+    }
+
+    @Test
     void returnsNoIngredientsWhenIngredientDetailsAreMissing() {
         var response = JsonParser.parseString("{\"servings\":2}").getAsJsonObject();
 

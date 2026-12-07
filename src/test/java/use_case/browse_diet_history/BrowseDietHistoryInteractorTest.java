@@ -4,6 +4,9 @@ import entity.DailyFoodLog;
 import entity.DailyMealPlan;
 import entity.FoodPortion;
 import entity.NutritionTotals;
+import interface_adapter.browse_diet_history.BrowseDietHistoryPresenter;
+import interface_adapter.browse_diet_history.BrowseDietHistoryViewModel;
+import interface_adapter.browse_diet_history.BrowseDietHistoryViewModel.Nutrient;
 import entity.PlannedMeal;
 import entity.RecordedMeal;
 
@@ -82,6 +85,31 @@ class BrowseDietHistoryInteractorTest {
                     LAST_WEEK.plusDays(day),
                     presenter.result.getDailyRecords().get(day).getDate());
         }
+    }
+
+    @Test
+    void excludesPartialCaloriesAndDisplaysOnlyKnownChartNutrients() {
+        NutritionTotals partial = NutritionTotals.fromKnown(null, 0.0, null, 10.0)
+                .add(new NutritionTotals(50, 0, 2, 1));
+        var meal = new PlannedMeal("partial", "breakfast",
+                List.of(new FoodPortion("dish-partial", "Partial dish", 100, partial, true)));
+        repository.plans.put(LAST_WEEK, new DailyMealPlan("partial-plan", LAST_WEEK, List.of(meal)));
+        addLog(LAST_WEEK, 900);
+        addPlan(LAST_WEEK.plusDays(1), 1000);
+        addLog(LAST_WEEK.plusDays(1), 800);
+
+        execute(LAST_WEEK);
+        assertEquals(1000.0, presenter.result.getAveragePlannedCalories(), DELTA);
+        assertEquals(80.0, presenter.result.getCalorieIntakePercentage(), DELTA);
+
+        var viewModel = new BrowseDietHistoryViewModel();
+        new BrowseDietHistoryPresenter(viewModel).prepareSuccessView(presenter.result);
+        var day = viewModel.getDailyChartData().get(0);
+        assertTrue(day.hasPartialNutrition());
+        assertNull(day.getPlannedValue(Nutrient.CALORIES));
+        assertNull(day.getPlannedValue(Nutrient.CARBS));
+        assertEquals(0.0, day.getPlannedValue(Nutrient.PROTEIN), DELTA);
+        assertEquals(11.0, day.getPlannedValue(Nutrient.FAT), DELTA);
     }
 
     @Test

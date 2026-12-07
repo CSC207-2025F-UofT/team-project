@@ -22,8 +22,9 @@ public class RemovePlannedPortionPresenter
             RemovePlannedPortionOutputData outputData) {
         String message = String.format(
                 Locale.US,
-                "Food removed. Meal total: %.1f kcal, "
+                "Food removed. %s: %.1f kcal, "
                         + "%.1f g protein.",
+                outputData.isComplete() ? "Meal total" : "Partial meal total",
                 outputData.getCalories(),
                 outputData.getProtein());
         viewModel.update(message, true);

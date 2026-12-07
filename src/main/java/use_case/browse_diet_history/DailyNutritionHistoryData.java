@@ -45,7 +45,15 @@ public final class DailyNutritionHistoryData {
         return actualNutrition != null;
     }
 
+    public boolean hasPlannedCalories() {
+        return hasPlannedData() && plannedNutrition.isKnown(NutritionTotals.MISSING_CALORIES);
+    }
+
+    public boolean hasActualCalories() {
+        return hasActualData() && actualNutrition.isKnown(NutritionTotals.MISSING_CALORIES);
+    }
+
     public boolean hasComparableData() {
-        return hasPlannedData() && hasActualData();
+        return hasPlannedCalories() && hasActualCalories();
     }
 }

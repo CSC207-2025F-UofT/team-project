@@ -157,6 +157,11 @@ public final class UserHistoryJsonValidator {
         requireString(portion, "foodName");
 
         requireNumber(portion, "quantityGrams");
+        JsonElement partialWeight = portion.get("partialWeight");
+        if (partialWeight != null && !partialWeight.isJsonNull() && (!partialWeight.isJsonPrimitive()
+                || !partialWeight.getAsJsonPrimitive().isBoolean())) {
+            throw new IOException("Invalid partial weight flag.");
+        }
 
         JsonObject nutrition = requireObject(
                 portion.get("nutrition"), "Nutrition");
@@ -165,6 +170,14 @@ public final class UserHistoryJsonValidator {
         requireNumber(nutrition, "protein");
         requireNumber(nutrition, "carbs");
         requireNumber(nutrition, "fat");
+        JsonElement missing = nutrition.get("missingNutrients");
+        if (missing != null && !missing.isJsonNull()) {
+            requireNumber(nutrition, "missingNutrients");
+            double mask = missing.getAsDouble();
+            if (mask < 0 || mask > 15 || mask != (int) mask) {
+                throw new IOException("Invalid missing nutrient mask.");
+            }
+        }
     }
 
     private static JsonObject requireObject(

@@ -94,8 +94,14 @@ public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInput
             return;
         }
         // NutritionTotals validates finite, nonnegative nutrients when it is constructed.
-        if (!Double.isFinite(dish.grams) || dish.grams <= 0 || dish.nutrition == null) {
+        if (!Double.isFinite(dish.grams) || dish.grams < 0 || (dish.grams == 0 && !dish.partialWeight)
+                || dish.nutrition == null) {
             outputBoundary.prepareSaveResult(new SaveResult(false, "Dish nutrition or weight is incomplete."));
+            return;
+        }
+
+        if ((dish.partialWeight || !dish.nutrition.isComplete()) && !input.incompleteConfirmed) {
+            outputBoundary.prepareSaveResult(new SaveResult(false, "Confirm the incomplete dish before saving."));
             return;
         }
 
@@ -122,7 +128,7 @@ public final class SaveGeneratedDishInteractor implements SaveGeneratedDishInput
             // The dish- prefix reserves a distinct ID namespace for generated dishes.
             // These portions carry their own nutrition and need no Food Bank entry.
             meal.addPortion(new FoodPortion(
-                    "dish-" + UUID.randomUUID(), dish.title, dish.grams, dish.nutrition));
+                    "dish-" + UUID.randomUUID(), dish.title, dish.grams, dish.nutrition, dish.partialWeight));
             try {
                 updatedPlan.getTotalNutrition();
             } catch (IllegalArgumentException exception) {

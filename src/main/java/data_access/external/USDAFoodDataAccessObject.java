@@ -128,9 +128,10 @@ public final class USDAFoodDataAccessObject
 
     @Override
     public List<IngredientNutrition> searchNutrition(String ingredient) throws IOException, InterruptedException {
-        return searchFoods(ingredient).stream()
-                .map(food -> new IngredientNutrition(food.getName(), food.getCalories(),
-                        new Macros(food.getProtein(), food.getCarbs(), food.getFat())))
+        return searchRecords(ingredient).stream()
+                .map(record -> record.nutrition)
+                .filter(reference -> reference.calories != null || reference.macros.protein != null
+                        || reference.macros.carbs != null || reference.macros.fat != null)
                 .collect(Collectors.toList());
     }
 
@@ -153,7 +154,13 @@ public final class USDAFoodDataAccessObject
     public List<ExternalFoodSearchResult> searchFoods(
             String query)
             throws IOException, InterruptedException {
+        return searchRecords(query).stream()
+                .filter(record -> record.nutrition.calories != null && record.nutrition.macros.isComplete())
+                .map(FoodRecord::toSearchResult)
+                .collect(Collectors.toList());
+    }
 
+    private List<FoodRecord> searchRecords(String query) throws IOException, InterruptedException {
         if (query == null || query.trim().isEmpty()) {
             throw new IllegalArgumentException(
                     "Search query cannot be empty.");
@@ -238,7 +245,7 @@ public final class USDAFoodDataAccessObject
      * @return valid external food search results
      * @throws IOException if the response structure is invalid
      */
-    private List<ExternalFoodSearchResult> parseSearchResults(
+    private List<FoodRecord> parseSearchResults(
             String responseBody) throws IOException {
 
         try {
@@ -259,7 +266,7 @@ public final class USDAFoodDataAccessObject
                         "USDA response is missing the foods array.");
             }
 
-            List<ExternalFoodSearchResult> results =
+            List<FoodRecord> results =
                     new ArrayList<>();
 
             for (JsonElement foodElement :
@@ -269,7 +276,7 @@ public final class USDAFoodDataAccessObject
                     continue;
                 }
 
-                ExternalFoodSearchResult food =
+                FoodRecord food =
                         parseFood(foodElement.getAsJsonObject());
 
                 if (food != null) {
@@ -289,17 +296,8 @@ public final class USDAFoodDataAccessObject
         }
     }
 
-    /**
-     * Converts one USDA food record into an external
-     * food search result.
-     *
-     * <p>Returns null if required nutritional information
-     * is missing or invalid.</p>
-     *
-     * @param food USDA food JSON object
-     * @return converted food, or null if incomplete
-     */
-    private ExternalFoodSearchResult parseFood(JsonObject food) {
+    /** Retains partial nutrition for recipe correction while requiring complete data for imports. */
+    private FoodRecord parseFood(JsonObject food) {
 
         try {
             String externalId = getString(food, "fdcId");
@@ -342,25 +340,26 @@ public final class USDAFoodDataAccessObject
             Double fat = getNutrient(
                     nutrients, FAT_ID, "g");
 
-            if (calories == null
-                    || protein == null
-                    || carbs == null
-                    || fat == null) {
-
-                return null;
-            }
-
-            return new ExternalFoodSearchResult(
-                    externalId,
-                    name,
-                    calories,
-                    protein,
-                    carbs,
-                    fat);
+            return new FoodRecord(externalId, new IngredientNutrition(name, calories, new Macros(protein, carbs, fat)));
         }
         catch (RuntimeException exception) {
             // Skip an invalid individual food record.
             return null;
+        }
+    }
+
+    private static final class FoodRecord {
+        final String id;
+        final IngredientNutrition nutrition;
+
+        FoodRecord(String id, IngredientNutrition nutrition) {
+            this.id = id;
+            this.nutrition = nutrition;
+        }
+
+        ExternalFoodSearchResult toSearchResult() {
+            return new ExternalFoodSearchResult(id, nutrition.name, nutrition.calories,
+                    nutrition.macros.protein, nutrition.macros.carbs, nutrition.macros.fat);
         }
     }
 

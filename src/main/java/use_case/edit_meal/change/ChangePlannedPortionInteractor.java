@@ -83,6 +83,10 @@ public class ChangePlannedPortionInteractor
             }
 
             FoodPortion oldPortion = meal.getPortions().get(index);
+            if (oldPortion.hasPartialWeight()) {
+                presenter.prepareFailView("This dish has an incomplete weight and cannot be resized.");
+                return;
+            }
             NutritionTotals totals;
             try {
                 double factor = inputData.getNewGrams()
@@ -113,7 +117,8 @@ public class ChangePlannedPortionInteractor
                             totals.getCalories(),
                             totals.getProtein(),
                             totals.getCarbs(),
-                            totals.getFat()));
+                            totals.getFat(),
+                            totals.isComplete()));
         }
         catch (PlannedMealDataAccessException exception) {
             presenter.prepareFailView(

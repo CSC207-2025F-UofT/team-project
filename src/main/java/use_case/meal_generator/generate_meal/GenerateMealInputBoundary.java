@@ -6,6 +6,8 @@ import java.util.function.BooleanSupplier;
 public interface GenerateMealInputBoundary {
     void loadIngredients();
 
+    void correctIngredient(GenerateMealInputData.IngredientCorrection correction);
+
     default void execute(GenerateMealInputData inputData) throws InterruptedException {
         execute(inputData, () -> true);
     }

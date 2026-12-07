@@ -1,6 +1,7 @@
 package use_case.meal_generator.generate_meal;
 
 import entity.NutritionTotals;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeNutrition;
 
 import java.util.List;
 import java.util.Objects;
@@ -52,6 +53,8 @@ public final class GenerateMealOutputData {
         public final Double calories;
         public final String instructions;
         public final MainIngredients mainIngredients;
+        public final MainIngredients original;
+        public final RecipeNutrition nutrition;
         public final GeneratedDish generatedDish;
         public final String saveUnavailableReason;
 
@@ -64,6 +67,14 @@ public final class GenerateMealOutputData {
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions,
                       MainIngredients mainIngredients, GeneratedDish generatedDish, String saveUnavailableReason) {
+            this(source, title, missingIngredientNames, rows, calories, instructions, mainIngredients,
+                    generatedDish, saveUnavailableReason, null, null);
+        }
+
+        Recipe(String source, String title, List<String> missingIngredientNames,
+               List<Row> rows, Double calories, String instructions, MainIngredients mainIngredients,
+               GeneratedDish generatedDish, String saveUnavailableReason,
+               MainIngredients original, RecipeNutrition nutrition) {
             this.source = Objects.requireNonNull(source);
             this.title = Objects.requireNonNull(title);
             this.missingIngredientNames = List.copyOf(missingIngredientNames);
@@ -71,21 +82,29 @@ public final class GenerateMealOutputData {
             this.calories = calories;
             this.instructions = Objects.requireNonNullElse(instructions, "");
             this.mainIngredients = Objects.requireNonNull(mainIngredients);
+            this.original = original;
+            this.nutrition = nutrition;
             this.generatedDish = generatedDish;
             this.saveUnavailableReason = Objects.requireNonNull(saveUnavailableReason);
         }
     }
 
-    /** Complete calculated nutrition for a generated dish. */
+    /** The known weight and nutrition contributions for a generated dish. */
     public static final class GeneratedDish {
         public final String title;
         public final double grams;
         public final NutritionTotals nutrition;
+        public final boolean partialWeight;
 
-        GeneratedDish(String title, double grams, NutritionTotals nutrition) {
+        GeneratedDish(String title, double grams, NutritionTotals nutrition, boolean partialWeight) {
             this.title = title;
             this.grams = grams;
             this.nutrition = nutrition;
+            this.partialWeight = partialWeight;
+        }
+
+        public boolean isIncomplete() {
+            return partialWeight || !nutrition.isComplete();
         }
     }
 
@@ -96,15 +115,24 @@ public final class GenerateMealOutputData {
         public final Double protein;
         public final Double carbs;
         public final Double fat;
+        public final NutritionTotals knownNutrition;
+        public final double knownGrams;
 
         public MainIngredients(List<Row> rows, Double grams, Double calories,
                                Double protein, Double carbs, Double fat) {
+            this(rows, grams, calories, protein, carbs, fat, null, 0);
+        }
+
+        MainIngredients(List<Row> rows, Double grams, Double calories, Double protein, Double carbs, Double fat,
+                        NutritionTotals knownNutrition, double knownGrams) {
             this.rows = List.copyOf(rows);
             this.grams = grams;
             this.calories = calories;
             this.protein = protein;
             this.carbs = carbs;
             this.fat = fat;
+            this.knownNutrition = knownNutrition;
+            this.knownGrams = knownGrams;
         }
 
         public String saveUnavailableReason() {

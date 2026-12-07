@@ -26,15 +26,26 @@ public final class GenerateMealController {
         useCase.loadIngredients();
     }
 
+    public void correctIngredient(int recipeIndex, GenerateMealViewModel.Recipe recipe, int ingredientIndex,
+                                  List<String> fields) {
+        useCase.correctIngredient(new GenerateMealInputData.IngredientCorrection(recipeIndex, recipe.nutrition,
+                ingredientIndex, fields.get(0), fields.get(1), fields.get(2), fields.get(3), fields.get(4)));
+    }
+
     public void loadMealSlots(LocalDate date) {
         saveGeneratedDish.loadMealSlots(date);
     }
 
     public void saveDish(LocalDate date, String mealSlotId, GenerateMealViewModel.Recipe recipe) {
+        saveDish(date, mealSlotId, recipe, false);
+    }
+
+    public void saveDish(LocalDate date, String mealSlotId, GenerateMealViewModel.Recipe recipe,
+                         boolean incompleteConfirmed) {
         GeneratedDish generated = recipe.generatedDish;
         DishSnapshot snapshot = generated == null ? null
-                : new DishSnapshot(generated.title, generated.grams, generated.nutrition);
-        saveGeneratedDish.execute(new SaveGeneratedDishInputData(date, mealSlotId, snapshot));
+                : new DishSnapshot(generated.title, generated.grams, generated.nutrition, generated.partialWeight);
+        saveGeneratedDish.execute(new SaveGeneratedDishInputData(date, mealSlotId, snapshot, incompleteConfirmed));
     }
 
     public void searchRecipes(List<String> foodIds, double targetCalories)

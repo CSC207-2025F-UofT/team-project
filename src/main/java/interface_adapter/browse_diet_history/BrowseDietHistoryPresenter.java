@@ -68,10 +68,10 @@ public final class BrowseDietHistoryPresenter
         }
 
         return new BrowseDietHistoryViewModel.ChartNutrition(
-                nutrition.getCalories(),
-                nutrition.getProtein(),
-                nutrition.getCarbs(),
-                nutrition.getFat());
+                nutrition.isKnown(NutritionTotals.MISSING_CALORIES) ? nutrition.getCalories() : null,
+                nutrition.isKnown(NutritionTotals.MISSING_PROTEIN) ? nutrition.getProtein() : null,
+                nutrition.isKnown(NutritionTotals.MISSING_CARBS) ? nutrition.getCarbs() : null,
+                nutrition.isKnown(NutritionTotals.MISSING_FAT) ? nutrition.getFat() : null);
     }
 
     private String formatCalories(Double calories) {

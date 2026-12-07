@@ -3,6 +3,7 @@ package use_case.edit_meal.swap;
 import entity.DailyMealPlan;
 import entity.FoodPortion;
 import entity.MealSchedule;
+import entity.NutritionTotals;
 import entity.PlannedMeal;
 import use_case.edit_meal.PlannedMealDataAccessException;
 import use_case.edit_meal.PlannedMealDataAccessInterface;
@@ -57,8 +58,9 @@ public class SwapPlannedMealsInteractor implements SwapPlannedMealsInputBoundary
             List<FoodPortion> firstPortions = first == null ? List.of() : first.getPortions();
             List<FoodPortion> secondPortions = second == null ? List.of() : second.getPortions();
             if (firstPortions.isEmpty() && secondPortions.isEmpty()) {
+                NutritionTotals total = storedPlan.getTotalNutrition();
                 presenter.prepareSuccessView(new SwapPlannedMealsOutputData(
-                        0, 0, storedPlan.getTotalNutrition().getCalories()));
+                        0, 0, total.getCalories(), total.isKnown(NutritionTotals.MISSING_CALORIES)));
                 return;
             }
 
@@ -89,10 +91,11 @@ public class SwapPlannedMealsInteractor implements SwapPlannedMealsInputBoundary
             DailyMealPlan updatedPlan = new DailyMealPlan(
                     storedPlan.getId(), storedPlan.getDate(), updatedMeals);
             dataAccess.saveUpdatedPlan(updatedPlan);
+            NutritionTotals total = updatedPlan.getTotalNutrition();
             presenter.prepareSuccessView(new SwapPlannedMealsOutputData(
                     second == null ? 0 : second.getTotalNutrition().getCalories(),
                     first == null ? 0 : first.getTotalNutrition().getCalories(),
-                    updatedPlan.getTotalNutrition().getCalories()));
+                    total.getCalories(), total.isKnown(NutritionTotals.MISSING_CALORIES)));
         } catch (PlannedMealDataAccessException exception) {
             presenter.prepareFailView("Unable to save the meal plan. Please try again.");
         }
