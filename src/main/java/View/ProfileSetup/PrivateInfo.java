@@ -1,14 +1,20 @@
 package View.ProfileSetup;
 
-import View.Questionaire.QuestionOne;
+import View.Questionaire.QuestionnaireView;
 
 import javax.swing.*;
+import java.awt.*;
 
 public class PrivateInfo {
+
     public PrivateInfo() {
         JFrame firstpage = new JFrame();
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+
+        JPanel description = new JPanel();
+        description.add(new JLabel("Personal Information"));
+        panel.add(description);
 
         JPanel panel1 = new JPanel();
         JLabel age = new JLabel("age");
@@ -34,15 +40,16 @@ public class PrivateInfo {
         JComboBox<String> choose_gender = new JComboBox<>(genders);
         panel3.add(gender);
         panel3.add(choose_gender);
-        choose_gender.addActionListener(e -> {
+        //choose_gender.addActionListener(e -> {
                     String selected = (String) choose_gender.getSelectedItem();
                     //store in database?!
-        });
+        // });
 
         JPanel next = new JPanel();
         JButton choose_next = new JButton("Next");
         choose_next.addActionListener(e ->{
-            QuestionOne q1 = new View.Questionaire.QuestionOne();
+            QuestionnaireView questionnaire = new QuestionnaireView();
+            firstpage.dispose();
         });
         next.add(choose_next);
 
@@ -51,7 +58,7 @@ public class PrivateInfo {
         panel.add(panel3);
         panel.add(next);
         firstpage.add(panel);
-        firstpage.setSize(500,500);
+        firstpage.setSize(350,200);
         firstpage.setVisible(true);
 
     }
