@@ -23,7 +23,7 @@ import java.io.OutputStream;
  */
 public class Tensor {
 
-    private static TensorProvider tensorProvider;
+    private static TensorProvider tensorProvider = new HardwareConfig();
     private Storage storage;
     private int[] shape;
     private int[] strides;
@@ -425,7 +425,7 @@ public class Tensor {
             this.grad = Tensor.zeroes(this.shape, this.getDevice(), false);
         }
 
-        provider().add(this.grad, gradient);
+        provider().add_(this.grad, gradient);
     }
 
     /**

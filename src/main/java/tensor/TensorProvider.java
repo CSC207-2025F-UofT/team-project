@@ -21,5 +21,5 @@ public interface TensorProvider {
      * @param a the tensor to modify
      * @param b the tensor whose values are added
      */
-    void add(Tensor a, Tensor b);
+    void add_(Tensor a, Tensor b);
 }

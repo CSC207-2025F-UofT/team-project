@@ -30,7 +30,7 @@ public class HardwareConfig implements TensorProvider, BackendProvider {
      * @param b the tensor to add
      */
     @Override
-    public void add(Tensor a, Tensor b) {
+    public void add_(Tensor a, Tensor b) {
         BackendFactory.backendFor(a.getDevice()).add_(a, b);
     }
 

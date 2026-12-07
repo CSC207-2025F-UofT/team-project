@@ -11,7 +11,7 @@ import java.util.Objects;
  */
 public class TensorOps {
 
-    private static BackendProvider backendProvider;
+    private static BackendProvider backendProvider = new HardwareConfig();
 
     /**
      * Configures the provider used to select numerical backends.
