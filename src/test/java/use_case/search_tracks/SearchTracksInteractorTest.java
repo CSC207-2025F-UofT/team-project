@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import data_access.InMemorySpotifyConnectionDataAccessObject;
 import data_access.InMemoryUserDataAccessObject;
+import use_case.connect_spotify.SpotifyConnectionDataAccessInterface;
 import entity.Song;
 import entity.SpotifyConnection;
 import entity.User;
@@ -17,6 +17,8 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.HashMap;
+import java.util.Map;
 
 class SearchTracksInteractorTest {
 
@@ -24,13 +26,13 @@ class SearchTracksInteractorTest {
   private static final long ONE_HOUR_MS = 3_600_000L;
 
   private InMemoryUserDataAccessObject userRepository;
-  private InMemorySpotifyConnectionDataAccessObject connectionRepository;
+  private FakeSpotifyConnectionDataAccessObject connectionRepository;
   private User user;
 
   @BeforeEach
   void setUp() {
     userRepository = new InMemoryUserDataAccessObject();
-    connectionRepository = new InMemorySpotifyConnectionDataAccessObject();
+    connectionRepository = new FakeSpotifyConnectionDataAccessObject();
 
     user = new UserFactory().createNewUser("Paul", "password");
     userRepository.save(user);
@@ -215,5 +217,26 @@ class SearchTracksInteractorTest {
         .execute(new SearchTracksInputData(query));
 
     assertEquals(Collections.singletonList(expectedError), errors);
+  }
+
+  private static class FakeSpotifyConnectionDataAccessObject
+          implements SpotifyConnectionDataAccessInterface {
+
+    private final Map<String, SpotifyConnection> connections = new HashMap<>();
+
+    @Override
+    public void save(String userId, SpotifyConnection connection) {
+      connections.put(userId, connection);
+    }
+
+    @Override
+    public SpotifyConnection get(String userId) {
+      return connections.get(userId);
+    }
+
+    @Override
+    public void delete(String userId) {
+      connections.remove(userId);
+    }
   }
 }
