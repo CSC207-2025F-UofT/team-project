@@ -28,7 +28,7 @@ Each teammate owns the corresponding feature above.
 
 ## Use Cases
 
-### Use Case 1: Explore Movies (MVP)
+### Use Case 1: Explore Movies (MVP, lead: Christian)
 
 **Actor:** User
 
@@ -45,6 +45,27 @@ Each teammate owns the corresponding feature above.
 - 3a. TMDB cannot be reached or the request fails: the app shows an error and the user can try again.
 - 3b. The search request is interrupted: the app reports the interruption and allows the user to search again.
 - 4a. TMDB returns no matching movies: the app reports that no movies were found.
+
+### Use Case 2: Watchlist (MVP, lead: Shariah)
+
+**Actor:** User
+
+**Main flow:**
+1. The user opens the Watchlist page or chooses to add a movie from its details page.
+2. The user enters or reviews the movie's rating (0.0 to 5.0), watched date (YYYY-MM-DD), and optional review.
+3. The app validates the entry and saves it to the user's diary.
+4. The app shows the saved movie with its title, release year, director, rating, watched date and review.
+5. The user can refresh the watchlist, edit an existing entry or remove it.
+6. When editing, the user can update the rating, review and watched date, including clearing the watched date.
+
+**Alternative flows:**
+- 2a. The entry has a missing or invalid rating: the app asks for a numeric rating from 0.0 to 5.0.
+- 2b. The watched date is missing or is not in YYYY-MM-DD format: the app asks the user to enter a valid date.
+- 2c. The watched date is before the movie's release year: the app rejects the date and asks for a later one.
+- 3a. The movie is already saved: the app reports that the movie is already in the watchlist.
+- 5a. The watchlist is empty: the app shows a message that the watchlist is currently empty.
+- 5b. The user cancels removal: the app leaves the entry unchanged.
+- 5c. The entry no longer exists: the app reports that the movie was not found.
 
 ### Use Case 3: Get Recommendations (MVP, lead: Benjamin Kaganovitch)
 
@@ -81,6 +102,25 @@ so one favourite with a long list cannot fill all 10 slots.
 as the TMDB one and sits in front of it, remembering each movie's results. Asking again in the same session does
 not call TMDB again (the four TMDB lookups went from about 400 ms to 0 ms). The interactor does not know the cache
 is there; `AppBuilder` is the only place that chooses it.
+
+### Use Case 4: View Movie Details (MVP, lead: Bayan)
+
+**Actor:** User
+
+**Main flow:**
+1. The user selects a movie from Explore or Recommendations and chooses "View details".
+2. The app loads the selected movie from TMDB.
+3. The app shows the poster, title, release year, genres, director, cast, overview and runtime.
+4. The app shows whether the movie is in the user's watchlist, whether it has been watched, and the saved rating.
+5. If the movie is not in the watchlist, the user can choose "Add to Watchlist".
+6. The app opens the entry form so the user can provide a rating, watched date and optional review.
+
+**Alternative flows:**
+- 1a. No movie is selected: the app asks the user to select a movie.
+- 2a. The movie details cannot be loaded: the app shows an error and asks the user to try again.
+- 2b. TMDB does not contain the selected movie: the app reports that the movie was not found.
+- 6a. The rating or watched date is invalid, or the date is before the movie's release year: the app shows a validation message and keeps the form open.
+- 6b. The movie was added to the watchlist in the meantime: the app reports that the movie is already saved.
 
 ### Use Case 5: View Stats (MVP, lead: Aarit Dua)
 
