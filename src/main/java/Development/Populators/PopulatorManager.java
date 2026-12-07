@@ -10,7 +10,7 @@ public class PopulatorManager {
     private UserDataAccessInterface userDAO;
     private UserInfoDataAccessInterface userInfoDAO;
     private UserProfileDataAccessInterface userProfileDAO;
-    //TODO: add UserMatchingDataDAO once it has been implemented in Database
+    private UserMatchingDataAccessInterface userMatchingDAO;
 
     public PopulatorManager() {
         this.organizationDAO = new OrganizationDataAccessObject();
@@ -18,6 +18,7 @@ public class PopulatorManager {
         this.userDAO = new UserDataAccessObject();
         this.userInfoDAO = new UserInfoDataAccessObject();
         this.userProfileDAO = new UserProfileDataAccessObject();
+        this.userMatchingDAO = new UserMatchingDataAccessObject();
     }
 
     public static PopulatorManager getInstance() {
@@ -65,5 +66,13 @@ public class PopulatorManager {
 
     public void setUserProfileDAO(UserProfileDataAccessInterface userProfileDAO) {
         this.userProfileDAO = userProfileDAO;
+    }
+
+    public UserMatchingDataAccessInterface getUserMatchingDAO() {
+        return userMatchingDAO;
+    }
+
+    public void setUserMatchingDAO(UserMatchingDataAccessInterface userMatchingDAO) {
+        this.userMatchingDAO = userMatchingDAO;
     }
 }

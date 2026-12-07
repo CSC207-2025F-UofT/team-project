@@ -14,12 +14,21 @@ public class DomainPopulator {
         HashMap<String, UserContainer> userContainers
                 = DomainGenerator.generate(10, 4, 0.25);
         Organization organization = userContainers.values().iterator().next().getUser().getOrganization();
+        System.out.println("DomainPopulator: domain generated");
         try {
             PopulatorManager.getInstance().getOrganizationDAO().create(organization);
             for (Department department : organization.getDepartments().values()) {
                 PopulatorManager.getInstance().getDepartmentDAO().create(department);
             }
-            // TODO: populate DB with other objects too
+            for (UserContainer userContainer : userContainers.values()) {
+                PopulatorManager.getInstance().getUserDAO().create(userContainer.getUser());
+                PopulatorManager.getInstance().getUserProfileDAO().create(
+                        userContainer.getUsername(), userContainer.getUser().getUserProfile());
+                PopulatorManager.getInstance().getUserInfoDAO().create(
+                        userContainer.getUserQuestionnaireData());
+                PopulatorManager.getInstance().getUserMatchingDAO().create(
+                        userContainer.getUserMatchingData());
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
