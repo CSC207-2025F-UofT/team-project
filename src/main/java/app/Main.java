@@ -18,6 +18,7 @@ public class Main {
                 .addViewDoctorCalendarUseCase()
                 .addViewTimesUseCase()
                 .addBookAppointmentUseCase()
+                .addLogoutUseCase()
                 .build();
 
         application.pack();

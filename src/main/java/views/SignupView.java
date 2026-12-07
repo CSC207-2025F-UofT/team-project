@@ -86,18 +86,24 @@ public class SignupView extends JPanel implements SignupViewModelListener {
         login.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                clear();
                 viewManagerModel.setState("login");
                 viewManagerModel.notifyViewChanged();
-
-                signupViewModel.setState(new SignupState());
-                signupViewModel.notifyStateChanged();
             }
         });
 
     }
 
+    private void clear() {
+        signupViewModel.setState(new SignupState());
+        signupViewModel.notifyStateChanged();
+    }
+
     public void stateChanged() {
-        errorField.setText(signupViewModel.getState().getErrorMessage());
+        final SignupState state = signupViewModel.getState();
+        usernameField.setText(state.getUsername());
+        passwordField.setText(state.getPassword());
+        errorField.setText(state.getErrorMessage());
     }
 
     public void setSignupController(SignupController signupController) {
