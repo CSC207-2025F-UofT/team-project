@@ -62,6 +62,7 @@ import use_case.register.RegisterInteractor;
 import view.LoginView;
 import view.RegisterView;
 import view.DashboardView;
+import view.RoamlyStyle;
 
 import javax.swing.*;
 import java.awt.*;
@@ -801,16 +802,7 @@ public class Main {
                     }
                 },
 
-                // Open Saved Trips & Memories
-                () -> {
-                    if (sessionManager.isLoggedIn()) {
-                        tripTabs.setSelectedIndex(1);
-                        savedTripsView.refreshTrips();
-                        cardLayout.show(cards, "myTrips");
-                    }
-                },
-
-            // Open Currency Conversion
+                 // Open Currency Conversion
                 () -> {
                     if (sessionManager.isLoggedIn()) {
                         cardLayout.show(cards, "currency");
@@ -1143,28 +1135,106 @@ public class Main {
         recommendationsPanel.add(
                 recommendationsView, BorderLayout.CENTER);
 
-    // Register all application screens.
-        cards.add(loginView, "login");
 
+        // Navigation shared by Roamly pages.
+        Runnable showHome = () ->
+            cardLayout.show(
+                cards,
+                sessionManager.isLoggedIn()
+                    ? "dashboard" : "login");
+
+        Runnable showMyTrips = () -> {
+            if (sessionManager.isLoggedIn()) {
+                tripTabs.setSelectedIndex(0);
+                myTripsView.refreshTrips();
+                cardLayout.show(cards, "myTrips");
+            } else {
+                showHome.run();
+            }
+        };
+
+        Runnable showActivities = () -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "activities");
+            } else {
+                showHome.run();
+            }
+        };
+
+        // Register application screens.
+        cards.add(loginView, "login");
         cards.add(registerView, "register");
         cards.add(dashboardView, "dashboard");
-        cards.add(journalPanel, "journal");
 
-        // Trip Management + UC3 Travel Memories
-        cards.add(createTripPanel, "createTrip");
-        cards.add(myTripsPanel, "myTrips");
+        cards.add(
+            RoamlyStyle.page(
+                journalView,
+                "Back to My Trips",
+                showMyTrips),
+            "journal");
 
-        // UC3
-        cards.add(tripMemoriesView, "tripMemories");
+        cards.add(
+            RoamlyStyle.page(
+                createTripView,
+                "Back to Home",
+                showHome),
+            "createTrip");
 
-        cards.add(packingPanel, "packingChecklist");
-        cards.add(activitiesPanel, "activities");
-        cards.add(recommendationsPanel, "recommendations");
+        //Both tabs remain in My Trips.
+        cards.add(
+            RoamlyStyle.page(
+                tripTabs,
+                "Back to Home",
+                showHome),
+            "myTrips");
 
+        //Trip Overview / Memory Gallery.
+        cards.add(
+            RoamlyStyle.page(
+                tripMemoriesView,
+                "Back to My Trips",
+                () -> {
+                    tripTabs.setSelectedIndex(1);
+                    savedTripsView.refreshTrips();
+                    cardLayout.show(cards, "myTrips");
+                }),
+            "tripMemories");
 
-        //  US6 and US7
-        cards.add(currencyPanel, "currency");
-        cards.add(weatherPanel, "weather");
+        cards.add(
+            RoamlyStyle.page(
+                packingChecklistView,
+                "Back to My Trips",
+                showMyTrips),
+            "packingChecklist");
+
+        cards.add(
+            RoamlyStyle.page(
+                activitySchedulingView,
+                "Back to My Trips",
+                showMyTrips),
+            "activities");
+
+        cards.add(
+            RoamlyStyle.page(
+                recommendationsView,
+                "Back to Activities",
+                showActivities),
+            "recommendations");
+
+        cards.add(
+            RoamlyStyle.page(
+                currencyView,
+                "Back to Home",
+                showHome),
+            "currency");
+
+        cards.add(
+            RoamlyStyle.page(
+                weatherView,
+                "Back to Home",
+                showHome),
+            "weather");
+
 
 
         // Create the application window.
@@ -1172,8 +1242,8 @@ public class Main {
 
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setContentPane(cards);
-        frame.setMinimumSize(new Dimension(700, 550));
-        frame.pack();
+        frame.setMinimumSize(new Dimension(760, 600));
+        frame.setSize(940, 690);
         frame.setLocationRelativeTo(null);
 
         cardLayout.show(cards, "login");

@@ -38,14 +38,12 @@ public class RegisterView extends JPanel
         registerViewModel.addPropertyChangeListener(this);
 
         setLayout(new GridBagLayout());
+        setBackground(RoamlyStyle.BACKGROUND);
 
-        JPanel form = new JPanel();
+        JPanel form = RoamlyStyle.surface(new BorderLayout(), 30);
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
 
-        JLabel title = new JLabel("Create Account");
-        title.setFont(new Font("SansSerif", Font.BOLD, 28));
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel title = RoamlyStyle.heading("Create an account", 28);
 
         errorLabel.setForeground(Color.RED);
 
@@ -67,19 +65,21 @@ public class RegisterView extends JPanel
         form.add(errorLabel);
         form.add(Box.createVerticalStrut(10));
 
-        registerButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        backButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        RoamlyStyle.primary(registerButton);
 
         form.add(registerButton);
         form.add(Box.createVerticalStrut(10));
         form.add(backButton);
 
+        RoamlyStyle.alignForm(form);
         add(form);
 
         registerButton.addActionListener(e -> attemptRegistration());
 
         repeatPasswordField.addActionListener(
                 e -> attemptRegistration());
+        usernameField.addActionListener(e -> passwordField.requestFocusInWindow());
+        passwordField.addActionListener(e -> repeatPasswordField.requestFocusInWindow());
 
         backButton.addActionListener(e -> {
             clearFields();

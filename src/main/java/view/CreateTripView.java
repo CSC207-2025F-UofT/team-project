@@ -10,15 +10,13 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Objects;
 import java.util.function.Supplier;
 
 public class CreateTripView extends JPanel
         implements PropertyChangeListener {
-
-    private static final Color PURPLE =
-            new Color(105, 91, 190);
 
     private static final Color BACKGROUND =
             new Color(248, 249, 253);
@@ -34,10 +32,10 @@ public class CreateTripView extends JPanel
             new JTextField(20);
 
     private final JSpinner startDateSpinner =
-            new JSpinner(new SpinnerDateModel());
+            new JSpinner(new SpinnerDateModel(new Date(), null, null, Calendar.DAY_OF_MONTH));
 
     private final JSpinner endDateSpinner =
-            new JSpinner(new SpinnerDateModel());
+            new JSpinner(new SpinnerDateModel(new Date(), null, null, Calendar.DAY_OF_MONTH));
 
     private final JButton createButton =
             new JButton("Create Trip");
@@ -94,18 +92,7 @@ public class CreateTripView extends JPanel
         add(header, BorderLayout.NORTH);
 
         // Form card.
-        JPanel form =
-                new JPanel(new GridLayout(0, 2, 15, 15));
-
-        form.setBackground(Color.WHITE);
-
-        form.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(
-                                new Color(225, 228, 238)),
-                        new EmptyBorder(25, 25, 25, 25)
-                )
-        );
+        JPanel form = RoamlyStyle.surface(new GridLayout(0, 2, 15, 15), 20);
 
         startDateSpinner.setEditor(
                 new JSpinner.DateEditor(
@@ -118,18 +105,14 @@ public class CreateTripView extends JPanel
         form.add(new JLabel("Destination:"));
         form.add(destinationField);
 
-        form.add(new JLabel("Start Date:"));
+        form.add(new JLabel("Start date (yyyy-MM-dd)"));
         form.add(startDateSpinner);
 
-        form.add(new JLabel("End Date:"));
+        form.add(new JLabel("End date (yyyy-MM-dd)"));
         form.add(endDateSpinner);
 
         // Create Trip button.
-        createButton.setBackground(PURPLE);
-        createButton.setForeground(Color.WHITE);
-        createButton.setOpaque(true);
-        createButton.setBorderPainted(false);
-        createButton.setFocusPainted(false);
+        RoamlyStyle.primary(createButton);
 
         createButton.setPreferredSize(
                 new Dimension(160, 42));
@@ -147,15 +130,17 @@ public class CreateTripView extends JPanel
 
         content.setOpaque(false);
 
-        content.add(form, BorderLayout.CENTER);
-        content.add(actions, BorderLayout.SOUTH);
+        content.add(form, BorderLayout.NORTH);
+        JPanel feedback = new JPanel(new BorderLayout(10, 0));
+        feedback.setOpaque(false);
+        feedback.add(statusLabel, BorderLayout.CENTER);
+        feedback.add(actions, BorderLayout.EAST);
+        content.add(feedback, BorderLayout.CENTER);
 
-        add(content, BorderLayout.CENTER);
-
-        statusLabel.setHorizontalAlignment(
-                SwingConstants.CENTER);
-
-        add(statusLabel, BorderLayout.SOUTH);
+        JPanel body = new JPanel(new BorderLayout());
+        body.setOpaque(false);
+        body.add(content, BorderLayout.NORTH);
+        add(body, BorderLayout.CENTER);
 
         createButton.addActionListener(e -> createTrip());
     }
