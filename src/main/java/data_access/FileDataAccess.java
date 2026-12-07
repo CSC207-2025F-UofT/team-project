@@ -23,6 +23,10 @@ public class FileDataAccess implements CreationDataAccessInterface,
         LogoutUserDataAccessInterface {
 
     private static final String DOCUMENT_HEADER =
+            "name,createdBy,accessedBy,password,contents";
+
+    // docs.csv files written before shared document passwords were added.
+    private static final String OLD_DOCUMENT_HEADER =
             "name,createdBy,accessedBy,contents";
 
     private static final String USER_HEADER =
@@ -121,7 +125,9 @@ public class FileDataAccess implements CreationDataAccessInterface,
 
                 String header = reader.readLine();
 
-                if (!DOCUMENT_HEADER.equals(header)) {
+                boolean hasPasswords = DOCUMENT_HEADER.equals(header);
+
+                if (!hasPasswords && !OLD_DOCUMENT_HEADER.equals(header)) {
                     throw new RuntimeException(
                             "Invalid document CSV header: " + header);
                 }
@@ -129,7 +135,7 @@ public class FileDataAccess implements CreationDataAccessInterface,
                 String row;
 
                 while ((row = reader.readLine()) != null) {
-                    String[] col = row.split(",", 4);
+                    String[] col = row.split(",", hasPasswords ? 5 : 4);
 
                     String name = col[0];
 
@@ -155,10 +161,16 @@ public class FileDataAccess implements CreationDataAccessInterface,
                         }
                     }
 
-                    String contents = col.length > 3 ? col[3] : "";
+                    int contentsColumn = hasPasswords ? 4 : 3;
+                    String contents = col.length > contentsColumn ? col[contentsColumn] : "";
 
                     Document document = new Document(
                             name, creator, accessedBy, contents);
+
+                    // An empty password column means the document isn't shared.
+                    if (hasPasswords && !col[3].isEmpty()) {
+                        document.setPassword(col[3]);
+                    }
 
                     documents.put(name, document);
 
@@ -192,10 +204,13 @@ public class FileDataAccess implements CreationDataAccessInterface,
                     accessedBy.add(user.getName());
                 }
 
-                String line = String.format("%s,%s,%s,%s",
+                String password = document.getPassword() == null ? "" : document.getPassword();
+
+                String line = String.format("%s,%s,%s,%s,%s",
                         document.getName(),
                         document.getCreator().getName(),
                         accessedBy,
+                        password,
                         document.getContents());
 
                 writer.write(line);
