@@ -5,21 +5,55 @@ import java.awt.*;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 import interface_adapters.calendar.CalendarViewModel;
+import interface_adapters.calendar.CalendarViewModelListener;
+import interface_adapters.calendar.EventDisplay;
 
 import static frameworks_and_drivers.view.CalendarCellFactory.*;
 
-public class CalendarView {
+public class CalendarView implements CalendarViewModelListener {
     private final JPanel grid;
     private final CalendarViewModel viewModel;
     private YearMonth month = YearMonth.now();
+    private Consumer<String> addAction;
+    private Consumer<String> removeAction;
 
     public CalendarView() {
-        grid = new JPanel();
-        viewModel = new CalendarViewModel();
+        this(new CalendarViewModel());
+    }
+
+    public CalendarView(CalendarViewModel viewModel) {
+        this.grid = new JPanel();
+        this.viewModel = viewModel;
+        this.addAction = date -> {
+            this.viewModel.addEvent(date);
+            refresh();
+        };
+        this.removeAction = date -> {
+            this.viewModel.removeEvent(date);
+            refresh();
+        };
+        this.viewModel.addListener(this);
 
         grid.setLayout(new GridLayout(0, 7, 2, 2));
+        refresh();
+    }
+
+    /** Connects cell gestures to use cases owned by the workspace. */
+    public void setDateActions(Consumer<String> addAction, Consumer<String> removeAction) {
+        this.addAction = addAction;
+        this.removeAction = removeAction;
+    }
+
+    /** Refreshes the month grid after the shared calendar state changes. */
+    public void refreshEvents() {
+        refresh();
+    }
+
+    @Override
+    public void calendarChanged() {
         refresh();
     }
 
@@ -75,16 +109,22 @@ public class CalendarView {
         }
         for (int i = 1; i <= month.lengthOfMonth(); i++) {
             String date = month.atDay(i).toString();
-            grid.add(makeDate(i,
-                    viewModel.eventCount(date),
-                    () -> {
-                        viewModel.addEvent(date);
-                        refresh();
-                    },
-                    () -> {
-                        viewModel.removeEvent(date);
-                        refresh();
-                    }));
+            final int count = viewModel.eventCount(date);
+            final java.util.List<String> names = viewModel.getState().getEvents().stream()
+                    .filter(event -> event.date().equals(date)).limit(3).map(EventDisplay::name).toList();
+            final JButton day = makeDate(i, count,
+                    () -> addAction.accept(date), () -> removeAction.accept(date));
+            final String labels = names.stream().map(CalendarView::escapeHtml)
+                    .collect(java.util.stream.Collectors.joining("<br>"));
+            day.setText("<html><b>" + i + "</b> (" + count + ")<br>" + labels + "</html>");
+            if (!names.isEmpty()) {
+                day.setToolTipText(String.join(", ", names));
+            }
+            grid.add(day);
         }
+    }
+
+    private static String escapeHtml(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 }
