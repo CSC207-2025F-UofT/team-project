@@ -9,15 +9,15 @@ public class DailyScrambleViewModel {
     private DailyScrambleState state = new DailyScrambleState();
     private final List<DailyScrambleViewModelListener> listeners = new ArrayList<>();
 
-    public DailyScrambleState getState(){
+    public DailyScrambleState getState() {
         return state;
     }
 
-    public void setState(DailyScrambleState state){
+    public void setState(DailyScrambleState state) {
         this.state = state;
     }
 
-    public void addListener(DailyScrambleViewModelListener listener){
+    public void addListener(DailyScrambleViewModelListener listener) {
         listeners.add(listener);
     }
 

@@ -13,7 +13,7 @@ import java.time.LocalDate;
  * Saves the user's solve of today's scramble for the selected puzzle,
  * as long as they have not already solved it today.
  */
-public class SubmitSolveInteractor implements SubmitSolveInputBoundary{
+public class SubmitSolveInteractor implements SubmitSolveInputBoundary {
     private final SubmitSolveDataAccessInterface dataAccess;
     private final DailyScrambleProvider scrambleProvider;
     private final SubmitSolveOutputBoundary presenter;
@@ -37,12 +37,12 @@ public class SubmitSolveInteractor implements SubmitSolveInputBoundary{
         LocalDate today = LocalDate.now(clock);
         String username = dataAccess.getCurrentUsername();
 
-        if(username == null){
+        if (username == null) {
             presenter.prepareFailView("You must be logged in to submit a solve.");
             return;
         }
 
-        if(solveTime <= 0){
+        if (solveTime <= 0) {
             presenter.prepareFailView("Invalid solve time");
             return;
         }

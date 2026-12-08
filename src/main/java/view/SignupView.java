@@ -36,25 +36,40 @@ public class SignupView extends JPanel implements SignupViewModelListener {
 
         JLabel title = new JLabel("Create account");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
-        c.gridx = 0; c.gridy = 0; c.gridwidth = 2;
+        c.gridx = 0;
+        c.gridy = 0;
+        c.gridwidth = 2;
         add(title, c);
 
-        c.gridwidth = 1; c.anchor = GridBagConstraints.WEST;
-        c.gridy = 1; c.gridx = 0; add(new JLabel("Username"), c);
-        c.gridx = 1; add(usernameField, c);
-        c.gridy = 2; c.gridx = 0; add(new JLabel("Password"), c);
-        c.gridx = 1; add(passwordField, c);
-        c.gridy = 3; c.gridx = 0; add(new JLabel("Repeat password"), c);
-        c.gridx = 1; add(repeatField, c);
+        c.gridwidth = 1;
+        c.anchor = GridBagConstraints.WEST;
+        c.gridy = 1;
+        c.gridx = 0;
+        add(new JLabel("Username"), c);
+        c.gridx = 1;
+        add(usernameField, c);
+        c.gridy = 2;
+        c.gridx = 0;
+        add(new JLabel("Password"), c);
+        c.gridx = 1;
+        add(passwordField, c);
+        c.gridy = 3;
+        c.gridx = 0;
+        add(new JLabel("Repeat password"), c);
+        c.gridx = 1;
+        add(repeatField, c);
 
         errorLabel.setForeground(Color.RED);
-        c.gridy = 4; c.gridx = 0; c.gridwidth = 2;
+        c.gridy = 4;
+        c.gridx = 0;
+        c.gridwidth = 2;
         add(errorLabel, c);
 
         JPanel buttons = new JPanel();
         buttons.add(signupButton);
         buttons.add(backButton);
-        c.gridy = 5; c.anchor = GridBagConstraints.CENTER;
+        c.gridy = 5;
+        c.anchor = GridBagConstraints.CENTER;
         add(buttons, c);
     }
 
@@ -83,9 +98,23 @@ public class SignupView extends JPanel implements SignupViewModelListener {
 
     private static class SimpleDocumentListener implements DocumentListener {
         private final Runnable onChange;
-        SimpleDocumentListener(Runnable onChange) { this.onChange = onChange; }
-        @Override public void insertUpdate(DocumentEvent e) { onChange.run(); }
-        @Override public void removeUpdate(DocumentEvent e) { onChange.run(); }
-        @Override public void changedUpdate(DocumentEvent e) { onChange.run(); }
+        SimpleDocumentListener(Runnable onChange) {
+            this.onChange = onChange;
+        }
+
+        @Override
+        public void insertUpdate(DocumentEvent e) {
+            onChange.run();
+        }
+
+        @Override
+        public void removeUpdate(DocumentEvent e) {
+            onChange.run();
+        }
+
+        @Override
+        public void changedUpdate(DocumentEvent e) {
+            onChange.run();
+        }
     }
 }

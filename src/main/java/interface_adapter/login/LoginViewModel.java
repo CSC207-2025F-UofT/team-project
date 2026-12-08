@@ -9,9 +9,13 @@ public class LoginViewModel {
     private LoginState state = new LoginState();
     private final List<LoginViewModelListener> listeners = new ArrayList<>();
 
-    public LoginState getState() { return state; }
+    public LoginState getState() {
+        return state;
+    }
 
-    public void setState(LoginState state) { this.state = state; }
+    public void setState(LoginState state) {
+        this.state = state;
+    }
 
     public void addListener(LoginViewModelListener listener) {
         listeners.add(listener);
