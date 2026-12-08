@@ -7,6 +7,8 @@ import java.util.UUID;
 import entities.Event;
 import entities.GradeInfo;
 import use_cases.common.DataAccessException;
+import use_cases.common.EventFields;
+import use_cases.common.EventValidator;
 
 /**
  * Turns pasted syllabus text into calendar events for a course. Items with a weight become
@@ -115,10 +117,15 @@ public class ImportSyllabusInteractor implements ImportSyllabusInputBoundary, Sy
                 continue;
             }
             try {
-                final GradeInfo grade = item.weight() == null ? null
-                        : new GradeInfo(item.weight(), DEFAULT_TOTAL, null);
-                final Event event = new Event(UUID.randomUUID().toString(), item.name(), item.date(),
-                        false, input.courseId(), grade);
+                final EventFields fields = new EventFields(item.name(), item.date(), input.courseId(),
+                        item.weight() != null, item.weight(), item.weight() == null ? null : DEFAULT_TOTAL,
+                        null, false);
+                final var validationError = EventValidator.validate(fields, true);
+                if (validationError.isPresent()) {
+                    failed++;
+                    continue;
+                }
+                final Event event = EventValidator.build(UUID.randomUUID().toString(), fields);
                 dataAccess.save(event);
                 existing.add(event);
                 names.add(item.name());
