@@ -1,5 +1,5 @@
 package home.tests;
-import home.HomeUI;
+import home.views.HomeView;
 
 import javax.swing.*;
 
@@ -10,8 +10,7 @@ public class UITest {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.pack();
 
-
-        frame.add(new HomeUI());
+        frame.add(new HomeView());
 
         frame.setVisible(true);
     }

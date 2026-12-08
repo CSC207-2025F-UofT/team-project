@@ -1,8 +1,26 @@
 package app;
 
+import Battle_Folder.Entities.Board;
+import Battle_Folder.Interface.BattleView;
+import Battle_Folder.InterfaceAdapter.BattleController;
+import Battle_Folder.InterfaceAdapter.BattlePresenter;
+import Battle_Folder.InterfaceAdapter.BattleViewModel;
+import Battle_Folder.UseCase.BattleInteractor;
 import entity.UserFactory;
 import frameworks_and_drivers.*;
 import frameworks_and_drivers.data_access.GitHubAPI;
+import home.interface_adapter.queue.EnterQueueController;
+import home.interface_adapter.start_game.StartGameController;
+import home.interface_adapter.start_game.StartGamePresenter;
+import home.socket.Client;
+import home.use_case.queue.EnterQueueInputBoundary;
+import home.use_case.queue.EnterQueueInteractor;
+import home.use_case.queue.EnterQueueSocketBoundary;
+import home.use_case.queue.EnterQueueSocketInteractor;
+import home.use_case.start_game.StartGameInputBoundary;
+import home.use_case.start_game.StartGameInteractor;
+import home.use_case.start_game.StartGameOutputBoundary;
+import home.views.HomeView;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.confirm_email.ConfirmEmailController;
 import interface_adapter.confirm_email.ConfirmEmailPresenter;
@@ -79,17 +97,15 @@ public class AppBuilder{
     private ForgotPasswordView forgotPasswordView;
     private ForgotPasswordViewModel forgotPasswordViewModel;
 
-    private ResetPasswordView resetPasswordView;
-    private ResetPasswordViewModel resetPasswordViewModel;
+    private HomeView homeView;
+
+    private BattleView battleView;
+    private BattleViewModel battleViewModel;
+
+    private Client client;
 
     public AppBuilder(){
         mainPanel.setLayout(cardLayout);
-    }
-
-    public AppBuilder addTempView(){
-        mainPanel.add(new JPanel(), "after main");
-        mainPanel.add(new JPanel(), "after confirmEmail");
-        return this;
     }
 
     public AppBuilder addLoginView(){
@@ -120,10 +136,23 @@ public class AppBuilder{
         return this;
     }
 
-    public AppBuilder addResetPasswordView(){
-        resetPasswordViewModel = new ResetPasswordViewModel();
-        resetPasswordView = new ResetPasswordView(resetPasswordViewModel);
-        mainPanel.add(resetPasswordView, ResetPasswordViewModel.VIEW_NAME);
+    public AppBuilder addHomeView() {
+        this.homeView = new HomeView();
+        mainPanel.add(homeView, HomeView.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addBattleView() {
+        this.battleViewModel = new BattleViewModel();
+        BattlePresenter presenter = new BattlePresenter(this.battleViewModel);
+        BattleInteractor interactor = new BattleInteractor(new Board(), presenter);
+        BattleController controller = new BattleController(interactor);
+        String[] cards1 = {"Skit and Biscuit", "Flint", "Eliza", "Boris", "Eir", "Heathrow"};
+        String [] cards2 = {"Nathaniel", "Henry", "Jax", "Cleo", "Joey", "Melany"};
+        String[] cards3 = {"Battle Training", "Chain Lightning", "Hex"};
+        String[] cards4 = {"Healing Spring", "Smite", "Firebolt"};
+        this.battleView = new BattleView(this.battleViewModel, controller, cards1, cards2, cards3, cards4);
+        mainPanel.add(battleView, BattleViewModel.VIEW_NAME);
         return this;
     }
 
@@ -156,23 +185,23 @@ public class AppBuilder{
         return this;
     }
 
-    public AppBuilder addForgotPasswordUseCase(){
-        final ForgotPasswordOutputBoundary forgotPasswordPresenter = new ForgotPasswordPresenter(forgotPasswordViewModel,
-                viewManagerModel);
-        final ForgotPasswordInputBoundary forgotPasswordInteractor = new ForgotPasswordInteractor(forgotPasswordPresenter,
-                userDataAccessObject, verificationService, userSession);
-        ForgotPasswordController forgotPasswordController = new ForgotPasswordController(forgotPasswordInteractor);
-        forgotPasswordView.setForgotPasswordController(forgotPasswordController);
+
+    public AppBuilder addStartGameUseCase(Client client) {
+        this.client = client;
+        final StartGameOutputBoundary startGamePresenter = new StartGamePresenter(viewManagerModel, battleViewModel);
+        final StartGameInputBoundary startGameInteractor = new StartGameInteractor(startGamePresenter);
+        StartGameController startGameController = new StartGameController(startGameInteractor);
+        client.setStartGameController(startGameController);
+        client.listenForMessages();
         return this;
     }
 
-    public AppBuilder addResetPasswordUseCase(){
-        final ResetPasswordOutputBoundary resetPasswordPresenter = new ResetPasswordPresenter(resetPasswordViewModel,
-                viewManagerModel, forgotPasswordViewModel);
-        final ResetPasswordInputBoundary resetPasswordInteractor = new ResetPasswordInteractor(resetPasswordPresenter,
-                passwordHasher, userDataAccessObject, userSession);
-        ResetPasswordController resetPasswordController = new ResetPasswordController(resetPasswordInteractor);
-        resetPasswordView.setResetPasswordController(resetPasswordController);
+    public AppBuilder addEnterQueueUseCase() {
+        final EnterQueueSocketBoundary socketInteractor = new EnterQueueSocketInteractor(this.client);
+        final EnterQueueInputBoundary interactor = new EnterQueueInteractor(socketInteractor);
+        final EnterQueueController controller = new EnterQueueController(interactor);
+        this.homeView.addEnterQueueUseCase(controller);
+
         return this;
     }
 
