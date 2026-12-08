@@ -10,7 +10,7 @@ public class UserProfileGenerator {
         Random rand = new Random();
         String firstName = GeneratorManager.getInstance().generateRandomNoun();
         String lastName = GeneratorManager.getInstance().generateRandomNoun();
-        int age = rand.nextInt(100);
+        int age = 18 + rand.nextInt(70);
         String gender = GENDERS[rand.nextInt(GENDERS.length)];
         String occupation = GeneratorManager.getInstance().generateRandomNoun(2);
         String biography = GeneratorManager.getInstance().generateRandomNoun(10, " ");
