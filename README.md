@@ -8,7 +8,7 @@
 ## Project Description
 ### Music
 "This project is a music recommendation app, to help users explore new music and better understand their preferences.
-This app allows users to search for songs, and discover music simillar to their taste, using the recommendation functionality. This app also provides breakdowns of playlists based on genre and artists, allowing users to better understand their taste.
+This app allows users to search for songs, and discover music similar to their taste, using the recommendation functionality. This app also provides breakdowns of playlists based on genre and artists, allowing users to better understand their taste.
 Lastly, users will be able to export playlists they create or discover directly to their Spotify accounts, making it easier to access and listen to their music."
 
 ---
