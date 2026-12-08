@@ -4,9 +4,9 @@ import Boundary.OutputBoundary;
 
 public interface EditUserProfileOutputBoundary extends OutputBoundary{
     /**
-     * Prepares the failure view for the edit user profile.
+     * Prepares the success view for the edit user profile.
      */
-    void prepareSuccessView();
+    void prepareSuccessView(EditUserProfileOutputData outputData);
 
     /**
      * Prepares the failure view for the edit user profile.
