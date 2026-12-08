@@ -1,6 +1,5 @@
 package InterfaceAdapter.EditUserProfile;
 
-import InterfaceAdapter.SignUp.SignUpState;
 import InterfaceAdapter.ViewModel;
 import InterfaceAdapter.ViewModelListener;
 import InterfaceAdapter.State;
@@ -9,7 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class EditUserProfileViewModel implements ViewModel {
-    public static final String VIEW_NAME = "edit profile";
     public static final String PROFILE_VIEW_NAME = "view updated profile";
 
 
