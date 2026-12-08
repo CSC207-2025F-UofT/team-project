@@ -129,6 +129,10 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
             showEventDialog(null);
         }, this::deleteFirstEventOnDate);
         calendarView.setImportAction(this::showSyllabusImport);
+        calendarView.setSearchAction(() -> {
+            searchField.requestFocusInWindow();
+            searchField.selectAll();
+        });
         viewModel.addListener(this);
         controller.load();
     }
@@ -142,16 +146,27 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
         edit.addActionListener(event -> editSelectedEvent());
         final JButton delete = new JButton("Delete selected");
         delete.addActionListener(event -> deleteSelectedEvent());
+        final JButton complete = new JButton("Mark complete");
+        complete.addActionListener(event -> {
+            final EventDisplay selected = selectedEvent();
+            if (selected != null && !selected.completed()) {
+                controller.markComplete(selected.id());
+            }
+        });
         eventTable.getSelectionModel().addListSelectionListener(event -> {
-            final boolean selected = eventTable.getSelectedRow() >= 0;
+            final EventDisplay selectedEvent = selectedEvent();
+            final boolean selected = selectedEvent != null;
             edit.setEnabled(selected);
             delete.setEnabled(selected);
+            complete.setEnabled(selected && !selectedEvent.completed());
         });
         edit.setEnabled(false);
         delete.setEnabled(false);
+        complete.setEnabled(false);
         actions.add(add);
         actions.add(edit);
         actions.add(delete);
+        actions.add(complete);
         actions.add(new JLabel("Category:"));
         categoryFilter.addItem(ALL_CATEGORIES);
         for (EventCategory category : EventCategory.values()) {

@@ -39,6 +39,7 @@ import use_cases.grade_calc.GradeTableInteractor;
 import use_cases.load_calendar.LoadCalendarInteractor;
 import use_cases.search.SearchEventsInteractor;
 import use_cases.search.prefix.PrefixTreeConfiguration;
+import use_cases.mark_complete.MarkCompleteInteractor;
 
 /** Builds and launches the SQLite-backed desktop application. */
 public final class QuercusProApplication {
@@ -78,7 +79,8 @@ public final class QuercusProApplication {
                     new EditEventInteractor(dataAccess, presenter),
                     new DeleteEventInteractor(dataAccess, presenter),
                     load,
-                    new FilterEventsInteractor(dataAccess, presenter), syllabusImport, search);
+                    new FilterEventsInteractor(dataAccess, presenter), syllabusImport, search,
+                    new MarkCompleteInteractor(dataAccess, presenter));
             presenter.setReloadAction(controller::load);
 
             final JFrame frame = new JFrame("QuercusPro");

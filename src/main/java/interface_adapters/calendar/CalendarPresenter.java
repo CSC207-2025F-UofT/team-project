@@ -2,7 +2,6 @@ package interface_adapters.calendar;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import entities.Course;
@@ -23,11 +22,13 @@ import use_cases.import_syllabus.ImportSyllabusOutputBoundary;
 import use_cases.import_syllabus.ImportSyllabusOutputData;
 import use_cases.search.SearchEventsOutputBoundary;
 import use_cases.search.SearchSuggestion;
+import use_cases.mark_complete.MarkCompleteOutputBoundary;
+import use_cases.mark_complete.MarkCompleteOutputData;
 
 /** Presents calendar use-case results as view-friendly state. */
 public final class CalendarPresenter implements AddEventOutputBoundary, EditEventOutputBoundary,
         DeleteEventOutputBoundary, LoadCalendarOutputBoundary, FilterEventsOutputBoundary,
-        ImportSyllabusOutputBoundary, SearchEventsOutputBoundary {
+        ImportSyllabusOutputBoundary, SearchEventsOutputBoundary, MarkCompleteOutputBoundary {
 
     private final CalendarViewModel viewModel;
     private Runnable reloadAction = () -> { };
@@ -88,13 +89,18 @@ public final class CalendarPresenter implements AddEventOutputBoundary, EditEven
         viewModel.getState().setEvents(toEventDisplays(outputData.events(), courses));
         viewModel.getState().setTotalEventCount(outputData.totalCount());
         viewModel.notifyChanged();
-        viewModel.notifyChanged();
     }
 
     @Override
     public void presentSuggestions(List<SearchSuggestion> suggestions) {
         viewModel.getState().setSuggestions(suggestions);
         viewModel.notifyChanged();
+    }
+
+    @Override
+    public void prepareSuccessView(MarkCompleteOutputData outputData) {
+        viewModel.getState().setMessage("Marked “" + outputData.name() + "” complete.");
+        reloadAction.run();
     }
 
     @Override
