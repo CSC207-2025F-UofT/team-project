@@ -1,25 +1,40 @@
 @startuml architecture_overview
 !include style.iuml
 set separator none
-title Route planner packages by Clean Architecture layer (all dependencies point inward)
+title HikeID packages by Clean Architecture layer (all dependencies point inward)
 left to right direction
 
 package "Frameworks & Drivers" $DRIVERS {
+  package app
   package views
   package data_access
-  package app
 }
 
 package "Interface Adapters" $ADAPTERS {
   package interface_adapter.route_planner
+  package interface_adapter.recommendations
 }
 
 package "Application Business Rules" $APPLICATION {
-  package use_case.add_waypoint
-  package use_case.move_waypoint
-  package use_case.find_path
-  package use_case.look_up_place_name
-  package use_case.save_route
+  package "Route planning" as RoutePlanning {
+    package use_case.add_waypoint
+    package use_case.move_waypoint
+    package use_case.find_path
+    package use_case.look_up_place_name
+    package use_case.save_route
+  }
+  package "Accounts and friends" as Accounts {
+    package use_case.signup
+    package use_case.login
+    package use_case.search_users
+    package use_case.add_friend
+    package use_case.list_friends
+    package use_case.view_stats
+  }
+  package "Recommendations" as Recommendations {
+    package use_case.recommend_routes
+    package use_case.recommendation
+  }
 }
 
 package "Enterprise Business Rules" $ENTERPRISE {
@@ -27,25 +42,29 @@ package "Enterprise Business Rules" $ENTERPRISE {
 }
 
 note bottom of app
-  Main + AppBuilder build the engine, imports every package to initialize
+  Main reads MONGO_URI and builds the DAOs. AppBuilder imports every
+  package to wire the use cases, and switches screens: Login -> Landing -> Map / Routes / Stats / Friends
 end note
 
 app ..> views
 app ..> data_access
 app ..> interface_adapter.route_planner
+app ..> interface_adapter.recommendations
 views ..> interface_adapter.route_planner
-interface_adapter.route_planner ..> use_case.add_waypoint
-interface_adapter.route_planner ..> use_case.move_waypoint
-interface_adapter.route_planner ..> use_case.find_path
-interface_adapter.route_planner ..> use_case.look_up_place_name
-interface_adapter.route_planner ..> use_case.save_route
+views ..> interface_adapter.recommendations
+views ..> Accounts
+views ..> entity
+interface_adapter.route_planner ..> RoutePlanning
 interface_adapter.route_planner ..> entity
-data_access ..> use_case.find_path
-data_access ..> use_case.look_up_place_name
-data_access ..> use_case.save_route
+interface_adapter.recommendations ..> Recommendations
+interface_adapter.recommendations ..> interface_adapter.route_planner : MapPoint
+interface_adapter.recommendations ..> entity
+data_access ..> RoutePlanning
+data_access ..> Accounts
+data_access ..> Recommendations
 data_access ..> entity
-use_case.add_waypoint ..> entity
-use_case.move_waypoint ..> entity
-use_case.find_path ..> entity
-use_case.save_route ..> entity
+use_case.recommend_routes ..> use_case.recommendation
+RoutePlanning ..> entity
+Accounts ..> entity
+Recommendations ..> entity
 @enduml

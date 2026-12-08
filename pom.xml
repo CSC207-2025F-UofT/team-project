@@ -34,7 +34,7 @@
         <dependency>
             <groupId>org.mongodb</groupId>
             <artifactId>mongodb-driver-sync</artifactId>
-            <version>5.2.1</version>
+            <version>5.9.1</version>
         </dependency>
 
         <!-- Password hashing -->
@@ -51,25 +51,18 @@
             <version>2.0.13</version>
         </dependency>
 
-        <!-- JUnit 5, for tests only -->
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <version>5.11.3</version>
+        <!-- JSON parsing for the BRouter and Nominatim responses -->
         <dependency>
             <groupId>org.json</groupId>
             <artifactId>json</artifactId>
             <version>20240303</version>
         </dependency>
-        <dependency>
-            <groupId>org.mongodb</groupId>
-            <artifactId>mongodb-driver-sync</artifactId>
-            <version>5.9.1</version>
-        </dependency>
+
+        <!-- JUnit 5, for tests only -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <version>5.10.2</version>
+            <version>5.11.3</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -82,9 +75,6 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
             </plugin>
-        </plugins>
-    </build>
-</project>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
@@ -104,5 +94,4 @@
             </plugin>
         </plugins>
     </build>
-
 </project>

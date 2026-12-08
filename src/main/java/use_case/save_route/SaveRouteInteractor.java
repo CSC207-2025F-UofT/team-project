@@ -31,7 +31,7 @@ public class SaveRouteInteractor implements SaveRouteInputBoundary {
         else {
             route.setName(name);
             try {
-                route.setId(routeDataAccess.save(route));
+                route.setId(routeDataAccess.save(route, inputData.getUsername()));
                 presenter.prepareSuccessView(new SaveRouteOutputData(route.getId(), name));
             }
             catch (IOException e) {

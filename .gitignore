@@ -51,6 +51,6 @@ node_modules/
 package.json
 package-lock.json
 
-### Secrets: IntelliJ stores run configs (with MONGODB_URI) here ###
+### Secrets: IntelliJ stores run configs (with MONGO_URI) here ###
 .idea/workspace.xml
 .env

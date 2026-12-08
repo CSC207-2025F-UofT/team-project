@@ -14,19 +14,18 @@ package "Frameworks & Drivers" $DRIVERS {
     -saveRoute() : void
   }
   class MongoRouteDataAccessObject {
-    -connectionString : String
-    -routes : MongoCollection<Document>
-    +save(Route) : String
-    -routes() : MongoCollection<Document>
+    -database : MongoDatabase
+    +save(Route, String) : String
     -{static} geoJson(Geolocation) : Document
   }
   database "MongoDB Atlas\nStravaClone.Routes" as RoutesCollection
+  database "MongoDB Atlas\nStravaClone.Users" as UsersCollection
 }
 
 package "Interface Adapters" $ADAPTERS {
   class SaveRouteController {
     -saveRouteInteractor : SaveRouteInputBoundary
-    +execute(String) : void
+    +execute(String, String) : void
   }
   class SaveRoutePresenter {
     -viewModel : RoutePlannerViewModel
@@ -44,9 +43,12 @@ package "Interface Adapters" $ADAPTERS {
     +stateChanged() : void
   }
   class RoutePlannerState <<DS>> {
+    -username : String
     -routeName : String
     -saveStatus : String
     -error : String
+    +getUsername() : String
+    +setUsername(String) : void
     +getRouteName() : String
     +setRouteName(String) : void
     +setSaveStatus(String) : void
@@ -57,7 +59,9 @@ package "Interface Adapters" $ADAPTERS {
 package "Application Business Rules" $APPLICATION {
   class SaveRouteInputData <<DS>> {
     -name : String
+    -username : String
     ~getName() : String
+    ~getUsername() : String
   }
   interface SaveRouteInputBoundary {
     +execute(SaveRouteInputData) : void
@@ -79,7 +83,7 @@ package "Application Business Rules" $APPLICATION {
     +getName() : String
   }
   interface SaveRouteDataAccessInterface {
-    +save(Route) : String
+    +save(Route, String) : String
   }
 }
 
@@ -110,6 +114,8 @@ package "Enterprise Business Rules" $ENTERPRISE {
 note bottom of SaveRouteInteractor
   Saving again updates the same document:
   the id from the first save is kept in the Route.
+  The owner is the logged-in user, put in
+  RoutePlannerState by AppBuilder after log in.
 end note
 
 MapView ..|> RoutePlannerViewModelListener
@@ -127,6 +133,7 @@ SaveRouteOutputBoundary ..> SaveRouteOutputData
 SaveRouteDataAccessInterface ..> Route
 MongoRouteDataAccessObject ..|> SaveRouteDataAccessInterface
 MongoRouteDataAccessObject --> RoutesCollection : upsert
+MongoRouteDataAccessObject --> UsersCollection : find owner,\naddToSet savedRoutes
 SaveRoutePresenter ..|> SaveRouteOutputBoundary
 SaveRoutePresenter --> "1" RoutePlannerViewModel : viewModel
 RoutePlannerViewModel --> "1" RoutePlannerState : state

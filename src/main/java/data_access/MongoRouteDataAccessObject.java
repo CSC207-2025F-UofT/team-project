@@ -1,10 +1,12 @@
 package data_access;
 
 import com.mongodb.MongoException;
-import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
+import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.UpdateOptions;
+import com.mongodb.client.model.Updates;
 import entity.Geolocation;
 import entity.Route;
 import org.bson.Document;
@@ -16,22 +18,18 @@ import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// Saves planned routes to the MongoDB Routes collection, in the same document shape as the rest of the team's data.
-// Connects on the first save, using the connection string from the MONGO_URI environment variable.
+// Saves planned routes to the MongoDB Routes collection, in the same document shape as the rest of the team's data,
+// and lists each route under its owner's savedRoutes in the Users collection.
 public class MongoRouteDataAccessObject implements SaveRouteDataAccessInterface {
 
-    private static final String DATABASE = "StravaClone";
+    private final MongoDatabase database;
 
-    private final String connectionString;
-    private MongoCollection<Document> routes;
-
-    // connectionString may be null (MONGO_URI not set); saving then fails with an explanation instead of crashing.
-    public MongoRouteDataAccessObject(String connectionString) {
-        this.connectionString = connectionString;
+    public MongoRouteDataAccessObject(MongoDatabase database) {
+        this.database = database;
     }
 
     @Override
-    public synchronized String save(Route route) throws IOException {
+    public synchronized String save(Route route, String username) throws IOException {
         final ObjectId id = route.getId() == null ? new ObjectId() : new ObjectId(route.getId());
         final Document routeFields = new Document("name", route.getName())
                 .append("mainWaypoints", route.getMainWaypoints().stream()
@@ -42,30 +40,27 @@ public class MongoRouteDataAccessObject implements SaveRouteDataAccessInterface 
                         .collect(Collectors.toList()))
                 .append("averageGeolocation", route.getAverageGeolocation()
                         .map(MongoRouteDataAccessObject::geoJson).orElse(null));
-        // Walking stats belong to other features, so they are only written when the route is first stored.
-        final Document firstSaveOnly = new Document("runDuration", route.getRunDuration())
-                .append("completionCount", route.getCompletionCount())
-                .append("createdAt", new Date());
         try {
-            routes().updateOne(Filters.eq("_id", id),
+            final MongoCollection<Document> users = database.getCollection(MongoRecommendationDataAccess.USERS);
+            final Document owner = users.find(Filters.eq("username", username))
+                    .projection(Projections.include("_id")).first();
+            if (owner == null) {
+                throw new IOException("there is no user called " + username + ".");
+            }
+            // The owner and walking stats are only written when the route is first stored.
+            final Document firstSaveOnly = new Document("ownerId", owner.getObjectId("_id"))
+                    .append("runDuration", route.getRunDuration())
+                    .append("completionCount", route.getCompletionCount())
+                    .append("createdAt", new Date());
+            database.getCollection(MongoRecommendationDataAccess.ROUTES).updateOne(Filters.eq("_id", id),
                     new Document("$set", routeFields).append("$setOnInsert", firstSaveOnly),
                     new UpdateOptions().upsert(true));
+            users.updateOne(Filters.eq("_id", owner.getObjectId("_id")), Updates.addToSet("savedRoutes", id));
         }
         catch (MongoException | IllegalArgumentException e) {
             throw new IOException("the database could not be reached.", e);
         }
         return id.toHexString();
-    }
-
-    private MongoCollection<Document> routes() throws IOException {
-        if (routes == null) {
-            if (connectionString == null || connectionString.isBlank()) {
-                throw new IOException("set the MONGO_URI environment variable to the database connection string.");
-            }
-            routes = MongoClients.create(connectionString).getDatabase(DATABASE)
-                    .getCollection(MongoRecommendationDataAccess.ROUTES);
-        }
-        return routes;
     }
 
     // GeoJSON lists longitude first: {type: "Point", coordinates: [longitude, latitude]}.
