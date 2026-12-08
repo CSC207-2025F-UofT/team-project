@@ -30,6 +30,7 @@ public class SongCollectionView extends JPanel implements SongCollectionViewMode
 
   private final JLabel message;
   private final DefaultTableModel songsModel;
+  private final JTable songsTable;
 
   /**
    * Creates the view and subscribes it to the given view model.
@@ -52,7 +53,8 @@ public class SongCollectionView extends JPanel implements SongCollectionViewMode
 
     this.setLayout(new BorderLayout(0, 8));
     this.add(message, BorderLayout.NORTH);
-    this.add(new JScrollPane(createSongsTable()), BorderLayout.CENTER);
+    songsTable = createSongsTable();
+    this.add(new JScrollPane(songsTable), BorderLayout.CENTER);
 
     stateChanged();
   }
@@ -102,5 +104,14 @@ public class SongCollectionView extends JPanel implements SongCollectionViewMode
           song.getReleaseYear()
       });
     }
+  }
+
+  /**
+   * Returns the index of the currently selected row in the song table, or -1 if none.
+   *
+   * @return selected row index, or -1
+   */
+  public int getSelectedRowIndex() {
+    return songsTable.getSelectedRow();
   }
 }

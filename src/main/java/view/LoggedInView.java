@@ -40,6 +40,10 @@ public class LoggedInView extends JPanel
     private final JButton generatePlaylistButton;
     private Runnable generatePlaylistAction;
 
+    private LibraryView libraryView;
+    private Runnable onUserLoggedInAction;
+    private Runnable onUserLoggedOutAction;
+
     public LoggedInView(LoggedInViewModel loggedInViewModel) {
 
         this.loggedInViewModel = loggedInViewModel;
@@ -185,17 +189,21 @@ public class LoggedInView extends JPanel
 
     @Override
     public void stateChanged() {
-
         LoggedInState state = loggedInViewModel.getState();
 
         if (!state.getUsername().equals(displayedUsername)) {
-            // A different user is now shown, so drop the previous user's query.
             displayedUsername = state.getUsername();
             searchField.setText("");
+            if (displayedUsername.isEmpty()) {
+                if (onUserLoggedOutAction != null) {
+                    onUserLoggedOutAction.run();
+                }
+            } else if (onUserLoggedInAction != null) {
+                onUserLoggedInAction.run();
+            }
         }
 
         username.setText("Logged in as " + state.getUsername());
-
         updateSpotifyStatus();
     }
 
@@ -226,5 +234,28 @@ public class LoggedInView extends JPanel
 
     public void setGeneratePlaylistAction(Runnable generatePlaylistAction) {
         this.generatePlaylistAction = generatePlaylistAction;
+    }
+
+    /**
+     * Places the Library sidebar to the left of the Song Collection View.
+     *
+     * @param view the library sidebar view
+     */
+    public void setLibraryView(LibraryView view) {
+        if (libraryView != null) {
+            content.remove(libraryView);
+        }
+        libraryView = view;
+        content.add(view, BorderLayout.WEST);
+        content.revalidate();
+        content.repaint();
+    }
+
+    public void setOnUserLoggedInAction(Runnable onUserLoggedInAction) {
+        this.onUserLoggedInAction = onUserLoggedInAction;
+    }
+
+    public void setOnUserLoggedOutAction(Runnable onUserLoggedOutAction) {
+        this.onUserLoggedOutAction = onUserLoggedOutAction;
     }
 }

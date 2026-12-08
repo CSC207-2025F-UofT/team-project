@@ -13,6 +13,7 @@ public class SongCollectionState {
   private List<SongRow> songs = Collections.emptyList();
   private List<Song> sourceSongs = Collections.emptyList();
   private String message = "";
+  private String activePlaylistId = "";
 
   /**
    * Creates a copy of the given state.
@@ -23,6 +24,7 @@ public class SongCollectionState {
     songs = copy.songs;
     sourceSongs = copy.sourceSongs;
     message = copy.message;
+    activePlaylistId = copy.activePlaylistId;
   }
 
   /**
@@ -71,5 +73,13 @@ public class SongCollectionState {
 
   public void setMessage(String message) {
     this.message = message;
+  }
+
+  public String getActivePlaylistId() {
+    return activePlaylistId;
+  }
+
+  public void setActivePlaylistId(String activePlaylistId) {
+    this.activePlaylistId = activePlaylistId == null ? "" : activePlaylistId;
   }
 }

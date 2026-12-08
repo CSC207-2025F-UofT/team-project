@@ -74,6 +74,15 @@ import view.LoginView;
 import view.SignupView;
 import view.SongCollectionView;
 import view.ViewManager;
+import interface_adapter.library.LibraryController;
+import interface_adapter.library.LibraryPresenter;
+import interface_adapter.library.LibraryViewModel;
+import interface_adapter.song_collection.SongCollectionState;
+import java.util.function.IntSupplier;
+import use_case.library.LibraryInputBoundary;
+import use_case.library.LibraryInteractor;
+import use_case.library.LibraryOutputBoundary;
+import view.LibraryView;
 
 public class AppBuilder {
     private static final String SPOTIFY_CLIENT_ID =
@@ -113,6 +122,9 @@ public class AppBuilder {
 
     private GeneratePlaylistViewModel generatePlaylistViewModel;
     private GeneratePlaylistView generatePlaylistView;
+    private LibraryViewModel libraryViewModel;
+    private LibraryView libraryView;
+    private LibraryController libraryController;
     private final FilePlaylistDataAccessObject playlistDataAccessObject =
             new FilePlaylistDataAccessObject("playlists.json");
 
@@ -279,6 +291,9 @@ public class AppBuilder {
         generatePlaylistView.setBackAction(new Runnable() {
             @Override
             public void run() {
+                if (libraryController != null) {
+                    libraryController.loadLibrary();
+                }
                 viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
                 viewManagerModel.notifyViewChanged();
             }
@@ -360,6 +375,70 @@ public class AppBuilder {
                 });
 
         generatePlaylistView.setGeneratePlaylistController(controller);
+        return this;
+    }
+
+    /**
+     * Adds the Library sidebar view inside LoggedInView.
+     * Must be called after {@link #addLoggedInView()} and {@link #addSongCollectionView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addLibraryView() {
+        libraryViewModel = new LibraryViewModel();
+        libraryView = new LibraryView(libraryViewModel);
+        libraryView.setSelectedSongRowSupplier(new IntSupplier() {
+            @Override
+            public int getAsInt() {
+                return songCollectionView == null ? -1 : songCollectionView.getSelectedRowIndex();
+            }
+        });
+        loggedInView.setLibraryView(libraryView);
+        return this;
+    }
+
+    /**
+     * Wires the Library use case to the sidebar and shared SongCollectionViewModel.
+     *
+     * @param likedSongsDataAccess provides the user's liked songs
+     * @return this builder
+     */
+    public AppBuilder addLibraryUseCase(LikedSongsDataAccessInterface likedSongsDataAccess) {
+        final LibraryOutputBoundary presenter =
+                new LibraryPresenter(libraryViewModel, songCollectionViewModel);
+
+        final LibraryInputBoundary interactor = new LibraryInteractor(
+                userDataAccessObject,
+                playlistDataAccessObject,
+                likedSongsDataAccess,
+                presenter);
+
+        libraryController = new LibraryController(
+                interactor,
+                new Supplier<SongCollectionState>() {
+                    @Override
+                    public SongCollectionState get() {
+                        return songCollectionViewModel == null
+                                ? null
+                                : songCollectionViewModel.getState();
+                    }
+                });
+
+        libraryView.setLibraryController(libraryController);
+
+        loggedInView.setOnUserLoggedInAction(new Runnable() {
+            @Override
+            public void run() {
+                libraryController.loadLibrary();
+            }
+        });
+        loggedInView.setOnUserLoggedOutAction(new Runnable() {
+            @Override
+            public void run() {
+                libraryViewModel.clear();
+            }
+        });
+
         return this;
     }
 
