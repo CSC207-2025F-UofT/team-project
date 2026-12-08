@@ -6,6 +6,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import use_case.AccountStorageException;
+import use_case.LibraryStorageException;
 import view.FontScaleManager;
 
 public class Main {
@@ -24,7 +25,13 @@ public class Main {
                 application.setVisible(true);
             } catch (AccountStorageException error) {
                 JOptionPane.showMessageDialog(null, "Could not open the local account file.");
+            } catch (LibraryStorageException error) {
+                // Says which folder (data/papers or data/pdfs) is the problem.
+                JOptionPane.showMessageDialog(null, error.getMessage()
+                                + "\n\nCheck that this folder exists and you can write to it, then restart the app.",
+                        "Could not open your saved papers and PDFs", JOptionPane.ERROR_MESSAGE);
             }
+
         });
     }
 

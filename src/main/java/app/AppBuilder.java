@@ -2,6 +2,7 @@ package app;
 
 import data_access.InMemoryPaperLibraryDataAccess;
 import data_access.InMemoryPdfLibraryDataAccess;
+import data_access.PdfLibraryDataAccess;
 import entity.PdfLibrary;
 import interface_adapter.open_pdf.OpenPdfController;
 import interface_adapter.open_pdf.OpenPdfPresenter;
@@ -39,7 +40,7 @@ import view.ViewSavedPapersView;
  */
 public class AppBuilder {
     private final InMemoryPaperLibraryDataAccess dataAccess;
-    private final InMemoryPdfLibraryDataAccess pdfDataAccess;
+    private final PdfLibraryDataAccess pdfDataAccess;
     private final Supplier<GeneDataAccessInterface> currentGenes;
     private final String userId;
     private final JTabbedPane views = new JTabbedPane();
@@ -61,7 +62,7 @@ public class AppBuilder {
         this(userId, papers, new InMemoryPdfLibraryDataAccess(papers), genes == null ? null : () -> genes);
     }
 
-    AppBuilder(String userId, InMemoryPaperLibraryDataAccess papers, InMemoryPdfLibraryDataAccess pdfs,
+    AppBuilder(String userId, InMemoryPaperLibraryDataAccess papers, PdfLibraryDataAccess pdfs,
                Supplier<GeneDataAccessInterface> currentGenes) {
         this.userId = userId;
         this.dataAccess = papers;

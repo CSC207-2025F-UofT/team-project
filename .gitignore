@@ -12,6 +12,8 @@ target/
 /data/accounts.properties.lock
 /data/accounts-*.tmp
 /data/profiles/
+/data/papers/
+/data/pdfs/
 
 ### IntelliJ IDEA ###
 # Everything in .idea/ is personal (JDK name, plugins, window layout) except the

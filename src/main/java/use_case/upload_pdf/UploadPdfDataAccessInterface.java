@@ -10,4 +10,7 @@ public interface UploadPdfDataAccessInterface {
     void savePdfLibrary(String userId, PdfLibrary library);
 
     void storeFile(String pdfId, String sourcePath) throws IOException;
+
+    /** Removes a stored copy, so a failed upload leaves no file behind. */
+    void deleteFile(String pdfId);
 }

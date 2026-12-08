@@ -2,6 +2,7 @@ package use_case.upload_pdf;
 
 import entity.PdfFile;
 import entity.PdfLibrary;
+import use_case.LibraryStorageException;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -45,9 +46,24 @@ public class UploadPdfInteractor implements UploadPdfInputBoundary {
             return;
         }
 
-        PdfLibrary library = dataAccess.loadPdfLibrary(userId);
-        library.addPdf(pdf);
-        dataAccess.savePdfLibrary(userId, library);
+        try {
+            PdfLibrary library = dataAccess.loadPdfLibrary(userId);
+            library.addPdf(pdf);
+            dataAccess.savePdfLibrary(userId, library);
+        } catch (LibraryStorageException e) {
+            // The file was copied but the library couldn't record it, so remove the copy.
+            removeStoredCopy(pdf.getId());
+            outputBoundary.prepareFailView("Upload failed. Please try again.");
+            return;
+        }
         outputBoundary.prepareSuccessView();
+    }
+
+    private void removeStoredCopy(String pdfId) {
+        try {
+            dataAccess.deleteFile(pdfId);
+        } catch (LibraryStorageException ignored) {
+            // The user still sees the upload error; an unused copy does no harm.
+        }
     }
 }
