@@ -52,8 +52,18 @@ public class GooglePlacesDataAccessObject
     }
 
     @Override
+
     public List<RecommendedActivity> searchActivities(
             String destination) {
+
+        return searchActivities(
+                destination, "popular attractions");
+    }
+
+    @Override
+    public List<RecommendedActivity> searchActivities(
+            String destination, String searchTerm) {
+
 
         if (destination == null
                 || destination.trim().isEmpty()) {
@@ -61,12 +71,28 @@ public class GooglePlacesDataAccessObject
                     "Destination cannot be empty.");
         }
 
+
+
+        String term = searchTerm == null
+                || searchTerm.trim().isEmpty()
+                ? "popular attractions"
+                : searchTerm.trim();
+
+        if (term.length() > 100) {
+            throw new IllegalArgumentException(
+                    "Search query is too long.");
+        }
+
         JSONObject body = new JSONObject();
 
         body.put(
                 "textQuery",
-                "tourist attractions and things to do in "
-                        + destination.trim());
+                term + " in " + destination.trim());
+
+        if ("top rated attractions".equalsIgnoreCase(term)) {
+            body.put("minRating", 4.5);
+        }
+
 
         body.put("languageCode", "en");
         body.put("pageSize", 10);

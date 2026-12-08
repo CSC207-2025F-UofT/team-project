@@ -17,14 +17,14 @@ import java.util.function.Supplier;
 public class ActivitySchedulingView extends JPanel
         implements PropertyChangeListener {
 
-    private static final Color PURPLE =
-            new Color(105, 91, 190);
+    private static final Color PURPLE = new Color(105, 91, 190);
+    private static final Color BACKGROUND = new Color(248, 249, 253);
+    private static final Color MUTED = new Color(92, 99, 118);
 
     private final CreateActivityController createController;
     private final GetActivitiesController getController;
     private final UpdateActivityController updateController;
     private final DeleteActivityController deleteController;
-
     private final ActivitySchedulingViewModel viewModel;
     private final Supplier<String> userIdSupplier;
 
@@ -53,51 +53,142 @@ public class ActivitySchedulingView extends JPanel
 
         viewModel.addPropertyChangeListener(this);
 
-        setLayout(new BorderLayout(0, 15));
-        setBorder(new EmptyBorder(20, 25, 20, 25));
+        setLayout(new BorderLayout(0, 18));
+        setBackground(BACKGROUND);
+        setBorder(new EmptyBorder(25, 30, 25, 30));
 
-        JPanel header = new JPanel(new BorderLayout());
+        JPanel heading = new JPanel(new BorderLayout());
+        heading.setOpaque(false);
+
+        JPanel headingText = new JPanel();
+        headingText.setOpaque(false);
+        headingText.setLayout(
+                new BoxLayout(headingText, BoxLayout.Y_AXIS));
 
         JLabel title = new JLabel("Activity Scheduling");
-        title.setFont(new Font(
-                "SansSerif", Font.BOLD, 25));
+        title.setFont(
+                new Font("SansSerif", Font.BOLD, 27));
+        title.setForeground(new Color(45, 43, 62));
 
-        JPanel headerButtons =
-                new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JLabel subtitle = new JLabel(
+                "Plan memorable experiences for your trip.");
+        subtitle.setFont(
+                new Font("SansSerif", Font.PLAIN, 14));
+        subtitle.setForeground(MUTED);
 
-        JButton addButton = new JButton("Add Activity");
-        addButton.setForeground(Color.BLACK);
-        addButton.addActionListener(e -> addActivity());
+        headingText.add(title);
+        headingText.add(Box.createVerticalStrut(7));
+        headingText.add(subtitle);
 
-        JButton refreshButton = new JButton("Refresh");
-        refreshButton.addActionListener(e -> refreshActivities());
+        heading.add(headingText, BorderLayout.WEST);
 
+        // Discover Activities panel
+        JPanel discoverPanel =
+                new JPanel(new BorderLayout(20, 0));
+        discoverPanel.setBackground(
+                new Color(239, 235, 250));
+        discoverPanel.setBorder(
+                new EmptyBorder(20, 24, 20, 24));
+
+        JPanel discoverText = new JPanel();
+        discoverText.setOpaque(false);
+        discoverText.setLayout(
+                new BoxLayout(discoverText, BoxLayout.Y_AXIS));
+
+        JLabel discoverTitle = new JLabel(
+                "Find your next adventure");
+        discoverTitle.setFont(
+                new Font("SansSerif", Font.BOLD, 18));
+        discoverTitle.setForeground(PURPLE);
+
+        JLabel discoverSubtitle = new JLabel(
+                "Explore recommended places for your destination.");
+        discoverSubtitle.setForeground(
+                new Color(93, 87, 115));
+
+        discoverText.add(discoverTitle);
+        discoverText.add(Box.createVerticalStrut(7));
+        discoverText.add(discoverSubtitle);
 
         JButton discoverButton =
                 new JButton("Discover Activities");
-
-        discoverButton.setForeground(Color.BLACK);
-
+        RoamlyStyle.primary(discoverButton);
         discoverButton.addActionListener(
                 e -> openRecommendations.run());
 
-        headerButtons.add(discoverButton);
-        headerButtons.add(addButton);
-        headerButtons.add(refreshButton);
+        discoverPanel.add(
+                discoverText, BorderLayout.CENTER);
+        discoverPanel.add(
+                discoverButton, BorderLayout.EAST);
 
+        // List header
+        JPanel listHeader =
+                new JPanel(new BorderLayout(15, 0));
+        listHeader.setOpaque(false);
 
-        header.add(title, BorderLayout.WEST);
-        header.add(headerButtons, BorderLayout.EAST);
+        JPanel listHeading = new JPanel();
+        listHeading.setOpaque(false);
+        listHeading.setLayout(
+                new BoxLayout(listHeading, BoxLayout.Y_AXIS));
 
-        add(header, BorderLayout.NORTH);
+        JLabel listTitle =
+                new JLabel("Your Activities");
+        listTitle.setFont(
+                new Font("SansSerif", Font.BOLD, 20));
+
+        JLabel listSubtitle =
+                new JLabel("Your planned itinerary");
+        listSubtitle.setForeground(MUTED);
+
+        listHeading.add(listTitle);
+        listHeading.add(Box.createVerticalStrut(5));
+        listHeading.add(listSubtitle);
+
+        JPanel actions = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actions.setOpaque(false);
+
+        JButton refreshButton = new JButton("Refresh");
+        refreshButton.addActionListener(
+                e -> refreshActivities());
+
+        JButton addButton =
+                new JButton("+ Add Activity");
+        RoamlyStyle.primary(addButton);
+        addButton.addActionListener(
+                e -> addActivity());
+
+        actions.add(refreshButton);
+        actions.add(addButton);
+
+        listHeader.add(listHeading, BorderLayout.WEST);
+        listHeader.add(actions, BorderLayout.EAST);
+
+        JPanel top = new JPanel();
+        top.setOpaque(false);
+        top.setLayout(
+                new BoxLayout(top, BoxLayout.Y_AXIS));
+
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        discoverPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        listHeader.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        top.add(heading);
+        top.add(Box.createVerticalStrut(22));
+        top.add(discoverPanel);
+        top.add(Box.createVerticalStrut(25));
+        top.add(listHeader);
+
+        add(top, BorderLayout.NORTH);
 
         activitiesPanel.setLayout(
                 new BoxLayout(activitiesPanel, BoxLayout.Y_AXIS));
+        activitiesPanel.setBackground(BACKGROUND);
 
         JScrollPane scrollPane =
                 new JScrollPane(activitiesPanel);
-
         scrollPane.setBorder(null);
+        scrollPane.getViewport().setBackground(BACKGROUND);
         scrollPane.getVerticalScrollBar()
                 .setUnitIncrement(16);
 
@@ -105,7 +196,6 @@ public class ActivitySchedulingView extends JPanel
 
         statusLabel.setHorizontalAlignment(
                 SwingConstants.CENTER);
-
         add(statusLabel, BorderLayout.SOUTH);
 
         if (tripId != null && !tripId.trim().isEmpty()) {
@@ -115,15 +205,12 @@ public class ActivitySchedulingView extends JPanel
         }
     }
 
-
     public void setOpenRecommendations(
             Runnable openRecommendations) {
-
         this.openRecommendations =
                 java.util.Objects.requireNonNull(
                         openRecommendations);
     }
-
 
     public void setTripId(String tripId) {
         this.tripId = tripId;
@@ -195,8 +282,7 @@ public class ActivitySchedulingView extends JPanel
                     form.getStartTime(),
                     form.getEndTime(),
                     form.getLocation(),
-                    form.getDescription()
-            );
+                    form.getDescription());
 
             if (viewModel.getError().isEmpty()) {
                 refreshActivities();
@@ -227,8 +313,7 @@ public class ActivitySchedulingView extends JPanel
                     form.getStartTime(),
                     form.getEndTime(),
                     form.getLocation(),
-                    form.getDescription()
-            );
+                    form.getDescription());
 
             if (viewModel.getError().isEmpty()) {
                 refreshActivities();
@@ -249,8 +334,7 @@ public class ActivitySchedulingView extends JPanel
                 "Delete " + activity.getName() + "?",
                 "Confirm Deletion",
                 JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE
-        );
+                JOptionPane.WARNING_MESSAGE);
 
         if (choice != JOptionPane.YES_OPTION) {
             return;
@@ -258,8 +342,7 @@ public class ActivitySchedulingView extends JPanel
 
         deleteController.execute(
                 userIdSupplier.get(),
-                activity.getActivityId()
-        );
+                activity.getActivityId());
 
         if (viewModel.getError().isEmpty()) {
             refreshActivities();
@@ -267,25 +350,20 @@ public class ActivitySchedulingView extends JPanel
     }
 
     private JPanel createActivityCard(Activity activity) {
-        JPanel card = new JPanel(new BorderLayout(10, 5));
-
+        JPanel card = new JPanel(
+                new BorderLayout(10, 5));
         card.setBackground(Color.WHITE);
-
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                        new Color(220, 225, 235)),
-                new EmptyBorder(15, 15, 15, 15)
-        ));
-
-        card.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 125));
+        card.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                new Color(225, 228, 238)),
+                        new EmptyBorder(16, 18, 16, 18)));
 
         JLabel nameLabel =
                 new JLabel(activity.getName());
-
         nameLabel.setForeground(PURPLE);
-        nameLabel.setFont(new Font(
-                "SansSerif", Font.BOLD, 16));
+        nameLabel.setFont(
+                new Font("SansSerif", Font.BOLD, 17));
 
         JLabel dateLabel = new JLabel(
                 activity.getDate()
@@ -294,12 +372,11 @@ public class ActivitySchedulingView extends JPanel
                         + " - "
                         + activity.getEndTime());
 
-        dateLabel.setForeground(Color.DARK_GRAY);
+        dateLabel.setForeground(MUTED);
 
         JLabel locationLabel = new JLabel(
                 "Location: " + activity.getLocation());
-
-        locationLabel.setForeground(Color.DARK_GRAY);
+        locationLabel.setForeground(MUTED);
 
         JPanel information = new JPanel();
         information.setLayout(
@@ -307,15 +384,17 @@ public class ActivitySchedulingView extends JPanel
         information.setOpaque(false);
 
         information.add(nameLabel);
-        information.add(Box.createVerticalStrut(5));
+        information.add(Box.createVerticalStrut(7));
         information.add(dateLabel);
         information.add(Box.createVerticalStrut(5));
         information.add(locationLabel);
 
         if (!activity.getDescription().isEmpty()) {
-            JLabel descriptionLabel = new JLabel(
-                    activity.getDescription());
+            JLabel descriptionLabel =
+                    new JLabel(activity.getDescription());
             descriptionLabel.setForeground(Color.GRAY);
+            information.add(
+                    Box.createVerticalStrut(5));
             information.add(descriptionLabel);
         }
 
@@ -329,15 +408,19 @@ public class ActivitySchedulingView extends JPanel
         deleteButton.addActionListener(
                 e -> deleteActivity(activity));
 
-        JPanel buttons =
-                new JPanel(new FlowLayout(FlowLayout.RIGHT));
-
+        JPanel buttons = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
         buttons.add(editButton);
         buttons.add(deleteButton);
 
         card.add(information, BorderLayout.CENTER);
         card.add(buttons, BorderLayout.EAST);
+
+        card.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE,
+                        Math.max(135,
+                                card.getPreferredSize().height)));
 
         return card;
     }
@@ -347,7 +430,6 @@ public class ActivitySchedulingView extends JPanel
 
         if (!viewModel.getError().isEmpty()) {
             showError(viewModel.getError());
-
         } else {
             statusLabel.setText(" ");
 
@@ -355,15 +437,47 @@ public class ActivitySchedulingView extends JPanel
                     viewModel.getActivities();
 
             if (activities.isEmpty()) {
-                activitiesPanel.add(new JLabel(
-                        "No activities yet. Add your first activity!"));
+                JPanel emptyCard = new JPanel();
+                emptyCard.setLayout(
+                        new BoxLayout(emptyCard,
+                                BoxLayout.Y_AXIS));
+                emptyCard.setBackground(Color.WHITE);
+                emptyCard.setBorder(
+                        BorderFactory.createCompoundBorder(
+                                BorderFactory.createLineBorder(
+                                        new Color(225, 228, 238)),
+                                new EmptyBorder(35, 30, 35, 30)));
+
+                JLabel emptyTitle =
+                        new JLabel("No activities planned yet");
+                emptyTitle.setFont(
+                        new Font("SansSerif", Font.BOLD, 18));
+                emptyTitle.setForeground(PURPLE);
+
+                JLabel emptyText = new JLabel(
+                        "Start by adding an activity or exploring recommendations.");
+                emptyText.setForeground(MUTED);
+
+                emptyTitle.setAlignmentX(
+                        Component.CENTER_ALIGNMENT);
+                emptyText.setAlignmentX(
+                        Component.CENTER_ALIGNMENT);
+
+                emptyCard.add(emptyTitle);
+                emptyCard.add(
+                        Box.createVerticalStrut(10));
+                emptyCard.add(emptyText);
+                emptyCard.setMaximumSize(
+                        new Dimension(Integer.MAX_VALUE, 180));
+
+                activitiesPanel.add(emptyCard);
+
             } else {
                 for (Activity activity : activities) {
                     activitiesPanel.add(
                             createActivityCard(activity));
-
                     activitiesPanel.add(
-                            Box.createVerticalStrut(10));
+                            Box.createVerticalStrut(12));
                 }
             }
         }
@@ -382,24 +496,31 @@ public class ActivitySchedulingView extends JPanel
         if (SwingUtilities.isEventDispatchThread()) {
             updateActivities();
         } else {
-            SwingUtilities.invokeLater(this::updateActivities);
+            SwingUtilities.invokeLater(
+                    this::updateActivities);
         }
     }
 
     private static class ActivityForm {
 
-        private final JTextField name = new JTextField(20);
-        private final JTextField date = new JTextField(20);
-        private final JTextField start = new JTextField(20);
-        private final JTextField end = new JTextField(20);
-        private final JTextField location = new JTextField(20);
+        private final JTextField name =
+                new JTextField(20);
+        private final JTextField date =
+                new JTextField(20);
+        private final JTextField start =
+                new JTextField(20);
+        private final JTextField end =
+                new JTextField(20);
+        private final JTextField location =
+                new JTextField(20);
         private final JTextField description =
                 new JTextField(20);
 
         ActivityForm(Activity activity) {
             if (activity != null) {
                 name.setText(activity.getName());
-                date.setText(activity.getDate().toString());
+                date.setText(
+                        activity.getDate().toString());
                 start.setText(
                         activity.getStartTime().toString());
                 end.setText(
@@ -415,34 +536,52 @@ public class ActivitySchedulingView extends JPanel
         }
 
         boolean showDialog(Component parent, String title) {
-            JPanel panel = new JPanel(
-                    new GridLayout(6, 2, 8, 8));
 
-            panel.add(new JLabel("Activity Name:"));
-            panel.add(name);
+            boolean isAdd = "Add Activity".equals(title);
 
-            panel.add(new JLabel("Date (YYYY-MM-DD):"));
-            panel.add(date);
-
-            panel.add(new JLabel("Start Time (HH:mm):"));
-            panel.add(start);
-
-            panel.add(new JLabel("End Time (HH:mm):"));
-            panel.add(end);
-
-            panel.add(new JLabel("Location:"));
-            panel.add(location);
-
-            panel.add(new JLabel("Description:"));
-            panel.add(description);
-
-            return JOptionPane.showConfirmDialog(
+            return RoamlyFormDialog.show(
                     parent,
-                    panel,
                     title,
-                    JOptionPane.OK_CANCEL_OPTION,
-                    JOptionPane.PLAIN_MESSAGE
-            ) == JOptionPane.OK_OPTION;
+                    isAdd
+                            ? "Add a new experience to your trip itinerary."
+                            : "Update your scheduled activity.",
+                    isAdd ? "Add Activity" : "Save Changes",
+                    new String[] {
+                            "Activity Name",
+                            "Date (YYYY-MM-DD)",
+                            "Start Time (HH:mm)",
+                            "End Time (HH:mm)",
+                            "Location",
+                            "Description"
+                    },
+                    new JComponent[] {
+                            name, date, start, end,
+                            location, description
+                    },
+                    () -> {
+                        if (name.getText().trim().isEmpty()) {
+                            return "Please enter an activity name.";
+                        }
+
+                        try {
+                            LocalDate.parse(date.getText().trim());
+
+                            LocalTime startTime = LocalTime.parse(
+                                    start.getText().trim());
+                            LocalTime endTime = LocalTime.parse(
+                                    end.getText().trim());
+
+                            if (!endTime.isAfter(startTime)) {
+                                return "End Time must be after Start Time.";
+                            }
+
+                        } catch (DateTimeParseException e) {
+                            return "Use YYYY-MM-DD for dates and HH:mm for times.";
+                        }
+
+                        return null;
+                    }
+            );
         }
 
         String getName() {
@@ -450,15 +589,18 @@ public class ActivitySchedulingView extends JPanel
         }
 
         LocalDate getDate() {
-            return LocalDate.parse(date.getText().trim());
+            return LocalDate.parse(
+                    date.getText().trim());
         }
 
         LocalTime getStartTime() {
-            return LocalTime.parse(start.getText().trim());
+            return LocalTime.parse(
+                    start.getText().trim());
         }
 
         LocalTime getEndTime() {
-            return LocalTime.parse(end.getText().trim());
+            return LocalTime.parse(
+                    end.getText().trim());
         }
 
         String getLocation() {

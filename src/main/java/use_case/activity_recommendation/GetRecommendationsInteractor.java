@@ -79,7 +79,8 @@ public class GetRecommendationsInteractor
         try {
             List<RecommendedActivity> results =
                     placesGateway.searchActivities(
-                            destination.trim());
+                            destination.trim(),
+                            inputData.getSearchTerm());
 
             if (results == null) {
                 presenter.prepareFailView(
