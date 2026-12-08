@@ -88,6 +88,8 @@ Accounts are saved in src/main/resources/database/users.csv with username, passw
 2. Username already exsits: "Username already exists! Please Login."
 3. Password is blank: "Please input a valid password."
 
+</details>
+
 #### 1.2 Log In
 
 <details>
@@ -105,6 +107,8 @@ Accounts are saved in src/main/resources/database/users.csv with username, passw
 3. No matching username: "Username does notexists! Please Sign up."
 4. Password is incorrect: "Incorrect password. Please tryagain.
 
+</details>
+
 #### 1.3 View Profile Page
 
 <details>
@@ -118,6 +122,8 @@ Accounts are saved in src/main/resources/database/users.csv with username, passw
 **Alternative flows:**
 1. No user is logged in: "Please log in frst."
 2. The user has no profle picture yet, or the saved picture file isn't jpg. or png.: shows the default picture.
+
+</details>
 
 #### 1.4 Set Profile Picture
 
@@ -135,6 +141,8 @@ Accounts are saved in src/main/resources/database/users.csv with username, passw
 1. User clicks Cancel in the file chooser: keep the old profile picture.
 2. No user is logged in: "Please log in!"
 3. No picture was chosen: "Please choose a picture."
+
+</details>
 
 ### Use Case 2: Progress
 
