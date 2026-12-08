@@ -5,6 +5,7 @@ import interface_adapter.open_pdf.OpenPdfState;
 import interface_adapter.open_pdf.OpenPdfViewModel;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperViewModel;
+import interface_adapter.remove_paper.RemovePaperViewModelListener;
 import interface_adapter.view_saved_papers.ViewSavedPapersController;
 import interface_adapter.view_saved_papers.ViewSavedPapersState;
 import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
@@ -44,6 +45,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
     private final JLabel messageLabel = new JLabel();
     private final JButton openButton = new JButton("Open Paper");
     private final JButton refreshButton = new JButton("Refresh");
+    private final JButton deleteButton = new JButton("Delete");
     private final JButton openPdfButton = new JButton("Open PDF");
     private ViewPapersByGeneView geneSearchView;
     private ViewSavedPapersController controller;
@@ -67,6 +69,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         buttons.add(openButton);
         buttons.add(openPdfButton);
         buttons.add(refreshButton);
+        buttons.add(deleteButton);
         final JPanel footer = new JPanel(new BorderLayout());
         footer.add(messageLabel, BorderLayout.NORTH);
         footer.add(buttons, BorderLayout.SOUTH);
@@ -79,6 +82,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
             updateButtons();
         });
         refreshButton.addActionListener(event -> controller.execute());
+        deleteButton.addActionListener(event -> removePaper(selectedPaperUrl()));
         openButton.addActionListener(event -> openSelectedPaper());
         openPdfButton.addActionListener(event -> openSelectedPdf());
         paperList.addMouseListener(new MouseAdapter() {
@@ -104,16 +108,20 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
     public void setViewSavedPapersController(ViewSavedPapersController controller) {
         this.controller = controller;
         refreshButton.setEnabled(true);
+        updateButtons();
     }
 
     public void connectRemovePaper(RemovePaperController removeController, RemovePaperViewModel removeModel) {
         this.removeController = removeController;
-        removeModel.addListener(() -> {
-            final String message = removeModel.getState().getMessage();
-            if (!message.isEmpty()) {
-                // Refresh before displaying the result, including when a stale paper was already removed.
-                controller.execute();
-                showRemoveMessage(message);
+        updateButtons();
+        removeModel.addListener(new RemovePaperViewModelListener() {
+            @Override
+            public void stateChanged() {
+                final String message = removeModel.getState().getMessage();
+                if (!message.isEmpty()) {
+                    controller.execute();
+                    showRemoveMessage(message);
+                }
             }
         });
     }
@@ -136,15 +144,20 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         final String url = papers.getElementAt(row);
         final JPopupMenu menu = new JPopupMenu();
         final JMenuItem removeItem = new JMenuItem("Remove Paper");
-        removeItem.addActionListener(action -> {
-            try {
-                removeController.execute(url);
-            } catch (RuntimeException exception) {
-                showRemoveMessage("Remove failed. Please refresh your library and try again.");
-            }
-        });
+        removeItem.addActionListener(action -> removePaper(url));
         menu.add(removeItem);
         showPaperMenu(menu, event.getX(), event.getY());
+    }
+
+    private void removePaper(String url) {
+        if (url == null || removeController == null || controller == null) {
+            return;
+        }
+        try {
+            removeController.execute(url);
+        } catch (RuntimeException exception) {
+            showRemoveMessage("Remove failed. Please refresh your library and try again.");
+        }
     }
 
     protected void showPaperMenu(JPopupMenu menu, int x, int y) {
@@ -178,6 +191,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
     private void updateButtons() {
         final String url = selectedPaperUrl();
         openButton.setEnabled(url != null);
+        deleteButton.setEnabled(url != null && removeController != null && controller != null);
         openPdfButton.setEnabled(url != null && openPdfController != null
                 && pdfIdForPaper.apply(url) != null);
     }

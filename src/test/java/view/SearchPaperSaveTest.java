@@ -188,6 +188,25 @@ class SearchPaperSaveTest {
     }
 
     @Test
+    void allDetailActionsFitWhenThePanelIsNarrow() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            TestView view = new TestView(new SearchPaperViewModel());
+            java.awt.Container actions = view.getSavePaperButton().getParent();
+            for (java.awt.Component action : actions.getComponents()) {
+                action.setFont(action.getFont().deriveFont(20f));
+            }
+            actions.setSize(380, actions.getPreferredSize().height);
+            actions.doLayout();
+            for (java.awt.Component action : actions.getComponents()) {
+                assertTrue(action.getX() >= 0 && action.getY() >= 0);
+                assertTrue(action.getX() + action.getWidth() <= actions.getWidth());
+                assertTrue(action.getY() + action.getHeight() <= actions.getHeight(),
+                        "action must remain within the footer: " + ((JButton) action).getText());
+            }
+        });
+    }
+
+    @Test
     void unexpectedSaveFailureIsDisplayed() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             SearchPaperViewModel search = new SearchPaperViewModel();

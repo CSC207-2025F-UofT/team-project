@@ -11,6 +11,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ViewPapersByGeneInteractorTest {
@@ -92,5 +94,71 @@ class ViewPapersByGeneInteractorTest {
         interactor.execute(new ViewPapersByGeneInputData("mouse"));
         assertTrue(model.getState().getSavedUrls().isEmpty());
         assertEquals("No saved papers found for this gene.", model.getState().getMessage());
+    }
+
+    @Test
+    void recordsMatchingPapersWithoutRealPresenter() {
+        GeneDataAccessObject genes = new GeneDataAccessObject();
+        genes.save(new Gene("g1", "BRCA1", Set.of("Brca1-mouse")));
+        InMemoryPaperLibraryDataAccess libraries = new InMemoryPaperLibraryDataAccess();
+        PaperLibrary library = new PaperLibrary();
+        library.savePaper("tagged");
+        library.savePaper("untagged");
+        library.addGeneTag("tagged", "g1");
+        libraries.saveLibrary("alice", library);
+        PaperLibrary other = new PaperLibrary();
+        other.savePaper("private");
+        other.addGeneTag("private", "g1");
+        libraries.saveLibrary("bob", other);
+
+        for (String query : List.of(" brca1 ", " BRCA1-MOUSE ")) {
+            RecordingPresenter recorder = new RecordingPresenter();
+            new ViewPapersByGeneInteractor(libraries, genes, recorder, "alice")
+                    .execute(new ViewPapersByGeneInputData(query));
+
+            assertNotNull(recorder.outputData);
+            assertNull(recorder.errorMessage);
+            assertEquals(List.of("tagged"), recorder.outputData.getSavedUrls());
+            assertEquals(List.of("tagged", "untagged"), library.getSavedUrls());
+            assertEquals(List.of("private"), other.getSavedUrls());
+        }
+    }
+
+    @Test
+    void noMatchesRecordsEmptySuccessTest() {
+        RecordingPresenter recorder = new RecordingPresenter();
+        new ViewPapersByGeneInteractor(new InMemoryPaperLibraryDataAccess(),
+                new GeneDataAccessObject(), recorder, "alice")
+                .execute(new ViewPapersByGeneInputData("unknown"));
+
+        assertNotNull(recorder.outputData);
+        assertTrue(recorder.outputData.getSavedUrls().isEmpty());
+        assertNull(recorder.errorMessage);
+    }
+
+    @Test
+    void blankGeneRecordsFailureWithoutSuccessTest() {
+        RecordingPresenter recorder = new RecordingPresenter();
+        new ViewPapersByGeneInteractor(new InMemoryPaperLibraryDataAccess(),
+                new GeneDataAccessObject(), recorder, "alice")
+                .execute(new ViewPapersByGeneInputData("   "));
+
+        assertNull(recorder.outputData);
+        assertEquals("Enter a gene name.", recorder.errorMessage);
+    }
+
+    private static final class RecordingPresenter implements ViewPapersByGeneOutputBoundary {
+        private ViewPapersByGeneOutputData outputData;
+        private String errorMessage;
+
+        @Override
+        public void prepareSuccessView(ViewPapersByGeneOutputData output) {
+            outputData = output;
+        }
+
+        @Override
+        public void prepareFailView(String message) {
+            errorMessage = message;
+        }
     }
 }
