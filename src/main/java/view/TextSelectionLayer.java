@@ -5,7 +5,10 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.swing.JComponent;
 
 /**
@@ -15,11 +18,16 @@ import javax.swing.JComponent;
  * <p>A selection is a range of glyph indexes in reading order, the way PDF viewers
  * select text. A rectangle would cut across the columns of a two-column paper. This
  * layer has no mouse listeners; the overlay above it forwards drag gestures to it.
+ *
+ * <p>The layer also paints saved highlights, which are glyph ranges too. They are kept
+ * for every page and drawn under the selection when their page is shown.
  */
 public final class TextSelectionLayer extends JComponent {
   private static final long serialVersionUID = 1L;
   /** Selection highlight colour. */
   private static final Color HIGHLIGHT = new Color(51, 133, 255, 80);
+  /** Colour of saved highlights. */
+  private static final Color SAVED_HIGHLIGHT = new Color(255, 214, 0, 110);
   /** Vertical distance counts this many times more than horizontal when hit-testing. */
   private static final double VERTICAL_WEIGHT = 4.0;
   /** Boxes start a new highlight run when their tops differ by more than this share of height. */
@@ -33,6 +41,27 @@ public final class TextSelectionLayer extends JComponent {
   private int focusIndex = -1;
   /** Whether the pointer moved since the selection started; a plain click selects nothing. */
   private boolean dragged;
+  /** One-based page whose highlights are painted. */
+  private int currentPage = 1;
+  /** Saved highlights keyed by one-based page. */
+  private final transient Map<Integer, List<SavedHighlight>> highlightsByPage =
+      new HashMap<>();
+
+  /** A saved highlight: its persisted ID and the glyphs it covers. */
+  private static final class SavedHighlight {
+    /** Persisted annotation identifier. */
+    private final String id;
+    /** Index of the first highlighted glyph. */
+    private final int start;
+    /** Index of the last highlighted glyph. */
+    private final int end;
+
+    SavedHighlight(final String annotationId, final int startIndex, final int endIndex) {
+      this.id = annotationId;
+      this.start = startIndex;
+      this.end = endIndex;
+    }
+  }
 
   /** Creates an empty layer. */
   public TextSelectionLayer() {
@@ -53,6 +82,57 @@ public final class TextSelectionLayer extends JComponent {
   public void clear() {
     this.boxes = null;
     clearSelection();
+  }
+
+  /**
+   * Sets which page's saved highlights are painted.
+   *
+   * @param page the one-based page on screen
+   */
+  public void setPage(final int page) {
+    this.currentPage = page;
+    repaint();
+  }
+
+  /**
+   * Adds a saved highlight. It is painted whenever its page is shown.
+   *
+   * @param annotationId persisted annotation identifier
+   * @param page one-based page of the highlight
+   * @param startIndex index of the first highlighted glyph
+   * @param endIndex index of the last highlighted glyph
+   */
+  public void addHighlight(
+      final String annotationId, final int page, final int startIndex, final int endIndex) {
+    highlightsByPage.computeIfAbsent(page, key -> new ArrayList<>())
+        .add(new SavedHighlight(annotationId, startIndex, endIndex));
+    repaint();
+  }
+
+  /**
+   * Removes a saved highlight from every page.
+   *
+   * @param annotationId persisted annotation identifier
+   * @return whether a highlight with that identifier was shown
+   */
+  public boolean removeHighlight(final String annotationId) {
+    boolean removed = false;
+    for (List<SavedHighlight> pageHighlights : highlightsByPage.values()) {
+      removed |= pageHighlights.removeIf(highlight -> highlight.id.equals(annotationId));
+    }
+    repaint();
+    return removed;
+  }
+
+  /** Removes every saved highlight, for example when another document is opened. */
+  public void clearHighlights() {
+    highlightsByPage.clear();
+    repaint();
+  }
+
+  /** Returns how many saved highlights belong to a page. */
+  public int highlightCount(final int page) {
+    return highlightsByPage.getOrDefault(page, List.of()).size();
   }
 
   /** Returns whether the page's text has been loaded. */
@@ -180,45 +260,61 @@ public final class TextSelectionLayer extends JComponent {
 
   @Override
   protected void paintComponent(final Graphics graphics) {
-    if (!hasSelection()) {
+    if (boxes == null) {
       return;
     }
     final Graphics2D g2 = (Graphics2D) graphics.create();
     try {
-      g2.setColor(HIGHLIGHT);
-      Rectangle2D run = null;
-      final int from = Math.min(anchorIndex, focusIndex);
-      final int to = Math.max(anchorIndex, focusIndex);
-      for (int i = from; i <= to; i++) {
-        final TextBox box = boxes.get(i);
-        if (box.isLineBreak()) {
-          fill(g2, run);
-          run = null;
-          continue;
-        }
-        if (!box.isSelectable()) {
-          continue;
-        }
-        final Rectangle2D rect =
-            new Rectangle2D.Double(
-                box.getX() * getWidth(),
-                box.getY() * getHeight(),
-                box.getWidth() * getWidth(),
-                box.getHeight() * getHeight());
-        if (run != null && startsNewRun(run, rect)) {
-          fill(g2, run);
-          run = null;
-        }
-        if (run == null) {
-          run = rect;
-        } else {
-          run.add(rect);
-        }
+      g2.setColor(SAVED_HIGHLIGHT);
+      for (SavedHighlight highlight : highlightsByPage.getOrDefault(currentPage, List.of())) {
+        paintRange(g2, highlight.start, highlight.end);
       }
-      fill(g2, run);
+      if (hasSelection()) {
+        g2.setColor(HIGHLIGHT);
+        paintRange(
+            g2, Math.min(anchorIndex, focusIndex), Math.max(anchorIndex, focusIndex));
+      }
     } finally {
       g2.dispose();
     }
+  }
+
+  /**
+   * Fills the selectable glyphs between two indexes, inclusive, one run per line. Indexes
+   * outside the page's glyphs are ignored, so a highlight saved against a PDF that has
+   * since changed cannot break painting.
+   */
+  private void paintRange(final Graphics2D g2, final int first, final int last) {
+    final int from = Math.max(0, first);
+    final int to = Math.min(boxes.size() - 1, last);
+    Rectangle2D run = null;
+    for (int i = from; i <= to; i++) {
+      final TextBox box = boxes.get(i);
+      if (box.isLineBreak()) {
+        fill(g2, run);
+        run = null;
+        continue;
+      }
+      if (!box.isSelectable()) {
+        continue;
+      }
+      final Rectangle2D rect =
+          new Rectangle2D.Double(
+              box.getX() * getWidth(),
+              box.getY() * getHeight(),
+              box.getWidth() * getWidth(),
+              box.getHeight() * getHeight());
+      if (run != null && startsNewRun(run, rect)) {
+        fill(g2, run);
+        run = null;
+      }
+      if (run == null) {
+        run = rect;
+      } else {
+        run.add(rect);
+      }
+    }
+    fill(g2, run);
   }
 
   /** A box that is far above or below the current run, or behind it, belongs to a new line. */

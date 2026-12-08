@@ -1,5 +1,6 @@
 package use_case.select_text;
 
+import entity.SelectedTextFormatter;
 import entity.TextGlyph;
 import java.io.IOException;
 import java.util.ArrayList;

@@ -9,6 +9,7 @@ import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
@@ -167,6 +168,28 @@ public final class ViewerPanel extends JPanel {
     inputs.put(KeyStroke.getKeyStroke(KeyEvent.VK_A, menuKey), "selectAllText");
     overlay.getActionMap().put("copySelection", action(copy));
     overlay.getActionMap().put("selectAllText", action(selectAll));
+  }
+
+  /**
+   * Returns the highlight shortcut: Ctrl+Shift+H, or Cmd+Shift+H on a Mac. Plain Cmd+H
+   * is avoided because macOS uses it to hide the application.
+   *
+   * @return the keystroke that highlights the selection
+   */
+  public static KeyStroke highlightShortcut() {
+    final int menuKey = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+    return KeyStroke.getKeyStroke(KeyEvent.VK_H, menuKey | InputEvent.SHIFT_DOWN_MASK);
+  }
+
+  /**
+   * Binds {@link #highlightShortcut()} while the page has keyboard focus.
+   *
+   * @param highlight action run to highlight the selection, or remove its highlight
+   */
+  public void bindHighlightShortcut(final Runnable highlight) {
+    overlay.getInputMap(JComponent.WHEN_FOCUSED)
+        .put(highlightShortcut(), "highlightSelection");
+    overlay.getActionMap().put("highlightSelection", action(highlight));
   }
 
   /** Returns the page image panel. */

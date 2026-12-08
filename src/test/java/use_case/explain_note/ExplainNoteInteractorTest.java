@@ -10,12 +10,11 @@ import java.io.IOException;
 import java.util.EnumMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import use_case.select_text.SelectTextDataAccessInterface;
 
 class ExplainNoteInteractorTest {
   private final RecordingOutput output = new RecordingOutput();
 
-  private SelectTextDataAccessInterface textGatewayReturning(final String text) {
+  private ExplainNoteDataAccessInterface textGatewayReturning(final String text) {
     return (path, page) -> {
       final java.util.List<TextGlyph> glyphs = new java.util.ArrayList<>();
       for (char character : text.toCharArray()) {
@@ -30,7 +29,7 @@ class ExplainNoteInteractorTest {
   }
 
   private ExplainNoteInteractor interactorWith(
-      final ExplanationStrategy strategy, final SelectTextDataAccessInterface gateway) {
+      final ExplanationStrategy strategy, final ExplainNoteDataAccessInterface gateway) {
     final Map<ExplanationProvider, ExplanationStrategy> strategies =
         new EnumMap<>(ExplanationProvider.class);
     strategies.put(strategy.provider(), strategy);

@@ -51,19 +51,45 @@ public final class LoadAnnotationsViewModelState {
     private final Double x;
     private final Double y;
     private final String latex;
+    private final Integer startGlyph;
+    private final Integer endGlyph;
 
-    /** Creates the display data for one saved annotation. */
+    /** Creates the display data for one saved note. */
     public AnnotationState(
         final String annotationId,
         final int pageNumber,
         final Double coordinateX,
         final Double coordinateY,
         final String latexContent) {
+      this(annotationId, pageNumber, coordinateX, coordinateY, latexContent, null, null);
+    }
+
+    /**
+     * Creates the display data for one saved note or highlight.
+     *
+     * @param annotationId annotation identifier
+     * @param pageNumber one-based page
+     * @param coordinateX horizontal position, or null
+     * @param coordinateY vertical position, or null
+     * @param latexContent note content, or the highlighted text
+     * @param firstGlyph first highlighted glyph, or null if not a highlight
+     * @param lastGlyph last highlighted glyph, or null if not a highlight
+     */
+    public AnnotationState(
+        final String annotationId,
+        final int pageNumber,
+        final Double coordinateX,
+        final Double coordinateY,
+        final String latexContent,
+        final Integer firstGlyph,
+        final Integer lastGlyph) {
       this.id = annotationId;
       this.page = pageNumber;
       this.x = coordinateX;
       this.y = coordinateY;
       this.latex = latexContent;
+      this.startGlyph = firstGlyph;
+      this.endGlyph = lastGlyph;
     }
 
     public String getId() { return id; }
@@ -71,5 +97,20 @@ public final class LoadAnnotationsViewModelState {
     public Double getX() { return x; }
     public Double getY() { return y; }
     public String getLatex() { return latex; }
+
+    /** Returns whether this is a highlight rather than a note. */
+    public boolean isHighlight() {
+      return startGlyph != null && endGlyph != null;
+    }
+
+    /** Returns the first highlighted glyph, or null if this is not a highlight. */
+    public Integer getStartGlyph() {
+      return startGlyph;
+    }
+
+    /** Returns the last highlighted glyph, or null if this is not a highlight. */
+    public Integer getEndGlyph() {
+      return endGlyph;
+    }
   }
 }

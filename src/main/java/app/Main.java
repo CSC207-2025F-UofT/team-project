@@ -17,6 +17,9 @@ import interface_adapter.delete_annotation.DeleteAnnotationViewModel;
 import interface_adapter.explain_note.ExplainNoteController;
 import interface_adapter.explain_note.ExplainNotePresenter;
 import interface_adapter.explain_note.ExplainNoteViewModel;
+import interface_adapter.highlight_text.HighlightTextController;
+import interface_adapter.highlight_text.HighlightTextPresenter;
+import interface_adapter.highlight_text.HighlightTextViewModel;
 import interface_adapter.import_pdf.ImportPdfController;
 import interface_adapter.import_pdf.ImportPdfPresenter;
 import interface_adapter.import_pdf.ImportPdfViewModel;
@@ -39,6 +42,7 @@ import use_case.delete_annotation.DeleteAnnotationInteractor;
 import use_case.explain_note.ExplainNoteInteractor;
 import use_case.explain_note.ExplanationProvider;
 import use_case.explain_note.ExplanationStrategy;
+import use_case.highlight_text.HighlightTextInteractor;
 import use_case.import_pdf.ImportPdfInteractor;
 import use_case.load_annotations.LoadAnnotationsInteractor;
 import use_case.navigate_page.NavigatePageInteractor;
@@ -116,6 +120,12 @@ public final class Main {
                     new SelectTextInteractor(
                         pdfSource, new SelectTextPresenter(selectTextViewModel)));
 
+            final HighlightTextViewModel highlightViewModel = new HighlightTextViewModel();
+            final HighlightTextController highlightController =
+                new HighlightTextController(
+                    new HighlightTextInteractor(
+                        annotationDAO, pdfSource, new HighlightTextPresenter(highlightViewModel)));
+
             // Strategy pattern: the offline strategy is always available; an LLM strategy is
             // registered only when its API key is present (env var or local, git-ignored .env).
             final Map<ExplanationProvider, ExplanationStrategy> strategies =
@@ -153,6 +163,7 @@ public final class Main {
                     deleteAnnotationViewModel);
             frame.configureExplanation(
                 explainController, explainViewModel, strategies.keySet());
+            frame.configureHighlighting(highlightController, highlightViewModel);
             frame.setVisible(true);
           } catch (Exception exception) {
             JOptionPane.showMessageDialog(

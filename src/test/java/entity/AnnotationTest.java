@@ -1,10 +1,12 @@
 package entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -108,6 +110,50 @@ class AnnotationTest {
             "x",
             "manual",
             null));
+  }
+
+  @Test
+  void createsHighlightWithTextRange() {
+    final Annotation highlight =
+        Annotation.highlight(
+            "document-1",
+            2,
+            new AnnotationPosition(0.1, 0.2, 0.3, 0.04),
+            "Let G be a group.",
+            new TextRange(5, 21));
+
+    assertNotNull(highlight.getId());
+    assertEquals(Annotation.HIGHLIGHT_KIND, highlight.getKind());
+    assertEquals("Let G be a group.", highlight.getLatex());
+    assertEquals(new TextRange(5, 21), highlight.getTextRange());
+    assertTrue(highlight.isHighlight());
+    assertFalse(createWithId("annotation-1").isHighlight());
+    assertNull(createWithId("annotation-1").getTextRange());
+  }
+
+  @Test
+  void requiresTextRangeExactlyForHighlights() {
+    final AnnotationPosition position = new AnnotationPosition(0.0, 0.0, 1.0, 1.0);
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Annotation(
+                "annotation-1", "document-1", 1, position, "x", "highlight", null, null));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Annotation(
+                "annotation-1",
+                "document-1",
+                1,
+                position,
+                "x",
+                "manual",
+                null,
+                new TextRange(0, 1)));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new Annotation("document-1", 1, position, "x", "sticker", null));
   }
 
   private static Annotation createWithId(String id) {

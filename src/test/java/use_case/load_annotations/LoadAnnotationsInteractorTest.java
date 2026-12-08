@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import entity.Annotation;
 import entity.AnnotationPosition;
+import entity.TextRange;
+import java.util.Arrays;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +41,33 @@ class LoadAnnotationsInteractorTest {
     interactor.loadAnnotations(" ");
     assertEquals("documentId must not be blank", output.error);
     assertNull(output.outputData);
+  }
+
+  @Test
+  void presentsGlyphRangeOfSavedHighlights() {
+    final Annotation highlight =
+        Annotation.highlight(
+            "document-1",
+            1,
+            new AnnotationPosition(0.1, 0.2, 0.3, 0.02),
+            "a group",
+            new TextRange(4, 10));
+    final Annotation note =
+        new Annotation(
+            "document-1", 1, new AnnotationPosition(0.5, 0.5, null, null), "n", "manual", null);
+    final RecordingOutput output = new RecordingOutput();
+
+    new LoadAnnotationsInteractor(documentId -> Arrays.asList(highlight, note), output)
+        .loadAnnotations("document-1");
+
+    final LoadAnnotationsOutputData.AnnotationData loadedHighlight =
+        output.outputData.getAnnotations().get(0);
+    assertEquals("highlight", loadedHighlight.getKind());
+    assertEquals("a group", loadedHighlight.getLatex());
+    assertEquals(4, loadedHighlight.getStartGlyph());
+    assertEquals(10, loadedHighlight.getEndGlyph());
+    assertNull(output.outputData.getAnnotations().get(1).getStartGlyph());
+    assertNull(output.outputData.getAnnotations().get(1).getEndGlyph());
   }
 
   private static final class RecordingOutput implements LoadAnnotationsOutputBoundary {

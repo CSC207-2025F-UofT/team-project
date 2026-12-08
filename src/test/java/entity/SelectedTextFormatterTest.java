@@ -1,8 +1,9 @@
-package use_case.select_text;
+package entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import entity.TextGlyph;
 import entity.TextGlyph.Kind;
 import java.util.ArrayList;
 import java.util.List;
@@ -91,5 +92,15 @@ class SelectedTextFormatterTest {
   @Test
   void emptySelectionGivesEmptyText() {
     assertEquals("", formatter.format(glyphs("_|\uE000")));
+  }
+
+  @Test
+  void onlyCharactersWithVisibleTextAreCopyable() {
+    assertTrue(formatter.isCopyable(TextGlyph.character("a", 0, 0, 0, 0)));
+    assertTrue(formatter.isCopyable(TextGlyph.character("\uFB01", 0, 0, 0, 0)));
+    assertFalse(formatter.isCopyable(TextGlyph.character("\uE000", 0, 0, 0, 0)));
+    assertFalse(formatter.isCopyable(TextGlyph.character(" ", 0, 0, 0, 0)));
+    assertFalse(formatter.isCopyable(TextGlyph.separator(Kind.SPACE)));
+    assertFalse(formatter.isCopyable(TextGlyph.separator(Kind.LINE_BREAK)));
   }
 }

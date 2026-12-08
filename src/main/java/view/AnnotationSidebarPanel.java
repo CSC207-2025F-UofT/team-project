@@ -2,7 +2,7 @@ package view;
 
 import interface_adapter.add_annotation.NoteDisplay;
 import interface_adapter.add_annotation.NoteDisplayFormatter;
-import use_case.explain_note.ExplanationProvider;
+import interface_adapter.add_annotation.NotePart;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -13,6 +13,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.Collection;
+import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
@@ -37,6 +38,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.DefaultEditorKit;
+import use_case.explain_note.ExplanationProvider;
 
 /**
  * Right-hand sidebar containing the note editor and the reference-lookup panel.
@@ -67,14 +69,25 @@ public final class AnnotationSidebarPanel extends JPanel {
   /** Closing delimiter of display math. */
   private static final String DISPLAY_CLOSE = "\\]";
 
-  /** A saved note in the list: its persisted ID and its content. */
+  /** Background of a saved highlight in the list, matching highlights on the page. */
+  private static final Color HIGHLIGHT_ENTRY_BACKGROUND = new Color(255, 240, 160);
+
+  /** A saved note or highlight in the list: its persisted ID and its content. */
   private static final class AnnotationEntry {
     private final String id;
     private final String content;
+    /** Whether the entry is a highlight, whose content is plain page text. */
+    private final boolean highlight;
 
     AnnotationEntry(final String annotationId, final String noteContent) {
+      this(annotationId, noteContent, false);
+    }
+
+    AnnotationEntry(
+        final String annotationId, final String noteContent, final boolean isHighlight) {
       this.id = annotationId;
       this.content = noteContent;
+      this.highlight = isHighlight;
     }
 
     @Override
@@ -309,9 +322,17 @@ public final class AnnotationSidebarPanel extends JPanel {
             CELL_PADDING)));
     return (owner, entry, index, selected, focused) -> {
       cell.setFont(owner.getFont());
-      cell.setBackground(selected ? owner.getSelectionBackground() : owner.getBackground());
+      final Color background =
+          entry.highlight ? HIGHLIGHT_ENTRY_BACKGROUND : owner.getBackground();
+      cell.setBackground(selected ? owner.getSelectionBackground() : background);
       cell.setForeground(selected ? owner.getSelectionForeground() : owner.getForeground());
-      cell.setNote(NoteDisplayFormatter.format(entry.content));
+      if (entry.highlight) {
+        // Page text is shown as it is: a backslash in it never starts math.
+        cell.setNote(
+            new NoteDisplay(List.of(new NotePart(NotePart.Kind.TEXT, entry.content)), null));
+      } else {
+        cell.setNote(NoteDisplayFormatter.format(entry.content));
+      }
       return cell;
     };
   }
@@ -397,6 +418,17 @@ public final class AnnotationSidebarPanel extends JPanel {
    */
   public void addSavedEntry(final String annotationId, final String content) {
     annotationListModel.addElement(new AnnotationEntry(annotationId, content));
+  }
+
+  /**
+   * Appends a saved highlight to the list. Its text is shown as plain text on the
+   * highlight colour, and it can be deleted or explained like a note.
+   *
+   * @param annotationId persisted ID
+   * @param text the highlighted text
+   */
+  public void addSavedHighlight(final String annotationId, final String text) {
+    annotationListModel.addElement(new AnnotationEntry(annotationId, text, true));
   }
 
   /** Removes the list entry with the supplied persisted ID. */

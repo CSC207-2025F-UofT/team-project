@@ -1,12 +1,11 @@
 package use_case.explain_note;
 
+import entity.SelectedTextFormatter;
 import entity.TextGlyph;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import use_case.select_text.SelectTextDataAccessInterface;
-import use_case.select_text.SelectedTextFormatter;
 
 /**
  * Application logic for explaining an annotation. It is the Strategy context: it holds a
@@ -19,7 +18,7 @@ public final class ExplainNoteInteractor implements ExplainNoteInputBoundary {
   /** The provider currently used. */
   private ExplanationProvider currentProvider;
   /** Source used to build page context. */
-  private final SelectTextDataAccessInterface textDataAccess;
+  private final ExplainNoteDataAccessInterface textDataAccess;
   /** Sink for results. */
   private final ExplainNoteOutputBoundary output;
   /** Turns page glyphs into plain text. */
@@ -36,7 +35,7 @@ public final class ExplainNoteInteractor implements ExplainNoteInputBoundary {
   public ExplainNoteInteractor(
       final Map<ExplanationProvider, ExplanationStrategy> strategyMap,
       final ExplanationProvider defaultProvider,
-      final SelectTextDataAccessInterface dataAccess,
+      final ExplainNoteDataAccessInterface dataAccess,
       final ExplainNoteOutputBoundary outputBoundary) {
     if (!strategyMap.containsKey(defaultProvider)) {
       throw new IllegalArgumentException("Default strategy is not available");

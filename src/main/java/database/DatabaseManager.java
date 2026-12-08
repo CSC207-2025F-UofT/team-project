@@ -2,6 +2,7 @@ package database;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -57,8 +58,12 @@ public final class DatabaseManager {
               + "x REAL, y REAL, width REAL, height REAL,"
               + "latex TEXT NOT NULL,"
               + "kind TEXT NOT NULL,"
-              + "refers_to TEXT REFERENCES annotations(id)"
+              + "refers_to TEXT REFERENCES annotations(id),"
+              + "start_glyph INTEGER, end_glyph INTEGER"
               + ")");
+      // Databases created before highlights existed lack the glyph range columns.
+      addColumnIfMissing(statement, "annotations", "start_glyph", "INTEGER");
+      addColumnIfMissing(statement, "annotations", "end_glyph", "INTEGER");
       statement.execute(
           "CREATE INDEX IF NOT EXISTS idx_ann_doc_page "
               + "ON annotations(document_id, page)");
@@ -69,5 +74,27 @@ public final class DatabaseManager {
       throw new RuntimeException(
           "Could not initialise database at " + url + ": " + exception.getMessage(), exception);
     }
+  }
+
+  /**
+   * Adds a nullable column to an existing table unless the table already has it.
+   *
+   * @param statement statement on an open connection
+   * @param table table name
+   * @param column column name
+   * @param type SQLite column type
+   * @throws SQLException if the table cannot be inspected or altered
+   */
+  private static void addColumnIfMissing(
+      final Statement statement, final String table, final String column, final String type)
+      throws SQLException {
+    try (ResultSet columns = statement.executeQuery("PRAGMA table_info(" + table + ")")) {
+      while (columns.next()) {
+        if (column.equalsIgnoreCase(columns.getString("name"))) {
+          return;
+        }
+      }
+    }
+    statement.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
   }
 }

@@ -28,7 +28,9 @@ public final class LoadAnnotationsPresenter implements LoadAnnotationsOutputBoun
               annotation.getPage(),
               annotation.getX(),
               annotation.getY(),
-              annotation.getLatex()));
+              annotation.getLatex(),
+              annotation.getStartGlyph(),
+              annotation.getEndGlyph()));
     }
     viewModel.showSuccess(outputData.getDocumentId(), annotations);
   }

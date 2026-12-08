@@ -11,6 +11,9 @@ import interface_adapter.delete_annotation.DeleteAnnotationViewModelState;
 import interface_adapter.explain_note.ExplainNoteController;
 import interface_adapter.explain_note.ExplainNoteViewModel;
 import interface_adapter.explain_note.ExplainNoteViewModelState;
+import interface_adapter.highlight_text.HighlightTextController;
+import interface_adapter.highlight_text.HighlightTextViewModel;
+import interface_adapter.highlight_text.HighlightTextViewModelState;
 import interface_adapter.import_pdf.ImportPdfController;
 import interface_adapter.import_pdf.ImportPdfViewModel;
 import interface_adapter.import_pdf.ImportPdfViewModelState;
@@ -110,6 +113,8 @@ public final class MainFrame extends JFrame
   private final transient SelectTextController selectTextController;
   /** Optional explanation controller, wired via configureExplanation. */
   private transient ExplainNoteController explainNoteController;
+  /** Optional highlight controller, wired via configureHighlighting. */
+  private transient HighlightTextController highlightTextController;
   private final List<PdfDocument> savedDocuments;
 
   /** Single thread that does all PDF work. */
@@ -365,6 +370,7 @@ public final class MainFrame extends JFrame
     annotationOverlay.setMode(AnnotationOverlayPanel.Mode.SELECT_TEXT);
     toolbarPanel.setSelectTextMode(true);
     viewerPanel.bindTextShortcuts(this::copySelection, this::selectAllText);
+    viewerPanel.bindHighlightShortcut(this::highlightSelection);
     refitTimer.setRepeats(false);
     viewerPanel.addViewportResizeListener(refitTimer::restart);
 
@@ -415,6 +421,8 @@ public final class MainFrame extends JFrame
     annotationOverlay.clearMarkers();
     annotationOverlay.clearPendingPosition();
     viewerPanel.getTextLayer().clear();
+    viewerPanel.getTextLayer().clearHighlights();
+    viewerPanel.getTextLayer().setPage(1);
     sidebarPanel.clearSavedEntries();
     setTitle(APP_TITLE + " - " + documentTitle);
     cardLayout.show(cardPanel, VIEWER_CARD);
@@ -443,6 +451,15 @@ public final class MainFrame extends JFrame
       return;
     }
     for (LoadAnnotationsViewModelState.AnnotationState annotation : state.getAnnotations()) {
+      if (annotation.isHighlight()) {
+        viewerPanel.getTextLayer().addHighlight(
+            annotation.getId(),
+            annotation.getPage(),
+            annotation.getStartGlyph(),
+            annotation.getEndGlyph());
+        sidebarPanel.addSavedHighlight(annotation.getId(), annotation.getLatex());
+        continue;
+      }
       final double x = annotation.getX() == null ? 0.5 : annotation.getX();
       final double y = annotation.getY() == null ? 0.5 : annotation.getY();
       viewerPanel.getOverlay().addMarker(
@@ -540,6 +557,7 @@ public final class MainFrame extends JFrame
       overlay.setPage(currentPage);
       annotationOverlay.clearPendingPosition();
       viewerPanel.getTextLayer().clear();
+      viewerPanel.getTextLayer().setPage(currentPage);
       viewerPanel.scrollToTop();
       loadTextLayer();
     }
@@ -619,7 +637,8 @@ public final class MainFrame extends JFrame
   @Override
   public void onSelectTextMode() {
     viewerPanel.getOverlay().setMode(AnnotationOverlayPanel.Mode.SELECT_TEXT);
-    setStatus("Select text: drag across text, then press Ctrl+C or right-click > Copy.");
+    setStatus("Select text: drag across text, then press Ctrl+C to copy or Ctrl+Shift+H to"
+        + " highlight (again to remove), or right-click.");
   }
 
   @Override
@@ -653,7 +672,8 @@ public final class MainFrame extends JFrame
   public void selectionFinished() {
     final TextSelectionLayer layer = viewerPanel.getTextLayer();
     if (layer.hasSelection()) {
-      setStatus(layer.selectedBoxCount() + " characters selected. Press Ctrl+C to copy.");
+      setStatus(layer.selectedBoxCount() + " characters selected. Press Ctrl+C to copy"
+          + " or Ctrl+Shift+H to highlight.");
     } else {
       layer.clearSelection();
     }
@@ -666,6 +686,12 @@ public final class MainFrame extends JFrame
     final JMenuItem copy = new JMenuItem("Copy");
     copy.setEnabled(layer.hasSelection());
     copy.addActionListener(action -> copySelection());
+    final JMenuItem highlight = new JMenuItem("Highlight");
+    highlight.setAccelerator(ViewerPanel.highlightShortcut());
+    highlight.setToolTipText("Highlight the selection; on highlighted text, remove the highlight");
+    highlight.setEnabled(
+        layer.hasSelection() && documentId != null && highlightTextController != null);
+    highlight.addActionListener(action -> highlightSelection());
     final JMenuItem selectAll = new JMenuItem("Select all on this page");
     selectAll.setEnabled(layer.hasText());
     selectAll.addActionListener(action -> selectAllText());
@@ -677,6 +703,7 @@ public final class MainFrame extends JFrame
     menu.add(addNote);
     menu.addSeparator();
     menu.add(copy);
+    menu.add(highlight);
     menu.add(selectAll);
     menu.show(event.getComponent(), event.getX(), event.getY());
   }
@@ -747,6 +774,63 @@ public final class MainFrame extends JFrame
     }
   }
 
+  // ------------------------------------------------------------ highlights
+
+  /**
+   * Wires text highlighting. Called by the composition root so the existing
+   * constructors remain unchanged.
+   *
+   * @param controller the highlight controller
+   * @param viewModel the highlight view model
+   */
+  public void configureHighlighting(
+      final HighlightTextController controller, final HighlightTextViewModel viewModel) {
+    this.highlightTextController = controller;
+    viewModel.addPropertyChangeListener(
+        event -> onEdt(() -> onHighlightState((HighlightTextViewModelState) event.getNewValue())));
+  }
+
+  private void highlightSelection() {
+    final TextSelectionLayer layer = viewerPanel.getTextLayer();
+    if (highlightTextController == null) {
+      setStatus("Highlighting is not wired in this preview.");
+      return;
+    }
+    if (documentId == null) {
+      setStatus("Import a PDF before highlighting.");
+      return;
+    }
+    if (!layer.hasSelection()) {
+      setStatus("Nothing selected. Use Select text and drag across some text.");
+      return;
+    }
+    final String document = documentId;
+    final String path = filePath;
+    final int page = currentPage;
+    final int anchor = layer.getAnchorIndex();
+    final int focus = layer.getFocusIndex();
+    pdfWorker.execute(
+        () -> highlightTextController.highlight(document, path, page, anchor, focus));
+  }
+
+  private void onHighlightState(final HighlightTextViewModelState state) {
+    setStatus(state.getMessage());
+    if (!state.isSuccess()) {
+      return;
+    }
+    final TextSelectionLayer layer = viewerPanel.getTextLayer();
+    layer.clearSelection();
+    for (String removedId : state.getRemovedAnnotationIds()) {
+      layer.removeHighlight(removedId);
+      sidebarPanel.removeSavedEntry(removedId);
+    }
+    if (state.getAnnotationId() != null) {
+      layer.addHighlight(
+          state.getAnnotationId(), state.getPage(), state.getStartIndex(), state.getEndIndex());
+      sidebarPanel.addSavedHighlight(state.getAnnotationId(), state.getText());
+    }
+  }
+
   // ----------------------------------------------------------- annotations
 
   private void requestAnnotation(final String content) {
@@ -803,6 +887,7 @@ public final class MainFrame extends JFrame
     setStatus(state.getMessage());
     if (state.isSuccess() && state.getDeletedAnnotationId() != null) {
       annotationOverlay.removeMarker(state.getDeletedAnnotationId());
+      viewerPanel.getTextLayer().removeHighlight(state.getDeletedAnnotationId());
       sidebarPanel.removeSavedEntry(state.getDeletedAnnotationId());
     }
   }
