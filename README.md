@@ -100,7 +100,7 @@ One story per team member.
   - The entry already has a location: the new one replaces it. The user can also click Remove location to clear it.
 - **Postcondition:** The entry stores the place name and coordinates, even after restarting the app, and the place appears in the exported journal (Use Case 3) with a link to OpenStreetMap.
 - **Status:** Implemented.
-- **Tests:** `SearchLocationInteractorTest` (every flow above, with a fake map service), `GeoapifyMapGatewayTest` (includes one test that calls the real Geoapify API when a key is set), `LocationTest`.
+- **Tests:** `SearchLocationInteractorTest`, `GeoapifyMapGatewayTest` (uses a local HTTP fixture), and `LocationTest`. The optional `GeoapifyMapGatewayIT` calls the live API.
 
 ### Use Case 3 — Export a Trip's Journal (later)
 
@@ -383,7 +383,7 @@ The Open-Meteo API will provide weather forecasts for selected travel destinatio
 - Show expected temperatures and weather conditions.
 - Provide precipitation information when available.
 
-**Integration Status:** Planned — Not yet tested.
+**Integration Status:** Implemented. Automated tests cover city lookup, forecast parsing, and service errors with a local HTTP fixture.
 
 ### 3. Frankfurter Currency Exchange API
 
@@ -398,7 +398,7 @@ The Frankfurter API will retrieve currency exchange rates to help users estimate
 - Convert CAD into supported foreign currencies.
 - Display calculated conversion results.
 
-**Integration Status:** Planned — Not yet tested.
+**Integration Status:** Implemented. Automated tests cover currency-pair requests, rate parsing, and service errors with a local HTTP fixture.
 
 - **User:** Represents a registered user of the application.
   - Instance variables: `userId`, `username`, `passwordHash`.
@@ -423,7 +423,7 @@ The `data/` directory is created automatically at runtime and is excluded from G
 
 ### Prerequisites
 - Java Development Kit (JDK) 11 or newer
-- Apache Maven
+- Apache Maven 3.9.0 or newer
 
 ### Geoapify API key
 
@@ -438,13 +438,21 @@ Without a key the app still runs; only location search is turned off.
 ### Running the Application
 
 ```bash
-mvn exec:java
+mvn compile exec:java
 ```
 
 ### Running Unit Tests
 
 ```bash
 mvn test
+```
+
+The standard suite uses local HTTP fixtures for external API calls. GitHub Actions runs `mvn clean verify` on pushes and pull requests.
+
+Run the optional live API checks with internet access. Set `GEOAPIFY_API_KEY` to include the live map check.
+
+```bash
+mvn "-Dtest=*GatewayIT" test
 ```
 
 The application uses Java Swing for its graphical user interface and follows Clean Architecture principles to separate business logic, interface adapters, and external services.

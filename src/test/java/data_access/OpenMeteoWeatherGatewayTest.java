@@ -1,71 +1,64 @@
 package data_access;
 
 import org.junit.jupiter.api.Test;
-
 import use_case.weather_forecast.WeatherForecastDay;
 import use_case.weather_forecast.WeatherForecastOutputData;
 
-import java.time.LocalDate;
-import java.util.List;
+import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class OpenMeteoWeatherGatewayTest {
-
+class OpenMeteoWeatherGatewayTest {
     @Test
-    void testTorontoSevenDayForecast() {
+    void usesGeocodedCoordinatesAndParsesDailyForecast() throws IOException {
+        try (FixtureHttpServer server = new FixtureHttpServer()) {
+            server.respond("/search", 200,
+                    "{\"results\":[{\"name\":\"New York\",\"latitude\":40.71,\"longitude\":-74.01}]}");
+            server.respond("/forecast", 200, "{\"daily\":{"
+                    + "\"time\":[\"2026-12-07\",\"2026-12-08\"],"
+                    + "\"temperature_2m_max\":[4.5,6],\"temperature_2m_min\":[-2,1],"
+                    + "\"weather_code\":[0,61],\"precipitation_probability_max\":[0,80]}}");
+            OpenMeteoWeatherGateway gateway = gateway(server);
 
-        OpenMeteoWeatherGateway gateway =
-                new OpenMeteoWeatherGateway();
+            WeatherForecastOutputData forecast = gateway.getForecast("New York");
 
-        WeatherForecastOutputData result =
-                gateway.getForecast("Toronto");
-
-        assertNotNull(result);
-        assertEquals("Toronto", result.getCity());
-
-        List<WeatherForecastDay> days =
-                result.getForecastDays();
-
-        // The API should return exactly seven days.
-        assertNotNull(days);
-        assertEquals(7, days.size());
-
-        // Validate the data for every day.
-        for (WeatherForecastDay day : days) {
-
-            assertNotNull(day.getDate());
-            assertDoesNotThrow(
-                    () -> LocalDate.parse(day.getDate()));
-
-            assertTrue(Double.isFinite(day.getMaxTemperature()));
-            assertTrue(Double.isFinite(day.getMinTemperature()));
-
-            assertTrue(
-                    day.getMinTemperature()
-                            <= day.getMaxTemperature());
-
-            assertNotNull(day.getWeatherDescription());
-
-            assertTrue(
-                    day.getPrecipitationProbability() >= 0);
-
-            assertTrue(
-                    day.getPrecipitationProbability() <= 100);
-
-            System.out.println(
-                    day.getDate()
-                            + " | High: "
-                            + day.getMaxTemperature() + "°C"
-                            + " | Low: "
-                            + day.getMinTemperature() + "°C"
-                            + " | Weather: "
-                            + day.getWeatherDescription()
-                            + " | Precipitation: "
-                            + day.getPrecipitationProbability()
-                            + "%"
-            );
+            assertEquals("New York", forecast.getCity());
+            assertTrue(server.nextRequest().getRawQuery().startsWith("name=New+York&"));
+            String forecastQuery = server.nextRequest().getQuery();
+            assertTrue(forecastQuery.startsWith("latitude=40.71&longitude=-74.01&"));
+            assertTrue(forecastQuery.endsWith("&forecast_days=7"));
+            assertEquals(2, forecast.getForecastDays().size());
+            assertEquals("Clear sky", forecast.getForecastDays().get(0).getWeatherDescription());
+            WeatherForecastDay secondDay = forecast.getForecastDays().get(1);
+            assertEquals("2026-12-08", secondDay.getDate());
+            assertEquals(6.0, secondDay.getMaxTemperature());
+            assertEquals(1.0, secondDay.getMinTemperature());
+            assertEquals("Rainy", secondDay.getWeatherDescription());
+            assertEquals(80, secondDay.getPrecipitationProbability());
         }
     }
-}
 
+    @Test
+    void reportsUnknownCity() throws IOException {
+        try (FixtureHttpServer server = new FixtureHttpServer()) {
+            server.respond("/search", 200, "{\"results\":[]}");
+            IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                    () -> gateway(server).getForecast("Unknown city"));
+            assertEquals("City not found.", error.getMessage());
+        }
+    }
+
+    @Test
+    void reportsServiceError() throws IOException {
+        try (FixtureHttpServer server = new FixtureHttpServer()) {
+            server.respond("/search", 503, "Service unavailable");
+            RuntimeException error = assertThrows(RuntimeException.class,
+                    () -> gateway(server).getForecast("Toronto"));
+            assertEquals("Weather API request failed.", error.getMessage());
+        }
+    }
+
+    private OpenMeteoWeatherGateway gateway(FixtureHttpServer server) {
+        return new OpenMeteoWeatherGateway(server.url("/search"), server.url("/forecast"));
+    }
+}

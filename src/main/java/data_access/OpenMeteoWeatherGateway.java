@@ -21,9 +21,21 @@ import use_case.weather_forecast.WeatherForecastDay;
 public class OpenMeteoWeatherGateway
         implements WeatherForecastGateway {
 
+    private final String geocodingUrl;
+    private final String forecastUrl;
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
+
+    public OpenMeteoWeatherGateway() {
+        this("https://geocoding-api.open-meteo.com/v1/search",
+                "https://api.open-meteo.com/v1/forecast");
+    }
+
+    OpenMeteoWeatherGateway(String geocodingUrl, String forecastUrl) {
+        this.geocodingUrl = geocodingUrl;
+        this.forecastUrl = forecastUrl;
+    }
 
     @Override
     public WeatherForecastOutputData getForecast(String city) {
@@ -33,7 +45,7 @@ public class OpenMeteoWeatherGateway
                 city, StandardCharsets.UTF_8);
 
         String locationUrl =
-                "https://geocoding-api.open-meteo.com/v1/search"
+                geocodingUrl
                         + "?name=" + encodedCity
                         + "&count=1&language=en&format=json";
 
@@ -53,7 +65,7 @@ public class OpenMeteoWeatherGateway
 
         // Step 2: Request today's forecast.
         String weatherUrl =
-                "https://api.open-meteo.com/v1/forecast"
+                forecastUrl
                         + "?latitude=" + latitude
                         + "&longitude=" + longitude
                         + "&daily=temperature_2m_max,temperature_2m_min,"
