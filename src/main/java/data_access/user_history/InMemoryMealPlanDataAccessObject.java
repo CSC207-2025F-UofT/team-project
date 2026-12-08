@@ -18,6 +18,10 @@ import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Stores daily plans and their schedules in process memory.
+ * Food lookups are delegated to the supplied Food Bank data access object.
+ */
 public class InMemoryMealPlanDataAccessObject
         implements CreatePlanDataAccessInterface,
         PlannedMealDataAccessInterface,

@@ -12,6 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Resizes one Planned portion from its saved nutrition snapshot.
+ * Portions with incomplete weight cannot be resized reliably.
+ */
 public class ChangePlannedPortionInteractor
         implements ChangePlannedPortionInputBoundary {
 
@@ -126,6 +130,7 @@ public class ChangePlannedPortionInteractor
         }
     }
 
+    /** Copies meals before resizing so a failed save leaves the loaded plan intact. */
     private DailyMealPlan copyPlan(DailyMealPlan original) {
         List<PlannedMeal> copiedMeals = new ArrayList<>();
 

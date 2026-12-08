@@ -13,7 +13,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-/** Removes one Actual slot and its recorded meals through a single log save. */
+/**
+ * Removes one Actual slot and its recorded meals through a single log save.
+ * Planned slots and meals are never changed by this operation.
+ */
 public final class RemoveActualMealSlotInteractor implements RemoveActualMealSlotInputBoundary {
     private final ActualMealDataAccessInterface dataAccess;
     private final RemoveActualMealSlotOutputBoundary presenter;
@@ -76,6 +79,7 @@ public final class RemoveActualMealSlotInteractor implements RemoveActualMealSlo
         }
     }
 
+    /** Copies the log before removing the slot and its associated meals. */
     private static DailyFoodLog copyLog(DailyFoodLog original) {
         List<RecordedMeal> copiedMeals = new ArrayList<>();
         for (RecordedMeal meal : original.getRecordedMeals()) {

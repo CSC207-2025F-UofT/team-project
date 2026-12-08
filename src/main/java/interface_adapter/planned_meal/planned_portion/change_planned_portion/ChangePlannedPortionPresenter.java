@@ -8,6 +8,7 @@ import use_case.planned_meal.planned_portion.change_planned_portion.ChangePlanne
 import java.util.Locale;
 import java.util.Objects;
 
+/** Formats the updated meal nutrition or an error for the shared view model. */
 public class ChangePlannedPortionPresenter
         implements ChangePlannedPortionOutputBoundary {
 

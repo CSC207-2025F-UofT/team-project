@@ -2,6 +2,7 @@ package use_case.planned_meal.planned_portion.change_planned_portion;
 
 import java.time.LocalDate;
 
+/** Identifies a Planned portion and the new quantity to assign it. */
 public class ChangePlannedPortionInputData {
 
     private final LocalDate date;

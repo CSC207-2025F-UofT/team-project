@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests removal of one Planned portion and preservation of other plan data. */
 class RemovePlannedPortionInteractorTest {
 
     private static final LocalDate DATE = LocalDate.of(2026, 11, 27);

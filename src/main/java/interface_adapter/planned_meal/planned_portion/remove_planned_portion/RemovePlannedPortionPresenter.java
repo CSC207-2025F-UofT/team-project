@@ -7,6 +7,7 @@ import use_case.planned_meal.planned_portion.remove_planned_portion.RemovePlanne
 import java.util.Locale;
 import java.util.Objects;
 
+/** Formats the remaining meal nutrition after a Planned portion is removed. */
 public class RemovePlannedPortionPresenter
         implements RemovePlannedPortionOutputBoundary {
 

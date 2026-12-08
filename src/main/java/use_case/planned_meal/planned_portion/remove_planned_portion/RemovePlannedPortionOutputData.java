@@ -1,5 +1,6 @@
 package use_case.planned_meal.planned_portion.remove_planned_portion;
 
+/** Remaining meal nutrition after removing one Planned portion. */
 public class RemovePlannedPortionOutputData {
     private final double calories;
     private final double protein;

@@ -6,6 +6,7 @@ import use_case.planned_meal.planned_portion.add_planned_portion.AddPlannedPorti
 import java.time.LocalDate;
 import java.util.Objects;
 
+/** Forwards Planned portion choices and add requests to the input boundary. */
 public class AddPlannedPortionController {
 
     private final AddPlannedPortionInputBoundary interactor;

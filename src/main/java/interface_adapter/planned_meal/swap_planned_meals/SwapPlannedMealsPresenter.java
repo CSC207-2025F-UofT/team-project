@@ -7,6 +7,7 @@ import use_case.planned_meal.swap_planned_meals.SwapPlannedMealsOutputData;
 import java.util.Locale;
 import java.util.Objects;
 
+/** Formats swapped meal and daily calorie totals for the shared view model. */
 public class SwapPlannedMealsPresenter implements SwapPlannedMealsOutputBoundary {
     private final AddPlannedPortionViewModel viewModel;
 

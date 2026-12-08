@@ -2,6 +2,7 @@ package use_case.planned_meal.planned_portion.add_planned_portion;
 
 import java.time.LocalDate;
 
+/** Identifies the food and quantity to add to a scheduled Planned meal. */
 public class AddPlannedPortionInputData {
 
     private final LocalDate date;

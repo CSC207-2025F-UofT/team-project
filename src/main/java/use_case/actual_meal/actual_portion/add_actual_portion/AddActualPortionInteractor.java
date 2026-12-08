@@ -19,7 +19,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Adds one consumed food portion to an existing Actual slot. */
+/**
+ * Adds one consumed food portion to an existing Actual slot.
+ * A new recorded meal retains the time and nutrition snapshot of this entry.
+ */
 public final class AddActualPortionInteractor implements AddActualPortionInputBoundary {
     private final ActualMealDataAccessInterface dataAccess;
     private final FoodBankLookupDataAccessInterface foodBank;
@@ -119,6 +122,7 @@ public final class AddActualPortionInteractor implements AddActualPortionInputBo
         presenter.prepareSuccessView(new AddActualPortionOutputData(slotName, food.getName()));
     }
 
+    /** Copies the log before saving a new entry, leaving the loaded log intact. */
     private static DailyFoodLog copyLog(DailyFoodLog original) {
         List<RecordedMeal> meals = new ArrayList<>();
         for (RecordedMeal meal : original.getRecordedMeals()) {
