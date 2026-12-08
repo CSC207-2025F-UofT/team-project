@@ -5,7 +5,7 @@ package uses.getOutfitProducts;
  * collection.
  */
 public class GetOutfitProductsInputData {
-  private String outfitName;
+  private final String outfitName;
 
   public GetOutfitProductsInputData(String outfitName) {
     this.outfitName = outfitName;

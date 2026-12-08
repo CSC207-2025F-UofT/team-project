@@ -10,8 +10,8 @@ import java.util.Map;
  */
 @Getter
 public class GetOutfitSelectionOutputData {
-  private Map<String, Boolean> outfits;
-  private String productID;
+  private final Map<String, Boolean> outfits;
+  private final String productID;
 
   public GetOutfitSelectionOutputData(Map<String, Boolean> outfits, String productID) {
     this.productID = productID;

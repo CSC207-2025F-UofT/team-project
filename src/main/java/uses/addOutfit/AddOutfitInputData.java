@@ -5,7 +5,7 @@ package uses.addOutfit;
  * user.
  */
 public class AddOutfitInputData {
-  private String outfitName;
+  private final String outfitName;
 
   public AddOutfitInputData(String outfitName) {
     this.outfitName = outfitName;

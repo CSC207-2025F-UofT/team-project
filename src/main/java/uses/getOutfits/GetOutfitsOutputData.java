@@ -6,7 +6,7 @@ import java.util.Set;
  * The result of a successful run of the get-outfits use case, which lists the user's collections.
  */
 public class GetOutfitsOutputData {
-  private Set<String> outfits;
+  private final Set<String> outfits;
 
   public GetOutfitsOutputData(Set<String> outfits) {
     this.outfits = outfits;

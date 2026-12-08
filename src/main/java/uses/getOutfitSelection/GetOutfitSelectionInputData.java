@@ -5,7 +5,7 @@ package uses.getOutfitSelection;
  * which of them hold a given product.
  */
 public class GetOutfitSelectionInputData {
-  private String productID;
+  private final String productID;
 
   public GetOutfitSelectionInputData(String productID) {
     this.productID = productID;
