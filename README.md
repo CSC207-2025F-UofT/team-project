@@ -220,7 +220,13 @@ Main Success Scenario:
 
 **Documentation:** [ https://developer.spotify.com/documentation/web-api ]
 
-**How it is used in the program:** The Spotify Web API will be used to retrieve music information, access user playlists and liked songs, and export playlists to Spotify.
+**How it is used in the program:** The Spotify Web API will be used to retrieve music information, access user playlists and liked songs, and export playlists to Spotify. Personalized playlist generation also uses it to search for candidate songs.
+
+**API Name:** ReccoBeats API
+
+**Documentation:** [ https://reccobeats.com/docs ]
+
+**How it is used in the program:** Personalized playlist generation uses ReccoBeats to get audio features (such as energy, danceability, and tempo) for songs. The results are cached in `audio_features_cache.json`.
 
 ---
 ## Design Diagrams
@@ -249,10 +255,16 @@ Main Success Scenario:
    mvn exec:java -Dexec.mainClass=app.Main
    ```
 
-### Where the app stores data
-- `users.csv` (in the project folder): app accounts. It is created the first time someone signs up.
-- `~/.music-explorer/spotify-connections.json`: each user's saved Spotify connection.
-
 You can also run the app from IntelliJ by opening `src/main/java/app/Main.java` and clicking Run.
+
+### Where the app stores data
+Files without a full path are created in the folder you run the app from (normally the project folder).
+
+| File | What it holds | When it is written |
+|------|---------------|--------------------|
+| `users.csv` | App accounts. | Created the first time someone signs up. |
+| `~/.music-explorer/spotify-connections.json` | Each user's saved Spotify connection. | When a user's Spotify connection is saved or changed. |
+| `playlists.json` | Generated playlists, grouped by user. Each playlist has a name and a list of songs. | Each time a personalized playlist is generated. New playlists are added; existing ones are kept. |
+| `audio_features_cache.json` | A cache of audio features (danceability, energy, tempo, and so on) from the ReccoBeats API, keyed by Spotify track ID. | When features are fetched for songs that are not already cached. Delete it to force a fresh fetch. |
 
 ---
