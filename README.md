@@ -403,7 +403,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 | Team Member | MVP Use Case |
 |-------------|--------------|
 | Pauline | [Create a Text Journal Entry](#pauline) |
-| Lucy | Sign Up, Log In |
+| Lucy | Set Profile Picture(#Lucy) |
 | Joon | **Recommend Quest** <br> **Precondition** <br> The user has completed the questionnaire, and their preference has been logged into the system. <br> **Trigger** <br> The user opens up the quest recommendation page. <br> **Main Scenario** <br> 1. The user opens up the system, and navigates to the quest recommendation page. <br> 2. The system displays a list of sidequests based on the user’s preference, from the sidequest that is closest to a certain limit. <br> 3. The user accepts certain sidequests, and the system logs the quest into the current quests. <br> **Alternate Scenario** <br> The user declines certain sidequests, and the recommendation engine removes the sidequest from the list and the UI. |
 | Serena | [Find a Nearby Side Quest on the Map](#serena) |
 | Isaac | [Create Side Quests](#isaac) |
@@ -453,6 +453,51 @@ The user selects **View Entry** for a quest in the Journal.
 - `JournalEntryStorage` saves entries locally by quest ID. Accounts using the same local app data share the journal entry for a given quest.
 - `JournalEntryController` connects the editor to the use case. `JournalView` provides the **View Entry** action, `JournalEntryView` handles editing and the save prompt, and `JournalPanel` handles screen changes and error messages.
 - The Journal uses Isaac's quest catalogue for quest IDs and names and Daniel's quest-progress data to group quests by status.
+
+</details>
+
+### Lucy
+<details>
+<summary><strong>Set Profile Picture</strong></summary>
+
+**Lead** — Lucy  
+**Primary actor** — App user  
+**Goal** — Users are able to update their profile picture. (Use case 4 describes the full functionality.)
+
+**Preconditions**
+
+- The user has successfully logged in.
+- The user have at least one png. or jpg. picture in their device.
+
+**Trigger**
+
+The user click the camera icon under the profile picture.
+
+**Main success scenario**
+
+1. User clicks the camera icon on the profle card in the Homepage.
+2. System opens a file chooser that asks for png. and jpg. images.
+3. User picks an image and clicks the Open button.
+4. System saves the image's file path to the user's account in users.csv
+5. The new picture appears on the profle card right away, and will remain the same when the user logs in next time .
+
+**Alternative flows and exceptions:**
+
+- 1. User clicks Cancel in the file chooser: keep the old profile picture.
+- 2. No user is logged in: "Please log in!"
+- 3. No picture was chosen: "Please choose a picture."
+
+**Success postcondition** — The user's profile picture's path is successfully stored in users.csv. Next time the user logs in it will still be the new one.
+
+**Failure postcondition** — The user sees an error message and the old picture remains unchanged.
+
+**Implementation and integration**
+
+- `SetProfilePictureInteractor` does the safety checks (username, password are not empty), and sets the path on User, and saves it through `SetProfilePictureUserDataAccessInterface`.
+- `FileUserDataAccessObject` implements that interface, saves updates the user in memory, and rewrites users.csv.
+- `SetProfilePictureController` and `SetProfilePicturePresenter` connects the use case to `SetProfilePictureViewModel`.
+- `ProfileCardBinder` is an adapter that listens to ViewProfile and SetProfilePicture, calls the setAvatar() method in HomePageView, so replaces all placerholder data with real ones.
+- AppBuilder.connectProfileCard() creates and wires these classes.
 
 </details>
 
@@ -764,6 +809,16 @@ The `SideQuest` entity is used by the Add Side Quest use case. User-provided val
 **Constant:** EXP_PER_LEVEL = 300
 
 **Methods:** getUsername(), getProfilePicturePath(), getExp(), getPassword(), addExp(int expPerQuest), getLevel(), getExpToNextLevel(), setProfilePicturePath(String path)
+
+**Business rules:**
+* User must have a valid username (not blank).
+* User must have a valid password (not blank).
+* Exp must be postive.
+* Exp increases only after completing a quest.
+* Level is calculated by Exp:
+    * EXP_PER_LEVEL = 300;
+    * getLevel() = exp / 300 + 1;
+    * getExpToNextLevel() = 300 − exp % 300.
 
 </details>
 
