@@ -30,7 +30,7 @@ public class CalendarCellFactory {
         button.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (SwingUtilities.isRightMouseButton(e) && eventCount > 3) {
+                if (SwingUtilities.isRightMouseButton(e) && eventCount > 0) {
                     onRemove.run();
                 }
                 else onAdd.run();
