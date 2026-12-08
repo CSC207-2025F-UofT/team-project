@@ -1,12 +1,12 @@
 package use_case.explain_note;
 
+import entity.SelectedTextFormatter;
 import entity.TextGlyph;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import use_case.select_text.SelectTextDataAccessInterface;
-import use_case.select_text.SelectedTextFormatter;
 
 /**
  * Application logic for explaining an annotation. It is the Strategy context: it holds a

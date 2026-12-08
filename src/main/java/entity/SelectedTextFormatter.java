@@ -1,6 +1,5 @@
-package use_case.select_text;
+package entity;
 
-import entity.TextGlyph;
 import java.util.List;
 
 /**

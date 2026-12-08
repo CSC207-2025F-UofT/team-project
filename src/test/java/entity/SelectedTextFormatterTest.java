@@ -1,8 +1,7 @@
-package use_case.select_text;
+package entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import entity.TextGlyph;
 import entity.TextGlyph.Kind;
 import java.util.ArrayList;
 import java.util.List;
