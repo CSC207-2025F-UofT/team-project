@@ -15,6 +15,6 @@ public class UserProfileGenerator {
         String occupation = GeneratorManager.getInstance().generateRandomNoun(2);
         String biography = GeneratorManager.getInstance().generateRandomNoun(10, " ");
         return UserProfile.UserProfileFactory(username, firstName, lastName, age, gender,
-                occupation, biography, "", "");
+                occupation, biography, "", "", "");
     }
 }
