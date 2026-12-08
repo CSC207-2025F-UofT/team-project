@@ -2,6 +2,7 @@ package View.MainPage;
 
 import InterfaceAdapter.EditUserProfile.EditUserProfileState;
 import InterfaceAdapter.EditUserProfile.EditUserProfileViewModel;
+import InterfaceAdapter.Logout.LogoutController;
 import InterfaceAdapter.ViewUserData.ViewUserDataController;
 
 import javax.swing.*;
@@ -15,6 +16,7 @@ public class MainPage extends JPanel {
 
     private final String currentUsername;
     private final ViewUserDataController viewUserDataController;
+    private final LogoutController logoutController;
     private final EditUserProfileViewModel profileViewModel;
     private final CardLayout pageLayout = new CardLayout();
     private final JPanel pages = new JPanel(pageLayout);
@@ -27,7 +29,7 @@ public class MainPage extends JPanel {
      * Use the full constructor to load profiles and enable user cards.
      */
     public MainPage() {
-        this(Collections.emptyList(), Collections.emptyList(), null, null, null);
+        this(Collections.emptyList(), Collections.emptyList(), null, null, null, null);
     }
 
     public MainPage(List<UserCardData> suggestedMatches,
@@ -35,9 +37,20 @@ public class MainPage extends JPanel {
                     String currentUsername,
                     ViewUserDataController viewUserDataController,
                     EditUserProfileViewModel profileViewModel) {
+        this(suggestedMatches, currentMatches, currentUsername, viewUserDataController,
+                profileViewModel, null);
+    }
+
+    public MainPage(List<UserCardData> suggestedMatches,
+                    List<UserCardData> currentMatches,
+                    String currentUsername,
+                    ViewUserDataController viewUserDataController,
+                    EditUserProfileViewModel profileViewModel,
+                    LogoutController logoutController) {
         this.currentUsername = currentUsername;
         this.viewUserDataController = viewUserDataController;
         this.profileViewModel = profileViewModel;
+        this.logoutController = logoutController;
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Suggested Matches", createMatchList(suggestedMatches));
@@ -52,6 +65,7 @@ public class MainPage extends JPanel {
         pages.add(tabs, TABS_PAGE);
         pages.add(createSelectedUserPage(), USER_PAGE);
         setLayout(new BorderLayout());
+        add(createHeader(), BorderLayout.NORTH);
         add(pages, BorderLayout.CENTER);
 
         if (profileViewModel != null) {
@@ -81,6 +95,15 @@ public class MainPage extends JPanel {
         JScrollPane scrollPane = new JScrollPane(cards);
         scrollPane.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         return cards;
+    }
+
+    private JPanel createHeader() {
+        JPanel header = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton logoutButton = new JButton("Log Out");
+        logoutButton.setEnabled(logoutController != null);
+        logoutButton.addActionListener(event -> logoutController.execute());
+        header.add(logoutButton);
+        return header;
     }
 
     private JPanel createSelectedUserPage() {
