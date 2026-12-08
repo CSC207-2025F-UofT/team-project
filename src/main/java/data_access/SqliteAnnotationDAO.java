@@ -6,6 +6,7 @@ import entity.AnnotationPosition;
 import entity.TextRange;
 import use_case.add_annotation.AddAnnotationDataAccessInterface;
 import use_case.delete_annotation.DeleteAnnotationDataAccessInterface;
+import use_case.highlight_text.HighlightTextDataAccessInterface;
 import use_case.load_annotations.LoadAnnotationsDataAccessInterface;
 
 import java.sql.Connection;
@@ -20,6 +21,7 @@ public final class SqliteAnnotationDAO
   implements
       AddAnnotationDataAccessInterface,
       DeleteAnnotationDataAccessInterface,
+      HighlightTextDataAccessInterface,
       LoadAnnotationsDataAccessInterface {
   /** Prepared statement index for the annotation ID. */
   private static final int ID_COLUMN = 1;
