@@ -8,7 +8,6 @@ public class BookAppointmentInteractor implements BookAppointmentInputBoundary {
     private static final int APPOINTMENT_MINUTES = 30;
 
     private final BookAppointmentDataAccessInterface bookAppointmentDataAccessObject;
-    // Users are the doctors: only doctors have accounts
     private final BookAppointmentUserDataAccessInterface userDataAccessObject;
     private final BookAppointmentOutputBoundary bookAppointmentPresenter;
 
@@ -51,7 +50,7 @@ public class BookAppointmentInteractor implements BookAppointmentInputBoundary {
         else if (name.isEmpty()) {
             bookAppointmentPresenter.prepareFailView("Please enter your full name.");
         }
-        else if (email.isEmpty() || !email.contains("@")) {
+        else if (!email.contains("@")) {
             bookAppointmentPresenter.prepareFailView("Please enter a valid email address.");
         }
         else if (reason.isEmpty()) {
@@ -59,7 +58,6 @@ public class BookAppointmentInteractor implements BookAppointmentInputBoundary {
         }
         else {
             try {
-                // The list on screen may be out of date (e.g. an account was removed since it loaded)
                 if (!userDataAccessObject.getAllUsernames().contains(doctorUsername)) {
                     bookAppointmentPresenter.prepareFailView("That doctor is no longer available. Please choose another.");
                     return;

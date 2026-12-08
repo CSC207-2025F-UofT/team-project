@@ -1,9 +1,5 @@
 package interface_adapter.book_appointment;
 
-
-import interface_adapter.login.LoginViewModel;
-import views.BookAppointmentView;
-
 import java.util.ArrayList;
 import java.util.List;
 
