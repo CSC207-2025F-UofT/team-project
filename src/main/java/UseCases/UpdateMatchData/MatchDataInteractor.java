@@ -1,10 +1,10 @@
 package UseCases.UpdateMatchData;
 
+import DataAccess.UserMatchingDataAccessInterface;
 import Entities.User;
 import UseCases.Core.UseCaseManager;
-import UseCases.Core.UserMatchingData;
 import UseCases.Core.UserContainer;
-import DataAccess.UserMatchingDataAccessInterface;
+import UseCases.Core.UserMatchingData;
 
 import java.sql.SQLException;
 
@@ -17,42 +17,38 @@ public class MatchDataInteractor implements MatchDataInputBoundary {
 
     @Override
     public void execute(MatchDataInputData inputData) {
-        final User user = UseCaseManager.getInstance().getCurrentUser();
-        final User matchCandidateUser = inputData.getMatchCandidate();
-
-        // get user container of current user
-        final UserContainer userContainer = UseCaseManager.getInstance().getUserContainer(); 
-        // get user container of swiped user
-        final UserContainer matchCandidateUserContainer = UseCaseManager.getInstance().getUserContainer(
-            matchCandidateUser.getUsername());
-            
+        final UseCaseManager useCaseManager = UseCaseManager.getInstance();
+        final User user = useCaseManager.getCurrentUser();
+        final String matchCandidateUsername = inputData.getMatchCandidateUsername();
+        final UserContainer userContainer = useCaseManager.getUserContainer();
         final UserMatchingData userMatchData = userContainer.getUserMatchingData();
-        final UserMatchingData matchCandidateMatchData = matchCandidateUserContainer.getUserMatchingData();
- 
-        if (inputData.getSwipe() == true) {
-            // update use case manager
-            userMatchData.addOutgoing(matchCandidateUser.getUsername());
-            matchCandidateMatchData.addIncoming(user.getUsername());
 
-        // check for match
-        if (userMatchData.getIncomings().contains(matchCandidateUser.getUsername()) && 
-            matchCandidateMatchData.getIncomings().contains(user.getUsername())) {
-            // update use case manager
-            userMatchData.addCollision(matchCandidateUser.getUsername());
-            matchCandidateMatchData.addCollision(user.getUsername());
-            }
-        
-        // update database
+        userMatchData.addSeenOthers(matchCandidateUsername);
+        if (!inputData.getSwipe()) {
+            save(userMatchData);
+            return;
+        }
+
+        final UserContainer matchCandidateUserContainer = useCaseManager.getUserContainer(matchCandidateUsername);
+        final UserMatchingData matchCandidateMatchData = matchCandidateUserContainer.getUserMatchingData();
+        userMatchData.addOutgoing(matchCandidateUsername);
+        matchCandidateMatchData.addIncoming(user.getUsername());
+
+        if (userMatchData.getIncomings().contains(matchCandidateUsername)
+            && matchCandidateMatchData.getIncomings().contains(user.getUsername())) {
+        userMatchData.addCollision(matchCandidateUsername);
+        matchCandidateMatchData.addCollision(user.getUsername());
+        }
+
+        save(userMatchData);
+        save(matchCandidateMatchData);
+    }
+
+    private void save(UserMatchingData matchingData) {
         try {
-                userMatchingDataAccessObject.update(userMatchData);
-            } catch (SQLException e) {
-                throw new RuntimeException("Could not save user matching data.", e);
-            }
-            try {
-                userMatchingDataAccessObject.update(matchCandidateMatchData);
-            } catch (SQLException e) {
-                throw new RuntimeException("Could not save user matching data.", e);
-            }
+        userMatchingDataAccessObject.update(matchingData);
+        } catch (SQLException e) {
+        throw new RuntimeException("Could not save user matching data.", e);
         }
     }
 }
