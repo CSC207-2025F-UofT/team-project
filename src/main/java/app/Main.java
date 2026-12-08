@@ -6,13 +6,17 @@ public class Main {
     public static void main(String[] args) {
         AppBuilder appBuilder = new AppBuilder();
         JFrame application = appBuilder
-                .addLoginView()
-                .addRegisterView()
-                .addConfirmEmailView()
-                .addTempView()
-                .addLoginUseCase()
-                .addRegisterUseCase()
-                .addConfirmEmailUseCase()
+//                .addLoginView()
+//                .addRegisterView()
+//                .addConfirmEmailView()
+//                .addForgotPasswordView()
+//                .addTempView()
+                .addResetPasswordView()
+//                .addLoginUseCase()
+//                .addRegisterUseCase()
+//                .addConfirmEmailUseCase()
+//                .addForgotPasswordUseCase()
+//                .addResetPasswordUseCase()
                 .build();
 
         application.setSize(1000, 1000);

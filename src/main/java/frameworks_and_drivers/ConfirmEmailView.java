@@ -30,17 +30,18 @@ public class ConfirmEmailView extends JPanel implements ConfirmEmailViewModelLis
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
         final JLabel instructionLabel1 = new JLabel("Please enter the 6 digit code sent to your email.");
-        final JLabel instructionLabel2 = new JLabel("To change your email, please press cancel.");
-        final JLabel instructionLabel3 = new JLabel("If you haven't received the code, " +
+        final JLabel instructionLabel2 = new JLabel("If you haven't received the code, " +
                 "please check your spam folder. If it's still not there, please press resend code.");
 
-        JLabel[] instructionArray = {instructionLabel1, instructionLabel2, instructionLabel3};
+
+        JLabel[] instructionArray = {instructionLabel1, instructionLabel2};
 
         for (JLabel instruction : instructionArray) {
             instruction.setAlignmentX(Component.CENTER_ALIGNMENT);
             instruction.setHorizontalAlignment(SwingConstants.CENTER);
 
             this.add(instruction);
+            this.add(Box.createVerticalStrut(30));
         }
 
         this.add(Box.createVerticalStrut(75));

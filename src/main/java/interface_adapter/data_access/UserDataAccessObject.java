@@ -28,6 +28,7 @@ public class UserDataAccessObject implements UserDataAccessInterface {
     public User retrieveUserByUsernameOrEmail(String usernameOrEmail) {
         return usernameMap.containsKey(usernameOrEmail) ? usernameMap.get(usernameOrEmail) : emailMap.get(usernameOrEmail);
     }
+
     @Override
     public void saveUser(User user){
         saveToMaps(user.getUsername(), user.getEmail(), user);
@@ -35,7 +36,6 @@ public class UserDataAccessObject implements UserDataAccessInterface {
         userFile.addObject(newUser);
         gitHubAPI.writeFile("User " + user.getUserID() + " registered", userFile);
     }
-
 
     @Override
     public boolean checkUsernameExist(String username) {

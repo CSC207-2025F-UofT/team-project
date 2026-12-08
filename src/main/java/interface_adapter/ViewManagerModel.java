@@ -7,7 +7,6 @@ public class ViewManagerModel {
 
     private String currentViewName = "";
     private List<ViewModelManagerListener> viewManagerListeners = new ArrayList<>();
-    public ViewManagerModel() {}
 
     public String getCurrentViewName() {
         return currentViewName;
