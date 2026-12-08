@@ -288,6 +288,9 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
     if (input.getNumberOfDays() < 1) {
       return "Number of days must be at least 1.";
     }
+    if (input.getNumberOfDays() > 7) {
+      return "Number of days can be at most 7.";
+    }
     if (input.getFocusLength() <= 0) {
       return "Focus length must be greater than 0 minutes.";
     }

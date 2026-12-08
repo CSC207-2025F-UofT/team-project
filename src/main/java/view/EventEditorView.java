@@ -60,6 +60,8 @@ public class EventEditorView extends JPanel implements PropertyChangeListener {
     viewModel.addPropertyChangeListener(
         this); // receives signal from ViewModel via firePropertyChange during setState function
 
+    idField.setEditable(false); // the id is filled in when an event is opened, never typed
+
     buildLayout();
     connectActions();
     showState(viewModel.getState());

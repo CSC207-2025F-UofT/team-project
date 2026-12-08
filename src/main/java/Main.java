@@ -47,7 +47,7 @@ import view.TaskListView;
  * class. It creates the storage, connects each use case's controller, interactor, presenter, view
  * model and view, and lays out the window.
  */
-public class Main {
+public class  Main {
 
   /**
    * Opens the app's window.
@@ -104,7 +104,7 @@ public class Main {
                 storage, storage, storage, storage, new SchedulerPresenter(schedulerViewModel)));
     //    The form's values are remembered between runs: saved after each successful Generate,
     //    loaded below.
-    SchedulerSettingsController schedulerSettingsController =
+    final SchedulerSettingsController schedulerSettingsController =
         new SchedulerSettingsController(
             new SchedulerSettingsInteractor(
                 storage, new SchedulerSettingsPresenter(schedulerViewModel)));
@@ -113,7 +113,8 @@ public class Main {
     // 5. Use case 4: view and edit the schedule on the week calendar
     ViewModel<CalenderState> calendarViewModel = new ViewModel<>(CalenderState.empty());
     Controller calendarController =
-        new Controller(new EditEventsInteractor(new Presenter(calendarViewModel), storage));
+        new Controller(
+            new EditEventsInteractor(new Presenter(calendarViewModel), storage, storage, storage));
     final CalenderWeekView calendarView =
         new CalenderWeekView(calendarViewModel, calendarController);
 
@@ -125,6 +126,18 @@ public class Main {
         calendarController.viewSchedule();
       }
     });
+
+    //    While the event editor is open, Generate is turned off, since it would replace the focus
+    //    blocks being edited. When the editor closes, turn it back on and reload the to-do list
+    //    and the imported events, since a saved edit may have renamed a task or moved an event.
+    calendarView.addEditorOpenListener(
+        open -> {
+          schedulerView.setGenerateEnabled(!open);
+          if (!open) {
+            taskController.loadTasks();
+            importController.loadEvents();
+          }
+        });
 
     // Populate the views with any previously saved data.
     taskController.loadTasks();

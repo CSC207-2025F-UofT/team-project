@@ -117,6 +117,17 @@ public class SchedulerView extends JPanel implements PropertyChangeListener {
             focusField.getText(), breakField.getText()));
   }
 
+  /**
+   * Turns the Generate schedule button on or off, e.g. off while an event is being edited, since
+   * generating replaces the focus blocks the editor may be showing.
+   *
+   * @param enabled true to allow generating
+   */
+  public void setGenerateEnabled(boolean enabled) {
+    generateButton.setEnabled(enabled);
+    generateButton.setToolTipText(enabled ? null : "Close the event editor first");
+  }
+
   // called by the ViewModel whenever the state changes
   @Override
   public void propertyChange(PropertyChangeEvent event) {
