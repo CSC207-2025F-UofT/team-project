@@ -3,6 +3,8 @@ package frameworks_and_drivers.view;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -14,6 +16,8 @@ import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.DefaultListModel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -37,6 +41,7 @@ import use_cases.import_syllabus.ConfirmSyllabusImportInputData;
 import use_cases.import_syllabus.SyllabusItem;
 import use_cases.import_syllabus.SyllabusPreview;
 import use_cases.import_syllabus.SyllabusSourceRequest;
+import use_cases.search.SearchSuggestion;
 
 /** Swing workspace showing the month grid and event table from the same calendar state. */
 public final class CalendarWorkspaceView extends JPanel implements CalendarViewModelListener {
@@ -49,6 +54,9 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
     private final JPanel courseFilters = new JPanel(new FlowLayout(FlowLayout.LEFT));
     private final JComboBox<Object> categoryFilter = new JComboBox<>();
     private final JTextField searchField = new JTextField(18);
+    private final DefaultListModel<SearchSuggestion> suggestionModel = new DefaultListModel<>();
+    private final JList<SearchSuggestion> suggestionList = new JList<>(suggestionModel);
+    private final JPanel suggestionPanel = new JPanel(new BorderLayout());
     private final JLabel status = new JLabel(" ");
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new Object[]{"Event", "Date", "Course", "Categories", "Grade"}, 0) {
@@ -60,6 +68,8 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
     private final JTable eventTable = new JTable(tableModel);
     private final Set<String> visibleCourseIds = new LinkedHashSet<>();
     private String selectedDate;
+    private String selectedSuggestionId;
+    private boolean applyingSuggestion;
 
     /**
      * Creates the calendar/table workspace.
@@ -78,6 +88,18 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
         this.controller = controller;
         this.calendarView = new CalendarView(viewModel);
         this.selectedDate = java.time.LocalDate.now().toString();
+        suggestionList.setFocusable(false);
+        suggestionList.setVisibleRowCount(1);
+        suggestionList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        suggestionList.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 1 && suggestionList.getSelectedValue() != null) {
+                    chooseSuggestion(suggestionList.getSelectedValue());
+                }
+            }
+        });
+        suggestionPanel.add(new JScrollPane(suggestionList), BorderLayout.CENTER);
+        suggestionPanel.setVisible(false);
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         add(buildToolbar(), BorderLayout.NORTH);
@@ -98,9 +120,9 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
         add(status, BorderLayout.SOUTH);
         categoryFilter.addActionListener(event -> applyFilter());
         searchField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent event) { applyFilter(); }
-            @Override public void removeUpdate(DocumentEvent event) { applyFilter(); }
-            @Override public void changedUpdate(DocumentEvent event) { applyFilter(); }
+            @Override public void insertUpdate(DocumentEvent event) { searchChanged(); }
+            @Override public void removeUpdate(DocumentEvent event) { searchChanged(); }
+            @Override public void changedUpdate(DocumentEvent event) { searchChanged(); }
         });
         calendarView.setDateActions(date -> {
             selectedDate = date;
@@ -139,6 +161,7 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
         actions.add(new JLabel("Search:"));
         actions.add(searchField);
         toolbar.add(actions, BorderLayout.NORTH);
+        toolbar.add(suggestionPanel, BorderLayout.CENTER);
         toolbar.add(courseFilters, BorderLayout.SOUTH);
         return toolbar;
     }
@@ -153,9 +176,13 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
                     String.join(", ", event.categories()), event.gradeSummary()});
         }
         calendarView.refreshEvents();
+        updateSuggestions(state.getSuggestions());
         status.setText(state.getError() != null ? state.getError()
-                : state.getMessage().isBlank() ? "Showing " + state.getEvents().size() + " of "
-                + state.getTotalEventCount() + " events" : state.getMessage());
+                : state.getMessage().isBlank()
+                ? state.getEvents().isEmpty() && state.getTotalEventCount() > 0
+                ? "No events match the current filters"
+                : "Showing " + state.getEvents().size() + " of " + state.getTotalEventCount() + " events"
+                : state.getMessage());
         if (state.getError() != null) {
             status.setToolTipText(state.getError());
         } else {
@@ -202,7 +229,36 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
         }
         final Object selected = categoryFilter.getSelectedItem();
         final EventCategory category = selected instanceof EventCategory value ? value : null;
-        controller.filter(Set.copyOf(visibleCourseIds), category, searchField.getText());
+        if (selectedSuggestionId == null) {
+            controller.filter(Set.copyOf(visibleCourseIds), category, searchField.getText());
+        } else {
+            controller.selectSuggestion(selectedSuggestionId, Set.copyOf(visibleCourseIds), category);
+        }
+    }
+
+    private void searchChanged() {
+        if (applyingSuggestion) {
+            return;
+        }
+        selectedSuggestionId = null;
+        controller.suggest(searchField.getText(), 8);
+        applyFilter();
+    }
+
+    private void updateSuggestions(List<SearchSuggestion> suggestions) {
+        suggestionModel.clear();
+        suggestions.forEach(suggestionModel::addElement);
+        suggestionPanel.setVisible(!suggestions.isEmpty());
+        suggestionPanel.revalidate();
+        suggestionPanel.repaint();
+    }
+
+    private void chooseSuggestion(SearchSuggestion suggestion) {
+        selectedSuggestionId = suggestion.eventId();
+        applyingSuggestion = true;
+        searchField.setText(suggestion.title());
+        applyingSuggestion = false;
+        applyFilter();
     }
 
     private void editSelectedEvent() {

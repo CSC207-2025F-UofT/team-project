@@ -21,11 +21,13 @@ import use_cases.load_calendar.LoadCalendarOutputBoundary;
 import use_cases.load_calendar.LoadCalendarOutputData;
 import use_cases.import_syllabus.ImportSyllabusOutputBoundary;
 import use_cases.import_syllabus.ImportSyllabusOutputData;
+import use_cases.search.SearchEventsOutputBoundary;
+import use_cases.search.SearchSuggestion;
 
 /** Presents calendar use-case results as view-friendly state. */
 public final class CalendarPresenter implements AddEventOutputBoundary, EditEventOutputBoundary,
         DeleteEventOutputBoundary, LoadCalendarOutputBoundary, FilterEventsOutputBoundary,
-        ImportSyllabusOutputBoundary {
+        ImportSyllabusOutputBoundary, SearchEventsOutputBoundary {
 
     private final CalendarViewModel viewModel;
     private Runnable reloadAction = () -> { };
@@ -74,6 +76,7 @@ public final class CalendarPresenter implements AddEventOutputBoundary, EditEven
                 .collect(Collectors.toMap(CourseDisplay::id, course -> course));
         state.setEvents(toEventDisplays(outputData.events(), courses));
         state.setTotalEventCount(outputData.events().size());
+        state.setSuggestions(List.of());
         state.setError(null);
         viewModel.notifyChanged();
     }
@@ -84,6 +87,13 @@ public final class CalendarPresenter implements AddEventOutputBoundary, EditEven
                 .collect(Collectors.toMap(CourseDisplay::id, course -> course));
         viewModel.getState().setEvents(toEventDisplays(outputData.events(), courses));
         viewModel.getState().setTotalEventCount(outputData.totalCount());
+        viewModel.notifyChanged();
+        viewModel.notifyChanged();
+    }
+
+    @Override
+    public void presentSuggestions(List<SearchSuggestion> suggestions) {
+        viewModel.getState().setSuggestions(suggestions);
         viewModel.notifyChanged();
     }
 

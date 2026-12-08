@@ -17,6 +17,7 @@ import use_cases.import_syllabus.ImportSyllabusDataAccessInterface;
 import use_cases.load_calendar.LoadCalendarDataAccessInterface;
 import use_cases.mark_complete.MarkCompleteDataAccessInterface;
 import use_cases.common.DataAccessException;
+import use_cases.search.SearchEventsDataAccessInterface;
 
 /**
  * Adapts the SQLite DAOs to the small storage interfaces used by calendar and grade use cases.
@@ -25,7 +26,7 @@ public final class SqliteCalendarDataAccessAdapter implements AddEventDataAccess
         EditEventDataAccessInterface, DeleteEventDataAccessInterface,
         LoadCalendarDataAccessInterface, FilterEventsDataAccessInterface,
         MarkCompleteDataAccessInterface, ImportSyllabusDataAccessInterface,
-        GradeCalculatorDataAccessInterface {
+        GradeCalculatorDataAccessInterface, SearchEventsDataAccessInterface {
 
     private final SqliteCourseDataAccessObject courses;
     private final SqliteEventDataAccessObject events;

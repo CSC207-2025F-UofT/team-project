@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import use_cases.search.SearchSuggestion;
 
 /**
  * Everything the calendar screens show, in view-friendly form.
@@ -15,6 +16,7 @@ public class CalendarState {
     private int totalEventCount;
     private String message = "";
     private String error;
+    private List<SearchSuggestion> suggestions = new ArrayList<>();
 
     /**
      * Returns the known courses in display order (personal pseudo-course first).
@@ -77,5 +79,13 @@ public class CalendarState {
 
     public void setError(String error) {
         this.error = error;
+    }
+
+    public List<SearchSuggestion> getSuggestions() {
+        return Collections.unmodifiableList(suggestions);
+    }
+
+    public void setSuggestions(List<SearchSuggestion> suggestions) {
+        this.suggestions = new ArrayList<>(suggestions);
     }
 }

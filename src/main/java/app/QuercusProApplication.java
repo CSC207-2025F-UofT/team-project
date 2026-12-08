@@ -37,6 +37,8 @@ import use_cases.filter_events.FilterEventsInteractor;
 import use_cases.grade_calc.GradeCalculatorInteractor;
 import use_cases.grade_calc.GradeTableInteractor;
 import use_cases.load_calendar.LoadCalendarInteractor;
+import use_cases.search.SearchEventsInteractor;
+import use_cases.search.prefix.PrefixTreeConfiguration;
 
 /** Builds and launches the SQLite-backed desktop application. */
 public final class QuercusProApplication {
@@ -69,12 +71,14 @@ public final class QuercusProApplication {
             final ImportSyllabusInteractor syllabusImport = new ImportSyllabusInteractor(dataAccess,
                     presenter, new SyllabusParser(), new SelectingSyllabusSource(new SyllabusSourceFactory(
                     new QuercusSyllabusSource(new HttpCanvasAssignmentApi()))));
+            final SearchEventsInteractor search = new SearchEventsInteractor(dataAccess, presenter,
+                    new PrefixTreeConfiguration(PrefixTreeConfiguration.Mode.COMPRESSED));
             final CalendarController controller = new CalendarController(
                     new AddEventInteractor(dataAccess, presenter),
                     new EditEventInteractor(dataAccess, presenter),
                     new DeleteEventInteractor(dataAccess, presenter),
                     load,
-                    new FilterEventsInteractor(dataAccess, presenter), syllabusImport);
+                    new FilterEventsInteractor(dataAccess, presenter), syllabusImport, search);
             presenter.setReloadAction(controller::load);
 
             final JFrame frame = new JFrame("QuercusPro");

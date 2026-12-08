@@ -18,6 +18,7 @@ import use_cases.import_syllabus.SyllabusImportInputBoundary;
 import use_cases.import_syllabus.SyllabusImportResult;
 import use_cases.import_syllabus.SyllabusPreview;
 import use_cases.import_syllabus.SyllabusSourceRequest;
+import use_cases.search.SearchEventsInputBoundary;
 
 /** Routes calendar actions from the views to their use-case boundaries. */
 public final class CalendarController {
@@ -27,6 +28,7 @@ public final class CalendarController {
     private final LoadCalendarInputBoundary loadCalendar;
     private final FilterEventsInputBoundary filterEvents;
     private final SyllabusImportInputBoundary syllabusImport;
+    private final SearchEventsInputBoundary searchEvents;
 
     /**
      * Creates the controller with the required use-case boundaries.
@@ -36,7 +38,7 @@ public final class CalendarController {
                               DeleteEventInputBoundary deleteEvent,
                               LoadCalendarInputBoundary loadCalendar,
                               FilterEventsInputBoundary filterEvents) {
-        this(addEvent, editEvent, deleteEvent, loadCalendar, filterEvents, null);
+        this(addEvent, editEvent, deleteEvent, loadCalendar, filterEvents, null, null);
     }
 
     /** Creates the controller with optional syllabus import support. */
@@ -46,16 +48,31 @@ public final class CalendarController {
                               LoadCalendarInputBoundary loadCalendar,
                               FilterEventsInputBoundary filterEvents,
                               SyllabusImportInputBoundary syllabusImport) {
+        this(addEvent, editEvent, deleteEvent, loadCalendar, filterEvents, syllabusImport, null);
+    }
+
+    /** Creates the controller with optional syllabus and prefix-search support. */
+    public CalendarController(AddEventInputBoundary addEvent,
+                              EditEventInputBoundary editEvent,
+                              DeleteEventInputBoundary deleteEvent,
+                              LoadCalendarInputBoundary loadCalendar,
+                              FilterEventsInputBoundary filterEvents,
+                              SyllabusImportInputBoundary syllabusImport,
+                              SearchEventsInputBoundary searchEvents) {
         this.addEvent = addEvent;
         this.editEvent = editEvent;
         this.deleteEvent = deleteEvent;
         this.loadCalendar = loadCalendar;
         this.filterEvents = filterEvents;
         this.syllabusImport = syllabusImport;
+        this.searchEvents = searchEvents;
     }
 
     public void load() {
         loadCalendar.execute();
+        if (searchEvents != null) {
+            searchEvents.rebuildIndex();
+        }
     }
 
     public void add(EventFields fields) {
@@ -72,6 +89,20 @@ public final class CalendarController {
 
     public void filter(Set<String> visibleCourses, EventCategory category, String searchText) {
         filterEvents.execute(new FilterEventsInputData(visibleCourses, category, searchText));
+    }
+
+    /** Requests ranked autocomplete suggestions when prefix search is configured. */
+    public void suggest(String text, int limit) {
+        if (searchEvents != null) {
+            searchEvents.suggest(text, limit);
+        }
+    }
+
+    /** Applies the ordinary course/category filters to a selected event id. */
+    public void selectSuggestion(String eventId, Set<String> visibleCourses, EventCategory category) {
+        if (searchEvents != null) {
+            searchEvents.select(eventId, visibleCourses, category);
+        }
     }
 
     /** Parses a source into preview rows without persisting them. */
