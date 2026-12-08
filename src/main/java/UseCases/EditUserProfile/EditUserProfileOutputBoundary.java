@@ -11,6 +11,8 @@ public interface EditUserProfileOutputBoundary extends OutputBoundary{
     /**
      * Prepares the failure view for the edit user profile.
      */
+    void prepareSuccessView(EditUserProfileOutputData outputData);
+
     void prepareFailView(String errorMessage);
 
     /**

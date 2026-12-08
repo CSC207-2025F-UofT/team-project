@@ -6,15 +6,14 @@ import se.michaelthelin.spotify.model_objects.specification.Track;
 import se.michaelthelin.spotify.requests.authorization.client_credentials.ClientCredentialsRequest;
 
 public class SpotifyMatchingTrial {
-    private static final String CLIENT_ID = "b35d82ba6c844a83b07b3cb18628601e";
-    private static final String CLIENT_SECRET = "c522446f32a64152bc0a053a034a2e65";
-
     public static void main(String[] args) {
         try {
+            String clientId = requiredEnvironmentVariable("SPOTIFY_CLIENT_ID");
+            String clientSecret = requiredEnvironmentVariable("SPOTIFY_CLIENT_SECRET");
                 // 1. Initialize the API client
             SpotifyApi spotifyApi = new SpotifyApi.Builder()
-                    .setClientId(CLIENT_ID)
-                    .setClientSecret(CLIENT_SECRET)
+                    .setClientId(clientId)
+                    .setClientSecret(clientSecret)
                     .build();
 
                 // 2. Request an access token
@@ -29,6 +28,14 @@ public class SpotifyMatchingTrial {
         } catch (Exception e) {
             System.err.println("Error: " + e.getMessage());
         }
+    }
+
+    private static String requiredEnvironmentVariable(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalStateException(name + " must be configured.");
+        }
+        return value;
     }
 }
 

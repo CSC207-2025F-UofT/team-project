@@ -8,7 +8,14 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Optional;
+import java.util.Properties;
 
 
 public class UserDataAccessObject implements JoinOrganizationUserDataAccessInterface {
@@ -91,11 +98,38 @@ public class UserDataAccessObject implements JoinOrganizationUserDataAccessInter
     }
 
     static Connection openConnection() throws SQLException {
-    return DriverManager.getConnection(
-            "jdbc:postgresql://ep-lingering-voice-be3x9s30-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require",
-            "neondb_owner",
-            "npg_lQMNDIZV2w5T");
-}
+        Properties localConfig = loadLocalDatabaseConfig();
+        String url = configuredValue("DATABASE_URL", localConfig);
+        String username = configuredValue("DATABASE_USER", localConfig);
+        String password = configuredValue("DATABASE_PASSWORD", localConfig);
+        return DriverManager.getConnection(url, username, password);
+    }
+
+    private static Properties loadLocalDatabaseConfig() throws SQLException {
+        Path configPath = Paths.get("database.properties");
+        Properties config = new Properties();
+        if (!Files.exists(configPath)) {
+            return config;
+        }
+
+        try (Reader reader = Files.newBufferedReader(configPath, StandardCharsets.UTF_8)) {
+            config.load(reader);
+            return config;
+        } catch (IOException e) {
+            throw new SQLException("Could not read database.properties.", e);
+        }
+    }
+
+    private static String configuredValue(String name, Properties localConfig) throws SQLException {
+        String value = System.getenv(name);
+        if (value == null || value.trim().isEmpty()) {
+            value = localConfig.getProperty(name);
+        }
+        if (value == null || value.trim().isEmpty()) {
+            throw new SQLException(name + " must be set in the environment or database.properties.");
+        }
+        return value;
+    }
     private static String getOrganizationName(User user) {
         Organization organization = user.getOrganization();
         if (organization == null) {

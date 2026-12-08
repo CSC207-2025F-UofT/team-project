@@ -11,9 +11,6 @@ public class EditUserProfileInteractor implements EditUserProfileInputBoundary {
     private final UserProfileDataAccessInterface profileDataAccessObject;
     private final EditUserProfileOutputBoundary profilePresenter;
 
-    private final User user = UseCaseManager.getInstance().getCurrentUser();
-    private final UserProfile profile = user.getUserProfile();
-
     public EditUserProfileInteractor(UserProfileDataAccessInterface profileDataAccessObject,
                                     EditUserProfileOutputBoundary profileOutputBoundary) {
         this.profileDataAccessObject = profileDataAccessObject;
@@ -22,24 +19,40 @@ public class EditUserProfileInteractor implements EditUserProfileInputBoundary {
 
     @Override
     public void execute(EditUserProfileInputData profileInputData) {
-        if ("".equals(profileInputData.getFirstName())) {
-            profilePresenter.prepareFailView("First name is required.");
+        final User user = UseCaseManager.getInstance().getCurrentUser();
+        if (user == null || user.getUserProfile() == null) {
+            profilePresenter.prepareFailView("There is no current user profile to update.");
+        } else {
+            final String validationError = getValidationError(profileInputData);
+            if (validationError != null) {
+                profilePresenter.prepareFailView(validationError);
+            } else {
+                updateProfile(user, profileInputData);
+            }
         }
-        if ("".equals(profileInputData.getLastName())) {
-            profilePresenter.prepareFailView("Last name is required.");
-        }
+    }
 
+    private String getValidationError(EditUserProfileInputData profileInputData) {
+        if (isBlank(profileInputData.getFirstName())) {
+            return "First name is required.";
+        }
+        if (isBlank(profileInputData.getLastName())) {
+            return "Last name is required.";
+        }
         if (profileInputData.getAge() == null) {
-            profilePresenter.prepareFailView("Age is required.");
+            return "Age is required.";
         }
-        else if (!(profileInputData.getAge() instanceof Integer) || profileInputData.getAge() < 0) {
-            profilePresenter.prepareFailView("Enter a valid age.");
+        if (profileInputData.getAge() < 0) {
+            return "Enter a valid age.";
         }
+        if (isBlank(profileInputData.getOccupation())) {
+            return "Occupation is required.";
+        }
+        return null;
+    }
 
-        if ("".equals(profileInputData.getOccupation())) {
-            profilePresenter.prepareFailView("Occupation is required.");
-        }
-
+    private void updateProfile(User user, EditUserProfileInputData profileInputData) {
+        final UserProfile profile = user.getUserProfile();
         profile.setFirstName(profileInputData.getFirstName());
         profile.setLastName(profileInputData.getLastName());
         profile.setAge(profileInputData.getAge());
@@ -51,14 +64,23 @@ public class EditUserProfileInteractor implements EditUserProfileInputBoundary {
     
         try {
             profileDataAccessObject.update(user.getUsername(), profile);
+            final EditUserProfileOutputData profileOutputData = new EditUserProfileOutputData(
+                    profile.getFirstName(),
+                    profile.getLastName(),
+                    profile.getAge(),
+                    profile.getGender(),
+                    profile.getOccupation(),
+                    profile.getBiography(),
+                    profile.getContactUrl(),
+                    profile.getProfilePictureUrl(),
+                    profile.getSpotifyUserId());
+            profilePresenter.prepareSuccessView(profileOutputData);
         } catch (SQLException e) {
             profilePresenter.prepareFailView("Unable to update user profile.");
-            return;
         }
+    }
 
-        final EditUserProfileOutputData profileOutputData = new EditUserProfileOutputData(profile.getFirstName(), 
-            profile.getLastName(), profile.getAge(), profile.getGender(), profile.getOccupation(), profile.getBiography(),
-            profile.getContactUrl(), profile.getProfilePictureUrl(), profile.getSpotifyUserId());
-        profilePresenter.prepareSuccessView(profileOutputData);
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }

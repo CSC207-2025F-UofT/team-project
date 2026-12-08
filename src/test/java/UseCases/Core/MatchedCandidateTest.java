@@ -12,7 +12,8 @@ public class MatchedCandidateTest {
         UserContainer container = new UserContainer(
                 User.UserFactory("bob", "password", null),
                 new UserQuestionnaireData("bob"),
-                new UserMatchingData("bob"));
+                new UserMatchingData("bob"),
+                null);
         MatchedCandidate candidate = new MatchedCandidate(container, 42);
 
         assertSame(container, candidate.getCandidate());

@@ -26,7 +26,7 @@ public class UseCaseManagerTest {
         User user = User.UserFactory("alice", "password", null);
         Organization organization = Organization.OrganizationFactory("Acme", null);
         UserContainer container = new UserContainer(
-                user, new UserQuestionnaireData("alice"), new UserMatchingData("alice"));
+                user, new UserQuestionnaireData("alice"), new UserMatchingData("alice"), null);
         HashMap<String, UserContainer> containers = new HashMap<>();
         containers.put("alice", container);
 

@@ -22,7 +22,7 @@ public class MatchingManagerTest {
     public void setUp() {
         manager.clearCandidates();
         User user = User.UserFactory("alice", "password", null);
-        current = new UserContainer(user, new UserQuestionnaireData("alice"), new UserMatchingData("alice"));
+        current = new UserContainer(user, new UserQuestionnaireData("alice"), new UserMatchingData("alice"), null);
         HashMap<String, UserContainer> containers = new HashMap<>();
         containers.put("alice", current);
         useCaseManager.setCurrentUser(user);
@@ -121,6 +121,7 @@ public class MatchingManagerTest {
         return new UserContainer(
                 User.UserFactory(username, "password", null),
                 new UserQuestionnaireData(username),
-                new UserMatchingData(username));
+                new UserMatchingData(username),
+                null);
     }
 }

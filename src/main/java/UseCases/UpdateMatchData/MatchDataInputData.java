@@ -1,22 +1,23 @@
 package UseCases.UpdateMatchData;
 
-import Entities.User;
 import BoundaryData.InputData;
 
+import java.util.Objects;
+
 public class MatchDataInputData extends InputData{
-    private final User matchCandidateUser;
+    private final String matchCandidateUsername;
     private final boolean swipe;
 
-    public MatchDataInputData(User matchCandidateUser, boolean swipe) {
-        this.matchCandidateUser = matchCandidateUser;
+    public MatchDataInputData(String matchCandidateUsername, boolean swipe) {
+        this.matchCandidateUsername = matchCandidateUsername;
         this.swipe = swipe;
     }
 
-    User getMatchCandidate() {
-        return this.matchCandidateUser;
+    public String getMatchCandidateUsername() {
+        return matchCandidateUsername;
     }
 
-    boolean getSwipe() {
-        return this.swipe;
+    public boolean getSwipe() {
+        return swipe;
     }
 }

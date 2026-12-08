@@ -7,6 +7,7 @@ import InterfaceAdapter.SignUp.SignUpViewModel;
 import UseCases.SignUp.SignUpInputBoundary;
 import UseCases.SignUp.SignUpInteractor;
 
+import View.MainPage.MainPage;
 
 import javax.swing.*;
 import java.awt.*;
@@ -54,7 +55,8 @@ public class Landingpage {
         JPanel buttons = new JPanel();
         JButton signup = new JButton("Sign Up");
         buttons.add(signup);
-        buttons.add(new JButton("Log In"));
+        JButton loginButton = new JButton("Log In");
+        buttons.add(loginButton);
         login.add(buttons);
         frame.add(login);
         signup.addActionListener(e ->{
