@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
  */
 public final class SyllabusParser implements SyllabusParserPort {
     private static final Pattern ISO_DATE = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})");
+    private static final Pattern SLASH_DATE = Pattern.compile("\\b(\\d{1,2})/(\\d{1,2})/(\\d{4})\\b");
     private static final Pattern MONTH_DAY = Pattern.compile(
             "(?i)\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?"
                     + "(?:,?\\s*(\\d{4}))?");
@@ -28,6 +29,7 @@ public final class SyllabusParser implements SyllabusParserPort {
             "(?i)\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?"
                     + "(?:,?\\s*(\\d{4}))?");
     private static final Pattern WEIGHT = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*%");
+    private static final Pattern CSV_WEIGHT = Pattern.compile(",\\s*(\\d+(?:\\.\\d+)?)\\s*$");
     private static final Pattern NOISE = Pattern.compile("(?i)\\b(due|on|by|worth|weight|date)\\b|[|,:;\\-\\u2013\\u2014()\\[\\]]+");
     private static final int DECEMBER = 12;
 
@@ -61,7 +63,7 @@ public final class SyllabusParser implements SyllabusParserPort {
             return items;
         }
         for (String rawLine : text.split("\\R")) {
-            final String line = rawLine.trim();
+            final String line = normalizeWeightWords(rawLine.trim());
             if (line.isEmpty()) {
                 continue;
             }
@@ -82,7 +84,7 @@ public final class SyllabusParser implements SyllabusParserPort {
         }
         int skipped = 0;
         for (String rawLine : text.split("\\R")) {
-            final String line = rawLine.trim();
+            final String line = normalizeWeightWords(rawLine.trim());
             if (!line.isEmpty() && parseLine(line).isEmpty()) {
                 skipped++;
             }
@@ -91,6 +93,9 @@ public final class SyllabusParser implements SyllabusParserPort {
     }
 
     private Optional<SyllabusItem> parseLine(String line) {
+        if (line.matches("(?i)^\\s*(name|assignment|assessment|title)\\s*[,;\\t].*(due[_ ]?date|date).*")) {
+            return Optional.empty();
+        }
         String remaining = line;
         String date = null;
 
@@ -99,6 +104,13 @@ public final class SyllabusParser implements SyllabusParserPort {
             date = toIso(m.group(1), m.group(2), m.group(3));
             remaining = remaining.replace(m.group(), " ");
         } else {
+            m = SLASH_DATE.matcher(remaining);
+            if (m.find()) {
+                date = toIso(m.group(3), m.group(2), m.group(1));
+                remaining = remaining.replace(m.group(), " ");
+            }
+        }
+        if (date == null) {
             m = MONTH_DAY.matcher(remaining);
             if (m.find()) {
                 date = toIso(m.group(3), monthNumber(m.group(1)), m.group(2));
@@ -120,6 +132,12 @@ public final class SyllabusParser implements SyllabusParserPort {
         if (w.find()) {
             weight = Double.parseDouble(w.group(1));
             remaining = remaining.replace(w.group(), " ");
+        } else {
+            final Matcher csvWeight = CSV_WEIGHT.matcher(remaining);
+            if (csvWeight.find()) {
+                weight = Double.parseDouble(csvWeight.group(1));
+                remaining = remaining.substring(0, csvWeight.start()) + " ";
+            }
         }
 
         final String name = NOISE.matcher(remaining).replaceAll(" ").replaceAll("\\s+", " ").trim();
@@ -127,6 +145,10 @@ public final class SyllabusParser implements SyllabusParserPort {
             return Optional.empty();
         }
         return Optional.of(new SyllabusItem(name, date, weight));
+    }
+
+    private static String normalizeWeightWords(String line) {
+        return line.replaceAll("(?i)(\\d+(?:\\.\\d+)?)\\s*(?:percent|per cent)\\b", "$1%");
     }
 
     private String toIso(String year, String month, String day) {
