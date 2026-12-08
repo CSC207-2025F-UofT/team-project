@@ -1,5 +1,6 @@
 package view;
 
+import entity.PdfDocument;
 import interface_adapter.add_annotation.AddAnnotationController;
 import interface_adapter.add_annotation.AddAnnotationControllerPosition;
 import interface_adapter.add_annotation.AddAnnotationViewModel;
@@ -23,7 +24,6 @@ import interface_adapter.navigate_page.NavigatePageViewModelState;
 import interface_adapter.select_text.SelectTextController;
 import interface_adapter.select_text.SelectTextViewModel;
 import interface_adapter.select_text.TextLayerViewModelState;
-import entity.PdfDocument;
 import use_case.explain_note.ExplanationProvider;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -84,19 +84,16 @@ public final class MainFrame extends JFrame
     private final double pageX;
     private final double pageY;
     private final String content;
-    private final boolean latex;
 
     PendingRequest(
         final int pageNumber,
         final double normalizedX,
         final double normalizedY,
-        final String text,
-        final boolean isLatex) {
+        final String text) {
       this.page = pageNumber;
       this.pageX = normalizedX;
       this.pageY = normalizedY;
       this.content = text;
-      this.latex = isLatex;
     }
   }
 
@@ -207,20 +204,20 @@ public final class MainFrame extends JFrame
       final SelectTextController textController,
       final SelectTextViewModel textViewModel,
       final List<PdfDocument> savedDocuments) {
-      this(
-          addAnnotationController,
-          addAnnotationViewModel,
-          importPdfController,
-          importPdfViewModel,
-          pageController,
-          pageViewModel,
-          textController,
-          textViewModel,
-          savedDocuments,
-          null,
-          null,
-          null,
-          null);
+    this(
+        addAnnotationController,
+        addAnnotationViewModel,
+        importPdfController,
+        importPdfViewModel,
+        pageController,
+        pageViewModel,
+        textController,
+        textViewModel,
+        savedDocuments,
+        null,
+        null,
+        null,
+        null);
   }
 
   /** Creates the wired window with saved annotation loading. */
@@ -311,11 +308,11 @@ public final class MainFrame extends JFrame
     }
     if (deleteViewModel != null) {
       deleteViewModel.addPropertyChangeListener(
-        event ->
-          onEdt(
-            () ->
-              onDeleteAnnotationState(
-                (DeleteAnnotationViewModelState) event.getNewValue())));
+          event ->
+              onEdt(
+                  () ->
+                      onDeleteAnnotationState(
+                          (DeleteAnnotationViewModelState) event.getNewValue())));
     }
     if (importPdfViewModel != null) {
       importPdfViewModel.addPropertyChangeListener(
@@ -323,11 +320,11 @@ public final class MainFrame extends JFrame
     }
     if (annotationsViewModel != null) {
       annotationsViewModel.addPropertyChangeListener(
-        event ->
-          onEdt(
-            () ->
-              onLoadAnnotationsState(
-                (LoadAnnotationsViewModelState) event.getNewValue())));
+          event ->
+              onEdt(
+                  () ->
+                      onLoadAnnotationsState(
+                          (LoadAnnotationsViewModelState) event.getNewValue())));
     }
     if (pageViewModel != null) {
       pageViewModel.addPropertyChangeListener(
@@ -350,14 +347,14 @@ public final class MainFrame extends JFrame
     add(toolbarPanel, BorderLayout.NORTH);
 
     dashboardPanel =
-      new DashboardPanel(savedDocuments, this::onImportPdf, this::openSelectedDocument);
+        new DashboardPanel(savedDocuments, this::onImportPdf, this::openSelectedDocument);
     cardPanel.add(dashboardPanel, DASHBOARD_CARD);
     cardPanel.add(viewerPanel, VIEWER_CARD);
     add(cardPanel, BorderLayout.CENTER);
 
     sidebarPanel =
-      new AnnotationSidebarPanel(
-        this::setStatus, this::requestAnnotation, this::requestDeleteAnnotation);
+        new AnnotationSidebarPanel(
+            this::setStatus, this::requestAnnotation, this::requestDeleteAnnotation);
     sidebarPanel.setPreferredSize(new Dimension(SIDEBAR_WIDTH, 0));
     add(sidebarPanel, BorderLayout.EAST);
     add(statusLabel, BorderLayout.SOUTH);
@@ -450,8 +447,8 @@ public final class MainFrame extends JFrame
       final double y = annotation.getY() == null ? 0.5 : annotation.getY();
       viewerPanel.getOverlay().addMarker(
           new AnnotationOverlayPanel.PlacedAnnotation(
-            annotation.getId(), annotation.getPage(), x, y, annotation.getLatex(), false));
-        sidebarPanel.addSavedEntry(annotation.getId(), annotation.getLatex());
+              annotation.getId(), annotation.getPage(), x, y, annotation.getLatex()));
+      sidebarPanel.addSavedEntry(annotation.getId(), annotation.getLatex());
     }
   }
 
@@ -629,7 +626,8 @@ public final class MainFrame extends JFrame
   public void onPlaceNoteMode() {
     viewerPanel.getOverlay().setMode(AnnotationOverlayPanel.Mode.PLACE_NOTE);
     viewerPanel.getTextLayer().clearSelection();
-    setStatus("Place note: click where the note goes, then type it in the sidebar.");
+    setStatus("Place note: click where the note goes, then type it in the sidebar."
+        + " Right-click the note or press Ctrl+M to insert math.");
   }
 
   @Override
@@ -671,9 +669,24 @@ public final class MainFrame extends JFrame
     final JMenuItem selectAll = new JMenuItem("Select all on this page");
     selectAll.setEnabled(layer.hasText());
     selectAll.addActionListener(action -> selectAllText());
+    final double noteX = annotationOverlay.fractionX(event);
+    final double noteY = annotationOverlay.fractionY(event);
+    final JMenuItem addNote = new JMenuItem("Add note here");
+    addNote.setEnabled(documentId != null);
+    addNote.addActionListener(action -> startNoteAt(noteX, noteY));
+    menu.add(addNote);
+    menu.addSeparator();
     menu.add(copy);
     menu.add(selectAll);
     menu.show(event.getComponent(), event.getX(), event.getY());
+  }
+
+  /** Marks where the next note goes and moves the caret to the note editor. */
+  private void startNoteAt(final double x, final double y) {
+    annotationOverlay.setPendingPosition(x, y);
+    sidebarPanel.focusEditor();
+    setStatus("Type the note in the sidebar, then click Add annotation."
+        + " Right-click the note or press Ctrl+M to insert math.");
   }
 
   private void selectAllText() {
@@ -736,7 +749,7 @@ public final class MainFrame extends JFrame
 
   // ----------------------------------------------------------- annotations
 
-  private void requestAnnotation(final String content, final boolean latex) {
+  private void requestAnnotation(final String content) {
     if (annotationController == null) {
       setStatus("Annotation backend is not wired in this preview.");
       return;
@@ -747,12 +760,13 @@ public final class MainFrame extends JFrame
     }
     final AnnotationOverlayPanel overlay = viewerPanel.getOverlay();
     if (!overlay.hasPendingPosition()) {
-      setStatus("Choose \"Place note\" and click on the page where the note goes.");
+      setStatus("Right-click the page and choose \"Add note here\", or use Place note"
+          + " and click where the note goes.");
       return;
     }
     final Double x = overlay.getPendingX();
     final Double y = overlay.getPendingY();
-    pendingRequest = new PendingRequest(currentPage, x, y, content, latex);
+    pendingRequest = new PendingRequest(currentPage, x, y, content);
     final AddAnnotationControllerPosition position =
         new AddAnnotationControllerPosition(x, y, null, null);
     annotationController.addAnnotation(
@@ -768,11 +782,8 @@ public final class MainFrame extends JFrame
               pendingRequest.page,
               pendingRequest.pageX,
               pendingRequest.pageY,
-              pendingRequest.content,
-              pendingRequest.latex));
-      final String prefix = pendingRequest.latex ? "[LaTeX] " : "";
-        sidebarPanel.addSavedEntry(
-          state.getAnnotationId(), prefix + pendingRequest.content);
+              pendingRequest.content));
+      sidebarPanel.addSavedEntry(state.getAnnotationId(), pendingRequest.content);
       sidebarPanel.clearEditor();
       annotationOverlay.clearPendingPosition();
       pendingRequest = null;
@@ -810,7 +821,8 @@ public final class MainFrame extends JFrame
     if (documentId == null) {
       setStatus("No document open yet — import a PDF to start taking notes.");
     } else {
-      setStatus("All changes are saved automatically to the local database as you add or delete notes.");
+      setStatus("All changes are saved automatically to the local database"
+          + " as you add or delete notes.");
     }
   }
 
@@ -824,7 +836,7 @@ public final class MainFrame extends JFrame
   // ------------------------------------------------------------- explanation
 
   /**
-   * Wires the LLM explanation feature. Called by the composition root so the many existing
+   * Wires the LLM explanation feature. Called by the composition root so the existing
    * constructors remain unchanged.
    *
    * @param controller the explanation controller
