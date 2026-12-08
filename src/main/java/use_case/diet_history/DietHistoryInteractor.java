@@ -115,14 +115,14 @@ public final class DietHistoryInteractor
                         .stream()
                         .anyMatch(meal -> !meal.getPortions().isEmpty())) {
 
-                    plannedNutrition = plan.getTotalNutrition();
+                    plannedNutrition = knownNutrition(plan.getTotalNutrition());
                 }
 
                 if (log != null && log.getRecordedMeals()
                         .stream()
                         .anyMatch(meal -> !meal.getPortions().isEmpty())) {
 
-                    actualNutrition = log.getTotalNutrition();
+                    actualNutrition = knownNutrition(log.getTotalNutrition());
                 }
             }
 
@@ -137,6 +137,14 @@ public final class DietHistoryInteractor
      * Calculates averages from available records and the calorie
      * intake percentage from dates with comparable records.
      */
+    private NutritionTotals knownNutrition(NutritionTotals nutrition) {
+        return new NutritionTotals(
+                nutrition.getCalories(),
+                nutrition.getProtein(),
+                nutrition.getCarbs(),
+                nutrition.getFat());
+    }
+
     private DietHistoryOutputData calculateWeeklySummary(
             LocalDate weekStart,
             List<DailyNutritionHistoryData> records) {

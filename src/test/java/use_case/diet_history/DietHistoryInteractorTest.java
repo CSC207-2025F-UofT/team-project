@@ -88,7 +88,7 @@ class DietHistoryInteractorTest {
     }
 
     @Test
-    void excludesPartialCaloriesAndDisplaysOnlyKnownChartNutrients() {
+    void includesKnownNutritionSubtotalsWhenNutrientsAreMissing() {
         NutritionTotals partial = NutritionTotals.fromKnown(null, 0.0, null, 10.0)
                 .add(new NutritionTotals(50, 0, 2, 1));
         var meal = new PlannedMeal("partial", "breakfast",
@@ -99,15 +99,15 @@ class DietHistoryInteractorTest {
         addLog(LAST_WEEK.plusDays(1), 800);
 
         execute(LAST_WEEK);
-        assertEquals(1000.0, presenter.result.getAveragePlannedCalories(), DELTA);
-        assertEquals(80.0, presenter.result.getCalorieIntakePercentage(), DELTA);
+        assertEquals(525.0, presenter.result.getAveragePlannedCalories(), DELTA);
+        assertEquals(1700.0 / 1050.0 * 100, presenter.result.getCalorieIntakePercentage(), DELTA);
 
         var viewModel = new DietHistoryViewModel();
         new DietHistoryPresenter(viewModel).prepareSuccessView(presenter.result);
         var day = viewModel.getDailyChartData().get(0);
-        assertTrue(day.hasPartialNutrition());
-        assertNull(day.getPlannedValue(Nutrient.CALORIES));
-        assertNull(day.getPlannedValue(Nutrient.CARBS));
+        assertFalse(day.hasPartialNutrition());
+        assertEquals(50.0, day.getPlannedValue(Nutrient.CALORIES), DELTA);
+        assertEquals(2.0, day.getPlannedValue(Nutrient.CARBS), DELTA);
         assertEquals(0.0, day.getPlannedValue(Nutrient.PROTEIN), DELTA);
         assertEquals(11.0, day.getPlannedValue(Nutrient.FAT), DELTA);
     }
