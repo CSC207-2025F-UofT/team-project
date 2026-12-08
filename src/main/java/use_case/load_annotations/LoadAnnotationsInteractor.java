@@ -1,6 +1,7 @@
 package use_case.load_annotations;
 
 import entity.Annotation;
+import entity.TextRange;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,6 +33,7 @@ public final class LoadAnnotationsInteractor implements LoadAnnotationsInputBoun
       final List<LoadAnnotationsOutputData.AnnotationData> outputAnnotations =
           new ArrayList<>();
       for (Annotation annotation : annotations) {
+        final TextRange range = annotation.getTextRange();
         outputAnnotations.add(
             new LoadAnnotationsOutputData.AnnotationData(
                 annotation.getId(),
@@ -43,7 +45,9 @@ public final class LoadAnnotationsInteractor implements LoadAnnotationsInputBoun
                 annotation.getHeight(),
                 annotation.getLatex(),
                 annotation.getKind(),
-                annotation.getRefersTo()));
+                annotation.getRefersTo(),
+                range == null ? null : range.getStart(),
+                range == null ? null : range.getEnd()));
       }
       output.prepareSuccessView(new LoadAnnotationsOutputData(documentId, outputAnnotations));
     } catch (RuntimeException exception) {

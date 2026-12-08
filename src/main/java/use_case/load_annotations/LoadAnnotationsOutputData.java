@@ -44,8 +44,10 @@ public final class LoadAnnotationsOutputData {
     private final String latex;
     private final String kind;
     private final String refersTo;
+    private final Integer startGlyph;
+    private final Integer endGlyph;
 
-    /** Creates an annotation snapshot. */
+    /** Creates a snapshot of an annotation that is not a highlight. */
     public AnnotationData(
         final String annotationId,
         final String owningDocumentId,
@@ -57,6 +59,50 @@ public final class LoadAnnotationsOutputData {
         final String latexContent,
         final String annotationKind,
         final String referencedAnnotationId) {
+      this(
+          annotationId,
+          owningDocumentId,
+          pageNumber,
+          coordinateX,
+          coordinateY,
+          annotationWidth,
+          annotationHeight,
+          latexContent,
+          annotationKind,
+          referencedAnnotationId,
+          null,
+          null);
+    }
+
+    /**
+     * Creates an annotation snapshot, including the glyph range of a highlight.
+     *
+     * @param annotationId annotation identifier
+     * @param owningDocumentId document identifier
+     * @param pageNumber one-based page
+     * @param coordinateX horizontal position, or null
+     * @param coordinateY vertical position, or null
+     * @param annotationWidth width, or null
+     * @param annotationHeight height, or null
+     * @param latexContent note content, or the highlighted text
+     * @param annotationKind annotation kind
+     * @param referencedAnnotationId referenced annotation, or null
+     * @param firstGlyph first highlighted glyph, or null if not a highlight
+     * @param lastGlyph last highlighted glyph, or null if not a highlight
+     */
+    public AnnotationData(
+        final String annotationId,
+        final String owningDocumentId,
+        final int pageNumber,
+        final Double coordinateX,
+        final Double coordinateY,
+        final Double annotationWidth,
+        final Double annotationHeight,
+        final String latexContent,
+        final String annotationKind,
+        final String referencedAnnotationId,
+        final Integer firstGlyph,
+        final Integer lastGlyph) {
       this.id = annotationId;
       this.documentId = owningDocumentId;
       this.page = pageNumber;
@@ -67,6 +113,8 @@ public final class LoadAnnotationsOutputData {
       this.latex = latexContent;
       this.kind = annotationKind;
       this.refersTo = referencedAnnotationId;
+      this.startGlyph = firstGlyph;
+      this.endGlyph = lastGlyph;
     }
 
     public String getId() { return id; }
@@ -79,5 +127,15 @@ public final class LoadAnnotationsOutputData {
     public String getLatex() { return latex; }
     public String getKind() { return kind; }
     public String getRefersTo() { return refersTo; }
+
+    /** Returns the first highlighted glyph, or null if this is not a highlight. */
+    public Integer getStartGlyph() {
+      return startGlyph;
+    }
+
+    /** Returns the last highlighted glyph, or null if this is not a highlight. */
+    public Integer getEndGlyph() {
+      return endGlyph;
+    }
   }
 }
