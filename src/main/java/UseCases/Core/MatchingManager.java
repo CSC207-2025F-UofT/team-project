@@ -4,8 +4,10 @@ package UseCases.Core;
 import UseCases.MatchingSystem.MatchingSystemInterface;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 
 public class MatchingManager {
     private static MatchingManager instance;
@@ -33,21 +35,24 @@ public class MatchingManager {
         return true;
     }
 
-    public MatchedCandidate peekCandidate() {
-        if (candidates.isEmpty()) {
-            if (!refillCandidates()) {
-                resetSeen(true);
-            }
+    private void ensureCandidates() {
+        if (candidates.isEmpty() && !refillCandidates()) {
+            resetSeen(true);
         }
+    }
+
+    public List<MatchedCandidate> getCandidates() {
+        ensureCandidates();
+        return new ArrayList<>(candidates);
+    }
+
+    public MatchedCandidate peekCandidate() {
+        ensureCandidates();
         return candidates.peekFirst();
     }
 
     public MatchedCandidate pollCandidate() {
-        if (candidates.isEmpty()) {
-            if (!refillCandidates()) {
-                resetSeen(true);
-            }
-        }
+        ensureCandidates();
         return candidates.pollFirst();
     }
 

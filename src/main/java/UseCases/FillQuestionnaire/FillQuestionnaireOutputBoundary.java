@@ -12,9 +12,4 @@ public interface FillQuestionnaireOutputBoundary extends OutputBoundary{
      * Prepares the failure view for the fill questionaire use case.
      */
     void prepareFailView(String errorMessage);
-
-    /**
-     * Switches to the homepage view.
-     */
-    void switchToHomepageView();
 }
