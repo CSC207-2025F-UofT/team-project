@@ -60,6 +60,11 @@ final class RecipeIngredientResolver {
         return new RecipeNutrition(source, title, instructions, target, resolved).calculate();
     }
 
+    /**
+     * Resolves the original portion weight in grams. Prefers an explicit mass
+     * in the original measure, then a provider-supplied equivalent mass, a
+     * provider unit conversion, and finally a local reference weight.
+     */
     private Weight resolveWeight(MeasuredIngredient ingredient, RecipeMeasure measure) throws InterruptedException {
         String name = ingredient.name;
         RecipeMeasure original = ingredient.measure.equals(ingredient.conversionMeasure)
@@ -90,6 +95,11 @@ final class RecipeIngredientResolver {
         return localGrams == null ? Weight.UNRESOLVED : new Weight(localGrams, WeightSource.LOCAL_ESTIMATE);
     }
 
+    /**
+     * Uses Food Bank nutrition when a matching food is available. Otherwise,
+     * converts recipe nutrition to a per-100-gram basis when the weight is known.
+     * Fills remaining gaps with a portion estimate, then an external lookup.
+     */
     private Ingredient resolveNutrition(MeasuredIngredient ingredient, Weight weight, Estimate estimate,
                                          Map<String, Optional<IngredientNutrition>> cache)
             throws InterruptedException {

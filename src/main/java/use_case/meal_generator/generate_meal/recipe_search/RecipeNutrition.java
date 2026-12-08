@@ -69,7 +69,19 @@ public final class RecipeNutrition {
         this.ingredients = List.copyOf(ingredients);
     }
 
-    /** A row index identifies the original ingredient, even when recipe names repeat. */
+    /**
+     * Updates one original ingredient and recalculates the recipe.
+     * The row index identifies the ingredient even when names repeat.
+     *
+     * @param row zero-based index of the original ingredient
+     * @param grams original portion weight in grams, or null if unknown
+     * @param calories kilocalories per 100 grams, or null if unknown
+     * @param protein grams of protein per 100 grams, or null if unknown
+     * @param carbs grams of carbohydrates per 100 grams, or null if unknown
+     * @param fat grams of fat per 100 grams, or null if unknown
+     * @return the recalculated recipe
+     * @throws IllegalArgumentException if the row or a supplied amount is invalid
+     */
     public Recipe correct(int row, Double grams, Double calories, Double protein, Double carbs, Double fat) {
         if (row < 0 || row >= ingredients.size() || (grams != null && !positive(grams))
                 || !validInput(calories) || !validInput(protein) || !validInput(carbs) || !validInput(fat)) {
@@ -97,6 +109,11 @@ public final class RecipeNutrition {
         return new RecipeNutrition(source, title, instructions, target, corrected).calculate();
     }
 
+    /**
+     * Attempts to scale the recipe to the calorie target when the original
+     * total weight and calorie count are available. Uses the original portions
+     * when no valid scaled result can be calculated.
+     */
     Recipe calculate() {
         MainIngredients original = portions(1);
         MainIngredients adjusted = null;

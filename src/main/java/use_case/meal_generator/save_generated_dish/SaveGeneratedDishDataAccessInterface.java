@@ -13,6 +13,12 @@ public interface SaveGeneratedDishDataAccessInterface {
     /** Returns the plan's schedule, or null if it does not exist. */
     MealSchedule findScheduleByPlanId(String planId) throws PersistenceException;
 
+    /**
+     * Persists an update to an existing daily meal plan.
+     *
+     * @param plan the updated meal plan to save
+     * @throws PersistenceException if the update cannot be saved
+     */
     void saveUpdatedPlan(DailyMealPlan plan) throws PersistenceException;
 
     /** A failure reported by the adapter for the selected plan or its schedule. */
