@@ -8,8 +8,8 @@ public class UserProfileGenerator {
 
     public static UserProfile generate(String username) {
         Random rand = new Random();
-        String firstName = GeneratorManager.getInstance().generateRandomName();
-        String lastName = GeneratorManager.getInstance().generateRandomName();
+        String firstName = GeneratorManager.getInstance().generateRandomNoun();
+        String lastName = GeneratorManager.getInstance().generateRandomNoun();
         int age = rand.nextInt(100);
         String gender = GENDERS[rand.nextInt(GENDERS.length)];
         String occupation = GeneratorManager.getInstance().generateRandomNoun(2);
