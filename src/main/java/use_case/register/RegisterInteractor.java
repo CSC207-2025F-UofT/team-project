@@ -1,5 +1,6 @@
 package use_case.register;
 
+import use_case.UserSession;
 import use_case.data_access.UserDataAccessInterface;
 import use_case.password_hasher.PasswordHasher;
 import use_case.userid_hasher.UserIDHasher;
@@ -65,6 +66,7 @@ public class RegisterInteractor implements RegisterInputBoundary{
             String userID = userIDHasher.hash(registerInputData.getUsername(), salt);
             pendingRegistration.setData(registerInputData.getEmail(), registerInputData.getUsername(), salt,
                     passwordHash, userID);
+            verificationService.setPurpose(VerificationService.ConfirmationPurpose.REGISTER);
             registerPresenter.prepareSuccessView();
         }
         catch(IllegalStateException e){

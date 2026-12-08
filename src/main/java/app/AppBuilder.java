@@ -27,6 +27,8 @@ import interface_adapter.confirm_email.ConfirmEmailPresenter;
 import interface_adapter.confirm_email.ConfirmEmailViewModel;
 import interface_adapter.data_access.FileAccessInterface;
 import interface_adapter.data_access.UserDataAccessObject;
+import interface_adapter.forgot_password.ForgotPasswordController;
+import interface_adapter.forgot_password.ForgotPasswordPresenter;
 import interface_adapter.forgot_password.ForgotPasswordViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.register.RegisterPresenter;
@@ -35,10 +37,17 @@ import interface_adapter.login.LoginViewModel;
 import interface_adapter.register.RegisterController;
 import interface_adapter.login.LoginPresenter;
 
+import interface_adapter.reset_password.ResetPasswordController;
+import interface_adapter.reset_password.ResetPasswordPresenter;
+import interface_adapter.reset_password.ResetPasswordViewModel;
+import use_case.UserSession;
 import use_case.confirm_email.ConfirmEmailInputBoundary;
 import use_case.confirm_email.ConfirmEmailInteractor;
 import use_case.confirm_email.ConfirmEmailOutputBoundary;
 import use_case.data_access.UserDataAccessInterface;
+import use_case.forgot_password.ForgotPasswordInputBoundary;
+import use_case.forgot_password.ForgotPasswordInteractor;
+import use_case.forgot_password.ForgotPasswordOutputBoundary;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.password_hasher.PasswordHasher;
@@ -47,6 +56,9 @@ import use_case.register.RegisterInputBoundary;
 import use_case.register.RegisterInteractor;
 import use_case.register.RegisterOutputBoundary;
 import use_case.login.LoginOutputBoundary;
+import use_case.reset_password.ResetPasswordInputBoundary;
+import use_case.reset_password.ResetPasswordInteractor;
+import use_case.reset_password.ResetPasswordOutputBoundary;
 import use_case.userid_hasher.UserIDHasher;
 import use_case.verification.VerificationService;
 
@@ -65,6 +77,7 @@ public class AppBuilder{
     private PendingRegistration pendingRegistration = new PendingRegistration();
     private PasswordHasher passwordHasher = new PBKDF2Hasher();
     private UserIDHasher userIDHasher = new PBKDF2Hasher();
+    private UserSession userSession = new UserSession();
 
     private FileAccessInterface gitHubAPI = new GitHubAPI();
     private UserFactory userFactory = new UserFactory();
@@ -144,7 +157,8 @@ public class AppBuilder{
     }
 
     public AppBuilder addLoginUseCase(){
-        final LoginOutputBoundary loginPresenter = new LoginPresenter(viewManagerModel, registerViewModel,  loginViewModel);
+        final LoginOutputBoundary loginPresenter = new LoginPresenter(viewManagerModel, registerViewModel,
+                loginViewModel, forgotPasswordViewModel);
         final LoginInputBoundary loginInteractor = new LoginInteractor(loginPresenter, userDataAccessObject, passwordHasher);
 
         final LoginController loginController = new LoginController(loginInteractor);
@@ -163,9 +177,9 @@ public class AppBuilder{
 
     public AppBuilder addConfirmEmailUseCase(){
         final ConfirmEmailOutputBoundary confirmEmailPresenter = new ConfirmEmailPresenter(confirmEmailViewModel,
-                viewManagerModel, registerViewModel);
+                viewManagerModel, registerViewModel, forgotPasswordViewModel);
         final ConfirmEmailInputBoundary confirmEmailInteractor = new ConfirmEmailInteractor(confirmEmailPresenter,
-                verificationService, pendingRegistration, userDataAccessObject, userFactory);
+                verificationService, pendingRegistration, userDataAccessObject, userFactory, userSession);
         ConfirmEmailController confirmEmailController = new ConfirmEmailController(confirmEmailInteractor);
         confirmEmailView.setConfirmEmailController(confirmEmailController);
         return this;
