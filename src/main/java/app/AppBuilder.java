@@ -74,6 +74,20 @@ import view.LoginView;
 import view.SignupView;
 import view.SongCollectionView;
 import view.ViewManager;
+import data_access.spotify.CachingSpotifyLibraryDAO;
+import data_access.spotify.PlaylistBackedLikedSongsDAO;
+import data_access.spotify.SpotifyLibraryDataAccessObject;
+import interface_adapter.view_spotify_library.SpotifyLibraryViewModel;
+import interface_adapter.view_spotify_library.ViewSpotifyLibraryController;
+import interface_adapter.view_spotify_library.ViewSpotifyLibraryPresenter;
+import interface_adapter.import_spotify_collection.ImportSpotifyCollectionController;
+import interface_adapter.import_spotify_collection.ImportSpotifyCollectionPresenter;
+import use_case.view_spotify_library.ViewSpotifyLibraryInputBoundary;
+import use_case.view_spotify_library.ViewSpotifyLibraryInteractor;
+import use_case.import_spotify_collection.ImportSpotifyCollectionInputBoundary;
+import use_case.import_spotify_collection.ImportSpotifyCollectionInteractor;
+import view.SpotifyLibraryView;
+
 
 public class AppBuilder {
     private static final String SPOTIFY_CLIENT_ID =
@@ -115,6 +129,15 @@ public class AppBuilder {
     private GeneratePlaylistView generatePlaylistView;
     private final FilePlaylistDataAccessObject playlistDataAccessObject =
             new FilePlaylistDataAccessObject("playlists.json");
+
+
+    private SpotifyLibraryViewModel spotifyLibraryViewModel;
+    private SpotifyLibraryView spotifyLibraryView;
+    private final CachingSpotifyLibraryDAO spotifyLibraryDAO =
+            new CachingSpotifyLibraryDAO(
+                    new SpotifyLibraryDataAccessObject(),
+                    "spotify_library_cache.json");
+
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -362,6 +385,69 @@ public class AppBuilder {
         generatePlaylistView.setGeneratePlaylistController(controller);
         return this;
     }
+
+
+    /**
+     * Adds Spotify library browsing and importing workflows.
+     */
+    public AppBuilder addSpotifyLibraryUseCases() {
+
+        spotifyLibraryViewModel = new SpotifyLibraryViewModel();
+
+        // View Spotify Library
+        final ViewSpotifyLibraryPresenter viewPresenter =
+                new ViewSpotifyLibraryPresenter(
+                        spotifyLibraryViewModel);
+
+        final ViewSpotifyLibraryInputBoundary viewInteractor =
+                new ViewSpotifyLibraryInteractor(
+                        userDataAccessObject,
+                        spotifyConnectionDataAccessObject,
+                        spotifyLibraryDAO,
+                        viewPresenter);
+
+        final ViewSpotifyLibraryController viewController =
+                new ViewSpotifyLibraryController(viewInteractor);
+
+        // Import Spotify Collection
+        final ImportSpotifyCollectionPresenter importPresenter =
+                new ImportSpotifyCollectionPresenter(
+                        spotifyLibraryViewModel);
+
+        final ImportSpotifyCollectionInputBoundary importInteractor =
+                new ImportSpotifyCollectionInteractor(
+                        userDataAccessObject,
+                        spotifyConnectionDataAccessObject,
+                        spotifyLibraryDAO,
+                        playlistDataAccessObject,
+                        importPresenter);
+
+        final ImportSpotifyCollectionController importController =
+                new ImportSpotifyCollectionController(importInteractor);
+
+        loggedInView.setSpotifyLibraryAction(new Runnable() {
+
+            @Override
+            public void run() {
+
+                spotifyLibraryView = new SpotifyLibraryView(
+                        null,
+                        spotifyLibraryViewModel,
+                        viewController,
+                        importController);
+
+                spotifyLibraryView.showLibrary();
+            }
+        });
+
+        return this;
+    }
+
+
+    public FilePlaylistDataAccessObject getPlaylistDataAccessObject() {
+        return playlistDataAccessObject;
+    }
+
 
     public JFrame build() {
         final JFrame application = new JFrame("Music Explorer");

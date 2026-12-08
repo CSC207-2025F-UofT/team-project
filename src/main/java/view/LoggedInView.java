@@ -39,6 +39,8 @@ public class LoggedInView extends JPanel
 
     private final JButton generatePlaylistButton;
     private Runnable generatePlaylistAction;
+    private Runnable spotifyLibraryAction;
+
 
     public LoggedInView(LoggedInViewModel loggedInViewModel) {
 
@@ -226,5 +228,9 @@ public class LoggedInView extends JPanel
 
     public void setGeneratePlaylistAction(Runnable generatePlaylistAction) {
         this.generatePlaylistAction = generatePlaylistAction;
+    }
+
+    public void setSpotifyLibraryAction(Runnable action) {
+        this.spotifyLibraryAction = action;
     }
 }
