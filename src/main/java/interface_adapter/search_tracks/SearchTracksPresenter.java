@@ -1,5 +1,6 @@
 package interface_adapter.search_tracks;
 
+import entity.Song;
 import interface_adapter.song_collection.SongCollectionState;
 import interface_adapter.song_collection.SongCollectionViewModel;
 import interface_adapter.song_collection.SongRow;
@@ -32,27 +33,32 @@ public class SearchTracksPresenter implements SearchTracksOutputBoundary {
   @Override
   public void prepareSuccessView(SearchTracksOutputData outputData) {
     final List<SongRow> rows = new ArrayList<>();
+    final List<Song> sourceSongs = new ArrayList<>();
     for (TrackOutputData track : outputData.getTracks()) {
       rows.add(toRow(track));
+      if (!track.getSpotifyId().isEmpty()) {
+        sourceSongs.add(toSong(track));
+      }
     }
 
     final String message = rows.isEmpty()
-        ? "No songs found for \"" + outputData.getQuery() + "\"."
-        : "Top " + rows.size() + (rows.size() == 1 ? " result" : " results")
+            ? "No songs found for \"" + outputData.getQuery() + "\"."
+            : "Top " + rows.size() + (rows.size() == 1 ? " result" : " results")
             + " for \"" + outputData.getQuery() + "\"";
 
-    showOnEventThread(rows, message);
+    showOnEventThread(rows, sourceSongs, message);
   }
 
   @Override
   public void prepareFailView(String error) {
-    showOnEventThread(Collections.<SongRow>emptyList(), error);
+    showOnEventThread(Collections.<SongRow>emptyList(), Collections.<Song>emptyList(), error);
   }
 
-  private void showOnEventThread(List<SongRow> rows, String message) {
+  private void showOnEventThread(List<SongRow> rows, List<Song> sourceSongs, String message) {
     SwingUtilities.invokeLater(() -> {
       final SongCollectionState state = songCollectionViewModel.getState();
       state.setSongs(rows);
+      state.setSourceSongs(sourceSongs);
       state.setMessage(message);
       songCollectionViewModel.notifyStateChanged();
     });
@@ -60,14 +66,26 @@ public class SearchTracksPresenter implements SearchTracksOutputBoundary {
 
   private static SongRow toRow(TrackOutputData track) {
     final String artists = track.getArtistNames().isEmpty()
-        ? UNKNOWN_ARTIST
-        : String.join(", ", track.getArtistNames());
+            ? UNKNOWN_ARTIST
+            : String.join(", ", track.getArtistNames());
 
     return new SongRow(
-        track.getTitle(),
-        artists,
-        track.getAlbumName(),
-        formatReleaseYear(track.getReleaseYear()));
+            track.getTitle(),
+            artists,
+            track.getAlbumName(),
+            formatReleaseYear(track.getReleaseYear()));
+  }
+
+  private static Song toSong(TrackOutputData track) {
+    return new Song(
+            track.getSpotifyId(),
+            track.getTitle(),
+            track.getArtistNames(),
+            track.getArtistIds(),
+            track.getAlbumName(),
+            track.getGenres(),
+            track.getReleaseYear(),
+            track.getIsrc());
   }
 
   /**

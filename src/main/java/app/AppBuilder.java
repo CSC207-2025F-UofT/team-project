@@ -1,16 +1,24 @@
-
 package app;
 
+import data_access.CachingAudioFeatureDAO;
+import data_access.FilePlaylistDataAccessObject;
 import data_access.FileUserDataAccessObject;
+import data_access.ReccoBeatsAudioFeatureDAO;
 import data_access.spotify.FileSpotifyConnectionDataAccessObject;
+import data_access.spotify.SpotifyCandidateSongDAO;
 import data_access.spotify.SpotifyOAuthService;
 import data_access.spotify.SpotifyTrackSearchDataAccessObject;
+import entity.Song;
+import entity.SpotifyConnection;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.connect_spotify.ConnectSpotifyController;
 import interface_adapter.connect_spotify.ConnectSpotifyPresenter;
 import interface_adapter.disconnect_spotify.DisconnectSpotifyController;
 import interface_adapter.disconnect_spotify.DisconnectSpotifyPresenter;
+import interface_adapter.generate_playlist.GeneratePlaylistController;
+import interface_adapter.generate_playlist.GeneratePlaylistPresenter;
+import interface_adapter.generate_playlist.GeneratePlaylistViewModel;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -23,6 +31,13 @@ import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
 import interface_adapter.song_collection.SongCollectionViewModel;
+import java.awt.CardLayout;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Supplier;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
 import use_case.common.CurrentUserDataAccessInterface;
 import use_case.connect_spotify.ConnectSpotifyInputBoundary;
 import use_case.connect_spotify.ConnectSpotifyInteractor;
@@ -30,6 +45,17 @@ import use_case.connect_spotify.ConnectSpotifyOutputBoundary;
 import use_case.disconnect_spotify.DisconnectSpotifyInputBoundary;
 import use_case.disconnect_spotify.DisconnectSpotifyInteractor;
 import use_case.disconnect_spotify.DisconnectSpotifyOutputBoundary;
+import use_case.generate_playlist.AudioFeatureDataAccessInterface;
+import use_case.generate_playlist.CandidateSongDataAccessInterface;
+import use_case.generate_playlist.GeneratePlaylistInputBoundary;
+import use_case.generate_playlist.GeneratePlaylistInteractor;
+import use_case.generate_playlist.GeneratePlaylistOutputBoundary;
+import use_case.generate_playlist.LikedSongsDataAccessInterface;
+import use_case.generate_playlist.scoring.AudioVectorScorer;
+import use_case.generate_playlist.scoring.CompositeSimilarityScorer;
+import use_case.generate_playlist.scoring.EraProximityScorer;
+import use_case.generate_playlist.scoring.GenreJaccardScorer;
+import use_case.generate_playlist.scoring.KMeansClusterer;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
@@ -42,23 +68,21 @@ import use_case.search_tracks.SearchTracksOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import view.GeneratePlaylistView;
 import view.LoggedInView;
 import view.LoginView;
 import view.SignupView;
 import view.SongCollectionView;
 import view.ViewManager;
 
-import javax.swing.*;
-import java.awt.*;
-
 public class AppBuilder {
+    private static final String SPOTIFY_CLIENT_ID =
+            "7ffc436c98c0423fac9d1175aeebad3f";
+
     /**
      * How many songs a search shows: Spotify's per-request maximum, which also
      * fits in the Logged In View's results table without scrolling.
      */
-    private static final String SPOTIFY_CLIENT_ID =
-            "7ffc436c98c0423fac9d1175aeebad3f";
-
     private static final int SEARCH_RESULT_LIMIT =
             SpotifyTrackSearchDataAccessObject.MAX_RESULTS_PER_REQUEST;
 
@@ -87,6 +111,10 @@ public class AppBuilder {
     private SongCollectionViewModel songCollectionViewModel;
     private SongCollectionView songCollectionView;
 
+    private GeneratePlaylistViewModel generatePlaylistViewModel;
+    private GeneratePlaylistView generatePlaylistView;
+    private final FilePlaylistDataAccessObject playlistDataAccessObject =
+            new FilePlaylistDataAccessObject("playlists.json");
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -242,6 +270,96 @@ public class AppBuilder {
                 new SearchTracksController(searchTracksInteractor);
 
         loggedInView.setSearchTracksController(searchTracksController);
+        return this;
+    }
+
+    public AppBuilder addGeneratePlaylistView() {
+        generatePlaylistViewModel = new GeneratePlaylistViewModel();
+        generatePlaylistView = new GeneratePlaylistView(generatePlaylistViewModel);
+        generatePlaylistView.setBackAction(new Runnable() {
+            @Override
+            public void run() {
+                viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+            }
+        });
+        if (loggedInView != null) {
+            loggedInView.setGeneratePlaylistAction(new Runnable() {
+                @Override
+                public void run() {
+                    final int count = songCollectionViewModel == null
+                            ? 0
+                            : songCollectionViewModel.getState().getSourceSongs().size();
+                    if (count > 0) {
+                        generatePlaylistView.setSourceDescription(
+                                "Source: " + count + " tracks from current view");
+                    } else {
+                        generatePlaylistView.setSourceDescription("Source: Liked Songs");
+                    }
+                    viewManagerModel.setState(GeneratePlaylistViewModel.VIEW_NAME);
+                    viewManagerModel.notifyViewChanged();
+                }
+            });
+        }
+        cardPanel.add(generatePlaylistView, GeneratePlaylistViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addGeneratePlaylistUseCase(
+            LikedSongsDataAccessInterface likedSongsDataAccess) {
+        // Composite Pattern: combines 9-D audio vectors, genres, and release era.
+        final CompositeSimilarityScorer compositeScorer = new CompositeSimilarityScorer();
+        compositeScorer.addScorer(new AudioVectorScorer(), 0.60);
+        compositeScorer.addScorer(new GenreJaccardScorer(), 0.25);
+        compositeScorer.addScorer(new EraProximityScorer(), 0.15);
+
+        // Decorator Pattern: adds local JSON caching around ReccoBeats API calls.
+        final AudioFeatureDataAccessInterface audioFeatureDao =
+                new CachingAudioFeatureDAO(
+                        new ReccoBeatsAudioFeatureDAO(),
+                        "audio_features_cache.json");
+
+        // Dynamic token supplier reads the active user's Spotify connection.
+        final CandidateSongDataAccessInterface candidateDao =
+                new SpotifyCandidateSongDAO(new Supplier<String>() {
+                    @Override
+                    public String get() {
+                        final String userId = userDataAccessObject.getCurrentUserId();
+                        if (userId == null) {
+                            return null;
+                        }
+                        final SpotifyConnection conn =
+                                spotifyConnectionDataAccessObject.get(userId);
+                        return conn == null ? null : conn.getAccessToken();
+                    }
+                });
+
+        final GeneratePlaylistOutputBoundary presenter =
+                new GeneratePlaylistPresenter(generatePlaylistViewModel);
+
+        final GeneratePlaylistInputBoundary interactor =
+                new GeneratePlaylistInteractor(
+                        userDataAccessObject,
+                        likedSongsDataAccess,
+                        candidateDao,
+                        audioFeatureDao,
+                        playlistDataAccessObject,
+                        compositeScorer,
+                        new KMeansClusterer(),
+                        presenter);
+
+        final GeneratePlaylistController controller =
+                new GeneratePlaylistController(interactor, new Supplier<List<Song>>() {
+                    @Override
+                    public List<Song> get() {
+                        if (songCollectionViewModel == null) {
+                            return Collections.emptyList();
+                        }
+                        return songCollectionViewModel.getState().getSourceSongs();
+                    }
+                });
+
+        generatePlaylistView.setGeneratePlaylistController(controller);
         return this;
     }
 

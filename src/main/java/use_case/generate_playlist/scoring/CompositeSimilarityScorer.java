@@ -7,10 +7,12 @@ import java.util.List;
 
 /**
  * Composite node in the Composite design pattern.
- * Combines multiple weighted {@link SimilarityScorer} children and automatically
- * re-normalizes weights if any child lacks data for a candidate track.
+ * Combines multiple weighted {@link SimilarityScorer} children, redistributes
+ * weights when a child lacks data, and applies a confidence factor for partial coverage.
  */
 public class CompositeSimilarityScorer implements SimilarityScorer {
+
+    private static final double MIN_CONFIDENCE = 0.65;
 
     private final List<WeightedScorer> children = new ArrayList<>();
 
@@ -37,9 +39,11 @@ public class CompositeSimilarityScorer implements SimilarityScorer {
                              TasteProfile tasteProfile) {
         double weightedSum = 0.0;
         double activeWeightTotal = 0.0;
+        double totalConfiguredWeight = 0.0;
         final List<String> explanations = new ArrayList<>();
 
         for (WeightedScorer child : children) {
+            totalConfiguredWeight += child.weight;
             final ScoreResult result =
                     child.scorer.score(candidate, candidateFeatures, tasteProfile);
             if (result.isAvailable()) {
@@ -56,7 +60,10 @@ public class CompositeSimilarityScorer implements SimilarityScorer {
         }
 
         final double normalizedScore = weightedSum / activeWeightTotal;
-        return ScoreResult.of(normalizedScore, String.join(" | ", explanations));
+        final double coverage = activeWeightTotal / totalConfiguredWeight;
+        final double confidence = MIN_CONFIDENCE + (1.0 - MIN_CONFIDENCE) * coverage;
+
+        return ScoreResult.of(normalizedScore * confidence, String.join(" | ", explanations));
     }
 
     private static final class WeightedScorer {

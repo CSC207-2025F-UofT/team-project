@@ -37,6 +37,9 @@ public class LoggedInView extends JPanel
 
     private String displayedUsername;
 
+    private final JButton generatePlaylistButton;
+    private Runnable generatePlaylistAction;
+
     public LoggedInView(LoggedInViewModel loggedInViewModel) {
 
         this.loggedInViewModel = loggedInViewModel;
@@ -57,6 +60,16 @@ public class LoggedInView extends JPanel
         logOut = new JButton("Log Out");
         connectSpotify = new JButton("Connect Spotify");
         disconnectSpotify = new JButton("Disconnect Spotify");
+        generatePlaylistButton  = new JButton("Get Recommendations");
+
+        generatePlaylistButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evt) {
+                if (generatePlaylistAction != null) {
+                    generatePlaylistAction.run();
+                }
+            }
+        });
 
         // Pressing Enter in the search field searches, just like the Search button.
         searchField.addActionListener(this);
@@ -77,6 +90,7 @@ public class LoggedInView extends JPanel
                 new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
         searchActions.add(search);
+        searchActions.add(generatePlaylistButton);
         searchActions.add(connectSpotify);
         searchActions.add(disconnectSpotify);
         searchActions.add(logOut);
@@ -208,5 +222,9 @@ public class LoggedInView extends JPanel
             spotifyStatus.setText(
                     "Spotify error: " + state.getSpotifyError());
         }
+    }
+
+    public void setGeneratePlaylistAction(Runnable generatePlaylistAction) {
+        this.generatePlaylistAction = generatePlaylistAction;
     }
 }

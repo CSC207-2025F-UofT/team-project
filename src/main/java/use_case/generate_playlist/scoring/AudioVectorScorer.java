@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * Leaf scorer in the Composite pattern that evaluates sonic similarity between a
  * candidate track's 9-D normalized audio vector and the user's closest K-Means
- * taste centroid using centered Cosine Similarity.
+ * taste centroid using weighted Euclidean distance.
  */
 public class AudioVectorScorer implements SimilarityScorer {
 
@@ -15,6 +15,20 @@ public class AudioVectorScorer implements SimilarityScorer {
             "acousticness", "danceability", "energy", "instrumentalness",
             "liveness", "loudness", "speechiness", "tempo", "mood/valence"
     };
+
+    private static final double[] FEATURE_WEIGHTS = {
+            1.5, // acousticness
+            1.8, // danceability
+            2.0, // energy
+            1.0, // instrumentalness
+            0.3, // liveness
+            0.8, // loudness
+            0.3, // speechiness
+            1.5, // tempo
+            1.8  // valence
+    };
+
+    private static final double DISTANCE_DECAY = 2.5;
 
     @Override
     public ScoreResult score(Song candidate,
@@ -33,7 +47,7 @@ public class AudioVectorScorer implements SimilarityScorer {
         double[] bestCentroid = centroids.get(0);
 
         for (double[] centroid : centroids) {
-            final double sim = centeredCosineSimilarity(candidateVec, centroid);
+            final double sim = vectorSimilarity(candidateVec, centroid);
             if (sim > bestScore) {
                 bestScore = sim;
                 bestCentroid = centroid;
@@ -45,36 +59,37 @@ public class AudioVectorScorer implements SimilarityScorer {
     }
 
     /**
-     * Computes centered cosine similarity mapped cleanly to [0.0, 1.0].
+     * Computes weighted Euclidean similarity mapped cleanly to (0.0, 1.0].
      *
      * @param a first normalized vector in [0, 1]^n
      * @param b second normalized vector in [0, 1]^n
      * @return similarity score in [0.0, 1.0]
      */
-    public static double centeredCosineSimilarity(double[] a, double[] b) {
-        double dot = 0.0;
-        double normA = 0.0;
-        double normB = 0.0;
+    public static double vectorSimilarity(double[] a, double[] b) {
+        double weightedSqSum = 0.0;
+        double totalWeight = 0.0;
 
-        for (int i = 0; i < a.length; i++) {
-            final double ca = a[i] - 0.5;
-            final double cb = b[i] - 0.5;
-            dot += ca * cb;
-            normA += ca * ca;
-            normB += cb * cb;
+        for (int i = 0; i < a.length && i < b.length; i++) {
+            final double weight = i < FEATURE_WEIGHTS.length ? FEATURE_WEIGHTS[i] : 1.0;
+            final double diff = a[i] - b[i];
+            weightedSqSum += weight * diff * diff;
+            totalWeight += weight;
         }
 
-        if (normA == 0.0 || normB == 0.0) {
+        if (totalWeight == 0.0) {
             return 0.5;
         }
-        final double cosine = dot / (Math.sqrt(normA) * Math.sqrt(normB));
-        return (cosine + 1.0) / 2.0;
+        final double rmsDistance = Math.sqrt(weightedSqSum / totalWeight);
+        return Math.exp(-rmsDistance * DISTANCE_DECAY);
     }
 
     private String buildExplanation(double[] candidateVec, double[] centroid) {
         int topIndex = 0;
         double smallestDiff = Double.MAX_VALUE;
         for (int i = 0; i < candidateVec.length; i++) {
+            if (i < FEATURE_WEIGHTS.length && FEATURE_WEIGHTS[i] < 1.0) {
+                continue;
+            }
             final double diff = Math.abs(candidateVec[i] - centroid[i]);
             if (diff < smallestDiff) {
                 smallestDiff = diff;

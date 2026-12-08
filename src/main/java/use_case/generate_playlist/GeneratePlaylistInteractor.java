@@ -82,7 +82,9 @@ public class GeneratePlaylistInteractor implements GeneratePlaylistInputBoundary
             return;
         }
 
-        final List<Song> likedSongs = likedSongsDataAccess.getLikedSongs(userId);
+        final List<Song> likedSongs = inputData.getSeedSongs().isEmpty()
+                ? likedSongsDataAccess.getLikedSongs(userId)
+                : inputData.getSeedSongs();
 
         // Extension 2a: User has not imported their liked songs.
         if (likedSongs == null || likedSongs.isEmpty()) {
@@ -256,19 +258,53 @@ public class GeneratePlaylistInteractor implements GeneratePlaylistInputBoundary
         });
         return new ArrayList<>(keys.subList(0, Math.min(limit, keys.size())));
     }
-    private List<Song> deduplicateCandidates(List<Song> candidates, List<Song> likedSongs) {
+    private List<Song> deduplicateCandidates(List<Song> candidates, List<Song> seedSongs) {
         final Set<String> seenIds = new HashSet<>();
-        for (Song liked : likedSongs) {
-            seenIds.add(liked.getSpotifyId());
+        final Set<String> seenIsrcs = new HashSet<>();
+        final Set<String> seenTitleArtists = new HashSet<>();
+
+        for (Song seed : seedSongs) {
+            seenIds.add(seed.getSpotifyId());
+            if (!seed.getIsrc().isEmpty()) {
+                seenIsrcs.add(seed.getIsrc().toUpperCase());
+            }
+            seenTitleArtists.add(normalizeTitleArtistKey(seed));
         }
 
         final List<Song> unique = new ArrayList<>();
         for (Song candidate : candidates) {
-            if (candidate != null && seenIds.add(candidate.getSpotifyId())) {
+            if (candidate == null) {
+                continue;
+            }
+            final String id = candidate.getSpotifyId();
+            final String isrc = candidate.getIsrc().toUpperCase();
+            final String titleArtistKey = normalizeTitleArtistKey(candidate);
+
+            final boolean duplicateId = !seenIds.add(id);
+            final boolean duplicateIsrc = !isrc.isEmpty() && !seenIsrcs.add(isrc);
+            final boolean duplicateTitleArtist = !seenTitleArtists.add(titleArtistKey);
+
+            if (!duplicateId && !duplicateIsrc && !duplicateTitleArtist) {
                 unique.add(candidate);
             }
         }
         return unique;
+    }
+
+    private String normalizeTitleArtistKey(Song song) {
+        String title = song.getTitle().toLowerCase();
+        title = title.replaceAll("\\([^)]*\\)", "");
+        title = title.replaceAll("\\[[^\\]]*\\]", "");
+        final int dashIdx = title.indexOf(" - ");
+        if (dashIdx > 0) {
+            title = title.substring(0, dashIdx);
+        }
+        title = title.replaceAll("[^a-z0-9]", "");
+
+        final String primaryArtist = song.getArtists().isEmpty()
+                ? ""
+                : song.getArtists().get(0).toLowerCase().replaceAll("[^a-z0-9]", "");
+        return title + "|" + primaryArtist;
     }
 
     private List<ScoredCandidate> scoreCandidates(List<Song> candidates,
@@ -401,7 +437,7 @@ public class GeneratePlaylistInteractor implements GeneratePlaylistInputBoundary
             double sim = 0.0;
             final AudioFeatures existFeatures = featureMap.get(existing.song.getSpotifyId());
             if (candFeatures != null && existFeatures != null) {
-                sim = AudioVectorScorer.centeredCosineSimilarity(
+                sim = AudioVectorScorer.vectorSimilarity(
                         candFeatures.toNormalizedVector(),
                         existFeatures.toNormalizedVector());
             } else if (candArtist.equals(existing.song.getArtists().get(0).toLowerCase())) {

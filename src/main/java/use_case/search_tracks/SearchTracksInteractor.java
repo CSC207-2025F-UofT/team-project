@@ -102,10 +102,14 @@ public class SearchTracksInteractor implements SearchTracksInputBoundary {
     for (int i = 0; i < count; i++) {
       final Song song = songs.get(i);
       result.add(new TrackOutputData(
-          song.getTitle(),
-          song.getArtists(),
-          song.getAlbum(),
-          song.getReleaseYear()));
+              song.getSpotifyId(),
+              song.getTitle(),
+              song.getArtists(),
+              song.getArtistIds(),
+              song.getAlbum(),
+              song.getGenres(),
+              song.getReleaseYear(),
+              song.getIsrc()));
     }
     return result;
   }

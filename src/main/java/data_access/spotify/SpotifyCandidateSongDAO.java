@@ -1,5 +1,6 @@
 package data_access.spotify;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -12,17 +13,20 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 import javax.net.ssl.HttpsURLConnection;
 import use_case.generate_playlist.CandidateSongDataAccessInterface;
 
 /**
- * Fetches unplayed candidate songs from the Spotify Web API's Search endpoint
+ * Fetches playable candidate songs from the Spotify Web API's Search endpoint
  * using paginated requests (limit=10 per page to comply with Dev Mode caps).
  */
 public class SpotifyCandidateSongDAO implements CandidateSongDataAccessInterface {
@@ -32,8 +36,14 @@ public class SpotifyCandidateSongDAO implements CandidateSongDataAccessInterface
     private static final int PAGE_LIMIT = 10;
     private static final int MAX_PAGES_PER_QUERY = 2;
     private static final int MAX_ARTIST_LOOKUPS_PER_RUN = 15;
+    private static final int MIN_POPULARITY = 20;
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 10000;
+
+    private static final List<String> JUNK_KEYWORDS = Arrays.asList(
+            "karaoke", "tribute", "lullaby", "8-bit", "ringtone",
+            "made famous by", "instrumental cover", "cover version", "backing track"
+    );
 
     private final Supplier<String> accessTokenProvider;
     private final Map<String, List<String>> artistGenreCache = new HashMap<>();
@@ -92,15 +102,26 @@ public class SpotifyCandidateSongDAO implements CandidateSongDataAccessInterface
                                          int minYear,
                                          int maxYear) {
         final List<SeedQuery> queries = new ArrayList<>();
+        final Set<String> seenQueries = new HashSet<>();
         final String yearClause = (minYear > 0 && maxYear >= minYear)
                 ? " year:" + minYear + "-" + maxYear
                 : "";
 
         if (seedGenres != null) {
             for (String genre : seedGenres) {
-                if (genre != null && !genre.trim().isEmpty()) {
-                    final String clean = genre.trim();
-                    queries.add(new SeedQuery("genre:\"" + clean + "\"" + yearClause, clean));
+                if (genre == null || genre.trim().isEmpty()) {
+                    continue;
+                }
+                final String clean = genre.trim().toLowerCase();
+                addUniqueQuery(queries, seenQueries,
+                        "genre:\"" + clean + "\"" + yearClause, clean);
+
+                // Also query the broader parent genre (last word) for niche sub-genres.
+                final String[] parts = clean.split("\\s+");
+                if (parts.length > 1) {
+                    final String broader = parts[parts.length - 1];
+                    addUniqueQuery(queries, seenQueries,
+                            "genre:\"" + broader + "\"" + yearClause, broader);
                 }
             }
         }
@@ -108,15 +129,25 @@ public class SpotifyCandidateSongDAO implements CandidateSongDataAccessInterface
         if (seedArtists != null) {
             for (String artist : seedArtists) {
                 if (artist != null && !artist.trim().isEmpty()) {
-                    queries.add(new SeedQuery("artist:\"" + artist.trim() + "\"", ""));
+                    addUniqueQuery(queries, seenQueries,
+                            "artist:\"" + artist.trim() + "\"", "");
                 }
             }
         }
 
-        if (queries.isEmpty() && !yearClause.isEmpty()) {
-            queries.add(new SeedQuery(yearClause.trim(), ""));
+        if ((seedGenres == null || seedGenres.isEmpty()) && !yearClause.isEmpty()) {
+            addUniqueQuery(queries, seenQueries, yearClause.trim(), "");
         }
         return queries;
+    }
+
+    private void addUniqueQuery(List<SeedQuery> queries,
+                                Set<String> seen,
+                                String query,
+                                String impliedGenre) {
+        if (seen.add(query)) {
+            queries.add(new SeedQuery(query, impliedGenre));
+        }
     }
 
     private List<Song> executeSearch(String accessToken,
@@ -169,6 +200,11 @@ public class SpotifyCandidateSongDAO implements CandidateSongDataAccessInterface
         if (!track.has("id") || !track.has("name")) {
             return null;
         }
+        if (track.has("is_playable") && !track.get("is_playable").isJsonNull()
+                && !track.get("is_playable").getAsBoolean()) {
+            return null;
+        }
+
         final String spotifyId = track.get("id").getAsString();
         final String title = track.get("name").getAsString();
 
@@ -201,6 +237,10 @@ public class SpotifyCandidateSongDAO implements CandidateSongDataAccessInterface
             }
         }
 
+        if (isJunkTrack(title, albumName, artistNames)) {
+            return null;
+        }
+
         String isrc = "";
         if (track.has("external_ids") && track.get("external_ids").isJsonObject()) {
             final JsonObject extIds = track.getAsJsonObject("external_ids");
@@ -214,6 +254,21 @@ public class SpotifyCandidateSongDAO implements CandidateSongDataAccessInterface
 
         return new Song(
                 spotifyId, title, artistNames, artistIds, albumName, genres, releaseYear, isrc);
+    }
+
+    private boolean isJunkTrack(String title, String album, List<String> artists) {
+        final StringBuilder combined = new StringBuilder();
+        combined.append(title.toLowerCase()).append(' ').append(album.toLowerCase());
+        for (String artist : artists) {
+            combined.append(' ').append(artist.toLowerCase());
+        }
+        final String text = combined.toString();
+        for (String keyword : JUNK_KEYWORDS) {
+            if (text.contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<String> resolveGenres(List<String> artistIds,
@@ -231,7 +286,8 @@ public class SpotifyCandidateSongDAO implements CandidateSongDataAccessInterface
                 genres.addAll(fetched);
             }
         }
-        if (!impliedGenre.isEmpty() && !genres.contains(impliedGenre.toLowerCase())) {
+        // Only fall back to the search query's genre if artist lookup returned nothing.
+        if (genres.isEmpty() && !impliedGenre.isEmpty()) {
             genres.add(impliedGenre.toLowerCase());
         }
         return genres;
