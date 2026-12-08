@@ -13,14 +13,29 @@ import frameworks_and_drivers.data_access.Database;
 import frameworks_and_drivers.data_access.SqliteCalendarDataAccessAdapter;
 import frameworks_and_drivers.data_access.SqliteCourseDataAccessObject;
 import frameworks_and_drivers.data_access.SqliteEventDataAccessObject;
+import frameworks_and_drivers.data_access.syllabus.HttpCanvasAssignmentApi;
+import frameworks_and_drivers.data_access.syllabus.QuercusSyllabusSource;
+import frameworks_and_drivers.data_access.syllabus.SelectingSyllabusSource;
+import frameworks_and_drivers.data_access.syllabus.SyllabusSourceFactory;
+import use_cases.import_syllabus.ImportSyllabusInteractor;
+import use_cases.import_syllabus.SyllabusParser;
 import frameworks_and_drivers.view.CalendarWorkspaceView;
+import frameworks_and_drivers.view.GradeCalculatorView;
 import interface_adapters.calendar.CalendarController;
 import interface_adapters.calendar.CalendarPresenter;
 import interface_adapters.calendar.CalendarViewModel;
+import interface_adapters.grade_calc.GradeCalculatorController;
+import interface_adapters.grade_calc.GradeCalculatorPresenter;
+import interface_adapters.grade_calc.GradeCalculatorState;
+import interface_adapters.grade_calc.GradeCalculatorViewModel;
+import interface_adapters.grade_calc.GradeTableController;
+import interface_adapters.grade_calc.GradeTablePresenter;
 import use_cases.add_event.AddEventInteractor;
 import use_cases.delete_event.DeleteEventInteractor;
 import use_cases.edit_event.EditEventInteractor;
 import use_cases.filter_events.FilterEventsInteractor;
+import use_cases.grade_calc.GradeCalculatorInteractor;
+import use_cases.grade_calc.GradeTableInteractor;
 import use_cases.load_calendar.LoadCalendarInteractor;
 
 /** Builds and launches the SQLite-backed desktop application. */
@@ -40,18 +55,31 @@ public final class QuercusProApplication {
                     new SqliteCalendarDataAccessAdapter(courseDao, eventDao);
             final CalendarViewModel viewModel = new CalendarViewModel();
             final CalendarPresenter presenter = new CalendarPresenter(viewModel);
+            final GradeCalculatorViewModel gradeViewModel = new GradeCalculatorViewModel();
+            final GradeCalculatorState gradeState = new GradeCalculatorState();
+            gradeState.setCourses(courseDao.findAll().toArray(Course[]::new));
+            gradeViewModel.setState(gradeState);
+            final GradeCalculatorView gradeView = new GradeCalculatorView(gradeViewModel);
+            final GradeTablePresenter gradeTablePresenter = new GradeTablePresenter(gradeViewModel);
+            gradeView.setGradeTableController(new GradeTableController(
+                    new GradeTableInteractor(gradeTablePresenter, dataAccess)));
+            gradeView.setGradeCalculatorController(new GradeCalculatorController(
+                    new GradeCalculatorInteractor(new GradeCalculatorPresenter(gradeViewModel))));
             final LoadCalendarInteractor load = new LoadCalendarInteractor(dataAccess, presenter);
+            final ImportSyllabusInteractor syllabusImport = new ImportSyllabusInteractor(dataAccess,
+                    presenter, new SyllabusParser(), new SelectingSyllabusSource(new SyllabusSourceFactory(
+                    new QuercusSyllabusSource(new HttpCanvasAssignmentApi()))));
             final CalendarController controller = new CalendarController(
                     new AddEventInteractor(dataAccess, presenter),
                     new EditEventInteractor(dataAccess, presenter),
                     new DeleteEventInteractor(dataAccess, presenter),
                     load,
-                    new FilterEventsInteractor(dataAccess, presenter));
+                    new FilterEventsInteractor(dataAccess, presenter), syllabusImport);
             presenter.setReloadAction(controller::load);
 
             final JFrame frame = new JFrame("QuercusPro");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setContentPane(new CalendarWorkspaceView(viewModel, controller));
+            frame.setContentPane(new CalendarWorkspaceView(viewModel, controller, gradeView));
             frame.setMinimumSize(new Dimension(1200, 760));
             frame.pack();
             frame.setLocationRelativeTo(null);
