@@ -20,7 +20,13 @@ public class BattlePresenter implements BattleOutputBoundary {
             for (int c = 0; c < data.cards[r].length; c++) {
                 BattleOutputData.CardData card = data.cards[r][c];
                 if (card != null) {
-                    if (card.inHand || card.onFieldPrep) {
+
+                    if (!card.spellEffect.isEmpty()) {
+                        cards[r][c] = new BattleViewModel.CardState(card.name, "Effect: " + card.spellEffect,
+                                "Targets: " + (card.harmful ? "Enemy" : "Ally"), "", card.ready);
+                    }
+
+                    else if (card.inHand || card.onFieldPrep) {
                         String detail = card.inHand ? "Cost " + card.cost : "Ability cost " + card.abilityCost;
                         cards[r][c] = new BattleViewModel.CardState(card.name, detail,
                                 "HP " + card.hp, "ATK " + card.atk, card.ready);
@@ -38,6 +44,11 @@ public class BattlePresenter implements BattleOutputBoundary {
                                 "HP: " + card.hp,
                                 "ATK: "+ card.atk,
                                 card.ready);
+                    }
+
+                    else if(card.onFieldSpell){
+                        cards[r][c] = new BattleViewModel.CardState(card.name, "Effect: " + card.spellEffect,
+                                "Targets: " + (card.harmful? "Enemy" : "Ally"), "", card.ready);
                     }
 
 

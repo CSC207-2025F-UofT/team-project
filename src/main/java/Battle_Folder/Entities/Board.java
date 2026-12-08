@@ -1,9 +1,7 @@
 package Battle_Folder.Entities;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.lang.reflect.Array;
+import java.util.*;
 
 /**
  * Entity: the battlefield and its movement rules. No Swing or AWT here.
@@ -41,6 +39,24 @@ public class Board {
     private List<CardAbstract> cardsToAction = new ArrayList<>();
     private Map<Integer, CardAbstract> disappearHandCardsB = new HashMap<>();
     private Map<Integer, CardAbstract> disappearHandCardsR = new HashMap<>();
+    private Map<Integer, SpellAbstract> disappearSpellCardsB = new HashMap<>();
+    private Map<Integer, SpellAbstract> disappearSpellCardsR = new HashMap<>();
+
+    public Map<Integer, SpellAbstract> getDisappearSpellCardsR() {
+        return disappearSpellCardsR;
+    }
+
+    public void setDisappearSpellCardsR(Map<Integer, SpellAbstract> disappearSpellCardsR) {
+        this.disappearSpellCardsR = disappearSpellCardsR;
+    }
+
+    public Map<Integer, SpellAbstract> getDisappearSpellCardsB() {
+        return disappearSpellCardsB;
+    }
+
+    public void setDisappearSpellCardsB(Map<Integer, SpellAbstract> disappearSpellCardsB) {
+        this.disappearSpellCardsB = disappearSpellCardsB;
+    }
 
     public Board() {
         for (int r = 0; r < ROWS; r++) {
@@ -287,6 +303,22 @@ public class Board {
 
     }
 
+    public void nextDisappearSpellCards(boolean isBlue){
+
+        for (int i = 0; i < 5; i++){
+            if (isBlue && getSpellAtSlot(12, i) != null) {
+                disappearSpellCardsB.put(i, getSpellAtSlot(12, i).getCard());
+                slots[12][i].clearCard();
+            }
+            else if(!isBlue && getSpellAtSlot(0, i) != null){
+                disappearSpellCardsR.put(i, getSpellAtSlot(0, i).getCard());
+                slots[0][i].clearCard();
+            }
+        }
+
+
+    }
+
     /** What is in a slot, or null if it is empty or a gap. */
     public CardAtSlot getCardAtSlot(int row, int col) {
         return slots[row][col] == null ? null : slots[row][col].getCard();
@@ -351,6 +383,50 @@ public class Board {
         if (blueIn){return "Blue";}
         return "Draw";
     }
+
+    public ArrayList<String> drawCard(ArrayList<String> deck, boolean blueTurn) {
+        System.out.println("drawCard: blue=" + blueTurn + ", deck=" + deck + ", battleTurn=" + battleTurn);
+        int placeRow = blueTurn ? 12 : 0;
+        int placeCol = 0;
+        for(placeCol = 0; placeCol < COLS; placeCol++) {
+            if (getCardAtSlot(placeRow, placeCol) != null || getSpellAtSlot(placeRow, placeCol) != null){
+                continue;
+            }
+            else{break;}
+
+        }
+        if (placeCol == COLS){return deck;}
+
+        if (deck.contains("Nathaniel")){
+            CardAbstract card = HandCardFactory.makeCard("Nathaniel", blueTurn);
+            placeCard(prepTurn, placeRow, placeCol, "Nathaniel", card.getHp(),
+                    card.getAtk(), card.getCost(), true, card.getAbilityCost());
+            deck.remove("Nathaniel");
+            return deck;
+        }
+
+        else{
+            if (deck.isEmpty()){return deck;}
+            Random random = new Random();
+            String randomCard = deck.get(random.nextInt(deck.size()));
+            try {
+                CardAbstract newCard = HandCardFactory.makeCard(randomCard, blueTurn);
+                placeCard(prepTurn, placeRow, placeCol, newCard.getName(), newCard.getHp(),
+                        newCard.getAtk(), newCard.getCost(), true, newCard.getAbilityCost());
+                deck.remove(randomCard);
+                return deck;
+            }
+            catch (IllegalArgumentException e){
+                SpellAbstract spell = SpellFactory.makeSpell(randomCard);
+                placeSpell(battleTurn, placeRow, placeCol, spell.getName(), true);
+                deck.remove(randomCard);
+                return deck;
+            }
+            }
+
+        }
+
+
 
     private static class Slot {
         private CardAtSlot card;
@@ -493,6 +569,7 @@ public class Board {
         }
         public void updateCanPlace(BattleTurn battleTurn){
             this.canPlace = battleTurn.getCastsRemaining() == 0;
+            canPlace = true;
         }
 
         @Override

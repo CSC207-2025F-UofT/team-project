@@ -18,14 +18,15 @@ public class UITest {
             BattlePresenter presenter = new BattlePresenter(viewModel);
             BattleInteractor interactor = new BattleInteractor(new Board(), presenter);
             BattleController controller = new BattleController(interactor);
-            BattleView panel = new BattleView(viewModel, controller);
+            String[] cards1 = {"Skit and Biscuit", "Flint", "Eliza", "Boris", "Eir", "Heathrow"};
+            String [] cards2 = {"Nathaniel", "Henry", "Jax", "Cleo", "Joey", "Melany"};
+            String[] cards3 = {"Battle Training", "Chain Lightning", "Hex"};
+            String[] cards4 = {"Healing Spring", "Smite", "Firebolt"};
+            BattleView panel = new BattleView(viewModel, controller, cards1, cards2, cards3, cards4);
 
 
             PrepTurn prepTurn = new PrepTurn(true, 1);
-            // row 12, col 2; placeholder stats: HP 200, ATK 150, cost 1
-            controller.placeHandCard(prepTurn, 12, 2, "Eliza", true);
-            controller.placeHandCard(prepTurn, 0, 1, "Flint", true);
-            controller.placeHandCard(prepTurn, 12, 3, "Nathaniel", true);
+
             controller.showMana(prepTurn, true);
 
             JFrame frame = new JFrame("Battle UI Test");

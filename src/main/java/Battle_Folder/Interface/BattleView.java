@@ -20,6 +20,10 @@ public class BattleView extends JPanel implements BattleObserver {
 
     private final BattleViewModel viewModel;
     private BattleController controller;
+    private String[] creaturesB;
+    private String[] creaturesR;
+    private String[] spellsB;
+    private String[] spellsR;
     private final JLabel blueMana = new JLabel("", SwingConstants.CENTER);
     private final JLabel redMana = new JLabel("", SwingConstants.CENTER);
 
@@ -27,10 +31,15 @@ public class BattleView extends JPanel implements BattleObserver {
     private Slot[][] slots;
     private Slot selected;
 
-    public BattleView(BattleViewModel viewModel, BattleController controller) {
+    public BattleView(BattleViewModel viewModel, BattleController controller,
+                      String[] creaturesB, String[] creaturesR, String[] spellsB, String[] spellsR) {
         this.viewModel = viewModel;
         this.controller = controller;
-        controller.start();
+        this.creaturesB = creaturesB;
+        this.creaturesR = creaturesR;
+        this.spellsB = spellsB;
+        this.spellsR = spellsR;
+        controller.start(creaturesB, spellsB, creaturesR, spellsR);
 
         String[] layout = viewModel.getState().layout;
         int rows = layout.length;
