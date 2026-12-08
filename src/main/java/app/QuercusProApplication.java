@@ -48,7 +48,26 @@ public final class QuercusProApplication {
     /** Opens the calendar workspace and initializes its persistent data source. */
     public static void start() {
         try {
-            final Database database = Database.atDefaultLocation();
+            start(Database.atDefaultLocation());
+        } catch (IOException ex) {
+            showStartupError(ex);
+        }
+    }
+
+    /** Opens the presentation workspace using an isolated database preloaded with demo rows. */
+    public static void startDemo() {
+        try {
+            final Database database = Database.atDemoLocation();
+            DemoDataLoader.seed(database);
+            start(database);
+        } catch (IOException | SQLException ex) {
+            showStartupError(ex);
+        }
+    }
+
+    /** Opens the workspace against the supplied database. */
+    public static void start(Database database) {
+        try {
             database.initSchema();
             final SqliteCourseDataAccessObject courseDao = new SqliteCourseDataAccessObject(database);
             final SqliteEventDataAccessObject eventDao = new SqliteEventDataAccessObject(database);
@@ -91,9 +110,13 @@ public final class QuercusProApplication {
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
         } catch (IOException | SQLException ex) {
-            JOptionPane.showMessageDialog(null, "Could not start QuercusPro: " + ex.getMessage(),
-                    "Startup error", JOptionPane.ERROR_MESSAGE);
+            showStartupError(ex);
         }
+    }
+
+    private static void showStartupError(Exception ex) {
+        JOptionPane.showMessageDialog(null, "Could not start QuercusPro: " + ex.getMessage(),
+                "Startup error", JOptionPane.ERROR_MESSAGE);
     }
 
     private static void seedDemoCourseWhenEmpty(SqliteCourseDataAccessObject courseDao) throws SQLException {

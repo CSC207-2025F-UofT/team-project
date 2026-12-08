@@ -41,6 +41,18 @@ public final class Database {
     }
 
     /**
+     * Creates a separate SQLite database for the repeatable presentation demo.
+     *
+     * @return a database handle under {@code ~/.quercuspro-demo/}
+     * @throws IOException if the folder cannot be created
+     */
+    public static Database atDemoLocation() throws IOException {
+        final Path dir = Paths.get(System.getProperty("user.home"), ".quercuspro-demo");
+        Files.createDirectories(dir);
+        return new Database("jdbc:sqlite:" + dir.resolve("quercuspro-demo.db"));
+    }
+
+    /**
      * Opens a connection with foreign keys enabled (SQLite ignores them by default).
      *
      * @return an open JDBC connection; the caller must close it
