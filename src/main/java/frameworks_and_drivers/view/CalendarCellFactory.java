@@ -1,4 +1,4 @@
-package view;
+package frameworks_and_drivers.view;
 
 import javax.swing.*;
 import java.awt.*;
