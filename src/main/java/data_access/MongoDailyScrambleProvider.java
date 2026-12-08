@@ -27,7 +27,7 @@ import java.time.LocalDate;
  * - puzzleType: the PuzzleType enum's name(), e.g. "THREE"
  * Unique index on (date, puzzleType).
  */
-public class MongoDailyScrambleProvider implements DailyScrambleProvider{
+public class MongoDailyScrambleProvider implements DailyScrambleProvider {
     private static final String DATE = "date";
     private static final String PUZZLE_TYPE = "puzzleType";
     private static final String MOVES = "moves";

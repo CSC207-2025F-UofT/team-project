@@ -11,7 +11,15 @@ public class SignupInputData {
         this.repeatPassword = repeatPassword;
     }
 
-    public String getUsername() { return username; }
-    public String getPassword() { return password; }
-    public String getRepeatPassword() { return repeatPassword; }
+    public String getUsername() {
+        return username;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public String getRepeatPassword() {
+        return repeatPassword;
+    }
 }

@@ -37,25 +37,31 @@ public class LoginView extends JPanel implements LoginViewModelListener {
 
         JLabel title = new JLabel("welcome to CUBLE");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 24f));
-        c.gridx = 0; c.gridy = 0; c.gridwidth = 2;
+        c.gridx = 0;
+        c.gridy = 0;
+        c.gridwidth = 2;
         c.anchor = GridBagConstraints.CENTER;
         add(title, c);
 
         c.gridwidth = 1;
         c.anchor = GridBagConstraints.WEST;
 
-        c.gridx = 0; c.gridy = 1;
+        c.gridx = 0;
+        c.gridy = 1;
         add(new JLabel("Username"), c);
         c.gridx = 1;
         add(usernameField, c);
 
-        c.gridx = 0; c.gridy = 2;
+        c.gridx = 0;
+        c.gridy = 2;
         add(new JLabel("Password"), c);
         c.gridx = 1;
         add(passwordField, c);
 
         errorLabel.setForeground(Color.RED);
-        c.gridx = 0; c.gridy = 3; c.gridwidth = 2;
+        c.gridx = 0;
+        c.gridy = 3;
+        c.gridwidth = 2;
         add(errorLabel, c);
 
         c.gridy = 4;
@@ -105,8 +111,19 @@ public class LoginView extends JPanel implements LoginViewModelListener {
             this.onChange = onChange;
         }
 
-        @Override public void insertUpdate(DocumentEvent e) { onChange.run(); }
-        @Override public void removeUpdate(DocumentEvent e) { onChange.run(); }
-        @Override public void changedUpdate(DocumentEvent e) { onChange.run(); }
+        @Override
+        public void insertUpdate(DocumentEvent e) {
+            onChange.run();
+        }
+
+        @Override
+        public void removeUpdate(DocumentEvent e) {
+            onChange.run();
+        }
+
+        @Override
+        public void changedUpdate(DocumentEvent e) {
+            onChange.run();
+        }
     }
 }

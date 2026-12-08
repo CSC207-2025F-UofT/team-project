@@ -6,11 +6,15 @@ import use_case.signup.SignupInputData;
 public class SignupController {
     private final SignupInputBoundary interactor;
 
-    public SignupController(SignupInputBoundary interactor) { this.interactor = interactor; }
+    public SignupController(SignupInputBoundary interactor) {
+        this.interactor = interactor;
+    }
 
     public void execute(String username, String password, String repeatPassword) {
         interactor.execute(new SignupInputData(username, password, repeatPassword));
     }
 
-    public void switchToLoginView() { interactor.switchToLoginView(); }
+    public void switchToLoginView() {
+        interactor.switchToLoginView();
+    }
 }

@@ -9,21 +9,21 @@ public class Scramble {
     private final LocalDate date;
     private final String moves;
 
-    public Scramble(PuzzleType puzzleType, LocalDate date, String moves){
+    public Scramble(PuzzleType puzzleType, LocalDate date, String moves) {
         this.puzzleType = puzzleType;
         this.date = date;
         this.moves = moves;
     }
 
-    public PuzzleType getPuzzleType(){
+    public PuzzleType getPuzzleType() {
         return puzzleType;
     }
 
-    public LocalDate getDate(){
+    public LocalDate getDate() {
         return date;
     }
 
-    public String getMoves(){
+    public String getMoves() {
         return moves;
     }
 

@@ -2,7 +2,7 @@ package use_case.login;
 
 import entity.Cuber;
 
-public class LoginInteractor implements LoginInputBoundary{
+public class LoginInteractor implements LoginInputBoundary {
     private static final String INVALID = "Invalid username or password.";
 
     private final LoginUserDataAccessInterface userDataAccess;

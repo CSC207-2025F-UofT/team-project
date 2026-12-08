@@ -11,6 +11,10 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 public class LeaderboardDemo {
+    private LeaderboardDemo() {
+        // Entry point only: not instantiated.
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             MongoLeaderboardDataAccessObject dataAccess =

@@ -60,7 +60,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
     private boolean spaceDown = false;
     private long startNanos;
 
-    public DailyScrambleView(DailyScrambleViewModel viewModel, DailyScrambleController controller){
+    public DailyScrambleView(DailyScrambleViewModel viewModel, DailyScrambleController controller) {
         this.controller = controller;
         viewModel.addListener(this);
 
@@ -73,28 +73,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         // dropdown menu to pick daily challenge
-        puzzleDropdown = new JComboBox<>(PuzzleType.values());
-        puzzleDropdown.setSelectedIndex(-1);
-        puzzleDropdown.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                          boolean isSelected, boolean cellHasFocus) {
-                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                if (value == null) {
-                    setText("Select a challenge...");
-                }
-                return this;
-            }
-        });
-
-        // prevent SPACE from opening dropdown
-        puzzleDropdown.setFocusable(false);
-        puzzleDropdown.addActionListener(e -> {
-            PuzzleType selected = (PuzzleType) puzzleDropdown.getSelectedItem();
-            if (selected != null) {
-                controller.selectPuzzle(selected);
-            }
-        });
+        puzzleDropdown = createPuzzleDropdown();
 
         JPanel dropdownRow = new JPanel(new FlowLayout(FlowLayout.CENTER));
         dropdownRow.add(new JLabel("Challenge:"));
@@ -150,6 +129,42 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
         holdTimer.setRepeats(false);
         displayTimer = new Timer(DISPLAY_REFRESH_MILLIS, e -> timerLabel.setText(formatElapsed(elapsedMillis())));
 
+        bindSpaceKey();
+
+        // Show the initial (nothing selected) state
+        onStateChanged(viewModel.getState());
+
+    }
+
+    /** The challenge dropdown: starts with nothing selected, and loads a scramble when a puzzle is picked. */
+    private JComboBox<PuzzleType> createPuzzleDropdown() {
+        JComboBox<PuzzleType> dropdown = new JComboBox<>(PuzzleType.values());
+        dropdown.setSelectedIndex(-1);
+        dropdown.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value == null) {
+                    setText("Select a challenge...");
+                }
+                return this;
+            }
+        });
+
+        // prevent SPACE from opening dropdown
+        dropdown.setFocusable(false);
+        dropdown.addActionListener(e -> {
+            PuzzleType selected = (PuzzleType) dropdown.getSelectedItem();
+            if (selected != null) {
+                controller.selectPuzzle(selected);
+            }
+        });
+        return dropdown;
+    }
+
+    /** SPACE drives the timer, and this screen takes keyboard focus whenever it is shown. */
+    private void bindSpaceKey() {
         // SPACE input
         InputMap inputMap = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap actionMap = getActionMap();
@@ -175,10 +190,6 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
                 requestFocusInWindow();
             }
         });
-
-        // Show the initial (nothing selected) state
-        onStateChanged(viewModel.getState());
-
     }
 
     public String getViewName() {
@@ -226,6 +237,8 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
                 messageLabel.setText(state.getErrorMsg());
                 phase = TimerPhase.FINISHED;
                 break;
+            default:
+                break;
         }
         puzzleDropdown.setEnabled(true);
         backButton.setEnabled(true);
@@ -263,9 +276,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
             messageLabel.setText(HOLD_PROMPT);
             puzzleDropdown.setEnabled(true);
             backButton.setEnabled(true);
-        }
-
-        else if (phase == TimerPhase.ARMED){
+        } else if (phase == TimerPhase.ARMED) {
             startSolve();
         }
 

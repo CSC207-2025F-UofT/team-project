@@ -9,10 +9,17 @@ public class SignupViewModel {
     private SignupState state = new SignupState();
     private final List<SignupViewModelListener> listeners = new ArrayList<>();
 
-    public SignupState getState() { return state; }
-    public void setState(SignupState state) { this.state = state; }
+    public SignupState getState() {
+        return state;
+    }
 
-    public void addListener(SignupViewModelListener listener) { listeners.add(listener); }
+    public void setState(SignupState state) {
+        this.state = state;
+    }
+
+    public void addListener(SignupViewModelListener listener) {
+        listeners.add(listener);
+    }
 
     public void fireStateChanged() {
         for (SignupViewModelListener l : listeners) {

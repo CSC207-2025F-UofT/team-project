@@ -15,15 +15,15 @@ public class Solve {
         this.solveTime = solveTime;
     }
 
-    public String getUsername(){
+    public String getUsername() {
         return username;
     }
 
-    public Scramble getScramble(){
+    public Scramble getScramble() {
         return scramble;
     }
 
-    public long getSolveTime(){
+    public long getSolveTime() {
         return solveTime;
     }
 

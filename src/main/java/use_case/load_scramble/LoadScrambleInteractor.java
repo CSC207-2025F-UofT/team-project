@@ -13,7 +13,7 @@ import java.time.LocalDate;
  * Loads the daily scramble for the selected puzzle, unless the user has
  * already solved that puzzle today, in which case their time is shown instead.
  */
-public class LoadScrambleInteractor implements LoadScrambleInputBoundary{
+public class LoadScrambleInteractor implements LoadScrambleInputBoundary {
 
     private final LoadScrambleDataAccessInterface dataAccess;
     private final DailyScrambleProvider scrambleProvider;
@@ -38,13 +38,13 @@ public class LoadScrambleInteractor implements LoadScrambleInputBoundary{
         LocalDate today = LocalDate.now(clock);
         String username = dataAccess.getCurrentUsername();
 
-        if(username == null){
+        if (username == null) {
             presenter.prepareFailView("You must be logged in to solve the daily scramble.");
             return;
         }
 
         Solve existing = dataAccess.getSolve(username, puzzleType, today);
-        if (existing != null){
+        if (existing != null) {
             presenter.prepareAlreadySolvedView(new LoadScrambleOutputData(
                     puzzleType, existing.getScramble().getMoves(), existing.getSolveTime()));
             return;
