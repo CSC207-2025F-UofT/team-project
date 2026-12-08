@@ -1,6 +1,6 @@
 package Battle_Folder.Entities;
 
-public class PrepTurn {
+public class PrepTurn extends TurnAbstract{
     private boolean blueTurn;
     private int turnNumber;
     private int mana;
@@ -25,5 +25,9 @@ public class PrepTurn {
 
     public void setMana(int mana) {
         this.mana -= mana;
+    }
+
+    public void resetMana(){
+        mana = 0;
     }
 }

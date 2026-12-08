@@ -1,9 +1,6 @@
 package Battle_Folder.InterfaceAdapter;
 
-import Battle_Folder.Entities.CardAbstract;
-import Battle_Folder.Entities.HandCard;
-import Battle_Folder.Entities.PrepCard;
-import Battle_Folder.Entities.PrepTurn;
+import Battle_Folder.Entities.*;
 import Battle_Folder.UseCase.BattleInputBoundary;
 
 /** Passes requests from the UI and game logic to the use case. */
@@ -15,8 +12,8 @@ public class BattleController {
         this.interactor = interactor;
     }
 
-    public void start() {
-        interactor.start();
+    public void start(String[] creaturesB, String[] spellsB, String[] creaturesR, String[] spellsR) {
+        interactor.start(creaturesB, spellsB, creaturesR, spellsR);
     }
 
     /** Place a card in a slot (used by the game logic / demo setup). */
@@ -36,7 +33,9 @@ public class BattleController {
     }
     private PrepCard createPrepCard(HandCard card){return interactor.createPrepCard(card);}
     public void moveCard(int fromRow, int fromCol, int toRow, int toCol) {
-        interactor.moveCard(fromRow, fromCol, toRow, toCol);
+        if (!inBattle()){
+        interactor.moveCard(fromRow, fromCol, toRow, toCol);}
+        else{interactor.castSpell(fromRow, fromCol, toRow, toCol);}
     }
 
     /** Updates the ability charges of a board card. */
@@ -45,11 +44,28 @@ public class BattleController {
     }
 
     /** Shows mana on the active player's side only. Call when the turn or mana changes. */
-    public void showMana(PrepTurn prepTurn, boolean blueTurn) {
-        interactor.showMana(prepTurn, blueTurn);
+    public void showMana(TurnAbstract turn, boolean blueTurn) {
+        interactor.showMana(turn, blueTurn);
     }
 
     public void endTurn() {
         interactor.endTurn();
+    }
+
+    public void buyAbility(int row, int col){
+        interactor.buyAbility(row, col);}
+
+    public boolean inPrep(){return interactor.isInPrep();}
+
+    public boolean inAction(){return interactor.isInAction();}
+
+    public boolean inBattle() {return interactor.isInBattle();}
+
+    public void attack(int fromRow, int fromCol, int toRow, int toCol) {
+        if (fromRow == 12 || fromRow == 0){
+            interactor.castSpell(fromRow, fromCol, toRow, toCol);
+            return;
+        }
+        interactor.attack(fromRow, fromCol, toRow, toCol);
     }
 }

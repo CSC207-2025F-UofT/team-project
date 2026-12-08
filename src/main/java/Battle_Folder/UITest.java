@@ -1,11 +1,10 @@
 package Battle_Folder;
 
 import Battle_Folder.Entities.Board;
-import Battle_Folder.Entities.HandCardFactory;
 import Battle_Folder.Entities.PrepTurn;
 import Battle_Folder.UseCase.BattleInteractor;
 import Battle_Folder.InterfaceAdapter.*;
-import Battle_Folder.view.BattlePanel;
+import Battle_Folder.Interface.BattleView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,11 +18,15 @@ public class UITest {
             BattlePresenter presenter = new BattlePresenter(viewModel);
             BattleInteractor interactor = new BattleInteractor(new Board(), presenter);
             BattleController controller = new BattleController(interactor);
-            BattlePanel panel = new BattlePanel(viewModel, controller);
+            String[] cards1 = {"Skit and Biscuit", "Flint", "Eliza", "Boris", "Eir", "Heathrow"};
+            String [] cards2 = {"Nathaniel", "Henry", "Jax", "Cleo", "Joey", "Melany"};
+            String[] cards3 = {"Battle Training", "Chain Lightning", "Hex"};
+            String[] cards4 = {"Healing Spring", "Smite", "Firebolt"};
+            BattleView panel = new BattleView(viewModel, controller, cards1, cards2, cards3, cards4);
+
 
             PrepTurn prepTurn = new PrepTurn(true, 1);
-            // row 12, col 2; placeholder stats: HP 200, ATK 150, cost 1
-            controller.placeHandCard(prepTurn, 12, 2, "Flint", true);
+
             controller.showMana(prepTurn, true);
 
             JFrame frame = new JFrame("Battle UI Test");

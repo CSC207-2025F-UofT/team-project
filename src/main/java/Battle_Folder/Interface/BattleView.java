@@ -1,4 +1,4 @@
-package Battle_Folder.view;
+package Battle_Folder.Interface;
 
 import Battle_Folder.InterfaceAdapter.*;
 
@@ -12,14 +12,18 @@ import java.awt.event.MouseEvent;
  * Click a card to select it, click an empty slot to teleport it there.
  * Highlight colors show card state.
  */
-public class BattlePanel extends JPanel implements BattleObserver {
+public class BattleView extends JPanel implements BattleObserver {
 
     static final Color CAN_ACT = new Color(60, 180, 75);
     static final Color SELECTED = new Color(240, 200, 0);
     static final Color IDLE = new Color(90, 90, 90);
 
     private final BattleViewModel viewModel;
-    private final BattleController controller;
+    private BattleController controller;
+    private String[] creaturesB;
+    private String[] creaturesR;
+    private String[] spellsB;
+    private String[] spellsR;
     private final JLabel blueMana = new JLabel("", SwingConstants.CENTER);
     private final JLabel redMana = new JLabel("", SwingConstants.CENTER);
 
@@ -27,10 +31,15 @@ public class BattlePanel extends JPanel implements BattleObserver {
     private Slot[][] slots;
     private Slot selected;
 
-    public BattlePanel(BattleViewModel viewModel, BattleController controller) {
+    public BattleView(BattleViewModel viewModel, BattleController controller,
+                      String[] creaturesB, String[] creaturesR, String[] spellsB, String[] spellsR) {
         this.viewModel = viewModel;
         this.controller = controller;
-        controller.start(); // fills the view model
+        this.creaturesB = creaturesB;
+        this.creaturesR = creaturesR;
+        this.spellsB = spellsB;
+        this.spellsR = spellsR;
+        controller.start(creaturesB, spellsB, creaturesR, spellsR);
 
         String[] layout = viewModel.getState().layout;
         int rows = layout.length;
@@ -66,18 +75,34 @@ public class BattlePanel extends JPanel implements BattleObserver {
         render();
     }
 
+
     @Override
     public void onStateChanged(BattleViewModel.State state) {
         render();
     }
 
     private void handleClick(Slot clicked) {
-        if (viewModel.getState().cards[clicked.row][clicked.col] != null) {
+        boolean hasCard = viewModel.getState().cards[clicked.row][clicked.col] != null;
+        if (hasCard && controller.inAction()) {
+            controller.buyAbility(clicked.row, clicked.col);
+
+        }
+        if(selected != null && controller.inBattle()){
+            controller.attack(selected.row, selected.col, clicked.row, clicked.col);
+            selected = null;
+            render();
+        }
+
+        else if (hasCard) {
             selected = clicked;
             render();
-        } else if (selected != null) {
+        }
+
+
+        if (selected != null && controller.inPrep()) {
             controller.moveCard(selected.row, selected.col, clicked.row, clicked.col);
         }
+
     }
 
     /** Redraws everything from the view model. */

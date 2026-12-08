@@ -1,8 +1,12 @@
 package use_case.login;
 
 import entity.User;
+import home.socket.Client;
 import use_case.data_access.UserDataAccessInterface;
 import use_case.password_hasher.PasswordHasher;
+
+import java.io.IOException;
+import java.net.Socket;
 
 public class LoginInteractor implements LoginInputBoundary{
     private final LoginOutputBoundary loginPresenter;
@@ -27,6 +31,7 @@ public class LoginInteractor implements LoginInputBoundary{
             loginPresenter.prepareSuccessView();
             return;
         }
+
         loginPresenter.prepareFailView(new LoginOutputData("Invalid username/email or password"));
     }
 

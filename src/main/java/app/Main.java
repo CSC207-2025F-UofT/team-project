@@ -1,22 +1,25 @@
 package app;
 
+import home.socket.Client;
+
 import javax.swing.*;
+import java.io.IOException;
+import java.net.Socket;
 
 public class Main {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         AppBuilder appBuilder = new AppBuilder();
         JFrame application = appBuilder
-//                .addLoginView()
-//                .addRegisterView()
-//                .addConfirmEmailView()
-//                .addForgotPasswordView()
-//                .addTempView()
-                .addResetPasswordView()
-//                .addLoginUseCase()
-//                .addRegisterUseCase()
-//                .addConfirmEmailUseCase()
-//                .addForgotPasswordUseCase()
-//                .addResetPasswordUseCase()
+                .addLoginView()
+                .addRegisterView()
+                .addConfirmEmailView()
+                .addHomeView()
+                .addBattleView()
+                .addStartGameUseCase(new Client(new Socket("localhost", 5000)))
+                .addLoginUseCase()
+                .addEnterQueueUseCase()
+                .addRegisterUseCase()
+                .addConfirmEmailUseCase()
                 .build();
 
         application.setSize(1000, 1000);
