@@ -12,6 +12,7 @@ import use_case.meal_generator.generate_meal.GenerateMealInputData.IngredientCor
 import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary.RecipeFailureReason;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.GeneratedDish;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
+import use_case.meal_generator.generate_meal.recipe_search.RecipeNutrition;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInputData;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInterface;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchOutputData;
@@ -98,6 +99,12 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
         outputBoundary.prepareIngredientCorrection(correction.recipeIndex, correction.recipe, recipe, "");
     }
 
+    @Override
+    public void skipMissingWeights(int recipeIndex, RecipeNutrition recipe) {
+        outputBoundary.prepareIngredientCorrection(recipeIndex, recipe,
+                toGeneratedRecipe(recipe.skipMissingWeights()), "");
+    }
+
     private static Double optionalNumber(String text) {
         return text.isBlank() ? null : Double.valueOf(text.strip());
     }
@@ -108,17 +115,22 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
                 .collect(Collectors.toList());
 
         GenerateMealOutputData.MainIngredients mainIngredients = toTotals(recipe.mainIngredients);
+        boolean skipped = recipe.nutrition != null && recipe.nutrition.hasSkippedIngredients();
         String saveUnavailableReason = resultSaveUnavailableReason(recipe, mainIngredients);
+        NutritionTotals known = mainIngredients.knownNutrition;
+        if (skipped && known != null) {
+            known = known.add(NutritionTotals.fromKnown(null, null, null, null));
+        }
         GeneratedDish generatedDish = saveUnavailableReason.isEmpty()
                 ? new GeneratedDish(recipe.title, mainIngredients.knownGrams,
-                        mainIngredients.knownNutrition, mainIngredients.grams == null)
+                        known, skipped || mainIngredients.grams == null)
                 : null;
 
         return new GenerateMealOutputData.Recipe(recipe.source,
                 recipe.title == null ? "" : recipe.title,
                 recipe.missingIngredientNames, rows, recipe.calories,
                 recipe.instructions, mainIngredients, generatedDish, saveUnavailableReason,
-                recipe.original == null ? null : toTotals(recipe.original), recipe.nutrition);
+                recipe.original == null ? null : toTotals(recipe.original), recipe.nutrition, recipe.scalingIssue);
     }
 
     private static String resultSaveUnavailableReason(RecipeSearchOutputData.Recipe recipe,
