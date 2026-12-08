@@ -52,7 +52,7 @@
             }
           ],
           "createdAt": "2026-12-03T17:54:42.532358900",
-          "balance": "770.00",
+          "balance": "750.00",
           "name": "Main Chequing",
           "overdraftLimit": "0",
           "currency": "CAD",
@@ -100,6 +100,13 @@
               "description": "Textbooks and supplies",
               "currency": "CAD",
               "id": 9
+            },
+            {
+              "date": "2026-12-07",
+              "amount": 20,
+              "description": "Dinner",
+              "currency": "CAD",
+              "id": 60
             }
           ]
         },
