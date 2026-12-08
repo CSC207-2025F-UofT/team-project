@@ -18,6 +18,7 @@ public class Course {
         this.colourHex = colourHex;
     }
 
+
     public String getId() {
         return this.id;
     }

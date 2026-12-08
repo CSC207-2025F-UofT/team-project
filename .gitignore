@@ -9,6 +9,8 @@ target/
 .idea/compiler.xml
 .idea/libraries/
 .idea/inspectionProfiles/
+.idea/inspectionProfiles/Project_Default.xml
+.idea/uiDesigner.xml
 *.iws
 *.iml
 *.ipr
