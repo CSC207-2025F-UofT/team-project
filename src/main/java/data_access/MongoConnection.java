@@ -20,6 +20,7 @@ public final class MongoConnection {
     public static final String USERS = "users";
     public static final String DAILY_SCRAMBLES = "dailyScrambles";
     public static final String SOLVES = "solves";
+    public static final String FRIEND_REQUESTS = "friendRequests";
 
     private static MongoClient client;
 
