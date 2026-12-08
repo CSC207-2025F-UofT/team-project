@@ -77,8 +77,14 @@ public class CalendarView {
             String date = month.atDay(i).toString();
             grid.add(makeDate(i,
                     viewModel.eventCount(date),
-                    () -> viewModel.addEvent(date),
-                    () -> viewModel.removeEvent(date)));
+                    () -> {
+                        viewModel.addEvent(date);
+                        refresh();
+                    },
+                    () -> {
+                        viewModel.removeEvent(date);
+                        refresh();
+                    }));
         }
     }
 }
