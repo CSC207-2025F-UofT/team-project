@@ -6,14 +6,20 @@ import Battle_Folder.InterfaceAdapter.BattleController;
 import Battle_Folder.InterfaceAdapter.BattlePresenter;
 import Battle_Folder.InterfaceAdapter.BattleViewModel;
 import Battle_Folder.UseCase.BattleInteractor;
-import entity.CardInfoFactory;
+import home.entities.CardInfoFactory;
 import entity.UserFactory;
 import frameworks_and_drivers.*;
 import frameworks_and_drivers.data_access.GitHubAPI;
+import home.entities.DisplayBoard;
+import home.interface_adapter.editDecks.EnterDeckController;
+import home.interface_adapter.editDecks.EnterDeckPresenter;
+import home.interface_adapter.editDecks.EnterDeckViewModel;
 import home.interface_adapter.queue.EnterQueueController;
 import home.interface_adapter.start_game.StartGameController;
 import home.interface_adapter.start_game.StartGamePresenter;
 import home.socket.Client;
+import home.use_case.editDeck.EditDeckInteractor;
+import home.use_case.editDeck.EditDeckOutputData;
 import home.use_case.queue.EnterQueueInputBoundary;
 import home.use_case.queue.EnterQueueInteractor;
 import home.use_case.queue.EnterQueueSocketBoundary;
@@ -21,6 +27,7 @@ import home.use_case.queue.EnterQueueSocketInteractor;
 import home.use_case.start_game.StartGameInputBoundary;
 import home.use_case.start_game.StartGameInteractor;
 import home.use_case.start_game.StartGameOutputBoundary;
+import home.views.DecksView;
 import home.views.HomeView;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.confirm_email.ConfirmEmailController;
@@ -65,10 +72,8 @@ import use_case.reset_password.ResetPasswordOutputBoundary;
 import use_case.userid_hasher.UserIDHasher;
 import use_case.verification.VerificationService;
 
-import javax.smartcardio.Card;
 import javax.swing.*;
 import java.awt.*;
-import java.util.ArrayList;
 
 
 public class AppBuilder{
@@ -77,6 +82,11 @@ public class AppBuilder{
     private final CardLayout cardLayout = new CardLayout();
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(mainPanel, cardLayout, viewManagerModel);
+
+    private EnterDeckViewModel enterDeckViewModel;
+    private EnterDeckController enterDeckController;
+    private EditDeckInteractor editDeckInteractor;
+    private DecksView enterDeckView;
 
     private VerificationService verificationService = new VerificationService(new MailjetEmailSender());
     private PendingRegistration pendingRegistration = new PendingRegistration();
@@ -156,6 +166,17 @@ public class AppBuilder{
     public AppBuilder addHomeView() {
         this.homeView = new HomeView();
         mainPanel.add(homeView, HomeView.VIEW_NAME);
+        return this;
+    }
+    public AppBuilder addEnterDeckUseCase(){
+        if (userSession.getCurrentUser() == null){return this;}
+        enterDeckViewModel = new EnterDeckViewModel();
+        editDeckInteractor = new EditDeckInteractor(new DisplayBoard(),
+                new DeckDataAccessObject(gitHubAPI, cardInfoFactory), new EnterDeckPresenter(enterDeckViewModel));
+        enterDeckController = new EnterDeckController(editDeckInteractor);
+        enterDeckView = new DecksView(enterDeckViewModel,
+                enterDeckController, userSession.getCurrentUser().getUsername());
+
         return this;
     }
 
@@ -242,6 +263,8 @@ public class AppBuilder{
 
         return this;
     }
+
+
 
     public JFrame build() {
         final JFrame application = new JFrame("");

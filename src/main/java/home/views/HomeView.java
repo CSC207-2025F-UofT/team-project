@@ -9,6 +9,7 @@ import javax.swing.*;
 public class HomeView extends JPanel {
     private final JButton battleButton;
     public final static String VIEW_NAME = "home";
+    private final JButton editDeckButton;
 
     public HomeView() {
 //        this.setLayout(new GridBagLayout());
@@ -16,8 +17,8 @@ public class HomeView extends JPanel {
 
         JButton editDeckButton = new JButton("Edit deck");
         this.battleButton = new JButton("Battle");
-
-        this.add(editDeckButton);
+        this.editDeckButton = editDeckButton;
+        this.add(this.editDeckButton);
         this.add(battleButton);
 
     }
@@ -28,5 +29,7 @@ public class HomeView extends JPanel {
         });
     }
 
-    public void addEnterDeckUseCase(EnterDeckController controller){}
+    public void addEnterDeckUseCase(EnterDeckController controller, String userID){
+        editDeckButton.addActionListener(e -> controller.execute(userID));
+    }
 }

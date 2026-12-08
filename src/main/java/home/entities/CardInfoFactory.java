@@ -1,9 +1,22 @@
-package entity;
+package home.entities;
 
 
 /**Heres our factory for these guys. Put in Capitilized first name of everyone here for the deck.  **/
 
 public class CardInfoFactory {
+    private static final String[] NAMES = {
+            "Flint", "Nathaniel", "Kobolds", "Erik", "Eliza", "Joey", "Tavira", "Eir", "Fennel",
+            "Skit and Biscuit", "Zombies", "Water Elemental", "Fire Elemental", "Basilisk", "Henry",
+            "Humboldt", "Astra", "Ourous", "Aleister", "Ozmo", "Effron", "Elias", "Soren", "Cleo",
+            "Ayvex", "Jax", "Leroux", "Vyke", "Heathrow", "Asher", "Melany", "Elzahar", "Boris",
+            "Talia", "Jungoon"
+    };
+
+    public static String[] allNames() {
+        return NAMES.clone();
+    }
+
+
     public static CardInfo makeInfo(String name){
         if (name.equals("Flint")){
             return new CardInfo("Flint", "Flint, The Fire Archer", 1, 200, 100, "");

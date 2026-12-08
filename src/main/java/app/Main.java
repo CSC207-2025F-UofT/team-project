@@ -16,6 +16,7 @@ public class Main {
                 .addForgotPasswordView()
                 .addResetPasswordView()
                 .addHomeView()
+                .addEnterDeckUseCase()
 //                .addBattleView()
 //                .addStartGameUseCase(new Client(new Socket("localhost", 5000)))
                 .addLoginUseCase()

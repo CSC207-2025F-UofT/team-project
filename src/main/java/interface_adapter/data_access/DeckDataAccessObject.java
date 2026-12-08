@@ -1,6 +1,6 @@
 package interface_adapter.data_access;
 
-import entity.CardInfoFactory;
+import home.entities.CardInfoFactory;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.data_access.DeckDataAccessInterface;

@@ -1,4 +1,4 @@
-package entity;
+package home.entities;
 
 /** Good morning Will! Use this for the displays, and display these things. The abilities will be blank for now,
  * but if they aren't empty, display the ability too! Otherwise, jut make it an empty string.
@@ -10,6 +10,9 @@ public class CardInfo {
     private final int hp;
     private final int atk;
     private final String abilityDescription;
+
+
+
 
     public CardInfo(String quickName, String fullName, int abilityCost, int hp, int atk, String abilityDescription) {
         this.quickName = quickName;
