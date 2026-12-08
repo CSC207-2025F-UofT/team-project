@@ -20,7 +20,7 @@ public class JournalHubView extends JPanel {
   private static final Color MUTED = new Color(105, 112, 132);
 
   private final Supplier<List<Trip>> tripsSupplier;
-  private final Consumer<String> openJournal;
+  private final Consumer<Trip> openJournal;
   private final JPanel content = new JPanel();
 
   private final DateTimeFormatter dateFormat =
@@ -28,7 +28,7 @@ public class JournalHubView extends JPanel {
 
   public JournalHubView(
       Supplier<List<Trip>> tripsSupplier,
-      Consumer<String> openJournal) {
+      Consumer<Trip> openJournal) {
 
     this.tripsSupplier = tripsSupplier;
     this.openJournal = openJournal;
@@ -149,7 +149,7 @@ public class JournalHubView extends JPanel {
         featured ? "Write Journal  →" : "Open Journal  →");
 
     writeButton.addActionListener(
-        e -> openJournal.accept(trip.getTripId()));
+        e -> openJournal.accept(trip));
 
     if (featured) {
       RoamlyStyle.primary(writeButton);

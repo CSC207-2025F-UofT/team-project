@@ -63,4 +63,30 @@ public class TripTest {
 
         assertEquals(date, trip.getEndDate());
     }
+
+    @Test
+    void isWithinTripDatesIncludesFirstAndLastDay() {
+        Trip trip = new Trip("trip-001", "user-001", "Tokyo",
+                LocalDate.of(2027, 1, 10), LocalDate.of(2027, 1, 15));
+
+        assertTrue(trip.isWithinTripDates(LocalDate.of(2027, 1, 10)));
+        assertTrue(trip.isWithinTripDates(LocalDate.of(2027, 1, 12)));
+        assertTrue(trip.isWithinTripDates(LocalDate.of(2027, 1, 15)));
+        assertFalse(trip.isWithinTripDates(LocalDate.of(2027, 1, 9)));
+        assertFalse(trip.isWithinTripDates(LocalDate.of(2027, 1, 16)));
+        assertFalse(trip.isWithinTripDates(null));
+    }
+
+    @Test
+    void dateDuringTripKeepsDatesInsideTheTrip() {
+        Trip trip = new Trip("trip-001", "user-001", "Tokyo",
+                LocalDate.of(2027, 1, 10), LocalDate.of(2027, 1, 15));
+
+        assertEquals(LocalDate.of(2027, 1, 12),
+                trip.dateDuringTrip(LocalDate.of(2027, 1, 12)));
+        assertEquals(LocalDate.of(2027, 1, 10),
+                trip.dateDuringTrip(LocalDate.of(2026, 12, 1)));
+        assertEquals(LocalDate.of(2027, 1, 10),
+                trip.dateDuringTrip(LocalDate.of(2027, 2, 1)));
+    }
 }

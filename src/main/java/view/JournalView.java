@@ -1,6 +1,7 @@
 package view;
 
 import entity.JournalEntry;
+import entity.Trip;
 import interface_adapter.journal.ExportJournalController;
 import interface_adapter.journal.JournalViewModel;
 import interface_adapter.journal.SearchLocationController;
@@ -98,6 +99,12 @@ public class JournalView extends JPanel implements PropertyChangeListener {
         locationField.setText("");
         viewModel.clear();
         updateView();
+    }
+
+    // Opens the journal for a trip on today's date, or on the trip's first day if today is outside it.
+    public void openTrip(Trip trip) {
+        setTripId(trip.getTripId());
+        setDate(trip.dateDuringTrip(LocalDate.now()));
     }
 
     public void setDate(LocalDate date) {

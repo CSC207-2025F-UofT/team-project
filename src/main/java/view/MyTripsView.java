@@ -29,10 +29,10 @@ public class MyTripsView extends JPanel
     private final UpdateTripController updateController;
     private final GetTripsViewModel viewModel;
     private final Supplier<String> userIdSupplier;
-    private final Consumer<String> openPackingChecklist;
+    private Consumer<String> openPackingChecklist;
 
-    private Consumer<String> openActivities = tripId -> {};
-    private Consumer<String> openJournal = tripId -> {};
+    private Consumer<Trip> openActivities = trip -> {};
+    private Consumer<Trip> openJournal = trip -> {};
     private Runnable openCreateTrip = () -> {};
 
     private final JButton newTripButton =
@@ -110,12 +110,17 @@ public class MyTripsView extends JPanel
         newTripButton.setVisible(true);
     }
 
-    public void setOpenActivities(Consumer<String> callback) {
+    public void setOpenPackingChecklist(Consumer<String> callback) {
+        this.openPackingChecklist =
+                java.util.Objects.requireNonNull(callback);
+    }
+
+    public void setOpenActivities(Consumer<Trip> callback) {
         this.openActivities =
                 java.util.Objects.requireNonNull(callback);
     }
 
-    public void setOpenJournal(Consumer<String> callback) {
+    public void setOpenJournal(Consumer<Trip> callback) {
         this.openJournal =
                 java.util.Objects.requireNonNull(callback);
     }
@@ -234,11 +239,11 @@ public class MyTripsView extends JPanel
 
         JButton activitiesButton = new JButton("Activities");
         activitiesButton.addActionListener(
-                e -> openActivities.accept(trip.getTripId()));
+                e -> openActivities.accept(trip));
 
         JButton journalButton = new JButton("Journal");
         journalButton.addActionListener(
-                e -> openJournal.accept(trip.getTripId()));
+                e -> openJournal.accept(trip));
 
         JButton editButton = new JButton("Edit");
         editButton.addActionListener(e -> editTrip(trip));
