@@ -5,25 +5,25 @@ package interface_adapter.analyze_tracks;
  */
 public class ChartSlice {
 
-    private final String label;
-    private final int count;
+  private final String label;
+  private final int count;
 
-    /**
-     * Creates a slice.
-     *
-     * @param label the artist or group shown on the slice
-     * @param count how many tracks the slice covers
-     */
-    public ChartSlice(String label, int count) {
-        this.label = label;
-        this.count = count;
-    }
+  /**
+   * Creates a slice.
+   *
+   * @param label the artist or group shown on the slice
+   * @param count how many tracks the slice covers
+   */
+  public ChartSlice(String label, int count) {
+    this.label = label;
+    this.count = count;
+  }
 
-    public String getLabel() {
-        return label;
-    }
+  public String getLabel() {
+    return label;
+  }
 
-    public int getCount() {
-        return count;
-    }
+  public int getCount() {
+    return count;
+  }
 }

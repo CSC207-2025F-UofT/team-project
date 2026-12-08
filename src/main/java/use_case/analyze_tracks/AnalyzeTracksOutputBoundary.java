@@ -5,17 +5,17 @@ package use_case.analyze_tracks;
  */
 public interface AnalyzeTracksOutputBoundary {
 
-    /**
-     * Presents the computed artist frequencies.
-     *
-     * @param outputData the frequencies and how many tracks they cover
-     */
-    void prepareSuccessView(AnalyzeTracksOutputData outputData);
+  /**
+   * Presents the computed artist frequencies.
+   *
+   * @param outputData the frequencies and how many tracks they cover
+   */
+  void prepareSuccessView(AnalyzeTracksOutputData outputData);
 
-    /**
-     * Presents why no analysis could be produced.
-     *
-     * @param errorMessage the explanation for the user
-     */
-    void prepareFailView(String errorMessage);
+  /**
+   * Presents why no analysis could be produced.
+   *
+   * @param errorMessage the explanation for the user
+   */
+  void prepareFailView(String errorMessage);
 }

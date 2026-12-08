@@ -10,20 +10,20 @@ import java.util.List;
  */
 public class AnalyzeTracksInputData {
 
-    private final List<Song> songs;
+  private final List<Song> songs;
 
-    /**
-     * Creates the input data.
-     *
-     * @param songs the songs to analyze (null is treated as no songs)
-     */
-    public AnalyzeTracksInputData(List<Song> songs) {
-        this.songs = songs == null
-                ? Collections.<Song>emptyList()
-                : Collections.unmodifiableList(new ArrayList<>(songs));
-    }
+  /**
+   * Creates the input data.
+   *
+   * @param songs the songs to analyze (null is treated as no songs)
+   */
+  public AnalyzeTracksInputData(List<Song> songs) {
+    this.songs = songs == null
+        ? Collections.<Song>emptyList()
+        : Collections.unmodifiableList(new ArrayList<>(songs));
+  }
 
-    public List<Song> getSongs() {
-        return songs;
-    }
+  public List<Song> getSongs() {
+    return songs;
+  }
 }

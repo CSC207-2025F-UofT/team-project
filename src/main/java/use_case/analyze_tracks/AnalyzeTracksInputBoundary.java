@@ -5,10 +5,10 @@ package use_case.analyze_tracks;
  */
 public interface AnalyzeTracksInputBoundary {
 
-    /**
-     * Counts how often each artist appears across the given songs.
-     *
-     * @param inputData the songs to analyze
-     */
-    void execute(AnalyzeTracksInputData inputData);
+  /**
+   * Counts how often each artist appears across the given songs.
+   *
+   * @param inputData the songs to analyze
+   */
+  void execute(AnalyzeTracksInputData inputData);
 }
