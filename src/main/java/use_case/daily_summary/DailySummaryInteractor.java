@@ -99,7 +99,7 @@ public class DailySummaryInteractor
      *
      * @param plan the daily meal plan
      * @param schedule the meal schedule
-     * @return the resulting list<meal summary data>
+     * @return the resulting list of meal summaries
      */
     private List<MealSummaryData> buildPlannedMeals(
             DailyMealPlan plan,
@@ -139,7 +139,7 @@ public class DailySummaryInteractor
      * Builds nutritional summaries for recorded meal slots.
      *
      * @param log the daily food log
-     * @return the resulting list<meal summary data>
+     * @return the resulting list of meal summaries
      */
     private List<MealSummaryData> buildActualMeals(DailyFoodLog log) {
         Map<String, String> slots = new LinkedHashMap<>();

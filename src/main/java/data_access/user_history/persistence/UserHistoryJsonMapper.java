@@ -113,7 +113,7 @@ public final class UserHistoryJsonMapper {
      * Converts the supplied value to portion data list.
      *
      * @param portions the portions
-     * @return the resulting list<portion data>
+     * @return the resulting list of portion data objects
      */
     private static List<PortionData> toPortionDataList(
             List<FoodPortion> portions) {
@@ -131,7 +131,7 @@ public final class UserHistoryJsonMapper {
      * Converts the supplied value to food portion list.
      *
      * @param portions the portions
-     * @return the resulting list<food portion>
+     * @return the resulting list of food portions
      */
     private static List<FoodPortion> toFoodPortionList(
             List<PortionData> portions) {
@@ -391,14 +391,6 @@ public final class UserHistoryJsonMapper {
             LocalDate date,
             FoodLogData data) {
 
-        /**
-         * Converts the supplied value to daily food log.
-         *
-         * @param date the selected calendar date
-         * @param data the data to convert or validate
-         * @param null the null
-         * @return the resulting return
-         */
         return toDailyFoodLog(date, data, null);
     }
 
