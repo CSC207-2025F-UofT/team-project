@@ -1,3 +1,5 @@
+import View.MainPage.MainPage;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -43,13 +45,18 @@ public class Landingpage {
         JPanel buttons = new JPanel();
         JButton signup = new JButton("Sign Up");
         buttons.add(signup);
-        buttons.add(new JButton("Log In"));
+        JButton loginButton = new JButton("Log In");
+        buttons.add(loginButton);
         login.add(buttons);
         frame.add(login);
         signup.addActionListener(e ->{
                 Signup signupPage= new Signup();
                 frame.dispose();
             });
+        loginButton.addActionListener(a ->{
+            MainPage mainPage = new MainPage();
+            frame.dispose();
+        });
 
 
 

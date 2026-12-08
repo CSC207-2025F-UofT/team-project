@@ -1,5 +1,7 @@
 package View.ProfileSetup;
 
+import View.MainPage.MainPage;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -42,7 +44,7 @@ public class Preference {
         button.add(next);
         general.add(button);
         next.addActionListener(e ->{
-            VisibleProfileInfo view_profile = new VisibleProfileInfo();
+            MainPage mainPage = new MainPage();;
             frame.dispose();
         });
         frame.add(general);
