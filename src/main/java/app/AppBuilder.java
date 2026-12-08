@@ -134,7 +134,11 @@ public class AppBuilder{
         BattlePresenter presenter = new BattlePresenter(this.battleViewModel);
         BattleInteractor interactor = new BattleInteractor(new Board(), presenter);
         BattleController controller = new BattleController(interactor);
-        this.battleView = new BattleView(this.battleViewModel, controller);
+        String[] cards1 = {"Skit and Biscuit", "Flint", "Eliza", "Boris", "Eir", "Heathrow"};
+        String [] cards2 = {"Nathaniel", "Henry", "Jax", "Cleo", "Joey", "Melany"};
+        String[] cards3 = {"Battle Training", "Chain Lightning", "Hex"};
+        String[] cards4 = {"Healing Spring", "Smite", "Firebolt"};
+        this.battleView = new BattleView(this.battleViewModel, controller, cards1, cards2, cards3, cards4);
         mainPanel.add(battleView, BattleViewModel.VIEW_NAME);
         return this;
     }

@@ -15,6 +15,9 @@ public class BattleOutputData {
         public final boolean onFieldAction;
         public final boolean onFieldBattle;
         public final boolean ready;
+        public boolean onFieldSpell = false;
+        public String spellEffect = "";
+        public boolean harmful = false;
 
         public CardData(String name, int hp, int atk, int cost, int charges, int abilityCost, boolean inHand, boolean onFieldPrep, boolean onFieldAction, boolean onFieldBattle, boolean ready) {
             this.name = name;
@@ -29,6 +32,11 @@ public class BattleOutputData {
             this.onFieldBattle = onFieldBattle;
             this.ready = ready;
         }
+
+        public void setSpellEffect(String spellEffect){
+            onFieldSpell = true;
+            this.spellEffect = spellEffect;}
+        public void setHarmful(boolean harmful){this.harmful = harmful;}
     }
 
     public final String[] layout;
