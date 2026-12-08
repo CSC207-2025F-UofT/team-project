@@ -7,7 +7,7 @@ import entity.AnnotationPosition;
  * Interactor responsible for adding annotations to documents.
  */
 public final class AddAnnotationInteractor
-  implements AddAnnotationInputBoundary {
+    implements AddAnnotationInputBoundary {
   /** Data access used to persist annotations. */
   private final AddAnnotationDataAccessInterface annotationDataAccess;
   /** Output boundary used to present use-case results. */
@@ -41,8 +41,10 @@ public final class AddAnnotationInteractor
               inputData.getLatex(),
               inputData.getKind(),
               inputData.getRefersTo());
+      // Reject unmatched math delimiters so a note that cannot be displayed is never stored.
+      NoteContentParser.validate(annotation.getLatex());
       annotationDataAccess.save(annotation);
-        output.prepareSuccessView(
+      output.prepareSuccessView(
           new AddAnnotationOutputData(annotation.getId()));
     } catch (RuntimeException exception) {
       output.prepareFailView(exception.getMessage());

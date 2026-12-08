@@ -61,6 +61,43 @@ class AddAnnotationInteractorTest {
   }
 
   @Test
+  void savesNoteWithMarkedMath() {
+    AtomicReference<Annotation> saved = new AtomicReference<>();
+    RecordingOutput output = new RecordingOutput();
+    AddAnnotationInteractor interactor = new AddAnnotationInteractor(saved::set, output);
+
+    interactor.addAnnotation(noteSaying("Costs $5, and \\(x^2\\) grows"));
+
+    assertEquals("Costs $5, and \\(x^2\\) grows", saved.get().getLatex());
+    assertNotNull(output.success);
+    assertNull(output.failure);
+  }
+
+  @Test
+  void rejectsUnclosedMathWithoutSaving() {
+    AtomicReference<Annotation> saved = new AtomicReference<>();
+    RecordingOutput output = new RecordingOutput();
+    AddAnnotationInteractor interactor = new AddAnnotationInteractor(saved::set, output);
+
+    interactor.addAnnotation(noteSaying("Area is \\(\\pi r^2"));
+
+    assertNull(saved.get());
+    assertNull(output.success);
+    assertEquals(
+        "Math started with \\( is never closed. Add \\) after it.", output.failure);
+  }
+
+  private static AddAnnotationInputData noteSaying(String content) {
+    return new AddAnnotationInputData(
+        "document-1",
+        1,
+        new AddAnnotationPositionInputData(0.5, 0.5, null, null),
+        content,
+        "manual",
+        null);
+  }
+
+  @Test
   void reportsDataAccessFailure() {
     RecordingOutput output = new RecordingOutput();
     AddAnnotationDataAccessInterface dataAccess =
