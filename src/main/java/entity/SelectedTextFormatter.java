@@ -61,6 +61,18 @@ public final class SelectedTextFormatter {
     return out.toString();
   }
 
+  /**
+   * Returns whether a glyph contributes text to {@link #format}. Spaces and breaks only
+   * separate text, and a character that cleans to nothing (such as a piece of a large
+   * math symbol) is never copied.
+   *
+   * @param glyph the glyph
+   * @return true if copying the glyph produces visible text
+   */
+  public boolean isCopyable(final TextGlyph glyph) {
+    return glyph.getKind() == TextGlyph.Kind.CHAR && !clean(glyph.getText()).trim().isEmpty();
+  }
+
   /** Writes the separator owed before {@code next}, now that we know what follows. */
   private static void applyPending(
       final StringBuilder out, final Pending pending, final String next) {
