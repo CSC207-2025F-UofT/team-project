@@ -19,7 +19,7 @@ public class ImportSyllabusInteractor implements ImportSyllabusInputBoundary {
 
     private final ImportSyllabusDataAccessInterface dataAccess;
     private final ImportSyllabusOutputBoundary presenter;
-    private final SyllabusParser parser;
+    private final SyllabusParserPort parser;
 
     /**
      * Creates the interactor.
@@ -30,7 +30,7 @@ public class ImportSyllabusInteractor implements ImportSyllabusInputBoundary {
      */
     public ImportSyllabusInteractor(ImportSyllabusDataAccessInterface dataAccess,
                                     ImportSyllabusOutputBoundary presenter,
-                                    SyllabusParser parser) {
+                                    SyllabusParserPort parser) {
         this.dataAccess = dataAccess;
         this.presenter = presenter;
         this.parser = parser;

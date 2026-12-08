@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * {@code 15%}. Whatever remains on the line is the assessment name. Lines without a
  * recognisable date are ignored and counted so the user can be told.</p>
  */
-public final class SyllabusParser {
+public final class SyllabusParser implements SyllabusParserPort {
     private static final Pattern ISO_DATE = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})");
     private static final Pattern MONTH_DAY = Pattern.compile(
             "(?i)\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?"
