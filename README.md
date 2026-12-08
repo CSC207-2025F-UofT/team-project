@@ -46,7 +46,7 @@ Set `QUERCUS_API_KEY` in the environment before launching to enable this source.
 
 Syllabus import supports a bundled plain-text sample and user-selected text/CSV-style files. The parser recognizes common ISO, slash, and month-name dates and percentage weights. It previews parsed rows before confirmation; rows can be selected and corrected. Duplicate course/name/date rows are skipped. **PDF text extraction is not implemented.**
 
-Search sanitizes text to lowercase letters, digits, and spaces. Suggestions are ranked with a simple weight: incomplete events receive 2 and completed events receive 1, then earlier dates and titles break ties. The compressed prefix tree is built from the stored events on startup and rebuilt after event changes. Each indexed event has its ID appended to its indexed path so removal can target one event without removing similarly named events.
+Search sanitizes text to lowercase letters, digits, and spaces. Suggestions are ranked with a simple weight: incomplete events receive 2 and completed events receive 1, then earlier dates and titles break ties. The compressed prefix tree is built from the stored events on startup and rebuilt after event changes. Each indexed path includes the event ID; the current implementation rebuilds the trees after a change instead of removing a broad shared prefix, so similar event titles remain indexed.
 
 ## Persistence
 
