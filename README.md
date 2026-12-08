@@ -27,7 +27,9 @@ Recreation & Competition
 
 ### Description:
 Cuble is a Daily Rubik's Cube Challenge game, providing daily scrambles for users, inspired by Wordle. Users can track their daily scramble progress and view their global rankings in a range of official WCA events.
+
 ---
+
 ## User Stories
 ### User Story 1
 As a cuber, I want to solve the daily scramble (Tanish)
