@@ -225,7 +225,7 @@ so all users solve the same scramble.
 - **JDK 11** or newer
 - **Maven**
 - An internet connection, since accounts, scrambles and solves are stored in a MongoDB Atlas database
-- A **MongoDB connection string** (see Step 2)
+- A **MongoDB connection string** (see Step 1)
 
 
 ### 1. Set the database connection
