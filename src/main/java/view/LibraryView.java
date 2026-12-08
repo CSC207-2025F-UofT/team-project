@@ -17,7 +17,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
@@ -36,9 +36,8 @@ public class LibraryView extends JPanel implements LibraryViewModelListener {
 
     private static final int SIDEBAR_WIDTH = 220;
 
-    private final LibraryViewModel viewModel;
     private LibraryController controller;
-    private IntSupplier selectedSongRowSupplier;
+    private Supplier<int[]> selectedSongRowsSupplier;
 
     private final DefaultListModel<PlaylistItem> listModel = new DefaultListModel<>();
     private final JList<PlaylistItem> playlistList = new JList<>(listModel);
@@ -55,8 +54,7 @@ public class LibraryView extends JPanel implements LibraryViewModelListener {
      * @param viewModel the observable library view model
      */
     public LibraryView(LibraryViewModel viewModel) {
-        this.viewModel = viewModel;
-        this.viewModel.addListener(this);
+        viewModel.addListener(this);
 
         setLayout(new BorderLayout(0, 8));
         setPreferredSize(new Dimension(SIDEBAR_WIDTH, 460));
@@ -149,51 +147,94 @@ public class LibraryView extends JPanel implements LibraryViewModelListener {
         addSongButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent evt) {
-                if (controller == null) {
-                    return;
-                }
-                final int selectedRow = selectedSongRowSupplier == null
-                        ? -1
-                        : selectedSongRowSupplier.getAsInt();
-                if (selectedRow < 0) {
-                    showLocalError("Select a song in the table first.");
-                    return;
-                }
-
-                final List<PlaylistItem> editablePlaylists = getEditablePlaylists();
-                if (editablePlaylists.isEmpty()) {
-                    showLocalError("Create a playlist first.");
-                    return;
-                }
-
-                final PlaylistItem[] options = editablePlaylists.toArray(
-                        new PlaylistItem[editablePlaylists.size()]);
-                final PlaylistItem chosen = (PlaylistItem) JOptionPane.showInputDialog(
-                        LibraryView.this,
-                        "Add selected song to which playlist?",
-                        "Add to Playlist",
-                        JOptionPane.PLAIN_MESSAGE,
-                        null,
-                        options,
-                        options[0]);
-                if (chosen != null) {
-                    controller.addSelectedSongToPlaylist(chosen.getId(), selectedRow);
-                }
+                promptAddSelectedSongsToPlaylist();
             }
         });
 
         removeSongButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent evt) {
-                if (controller == null) {
-                    return;
-                }
-                final int selectedRow = selectedSongRowSupplier == null
-                        ? -1
-                        : selectedSongRowSupplier.getAsInt();
-                controller.removeSelectedSongFromOpenPlaylist(selectedRow);
+                removeSelectedSongs();
             }
         });
+    }
+
+    /**
+     * Prompts the user to pick an existing editable playlist and adds all selected songs to it.
+     */
+    public void promptAddSelectedSongsToPlaylist() {
+        if (controller == null) {
+            return;
+        }
+        final int[] selectedRows = selectedSongRowsSupplier == null
+                ? new int[0]
+                : selectedSongRowsSupplier.get();
+        if (selectedRows.length == 0) {
+            showLocalError("Select one or more songs in the table first.");
+            return;
+        }
+
+        final List<PlaylistItem> editablePlaylists = getEditablePlaylists();
+        if (editablePlaylists.isEmpty()) {
+            showLocalError("Create a playlist first.");
+            return;
+        }
+
+        final PlaylistItem[] options = editablePlaylists.toArray(
+                new PlaylistItem[editablePlaylists.size()]);
+        final String prompt = selectedRows.length == 1
+                ? "Add selected song to which playlist?"
+                : "Add " + selectedRows.length + " selected songs to which playlist?";
+        final PlaylistItem chosen = (PlaylistItem) JOptionPane.showInputDialog(
+                LibraryView.this,
+                prompt,
+                "Add to Playlist",
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                options,
+                options[0]);
+        if (chosen != null) {
+            controller.addSelectedSongsToPlaylist(chosen.getId(), selectedRows);
+        }
+    }
+
+    /**
+     * Prompts the user for a playlist name and creates a new playlist containing all selected songs.
+     */
+    public void promptCreatePlaylistFromSelectedSongs() {
+        if (controller == null) {
+            return;
+        }
+        final int[] selectedRows = selectedSongRowsSupplier == null
+                ? new int[0]
+                : selectedSongRowsSupplier.get();
+        if (selectedRows.length == 0) {
+            showLocalError("Select one or more songs in the table first.");
+            return;
+        }
+
+        final String name = JOptionPane.showInputDialog(
+                LibraryView.this,
+                "Create new playlist with " + selectedRows.length
+                        + (selectedRows.length == 1 ? " song:" : " songs:"),
+                "New Playlist from Selection",
+                JOptionPane.PLAIN_MESSAGE);
+        if (name != null) {
+            controller.createPlaylistFromSelectedSongs(name, selectedRows);
+        }
+    }
+
+    /**
+     * Removes all currently selected songs from the open editable playlist.
+     */
+    public void removeSelectedSongs() {
+        if (controller == null) {
+            return;
+        }
+        final int[] selectedRows = selectedSongRowsSupplier == null
+                ? new int[0]
+                : selectedSongRowsSupplier.get();
+        controller.removeSelectedSongsFromOpenPlaylist(selectedRows);
     }
 
     private List<PlaylistItem> getEditablePlaylists() {
@@ -216,8 +257,8 @@ public class LibraryView extends JPanel implements LibraryViewModelListener {
         this.controller = controller;
     }
 
-    public void setSelectedSongRowSupplier(IntSupplier selectedSongRowSupplier) {
-        this.selectedSongRowSupplier = selectedSongRowSupplier;
+    public void setSelectedSongRowsSupplier(Supplier<int[]> selectedSongRowsSupplier) {
+        this.selectedSongRowsSupplier = selectedSongRowsSupplier;
     }
 
     @Override

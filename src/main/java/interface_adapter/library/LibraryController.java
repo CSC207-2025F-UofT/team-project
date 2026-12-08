@@ -2,6 +2,8 @@ package interface_adapter.library;
 
 import entity.Song;
 import interface_adapter.song_collection.SongCollectionState;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import use_case.library.LibraryInputBoundary;
@@ -82,5 +84,44 @@ public class LibraryController {
             return null;
         }
         return songs.get(selectedRowIndex);
+    }
+
+    public void createPlaylistFromSelectedSongs(String playlistName, int[] selectedModelRows) {
+        interactor.createPlaylistWithSongs(playlistName, resolveSelectedSongs(selectedModelRows));
+    }
+
+    public void addSelectedSongsToPlaylist(String targetPlaylistId, int[] selectedModelRows) {
+        interactor.addSongsToPlaylist(targetPlaylistId, resolveSelectedSongs(selectedModelRows));
+    }
+
+    public void removeSelectedSongsFromOpenPlaylist(int[] selectedModelRows) {
+        final SongCollectionState state = songCollectionStateSupplier == null
+                ? null
+                : songCollectionStateSupplier.get();
+        final String openPlaylistId = state == null ? "" : state.getActivePlaylistId();
+        final List<String> ids = new ArrayList<>();
+        for (Song song : resolveSelectedSongs(selectedModelRows)) {
+            ids.add(song.getSpotifyId());
+        }
+        interactor.removeSongsFromPlaylist(openPlaylistId, ids);
+    }
+
+    private List<Song> resolveSelectedSongs(int[] selectedModelRows) {
+        final List<Song> selected = new ArrayList<>();
+        if (selectedModelRows == null || selectedModelRows.length == 0
+                || songCollectionStateSupplier == null) {
+            return selected;
+        }
+        final SongCollectionState state = songCollectionStateSupplier.get();
+        if (state == null) {
+            return selected;
+        }
+        final List<Song> songs = state.getSourceSongs();
+        for (int rowIndex : selectedModelRows) {
+            if (rowIndex >= 0 && rowIndex < songs.size()) {
+                selected.add(songs.get(rowIndex));
+            }
+        }
+        return selected;
     }
 }

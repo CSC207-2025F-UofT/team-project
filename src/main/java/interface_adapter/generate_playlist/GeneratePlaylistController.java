@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import use_case.generate_playlist.GeneratePlaylistInputBoundary;
 import use_case.generate_playlist.GeneratePlaylistInputData;
@@ -19,28 +20,24 @@ public class GeneratePlaylistController {
 
     private final GeneratePlaylistInputBoundary interactor;
     private final Supplier<List<Song>> seedSongsSupplier;
+    private final Function<String, List<Song>> seedSourceResolver;
     private final ExecutorService executor;
 
-    /**
-     * Constructs a controller that uses the user's stored liked songs.
-     *
-     * @param interactor the use case input boundary
-     */
     public GeneratePlaylistController(GeneratePlaylistInputBoundary interactor) {
-        this(interactor, null);
+        this(interactor, null, null);
     }
 
-    /**
-     * Constructs a controller backed by a single-threaded daemon executor and an
-     * optional supplier of seed songs (such as the active SongCollectionViewModel).
-     *
-     * @param interactor        the use case input boundary
-     * @param seedSongsSupplier supplies seed songs from the currently displayed collection
-     */
     public GeneratePlaylistController(GeneratePlaylistInputBoundary interactor,
                                       Supplier<List<Song>> seedSongsSupplier) {
+        this(interactor, seedSongsSupplier, null);
+    }
+
+    public GeneratePlaylistController(GeneratePlaylistInputBoundary interactor,
+                                      Supplier<List<Song>> seedSongsSupplier,
+                                      Function<String, List<Song>> seedSourceResolver) {
         this.interactor = interactor;
         this.seedSongsSupplier = seedSongsSupplier;
+        this.seedSourceResolver = seedSourceResolver;
         this.executor = Executors.newSingleThreadExecutor(new ThreadFactory() {
             @Override
             public Thread newThread(Runnable runnable) {
@@ -51,15 +48,6 @@ public class GeneratePlaylistController {
         });
     }
 
-    /**
-     * Triggers personalized playlist generation using the active song collection
-     * (falling back to liked songs if the collection is empty).
-     *
-     * @param playlistName desired name for the playlist (blank uses default)
-     * @param genreFilter  optional genre filter
-     * @param artistFilter optional artist filter
-     * @param playlistSize target number of tracks
-     */
     public void execute(final String playlistName,
                         final String genreFilter,
                         final String artistFilter,
@@ -70,15 +58,22 @@ public class GeneratePlaylistController {
         execute(playlistName, genreFilter, artistFilter, playlistSize, seeds);
     }
 
-    /**
-     * Triggers personalized playlist generation with an explicit seed song list.
-     *
-     * @param playlistName desired name for the playlist (blank uses default)
-     * @param genreFilter  optional genre filter
-     * @param artistFilter optional artist filter
-     * @param playlistSize target number of tracks
-     * @param seedSongs    optional seed songs (null or empty falls back to liked songs)
-     */
+    public void execute(final String playlistName,
+                        final String genreFilter,
+                        final String artistFilter,
+                        final int playlistSize,
+                        final String sourceId) {
+        final List<Song> seeds;
+        if (seedSourceResolver != null && sourceId != null && !sourceId.isEmpty()) {
+            seeds = seedSourceResolver.apply(sourceId);
+        } else if (seedSongsSupplier != null) {
+            seeds = seedSongsSupplier.get();
+        } else {
+            seeds = Collections.emptyList();
+        }
+        execute(playlistName, genreFilter, artistFilter, playlistSize, seeds);
+    }
+
     public void execute(final String playlistName,
                         final String genreFilter,
                         final String artistFilter,

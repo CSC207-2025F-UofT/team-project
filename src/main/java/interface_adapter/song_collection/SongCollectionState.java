@@ -14,6 +14,7 @@ public class SongCollectionState {
   private List<Song> sourceSongs = Collections.emptyList();
   private String message = "";
   private String activePlaylistId = "";
+  private boolean activePlaylistEditable;
 
   /**
    * Creates a copy of the given state.
@@ -25,6 +26,7 @@ public class SongCollectionState {
     sourceSongs = copy.sourceSongs;
     message = copy.message;
     activePlaylistId = copy.activePlaylistId;
+    activePlaylistEditable = copy.activePlaylistEditable;
   }
 
   /**
@@ -81,5 +83,16 @@ public class SongCollectionState {
 
   public void setActivePlaylistId(String activePlaylistId) {
     this.activePlaylistId = activePlaylistId == null ? "" : activePlaylistId;
+    if (this.activePlaylistId.isEmpty()) {
+      this.activePlaylistEditable = false;
+    }
+  }
+
+  public boolean isActivePlaylistEditable() {
+    return activePlaylistEditable;
+  }
+
+  public void setActivePlaylistEditable(boolean activePlaylistEditable) {
+    this.activePlaylistEditable = activePlaylistEditable;
   }
 }

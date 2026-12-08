@@ -273,6 +273,31 @@ class LibraryInteractorTest {
         }
     }
 
+    @Test
+    void createPlaylistWithSongsDeduplicatesAndOpens() {
+        interactor.createPlaylistWithSongs("Curated Mix", Arrays.asList(songA, songB, songA));
+
+        assertNull(presenter.lastError);
+        assertEquals(1, playlistDao.getPlaylists("arjun").size());
+        assertEquals(2, presenter.lastTracks.getSongs().size());
+    }
+
+    @Test
+    void addAndRemoveMultipleSongsWorks() {
+        playlistDao.savePlaylist("arjun",
+                new Playlist("pl-1", "Batch", Collections.singletonList(songA)));
+
+        interactor.addSongsToPlaylist("pl-1", Arrays.asList(songA, songB));
+        assertNull(presenter.lastError);
+        assertEquals(2, playlistDao.getPlaylistById("arjun", "pl-1").getSongs().size());
+
+        presenter.reset();
+        interactor.removeSongsFromPlaylist("pl-1",
+                Arrays.asList(songA.getSpotifyId(), songB.getSpotifyId()));
+        assertNull(presenter.lastError);
+        assertTrue(playlistDao.getPlaylistById("arjun", "pl-1").getSongs().isEmpty());
+    }
+
     private static final class RecordingLibraryPresenter implements LibraryOutputBoundary {
         private LibraryOutputData lastLibrary;
         private PlaylistTracksOutputData lastTracks;

@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.UUID;
 import use_case.common.CurrentUserDataAccessInterface;
 import use_case.generate_playlist.LikedSongsDataAccessInterface;
+import java.util.HashSet;
+import java.util.Set;
+
 
 /**
  * Interactor for the Library use case. Manages viewing Liked Songs and saved playlists,
@@ -223,6 +226,156 @@ public class LibraryInteractor implements LibraryInputBoundary {
                 userId, "Deleted playlist \"" + existing.getName() + "\"."));
         presenter.presentPlaylistTracks(new PlaylistTracksOutputData(
                 "", "", Collections.<Song>emptyList(), false));
+    }
+
+    @Override
+    public void createPlaylistWithSongs(String playlistName, List<Song> songs) {
+        final String userId = currentUserDataAccess.getCurrentUserId();
+        if (userId == null) {
+            presenter.prepareFailView(NOT_LOGGED_IN_ERROR);
+            return;
+        }
+
+        final String trimmed = playlistName == null ? "" : playlistName.trim();
+        if (trimmed.isEmpty()) {
+            presenter.prepareFailView("Playlist name cannot be empty.");
+            return;
+        }
+        if (LIKED_SONGS_NAME.equalsIgnoreCase(trimmed)) {
+            presenter.prepareFailView("\"Liked Songs\" is a reserved playlist name.");
+            return;
+        }
+        for (Playlist existing : getPlaylistsSafe(userId)) {
+            if (existing.getName().equalsIgnoreCase(trimmed)) {
+                presenter.prepareFailView(
+                        "A playlist named \"" + trimmed + "\" already exists.");
+                return;
+            }
+        }
+
+        final List<Song> uniqueSongs = new ArrayList<>();
+        final Set<String> seenIds = new HashSet<>();
+        if (songs != null) {
+            for (Song song : songs) {
+                if (song != null && seenIds.add(song.getSpotifyId())) {
+                    uniqueSongs.add(song);
+                }
+            }
+        }
+
+        final Playlist created = new Playlist(
+                UUID.randomUUID().toString(), trimmed, uniqueSongs);
+        playlistDataAccess.savePlaylist(userId, created);
+
+        presenter.presentLibrary(buildLibraryOutput(
+                userId,
+                "Created \"" + trimmed + "\" with " + uniqueSongs.size()
+                        + (uniqueSongs.size() == 1 ? " song." : " songs.")));
+        presenter.presentPlaylistTracks(new PlaylistTracksOutputData(
+                created.getId(), created.getName(), created.getSongs(), true));
+    }
+
+    @Override
+    public void addSongsToPlaylist(String playlistId, List<Song> songs) {
+        final String userId = currentUserDataAccess.getCurrentUserId();
+        if (userId == null) {
+            presenter.prepareFailView(NOT_LOGGED_IN_ERROR);
+            return;
+        }
+        if (songs == null || songs.isEmpty()) {
+            presenter.prepareFailView("Select at least one song to add.");
+            return;
+        }
+        if (LIKED_SONGS_ID.equals(playlistId)) {
+            presenter.prepareFailView("Songs cannot be added directly to Liked Songs.");
+            return;
+        }
+
+        final Playlist playlist = playlistDataAccess.getPlaylistById(userId, playlistId);
+        if (playlist == null) {
+            presenter.prepareFailView("Choose a valid playlist to add songs to.");
+            return;
+        }
+
+        final Set<String> existingIds = new HashSet<>();
+        for (Song existing : playlist.getSongs()) {
+            existingIds.add(existing.getSpotifyId());
+        }
+
+        final List<Song> updatedSongs = new ArrayList<>(playlist.getSongs());
+        int addedCount = 0;
+        for (Song song : songs) {
+            if (song != null && existingIds.add(song.getSpotifyId())) {
+                updatedSongs.add(song);
+                addedCount++;
+            }
+        }
+
+        if (addedCount == 0) {
+            presenter.prepareFailView("Selected songs are already in \""
+                    + playlist.getName() + "\".");
+            return;
+        }
+
+        final Playlist updated = new Playlist(playlist.getId(), playlist.getName(), updatedSongs);
+        playlistDataAccess.savePlaylist(userId, updated);
+
+        final int skipped = songs.size() - addedCount;
+        final String suffix = skipped > 0 ? " (" + skipped + " already present)." : ".";
+        presenter.presentLibrary(buildLibraryOutput(
+                userId,
+                "Added " + addedCount + (addedCount == 1 ? " song" : " songs")
+                        + " to \"" + playlist.getName() + "\"" + suffix));
+    }
+
+    @Override
+    public void removeSongsFromPlaylist(String playlistId, List<String> spotifyIds) {
+        final String userId = currentUserDataAccess.getCurrentUserId();
+        if (userId == null) {
+            presenter.prepareFailView(NOT_LOGGED_IN_ERROR);
+            return;
+        }
+        if (LIKED_SONGS_ID.equals(playlistId)) {
+            presenter.prepareFailView("Songs cannot be removed from Liked Songs here.");
+            return;
+        }
+        if (spotifyIds == null || spotifyIds.isEmpty()) {
+            presenter.prepareFailView("Select at least one song to remove.");
+            return;
+        }
+
+        final Playlist playlist = playlistDataAccess.getPlaylistById(userId, playlistId);
+        if (playlist == null) {
+            presenter.prepareFailView("Open a saved playlist before removing songs.");
+            return;
+        }
+
+        final Set<String> toRemove = new HashSet<>(spotifyIds);
+        final List<Song> remaining = new ArrayList<>();
+        int removedCount = 0;
+        for (Song song : playlist.getSongs()) {
+            if (toRemove.contains(song.getSpotifyId())) {
+                removedCount++;
+            } else {
+                remaining.add(song);
+            }
+        }
+
+        if (removedCount == 0) {
+            presenter.prepareFailView("None of the selected songs are in \""
+                    + playlist.getName() + "\".");
+            return;
+        }
+
+        final Playlist updated = new Playlist(playlist.getId(), playlist.getName(), remaining);
+        playlistDataAccess.savePlaylist(userId, updated);
+
+        presenter.presentLibrary(buildLibraryOutput(
+                userId,
+                "Removed " + removedCount + (removedCount == 1 ? " song" : " songs")
+                        + " from \"" + playlist.getName() + "\"."));
+        presenter.presentPlaylistTracks(new PlaylistTracksOutputData(
+                updated.getId(), updated.getName(), updated.getSongs(), true));
     }
 
     private LibraryOutputData buildLibraryOutput(String userId, String statusMessage) {

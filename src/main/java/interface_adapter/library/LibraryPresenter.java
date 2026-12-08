@@ -93,6 +93,7 @@ public class LibraryPresenter implements LibraryOutputBoundary {
                 collectionState.setSongs(rows);
                 collectionState.setSourceSongs(outputData.getSongs());
                 collectionState.setActivePlaylistId(outputData.getPlaylistId());
+                collectionState.setActivePlaylistEditable(outputData.isEditable());
                 collectionState.setMessage(message);
                 songCollectionViewModel.notifyStateChanged();
             }

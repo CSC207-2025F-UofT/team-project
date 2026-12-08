@@ -83,6 +83,18 @@ import use_case.library.LibraryInputBoundary;
 import use_case.library.LibraryInteractor;
 import use_case.library.LibraryOutputBoundary;
 import view.LibraryView;
+import entity.Playlist;
+import entity.Song;
+import interface_adapter.generate_playlist.GeneratePlaylistSourceOption;
+import java.awt.Desktop;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class AppBuilder {
     private static final String SPOTIFY_CLIENT_ID =
@@ -127,6 +139,7 @@ public class AppBuilder {
     private LibraryController libraryController;
     private final FilePlaylistDataAccessObject playlistDataAccessObject =
             new FilePlaylistDataAccessObject("playlists.json");
+    private LikedSongsDataAccessInterface likedSongsDataAccessRef;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -302,17 +315,7 @@ public class AppBuilder {
             loggedInView.setGeneratePlaylistAction(new Runnable() {
                 @Override
                 public void run() {
-                    final int count = songCollectionViewModel == null
-                            ? 0
-                            : songCollectionViewModel.getState().getSourceSongs().size();
-                    if (count > 0) {
-                        generatePlaylistView.setSourceDescription(
-                                "Source: " + count + " tracks from current view");
-                    } else {
-                        generatePlaylistView.setSourceDescription("Source: Liked Songs");
-                    }
-                    viewManagerModel.setState(GeneratePlaylistViewModel.VIEW_NAME);
-                    viewManagerModel.notifyViewChanged();
+                    openGeneratePlaylistScreen(false);
                 }
             });
         }
@@ -363,16 +366,22 @@ public class AppBuilder {
                         new KMeansClusterer(),
                         presenter);
 
+        this.likedSongsDataAccessRef = likedSongsDataAccess;
         final GeneratePlaylistController controller =
-                new GeneratePlaylistController(interactor, new Supplier<List<Song>>() {
-                    @Override
-                    public List<Song> get() {
-                        if (songCollectionViewModel == null) {
-                            return Collections.emptyList();
-                        }
-                        return songCollectionViewModel.getState().getSourceSongs();
-                    }
-                });
+                new GeneratePlaylistController(
+                        interactor,
+                        new Supplier<List<Song>>() {
+                            @Override
+                            public List<Song> get() {
+                                return getVisibleSongsFromCollectionView();
+                            }
+                        },
+                        new Function<String, List<Song>>() {
+                            @Override
+                            public List<Song> apply(String sourceId) {
+                                return resolveSeedSongsBySourceId(sourceId);
+                            }
+                        });
 
         generatePlaylistView.setGeneratePlaylistController(controller);
         return this;
@@ -387,16 +396,55 @@ public class AppBuilder {
     public AppBuilder addLibraryView() {
         libraryViewModel = new LibraryViewModel();
         libraryView = new LibraryView(libraryViewModel);
-        libraryView.setSelectedSongRowSupplier(new IntSupplier() {
+        libraryView.setSelectedSongRowsSupplier(new Supplier<int[]>() {
             @Override
-            public int getAsInt() {
-                return songCollectionView == null ? -1 : songCollectionView.getSelectedRowIndex();
+            public int[] get() {
+                return songCollectionView == null
+                        ? new int[0]
+                        : songCollectionView.getSelectedModelRowIndices();
             }
         });
+        if (songCollectionView != null) {
+            songCollectionView.setAddToPlaylistAction(new Runnable() {
+                @Override
+                public void run() {
+                    libraryView.promptAddSelectedSongsToPlaylist();
+                }
+            });
+            songCollectionView.setNewPlaylistFromSelectionAction(new Runnable() {
+                @Override
+                public void run() {
+                    libraryView.promptCreatePlaylistFromSelectedSongs();
+                }
+            });
+            songCollectionView.setRemoveFromPlaylistAction(new Runnable() {
+                @Override
+                public void run() {
+                    libraryView.removeSelectedSongs();
+                }
+            });
+            songCollectionView.setRecommendSelectionAction(new Runnable() {
+                @Override
+                public void run() {
+                    openGeneratePlaylistScreen(true);
+                }
+            });
+            songCollectionView.setOpenInSpotifyAction(new Runnable() {
+                @Override
+                public void run() {
+                    openFirstSelectedSongInSpotify();
+                }
+            });
+            songCollectionView.setCopySongInfoAction(new Runnable() {
+                @Override
+                public void run() {
+                    copySelectedSongsToClipboard();
+                }
+            });
+        }
         loggedInView.setLibraryView(libraryView);
         return this;
     }
-
     /**
      * Wires the Library use case to the sidebar and shared SongCollectionViewModel.
      *
@@ -440,6 +488,141 @@ public class AppBuilder {
         });
 
         return this;
+    }
+
+    private void openGeneratePlaylistScreen(boolean preferSelection) {
+        final List<GeneratePlaylistSourceOption> options = new ArrayList<>();
+        final List<Song> selectedSongs = getSelectedSongsFromCollectionView();
+        final List<Song> visibleSongs = getVisibleSongsFromCollectionView();
+
+        String defaultId = GeneratePlaylistSourceOption.LIKED_SONGS_SOURCE_ID;
+
+        if (!selectedSongs.isEmpty()) {
+            options.add(new GeneratePlaylistSourceOption(
+                    GeneratePlaylistSourceOption.SELECTED_SOURCE_ID,
+                    "Selected Tracks (" + selectedSongs.size() + ")"));
+            if (preferSelection || selectedSongs.size() > 1) {
+                defaultId = GeneratePlaylistSourceOption.SELECTED_SOURCE_ID;
+            }
+        }
+
+        if (!visibleSongs.isEmpty()) {
+            final boolean filtered = songCollectionView != null
+                    && songCollectionView.isFilterActive();
+            final String label = filtered
+                    ? "Filtered View (" + visibleSongs.size() + " tracks)"
+                    : "Current View (" + visibleSongs.size() + " tracks)";
+            options.add(new GeneratePlaylistSourceOption(
+                    GeneratePlaylistSourceOption.CURRENT_VIEW_SOURCE_ID, label));
+            if (defaultId.equals(GeneratePlaylistSourceOption.LIKED_SONGS_SOURCE_ID)) {
+                defaultId = GeneratePlaylistSourceOption.CURRENT_VIEW_SOURCE_ID;
+            }
+        }
+
+        final String userId = userDataAccessObject.getCurrentUserId();
+        final int likedCount = (userId == null || likedSongsDataAccessRef == null)
+                ? 0
+                : likedSongsDataAccessRef.getLikedSongs(userId).size();
+        options.add(new GeneratePlaylistSourceOption(
+                GeneratePlaylistSourceOption.LIKED_SONGS_SOURCE_ID,
+                "Liked Songs (" + likedCount + ")"));
+
+        if (userId != null) {
+            for (Playlist playlist : playlistDataAccessObject.getPlaylists(userId)) {
+                options.add(new GeneratePlaylistSourceOption(
+                        playlist.getId(),
+                        "Playlist: " + playlist.getName()
+                                + " (" + playlist.getSongs().size() + ")"));
+            }
+        }
+
+        generatePlaylistView.setSourceOptions(options, defaultId);
+        viewManagerModel.setState(GeneratePlaylistViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
+    }
+
+    private List<Song> resolveSeedSongsBySourceId(String sourceId) {
+        if (GeneratePlaylistSourceOption.SELECTED_SOURCE_ID.equals(sourceId)) {
+            return getSelectedSongsFromCollectionView();
+        }
+        if (GeneratePlaylistSourceOption.CURRENT_VIEW_SOURCE_ID.equals(sourceId)) {
+            return getVisibleSongsFromCollectionView();
+        }
+        if (GeneratePlaylistSourceOption.LIKED_SONGS_SOURCE_ID.equals(sourceId)) {
+            return Collections.emptyList();
+        }
+        final String userId = userDataAccessObject.getCurrentUserId();
+        if (userId == null) {
+            return Collections.emptyList();
+        }
+        final Playlist playlist = playlistDataAccessObject.getPlaylistById(userId, sourceId);
+        return playlist == null ? Collections.<Song>emptyList() : playlist.getSongs();
+    }
+
+    private List<Song> getSelectedSongsFromCollectionView() {
+        if (songCollectionView == null || songCollectionViewModel == null) {
+            return Collections.emptyList();
+        }
+        return songsAtIndices(songCollectionView.getSelectedModelRowIndices());
+    }
+
+    private List<Song> getVisibleSongsFromCollectionView() {
+        if (songCollectionView == null || songCollectionViewModel == null) {
+            return Collections.emptyList();
+        }
+        return songsAtIndices(songCollectionView.getVisibleModelRowIndices());
+    }
+
+    private List<Song> songsAtIndices(int[] indices) {
+        final List<Song> source = songCollectionViewModel.getState().getSourceSongs();
+        final List<Song> result = new ArrayList<>();
+        for (int idx : indices) {
+            if (idx >= 0 && idx < source.size()) {
+                result.add(source.get(idx));
+            }
+        }
+        return result;
+    }
+
+    private void openFirstSelectedSongInSpotify() {
+        final List<Song> selected = getSelectedSongsFromCollectionView();
+        if (selected.isEmpty() || !Desktop.isDesktopSupported()) {
+            return;
+        }
+        final String spotifyId = selected.get(0).getSpotifyId();
+        if (spotifyId.isEmpty()) {
+            return;
+        }
+        try {
+            Desktop.getDesktop().browse(new URI("https://open.spotify.com/track/" + spotifyId));
+        } catch (Exception ex) {
+            // Ignore browser launch errors gracefully.
+        }
+    }
+
+    private void copySelectedSongsToClipboard() {
+        final List<Song> selected = getSelectedSongsFromCollectionView();
+        if (selected.isEmpty()) {
+            return;
+        }
+        final StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < selected.size(); i++) {
+            final Song song = selected.get(i);
+            if (i > 0) {
+                sb.append('\n');
+            }
+            sb.append(song.getTitle())
+                    .append(" - ")
+                    .append(String.join(", ", song.getArtists()));
+            if (!song.getSpotifyId().isEmpty()) {
+                sb.append(" (https://open.spotify.com/track/")
+                        .append(song.getSpotifyId())
+                        .append(')');
+            }
+        }
+        Toolkit.getDefaultToolkit()
+                .getSystemClipboard()
+                .setContents(new StringSelection(sb.toString()), null);
     }
 
     public JFrame build() {

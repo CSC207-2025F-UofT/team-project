@@ -1,6 +1,7 @@
 package use_case.library;
 
 import entity.Song;
+import java.util.List;
 
 /**
  * Input boundary for the Library use case.
@@ -50,4 +51,28 @@ public interface LibraryInputBoundary {
      * @param playlistId the target playlist ID
      */
     void deletePlaylist(String playlistId);
+
+    /**
+     * Creates a new playlist pre-populated with the given songs.
+     *
+     * @param playlistName the desired playlist name
+     * @param songs        the initial songs to include
+     */
+    void createPlaylistWithSongs(String playlistName, List<Song> songs);
+
+    /**
+     * Adds multiple songs to an existing user playlist, skipping duplicates.
+     *
+     * @param playlistId the destination playlist ID
+     * @param songs      the songs to add
+     */
+    void addSongsToPlaylist(String playlistId, List<Song> songs);
+
+    /**
+     * Removes multiple songs from an existing user playlist.
+     *
+     * @param playlistId the target playlist ID
+     * @param spotifyIds the Spotify IDs of the songs to remove
+     */
+    void removeSongsFromPlaylist(String playlistId, List<String> spotifyIds);
 }
