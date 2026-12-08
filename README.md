@@ -601,6 +601,8 @@ The application opens with four tabs:
 
 ### 4. Run Automated Tests
 
+NutriTrack uses JUnit 5 and Maven to support automated unit, integration, and regression testing.
+
 Run the standard automated test suite:
 
 ```bash
@@ -610,13 +612,7 @@ mvn clean test
 To include tests that require a graphical desktop environment, run:
 
 ```bash
-mvn clean test -Djava.awt.headless=false
-```
-
-To run Maven verification and the configured Checkstyle checks:
-
-```bash
-mvn clean verify
+mvn clean test "-Djava.awt.headless=false"
 ```
 
 The automated tests cover:
@@ -629,7 +625,55 @@ The automated tests cover:
 - Integrated application workflows.
 - Selected Swing view behavior.
 
-The default headless configuration may skip tests that require Swing windows. Checkstyle is configured to report violations without failing the build.
+The default headless configuration may skip tests that require Swing windows.
+
+### 5. Code Quality and Checkstyle
+
+NutriTrack integrates Checkstyle through the Maven Checkstyle Plugin using Google's predefined Java coding standards (`google_checks.xml`).
+
+Checkstyle analyzes both production and test source code to identify coding standard inconsistencies, including:
+
+- Class, method, variable, and package naming conventions.
+- Indentation, whitespace, and brace placement.
+- Import ordering and wildcard imports.
+- Line length and documentation formatting.
+- Variable declaration and code organization conventions.
+
+To run Checkstyle independently:
+
+```bash
+mvn checkstyle:check
+```
+
+To generate an HTML Checkstyle report:
+
+```bash
+mvn checkstyle:checkstyle
+```
+
+The generated report can be found at:
+
+```text
+target/site/checkstyle.html
+```
+
+To run automated tests and Checkstyle together:
+
+```bash
+mvn clean verify
+```
+
+To include graphical Swing tests during verification:
+
+```bash
+mvn clean verify "-Djava.awt.headless=false"
+```
+
+Checkstyle is configured to report coding standard findings without failing the Maven build. Developers should review the reported warnings and violations rather than relying solely on the build status.
+
+The project currently follows four-space indentation in much of its source code, while the predefined Google configuration expects two-space indentation. Consequently, formatting-related warnings may be reported even when the application compiles and its automated tests pass.
+
+Checkstyle complements automated testing and code reviews by providing reproducible static analysis of coding conventions. Its results support ongoing improvements to readability, consistency, and maintainability.
 
 ---
 
