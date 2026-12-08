@@ -15,12 +15,19 @@ public class UserMatchingData {
     private String preferredDepartment;
     private String preferredGender;
 
-    public UserMatchingData(String username) {
+    public UserMatchingData(String username, String preferredAge, String preferredDepartment, String preferredGender) {
         this.username = username;
         this.seenOthers = new HashSet<>();
         this.collisions = new HashSet<>();
         this.outgoings = new HashSet<>();
         this.incomings = new HashSet<>();
+        this.preferredAge = preferredAge;
+        this.preferredDepartment = preferredDepartment;
+        this.preferredGender = preferredGender;
+    }
+
+    public UserMatchingData(String username) {
+        this(username, "", "", "");
     }
 
     public String getUsername() {
