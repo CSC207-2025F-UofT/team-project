@@ -9,27 +9,36 @@ Team number : Group 42
 ---
 ## Project Description
 ### Domain
-A Java Swing desktop application in which students import and read PDF documents and annotate them with text notes and rendered LaTeX formulas. Documents and annotations are saved locally and can be reopened in a later session. A second milestone adds automatic detection of lemmas, footnotes, and citations, with one-click lookup of what a detected reference means through an external API.
+Our project is a Java Swing note annotator in which users can import a project, write annotations in both text or LaTeX, and have an LLM API explain the annotations in the context of the page.
+
+The documents and annotations also persist across sessions.
 
 ---
 ## User Stories
 
-### MVP 1 — Import, read, and annotate
-- **US1 — Import a PDF:** As a student, I want to import a PDF file and view its first page, so that I can read my course materials inside the app.
-- **US2 — Navigate pages:** As a student, I want to move to the next/previous page or jump to a page number, so that I can read the entire document.
-- **US3 — Add a text annotation:** As a student, I want to place a text note at any position on a page, so that I can comment on specific content.
-- **US4 — Add a LaTeX note:** As a student, I want to insert a LaTeX formula as an annotation, so that mathematical expressions are rendered correctly in my notes.
-- **US5 — Show/hide annotations:** As a student, I want to toggle annotation visibility, so that I can switch between the clean PDF and my annotated view.
-- **US6 — Save and reopen:** As a student, I want to save a document together with its annotations and reopen it later, so that my work persists between sessions.
-- **US7 — Dashboard of saved documents:** As a student, I want a dashboard that lists my saved documents, so that I can quickly find and reopen one.
+### UI
+- **1. Import a PDF:** As a student, I want to be able to import my notes or textbooks and have it displayed on screen, so I can see my resources online and study with them.
 
-### MVP 2 — Reference detection and lookup
-- **US8 — Look up a reference:** As a student, I want to select a lemma, footnote, or citation and look up what it means through an external API, so that I can understand references without leaving the document.
+- **2. Navigate pages:** As a student, I want to be able to navigate pages to go page-by-page, or skip to a specific page, so that I can read through or find specific pieces of information.
 
-### Future (after the MVPs)
-- **US9 — Collaborative view:** As a student, I want to switch between "my annotations" and "all annotations", so that I can see what my teammates have annotated.
-- **US10 — Log in (optional):** As a student, I want to log in, so that my annotations are associated with my account.
----
+- **3. Dashboard of saved documents:** As a student, I want to have a dashboard of the documents I've imported, so that I can easily access different documents.
+
+- **4. Show/hide annotations:** As a student, I want to be able to show and hide my annotations, so that I read the text underneath as well as the annotations.
+
+### Core Features
+- **4. Add a text annotation:** As a student, I want to be able to add raw text annotations, so I can make conceptual notes. 
+
+- **5. Add a LaTeX note:** As a student, I want to be able to add LaTeX annotations, so that I can add mathematical equations in my annotations.
+
+- **6. Explain Notes with LLM** As a student, I want to be able to have an LLM explain my notes in the context of the page, in case I want a refresher after not having seen the content in a while.
+
+### Data Persistence
+- **7. Save and reopen:** As a student, I want to be able to have my notes and annotations saved, so that they persist across different sessions when I close the app.
+
+### Quality of Life
+- **8. Selectable Text** As a student, I want to be able to select text, so that I can copy-paste relevant information. It would also be more accessible it the text was highlighted as I selected it.
+
+
 ## Use Cases
 
 ### Use Case 1
@@ -223,30 +232,25 @@ A Java Swing desktop application in which students import and read PDF documents
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
-| Frank H | Import and view a PDF; page navigation (UC1, UC2) |
-| Richard X | Add text/LaTeX annotations and toggle visibility (UC3, UC4) |
-| Gloria L & Leyi S | UI: wireframe, saved-documents dashboard, PDF viewer/page controls, annotation panel (views for UC1–UC6) |
-| _to assign_ | Save/restore and data persistence (UC5, UC6 backend) |
-| _to assign (proposed Frank H)_ | Reference detection + external API lookup (UC7, UC8) |
+| Frank H | Skeleton for annotations, Data Persistence, Annotation Deletion |
+| Richard X | Import and view a PDF, page navigation, Selectable text  |
+| Gloria L | Highlighting |
+| Leyi S | Wireframe, API LLM Integration|
 
 ---
 ## Entities
 ### Document
-Represents an imported PDF: a unique id, the source file path, the page count, and the collection of `Annotation`s and `ReferenceMarker`s attached to it.
+Document contains the necessary information about the imported PdfDocument, such as the ID, title, and filepath.
+
 ### Annotation
-A single note anchored to a page at normalized (0–1) x/y coordinates, so its position survives zoom and window resizing. Fields: `id`, `documentId`, `ownerId` (kept even before login, to support the future collaborative view), `page`, `x`, `y`, `kind` (`TEXT` or `LATEX`), `content`, `visible`.
-### User
-Represents an account for the future login/collaboration features. Annotations already carry an `ownerId`, so login can be added without changing the stored annotation data.
-### ReferenceMarker
-A detected lemma, footnote, or citation: a `kind` (`LEMMA` / `FOOTNOTE` / `REFERENCE`), the page, the matched text, and its coordinates. Produced by UC7 and consumed by the UC8 lookup.
+Annotation represents a note that the user creates. It contains its own ID, the documentID it belongs to, size and location information, and the raw latex string..
+
 
 ---
 ## API Usage
-**API Name:** _To be confirmed by the team._ Default proposal: an LLM API (e.g. Claude) that can explain lemmas, footnotes, and citations in a single integration. Fallback: Crossref / Semantic Scholar (free, no API key), which resolves literature citations to title/authors/year but cannot explain lemmas or footnotes.
+We've used both the Gemini and Groq LLM APIs. In our project, the user can ask an LLM to explain their annotation in the context of the text detected on the page.
 
-**Documentation:** _link to be added once the API is chosen._
-
-**How it is used in the program:** The `ResolveReference` use case (UC8) calls a `ReferenceResolver` interface in the interface-adapters layer; a framework-level adapter performs the HTTP request with the JDK `java.net.http.HttpClient` when the user right-clicks a detected marker. The API key is read from an environment variable and is never committed to git. A `FakeReferenceResolver` returns canned results so unit tests and the demo work fully offline.
+This is intended to be helpful when reviewing after not having seen the notes in a while.
 
 ---
 ## Design Diagrams
@@ -255,8 +259,8 @@ A detected lemma, footnote, or citation: a `kind` (`LEMMA` / `FOOTNOTE` / `REFER
 _(to be added)_
 ---
 ## How to Run
-_[Instructions for running the program — to be added once the Maven build is set up.]_
+
 ---
 ## Notes
-- Third-party libraries are isolated behind interfaces in the frameworks layer: **Apache PDFBox** (PDF rendering, text extraction, later export), **JLaTeXMath** (offline LaTeX rendering), and **FlatLaf** (modern Swing look and feel). PDFBox and JLaTeXMath are local libraries, **not** web APIs; the only external web API is the reference resolver above.
-- The persistence mechanism (local JSON/Gson vs. SQLite/JDBC) is still to be confirmed. Both sit behind `DataAccessInterface`, so the choice does not affect the entity and use-case layers.
+We used a few external libraries. These include
+* ApacheBox for PDF Rendering
