@@ -39,6 +39,14 @@ The documents and annotations also persist across sessions.
 
 ---
 ## Current Functionality
+
+![Importing a document](/images/import-pdf.png)
+Import a document and display it.
+
+![Importing a document](/images/latex-annotation.png)
+Add a LaTeX annotation to the document.
+
+
 ---
 ## User Stories
 | Team Member | MVP Use Case |
@@ -48,6 +56,11 @@ The documents and annotations also persist across sessions.
 | Gloria L | Highlighting |
 | Leyi S | Wireframe, API LLM Integration|
 
+## API Usage
+We've used both the Gemini and Groq LLM APIs. In our project, the user can ask an LLM to explain their annotation in the context of the text detected on the page.
+
+This is intended to be helpful when reviewing after not having seen the notes in a while.
+
 ---
 ## Entities
 ### Document
@@ -56,11 +69,6 @@ Document contains the necessary information about the imported PdfDocument, such
 ### Annotation
 Annotation represents a note that the user creates. It contains its own ID, the documentID it belongs to, size and location information, and the raw latex string..
 
-
 ---
-## API Usage
-We've used both the Gemini and Groq LLM APIs. In our project, the user can ask an LLM to explain their annotation in the context of the text detected on the page.
-
-This is intended to be helpful when reviewing after not having seen the notes in a while.
 
 ## How to Run
