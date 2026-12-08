@@ -13,6 +13,7 @@ import java.awt.*;
 public class LoggedInView extends JPanel implements LoggedInViewModelListener {
     private final JButton dailyScrambleButton = new JButton("Solve Daily Scramble");
     private final JButton leaderboardButton = new JButton("Leaderboard");
+    private final JButton friendsButton = new JButton("Friends");
     private final JButton pastTimesButton = new JButton("View Past Times");
     private final JButton friendsButton = new JButton("Friends");
     private final JButton logoutButton = new JButton("Log out");
@@ -45,6 +46,7 @@ public class LoggedInView extends JPanel implements LoggedInViewModelListener {
 
         dailyScrambleButton.addActionListener(e -> dailyScrambleController.switchToDailyScrambleView());
         leaderboardButton.addActionListener(e -> openLeaderboard.run());
+        friendsButton.addActionListener(e -> openFriends.run());
         pastTimesButton.addActionListener(e -> pastTimesController.switchToPastTimesView());
         friendsButton.addActionListener(e -> openFriends.run());
         logoutButton.addActionListener(e -> logoutController.execute());

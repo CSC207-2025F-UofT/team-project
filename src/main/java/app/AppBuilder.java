@@ -78,6 +78,7 @@ public class AppBuilder {
     private final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
     private final DailyScrambleViewModel dailyScrambleViewModel = new DailyScrambleViewModel();
     private final LeaderboardState leaderboardState = new LeaderboardState();
+    private final FriendsViewModel friendsViewModel = new FriendsViewModel();
     private final PastTimesViewModel pastTimesViewModel = new PastTimesViewModel();
     private final FriendsViewModel friendsViewModel = new FriendsViewModel();
 
@@ -88,6 +89,7 @@ public class AppBuilder {
     private SignupController signupController;
     private LogoutController logoutController;
     private DailyScrambleController dailyScrambleController;
+    private FriendsController friendsController;
     private PastTimesController pastTimesController;
     private FriendsController friendsController;
 
@@ -202,6 +204,26 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addFriendsUseCase() {
+        MongoFriendsDataAccessObject friendsDataAccess =
+                new MongoFriendsDataAccessObject(userDataAccess::getCurrentUsername);
+        FriendsPresenter presenter = new FriendsPresenter(friendsViewModel);
+        Clock clock = Clock.systemDefaultZone();
+
+        LoadFriendsInputBoundary loadInteractor =
+                new LoadFriendsInteractor(friendsDataAccess, presenter, clock);
+        SendFriendRequestInputBoundary sendInteractor =
+                new SendFriendRequestInteractor(friendsDataAccess, presenter);
+        RespondFriendRequestInputBoundary respondInteractor =
+                new RespondFriendRequestInteractor(friendsDataAccess, presenter);
+        friendsController = new FriendsController(loadInteractor, sendInteractor, respondInteractor);
+        return this;
+    }
+
+    public AppBuilder addFriendsView() {
+        views.add(new FriendsView(friendsViewModel, friendsController,
+                        () -> viewManagerModel.setActiveView(LoggedInViewModel.VIEW_NAME)),
+                FriendsViewModel.VIEW_NAME);
     public AppBuilder addPastTimesUseCase() {
         MongoPastTimesDataAccessObject pastTimesDataAccess =
                 new MongoPastTimesDataAccessObject(userDataAccess::getCurrentUsername);

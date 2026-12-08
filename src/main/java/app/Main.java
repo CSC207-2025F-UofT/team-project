@@ -19,6 +19,7 @@ public class Main {
                     .addLogoutUseCase()
                     .addDailyScrambleUseCase()
                     .addLeaderboardUseCase()
+                    .addFriendsUseCase()
                     .addPastTimesUseCase()
                     .addFriendsUseCase()
                     .addLoginView()
@@ -26,6 +27,7 @@ public class Main {
                     .addLoggedInView()
                     .addDailyScrambleView()
                     .addLeaderboardView()
+                    .addFriendsView()
                     .addPastTimesView()
                     .addFriendsView()
                     .build();
