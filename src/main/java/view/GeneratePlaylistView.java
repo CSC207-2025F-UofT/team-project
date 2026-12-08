@@ -2,6 +2,7 @@ package view;
 
 import interface_adapter.generate_playlist.GeneratePlaylistController;
 import interface_adapter.generate_playlist.GeneratePlaylistRow;
+import interface_adapter.generate_playlist.GeneratePlaylistSourceOption;
 import interface_adapter.generate_playlist.GeneratePlaylistState;
 import interface_adapter.generate_playlist.GeneratePlaylistViewModel;
 import interface_adapter.generate_playlist.GeneratePlaylistViewModelListener;
@@ -15,8 +16,10 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -29,8 +32,8 @@ import javax.swing.table.DefaultTableModel;
 
 /**
  * Swing panel for Use Case 5: Generate Personalized Playlist.
- * Lets the user set a playlist name, optional genre/artist filters, and size,
- * then displays the ranked tracks along with match scores and explanations.
+ * Lets the user choose a seed source, set a playlist name, optional genre/artist filters,
+ * and size, then displays the ranked tracks along with match scores and explanations.
  */
 public class GeneratePlaylistView extends JPanel implements GeneratePlaylistViewModelListener {
 
@@ -42,6 +45,7 @@ public class GeneratePlaylistView extends JPanel implements GeneratePlaylistView
     private GeneratePlaylistController controller;
     private Runnable backAction;
 
+    private final JComboBox<GeneratePlaylistSourceOption> sourceComboBox = new JComboBox<>();
     private final JTextField playlistNameField = new JTextField(16);
     private final JTextField genreFilterField = new JTextField(14);
     private final JTextField artistFilterField = new JTextField(14);
@@ -50,7 +54,6 @@ public class GeneratePlaylistView extends JPanel implements GeneratePlaylistView
     private final JButton clearFiltersButton = new JButton("Clear Filters");
     private final JButton backButton = new JButton("Back");
     private final JLabel statusLabel = new JLabel(" ");
-    private final JLabel sourceLabel = new JLabel("Source: Liked Songs");
 
     private final DefaultTableModel tableModel;
     private final JTable resultsTable;
@@ -85,15 +88,10 @@ public class GeneratePlaylistView extends JPanel implements GeneratePlaylistView
     private JPanel buildTopSection() {
         final JPanel top = new JPanel(new BorderLayout(0, 10));
 
-        final JPanel headerLeft = new JPanel(new BorderLayout(0, 2));
+        final JPanel header = new JPanel(new BorderLayout());
         final JLabel title = new JLabel("Generate Personalized Playlist");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
-        sourceLabel.setForeground(Color.DARK_GRAY);
-        headerLeft.add(title, BorderLayout.NORTH);
-        headerLeft.add(sourceLabel, BorderLayout.SOUTH);
-
-        final JPanel header = new JPanel(new BorderLayout());
-        header.add(headerLeft, BorderLayout.WEST);
+        header.add(title, BorderLayout.WEST);
         header.add(backButton, BorderLayout.EAST);
         top.add(header, BorderLayout.NORTH);
 
@@ -104,6 +102,16 @@ public class GeneratePlaylistView extends JPanel implements GeneratePlaylistView
 
         gbc.gridx = 0;
         gbc.gridy = 0;
+        controls.add(new JLabel("Seed Source:"), gbc);
+        gbc.gridx = 1;
+        gbc.gridwidth = 3;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        controls.add(sourceComboBox, gbc);
+        gbc.gridwidth = 1;
+        gbc.fill = GridBagConstraints.NONE;
+
+        gbc.gridx = 0;
+        gbc.gridy = 1;
         controls.add(new JLabel("Playlist Name:"), gbc);
         gbc.gridx = 1;
         controls.add(playlistNameField, gbc);
@@ -114,7 +122,7 @@ public class GeneratePlaylistView extends JPanel implements GeneratePlaylistView
         controls.add(sizeSpinner, gbc);
 
         gbc.gridx = 0;
-        gbc.gridy = 1;
+        gbc.gridy = 2;
         controls.add(new JLabel("Genre Filter:"), gbc);
         gbc.gridx = 1;
         controls.add(genreFilterField, gbc);
@@ -129,7 +137,7 @@ public class GeneratePlaylistView extends JPanel implements GeneratePlaylistView
         buttonRow.add(clearFiltersButton);
 
         gbc.gridx = 0;
-        gbc.gridy = 2;
+        gbc.gridy = 3;
         gbc.gridwidth = 4;
         controls.add(buttonRow, gbc);
 
@@ -201,8 +209,14 @@ public class GeneratePlaylistView extends JPanel implements GeneratePlaylistView
         final String genre = genreFilterField.getText();
         final String artist = artistFilterField.getText();
         final int size = ((Number) sizeSpinner.getValue()).intValue();
+        final GeneratePlaylistSourceOption selectedSource =
+                (GeneratePlaylistSourceOption) sourceComboBox.getSelectedItem();
 
-        controller.execute(name, genre, artist, size);
+        if (selectedSource != null) {
+            controller.execute(name, genre, artist, size, selectedSource.getId());
+        } else {
+            controller.execute(name, genre, artist, size);
+        }
     }
 
     public void setGeneratePlaylistController(GeneratePlaylistController controller) {
@@ -213,10 +227,26 @@ public class GeneratePlaylistView extends JPanel implements GeneratePlaylistView
         this.backAction = backAction;
     }
 
-    public void setSourceDescription(String description) {
-        sourceLabel.setText(description == null || description.isEmpty()
-                ? "Source: Liked Songs"
-                : description);
+    /**
+     * Populates the seed source dropdown and selects the default option.
+     *
+     * @param options         available seed sources
+     * @param defaultSourceId the option ID to pre-select
+     */
+    public void setSourceOptions(List<GeneratePlaylistSourceOption> options,
+                                 String defaultSourceId) {
+        sourceComboBox.removeAllItems();
+        int defaultIndex = 0;
+        for (int i = 0; i < options.size(); i++) {
+            final GeneratePlaylistSourceOption option = options.get(i);
+            sourceComboBox.addItem(option);
+            if (defaultSourceId != null && defaultSourceId.equals(option.getId())) {
+                defaultIndex = i;
+            }
+        }
+        if (sourceComboBox.getItemCount() > 0) {
+            sourceComboBox.setSelectedIndex(defaultIndex);
+        }
     }
 
     @Override

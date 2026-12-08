@@ -59,6 +59,7 @@ public class SearchTracksPresenter implements SearchTracksOutputBoundary {
       final SongCollectionState state = songCollectionViewModel.getState();
       state.setSongs(rows);
       state.setSourceSongs(sourceSongs);
+      state.setActivePlaylistId("");
       state.setMessage(message);
       songCollectionViewModel.notifyStateChanged();
     });

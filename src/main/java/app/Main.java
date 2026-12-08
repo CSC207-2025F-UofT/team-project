@@ -11,18 +11,21 @@ import java.util.List;
 public class Main {
     public static void main(String[] args) {
         AppBuilder appBuilder = new AppBuilder();
-        JFrame application = appBuilder
+        final LikedSongsDataAccessInterface likedSongsDao = createTempLikedSongsDao();
+        final JFrame application = appBuilder
                 .addLoginView()
                 .addSignupView()
                 .addLoggedInView()
                 .addSongCollectionView()
+                .addLibraryView()
                 .addGeneratePlaylistView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()
                 .addSpotifyUseCases()
                 .addSearchTracksUseCase()
-                .addGeneratePlaylistUseCase(createTempLikedSongsDao())
+                .addLibraryUseCase(likedSongsDao)
+                .addGeneratePlaylistUseCase(likedSongsDao)
                 .build();
 
         application.pack();
