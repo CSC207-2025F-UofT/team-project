@@ -3,6 +3,7 @@ package data_access;
 import database.DatabaseManager;
 import entity.Annotation;
 import entity.AnnotationPosition;
+import entity.TextRange;
 import use_case.add_annotation.AddAnnotationDataAccessInterface;
 import use_case.delete_annotation.DeleteAnnotationDataAccessInterface;
 import use_case.load_annotations.LoadAnnotationsDataAccessInterface;
@@ -40,6 +41,10 @@ public final class SqliteAnnotationDAO
   private static final int KIND_COLUMN = 9;
   /** Prepared statement index for the referenced annotation. */
   private static final int REFERS_TO_COLUMN = 10;
+  /** Prepared statement index for the first highlighted glyph. */
+  private static final int START_GLYPH_COLUMN = 11;
+  /** Prepared statement index for the last highlighted glyph. */
+  private static final int END_GLYPH_COLUMN = 12;
 
   /** Database manager used by this adapter. */
   private final DatabaseManager databaseManager;
@@ -58,8 +63,8 @@ public final class SqliteAnnotationDAO
     String sql =
         "INSERT INTO annotations "
           + "(id, document_id, page, x, y, width, height, latex, kind, "
-          + "refers_to) "
-            + "VALUES (?,?,?,?,?,?,?,?,?,?)";
+          + "refers_to, start_glyph, end_glyph) "
+            + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)";
     try (Connection connection = databaseManager.connect();
         PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setString(ID_COLUMN, annotation.getId());
@@ -72,6 +77,9 @@ public final class SqliteAnnotationDAO
       statement.setString(LATEX_COLUMN, annotation.getLatex());
       statement.setString(KIND_COLUMN, annotation.getKind());
       statement.setString(REFERS_TO_COLUMN, annotation.getRefersTo());
+      final TextRange range = annotation.getTextRange();
+      setNullableInteger(statement, START_GLYPH_COLUMN, range == null ? null : range.getStart());
+      setNullableInteger(statement, END_GLYPH_COLUMN, range == null ? null : range.getEnd());
       statement.executeUpdate();
     } catch (SQLException exception) {
         throw new RuntimeException(
@@ -144,7 +152,8 @@ public final class SqliteAnnotationDAO
                       getNullableDouble(rows, "height")),
                   rows.getString("latex"),
                   rows.getString("kind"),
-                  rows.getString("refers_to")));
+                  rows.getString("refers_to"),
+                  getNullableTextRange(rows)));
         }
       }
     } catch (SQLException exception) {
@@ -161,6 +170,26 @@ public final class SqliteAnnotationDAO
     } else {
       statement.setDouble(index, value);
     }
+  }
+
+  private static void setNullableInteger(
+      final PreparedStatement statement, final int index, final Integer value)
+      throws SQLException {
+    if (value == null) {
+      statement.setNull(index, java.sql.Types.INTEGER);
+    } else {
+      statement.setInt(index, value);
+    }
+  }
+
+  /** Reads the highlighted glyph range, or null for a row that is not a highlight. */
+  private static TextRange getNullableTextRange(final ResultSet rows) throws SQLException {
+    final int start = rows.getInt("start_glyph");
+    if (rows.wasNull()) {
+      return null;
+    }
+    final int end = rows.getInt("end_glyph");
+    return rows.wasNull() ? null : new TextRange(start, end);
   }
 
   private static Double getNullableDouble(

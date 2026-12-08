@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import database.DatabaseManager;
 import entity.Annotation;
 import entity.AnnotationPosition;
+import entity.TextRange;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -149,5 +151,78 @@ class SqliteAnnotationDAOTest {
     assertEquals(1, remaining.size());
     assertEquals("annotation-2", remaining.get(0).getId());
     assertNull(remaining.get(0).getRefersTo());
+  }
+
+  @Test
+  void savesAndFindsHighlightWithItsGlyphRange() {
+    dao.save(
+        new Annotation(
+            "highlight-1",
+            "document-1",
+            2,
+            new AnnotationPosition(0.1, 0.2, 0.5, 0.03),
+            "Let G be a group.",
+            "highlight",
+            null,
+            new TextRange(12, 28)));
+    dao.save(
+        new Annotation(
+            "note-1",
+            "document-1",
+            2,
+            new AnnotationPosition(0.4, 0.5, null, null),
+            "a note",
+            "manual",
+            null));
+
+    final List<Annotation> reloaded =
+        new SqliteAnnotationDAO(databaseManager).findByDocument("document-1");
+
+    assertEquals(2, reloaded.size());
+    final Annotation highlight = reloaded.get(0);
+    assertEquals("highlight", highlight.getKind());
+    assertEquals("Let G be a group.", highlight.getLatex());
+    assertEquals(new TextRange(12, 28), highlight.getTextRange());
+    assertEquals(0.5, highlight.getWidth());
+    assertNull(reloaded.get(1).getTextRange());
+  }
+
+  @Test
+  void addsGlyphRangeColumnsToDatabaseCreatedBeforeHighlights() throws SQLException {
+    final DatabaseManager oldDatabase =
+        new DatabaseManager(tempDir.resolve("old.db").toString());
+    try (Connection connection = oldDatabase.connect();
+        Statement statement = connection.createStatement()) {
+      statement.execute(
+          "CREATE TABLE documents (id TEXT PRIMARY KEY, title TEXT NOT NULL,"
+              + " pdf_path TEXT NOT NULL, page_count INTEGER NOT NULL)");
+      statement.execute(
+          "CREATE TABLE annotations (id TEXT PRIMARY KEY,"
+              + " document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,"
+              + " page INTEGER NOT NULL, x REAL, y REAL, width REAL, height REAL,"
+              + " latex TEXT NOT NULL, kind TEXT NOT NULL,"
+              + " refers_to TEXT REFERENCES annotations(id))");
+      statement.execute("INSERT INTO documents VALUES ('document-1', 'Old', 'old.pdf', 1)");
+      statement.execute(
+          "INSERT INTO annotations (id, document_id, page, x, y, latex, kind)"
+              + " VALUES ('old-note', 'document-1', 1, 0.5, 0.5, 'kept', 'manual')");
+    }
+
+    oldDatabase.initSchema();
+    oldDatabase.initSchema();
+    final SqliteAnnotationDAO oldDao = new SqliteAnnotationDAO(oldDatabase);
+    oldDao.save(
+        Annotation.highlight(
+            "document-1",
+            1,
+            new AnnotationPosition(0.1, 0.1, 0.2, 0.02),
+            "new",
+            new TextRange(0, 2)));
+
+    final List<Annotation> reloaded = oldDao.findByDocument("document-1");
+    assertEquals(2, reloaded.size());
+    assertEquals("kept", reloaded.get(0).getLatex());
+    assertNull(reloaded.get(0).getTextRange());
+    assertEquals(new TextRange(0, 2), reloaded.get(1).getTextRange());
   }
 }
