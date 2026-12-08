@@ -2,7 +2,7 @@
 
 Lingnan Meng leads profile creation (UC5), profile updates (UC6), personalized recommendations (UC7) and skill gap analysis (UC10). UC7 is the main MVP use case. UC10 adds a comparison for each recommendation.
 
-[Project README](../../README.md) · [PlantUML sources](../../profile-uml/plantuml) · [PNG copies for slides](../../profile-uml/png)
+[Project README](../../README.md) · [PlantUML sources](profile-uml/plantuml) · [PNG copies for slides](profile-uml/png)
 
 ## Try the offline demo
 
@@ -76,75 +76,75 @@ Select any diagram to open the full image. Each source link opens the editable P
 
 The create interactor validates the form through the profile model and saves the first profile through the repository.
 
-[![Create profile classes](../../profile-uml/svg/03_createprofile_classes.svg)](../../profile-uml/svg/03_createprofile_classes.svg)
+[![Create profile classes](profile-uml/svg/03_createprofile_classes.svg)](profile-uml/svg/03_createprofile_classes.svg)
 
-[PlantUML source](../../profile-uml/plantuml/03_createprofile_classes.puml)
+[PlantUML source](profile-uml/plantuml/03_createprofile_classes.puml)
 
 ### Create profile sequence
 
 A successful first save returns the profile and its revision. Validation or storage errors leave the form available for correction.
 
-[![Create profile sequence](../../profile-uml/svg/09_create_core.svg)](../../profile-uml/svg/09_create_core.svg)
+[![Create profile sequence](profile-uml/svg/09_create_core.svg)](profile-uml/svg/09_create_core.svg)
 
-[PlantUML source](../../profile-uml/plantuml/09_create_core.puml)
+[PlantUML source](profile-uml/plantuml/09_create_core.puml)
 
 ### Update profile classes
 
 The update interactor uses the loaded snapshot as the baseline for edits.
 
-[![Update profile classes](../../profile-uml/svg/04_updateprofile_classes.svg)](../../profile-uml/svg/04_updateprofile_classes.svg)
+[![Update profile classes](profile-uml/svg/04_updateprofile_classes.svg)](profile-uml/svg/04_updateprofile_classes.svg)
 
-[PlantUML source](../../profile-uml/plantuml/04_updateprofile_classes.puml)
+[PlantUML source](profile-uml/plantuml/04_updateprofile_classes.puml)
 
 ### Load profile sequence
 
 Loading distinguishes a missing profile from a stored profile that could not be read.
 
-[![Load profile sequence](../../profile-uml/svg/10_update_load.svg)](../../profile-uml/svg/10_update_load.svg)
+[![Load profile sequence](profile-uml/svg/10_update_load.svg)](profile-uml/svg/10_update_load.svg)
 
-[PlantUML source](../../profile-uml/plantuml/10_update_load.puml)
+[PlantUML source](profile-uml/plantuml/10_update_load.puml)
 
 ### Update profile sequence
 
 The repository applies the edited fields to the latest profile while holding the file lock.
 
-[![Update profile sequence](../../profile-uml/svg/11_update_save.svg)](../../profile-uml/svg/11_update_save.svg)
+[![Update profile sequence](profile-uml/svg/11_update_save.svg)](profile-uml/svg/11_update_save.svg)
 
-[PlantUML source](../../profile-uml/plantuml/11_update_save.puml)
+[PlantUML source](profile-uml/plantuml/11_update_save.puml)
 
 ### Recommendation classes
 
 UC7 and UC10 share the matcher, result objects and presentation code. The diagram shows the main dependencies.
 
-[![Recommendation classes](../../profile-uml/svg/05_recommendation_classes.svg)](../../profile-uml/svg/05_recommendation_classes.svg)
+[![Recommendation classes](profile-uml/svg/05_recommendation_classes.svg)](profile-uml/svg/05_recommendation_classes.svg)
 
-[PlantUML source](../../profile-uml/plantuml/05_recommendation_classes.puml)
+[PlantUML source](profile-uml/plantuml/05_recommendation_classes.puml)
 
 ### Recommendation sequence
 
 The first search shows ranked previews as boards respond. Saving a profile reuses available postings. An explicit refresh requests fresh postings while keeping the previous list visible. If only some boards respond, the app shows partial results with a warning.
 
-[![Recommendation sequence](../../profile-uml/svg/12_recommendation_core.svg)](../../profile-uml/svg/12_recommendation_core.svg)
+[![Recommendation sequence](profile-uml/svg/12_recommendation_core.svg)](profile-uml/svg/12_recommendation_core.svg)
 
-[PlantUML source](../../profile-uml/plantuml/12_recommendation_core.puml)
+[PlantUML source](profile-uml/plantuml/12_recommendation_core.puml)
 
 ### Skill gap sequence
 
 The matcher prepares the comparison during ranking. Selecting a row shows its matching keywords, possible gaps and an excerpt when available. A gap means a skill was absent from the saved profile. The posting may mention optional skills or use wording the catalog misses.
 
-[![Skill gap sequence](../../profile-uml/svg/10_skill_gap.svg)](../../profile-uml/svg/10_skill_gap.svg)
+[![Skill gap sequence](profile-uml/svg/10_skill_gap.svg)](profile-uml/svg/10_skill_gap.svg)
 
-[PlantUML source](../../profile-uml/plantuml/10_skill_gap.puml)
+[PlantUML source](profile-uml/plantuml/10_skill_gap.puml)
 
 ## Regenerate the diagrams
 
-1. Edit the corresponding `.puml` file in [plantuml](../../profile-uml/plantuml). Keep the filename so existing links continue to work.
+1. Edit the corresponding `.puml` file in [plantuml](profile-uml/plantuml). Keep the filename so existing links continue to work.
 2. From the repository root, run the commands below in Terminal. The first command downloads PlantUML 1.2025.10 to your home folder. You only need it once.
 
 ```bash
 curl -fL https://repo.maven.apache.org/maven2/net/sourceforge/plantuml/plantuml/1.2025.10/plantuml-1.2025.10.jar -o "$HOME/plantuml.jar"
-java -Djava.awt.headless=true -jar "$HOME/plantuml.jar" -failfast2 -charset UTF-8 -tsvg -o ../svg profile-uml/plantuml/*.puml
-java -Djava.awt.headless=true -jar "$HOME/plantuml.jar" -failfast2 -charset UTF-8 -tpng -o ../png profile-uml/plantuml/*.puml
+java -Djava.awt.headless=true -jar "$HOME/plantuml.jar" -failfast2 -charset UTF-8 -tsvg -o ../svg docs/design/profile-uml/plantuml/*.puml
+java -Djava.awt.headless=true -jar "$HOME/plantuml.jar" -failfast2 -charset UTF-8 -tpng -o ../png docs/design/profile-uml/plantuml/*.puml
 ```
 
 3. Open the SVG in the design page preview and check that labels and arrows are readable. Commit the source and both image formats together. To update just one diagram, replace the wildcard in both commands with its filename.
