@@ -9,11 +9,17 @@ public class FriendsViewModel {
     private FriendsState state = new FriendsState();
     private final List<FriendsViewModelListener> listeners = new ArrayList<>();
 
-    public FriendsState getState() { return state; }
+    public FriendsState getState() {
+        return state;
+    }
 
-    public void setState(FriendsState state) { this.state = state; }
+    public void setState(FriendsState state) {
+        this.state = state;
+    }
 
-    public void addListener(FriendsViewModelListener listener) { listeners.add(listener); }
+    public void addListener(FriendsViewModelListener listener) {
+        listeners.add(listener);
+    }
 
     public void fireStateChanged() {
         for (FriendsViewModelListener listener : listeners) {
