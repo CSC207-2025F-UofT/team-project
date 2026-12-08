@@ -1,3 +1,5 @@
+import InterfaceAdapter.SignUp.SignUpController;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
