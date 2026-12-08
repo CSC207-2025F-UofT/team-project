@@ -27,7 +27,9 @@ Recreation & Competition
 
 ### Description:
 Cuble is a Daily Rubik's Cube Challenge game, providing daily scrambles for users, inspired by Wordle. Users can track their daily scramble progress and view their global rankings in a range of official WCA events.
+
 ---
+
 ## User Stories
 ### User Story 1
 As a cuber, I want to solve the daily scramble (Tanish)
@@ -203,6 +205,13 @@ so all users solve the same scramble.
 #### Use Case 1: Solve the daily scramble
 ![Use Case 1 class diagram](docs/diagrams/uc1-class-diagram.png)
 
+#### Use Case 2: View past solve times
+![Use Case 2 class diagram](docs/diagrams/uc2-class-diagram.png)
+
+### Use Case 3: Display Leaderboard
+![Use Case 3 class diagram](docs/diagrams/classdiagram_leaderboard.png)
+
+
 ### Sequence Diagrams
 
 #### Use Case 1a: Load today's scramble
@@ -211,9 +220,74 @@ so all users solve the same scramble.
 #### Use Case 1b: Time and submit a Solve
 ![Submit solve sequence diagram](docs/diagrams/uc1-sequence-submit-solve.png)
 
+#### Use Case 2: View past solve times
+![View past times sequence diagram](docs/diagrams/uc2-sequence-view-past-times.png)
+
+#### Use Case 3a : Load Leaderboard
+![Load_leaderboard sequence diagram](docs/diagrams/sequencediagram_leaderboard.png)
+
+#### Use Case 3b : Display Leaderboard
+![Display_leaderboard sequence diagram](docs/diagrams/sequencediagram_displayleaderboard.png)
+
 ---
 ## How to Run
-[Instructions for running the program.]
+### Requirements
+- **JDK 11** or newer
+- **Maven**
+- An internet connection, since accounts, scrambles and solves are stored in a MongoDB Atlas database
+- A **MongoDB connection string** (see Step 1)
+
+
+### 1. Set the database connection
+After cloning the project, connect the project to the MongoDB Atlas database.
+Cuble reads its connection string from an environment variable named `MONGODB_URI`. Ask a team member for it, or use your own MongoDB Atlas cluster. Cuble creates the `cuble` database and its collections when data is first saved.
+
+The connection string has this format:
+```
+mongodb+srv://<username>:<password>@<cluster-address>/
+```
+
+**Windows (PowerShell):**
+```
+[Environment]::SetEnvironmentVariable("MONGODB_URI", "<connection string>", "User")
+```
+**macOS (zsh):** add this line to `~/.zshrc`. **Linux (bash):** add it to `~/.bashrc`.
+```
+export MONGODB_URI='<connection string>'
+```
+Then fully restart your terminal and IntelliJ so that they pick up the variable.
+
+### 3. Run the app
+**These instructions are for IntelliJ IDEA:**
+1. Open the `team-project` folder (let Maven download the dependencies).
+2. Open `src/main/java/app/Main.java` and run the `Main` class.
+- Instructions are analagous if other IDEs are used.
+
+**Terminal:**
+```
+mvn compile exec:java "-Dexec.mainClass=app.Main"
+```
+
+### 4. Use the app
+1. Click **Create account** and sign up, then log in.
+2. Welcome to Cuble! Choose an option from the home screen:
+    - **Solve Daily Scramble:** pick a puzzle and scramble your cube. Hold the space bar for at least 2 seconds and release it to start the timer, then press it again to stop. Each puzzle can be solved once per day.
+    - **Leaderboard:** see the fastest solves and your rank for a puzzle and date.
+    - **View Past Times:** see your previous solves as a histogram or a list.
+
+### Running the tests
+```
+mvn test
+```
+
+### Troubleshooting
+| Problem | Solution |
+|---------|----------|
+| `Environment variable MONGODB_URI is not set` | Complete step 2, then restart your terminal and IntelliJ. |
+| `MongoTimeoutException`, or the app freezes while connecting | Check your internet connection and the connection string. Your IP address must also be allowed in Atlas under **Network Access**. |
+| `Failed looking up SRV record` | The cluster address in `MONGODB_URI` is wrong, or still a placeholder. |
+| A scramble takes a few seconds to appear | This is normal the first time a puzzle is opened each day, while its scramble is generated. |
+
 ---
 ## Notes
 [Any additional project information.]

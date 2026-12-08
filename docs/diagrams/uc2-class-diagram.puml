@@ -1,0 +1,153 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+title Use Case 2: View past solve times
+
+package "Frameworks & Drivers" {
+  class LoggedInView
+  class PastTimesView {
+    -updatingFilters : boolean
+    +onStateChanged(state : PastTimesState) : void
+  }
+  class "ChartPanel (JFreeChart)" as ChartPanel
+  class MongoPastTimesDataAccessObject {
+    -solves : MongoCollection<Document>
+    -currentUsername : Supplier<String>
+  }
+}
+
+package "Interface Adapters" {
+  class PastTimesController {
+    +execute(puzzleType : PuzzleType, dateRange : DateRange) : void
+    +switchToPastTimesView() : void
+    +switchToLoggedInView() : void
+  }
+  class PastTimesPresenter {
+    -viewModel : PastTimesViewModel
+    -viewManagerModel : ViewManagerModel
+  }
+  class PastTimesViewModel {
+    +getState() : PastTimesState
+    +setState(state : PastTimesState) : void
+    +addListener(listener : PastTimesViewModelListener) : void
+    +firePropertyChanged() : void
+  }
+  class PastTimesState {
+    -puzzleType : PuzzleType
+    -dateRange : DateRange
+    -rows : List<Row>
+    -errorMsg : String
+  }
+  class "PastTimesState.Row" as Row {
+    -dateText : String
+    -timeText : String
+    -scrambleText : String
+    -seconds : double
+  }
+  interface PastTimesViewModelListener {
+    +onStateChanged(state : PastTimesState) : void
+  }
+  class TimeFormatter {
+    +{static} format(millis : long) : String
+  }
+  class ViewManagerModel {
+    +setActiveView(activeView : String) : void
+  }
+}
+
+package "Application Business Rules" {
+  interface ViewPastTimesInputBoundary {
+    +execute(inputData : ViewPastTimesInputData) : void
+    +switchToPastTimesView() : void
+    +switchToLoggedInView() : void
+  }
+  class ViewPastTimesInteractor {
+    -clock : Clock
+  }
+  interface ViewPastTimesOutputBoundary {
+    +prepareSuccessView(outputData : ViewPastTimesOutputData) : void
+    +prepareFailView(errorMessage : String) : void
+    +switchToPastTimesView() : void
+    +switchToLoggedInView() : void
+  }
+  interface ViewPastTimesDataAccessInterface {
+    +getCurrentUsername() : String
+    +getSolvesByUser(username : String) : List<Solve>
+  }
+  class ViewPastTimesInputData {
+    -puzzleType : PuzzleType
+    -dateRange : DateRange
+  }
+  class ViewPastTimesOutputData {
+    -puzzleType : PuzzleType
+    -dateRange : DateRange
+    -entries : List<Entry>
+  }
+  class "ViewPastTimesOutputData.Entry" as Entry {
+    -date : LocalDate
+    -solveTime : long
+    -scramble : String
+  }
+  enum DateRange {
+    LAST_7_DAYS
+    LAST_30_DAYS
+    LAST_365_DAYS
+    ALL_TIME
+    +getStartDate(today : LocalDate) : LocalDate
+  }
+}
+
+package "Enterprise Business Rules" {
+  class PastTimes {
+    -solves : List<Solve>
+    +filter(puzzleType : PuzzleType, fromInclusive : LocalDate) : PastTimes
+    +getSolves() : List<Solve>
+  }
+  class Solve {
+    -username : String
+    -scramble : Scramble
+    -solveTime : long
+  }
+  class Scramble {
+    -puzzleType : PuzzleType
+    -date : LocalDate
+    -moves : String
+  }
+  enum PuzzleType
+}
+
+LoggedInView --> PastTimesController : "View Past Times"
+PastTimesView ..|> PastTimesViewModelListener
+PastTimesView --> PastTimesController
+PastTimesView ..> PastTimesViewModel
+PastTimesView *-- ChartPanel
+PastTimesController --> ViewPastTimesInputBoundary
+PastTimesController ..> ViewPastTimesInputData
+
+ViewPastTimesInteractor ..|> ViewPastTimesInputBoundary
+ViewPastTimesInteractor --> ViewPastTimesOutputBoundary
+ViewPastTimesInteractor --> ViewPastTimesDataAccessInterface
+ViewPastTimesInteractor ..> PastTimes
+ViewPastTimesInteractor ..> ViewPastTimesOutputData
+ViewPastTimesInputData --> DateRange
+ViewPastTimesOutputData *-- Entry
+
+PastTimesPresenter ..|> ViewPastTimesOutputBoundary
+PastTimesPresenter --> PastTimesViewModel
+PastTimesPresenter --> ViewManagerModel
+PastTimesPresenter ..> TimeFormatter
+PastTimesViewModel *-- PastTimesState
+PastTimesViewModel o-- PastTimesViewModelListener : listeners
+PastTimesState *-- Row
+
+MongoPastTimesDataAccessObject ..|> ViewPastTimesDataAccessInterface
+
+PastTimes o-- Solve
+Solve *-- Scramble
+Scramble --> PuzzleType
+
+' layout only: stack the layers top to bottom
+PastTimesState -[hidden]down- ViewPastTimesInputData
+Entry -[hidden]down- PastTimes
+@enduml

@@ -4,6 +4,7 @@ import use_case.load_scramble.LoadScrambleOutputBoundary;
 import use_case.load_scramble.LoadScrambleOutputData;
 import use_case.submit_solve.SubmitSolveOutputBoundary;
 import use_case.submit_solve.SubmitSolveOutputData;
+import interface_adapter.TimeFormatter;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.logged_in.LoggedInViewModel;
 
@@ -36,7 +37,7 @@ public class DailyScramblePresenter implements LoadScrambleOutputBoundary, Submi
         state.setStatus(DailyScrambleState.Status.ALREADY_SOLVED);
         state.setPuzzleType(outputData.getPuzzleType());
         state.setScrambleText(outputData.getScrambleText());
-        state.setSolveTimeText(formatTime(outputData.getPreviousSolveTime()));
+        state.setSolveTimeText(TimeFormatter.format(outputData.getPreviousSolveTime()));
         state.setErrorMsg("");
         viewModel.setState(state);
         viewModel.firePropertyChanged();
@@ -47,7 +48,7 @@ public class DailyScramblePresenter implements LoadScrambleOutputBoundary, Submi
         DailyScrambleState state = viewModel.getState();
         state.setStatus(DailyScrambleState.Status.SOLVE_SAVED);
         state.setPuzzleType(outputData.getPuzzleType());
-        state.setSolveTimeText(formatTime(outputData.getSolveTime()));
+        state.setSolveTimeText(TimeFormatter.format(outputData.getSolveTime()));
         state.setErrorMsg("");
         viewModel.setState(state);
         viewModel.firePropertyChanged();
@@ -72,21 +73,6 @@ public class DailyScramblePresenter implements LoadScrambleOutputBoundary, Submi
     @Override
     public void switchToLoggedInView() {
         viewManagerModel.setActiveView(LoggedInViewModel.VIEW_NAME);
-    }
-
-    /**
-     * Formats a time in milliseconds, following WCA formatting (time truncated to hundredths):
-     * eg: 14230 -> "14.23", 83456 -> "1:23.45".
-     */
-    static String formatTime(long millis) {
-        long hundredthsTotal = millis / 10;
-        long minutes = hundredthsTotal / 6000;
-        long seconds = (hundredthsTotal / 100) % 60;
-        long hundredths = hundredthsTotal % 100;
-        if (minutes > 0) {
-            return String.format("%d:%02d.%02d", minutes, seconds, hundredths);
-        }
-        return String.format("%d.%02d", seconds, hundredths);
     }
 
 }

@@ -16,12 +16,14 @@ public class Main {
                     .addDailyScrambleUseCase()
                     .addLeaderboardUseCase()
                     .addFriendsUseCase()
+                    .addPastTimesUseCase()
                     .addLoginView()
                     .addSignupView()
                     .addLoggedInView()
                     .addDailyScrambleView()
                     .addLeaderboardView()
                     .addFriendsView()
+                    .addPastTimesView()
                     .build();
             frame.setVisible(true);
         });
