@@ -223,6 +223,12 @@ so all users solve the same scramble.
 #### Use Case 2: View past solve times
 ![View past times sequence diagram](docs/diagrams/uc2-sequence-view-past-times.png)
 
+#### Use Case 3a : Load Leaderboard
+![Load_leaderboard sequence diagram](docs/diagrams/sequencediagram_leaderboard.png)
+
+#### Use Case 3b : Display Leaderboard
+![Display_leaderboard sequence diagram](docs/diagrams/sequencediagram_displayleaderboard.png)
+
 ---
 ## How to Run
 ### Requirements
