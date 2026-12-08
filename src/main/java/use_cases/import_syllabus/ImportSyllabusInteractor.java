@@ -13,13 +13,14 @@ import use_cases.common.DataAccessException;
  * graded (unmarked) events out of {@value #DEFAULT_TOTAL}; items without one become plain
  * deadlines.
  */
-public class ImportSyllabusInteractor implements ImportSyllabusInputBoundary {
+public class ImportSyllabusInteractor implements ImportSyllabusInputBoundary, SyllabusImportInputBoundary {
     /** Maximum mark assumed for imported graded items. */
     public static final double DEFAULT_TOTAL = 100.0;
 
     private final ImportSyllabusDataAccessInterface dataAccess;
     private final ImportSyllabusOutputBoundary presenter;
     private final SyllabusParserPort parser;
+    private final SyllabusSource source;
 
     /**
      * Creates the interactor.
@@ -31,44 +32,105 @@ public class ImportSyllabusInteractor implements ImportSyllabusInputBoundary {
     public ImportSyllabusInteractor(ImportSyllabusDataAccessInterface dataAccess,
                                     ImportSyllabusOutputBoundary presenter,
                                     SyllabusParserPort parser) {
+        this(dataAccess, presenter, parser, null);
+    }
+
+    /** Creates the source-backed import workflow.
+     * @param dataAccess storage boundary
+     * @param presenter output boundary
+     * @param parser parser strategy
+     * @param source syllabus source strategy */
+    public ImportSyllabusInteractor(ImportSyllabusDataAccessInterface dataAccess,
+                                    ImportSyllabusOutputBoundary presenter,
+                                    SyllabusParserPort parser,
+                                    SyllabusSource source) {
         this.dataAccess = dataAccess;
         this.presenter = presenter;
         this.parser = parser;
+        this.source = source;
     }
 
     @Override
     public void execute(ImportSyllabusInputData inputData) {
-        if (inputData.courseId() == null || !dataAccess.courseExists(inputData.courseId())) {
-            presenter.prepareFailView("Please choose the course this syllabus belongs to.");
-            return;
+        final SyllabusPreview preview = previewText(inputData.syllabusText());
+        if (!preview.items().isEmpty()) {
+            confirm(new ConfirmSyllabusImportInputData(inputData.courseId(), preview.items()));
         }
-        if (inputData.syllabusText() == null || inputData.syllabusText().isBlank()) {
-            presenter.prepareFailView("Paste some syllabus text first.");
-            return;
+    }
+
+    @Override
+    public SyllabusPreview preview(SyllabusSourceRequest request) {
+        if (source == null) {
+            presenter.prepareFailView("Syllabus source is unavailable.");
+            return new SyllabusPreview(List.of(), 0);
         }
-        final List<SyllabusItem> items = parser.parse(inputData.syllabusText());
-        if (items.isEmpty()) {
-            presenter.prepareFailView("No deadlines found. Each line needs a date such as 2026-10-15 or Oct 15.");
-            return;
-        }
-        final List<Event> events = new ArrayList<>();
-        final List<String> names = new ArrayList<>();
         try {
-            for (SyllabusItem item : items) {
-                GradeInfo grade = null;
-                if (item.weight() != null && item.weight() <= GradeInfo.MAX_WEIGHT) {
-                    grade = new GradeInfo(item.weight(), DEFAULT_TOTAL, null);
-                }
-                events.add(new Event(UUID.randomUUID().toString(), item.name(), item.date(),
-                        false, inputData.courseId(), grade));
-                names.add(item.name());
+            if (request.courseId() == null || !dataAccess.courseExists(request.courseId())) {
+                presenter.prepareFailView("Please choose the course this syllabus belongs to.");
+                return new SyllabusPreview(List.of(), 0);
             }
-            dataAccess.saveAll(events);
-        } catch (IllegalArgumentException | DataAccessException ex) {
-            presenter.prepareFailView("Import failed: " + ex.getMessage());
-            return;
+            return previewText(source.read(request));
+        } catch (SyllabusSourceException | DataAccessException ex) {
+            presenter.prepareFailView(ex.getMessage());
+            return new SyllabusPreview(List.of(), 0);
         }
-        presenter.prepareSuccessView(new ImportSyllabusOutputData(names,
-                parser.countSkippedLines(inputData.syllabusText())));
+    }
+
+    private SyllabusPreview previewText(String text) {
+        if (text == null || text.isBlank()) {
+            presenter.prepareFailView("The syllabus is empty. Choose another file or source.");
+            return new SyllabusPreview(List.of(), 0);
+        }
+        final List<SyllabusItem> items = parser.parse(text);
+        if (items.isEmpty()) {
+            presenter.prepareFailView("No deadlines found. Check that rows include a name and due date.");
+            return new SyllabusPreview(List.of(), parser.countSkippedLines(text));
+        }
+        return new SyllabusPreview(items, parser.countSkippedLines(text));
+    }
+
+    @Override
+    public SyllabusImportResult confirm(ConfirmSyllabusImportInputData input) {
+        final List<Event> existing;
+        try {
+            if (input.courseId() == null || !dataAccess.courseExists(input.courseId())) {
+                presenter.prepareFailView("Please choose the course this syllabus belongs to.");
+                return new SyllabusImportResult(0, 0, input.items().size());
+            }
+            existing = new ArrayList<>(dataAccess.findAllEvents());
+        } catch (DataAccessException ex) {
+            presenter.prepareFailView("Could not check for existing events: " + ex.getMessage());
+            return new SyllabusImportResult(0, 0, input.items().size());
+        }
+        final List<String> names = new ArrayList<>();
+        int duplicates = 0;
+        int failed = 0;
+        for (SyllabusItem item : input.items()) {
+            final boolean duplicate = existing.stream().anyMatch(event ->
+                    event.getCourseID().equals(input.courseId())
+                            && event.getName().equalsIgnoreCase(item.name().trim())
+                            && event.getDate().equals(item.date()));
+            if (duplicate) {
+                duplicates++;
+                continue;
+            }
+            try {
+                final GradeInfo grade = item.weight() == null ? null
+                        : new GradeInfo(item.weight(), DEFAULT_TOTAL, null);
+                final Event event = new Event(UUID.randomUUID().toString(), item.name(), item.date(),
+                        false, input.courseId(), grade);
+                dataAccess.save(event);
+                existing.add(event);
+                names.add(item.name());
+            } catch (IllegalArgumentException | DataAccessException ex) {
+                failed++;
+            }
+        }
+        if (names.isEmpty() && failed == 0 && duplicates == 0) {
+            presenter.prepareFailView("Select at least one valid row to import.");
+        } else {
+            presenter.prepareSuccessView(new ImportSyllabusOutputData(names, 0));
+        }
+        return new SyllabusImportResult(names.size(), duplicates, failed);
     }
 }

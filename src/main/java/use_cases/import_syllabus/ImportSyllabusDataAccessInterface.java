@@ -24,4 +24,10 @@ public interface ImportSyllabusDataAccessInterface {
      * @throws use_cases.common.DataAccessException if storage fails
      */
     void saveAll(List<Event> events);
+
+    /** Stores one event; used to report partial failures row by row. */
+    void save(Event event);
+
+    /** Returns stored events so duplicate imports can be skipped safely. */
+    List<Event> findAllEvents();
 }
