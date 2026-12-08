@@ -403,7 +403,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 | Team Member | MVP Use Case |
 |-------------|--------------|
 | Pauline | [Create a Text Journal Entry](#pauline) |
-| Lucy | Set Profile Picture(#Lucy) |
+| Lucy | [Set Profile Picture](#lucy) |
 | Joon | **Recommend Quest** <br> **Precondition** <br> The user has completed the questionnaire, and their preference has been logged into the system. <br> **Trigger** <br> The user opens up the quest recommendation page. <br> **Main Scenario** <br> 1. The user opens up the system, and navigates to the quest recommendation page. <br> 2. The system displays a list of sidequests based on the user’s preference, from the sidequest that is closest to a certain limit. <br> 3. The user accepts certain sidequests, and the system logs the quest into the current quests. <br> **Alternate Scenario** <br> The user declines certain sidequests, and the recommendation engine removes the sidequest from the list and the UI. |
 | Serena | [Find a Nearby Side Quest on the Map](#serena) |
 | Isaac | [Create Side Quests](#isaac) |
