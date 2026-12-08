@@ -14,7 +14,6 @@ public class Main {
                 .addRegisterView()
                 .addConfirmEmailView()
                 .addHomeView()
-                .addTempView()
                 .addBattleView()
                 .addStartGameUseCase(new Client(new Socket("localhost", 5000)))
                 .addLoginUseCase()

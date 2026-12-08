@@ -95,12 +95,6 @@ public class AppBuilder{
         mainPanel.setLayout(cardLayout);
     }
 
-    public AppBuilder addTempView(){
-        mainPanel.add(new JPanel(), "after main");
-        mainPanel.add(new JPanel(), "after confirmEmail");
-        return this;
-    }
-
     public AppBuilder addLoginView(){
         loginViewModel = new LoginViewModel();
         this.loginView = new LoginView(loginViewModel);
