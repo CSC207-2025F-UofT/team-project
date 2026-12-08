@@ -15,15 +15,16 @@ Lastly, users will be able to export playlists they create or discover directly 
 ### User Stories
 - As a user, I want to be able to search for songs so I can discover new music.
 
-- As a user, I want to be able to find other songs similar to those I like so I can expand my music taste.
+- As a user, I want to be able to find other songs similar to those I like so I can expand my library.
 
-- As a user, I want to be able to get a breakdown of any collections of songs (playlist or liked songs) by genre or by artist so I can analyze it. 
+- As a user, I want to be able to create and save playlists so I can group together songs I like.
 
 - As a user, I want to be able to export playlists to Spotify so I can listen to them.
 
 ---
 ## Use Cases
-### Login
+### 1. Login and Logout with Spotify
+#### Login
 *Primary Actor:* User
 
 *Precondtions:* The user has an existing account or a Spotify account that can be used for authentication.
@@ -45,7 +46,7 @@ Lastly, users will be able to export playlists they create or discover directly 
 - 4b. The user cancels the authentication process. The application returns to the login screen.
 
 
-### Logout
+#### Logout
 *Primary Actor:* User
 
 *Preconditions:*
@@ -69,7 +70,7 @@ Lastly, users will be able to export playlists they create or discover directly 
 *Extensions:*
 - 2a. An error occurs while terminating the session. The application displays an error and allows the user to retry.
 
-### Import Liked Songs
+### 2. Import Liked Songs
 *Primary Actor:* User
 
 *Preconditions:*
@@ -99,7 +100,7 @@ Lastly, users will be able to export playlists they create or discover directly 
 - 4a. The user has no liked songs. The application informs the user that their collection is empty.
 - 4b. The Spotify API request fails. The application displays an error and allows the user to retry.
 
-### Search for Songs
+### 3. Search for Songs
 **Primary Actor:** User
 
 **Preconditions:**
@@ -134,7 +135,7 @@ Lastly, users will be able to export playlists they create or discover directly 
 - 7a. A song has no listed artist or no release year. The application shows "Unknown artist" or leaves the year blank.
 - 7b. The user logs out. The song list is cleared, so the next user does not see it.
 
-### Generate Personalized Playlist
+### 4. Generate Personalized Playlist
 Primary Actor: User
 
 Preconditions:
@@ -164,7 +165,7 @@ Main Success Scenario:
 - 4a. No suitable recommendations are found. The application informs the user and suggests modifying their preferences.
 - 7a. The selected filters produce no matching songs. The application informs the user and allows them to modify the filters.
 
-### Export Playlist to Spotify
+### 5. Export Playlist to Spotify
 **Primary Actor:** User
 
 **Preconditions:**
@@ -199,13 +200,11 @@ Main Success Scenario:
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
-| Mandon Kahn | Use Case 1 |
-| Mandon Kahn | Use Case 2|
-| Dayyan Karedia | Use Case 3|
-| Mandon Kahn | Use Case 4|
-| Arjun Alwe | Use Case 5|
-| | Use Case 6|
-| Dayyan Karedia | Use Case 7|
+| Dayyan Karedia | Use Case 1 |
+| Dayyan Karedia | Use Case 2 |
+| Mandon Kahn | Use Case 3 |
+| Arjun Alwe | Use Case 4 |
+| Dayyan Karedia | Use Case 5 |
 ---
 ## Entities
 ### User
@@ -213,6 +212,7 @@ Main Success Scenario:
 ### SpotifyConnection
 ### Playlist
 ### Song
+### AudioFeatures
 
 ---
 ### API Usage
