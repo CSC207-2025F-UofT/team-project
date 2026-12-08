@@ -7,6 +7,7 @@ import Entities.Organization;
 import Entities.User;
 import java.sql.SQLException;
 import java.util.Optional;
+import UseCases.Core.UseCaseManager;
 
 public class JoinOrganizationInteractor implements JoinOrganizationInputBoundary {
     private final JoinOrganizationUserDataAccessInterface userDataAccess;
@@ -28,24 +29,17 @@ public class JoinOrganizationInteractor implements JoinOrganizationInputBoundary
     @Override
     public void execute(JoinOrganizationInputData inputData) {
         if (inputData == null
-                || inputData.getUsername() == null
-                || inputData.getUsername().isEmpty()
                 || inputData.getOrganizationName() == null
                 || inputData.getOrganizationName().isEmpty()
                 || inputData.getDepartmentName() == null
                 || inputData.getDepartmentName().isEmpty()) {
-            presenter.prepareFailView("Username, organization, and department are required.");
+            presenter.prepareFailView("Organization and department are required.");
             return;
         }
 
         try {
-            Optional<User> foundUser = userDataAccess.findByUsername(inputData.getUsername());
-            if (foundUser.isEmpty()) {
-                presenter.prepareFailView("User does not exist.");
-                return;
-            }
-
-            User user = foundUser.get();
+            User user = UseCaseManager.getInstance().getCurrentUser();
+            
             Optional<Organization> foundOrganization =
                     organizationDataAccess.findByName(inputData.getOrganizationName());
             if (foundOrganization.isEmpty()) {
@@ -75,8 +69,6 @@ public class JoinOrganizationInteractor implements JoinOrganizationInputBoundary
                 presenter.prepareFailView("Could not assign the user to the selected department.");
                 return;
             }
-            presenter.prepareSuccessView(new JoinOrganizationOutputData(
-                    user.getUsername(), organization.getName(), foundDepartment.get().getName()));
         } catch (SQLException e) {
             throw new RuntimeException("Could not join the organization and department.", e);
         }
