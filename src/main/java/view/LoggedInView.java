@@ -5,6 +5,7 @@ import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.daily_scramble.DailyScrambleController;
+import interface_adapter.past_times.PastTimesController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -12,11 +13,13 @@ import java.awt.*;
 public class LoggedInView extends JPanel implements LoggedInViewModelListener {
     private final JButton dailyScrambleButton = new JButton("Solve Daily Scramble");
     private final JButton leaderboardButton = new JButton("Leaderboard");
+    private final JButton pastTimesButton = new JButton("View Past Times");
     private final JButton logoutButton = new JButton("Log out");
 
     public LoggedInView(LoggedInViewModel viewModel, LogoutController logoutController,
                         DailyScrambleController dailyScrambleController,
-                        Runnable openLeaderboard) {
+                        Runnable openLeaderboard,
+                        PastTimesController pastTimesController) {
         viewModel.addListener(this);
 
         setLayout(new GridBagLayout());
@@ -30,10 +33,14 @@ public class LoggedInView extends JPanel implements LoggedInViewModelListener {
         add(leaderboardButton, c);
 
         c.gridy = 2;
+        add(pastTimesButton, c);
+
+        c.gridy = 3;
         add(logoutButton, c);
 
         dailyScrambleButton.addActionListener(e -> dailyScrambleController.switchToDailyScrambleView());
         leaderboardButton.addActionListener(e -> openLeaderboard.run());
+        pastTimesButton.addActionListener(e -> pastTimesController.switchToPastTimesView());
         logoutButton.addActionListener(e -> logoutController.execute());
     }
 

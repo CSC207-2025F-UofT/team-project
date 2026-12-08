@@ -6,4 +6,10 @@ public interface ViewPastTimesOutputBoundary {
     void prepareSuccessView(ViewPastTimesOutputData outputData);
 
     void prepareFailView(String errorMessage);
+
+    /** Show the Past Times screen, reset to the default filters with no times loaded. */
+    void switchToPastTimesView();
+
+    /** Show the logged-in screen. */
+    void switchToLoggedInView();
 }

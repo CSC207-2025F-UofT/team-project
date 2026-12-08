@@ -1,6 +1,7 @@
 package use_case.view_past_times;
 
 import entity.PastTimes;
+import entity.PuzzleType;
 import entity.Solve;
 
 import java.time.Clock;
@@ -42,5 +43,16 @@ public class ViewPastTimesInteractor implements ViewPastTimesInputBoundary {
 
         presenter.prepareSuccessView(
                 new ViewPastTimesOutputData(inputData.getPuzzleType(), inputData.getDateRange(), entries));
+    }
+
+    @Override
+    public void switchToPastTimesView() {
+        presenter.switchToPastTimesView();
+        execute(new ViewPastTimesInputData(PuzzleType.THREE, DateRange.ALL_TIME));
+    }
+
+    @Override
+    public void switchToLoggedInView() {
+        presenter.switchToLoggedInView();
     }
 }

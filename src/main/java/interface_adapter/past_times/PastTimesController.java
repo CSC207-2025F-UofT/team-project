@@ -16,4 +16,12 @@ public class PastTimesController {
     public void execute(PuzzleType puzzleType, DateRange dateRange) {
         viewPastTimesInteractor.execute(new ViewPastTimesInputData(puzzleType, dateRange));
     }
+
+    public void switchToPastTimesView() {
+        viewPastTimesInteractor.switchToPastTimesView();
+    }
+
+    public void switchToLoggedInView() {
+        viewPastTimesInteractor.switchToLoggedInView();
+    }
 }

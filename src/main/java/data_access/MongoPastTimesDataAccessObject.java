@@ -11,41 +11,52 @@ import use_case.view_past_times.ViewPastTimesDataAccessInterface;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
-/** Reads a user's past solves from the solves collection. */
+/**
+ * Reads a user's past solves from the MongoDB "solves" collection.
+ * Document format (team-agreed, see MongoSolveDataAccessObject): { username, puzzleType, date, moves, solveTime }
+ */
 public class MongoPastTimesDataAccessObject implements ViewPastTimesDataAccessInterface {
 
-    private String currentUsername;
+    private static final String USERNAME = "username";
+    private static final String PUZZLE_TYPE = "puzzleType";
+    private static final String DATE = "date";
+    private static final String MOVES = "moves";
+    private static final String SOLVE_TIME = "solveTime";
 
-    /** Set the logged-in user */
-    public void setCurrentUsername(String username) {
-        this.currentUsername = username;
+    private final MongoCollection<Document> solves;
+    private final Supplier<String> currentUsername;
+
+    /**
+     * @param currentUsername returns the logged-in username, or null if nobody is logged in
+     *                        (need to use the user DAO's getCurrentUsername)
+     */
+    public MongoPastTimesDataAccessObject(Supplier<String> currentUsername) {
+        this(currentUsername, MongoConnection.getDatabase().getCollection(MongoConnection.SOLVES));
+    }
+
+    MongoPastTimesDataAccessObject(Supplier<String> currentUsername, MongoCollection<Document> solves) {
+        this.currentUsername = currentUsername;
+        this.solves = solves;
     }
 
     @Override
     public String getCurrentUsername() {
-        return currentUsername;
+        return currentUsername.get();
     }
 
     @Override
     public List<Solve> getSolvesByUser(String username) {
         List<Solve> userSolves = new ArrayList<>();
-
-        MongoCollection<Document> collection =
-                MongoConnection.getDatabase().getCollection(MongoConnection.SOLVES);
-
-        for (Document document : collection.find(Filters.eq("username", username))) {
-            Document scrambleDocument = document.get("scramble", Document.class);
-
-            PuzzleType puzzleType = PuzzleType.valueOf(scrambleDocument.getString("puzzleType"));
-            LocalDate date = LocalDate.parse(scrambleDocument.getString("date"));
-            String moves = scrambleDocument.getString("moves");
-            Number solveTime = document.get("solveTime", Number.class);
-
-            Scramble scramble = new Scramble(puzzleType, date, moves);
-            userSolves.add(new Solve(username, scramble, solveTime.longValue()));
+        for (Document doc : solves.find(Filters.eq(USERNAME, username))) {
+            Scramble scramble = new Scramble(
+                    PuzzleType.valueOf(doc.getString(PUZZLE_TYPE)),
+                    LocalDate.parse(doc.getString(DATE)),
+                    doc.getString(MOVES));
+            Number solveTime = doc.get(SOLVE_TIME, Number.class);
+            userSolves.add(new Solve(doc.getString(USERNAME), scramble, solveTime.longValue()));
         }
-
         return userSolves;
     }
 }

@@ -1,6 +1,8 @@
 package interface_adapter.past_times;
 
 import entity.PuzzleType;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.logged_in.LoggedInViewModel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.view_past_times.DateRange;
@@ -13,22 +15,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PastTimesPresenterTest {
     private PastTimesViewModel viewModel;
+    private ViewManagerModel viewManagerModel;
     private PastTimesPresenter presenter;
     private int listenerCalls;
 
     @BeforeEach
     void setUp() {
         viewModel = new PastTimesViewModel();
-        presenter = new PastTimesPresenter(viewModel);
+        viewManagerModel = new ViewManagerModel();
+        presenter = new PastTimesPresenter(viewModel, viewManagerModel);
         listenerCalls = 0;
         viewModel.addListener(state -> listenerCalls++);
-    }
-
-    @Test
-    void formatTime_followsWcaFormat() {
-        assertEquals("14.23", PastTimesPresenter.formatTime(14230));
-        assertEquals("1:23.45", PastTimesPresenter.formatTime(83456));
-        assertEquals("0.99", PastTimesPresenter.formatTime(999));
     }
 
     @Test
@@ -52,6 +49,7 @@ class PastTimesPresenterTest {
         assertEquals("14.23", first.getTimeText());
         assertEquals("R U", first.getScrambleText());
         assertEquals(14.23, first.getSeconds(), 1e-9);
+        assertEquals("1:23.45", state.getRows().get(1).getTimeText());
     }
 
     @Test
@@ -65,5 +63,28 @@ class PastTimesPresenterTest {
         assertEquals(2, listenerCalls);
         assertTrue(state.getRows().isEmpty());
         assertEquals("You must be logged in to view past times.", state.getErrorMsg());
+    }
+
+    @Test
+    void switchToPastTimesView_resetsStateAndShowsView() {
+        presenter.prepareSuccessView(new ViewPastTimesOutputData(PuzzleType.FOUR, DateRange.LAST_7_DAYS,
+                List.of(new ViewPastTimesOutputData.Entry(LocalDate.of(2026, 11, 30), 14230, "R U"))));
+
+        presenter.switchToPastTimesView();
+
+        PastTimesState state = viewModel.getState();
+        assertTrue(state.getRows().isEmpty());
+        assertEquals("", state.getErrorMsg());
+        assertEquals(PuzzleType.THREE, state.getPuzzleType());
+        assertEquals(DateRange.ALL_TIME, state.getDateRange());
+        assertEquals(PastTimesViewModel.VIEW_NAME, viewManagerModel.getActiveView());
+        assertEquals(2, listenerCalls);
+    }
+
+    @Test
+    void switchToLoggedInView_showsLoggedInView() {
+        presenter.switchToLoggedInView();
+
+        assertEquals(LoggedInViewModel.VIEW_NAME, viewManagerModel.getActiveView());
     }
 }

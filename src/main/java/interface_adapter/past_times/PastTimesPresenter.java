@@ -1,5 +1,8 @@
 package interface_adapter.past_times;
 
+import interface_adapter.TimeFormatter;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.logged_in.LoggedInViewModel;
 import use_case.view_past_times.ViewPastTimesOutputBoundary;
 import use_case.view_past_times.ViewPastTimesOutputData;
 
@@ -10,9 +13,11 @@ import java.util.List;
 public class PastTimesPresenter implements ViewPastTimesOutputBoundary {
 
     private final PastTimesViewModel viewModel;
+    private final ViewManagerModel viewManagerModel;
 
-    public PastTimesPresenter(PastTimesViewModel viewModel) {
+    public PastTimesPresenter(PastTimesViewModel viewModel, ViewManagerModel viewManagerModel) {
         this.viewModel = viewModel;
+        this.viewManagerModel = viewManagerModel;
     }
 
     @Override
@@ -21,7 +26,7 @@ public class PastTimesPresenter implements ViewPastTimesOutputBoundary {
         for (ViewPastTimesOutputData.Entry entry : outputData.getEntries()) {
             rows.add(new PastTimesState.Row(
                     entry.getDate().toString(),
-                    formatTime(entry.getSolveTime()),
+                    TimeFormatter.format(entry.getSolveTime()),
                     entry.getScramble(),
                     entry.getSolveTime() / 1000.0));
         }
@@ -44,19 +49,15 @@ public class PastTimesPresenter implements ViewPastTimesOutputBoundary {
         viewModel.firePropertyChanged();
     }
 
-    /**
-     * Formats a time in milliseconds, following WCA formatting (time truncated to hundredths):
-     * eg: 14230 -> "14.23", 83456 -> "1:23.45".
-     * Same as DailyScramblePresenter.formatTime; merge the two once both branches are in main.
-     */
-    static String formatTime(long millis) {
-        long hundredthsTotal = millis / 10;
-        long minutes = hundredthsTotal / 6000;
-        long seconds = (hundredthsTotal / 100) % 60;
-        long hundredths = hundredthsTotal % 100;
-        if (minutes > 0) {
-            return String.format("%d:%02d.%02d", minutes, seconds, hundredths);
-        }
-        return String.format("%d.%02d", seconds, hundredths);
+    @Override
+    public void switchToPastTimesView() {
+        viewModel.setState(new PastTimesState());
+        viewModel.firePropertyChanged();
+        viewManagerModel.setActiveView(PastTimesViewModel.VIEW_NAME);
+    }
+
+    @Override
+    public void switchToLoggedInView() {
+        viewManagerModel.setActiveView(LoggedInViewModel.VIEW_NAME);
     }
 }

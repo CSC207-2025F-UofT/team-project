@@ -30,6 +30,8 @@ public class PastTimesView extends JPanel implements PastTimesViewModelListener 
     private final JComboBox<PuzzleType> puzzleTypeBox = new JComboBox<>(PuzzleType.values());
     private final JComboBox<DateRange> dateRangeBox = new JComboBox<>(DateRange.values());
     private final JLabel statusLabel = new JLabel(" ");
+    /** True while onStateChanged updates the dropdowns, so that doesn't trigger another request */
+    private boolean updatingFilters = false;
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cards = new JPanel(cardLayout);
@@ -56,10 +58,13 @@ public class PastTimesView extends JPanel implements PastTimesViewModelListener 
 
         JButton histogramButton = new JButton("View Histogram");
         JButton listButton = new JButton("View List");
+        JButton backButton = new JButton("Back");
         histogramButton.addActionListener(e -> cardLayout.show(cards, HISTOGRAM_CARD));
         listButton.addActionListener(e -> cardLayout.show(cards, LIST_CARD));
+        backButton.addActionListener(e -> controller.switchToLoggedInView());
 
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        controls.add(backButton);
         controls.add(new JLabel("Solve type:"));
         controls.add(puzzleTypeBox);
         controls.add(new JLabel("Date range:"));
@@ -78,18 +83,21 @@ public class PastTimesView extends JPanel implements PastTimesViewModelListener 
         add(statusLabel, BorderLayout.SOUTH);
     }
 
-    /** Request the user's past times with the default filters (3x3x3, all time). */
-    public void loadInitial() {
-        requestPastTimes();
-    }
-
     private void requestPastTimes() {
+        if (updatingFilters) {
+            return;
+        }
         controller.execute((PuzzleType) puzzleTypeBox.getSelectedItem(),
                 (DateRange) dateRangeBox.getSelectedItem());
     }
 
     @Override
     public void onStateChanged(PastTimesState state) {
+        updatingFilters = true;
+        puzzleTypeBox.setSelectedItem(state.getPuzzleType());
+        dateRangeBox.setSelectedItem(state.getDateRange());
+        updatingFilters = false;
+
         dataset.clear();
         tableModel.setRowCount(0);
         for (PastTimesState.Row row : state.getRows()) {

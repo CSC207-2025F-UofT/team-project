@@ -46,19 +46,6 @@ class DailyScramblePresenterTest {
     }
 
     @Test
-    void formatTime_underOneMinute() {
-        assertEquals("14.23", DailyScramblePresenter.formatTime(14230));
-        assertEquals("0.05", DailyScramblePresenter.formatTime(59));   // truncates, does not round
-    }
-
-
-    @Test
-    void formatTime_overOneMinute() {
-        assertEquals("1:23.45", DailyScramblePresenter.formatTime(83456));
-        assertEquals("5:02.07", DailyScramblePresenter.formatTime(302070));
-    }
-
-    @Test
     void scrambleView_setsReadyStateAndNotifies() {
         presenter.prepareScrambleView(new LoadScrambleOutputData(
                 PuzzleType.THREE, "R U R' U'", LoadScrambleOutputData.NO_PREVIOUS_TIME));

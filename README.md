@@ -203,6 +203,9 @@ so all users solve the same scramble.
 #### Use Case 1: Solve the daily scramble
 ![Use Case 1 class diagram](docs/diagrams/uc1-class-diagram.png)
 
+#### Use Case 2: View past solve times
+![Use Case 2 class diagram](docs/diagrams/uc2-class-diagram.png)
+
 ### Sequence Diagrams
 
 #### Use Case 1a: Load today's scramble
@@ -210,6 +213,9 @@ so all users solve the same scramble.
 
 #### Use Case 1b: Time and submit a Solve
 ![Submit solve sequence diagram](docs/diagrams/uc1-sequence-submit-solve.png)
+
+#### Use Case 2: View past solve times
+![View past times sequence diagram](docs/diagrams/uc2-sequence-view-past-times.png)
 
 ---
 ## How to Run

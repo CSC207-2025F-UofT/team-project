@@ -119,6 +119,26 @@ class ViewPastTimesInteractorTest {
         assertEquals("R U R' U'", entry.getScramble());
     }
 
+    @Test
+    void switchToPastTimesView_switchesThenLoadsDefaults() {
+        addSolve(PuzzleType.TWO, TODAY, 3000);
+        addSolve(PuzzleType.THREE, TODAY.minusDays(400), 14230);
+
+        interactor.switchToPastTimesView();
+
+        assertEquals(List.of("switchToPastTimes", "success"), presenter.calls);
+        assertEquals(PuzzleType.THREE, presenter.outputData.getPuzzleType());
+        assertEquals(DateRange.ALL_TIME, presenter.outputData.getDateRange());
+        assertEquals(List.of(TODAY.minusDays(400)), outputDates());
+    }
+
+    @Test
+    void switchToLoggedInView_tellsPresenter() {
+        interactor.switchToLoggedInView();
+
+        assertEquals(List.of("switchToLoggedIn"), presenter.calls);
+    }
+
     private static class FakeDataAccess implements ViewPastTimesDataAccessInterface {
         String currentUsername;
         final List<Solve> solves = new ArrayList<>();
@@ -144,17 +164,30 @@ class ViewPastTimesInteractorTest {
         String calledView;
         ViewPastTimesOutputData outputData;
         String errorMessage;
+        final List<String> calls = new ArrayList<>();
 
         @Override
         public void prepareSuccessView(ViewPastTimesOutputData outputData) {
             calledView = "success";
+            calls.add("success");
             this.outputData = outputData;
         }
 
         @Override
         public void prepareFailView(String errorMessage) {
             calledView = "fail";
+            calls.add("fail");
             this.errorMessage = errorMessage;
+        }
+
+        @Override
+        public void switchToPastTimesView() {
+            calls.add("switchToPastTimes");
+        }
+
+        @Override
+        public void switchToLoggedInView() {
+            calls.add("switchToLoggedIn");
         }
     }
 }

@@ -44,6 +44,14 @@ import use_case.load_scramble.LoadScrambleInteractor;
 import use_case.submit_solve.SubmitSolveInputBoundary;
 import use_case.submit_solve.SubmitSolveInteractor;
 import view.DailyScrambleView;
+import data_access.MongoPastTimesDataAccessObject;
+import interface_adapter.past_times.PastTimesController;
+import interface_adapter.past_times.PastTimesPresenter;
+import interface_adapter.past_times.PastTimesViewModel;
+import use_case.view_past_times.ViewPastTimesInputBoundary;
+import use_case.view_past_times.ViewPastTimesInteractor;
+import use_case.view_past_times.ViewPastTimesOutputBoundary;
+import view.PastTimesView;
 import java.time.Clock;
 
 import javax.swing.*;
@@ -59,6 +67,7 @@ public class AppBuilder {
     private final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
     private final DailyScrambleViewModel dailyScrambleViewModel = new DailyScrambleViewModel();
     private final LeaderboardState leaderboardState = new LeaderboardState();
+    private final PastTimesViewModel pastTimesViewModel = new PastTimesViewModel();
 
     private final MongoUserDataAccessObject userDataAccess = new MongoUserDataAccessObject();
 
@@ -67,6 +76,7 @@ public class AppBuilder {
     private SignupController signupController;
     private LogoutController logoutController;
     private DailyScrambleController dailyScrambleController;
+    private PastTimesController pastTimesController;
 
     public AppBuilder() {
         // Must exist before any view is shown. It listens to viewManagerModel.
@@ -127,7 +137,8 @@ public class AppBuilder {
 
     public AppBuilder addLoggedInView() {
         views.add(new LoggedInView(loggedInViewModel, logoutController, dailyScrambleController,
-                        () -> viewManagerModel.setActiveView(LeaderboardView.VIEW_NAME)),
+                        () -> viewManagerModel.setActiveView(LeaderboardView.VIEW_NAME),
+                        pastTimesController),
                 LoggedInViewModel.VIEW_NAME);
         return this;
     }
@@ -151,6 +162,21 @@ public class AppBuilder {
                         userDataAccess::getCurrentUsername,
                         () -> viewManagerModel.setActiveView(LoggedInViewModel.VIEW_NAME)),
                 LeaderboardView.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addPastTimesUseCase() {
+        MongoPastTimesDataAccessObject pastTimesDataAccess =
+                new MongoPastTimesDataAccessObject(userDataAccess::getCurrentUsername);
+        ViewPastTimesOutputBoundary presenter = new PastTimesPresenter(pastTimesViewModel, viewManagerModel);
+        ViewPastTimesInputBoundary interactor =
+                new ViewPastTimesInteractor(pastTimesDataAccess, presenter, Clock.systemDefaultZone());
+        pastTimesController = new PastTimesController(interactor);
+        return this;
+    }
+
+    public AppBuilder addPastTimesView() {
+        views.add(new PastTimesView(pastTimesViewModel, pastTimesController), PastTimesViewModel.VIEW_NAME);
         return this;
     }
 
