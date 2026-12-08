@@ -1,32 +1,34 @@
 package SpotifyApi;
 
-import se.michaelthelin.spotify.SpotifyApi;
-import se.michaelthelin.spotify.SpotifyHttpManager;
 import java.net.URI;
 
 public class SpotifyConfig {
+    private static final String DEFAULT_REDIRECT_URI = "http://127.0.0.1:8888/callback";
+
     private final String clientId;
-    private final String clientSecret;
     private final URI redirectUri;
 
     public SpotifyConfig() {
-        this.clientId = "b35d82ba6c844a83b07b3cb18628601e";
-        this.clientSecret = "c522446f32a64152bc0a053a034a2e65";
-        this.redirectUri = SpotifyHttpManager.makeUri("http://127.0.0");
+        this(System.getenv("SPOTIFY_CLIENT_ID"),
+                URI.create(System.getenv().getOrDefault("SPOTIFY_REDIRECT_URI", DEFAULT_REDIRECT_URI)));
     }
 
-
-    public SpotifyApi createBaseSpotifyApi() {
-        return new SpotifyApi.Builder()
-                .setClientId(clientId)
-                .setClientSecret(clientSecret)
-                .setRedirectUri(redirectUri)
-                .build();
+    public SpotifyConfig(String clientId, URI redirectUri) {
+        if (clientId == null || clientId.trim().isEmpty()) {
+            throw new IllegalArgumentException("SPOTIFY_CLIENT_ID must be configured.");
+        }
+        if (redirectUri == null) {
+            throw new IllegalArgumentException("Spotify redirect URI must be configured.");
+        }
+        this.clientId = clientId;
+        this.redirectUri = redirectUri;
     }
 
-    public SpotifyApi createAuthenticatedSpotifyApi(String accessToken) {
-        return new SpotifyApi.Builder()
-                .setAccessToken(accessToken)
-                .build();
+    public String getClientId() {
+        return clientId;
+    }
+
+    public URI getRedirectUri() {
+        return redirectUri;
     }
 }

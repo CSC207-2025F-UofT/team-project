@@ -17,8 +17,8 @@ public class InitiateSpotifyAuthInteractor implements InitiateSpotifyAuthInputBo
 
     @Override
     public void execute(InitiateSpotifyAuthInputData initiateSpotifyAuthInputData) {
-        String state = initiateSpotifyAuthInputData.getUserId() + ":" + UUID.randomUUID();
-        String authUrl = spotifyGateway.buildAuthorizationUrl(state);
+        String state = UUID.randomUUID().toString();
+        String authUrl = spotifyGateway.buildAuthorizationUrl(initiateSpotifyAuthInputData.getUserId(), state);
 
         presenter.prepareSuccessView(new InitiateSpotifyAuthOutputData(authUrl, state));
     }

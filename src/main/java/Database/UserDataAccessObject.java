@@ -91,11 +91,19 @@ public class UserDataAccessObject implements JoinOrganizationUserDataAccessInter
     }
 
     static Connection openConnection() throws SQLException {
-    return DriverManager.getConnection(
-            "jdbc:postgresql://ep-lingering-voice-be3x9s30-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require",
-            "neondb_owner",
-            "npg_lQMNDIZV2w5T");
-}
+        String url = requiredEnvironmentVariable("DATABASE_URL");
+        String username = requiredEnvironmentVariable("DATABASE_USER");
+        String password = requiredEnvironmentVariable("DATABASE_PASSWORD");
+        return DriverManager.getConnection(url, username, password);
+    }
+
+    private static String requiredEnvironmentVariable(String name) throws SQLException {
+        String value = System.getenv(name);
+        if (value == null || value.trim().isEmpty()) {
+            throw new SQLException(name + " must be configured to connect to the database.");
+        }
+        return value;
+    }
     private static String getOrganizationName(User user) {
         Organization organization = user.getOrganization();
         if (organization == null) {
