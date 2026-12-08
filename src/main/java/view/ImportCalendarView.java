@@ -9,6 +9,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.Window;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.time.LocalDate;
@@ -53,6 +54,8 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
       };
 
   private final JTable table = new JTable(tableModel);
+  private final JLabel autoSaveHintLabel =
+      new JLabel("Imported events are saved automatically. You can close this window anytime.");
   private final JButton importButton = new JButton("Import Calendar");
   private final JPopupMenu importMenu = new JPopupMenu();
   private final JMenuItem icsMenuItem = new JMenuItem("Import .ics File");
@@ -61,6 +64,7 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
   private final JPopupMenu signOutMenu = new JPopupMenu();
   private final JMenuItem googleSignOutMenuItem = new JMenuItem("Google Calendar");
   private final JButton clearButton = new JButton("Clear Imported Events");
+  private final JButton doneButton = new JButton("Done");
   private final JLabel statusLabel = new JLabel();
   private final JLabel errorLabel = new JLabel(" ");
 
@@ -86,6 +90,9 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
     setLayout(new BorderLayout(8, 8));
     setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
+    autoSaveHintLabel.setForeground(new Color(90, 90, 90));
+    add(autoSaveHintLabel, BorderLayout.NORTH);
+
     table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
     add(new JScrollPane(table), BorderLayout.CENTER);
 
@@ -94,10 +101,17 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
 
     signOutMenu.add(googleSignOutMenuItem);
 
-    JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
-    buttonRow.add(importButton);
-    buttonRow.add(clearButton);
-    buttonRow.add(signOutButton);
+    JPanel leftButtons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    leftButtons.add(importButton);
+    leftButtons.add(clearButton);
+    leftButtons.add(signOutButton);
+
+    JPanel rightButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    rightButtons.add(doneButton);
+
+    JPanel buttonRow = new JPanel(new BorderLayout());
+    buttonRow.add(leftButtons, BorderLayout.WEST);
+    buttonRow.add(rightButtons, BorderLayout.EAST);
 
     JPanel infoRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
     errorLabel.setForeground(new Color(180, 0, 0));
@@ -120,6 +134,14 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
     signOutButton.addActionListener(
         e -> signOutMenu.show(signOutButton, 0, signOutButton.getHeight()));
     googleSignOutMenuItem.addActionListener(e -> controller.logoutGoogleCalendar());
+    doneButton.addActionListener(e -> closeDialog());
+  }
+
+  private void closeDialog() {
+    Window window = SwingUtilities.getWindowAncestor(this);
+    if (window != null) {
+      window.setVisible(false);
+    }
   }
 
   private Boolean askReplaceExisting() {
