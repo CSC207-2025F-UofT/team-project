@@ -263,10 +263,80 @@ Steps 5-6 may repeat or be skipped.
 
 ### UML Class Diagram
 
-The diagram shows the core entity relationships in the watchlist, risk settings, and price analysis.
+The diagram shows the fields, constructors, methods, and relationships of the seven domain entities.
+`+` marks public members, `-` marks private members, and `$` marks static members.
 
 ```mermaid
 classDiagram
+    class Stock {
+        -String ticker
+        +Stock(String ticker)
+        +getTicker() String
+        +equals(Object other) boolean
+        +hashCode() int
+    }
+    class Watchlist {
+        -List~Stock~ stocks
+        +Watchlist(List~Stock~ stocks)
+        +getStocks() List~Stock~
+        +containsStock(Stock stock) boolean
+        +addStock(Stock stock) boolean
+        +removeStock(Stock stock) boolean
+    }
+    class DailyAggregate {
+        -double open
+        -double close
+        -double high
+        -double low
+        -double volume
+        -double volumeWeightedAveragePrice
+        -Instant time
+        +DailyAggregate(double open, double close, double high, double low, double volume, double volumeWeightedAveragePrice, Instant time)
+        +getOpen() double
+        +getClose() double
+        +getHigh() double
+        +getLow() double
+        +getVolume() double
+        +getVolumeWeightedAveragePrice() double
+        +getTime() Instant
+    }
+    class GrowthStats {
+        -double averageDailyReturn
+        -double volatility
+        +GrowthStats(List~DailyAggregate~ priceHistory)
+        -isCloseToZero(double x) boolean
+        -getLogReturns(List~DailyAggregate~ priceHistory) ArrayList~Double~
+        +getAverageDailyReturn() double
+        +getVolatility() double
+    }
+    class RiskProfile {
+        -double targetGain
+        -int maxHoldingPeriod
+        +RiskProfile(double targetGain, int maxHoldingPeriod)
+        +getTargetGain() double
+        +getMaxHoldingPeriod() int
+    }
+    class RiskProfilePreset {
+        <<enumeration>>
+        CONSERVATIVE
+        MODERATE
+        AGGRESSIVE
+        -double EPSILON$
+        -double targetGain
+        -int maxHoldingPeriod
+        -RiskProfilePreset(double targetGain, int maxHoldingPeriod)
+        +getTargetGain() double
+        +getMaxHoldingPeriod() int
+        +toRiskProfile() RiskProfile
+        +matching(RiskProfile profile) Optional~RiskProfilePreset~$
+    }
+    class RiskProfileSettings {
+        -RiskProfile riskProfile
+        -int priceWindowMonths
+        +RiskProfileSettings(RiskProfile riskProfile, int priceWindowMonths)
+        +getRiskProfile() RiskProfile
+        +getPriceWindowMonths() int
+    }
     Watchlist --> "0..*" Stock : holds
     RiskProfileSettings --> "1" RiskProfile : stores
     RiskProfilePreset ..> RiskProfile : creates
@@ -331,3 +401,4 @@ The app stores the watchlist and risk profile settings as JSON in the operating 
 **Stock Info** shows the watchlist, a one-year weekly candlestick chart, and the latest available end-of-day data.
 
 ![Stock Info showing AAPL and NVDA in the watchlist and AAPL's one-year chart and end-of-day table](docs/stock-info.png)
+
