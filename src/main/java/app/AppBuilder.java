@@ -97,6 +97,9 @@ public class AppBuilder{
     private ForgotPasswordView forgotPasswordView;
     private ForgotPasswordViewModel forgotPasswordViewModel;
 
+    private ResetPasswordView resetPasswordView;
+    private ResetPasswordViewModel resetPasswordViewModel;
+
     private HomeView homeView;
 
     private BattleView battleView;
@@ -133,6 +136,13 @@ public class AppBuilder{
         forgotPasswordViewModel = new ForgotPasswordViewModel();
         this.forgotPasswordView = new ForgotPasswordView(forgotPasswordViewModel);
         mainPanel.add(forgotPasswordView, forgotPasswordViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addResetPasswordView(){
+        resetPasswordViewModel = new ResetPasswordViewModel();
+        resetPasswordView = new ResetPasswordView(resetPasswordViewModel);
+        mainPanel.add(resetPasswordView, ResetPasswordViewModel.VIEW_NAME);
         return this;
     }
 
@@ -182,6 +192,27 @@ public class AppBuilder{
                 verificationService, pendingRegistration, userDataAccessObject, userFactory, userSession);
         ConfirmEmailController confirmEmailController = new ConfirmEmailController(confirmEmailInteractor);
         confirmEmailView.setConfirmEmailController(confirmEmailController);
+        return this;
+    }
+
+
+    public AppBuilder addForgotPasswordUseCase(){
+        final ForgotPasswordOutputBoundary forgotPasswordPresenter = new ForgotPasswordPresenter(forgotPasswordViewModel,
+                viewManagerModel);
+        final ForgotPasswordInputBoundary forgotPasswordInteractor = new ForgotPasswordInteractor(forgotPasswordPresenter,
+                userDataAccessObject, verificationService, userSession);
+        ForgotPasswordController forgotPasswordController = new ForgotPasswordController(forgotPasswordInteractor);
+        forgotPasswordView.setForgotPasswordController(forgotPasswordController);
+        return this;
+    }
+
+    public AppBuilder addResetPasswordUseCase(){
+        final ResetPasswordOutputBoundary resetPasswordPresenter = new ResetPasswordPresenter(resetPasswordViewModel,
+                viewManagerModel, forgotPasswordViewModel);
+        final ResetPasswordInputBoundary resetPasswordInteractor = new ResetPasswordInteractor(resetPasswordPresenter,
+                passwordHasher, userDataAccessObject, userSession);
+        ResetPasswordController resetPasswordController = new ResetPasswordController(resetPasswordInteractor);
+        resetPasswordView.setResetPasswordController(resetPasswordController);
         return this;
     }
 

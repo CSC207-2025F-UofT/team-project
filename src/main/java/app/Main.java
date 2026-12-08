@@ -13,13 +13,17 @@ public class Main {
                 .addLoginView()
                 .addRegisterView()
                 .addConfirmEmailView()
+                .addForgotPasswordView()
+                .addResetPasswordView()
                 .addHomeView()
-                .addBattleView()
-                .addStartGameUseCase(new Client(new Socket("localhost", 5000)))
+//                .addBattleView()
+//                .addStartGameUseCase(new Client(new Socket("localhost", 5000)))
                 .addLoginUseCase()
                 .addEnterQueueUseCase()
                 .addRegisterUseCase()
                 .addConfirmEmailUseCase()
+                .addResetPasswordUseCase()
+                .addForgotPasswordUseCase()
                 .build();
 
         application.setSize(1000, 1000);
