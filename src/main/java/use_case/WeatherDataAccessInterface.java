@@ -1,8 +1,8 @@
 package use_case;
 
-import entity.Weather;
-
 import java.util.List;
+
+import entity.Weather;
 
 /**
  * Gets the weather for the coming week in Toronto.

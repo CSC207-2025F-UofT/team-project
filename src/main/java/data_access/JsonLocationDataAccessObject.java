@@ -1,10 +1,5 @@
 package data_access;
 
-import entity.Location;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import use_case.LocationDataAccessInterface;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +9,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import entity.Location;
+import use_case.LocationDataAccessInterface;
 
 /**
  * Reads the campus buildings from a JSON file in the resources folder
@@ -53,8 +54,8 @@ public class JsonLocationDataAccessObject implements LocationDataAccessInterface
                 throw new IllegalStateException("Could not find the location file: " + fileName);
             }
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not read the location file: " + fileName, e);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not read the location file: " + fileName, ex);
         }
     }
 

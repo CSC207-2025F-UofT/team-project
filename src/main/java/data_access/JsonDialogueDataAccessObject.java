@@ -1,14 +1,5 @@
 package data_access;
 
-import entity.DialogueNode;
-import entity.DialogueOption;
-import entity.NPC;
-import entity.Outcome;
-import entity.StatEffects;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import use_case.talk_to_npc.DialogueDataAccessInterface;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,6 +9,16 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import entity.DialogueNode;
+import entity.DialogueOption;
+import entity.NPC;
+import entity.Outcome;
+import entity.StatEffects;
+import use_case.talk_to_npc.DialogueDataAccessInterface;
 
 /**
  * Reads the characters and their conversations from a JSON file in the
@@ -70,10 +71,10 @@ public class JsonDialogueDataAccessObject implements DialogueDataAccessInterface
             }
             reader.close();
             return text.toString();
-        } catch (IOException e) {
+        } catch (IOException ex) {
             // The game cannot run without its conversations, so stop here
             // with a message that says which file was the problem.
-            throw new RuntimeException("Could not read the dialogue file: " + fileName, e);
+            throw new RuntimeException("Could not read the dialogue file: " + fileName, ex);
         }
     }
 

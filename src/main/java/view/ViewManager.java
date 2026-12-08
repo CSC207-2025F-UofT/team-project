@@ -1,11 +1,12 @@
 package view;
 
-import interface_adapter.ViewManagerModel;
-
 import java.awt.CardLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.JPanel;
+
+import interface_adapter.ViewManagerModel;
 
 /**
  * Shows whichever card the ViewManagerModel names. Presenters switch

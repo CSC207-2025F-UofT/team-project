@@ -1,8 +1,8 @@
 package use_case.midterm;
 
-import entity.GameStatus;
-
 import java.util.List;
+
+import entity.GameStatus;
 
 /**
  * How the midterm went, and what the game looks like afterwards.

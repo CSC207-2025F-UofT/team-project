@@ -1,9 +1,9 @@
 package entity;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Collection;
 
 /** An ordered inventory with the game's fixed five-item capacity. */
 public final class Inventory {

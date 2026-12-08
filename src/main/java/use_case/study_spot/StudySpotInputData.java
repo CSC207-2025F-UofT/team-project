@@ -10,11 +10,11 @@ public class StudySpotInputData {
         this.earlyClick = earlyClick;
     }
 
-    public long getReactionTime(){
+    public long getReactionTime() {
         return reactionTime;
     }
 
-    public boolean isEarlyClick(){
+    public boolean isEarlyClick() {
         return earlyClick;
     }
 }

@@ -1,10 +1,10 @@
 package use_case;
 
-import entity.GameState;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import entity.GameState;
 
 /** Stores snapshots independently of the currently active game. */
 public interface SaveGameDataAccessInterface {

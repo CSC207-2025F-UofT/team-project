@@ -1,9 +1,9 @@
 package use_case.use_item;
 
+import java.util.List;
+
 import entity.GameStatus;
 import use_case.ItemOutputData;
-
-import java.util.List;
 
 /**
  * The player's stats and what they are still carrying after using an item.

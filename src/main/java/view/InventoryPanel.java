@@ -1,20 +1,21 @@
 package view;
 
-import interface_adapter.item.InventoryState;
-import interface_adapter.item.InventoryViewModel;
-import interface_adapter.item.ItemController;
-import interface_adapter.item.ItemRow;
-
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+
+import interface_adapter.item.InventoryState;
+import interface_adapter.item.InventoryViewModel;
+import interface_adapter.item.ItemController;
+import interface_adapter.item.ItemRow;
 
 /**
  * What the player is carrying, in the order it was picked up. An item

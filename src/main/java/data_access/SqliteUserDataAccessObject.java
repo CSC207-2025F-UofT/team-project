@@ -1,12 +1,12 @@
 package data_access;
 
-import entity.User;
-import use_case.user.UserDataAccessInterface;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+
+import entity.User;
+import use_case.user.UserDataAccessInterface;
 
 public class SqliteUserDataAccessObject implements UserDataAccessInterface {
 
@@ -31,9 +31,9 @@ public class SqliteUserDataAccessObject implements UserDataAccessInterface {
                 return result.next();
             }
 
-        } catch (SQLException e) {
+        } catch (SQLException ex) {
             throw new IllegalStateException(
-                    "Could not check username", e);
+                    "Could not check username", ex);
         }
     }
 
@@ -53,9 +53,9 @@ public class SqliteUserDataAccessObject implements UserDataAccessInterface {
 
             statement.executeUpdate();
 
-        } catch (SQLException e) {
+        } catch (SQLException ex) {
             throw new IllegalStateException(
-                    "Could not save user", e);
+                    "Could not save user", ex);
         }
     }
 
@@ -84,9 +84,9 @@ public class SqliteUserDataAccessObject implements UserDataAccessInterface {
                 return null;
             }
 
-        } catch (SQLException e) {
+        } catch (SQLException ex) {
             throw new IllegalStateException(
-                    "Could not retrieve user", e);
+                    "Could not retrieve user", ex);
         }
     }
 }

@@ -1,9 +1,5 @@
 package data_access;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-import use_case.midterm.MidtermWordDataAccessInterface;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,6 +7,11 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import use_case.midterm.MidtermWordDataAccessInterface;
 
 /**
  * Reads the words for the Midterm from Hell from a JSON file in the
@@ -75,10 +76,10 @@ public class JsonMidtermWordDataAccessObject implements MidtermWordDataAccessInt
             }
             reader.close();
             return text.toString();
-        } catch (IOException e) {
+        } catch (IOException ex) {
             // The midterm cannot run without its words, so stop here with
             // a message that says which file was the problem.
-            throw new RuntimeException("Could not read the midterm word file: " + fileName, e);
+            throw new RuntimeException("Could not read the midterm word file: " + fileName, ex);
         }
     }
 }

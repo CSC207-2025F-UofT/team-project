@@ -1,17 +1,18 @@
 package app;
 
-import data_access.SchemaInitializer;
-import data_access.SqliteConnectionProvider;
-import data_access.SqliteGameDataAccessObject;
-import view.Theme;
-
 import java.awt.Dimension;
 import java.sql.SQLException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+
+import data_access.SchemaInitializer;
+import data_access.SqliteConnectionProvider;
+import data_access.SqliteGameDataAccessObject;
+import view.Theme;
 
 /** Starts the game. All wiring lives in AppBuilder. */
 public class Main {
@@ -20,8 +21,8 @@ public class Main {
         SqliteConnectionProvider connections = new SqliteConnectionProvider();
         try {
             new SchemaInitializer(connections).initialize();
-        } catch (SQLException e) {
-            Logger.getLogger(Main.class.getName()).log(Level.SEVERE, "Could not initialize the game database", e);
+        } catch (SQLException ex) {
+            Logger.getLogger(Main.class.getName()).log(Level.SEVERE, "Could not initialize the game database", ex);
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null,
                     "Couldn't open the local game database.", "UofTears", JOptionPane.ERROR_MESSAGE));
             return;

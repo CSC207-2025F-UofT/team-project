@@ -1,11 +1,11 @@
 package interface_adapter.talk_to_npc;
 
+import javax.swing.SwingUtilities;
+
 import use_case.talk_to_npc.ChooseOptionOutputData;
 import use_case.talk_to_npc.NpcsHereOutputData;
 import use_case.talk_to_npc.StartTalkOutputData;
 import use_case.talk_to_npc.TalkToNpcOutputBoundary;
-
-import javax.swing.SwingUtilities;
 
 /**
  * Makes sure the talk presenter always runs on Swing's own thread.

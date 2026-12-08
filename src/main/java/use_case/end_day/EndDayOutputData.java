@@ -13,7 +13,7 @@ public class EndDayOutputData {
     private final String currentLocationId;
     private final GameStatus status;
 
-    public EndDayOutputData(int day, int energy, int sanity, int academicSurvival, int money, int remainingTimeBlocks, String currentLocationId, GameStatus status){
+    public EndDayOutputData(int day, int energy, int sanity, int academicSurvival, int money, int remainingTimeBlocks, String currentLocationId, GameStatus status) {
         this.day = day;
         this.energy = energy;
         this.sanity = sanity;
@@ -24,15 +24,15 @@ public class EndDayOutputData {
         this.status = status;
     }
 
-    public int getDay(){
+    public int getDay() {
         return day;
     }
 
-    public int getEnergy(){
+    public int getEnergy() {
         return energy;
     }
 
-    public int getSanity(){
+    public int getSanity() {
         return sanity;
     }
 
@@ -40,19 +40,19 @@ public class EndDayOutputData {
         return academicSurvival;
     }
 
-    public int getMoney(){
+    public int getMoney() {
         return money;
     }
 
-    public int getRemainingTimeBlocks(){
+    public int getRemainingTimeBlocks() {
         return remainingTimeBlocks;
     }
 
-    public String getCurrentLocationId(){
+    public String getCurrentLocationId() {
         return currentLocationId;
     }
 
-    public GameStatus getStatus(){
+    public GameStatus getStatus() {
         return status;
     }
 }

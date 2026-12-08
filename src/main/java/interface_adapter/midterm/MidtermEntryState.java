@@ -5,8 +5,8 @@ package interface_adapter.midterm;
  */
 public class MidtermEntryState {
 
-    private boolean atExamCentre = false;
-    private boolean alreadySat = false;
+    private boolean atExamCentre;
+    private boolean alreadySat;
 
     /** True while the player is at the Exam Centre in a game that is still going. */
     public boolean isAtExamCentre() {

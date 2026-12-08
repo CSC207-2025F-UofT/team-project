@@ -1,5 +1,15 @@
 package app;
 
+import java.awt.CardLayout;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.util.Random;
+
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
+
 import data_access.FallbackNpcDialogueGenerator;
 import data_access.FallbackWeatherDataAccessObject;
 import data_access.InMemoryGameStateDataAccessObject;
@@ -143,15 +153,6 @@ import view.TitleView;
 import view.TranscriptView;
 import view.ViewManager;
 
-import java.awt.CardLayout;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
-import java.util.Random;
-import javax.swing.JFrame;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.WindowConstants;
-
 /**
  * Wires the app together (Dependency Injection). This is the only class
  * that knows every concrete class; each story adds its own add...View()
@@ -270,7 +271,7 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addResultView(){
+    public AppBuilder addResultView() {
         resultViewModel = new ResultViewModel();
         resultView = new ResultView(resultViewModel);
 
@@ -395,7 +396,7 @@ public class AppBuilder {
         return new FallbackNpcDialogueGenerator(llm, scripted, LLM_TIMEOUT_MILLIS);
     }
 
-    public AppBuilder addLoginView(){
+    public AppBuilder addLoginView() {
         loginViewModel = new LoginViewModel();
         loginView = new LoginView(loginViewModel);
 
@@ -406,7 +407,7 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addLoginUseCase(){
+    public AppBuilder addLoginUseCase() {
         LoginOutputBoundary presenter = new LoginPresenter(loginViewModel, viewManagerModel, titleView.getViewName());
         LoginInputBoundary interactor = new LoginInteractor(userDataAccessObject, presenter, passwordHasher, userSession);
         LoginController controller = new LoginController(interactor);
@@ -530,7 +531,7 @@ public class AppBuilder {
      * Adds the End Day use case.
      * Requires addGameView().
      */
-    public AppBuilder addEndDayUseCase(){
+    public AppBuilder addEndDayUseCase() {
         EndDayOutputBoundary presenter = new EndDayPresenter(hudViewModel, resultViewModel, viewManagerModel);
         EndDayInputBoundary interactor = new EndDayInteractor(gameStateDataAccessObject, presenter, autoSave);
         EndDayController controller = new EndDayController(interactor);

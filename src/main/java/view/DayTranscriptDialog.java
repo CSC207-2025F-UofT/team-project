@@ -1,14 +1,15 @@
 package view;
 
-import interface_adapter.transcript.DayTranscriptRow;
-
-import javax.swing.JButton;
-import javax.swing.JDialog;
-import javax.swing.JTextArea;
-import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
+
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JPanel;
+import javax.swing.JTextArea;
+
+import interface_adapter.transcript.DayTranscriptRow;
 
 /** A readable detail page opened by double-clicking a transcript day. */
 public final class DayTranscriptDialog {

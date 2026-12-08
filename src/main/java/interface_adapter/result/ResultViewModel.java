@@ -6,7 +6,7 @@ import interface_adapter.ViewModel;
 /** The view model behind the win or lose screen. */
 public class ResultViewModel extends ViewModel<ResultState> {
 
-    public ResultViewModel(){
+    public ResultViewModel() {
         super("result");
         setState(new ResultState());
     }

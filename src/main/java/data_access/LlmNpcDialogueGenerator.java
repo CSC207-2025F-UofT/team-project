@@ -1,19 +1,20 @@
 package data_access;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import use_case.talk_to_npc.NpcDialogueException;
-import use_case.talk_to_npc.NpcDialogueGeneratorInterface;
-import use_case.talk_to_npc.NpcDialogueRequest;
-import use_case.talk_to_npc.TalkToNpcInteractor;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import use_case.talk_to_npc.NpcDialogueException;
+import use_case.talk_to_npc.NpcDialogueGeneratorInterface;
+import use_case.talk_to_npc.NpcDialogueRequest;
+import use_case.talk_to_npc.TalkToNpcInteractor;
 
 /**
  * Asks an LLM (one of OpenAI's GPT models, through the OpenAI API) to
@@ -112,12 +113,12 @@ public class LlmNpcDialogueGenerator implements NpcDialogueGeneratorInterface {
         HttpResponse<String> response;
         try {
             response = client.send(httpRequest, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException e) {
-            throw new NpcDialogueException("the LLM could not be reached, or it took too long", e);
-        } catch (InterruptedException e) {
+        } catch (IOException ex) {
+            throw new NpcDialogueException("the LLM could not be reached, or it took too long", ex);
+        } catch (InterruptedException ex) {
             // Someone asked this thread to stop, so remember that and give up.
             Thread.currentThread().interrupt();
-            throw new NpcDialogueException("the request to the LLM was interrupted", e);
+            throw new NpcDialogueException("the request to the LLM was interrupted", ex);
         }
 
         int status = response.statusCode();
@@ -172,8 +173,8 @@ public class LlmNpcDialogueGenerator implements NpcDialogueGeneratorInterface {
             JSONObject root = new JSONObject(responseBody);
             choice = root.getJSONArray("choices").getJSONObject(0);
             message = choice.getJSONObject("message");
-        } catch (JSONException e) {
-            throw new NpcDialogueException("the LLM API sent back something we could not read", e);
+        } catch (JSONException ex) {
+            throw new NpcDialogueException("the LLM API sent back something we could not read", ex);
         }
 
         // The model can decline to answer, or run out of room before it

@@ -1,12 +1,12 @@
 package use_case.save_game;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 import entity.GameState;
 import use_case.GamePersistenceException;
 import use_case.GameStateDataAccessInterface;
 import use_case.SaveGameDataAccessInterface;
-
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public final class SaveGameInteractor implements SaveGameInputBoundary {
     private static final Logger LOGGER = Logger.getLogger(SaveGameInteractor.class.getName());
@@ -49,8 +49,8 @@ public final class SaveGameInteractor implements SaveGameInputBoundary {
             }
             saves.save(username, game, cleanName);
             presenter.prepareSaveSuccessView();
-        } catch (GamePersistenceException e) {
-            LOGGER.log(Level.WARNING, "Save failed", e);
+        } catch (GamePersistenceException ex) {
+            LOGGER.log(Level.WARNING, "Save failed", ex);
             presenter.prepareFailView("Couldn't save your game. Please try again.");
         }
     }

@@ -1,13 +1,13 @@
 package use_case.view_transcript;
 
+import java.util.UUID;
+import java.util.function.Supplier;
+
 import entity.GameState;
 import entity.RunSummary;
 import use_case.GamePersistenceException;
 import use_case.GameStateDataAccessInterface;
 import use_case.TranscriptDataAccessInterface;
-
-import java.util.UUID;
-import java.util.function.Supplier;
 
 /** Loads the current or an archived run and presents its transcript data. */
 public final class ViewTranscriptInteractor implements ViewTranscriptInputBoundary {
@@ -57,7 +57,7 @@ public final class ViewTranscriptInteractor implements ViewTranscriptInputBounda
             }
             presenter.prepareTranscriptView(new TranscriptOutputData(data.summary(),
                     data.daySummaries(), data.events()));
-        } catch (GamePersistenceException e) {
+        } catch (GamePersistenceException ex) {
             presenter.prepareFailView("Couldn't load that transcript.");
         }
     }
@@ -74,7 +74,7 @@ public final class ViewTranscriptInteractor implements ViewTranscriptInputBounda
                     .map(run -> new PastRunOutputData(run.runId(), run.status(), run.daysSurvived(),
                             run.academicSurvival(), run.gradeLetter(), run.finishedAt()))
                     .toList());
-        } catch (GamePersistenceException e) {
+        } catch (GamePersistenceException ex) {
             presenter.preparePastRunsFailView("Couldn't list past runs.");
         }
     }

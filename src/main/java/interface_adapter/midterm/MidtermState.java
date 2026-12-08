@@ -13,9 +13,9 @@ import java.util.List;
 public class MidtermState {
 
     private List<String> words = new ArrayList<String>();
-    private int secondsToMemorize = 0;
+    private int secondsToMemorize;
     private List<String> cheatSheetWords = new ArrayList<String>();
-    private boolean finished = false;
+    private boolean finished;
     private String resultMessage = "";
 
     public List<String> getWords() {

@@ -1,13 +1,13 @@
 package data_access;
 
-import entity.Weather;
-import entity.WeatherCondition;
-import use_case.WeatherDataAccessInterface;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+
+import entity.Weather;
+import entity.WeatherCondition;
+import use_case.WeatherDataAccessInterface;
 
 /**
  * Made-up Toronto weather for when the real forecast can't be fetched.

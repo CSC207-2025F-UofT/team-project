@@ -5,13 +5,13 @@ import entity.UserSession;
 import use_case.user.PasswordHasher;
 import use_case.user.UserDataAccessInterface;
 
-public class LoginInteractor implements LoginInputBoundary{
+public class LoginInteractor implements LoginInputBoundary {
     private final UserDataAccessInterface userDataAccess;
     private final LoginOutputBoundary outputBoundary;
     private final PasswordHasher passwordHasher;
     private final UserSession userSession;
 
-    public LoginInteractor(UserDataAccessInterface userDataAccess, LoginOutputBoundary outputBoundary, PasswordHasher passwordHasher, UserSession userSession){
+    public LoginInteractor(UserDataAccessInterface userDataAccess, LoginOutputBoundary outputBoundary, PasswordHasher passwordHasher, UserSession userSession) {
         this.userDataAccess = userDataAccess;
         this.outputBoundary = outputBoundary;
         this.passwordHasher = passwordHasher;
@@ -19,18 +19,18 @@ public class LoginInteractor implements LoginInputBoundary{
     }
 
     @Override
-    public void execute(LoginInputData inputData){
+    public void execute(LoginInputData inputData) {
         String username = inputData.getUsername();
         String password = inputData.getPassword();
 
-        if (username == null || !userDataAccess.existsByName(username)){
+        if (username == null || !userDataAccess.existsByName(username)) {
             outputBoundary.prepareFailView("Invalid username or password");
             return;
         }
 
         User user = userDataAccess.get(username);
 
-        if (user == null || password == null || !passwordHasher.verify(password, user.getPasswordHash())){
+        if (user == null || password == null || !passwordHasher.verify(password, user.getPasswordHash())) {
             outputBoundary.prepareFailView("Invalid username or password");
             return;
         }

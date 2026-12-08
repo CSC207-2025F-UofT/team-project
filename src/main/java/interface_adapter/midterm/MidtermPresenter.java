@@ -1,5 +1,7 @@
 package interface_adapter.midterm;
 
+import java.util.List;
+
 import interface_adapter.ViewManagerModel;
 import interface_adapter.hud.HudViewModel;
 import interface_adapter.result.ResultViewModel;
@@ -8,8 +10,6 @@ import use_case.midterm.MidtermAvailabilityOutputData;
 import use_case.midterm.MidtermOutputBoundary;
 import use_case.midterm.MidtermResultOutputData;
 import use_case.midterm.StartMidtermOutputData;
-
-import java.util.List;
 
 /**
  * Shows what the midterm use case did: says whether there is a midterm

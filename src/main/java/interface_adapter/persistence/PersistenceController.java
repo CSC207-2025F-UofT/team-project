@@ -1,16 +1,17 @@
 package interface_adapter.persistence;
 
-import use_case.ManageSavesInputBoundary;
-import use_case.load_game.LoadGameInputBoundary;
-import use_case.save_game.SaveGameInputBoundary;
-
-import javax.swing.SwingWorker;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import javax.swing.SwingWorker;
+
+import use_case.ManageSavesInputBoundary;
+import use_case.load_game.LoadGameInputBoundary;
+import use_case.save_game.SaveGameInputBoundary;
 
 /** Runs persistence away from the EDT while the game action buttons are disabled. */
 public final class PersistenceController {
@@ -70,11 +71,11 @@ public final class PersistenceController {
             protected void done() {
                 try {
                     get();
-                } catch (InterruptedException e) {
+                } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    showUnexpectedFailure(e);
-                } catch (ExecutionException e) {
-                    showUnexpectedFailure(e);
+                    showUnexpectedFailure(ex);
+                } catch (ExecutionException ex) {
+                    showUnexpectedFailure(ex);
                 }
             }
         }.execute();

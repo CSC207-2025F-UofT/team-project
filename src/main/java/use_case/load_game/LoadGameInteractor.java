@@ -1,15 +1,15 @@
 package use_case.load_game;
 
+import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 import entity.GameState;
 import entity.Player;
 import entity.Weather;
 import use_case.GamePersistenceException;
 import use_case.GameStateDataAccessInterface;
 import use_case.SaveGameDataAccessInterface;
-
-import java.util.UUID;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public final class LoadGameInteractor implements LoadGameInputBoundary {
     private static final Logger LOGGER = Logger.getLogger(LoadGameInteractor.class.getName());
@@ -46,8 +46,8 @@ public final class LoadGameInteractor implements LoadGameInputBoundary {
             presenter.prepareLoadSuccessView(new LoadGameOutputData(game.getDay(), GameState.TOTAL_DAYS,
                     player.getEnergy(), player.getSanity(), player.getAcademicSurvival(), player.getMoney(), game.getRemainingTimeBlocks(), game.getStatus(),
                     game.getForecast().stream().map(Weather::describe).toList()));
-        } catch (GamePersistenceException e) {
-            LOGGER.log(Level.WARNING, "Load failed", e);
+        } catch (GamePersistenceException ex) {
+            LOGGER.log(Level.WARNING, "Load failed", ex);
             presenter.prepareFailView("Couldn't load your game. Please try again.");
         }
     }

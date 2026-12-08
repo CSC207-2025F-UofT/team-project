@@ -1,10 +1,5 @@
 package data_access;
 
-import entity.IntroPage;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import use_case.view_intro.IntroDataAccessInterface;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,6 +7,12 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import entity.IntroPage;
+import use_case.view_intro.IntroDataAccessInterface;
 
 /**
  * Reads the intro from a JSON file in the resources folder (intro.json).
@@ -78,8 +79,8 @@ public class JsonIntroDataAccessObject implements IntroDataAccessInterface {
             }
             reader.close();
             return text.toString();
-        } catch (IOException e) {
-            throw new RuntimeException("Could not read the intro file: " + fileName, e);
+        } catch (IOException ex) {
+            throw new RuntimeException("Could not read the intro file: " + fileName, ex);
         }
     }
 }

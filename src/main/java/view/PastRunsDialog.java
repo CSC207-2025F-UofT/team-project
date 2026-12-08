@@ -1,19 +1,20 @@
 package view;
 
-import interface_adapter.transcript.PastRunRow;
-import interface_adapter.transcript.PastRunsViewModel;
-import interface_adapter.transcript.ViewTranscriptController;
-
-import javax.swing.JButton;
-import javax.swing.JDialog;
-import javax.swing.JPanel;
-import javax.swing.JTable;
-import javax.swing.JLabel;
-import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.util.List;
+
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTable;
+import javax.swing.table.DefaultTableModel;
+
+import interface_adapter.transcript.PastRunRow;
+import interface_adapter.transcript.PastRunsViewModel;
+import interface_adapter.transcript.ViewTranscriptController;
 
 /** Selects an archived run and opens its transcript. */
 public final class PastRunsDialog {

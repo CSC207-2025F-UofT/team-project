@@ -1,5 +1,8 @@
 package interface_adapter.navigate;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import entity.GameStatus;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.hud.HudViewModel;
@@ -7,9 +10,6 @@ import interface_adapter.result.ResultViewModel;
 import use_case.navigate.MapOutputData;
 import use_case.navigate.NavigateOutputBoundary;
 import use_case.navigate.NavigateOutputData;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Shows what the navigate use case did: refreshes the stats after a walk,

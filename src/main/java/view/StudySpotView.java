@@ -1,10 +1,5 @@
 package view;
 
-import interface_adapter.hud.HudViewModel;
-import interface_adapter.study_spot.StudySpotController;
-import interface_adapter.study_spot.StudySpotState;
-import interface_adapter.study_spot.StudySpotViewModel;
-
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -15,12 +10,18 @@ import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.Random;
+
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.Timer;
+
+import interface_adapter.hud.HudViewModel;
+import interface_adapter.study_spot.StudySpotController;
+import interface_adapter.study_spot.StudySpotState;
+import interface_adapter.study_spot.StudySpotViewModel;
 
 /**
  * The Race for a Robarts Seat screen. The player presses Start, waits
@@ -50,10 +51,10 @@ public class StudySpotView extends JPanel implements PropertyChangeListener {
     private Timer timer;
     private long startTime;
     /** True between pressing Start and a seat coming up. A click now is too early. */
-    private boolean waiting = false;
+    private boolean waiting;
     /** True once a seat has come up and the clock is running. */
-    private boolean ready = false;
-    private boolean finished = false;
+    private boolean ready;
+    private boolean finished;
 
     public StudySpotView(StudySpotViewModel studySpotViewModel, HudViewModel hudViewModel) {
         this.studySpotViewModel = studySpotViewModel;

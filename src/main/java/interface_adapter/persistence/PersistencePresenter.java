@@ -1,5 +1,9 @@
 package interface_adapter.persistence;
 
+import java.util.List;
+
+import javax.swing.SwingUtilities;
+
 import entity.GameStatus;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.hud.HudState;
@@ -10,9 +14,6 @@ import use_case.SavedGameSummary;
 import use_case.load_game.LoadGameOutputBoundary;
 import use_case.load_game.LoadGameOutputData;
 import use_case.save_game.SaveGameOutputBoundary;
-
-import javax.swing.SwingUtilities;
-import java.util.List;
 
 public final class PersistencePresenter implements SaveGameOutputBoundary, LoadGameOutputBoundary,
         ManageSavesInteractor.OutputBoundary {

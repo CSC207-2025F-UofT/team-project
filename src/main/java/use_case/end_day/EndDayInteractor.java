@@ -3,9 +3,9 @@ package use_case.end_day;
 import entity.GameState;
 import entity.GameStatus;
 import entity.Player;
-import use_case.GameStateDataAccessInterface;
 import use_case.AutoSave;
 import use_case.GamePersistenceException;
+import use_case.GameStateDataAccessInterface;
 
 public class EndDayInteractor implements EndDayInputBoundary {
 
@@ -13,26 +13,26 @@ public class EndDayInteractor implements EndDayInputBoundary {
     private final EndDayOutputBoundary presenter;
     private final AutoSave autoSave;
 
-    public EndDayInteractor(GameStateDataAccessInterface gameStateDataAccess, EndDayOutputBoundary presenter){
+    public EndDayInteractor(GameStateDataAccessInterface gameStateDataAccess, EndDayOutputBoundary presenter) {
         this(gameStateDataAccess, presenter, null);
     }
 
-    public EndDayInteractor(GameStateDataAccessInterface gameStateDataAccess, EndDayOutputBoundary presenter, AutoSave autoSave){
+    public EndDayInteractor(GameStateDataAccessInterface gameStateDataAccess, EndDayOutputBoundary presenter, AutoSave autoSave) {
         this.gameStateDataAccess = gameStateDataAccess;
         this.presenter = presenter;
         this.autoSave = autoSave;
     }
 
     @Override
-    public void execute(){
+    public void execute() {
         GameState gameState = gameStateDataAccess.getGameState();
 
-        if (gameState == null){
+        if (gameState == null) {
             presenter.prepareFailView("Start a new game first.");
             return;
         }
 
-        if (gameState.getStatus() != GameStatus.IN_PROGRESS){
+        if (gameState.getStatus() != GameStatus.IN_PROGRESS) {
             presenter.prepareFailView("This game is already over.");
             return;
         }
@@ -41,10 +41,10 @@ public class EndDayInteractor implements EndDayInputBoundary {
         gameStateDataAccess.saveGameState(gameState);
         String autoSaveError = null;
 
-        if(autoSave != null){
+        if (autoSave != null) {
             try {
                 autoSave.save(gameState);
-            } catch (GamePersistenceException e) {
+            } catch (GamePersistenceException ex) {
                 autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }

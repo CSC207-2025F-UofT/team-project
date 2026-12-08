@@ -36,48 +36,48 @@ public class StudySpotOutputData {
         this.status = status;
     }
 
-    public String getResult(){
+    public String getResult() {
         return result;
     }
 
-    public String getMessage(){
+    public String getMessage() {
         return message;
     }
 
-    public long getReactionTime(){
+    public long getReactionTime() {
         return reactionTime;
     }
 
-    public int getEnergy(){
+    public int getEnergy() {
         return energy;
     }
 
-    public int getSanity(){
+    public int getSanity() {
         return sanity;
     }
 
-    public int getAcademicSurvival(){
+    public int getAcademicSurvival() {
         return academicSurvival;
     }
 
-    public int getMoney(){
+    public int getMoney() {
         return money;
     }
 
-    public int getDay(){
+    public int getDay() {
         return day;
     }
 
-    public int getRemainingTimeBlocks(){
+    public int getRemainingTimeBlocks() {
         return remainingTimeBlocks;
     }
 
     /** True if the race used the day's last time block, so a new day has begun. */
-    public boolean isDayEnded(){
+    public boolean isDayEnded() {
         return dayEnded;
     }
 
-    public GameStatus getStatus(){
+    public GameStatus getStatus() {
         return status;
     }
 }

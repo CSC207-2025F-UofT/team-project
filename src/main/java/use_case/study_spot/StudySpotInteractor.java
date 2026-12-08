@@ -33,7 +33,7 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
     private final StudySpotOutputBoundary presenter;
     private final AutoSave autoSave;
 
-    public StudySpotInteractor(GameStateDataAccessInterface gameStateDataAccess, StudySpotOutputBoundary presenter, AutoSave autoSave){
+    public StudySpotInteractor(GameStateDataAccessInterface gameStateDataAccess, StudySpotOutputBoundary presenter, AutoSave autoSave) {
         this.gameStateDataAccess = gameStateDataAccess;
         this.presenter = presenter;
         this.autoSave = autoSave;
@@ -138,7 +138,7 @@ public class StudySpotInteractor implements StudySpotInputBoundary {
         if ((dayEnded || gameFinished) && autoSave != null) {
             try {
                 autoSave.save(game);
-            } catch (GamePersistenceException e) {
+            } catch (GamePersistenceException ex) {
                 autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }

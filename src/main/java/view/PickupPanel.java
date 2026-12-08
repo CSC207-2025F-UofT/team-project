@@ -1,17 +1,18 @@
 package view;
 
-import interface_adapter.item.ItemController;
-import interface_adapter.item.ItemRow;
-import interface_adapter.item.PickupViewModel;
-
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JPanel;
+
+import interface_adapter.item.ItemController;
+import interface_adapter.item.ItemRow;
+import interface_adapter.item.PickupViewModel;
 
 /**
  * A "Pick up" button for each item that can still be picked up today at

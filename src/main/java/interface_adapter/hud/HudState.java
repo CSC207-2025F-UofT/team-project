@@ -96,11 +96,11 @@ public class HudState {
         this.money = money;
     }
 
-    public int getRemainingTimeBlocks(){
+    public int getRemainingTimeBlocks() {
         return remainingTimeBlocks;
     }
 
-    public void setRemainingTimeBlocks(int remainingTimeBlocks){
+    public void setRemainingTimeBlocks(int remainingTimeBlocks) {
         this.remainingTimeBlocks = remainingTimeBlocks;
     }
 

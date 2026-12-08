@@ -23,7 +23,7 @@ public class DialogueState {
     private String text = "";
     private List<String> optionIds = new ArrayList<String>();
     private List<String> optionTexts = new ArrayList<String>();
-    private boolean finished = false;
+    private boolean finished;
     private String resultMessage = "";
     private String errorMessage = "";
 

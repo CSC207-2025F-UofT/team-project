@@ -2,6 +2,7 @@ package data_access;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+
 import use_case.talk_to_npc.NpcDialogueException;
 
 /**
@@ -33,8 +34,8 @@ public class NpcReplyParser {
         try {
             JSONObject root = new JSONObject(json);
             reply = root.getString("reply");
-        } catch (JSONException e) {
-            throw new NpcDialogueException("the LLM's answer was not the JSON we asked for", e);
+        } catch (JSONException ex) {
+            throw new NpcDialogueException("the LLM's answer was not the JSON we asked for", ex);
         }
 
         reply = reply.trim();

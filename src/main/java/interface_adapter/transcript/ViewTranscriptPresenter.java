@@ -1,12 +1,12 @@
 package interface_adapter.transcript;
 
-import interface_adapter.ViewManagerModel;
-import entity.EventRecord;
-import use_case.view_transcript.TranscriptOutputData;
-import use_case.view_transcript.PastRunOutputData;
-import use_case.view_transcript.ViewTranscriptOutputBoundary;
-
 import java.util.List;
+
+import entity.EventRecord;
+import interface_adapter.ViewManagerModel;
+import use_case.view_transcript.PastRunOutputData;
+import use_case.view_transcript.TranscriptOutputData;
+import use_case.view_transcript.ViewTranscriptOutputBoundary;
 
 public final class ViewTranscriptPresenter implements ViewTranscriptOutputBoundary {
     private final TranscriptViewModel transcript;

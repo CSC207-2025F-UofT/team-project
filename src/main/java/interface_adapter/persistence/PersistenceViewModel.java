@@ -1,9 +1,9 @@
 package interface_adapter.persistence;
 
+import java.util.List;
+
 import interface_adapter.ViewModel;
 import use_case.SavedGameSummary;
-
-import java.util.List;
 
 public final class PersistenceViewModel extends ViewModel<PersistenceViewModel.State> {
     public static final String REQUEST_NAME = "requestName";

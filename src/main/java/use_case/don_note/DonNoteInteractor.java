@@ -1,5 +1,7 @@
 package use_case.don_note;
 
+import java.util.function.Supplier;
+
 import entity.GameState;
 import entity.GameStatus;
 import entity.Location;
@@ -7,8 +9,6 @@ import entity.Player;
 import entity.Weather;
 import use_case.GameStateDataAccessInterface;
 import use_case.LocationDataAccessInterface;
-
-import java.util.function.Supplier;
 
 /**
  * The note Sam, the residence don, leaves on the game screen (Story 16).

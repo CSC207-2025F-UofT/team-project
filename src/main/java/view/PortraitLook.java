@@ -1,8 +1,8 @@
 package view;
 
-import interface_adapter.hud.Mood;
-
 import java.awt.Color;
+
+import interface_adapter.hud.Mood;
 
 /**
  * What one character looks like: their colours, their hair, whether

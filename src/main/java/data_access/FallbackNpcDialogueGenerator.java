@@ -1,8 +1,5 @@
 package data_access;
 
-import use_case.talk_to_npc.NpcDialogueGeneratorInterface;
-import use_case.talk_to_npc.NpcDialogueRequest;
-
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -13,6 +10,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import use_case.talk_to_npc.NpcDialogueGeneratorInterface;
+import use_case.talk_to_npc.NpcDialogueRequest;
 
 /**
  * Tries one dialogue generator and, if that does not work out, quietly
@@ -78,14 +78,14 @@ public class FallbackNpcDialogueGenerator implements NpcDialogueGeneratorInterfa
                 return useBackup(request, "it came back with an empty reply");
             }
             return reply;
-        } catch (TimeoutException e) {
+        } catch (TimeoutException ex) {
             // Stop the request we are no longer waiting for.
             future.cancel(true);
             return useBackup(request, "it took longer than " + timeoutMillis + " ms");
-        } catch (ExecutionException e) {
+        } catch (ExecutionException ex) {
             // The first generator threw something. The real reason is the cause.
-            return useBackup(request, String.valueOf(e.getCause().getMessage()));
-        } catch (InterruptedException e) {
+            return useBackup(request, String.valueOf(ex.getCause().getMessage()));
+        } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             return useBackup(request, "the wait was interrupted");
         }

@@ -1,8 +1,8 @@
 package use_case.load_game;
 
-import entity.GameStatus;
-
 import java.util.List;
+
+import entity.GameStatus;
 
 /**
  * @param forecast the saved week's weather in words, today first; empty

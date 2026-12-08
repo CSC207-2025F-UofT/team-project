@@ -1,9 +1,5 @@
 package view;
 
-import interface_adapter.hud.HudViewModel;
-import interface_adapter.navigate.LocationState;
-import interface_adapter.navigate.LocationViewModel;
-
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -11,6 +7,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -18,6 +15,10 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
+
+import interface_adapter.hud.HudViewModel;
+import interface_adapter.navigate.LocationState;
+import interface_adapter.navigate.LocationViewModel;
 
 /**
  * The screen for the building the player just walked to: its name and

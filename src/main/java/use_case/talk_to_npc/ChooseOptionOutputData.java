@@ -54,19 +54,19 @@ public class ChooseOptionOutputData {
         return money;
     }
 
-    public int getDay(){
+    public int getDay() {
         return day;
     }
 
-    public int getRemainingTimeBlocks(){
+    public int getRemainingTimeBlocks() {
         return remainingTimeBlocks;
     }
 
-    public String getCurrentLocationId(){
+    public String getCurrentLocationId() {
         return currentLocationId;
     }
 
-    public GameStatus getStatus(){
+    public GameStatus getStatus() {
         return status;
     }
 

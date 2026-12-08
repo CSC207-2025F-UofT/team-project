@@ -1,12 +1,13 @@
 package interface_adapter.new_game;
 
-import use_case.new_game.NewGameInputBoundary;
-import use_case.new_game.NewGameInputData;
-
-import javax.swing.SwingWorker;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import javax.swing.SwingWorker;
+
+import use_case.new_game.NewGameInputBoundary;
+import use_case.new_game.NewGameInputData;
 
 /**
  * Turns the "New Game" button press into a call on the use case.
@@ -48,10 +49,10 @@ public class NewGameController {
             protected void done() {
                 try {
                     get();
-                } catch (InterruptedException e) {
+                } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                } catch (ExecutionException e) {
-                    LOGGER.log(Level.WARNING, "Starting a new game failed", e.getCause());
+                } catch (ExecutionException ex) {
+                    LOGGER.log(Level.WARNING, "Starting a new game failed", ex.getCause());
                 }
                 whenDone.run();
             }

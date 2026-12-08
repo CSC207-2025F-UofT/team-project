@@ -25,8 +25,8 @@ public final class SqliteConnectionProvider {
     public Connection openConnection() throws SQLException {
         try {
             Files.createDirectories(path.getParent());
-        } catch (IOException e) {
-            throw new SQLException("Could not create the SQLite directory for " + path, e);
+        } catch (IOException ex) {
+            throw new SQLException("Could not create the SQLite directory for " + path, ex);
         }
 
         Connection connection = DriverManager.getConnection("jdbc:sqlite:" + path);
@@ -36,13 +36,13 @@ public final class SqliteConnectionProvider {
                 statement.execute("PRAGMA busy_timeout = 5000");
             }
             return connection;
-        } catch (SQLException e) {
+        } catch (SQLException ex) {
             try {
                 connection.close();
             } catch (SQLException closeFailure) {
-                e.addSuppressed(closeFailure);
+                ex.addSuppressed(closeFailure);
             }
-            throw e;
+            throw ex;
         }
     }
 }

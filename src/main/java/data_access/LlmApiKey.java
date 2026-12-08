@@ -64,7 +64,7 @@ public class LlmApiKey {
             }
             reader.close();
             return key;
-        } catch (IOException e) {
+        } catch (IOException ex) {
             // A .env file we cannot read is treated the same as no file.
             return null;
         }
