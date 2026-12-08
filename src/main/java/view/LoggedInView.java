@@ -15,7 +15,6 @@ public class LoggedInView extends JPanel implements LoggedInViewModelListener {
     private final JButton leaderboardButton = new JButton("Leaderboard");
     private final JButton friendsButton = new JButton("Friends");
     private final JButton pastTimesButton = new JButton("View Past Times");
-    private final JButton friendsButton = new JButton("Friends");
     private final JButton logoutButton = new JButton("Log out");
 
     public LoggedInView(LoggedInViewModel viewModel, LogoutController logoutController,
