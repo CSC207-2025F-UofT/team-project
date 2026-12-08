@@ -5,15 +5,18 @@ import entity.PaperLibrary;
 import interface_adapter.view_saved_papers.ViewSavedPapersController;
 import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
 import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
-import org.junit.jupiter.api.Test;
-import view.ViewSavedPapersView;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JList;
 import javax.swing.SwingUtilities;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import view.ViewSavedPapersView;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ViewSavedPapersIntegrationTest {
     @Test

@@ -1,22 +1,21 @@
 package view;
 
-import interface_adapter.view_saved_papers.ViewSavedPapersController;
-import interface_adapter.view_saved_papers.ViewSavedPapersState;
-import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
-import interface_adapter.view_saved_papers.ViewSavedPapersViewModelListener;
 import interface_adapter.open_pdf.OpenPdfController;
 import interface_adapter.open_pdf.OpenPdfState;
 import interface_adapter.open_pdf.OpenPdfViewModel;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperViewModel;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import javax.swing.JMenuItem;
-import javax.swing.JPopupMenu;
+import interface_adapter.remove_paper.RemovePaperViewModelListener;
+import interface_adapter.view_saved_papers.ViewSavedPapersController;
+import interface_adapter.view_saved_papers.ViewSavedPapersState;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModelListener;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Desktop;
 import java.awt.Dimension;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
@@ -26,14 +25,18 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
-import javax.swing.ListCellRenderer;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
+import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
 
 public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewModelListener {
-    /** Width of the PDF column. */
+    /**
+     * Width of the PDF column.
+     */
     private static final int PDF_COLUMN_WIDTH = 220;
     private final ViewSavedPapersViewModel viewModel;
     private final DefaultListModel<String> papers = new DefaultListModel<>();
@@ -42,6 +45,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
     private final JLabel messageLabel = new JLabel();
     private final JButton openButton = new JButton("Open Paper");
     private final JButton refreshButton = new JButton("Refresh");
+    private final JButton deleteButton = new JButton("Delete");
     private final JButton openPdfButton = new JButton("Open PDF");
     private ViewPapersByGeneView geneSearchView;
     private ViewSavedPapersController controller;
@@ -65,6 +69,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         buttons.add(openButton);
         buttons.add(openPdfButton);
         buttons.add(refreshButton);
+        buttons.add(deleteButton);
         final JPanel footer = new JPanel(new BorderLayout());
         footer.add(messageLabel, BorderLayout.NORTH);
         footer.add(buttons, BorderLayout.SOUTH);
@@ -77,6 +82,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
             updateButtons();
         });
         refreshButton.addActionListener(event -> controller.execute());
+        deleteButton.addActionListener(event -> removePaper(selectedPaperUrl()));
         openButton.addActionListener(event -> openSelectedPaper());
         openPdfButton.addActionListener(event -> openSelectedPdf());
         paperList.addMouseListener(new MouseAdapter() {
@@ -102,16 +108,20 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
     public void setViewSavedPapersController(ViewSavedPapersController controller) {
         this.controller = controller;
         refreshButton.setEnabled(true);
+        updateButtons();
     }
 
     public void connectRemovePaper(RemovePaperController removeController, RemovePaperViewModel removeModel) {
         this.removeController = removeController;
-        removeModel.addListener(() -> {
-            final String message = removeModel.getState().getMessage();
-            if (!message.isEmpty()) {
-                // Refresh before displaying the result, including when a stale paper was already removed.
-                controller.execute();
-                showRemoveMessage(message);
+        updateButtons();
+        removeModel.addListener(new RemovePaperViewModelListener() {
+            @Override
+            public void stateChanged() {
+                final String message = removeModel.getState().getMessage();
+                if (!message.isEmpty()) {
+                    controller.execute();
+                    showRemoveMessage(message);
+                }
             }
         });
     }
@@ -134,15 +144,20 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         final String url = papers.getElementAt(row);
         final JPopupMenu menu = new JPopupMenu();
         final JMenuItem removeItem = new JMenuItem("Remove Paper");
-        removeItem.addActionListener(action -> {
-            try {
-                removeController.execute(url);
-            } catch (RuntimeException exception) {
-                showRemoveMessage("Remove failed. Please refresh your library and try again.");
-            }
-        });
+        removeItem.addActionListener(action -> removePaper(url));
         menu.add(removeItem);
         showPaperMenu(menu, event.getX(), event.getY());
+    }
+
+    private void removePaper(String url) {
+        if (url == null || removeController == null || controller == null) {
+            return;
+        }
+        try {
+            removeController.execute(url);
+        } catch (RuntimeException exception) {
+            showRemoveMessage("Remove failed. Please refresh your library and try again.");
+        }
     }
 
     protected void showPaperMenu(JPopupMenu menu, int x, int y) {
@@ -164,20 +179,26 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
         countLabel.setText("Saved papers: " + papers.size());
         messageLabel.setText(state.getMessage());
-        if (geneSearchView != null) { geneSearchView.refreshResults(); }
+        if (geneSearchView != null) {
+            geneSearchView.refreshResults();
+        }
         updateButtons();
     }
 
-    /** Open Paper needs a selected paper; Open PDF also needs that paper to have a PDF. */
+    /**
+     * Open Paper needs a selected paper; Open PDF also needs that paper to have a PDF.
+     */
     private void updateButtons() {
         final String url = selectedPaperUrl();
         openButton.setEnabled(url != null);
+        deleteButton.setEnabled(url != null && removeController != null && controller != null);
         openPdfButton.setEnabled(url != null && openPdfController != null
                 && pdfIdForPaper.apply(url) != null);
     }
 
     /**
      * Shows each paper's attached PDF in the PDF column and lets Open PDF open it (use case 4.3).
+     *
      * @param pdfIdForPaper   gives the id of the PDF attached to a paper, or null
      * @param pdfNameForPaper gives the file name of the PDF attached to a paper, or null
      */
@@ -207,7 +228,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
     }
 
-    /** Opens the PDF in the computer's PDF viewer. */
+    /**
+     * Opens the PDF in the computer's PDF viewer.
+     */
     protected void openPdfFile(String fileName, String filePath) {
         try {
             Desktop.getDesktop().open(new File(filePath));
@@ -216,7 +239,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
     }
 
-    /** The "Paper | PDF" header above the list. */
+    /**
+     * The "Paper | PDF" header above the list.
+     */
     private JPanel columnHeader() {
         final JPanel header = new JPanel(new BorderLayout());
         header.add(new JLabel(" Paper"), BorderLayout.CENTER);
@@ -226,7 +251,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         return header;
     }
 
-    /** Draws one saved paper as two columns: its link, and its attached PDF (or "—"). */
+    /**
+     * Draws one saved paper as two columns: its link, and its attached PDF (or "—").
+     */
     private final class PaperRowRenderer extends JPanel implements ListCellRenderer<String> {
         private final JLabel paperLabel = new JLabel();
         private final JLabel pdfLabel = new JLabel();
@@ -253,7 +280,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
     }
 
-    /** Splits only the content above the existing full-width footer. */
+    /**
+     * Splits only the content above the existing full-width footer.
+     */
     public void connectGeneSearch(ViewPapersByGeneView searchView) {
         this.geneSearchView = searchView;
         final java.awt.BorderLayout layout = (java.awt.BorderLayout) getLayout();
@@ -268,7 +297,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         columns.add(searchView);
         add(columns, BorderLayout.CENTER);
         searchView.setSelectionListener(url -> {
-            if (url != null) { paperList.clearSelection(); }
+            if (url != null) {
+                paperList.clearSelection();
+            }
             updateButtons();
         });
         revalidate();
@@ -298,11 +329,9 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
                 return;
             }
             Desktop.getDesktop().browse(uri);
-        }
-        catch (URISyntaxException | IllegalArgumentException exception) {
+        } catch (URISyntaxException | IllegalArgumentException exception) {
             showOpenError("This paper's link is invalid.");
-        }
-        catch (IOException | SecurityException exception) {
+        } catch (IOException | SecurityException exception) {
             showOpenError("Could not open the paper. Please try opening its URL manually.");
         }
     }

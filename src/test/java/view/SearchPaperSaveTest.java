@@ -6,13 +6,22 @@ import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
 import interface_adapter.search_paper.SearchPaperState.PaperEntry;
 import interface_adapter.search_paper.SearchPaperViewModel;
-import org.junit.jupiter.api.Test;
-import use_case.save_paper.SavePaperInteractor;
-import javax.swing.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.List;
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.JButton;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
+import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import use_case.save_paper.SavePaperInteractor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SearchPaperSaveTest {
     private static PaperEntry paper(String link) {
@@ -22,12 +31,25 @@ class SearchPaperSaveTest {
     private static class TestView extends SearchPaperView {
         JPopupMenu menu;
         String message;
-        TestView(SearchPaperViewModel model) { super(model); }
-        @Override protected void showPaperMenu(JPopupMenu value, int x, int y) { menu = value; }
-        @Override protected void showSaveMessage(String value) { message = value; }
+
+        TestView(SearchPaperViewModel model) {
+            super(model);
+        }
+
+        @Override
+        protected void showPaperMenu(JPopupMenu value, int x, int y) {
+            menu = value;
+        }
+
+        @Override
+        protected void showSaveMessage(String value) {
+            message = value;
+        }
+
         void click(int row, boolean popup) {
             click(row, popup, popup ? MouseEvent.BUTTON3 : MouseEvent.BUTTON1, 0);
         }
+
         void click(int row, boolean popup, int button, int modifiers) {
             JTable table = getResultsTable();
             MouseEvent event = new MouseEvent(table, MouseEvent.MOUSE_PRESSED,
@@ -40,10 +62,14 @@ class SearchPaperSaveTest {
                 }
             }
         }
-        void save() { ((JMenuItem) menu.getComponent(0)).doClick(); }
+
+        void save() {
+            ((JMenuItem) menu.getComponent(0)).doClick();
+        }
     }
 
-    @Test void savesClickedPaperAndReportsDuplicateWithoutChangingSearchResults() throws Exception {
+    @Test
+    void savesClickedPaperAndReportsDuplicateWithoutChangingSearchResults() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             SearchPaperViewModel search = new SearchPaperViewModel();
             search.getState().setResults(List.of(paper("https://example.org/a"), paper("https://example.org/b")));
@@ -70,7 +96,8 @@ class SearchPaperSaveTest {
         });
     }
 
-    @Test void emptyLinkReportsFailureAndBlankSpaceOrLoadingDoesNotOpenMenu() throws Exception {
+    @Test
+    void emptyLinkReportsFailureAndBlankSpaceOrLoadingDoesNotOpenMenu() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             SearchPaperViewModel search = new SearchPaperViewModel();
             search.getState().setResults(List.of(paper("")));
@@ -92,7 +119,8 @@ class SearchPaperSaveTest {
         });
     }
 
-    @Test void saveButtonSavesSelectedPaperAndReportsDuplicate() throws Exception {
+    @Test
+    void saveButtonSavesSelectedPaperAndReportsDuplicate() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             SearchPaperViewModel search = new SearchPaperViewModel();
             search.getState().setResults(List.of(paper("https://example.org/a"), paper("https://example.org/b")));
@@ -118,7 +146,8 @@ class SearchPaperSaveTest {
         });
     }
 
-    @Test void saveButtonIsDisabledWithoutSelectionLinkOrWhileLoading() throws Exception {
+    @Test
+    void saveButtonIsDisabledWithoutSelectionLinkOrWhileLoading() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             SearchPaperViewModel search = new SearchPaperViewModel();
             search.getState().setResults(List.of(paper("https://example.org/a"), paper("")));
@@ -144,7 +173,8 @@ class SearchPaperSaveTest {
         });
     }
 
-    @Test void rightClickAndControlClickWorkWithoutNativePopupFlag() throws Exception {
+    @Test
+    void rightClickAndControlClickWorkWithoutNativePopupFlag() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             SearchPaperViewModel search = new SearchPaperViewModel();
             search.getState().setResults(List.of(paper("https://example.org/a")));
@@ -157,7 +187,27 @@ class SearchPaperSaveTest {
         });
     }
 
-    @Test void unexpectedSaveFailureIsDisplayed() throws Exception {
+    @Test
+    void allDetailActionsFitWhenThePanelIsNarrow() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            TestView view = new TestView(new SearchPaperViewModel());
+            java.awt.Container actions = view.getSavePaperButton().getParent();
+            for (java.awt.Component action : actions.getComponents()) {
+                action.setFont(action.getFont().deriveFont(20f));
+            }
+            actions.setSize(380, actions.getPreferredSize().height);
+            actions.doLayout();
+            for (java.awt.Component action : actions.getComponents()) {
+                assertTrue(action.getX() >= 0 && action.getY() >= 0);
+                assertTrue(action.getX() + action.getWidth() <= actions.getWidth());
+                assertTrue(action.getY() + action.getHeight() <= actions.getHeight(),
+                        "action must remain within the footer: " + ((JButton) action).getText());
+            }
+        });
+    }
+
+    @Test
+    void unexpectedSaveFailureIsDisplayed() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             SearchPaperViewModel search = new SearchPaperViewModel();
             search.getState().setResults(List.of(paper("https://example.org/a")));

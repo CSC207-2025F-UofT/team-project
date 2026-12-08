@@ -8,8 +8,8 @@ public class ViewSavedPapersInteractor implements ViewSavedPapersInputBoundary {
     private final String userId;
 
     public ViewSavedPapersInteractor(ViewSavedPapersDataAccessInterface dataAccess,
-                                    ViewSavedPapersOutputBoundary outputBoundary,
-                                    String userId) {
+                                     ViewSavedPapersOutputBoundary outputBoundary,
+                                     String userId) {
         this.dataAccess = dataAccess;
         this.outputBoundary = outputBoundary;
         this.userId = userId;

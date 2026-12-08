@@ -8,8 +8,8 @@ public class RemovePaperInteractor implements RemovePaperInputBoundary {
     private final String userId;
 
     public RemovePaperInteractor(RemovePaperDataAccessInterface dataAccess,
-                               RemovePaperOutputBoundary outputBoundary,
-                               String userId) {
+                                 RemovePaperOutputBoundary outputBoundary,
+                                 String userId) {
         this.dataAccess = dataAccess;
         this.outputBoundary = outputBoundary;
         this.userId = userId;

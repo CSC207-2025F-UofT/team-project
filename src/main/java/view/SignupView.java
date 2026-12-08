@@ -4,10 +4,17 @@ import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupState;
 import interface_adapter.signup.SignupViewModel;
 import interface_adapter.signup.SignupViewModelListener;
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 
-/** Account creation form, based on the course's signup View/Controller pattern. */
+/**
+ * Account creation form, based on the course's signup View/Controller pattern.
+ */
 public class SignupView extends JPanel implements SignupViewModelListener {
     private final SignupViewModel model;
     private final JTextField username = new JTextField(24);
@@ -22,7 +29,8 @@ public class SignupView extends JPanel implements SignupViewModelListener {
         this.model = model;
         model.addListener(this);
         setLayout(new BorderLayout());
-        JPanel form = AccountViewSupport.form("Create your account", "Choose a username and a password of 8–128 characters.");
+        JPanel form =
+                AccountViewSupport.form("Create your account", "Choose a username and a password of 8–128 characters.");
         AccountViewSupport.field(form, "Username", username, "signup.username");
         AccountViewSupport.field(form, "Password", password, "signup.password");
         AccountViewSupport.field(form, "Confirm password", repeated, "signup.repeat");
@@ -44,7 +52,9 @@ public class SignupView extends JPanel implements SignupViewModelListener {
         login.addActionListener(event -> controller.switchToLoginView());
     }
 
-    public void setSignupController(SignupController controller) { this.controller = controller; }
+    public void setSignupController(SignupController controller) {
+        this.controller = controller;
+    }
 
     @Override
     public void stateChanged() {

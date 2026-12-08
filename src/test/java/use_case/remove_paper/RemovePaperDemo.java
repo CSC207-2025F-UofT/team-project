@@ -6,12 +6,15 @@ import interface_adapter.remove_paper.RemovePaperPresenter;
 import interface_adapter.remove_paper.RemovePaperViewModel;
 import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
-import use_case.save_paper.SavePaperInputData;
-import use_case.save_paper.SavePaperInteractor;
-import view.RemovePaperView;
-
+import interface_adapter.view_saved_papers.ViewSavedPapersController;
+import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import use_case.save_paper.SavePaperInputData;
+import use_case.save_paper.SavePaperInteractor;
+import use_case.view_saved_papers.ViewSavedPapersInteractor;
+import view.ViewSavedPapersView;
 
 public class RemovePaperDemo {
     public static void main(String[] args) {
@@ -28,11 +31,15 @@ public class RemovePaperDemo {
                     new RemovePaperInteractor(dao, new RemovePaperPresenter(viewModel), userId));
             var frame = new JFrame("Personal Paper Library");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            var view = new RemovePaperView(viewModel,
-                    () -> dao.loadLibrary(userId).getSavedUrls());
-            view.setRemovePaperController(controller);
+            var libraryModel = new ViewSavedPapersViewModel();
+            var view = new ViewSavedPapersView(libraryModel);
+            var libraryController = new ViewSavedPapersController(new ViewSavedPapersInteractor(
+                    dao, new ViewSavedPapersPresenter(libraryModel), userId));
+            view.setViewSavedPapersController(libraryController);
+            view.connectRemovePaper(controller, viewModel);
+            libraryController.execute();
             frame.setContentPane(view);
-            frame.setSize(520, 260);
+            frame.setSize(800, 500);
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
         });

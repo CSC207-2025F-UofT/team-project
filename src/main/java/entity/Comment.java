@@ -3,7 +3,9 @@ package entity;
 import java.time.Instant;
 import java.util.Objects;
 
-/** An immutable comment attached to a stable paper ID and an author. */
+/**
+ * An immutable comment attached to a stable paper ID and an author.
+ */
 public final class Comment {
     public static final int MAX_TEXT_LENGTH = 2000;
     private final String id;
@@ -43,11 +45,31 @@ public final class Comment {
                 time.isBefore(updatedAt) ? updatedAt : time);
     }
 
-    public String getId() { return id; }
-    public String getPaperId() { return paperId; }
-    public String getAuthor() { return author; }
-    public String getText() { return text; }
-    public CommentVisibility getVisibility() { return visibility; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getUpdatedAt() { return updatedAt; }
+    public String getId() {
+        return id;
+    }
+
+    public String getPaperId() {
+        return paperId;
+    }
+
+    public String getAuthor() {
+        return author;
+    }
+
+    public String getText() {
+        return text;
+    }
+
+    public CommentVisibility getVisibility() {
+        return visibility;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
 }

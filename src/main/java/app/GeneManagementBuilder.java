@@ -1,7 +1,18 @@
 package app;
 
-import interface_adapter.gene.*;
-import use_case.gene.*;
+import interface_adapter.gene.GeneController;
+import interface_adapter.gene.GeneInteractionController;
+import interface_adapter.gene.GeneInteractionPresenter;
+import interface_adapter.gene.GeneInteractionViewModel;
+import interface_adapter.gene.GenePresenter;
+import interface_adapter.gene.GeneViewModel;
+import use_case.gene.GeneDataAccessInterface;
+import use_case.gene.GeneFactory;
+import use_case.gene.GeneInteractionDataAccessInterface;
+import use_case.gene.GeneInteractionFactory;
+import use_case.gene.GeneInteractionInteractor;
+import use_case.gene.GeneInteractor;
+import use_case.gene.GenePaperReferenceDataAccessInterface;
 import view.GeneManagementView;
 
 public class GeneManagementBuilder {

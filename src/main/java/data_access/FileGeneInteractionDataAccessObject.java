@@ -1,13 +1,11 @@
 package data_access;
 
 import entity.GeneInteraction;
-import org.json.JSONArray;
-
-import use_case.gene.GeneDataAccessInterface;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.json.JSONArray;
+import use_case.gene.GeneDataAccessInterface;
 
 public class FileGeneInteractionDataAccessObject
         extends GeneInteractionDataAccessObject {

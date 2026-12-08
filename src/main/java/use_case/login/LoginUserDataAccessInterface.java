@@ -9,6 +9,7 @@ public interface LoginUserDataAccessInterface {
 
     /**
      * Returns the user with the given username.
+     *
      * @param username the username to look up
      * @return the matching user, or null when the username is null or unknown
      */

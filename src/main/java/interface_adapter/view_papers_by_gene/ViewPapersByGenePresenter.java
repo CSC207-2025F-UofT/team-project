@@ -7,7 +7,9 @@ import use_case.view_papers_by_gene.ViewPapersByGeneOutputData;
 public class ViewPapersByGenePresenter implements ViewPapersByGeneOutputBoundary {
     private final ViewPapersByGeneViewModel model;
 
-    public ViewPapersByGenePresenter(ViewPapersByGeneViewModel model) { this.model = model; }
+    public ViewPapersByGenePresenter(ViewPapersByGeneViewModel model) {
+        this.model = model;
+    }
 
     @Override
     public void prepareSuccessView(ViewPapersByGeneOutputData output) {

@@ -28,7 +28,9 @@ public class PdfLibrary {
         return true;
     }
 
-    /** Removes the PDF and detaches it from its paper. The paper stays saved. */
+    /**
+     * Removes the PDF and detaches it from its paper. The paper stays saved.
+     */
     public boolean removePdf(String pdfId) {
         if (pdfs.remove(pdfId) == null) {
             return false;
@@ -66,12 +68,16 @@ public class PdfLibrary {
         return pdfByPaperUrl.containsKey(paperUrl);
     }
 
-    /** Returns the id of the PDF attached to this paper, or null. */
+    /**
+     * Returns the id of the PDF attached to this paper, or null.
+     */
     public String getPdfIdForPaper(String paperUrl) {
         return pdfByPaperUrl.get(paperUrl);
     }
 
-    /** Returns the url of the paper this PDF is attached to, or null. */
+    /**
+     * Returns the url of the paper this PDF is attached to, or null.
+     */
     public String getPaperUrlForPdf(String pdfId) {
         for (Map.Entry<String, String> entry : pdfByPaperUrl.entrySet()) {
             if (entry.getValue().equals(pdfId)) {

@@ -1,6 +1,8 @@
 package interface_adapter.upload_pdf;
 
-/** The state for the UploadPdf View Model. */
+/**
+ * The state for the UploadPdf View Model.
+ */
 public class UploadPdfState {
     private String message = "";
 

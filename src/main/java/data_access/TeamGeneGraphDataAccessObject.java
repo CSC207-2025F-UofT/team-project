@@ -3,13 +3,13 @@ package data_access;
 import entity.Gene;
 import entity.GeneGraph;
 import entity.GeneInteraction;
-import use_case.visualize_genes.GeneGraphDataAccessInterface;
-import use_case.visualize_genes.GeneGraphStorageException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
+import use_case.visualize_genes.GeneGraphDataAccessInterface;
+import use_case.visualize_genes.GeneGraphStorageException;
 
 /**
  * Converts the team's gene records into an immutable, read-only display snapshot.
@@ -21,7 +21,7 @@ public final class TeamGeneGraphDataAccessObject implements GeneGraphDataAccessI
     private final Function<String, List<GeneInteraction>> interactionsForUser;
 
     public TeamGeneGraphDataAccessObject(Function<String, List<Gene>> genesForUser,
-                                        Function<String, List<GeneInteraction>> interactionsForUser) {
+                                         Function<String, List<GeneInteraction>> interactionsForUser) {
         this.genesForUser = Objects.requireNonNull(genesForUser);
         this.interactionsForUser = Objects.requireNonNull(interactionsForUser);
     }
@@ -54,20 +54,16 @@ public final class TeamGeneGraphDataAccessObject implements GeneGraphDataAccessI
             String description;
             if (nodes.isEmpty()) {
                 description = "No saved genes or recorded relationships have been loaded for this account.";
-            }
-            else if (edges.isEmpty()) {
+            } else if (edges.isEmpty()) {
                 description = "Saved genes are shown. No recorded relationships have been loaded.";
-            }
-            else {
+            } else {
                 description = "Saved genes and recorded relationships for this account.";
             }
             // GeneGraph validates unique IDs and requires every edge endpoint to exist in nodes.
             return new GeneGraph("Gene relationships", description, false, nodes, edges);
-        }
-        catch (GeneGraphStorageException exception) {
+        } catch (GeneGraphStorageException exception) {
             throw exception;
-        }
-        catch (RuntimeException exception) {
+        } catch (RuntimeException exception) {
             throw new GeneGraphStorageException("The account's gene records could not form a valid graph.", exception);
         }
     }

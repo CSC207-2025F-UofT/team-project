@@ -9,6 +9,16 @@ import interface_adapter.remove_paper.RemovePaperPresenter;
 import interface_adapter.remove_paper.RemovePaperViewModel;
 import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
+import java.awt.Component;
+import java.lang.reflect.Field;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JList;
+import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.remove_paper.RemovePaperInputData;
@@ -16,17 +26,15 @@ import use_case.remove_paper.RemovePaperInteractor;
 import use_case.save_paper.SavePaperInputData;
 import use_case.save_paper.SavePaperInteractor;
 import view.GeneManagementView;
-import javax.swing.*;
-import java.awt.Component;
-import java.lang.reflect.Field;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.Set;
+
 import static app.SwingTestComponents.find;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AccountPaperProtectionTest {
-    @TempDir Path directory;
+    @TempDir
+    Path directory;
 
     @Test
     void taggingAndRemovingAPaperControlsOnlyItsOwnersGeneDeletion() throws Exception {

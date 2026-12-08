@@ -3,18 +3,31 @@ package view;
 import app.CommentsModule;
 import data_access.FileCommentDataAccessObject;
 import entity.CommentVisibility;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import interface_adapter.comments.PaperDetails;
-import javax.swing.*;
-import java.awt.*;
+import java.awt.Component;
+import java.awt.Container;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CommentsViewTest {
-    @TempDir Path directory;
+    @TempDir
+    Path directory;
     private final AtomicReference<String> user = new AtomicReference<>("Alice");
     private final AtomicBoolean confirm = new AtomicBoolean(true);
     private CommentsView view;
@@ -191,34 +204,56 @@ class CommentsViewTest {
         user.set(name);
         open(FIRST);
     }
+
     private void mode(CommentVisibility value) throws Exception {
         ui(() -> ((JComboBox<?>) find("comments.visibility")).setSelectedItem(value));
     }
-    private void write(String value) throws Exception { ui(() -> text().setText(value)); }
+
+    private void write(String value) throws Exception {
+        ui(() -> text().setText(value));
+    }
+
     private void click(String name) throws Exception {
         ui(() -> {
             assertTrue(button(name).isEnabled(), name + " should be enabled");
             button(name).doClick();
         });
     }
-    private JButton button(String name) { return (JButton) find("comments." + name); }
-    private JTextArea text() { return (JTextArea) find("comments.text"); }
-    private JList<?> rows() { return (JList<?>) find("comments.list"); }
+
+    private JButton button(String name) {
+        return (JButton) find("comments." + name);
+    }
+
+    private JTextArea text() {
+        return (JTextArea) find("comments.text");
+    }
+
+    private JList<?> rows() {
+        return (JList<?>) find("comments.list");
+    }
 
     private Component find(String name) {
         Component result = find(view, name);
         assertNotNull(result, name);
         return result;
     }
+
     private Component find(Component parent, String name) {
-        if (name.equals(parent.getName())) { return parent; }
+        if (name.equals(parent.getName())) {
+            return parent;
+        }
         if (parent instanceof Container) {
             for (Component child : ((Container) parent).getComponents()) {
                 Component result = find(child, name);
-                if (result != null) { return result; }
+                if (result != null) {
+                    return result;
+                }
             }
         }
         return null;
     }
-    private void ui(Runnable runnable) throws Exception { SwingUtilities.invokeAndWait(runnable); }
+
+    private void ui(Runnable runnable) throws Exception {
+        SwingUtilities.invokeAndWait(runnable);
+    }
 }

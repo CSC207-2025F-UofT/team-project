@@ -9,7 +9,7 @@ import java.util.Map;
  * Keeps each user's PDF library in memory. Files are not copied: it remembers where
  * each uploaded file is on disk. Reads saved papers from the shared paper library.
  */
-public class InMemoryPdfLibraryDataAccess implements PdfLibraryDataAccess{
+public class InMemoryPdfLibraryDataAccess implements PdfLibraryDataAccess {
     private final InMemoryPaperLibraryDataAccess paperLibraryDataAccess;
     private final Map<String, PdfLibrary> libraries = new HashMap<>();
     private final Map<String, String> filePaths = new HashMap<>();

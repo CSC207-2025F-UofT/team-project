@@ -1,6 +1,8 @@
 package use_case.logout;
 
-/** Ends the local session and reports the former username to the presenter. */
+/**
+ * Ends the local session and reports the former username to the presenter.
+ */
 public class LogoutInteractor implements LogoutInputBoundary {
     private final LogoutUserDataAccessInterface users;
     private final LogoutOutputBoundary presenter;

@@ -3,7 +3,9 @@ package use_case.visualize_genes;
 import entity.GeneGraph;
 import java.util.Objects;
 
-/** Loads a read-only graph and retains a per-user snapshot for a later unavailable source. */
+/**
+ * Loads a read-only graph and retains a per-user snapshot for a later unavailable source.
+ */
 public final class VisualizeGenesInteractor implements VisualizeGenesInputBoundary {
     private final GeneGraphDataAccessInterface source;
     private final GeneGraphCacheInterface cache;
@@ -29,16 +31,14 @@ public final class VisualizeGenesInteractor implements VisualizeGenesInputBounda
             if (graph == null) {
                 throw new GeneGraphStorageException("The graph source returned no snapshot.", null);
             }
-        }
-        catch (GeneGraphStorageException exception) {
+        } catch (GeneGraphStorageException exception) {
             showCachedGraph(username);
             return;
         }
         String status = "Graph up to date.";
         try {
             cache.save(username, graph);
-        }
-        catch (GeneGraphStorageException exception) {
+        } catch (GeneGraphStorageException exception) {
             status = "Graph loaded, but its snapshot could not be saved. Try Refresh again later.";
         }
         presenter.prepareSuccessView(new VisualizeGenesOutputData(username, graph, status, false));
@@ -49,14 +49,16 @@ public final class VisualizeGenesInteractor implements VisualizeGenesInputBounda
             GeneGraph saved = cache.load(username);
             if (saved != null) {
                 presenter.prepareSuccessView(new VisualizeGenesOutputData(username, saved,
-                        "Showing your saved snapshot. The source is unavailable; this graph may be out of date.", true));
+                        "Showing your saved snapshot. The source is unavailable; this graph may be out of date.",
+                        true));
                 return;
             }
-        }
-        catch (GeneGraphStorageException exception) {
-            presenter.prepareFailView("The gene graph and its saved snapshot could not be loaded. Try Refresh again later.");
+        } catch (GeneGraphStorageException exception) {
+            presenter.prepareFailView(
+                    "The gene graph and its saved snapshot could not be loaded. Try Refresh again later.");
             return;
         }
-        presenter.prepareFailView("The gene graph could not be loaded and this account has no saved snapshot. Try Refresh again later.");
+        presenter.prepareFailView(
+                "The gene graph could not be loaded and this account has no saved snapshot. Try Refresh again later.");
     }
 }

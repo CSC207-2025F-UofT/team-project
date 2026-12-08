@@ -3,17 +3,19 @@ package app;
 import data_access.InMemoryPaperLibraryDataAccess;
 import data_access.PdfLibraryDataAccess;
 import entity.PaperLibrary;
-import use_case.comments.CommentDataAccessInterface;
-import use_case.comments.CurrentUserProvider;
-import view.SearchPaperView;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.nio.file.Path;
 import java.util.function.BiConsumer;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
+import use_case.comments.CommentDataAccessInterface;
+import use_case.comments.CurrentUserProvider;
+import view.SearchPaperView;
 
-/** Mounts the team's tabs after login and removes them on logout. */
+/**
+ * Mounts the team's tabs after login and removes them on logout.
+ */
 final class SignedInWorkspace extends JPanel {
     private final InMemoryPaperLibraryDataAccess papers;
     private final PdfLibraryDataAccess pdfs;

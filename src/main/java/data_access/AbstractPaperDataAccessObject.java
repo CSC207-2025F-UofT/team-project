@@ -1,9 +1,6 @@
 package data_access;
 
 import entity.SearchedPaper;
-import okhttp3.OkHttpClient;
-import use_case.search_paper.SearchPaperDataAccessInterface;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -15,6 +12,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import okhttp3.OkHttpClient;
+import use_case.search_paper.SearchPaperDataAccessInterface;
 
 /**
  * Abstract base class implementing the Template Method design pattern for academic paper DAOs.
@@ -49,16 +48,26 @@ public abstract class AbstractPaperDataAccessObject implements SearchPaperDataAc
 
     protected final OkHttpClient okHttpClient;
 
+    /**
+     * Creates a data access object with default Http client.
+     */
     protected AbstractPaperDataAccessObject() {
         this(new OkHttpClient());
     }
 
+    /**
+     * Create a DAO with passed in Http client for testing purpose.
+     *
+     * @param okHttpClient the client handling all outbound requests, must not be null.
+     */
     protected AbstractPaperDataAccessObject(OkHttpClient okHttpClient) {
         this.okHttpClient = Objects.requireNonNull(okHttpClient, "okHttpClient must not be null");
     }
 
     /**
-     * Template Method defining the invariant workflow for searching papers across any data source:
+     * Template Method that defines the fixed search workflow shared by every data source.
+     *
+     * <p>The steps are:
      * <ol>
      *   <li>Validate and normalize input parameters.</li>
      *   <li>Fetch raw papers from the concrete data source ({@link #fetchRawPapers}).</li>

@@ -5,7 +5,13 @@ import interface_adapter.associate_pdf_to_paper.AssociatePdfToPaperController;
 import interface_adapter.associate_pdf_to_paper.AssociatePdfToPaperViewModel;
 import interface_adapter.associate_pdf_to_paper.AssociatePdfToPaperViewModelListener;
 import interface_adapter.open_pdf.OpenPdfController;
-
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.GridLayout;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -14,20 +20,15 @@ import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.GridLayout;
-import java.util.List;
-import java.util.function.Function;
-import java.util.function.Supplier;
 
 /**
  * The View for attaching an uploaded PDF to a saved paper.
  * Also shows which PDF each paper has, and opens a paper's PDF (story 4.2).
  */
 public class AssociatePdfToPaperView extends JPanel implements AssociatePdfToPaperViewModelListener {
-    /** Background for saved papers that have a PDF attached. */
+    /**
+     * Background for saved papers that have a PDF attached.
+     */
     private static final Color HAS_PDF_GREEN = new Color(220, 245, 220);
 
     private final DefaultListModel<String> papers = new DefaultListModel<>();
@@ -102,7 +103,9 @@ public class AssociatePdfToPaperView extends JPanel implements AssociatePdfToPap
         }
     }
 
-    /** Enables "Open selected paper's PDF" only when the selected paper has a PDF attached. */
+    /**
+     * Enables "Open selected paper's PDF" only when the selected paper has a PDF attached.
+     */
     private void updateOpenButton() {
         String url = paperList.getSelectedValue();
         openButton.setEnabled(url != null && pdfIdForPaper.apply(url) != null);
@@ -112,13 +115,16 @@ public class AssociatePdfToPaperView extends JPanel implements AssociatePdfToPap
         this.controller = controller;
     }
 
-    /** Lets the "Open selected paper's PDF" button run the OpenPdf use case. */
+    /**
+     * Lets the "Open selected paper's PDF" button run the OpenPdf use case.
+     */
     public void setOpenPdfController(OpenPdfController openPdfController) {
         this.openPdfController = openPdfController;
     }
 
     /**
      * Shows the links between papers and PDFs in both lists.
+     *
      * @param paperUrlForPdf gives the url of the paper a PDF is attached to, or null
      * @param pdfIdForPaper  gives the id of the PDF attached to a paper, or null
      */
@@ -143,7 +149,9 @@ public class AssociatePdfToPaperView extends JPanel implements AssociatePdfToPap
         updateOpenButton();
     }
 
-    /** Shows a saved paper's url, plus the name of its PDF if it has one, on a faint green background. */
+    /**
+     * Shows a saved paper's url, plus the name of its PDF if it has one, on a faint green background.
+     */
     private final class PaperCellRenderer extends DefaultListCellRenderer {
         @Override
         public Component getListCellRendererComponent(JList<?> list, Object value,

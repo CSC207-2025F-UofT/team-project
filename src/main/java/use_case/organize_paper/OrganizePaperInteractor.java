@@ -2,12 +2,14 @@ package use_case.organize_paper;
 
 import entity.Gene;
 import entity.PaperLibrary;
-import use_case.gene.GeneDataAccessInterface;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import use_case.gene.GeneDataAccessInterface;
 
-/** Adds existing genes to a saved paper in the current user's single library. */
+/**
+ * Adds existing genes to a saved paper in the current user's single library.
+ */
 public class OrganizePaperInteractor implements OrganizePaperInputBoundary {
     private final OrganizePaperDataAccessInterface libraries;
     private final GeneDataAccessInterface genes;
@@ -16,8 +18,8 @@ public class OrganizePaperInteractor implements OrganizePaperInputBoundary {
 
     // The gene DAO must be the current user's gene collection (shared with story 3.1).
     public OrganizePaperInteractor(OrganizePaperDataAccessInterface libraries,
-                                  GeneDataAccessInterface genes,
-                                  OrganizePaperOutputBoundary presenter, String userId) {
+                                   GeneDataAccessInterface genes,
+                                   OrganizePaperOutputBoundary presenter, String userId) {
         this.libraries = libraries;
         this.genes = genes;
         this.presenter = presenter;

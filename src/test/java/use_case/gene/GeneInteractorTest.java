@@ -4,13 +4,16 @@ import data_access.GeneDataAccessObject;
 import data_access.GeneInteractionDataAccessObject;
 import entity.Gene;
 import entity.GeneInteraction;
-
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GeneInteractorTest {
 
@@ -137,7 +140,9 @@ class GeneInteractorTest {
         Gene gene = new Gene("TP53", null);
         geneDAO.save(gene);
         interactor = new GeneInteractor(geneDAO, interactionDAO,
-                id -> { throw new IllegalStateException("Paper library unavailable"); },
+                id -> {
+                    throw new IllegalStateException("Paper library unavailable");
+                },
                 new GeneFactory(), presenter);
 
         interactor.deleteGene(new DeleteGeneInputData(gene.getId()));

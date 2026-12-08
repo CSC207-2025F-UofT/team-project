@@ -6,17 +6,35 @@ import interface_adapter.search_paper.SearchPaperController;
 import interface_adapter.search_paper.SearchPaperState;
 import interface_adapter.search_paper.SearchPaperState.PaperEntry;
 import interface_adapter.search_paper.SearchPaperViewModel;
-
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Desktop;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JMenuItem;
-import javax.swing.JPopupMenu;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
@@ -30,25 +48,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.AbstractTableModel;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Desktop;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.Toolkit;
-import java.awt.datatransfer.StringSelection;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
-import java.net.URI;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.function.Consumer;
 
 /**
  * Java Swing View for searching academic papers across multiple biomedical/preprint sources.
@@ -68,7 +67,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
     private final JTextField queryField = new JTextField(26);
     private final JSpinner maxCountSpinner = new JSpinner(new SpinnerNumberModel(10, 1, 100, 1));
     private final JButton searchButton = new JButton(SearchPaperViewModel.SEARCH_BUTTON_LABEL);
-    private final JComboBox<String> geneFilterCombo = new JComboBox<>(new String[]{ALL_GENES_OPTION});
+    private final JComboBox<String> geneFilterCombo = new JComboBox<>(new String[] {ALL_GENES_OPTION});
     private final JLabel statusLabel = new JLabel();
     private final JProgressBar loadingBar = new JProgressBar();
 
@@ -158,7 +157,9 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         showPaperMenu(menu, event.getX(), event.getY());
     }
 
-    /** Saves the given paper; shared by the right-click menu and the Save Paper button. */
+    /**
+     * Saves the given paper; shared by the right-click menu and the Save Paper button.
+     */
     private void savePaper(PaperEntry paper) {
         if (saveController == null || paper == null) {
             return;
@@ -179,7 +180,9 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         return row < 0 ? null : tableModel.getEntryAt(resultsTable.convertRowIndexToModel(row));
     }
 
-    /** Enabled only when a paper with a link is selected, saving is wired, and no search is running. */
+    /**
+     * Enabled only when a paper with a link is selected, saving is wired, and no search is running.
+     */
     private void updateSavePaperButton() {
         PaperEntry entry = getSelectedEntry();
         boolean loading = viewModel.getState() != null && viewModel.getState().isLoading();
@@ -339,7 +342,8 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         JScrollPane abstractScroll = new JScrollPane(detailAbstractArea);
         abstractScroll.setBorder(BorderFactory.createTitledBorder("Abstract"));
 
-        JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        // Reserve both rows so narrow panels and enlarged fonts cannot clip wrapped actions.
+        JPanel actionRow = new JPanel(new java.awt.GridLayout(2, 2, 8, 6));
         openLinkButton.setEnabled(false);
         copyLinkButton.setEnabled(false);
         savePaperButton.setEnabled(false);

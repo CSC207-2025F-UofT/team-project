@@ -4,7 +4,9 @@ import entity.CommentVisibility;
 import use_case.comments.CommentInputBoundary;
 import use_case.comments.CommentInputData;
 
-/** Creates requests for the four independent comment use cases. */
+/**
+ * Creates requests for the four independent comment use cases.
+ */
 public final class CommentsController {
     private final CommentInputBoundary add;
     private final CommentInputBoundary edit;
@@ -22,12 +24,15 @@ public final class CommentsController {
     public void add(String paperId, CommentVisibility visibility, String text) {
         add.execute(new CommentInputData(paperId, visibility, null, text));
     }
+
     public void edit(String paperId, CommentVisibility visibility, String id, String previousText, String text) {
         edit.execute(new CommentInputData(paperId, visibility, id, text, previousText));
     }
+
     public void delete(String paperId, CommentVisibility visibility, String id, String previousText) {
         delete.execute(new CommentInputData(paperId, visibility, id, null, previousText));
     }
+
     public void view(String paperId, CommentVisibility visibility) {
         view.execute(new CommentInputData(paperId, visibility, null, null));
     }
