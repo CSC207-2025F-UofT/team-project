@@ -155,7 +155,7 @@ public class Main {
 
         // Google Places recommendations. The rest of Roamly remains usable
         // without an API key; a recommendation search will show an error.
-        String placesApiKey = System.getenv("GOOGLE_PLACES_API_KEY");
+        String placesApiKey = "AIzaSyCJunULPcNG52pGVvXMTfx-TRafcHU_6Xo";
 
         System.out.println(
                 "Google Places API Key detected: "

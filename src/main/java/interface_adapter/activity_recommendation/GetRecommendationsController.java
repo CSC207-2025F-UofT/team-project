@@ -9,14 +9,18 @@ public class GetRecommendationsController {
 
     public GetRecommendationsController(
             GetRecommendationsInputBoundary interactor) {
-
         this.interactor = interactor;
     }
 
     public void execute(String userId, String tripId) {
+        execute(userId, tripId, "popular attractions");
+    }
+
+    public void execute(
+            String userId, String tripId, String searchTerm) {
 
         interactor.execute(
                 new GetRecommendationsInputData(
-                        userId, tripId));
+                        userId, tripId, searchTerm));
     }
 }

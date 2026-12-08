@@ -31,13 +31,20 @@ public class ActivityRecommendationsView extends JPanel
     private final JLabel titleLabel =
             new JLabel("Discover Activities");
     private final JLabel statusLabel =
-            new JLabel("Click Find Recommendations to explore.");
+            new JLabel("Open a trip to explore places nearby.");
 
     private final JComboBox<String> categoryFilter =
             new JComboBox<>();
 
+
     private final JButton searchButton =
-            new JButton("Find Recommendations");
+            new JButton("Search Places");
+
+    private final JTextField searchField =
+            new JTextField(20);
+
+    private String loadedTripId;
+    private boolean suppressCategoryEvents = false;
 
     private String tripId;
     private int generation = 0;
@@ -58,45 +65,134 @@ public class ActivityRecommendationsView extends JPanel
 
         viewModel.addPropertyChangeListener(this);
 
-        setLayout(new BorderLayout(0, 12));
-        setBorder(new EmptyBorder(18, 22, 18, 22));
 
-        JPanel header = new JPanel(new BorderLayout(10, 10));
+        // Roamly lavender / white dashboard theme
+        setLayout(new BorderLayout(0, 16));
+        setBackground(RoamlyStyle.BACKGROUND);
+        setBorder(new EmptyBorder(24, 30, 24, 30));
+
+        JPanel header = new JPanel(new BorderLayout(0, 16));
+        header.setBackground(Color.WHITE);
+        header.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                new Color(225, 228, 238)),
+                        new EmptyBorder(22, 24, 22, 24)
+                )
+        );
+
+        JPanel headingPanel = new JPanel(
+                new BorderLayout(10, 5));
+        headingPanel.setOpaque(false);
 
         titleLabel.setFont(
-                new Font("SansSerif", Font.BOLD, 23));
+                new Font("SansSerif", Font.BOLD, 26));
+        titleLabel.setForeground(PURPLE);
+
+        JLabel subtitle = new JLabel(
+                "Discover places worth visiting on your trip.");
+        subtitle.setForeground(new Color(92, 99, 118));
+
+        headingPanel.add(titleLabel, BorderLayout.NORTH);
+        headingPanel.add(subtitle, BorderLayout.SOUTH);
+
+        header.add(headingPanel, BorderLayout.NORTH);
+
+        JPanel searchPanel = new JPanel(
+                new BorderLayout(12, 0));
+        searchPanel.setOpaque(false);
+
+        searchField.setFont(
+                new Font("SansSerif", Font.PLAIN, 15));
+        searchField.setToolTipText(
+                "Try: sushi, shopping, art, hiking...");
+        searchField.setPreferredSize(
+                new Dimension(350, 38));
+
+        searchField.addActionListener(
+                e -> searchRecommendations());
+
+        searchButton.setFont(
+                new Font("SansSerif", Font.BOLD, 14));
+        RoamlyStyle.primary(searchButton);
 
         searchButton.addActionListener(
                 e -> searchRecommendations());
 
-        JPanel tools =
-                new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        searchPanel.add(
+                searchField, BorderLayout.CENTER);
+        searchPanel.add(
+                searchButton, BorderLayout.EAST);
 
-        categoryFilter.addItem("All Types");
+        JPanel filters = new JPanel(
+                new BorderLayout(10, 5));
+        filters.setOpaque(false);
 
-        categoryFilter.addActionListener(
-                e -> showResults());
+        JLabel filterLabel =
+                new JLabel("Explore by category");
+        filterLabel.setForeground(
+                new Color(92, 99, 118));
 
-        tools.add(categoryFilter);
-        tools.add(searchButton);
+        categoryFilter.addItem("For You");
+        categoryFilter.addItem("Top Rated");
+        categoryFilter.addItem("Restaurants");
+        categoryFilter.addItem("Art & Museums");
+        categoryFilter.addItem("Nature & Parks");
+        categoryFilter.addItem("Culture & Landmarks");
 
-        header.add(titleLabel, BorderLayout.WEST);
-        header.add(tools, BorderLayout.EAST);
+        categoryFilter.setFont(
+                new Font("SansSerif", Font.BOLD, 14));
+        categoryFilter.setBackground(Color.WHITE);
+        categoryFilter.setForeground(PURPLE);
 
+        categoryFilter.addActionListener(e -> {
+            if (!suppressCategoryEvents && tripId != null) {
+                searchField.setText("");
+                searchRecommendations();
+            }
+        });
+
+        filters.add(filterLabel, BorderLayout.WEST);
+        filters.add(categoryFilter, BorderLayout.CENTER);
+
+        JPanel controls = new JPanel();
+        controls.setOpaque(false);
+        controls.setLayout(
+                new BoxLayout(controls, BoxLayout.Y_AXIS));
+
+        searchPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        filters.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        controls.add(searchPanel);
+        controls.add(Box.createVerticalStrut(14));
+        controls.add(filters);
+
+        header.add(controls, BorderLayout.CENTER);
         add(header, BorderLayout.NORTH);
 
         resultsPanel.setLayout(
                 new BoxLayout(resultsPanel, BoxLayout.Y_AXIS));
+        resultsPanel.setBackground(
+                RoamlyStyle.BACKGROUND);
 
         JScrollPane scrollPane =
                 new JScrollPane(resultsPanel);
 
+        scrollPane.setBorder(null);
+        scrollPane.getViewport().setBackground(
+                RoamlyStyle.BACKGROUND);
         scrollPane.getVerticalScrollBar()
                 .setUnitIncrement(16);
 
         add(scrollPane, BorderLayout.CENTER);
 
+        statusLabel.setForeground(
+                new Color(92, 99, 118));
+        statusLabel.setBorder(
+                new EmptyBorder(6, 4, 6, 4));
+
         add(statusLabel, BorderLayout.SOUTH);
+
     }
 
 
@@ -105,22 +201,41 @@ public class ActivityRecommendationsView extends JPanel
     }
 
     public void setTripId(String tripId) {
+        if (java.util.Objects.equals(this.tripId, tripId)) {
+            return;
+        }
+
         this.tripId = tripId;
+        this.loadedTripId = null;
         generation++;
-
         viewModel.clear();
-        titleLabel.setText("Discover Activities");
-        statusLabel.setText(
-                "Click Find Recommendations to explore.");
 
-        categoryFilter.removeAllItems();
-        categoryFilter.addItem("All Types");
+        titleLabel.setText("Discover Activities");
+        statusLabel.setText("Explore recommendations for your destination.");
+
+        suppressCategoryEvents = true;
+        categoryFilter.setSelectedItem("For You");
+        searchField.setText("");
+        suppressCategoryEvents = false;
 
         resultsPanel.removeAll();
         resultsPanel.revalidate();
         resultsPanel.repaint();
 
         searchButton.setEnabled(true);
+        categoryFilter.setEnabled(true);
+        searchField.setEnabled(true);
+    }
+
+    public void openRecommendations() {
+        if (tripId == null || tripId.trim().isEmpty()) {
+            statusLabel.setText("Please select a trip first.");
+            return;
+        }
+        if (tripId.equals(loadedTripId) || !searchButton.isEnabled()) {
+            return;
+        }
+        searchRecommendations();
     }
 
     public void setAddToTrip(
@@ -129,6 +244,39 @@ public class ActivityRecommendationsView extends JPanel
         this.addToTrip =
                 java.util.Objects.requireNonNull(callback);
     }
+
+
+    private String getSearchTerm() {
+
+        String custom = searchField.getText().trim();
+
+        if (!custom.isEmpty()) {
+            return custom;
+        }
+
+        String selected =
+                (String) categoryFilter.getSelectedItem();
+
+        if (selected == null) {
+            return "popular attractions";
+        }
+
+        switch (selected) {
+            case "Top Rated":
+                return "top rated attractions";
+            case "Restaurants":
+                return "best restaurants";
+            case "Art & Museums":
+                return "art galleries and museums";
+            case "Nature & Parks":
+                return "parks and natural attractions";
+            case "Culture & Landmarks":
+                return "historic landmarks and cultural attractions";
+            default:
+                return "popular attractions";
+        }
+    }
+
 
     private void searchRecommendations() {
 
@@ -145,16 +293,23 @@ public class ActivityRecommendationsView extends JPanel
         }
 
         final String selectedTrip = tripId;
+        final String searchTerm = getSearchTerm();
         final int requestGeneration = ++generation;
 
         searchButton.setEnabled(false);
-        statusLabel.setText("Searching recommendations...");
+        categoryFilter.setEnabled(false);
+        searchField.setEnabled(false);
+        statusLabel.setText("Finding places for your trip...");
 
         new SwingWorker<Void, Void>() {
 
             @Override
             protected Void doInBackground() {
-                controller.execute(userId, selectedTrip);
+                controller.execute(
+                        userId,
+                        selectedTrip,
+                        searchTerm
+                );
                 return null;
             }
 
@@ -165,6 +320,8 @@ public class ActivityRecommendationsView extends JPanel
                 }
 
                 searchButton.setEnabled(true);
+                categoryFilter.setEnabled(true);
+                searchField.setEnabled(true);
 
                 try {
                     get();
@@ -175,9 +332,13 @@ public class ActivityRecommendationsView extends JPanel
                 }
 
                 updateFromModel();
+                if (viewModel.getError().isEmpty()) {
+                    loadedTripId = selectedTrip;
+                }
             }
         }.execute();
     }
+
 
     private void updateFromModel() {
 
@@ -191,78 +352,52 @@ public class ActivityRecommendationsView extends JPanel
 
         String destination = viewModel.getDestination();
 
-        titleLabel.setText(
-                "Discover " + destination);
-
-        categoryFilter.removeAllItems();
-        categoryFilter.addItem("All Types");
-
-        for (RecommendedActivity activity :
-                viewModel.getRecommendations()) {
-
-            String category = activity.getCategory();
-
-            boolean found = false;
-
-            for (int i = 0;
-                 i < categoryFilter.getItemCount(); i++) {
-
-                if (category.equals(
-                        categoryFilter.getItemAt(i))) {
-                    found = true;
-                    break;
-                }
-            }
-
-            if (!found) {
-                categoryFilter.addItem(category);
-            }
-        }
+        titleLabel.setText("Discover " + destination);
 
         showResults();
     }
 
+
+
     private void showResults() {
+
         resultsPanel.removeAll();
 
         List<RecommendedActivity> recommendations =
                 viewModel.getRecommendations();
 
-        String selected =
-                (String) categoryFilter.getSelectedItem();
+        if (recommendations.isEmpty()) {
 
-        int count = 0;
+            JLabel emptyLabel = new JLabel(
+                    "No places found. Try another category or search.");
 
-        for (RecommendedActivity activity : recommendations) {
+            emptyLabel.setForeground(Color.GRAY);
+            emptyLabel.setFont(
+                    new Font("SansSerif", Font.PLAIN, 15));
 
-            if (selected != null
-                    && !selected.equals("All Types")
-                    && !selected.equals(activity.getCategory())) {
-                continue;
+            resultsPanel.add(emptyLabel);
+
+        } else {
+
+            for (RecommendedActivity activity : recommendations) {
+
+                resultsPanel.add(createCard(activity));
+
+                resultsPanel.add(
+                        Box.createVerticalStrut(14));
             }
-
-            resultsPanel.add(createCard(activity));
-            resultsPanel.add(
-                    Box.createVerticalStrut(12));
-
-            count++;
         }
 
         statusLabel.setText(
-                count + " recommended activities");
+                recommendations.size() + " recommended places");
 
         resultsPanel.revalidate();
         resultsPanel.repaint();
     }
 
+
     private JPanel createCard(
             RecommendedActivity activity) {
-
-        System.out.println(
-                "[IMAGE CHECK] Activity: " + activity.getName()
-                        + ", hasPhoto: " + activity.hasPhoto()
-                        + ", photoService: " + (photoService != null)
-        );
 
         JPanel card = new JPanel(new BorderLayout(14, 8));
 
