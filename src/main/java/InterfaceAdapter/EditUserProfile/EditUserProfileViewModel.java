@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class EditUserProfileViewModel implements ViewModel {
-    public static final String VIEW_NAME = "sign up";
+    public static final String VIEW_NAME = "edit profile";
     public static final String PROFILE_VIEW_NAME = "view updated profile";
 
 
@@ -22,7 +22,7 @@ public class EditUserProfileViewModel implements ViewModel {
 
     @Override
     public void setState(State state) {
-        if (!(state instanceof SignUpState)) {
+        if (!(state instanceof EditUserProfileState)) {
             throw new IllegalArgumentException("EditUserProfileViewModel requires EditUserProfileState.");
         }
         this.state = (EditUserProfileState) state;
