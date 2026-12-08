@@ -1,10 +1,10 @@
 package entity;
 
 import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class PaperLibrary {
@@ -13,11 +13,11 @@ public class PaperLibrary {
     // Personal tags are attached to a saved URL, not to shared search results.
     private final Map<String, Set<String>> geneTags = new LinkedHashMap<>();
 
-    public PaperLibrary(){
+    public PaperLibrary() {
         this.savedUrls = new ArrayList<>();
     }
 
-    public boolean savePaper(String url){
+    public boolean savePaper(String url) {
         if (savedUrls.contains(url)) {
             return false;
         }

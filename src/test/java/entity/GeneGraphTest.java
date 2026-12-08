@@ -1,12 +1,18 @@
 package entity;
 
-import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GeneGraphTest {
-    private GeneGraph.Node node(String id) { return new GeneGraph.Node(id, "Gene " + id, ""); }
+    private GeneGraph.Node node(String id) {
+        return new GeneGraph.Node(id, "Gene " + id, "");
+    }
+
     private GeneGraph.Edge edge(String id, String source, String target) {
         return new GeneGraph.Edge(id, source, target, "Recorded link", true);
     }

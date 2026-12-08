@@ -7,7 +7,9 @@ import data_access.InMemoryPdfLibraryDataAccess;
 import data_access.Pbkdf2PasswordService;
 import java.nio.file.Path;
 
-/** Connects login and logout to the team's workspace. */
+/**
+ * Connects login and logout to the team's workspace.
+ */
 public final class TeamIntegrationMain {
     public static void main(String[] args) {
         Main.main(args);
@@ -16,7 +18,8 @@ public final class TeamIntegrationMain {
     static AccountAppBuilder createWorkspace(Path directory) {
         FileUserDataAccessObject users = new FileUserDataAccessObject(directory.resolve("accounts.properties"));
         SignedInWorkspace workspace = createWorkspace(directory, new InMemoryPaperLibraryDataAccess());
-        Path commentsFile = Path.of(System.getProperty("csc207.comments.file", directory.resolve("comments.json").toString()));
+        Path commentsFile =
+                Path.of(System.getProperty("csc207.comments.file", directory.resolve("comments.json").toString()));
         workspace.connectComments(new FileCommentDataAccessObject(commentsFile), users::getCurrentUsername);
         return new AccountAppBuilder(users, new Pbkdf2PasswordService(), workspace, workspace::sessionChanged);
     }
@@ -26,7 +29,7 @@ public final class TeamIntegrationMain {
     }
 
     static SignedInWorkspace createWorkspace(Path directory, InMemoryPaperLibraryDataAccess papers,
-                                            InMemoryPdfLibraryDataAccess pdfs) {
+                                             InMemoryPdfLibraryDataAccess pdfs) {
         return new SignedInWorkspace(directory, papers, pdfs);
     }
 }

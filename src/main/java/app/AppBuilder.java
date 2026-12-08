@@ -1,43 +1,42 @@
 package app;
 
-import interface_adapter.view_saved_papers.ViewSavedPapersController;
-import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
-import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
-import use_case.view_saved_papers.ViewSavedPapersInteractor;
-import view.ViewSavedPapersView;
-import use_case.organize_paper.OrganizePaperInteractor;
-import use_case.organize_paper.OrganizePaperInputBoundary;
-import use_case.organize_paper.OrganizePaperInputData;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import use_case.gene.GeneDataAccessInterface;
-import interface_adapter.organize_paper.OrganizePaperController;
-import interface_adapter.organize_paper.OrganizePaperPresenter;
-import interface_adapter.organize_paper.OrganizePaperViewModel;
-import view.OrganizePaperView;
-
 import data_access.InMemoryPaperLibraryDataAccess;
-import interface_adapter.remove_paper.RemovePaperController;
-import interface_adapter.remove_paper.RemovePaperPresenter;
-import interface_adapter.remove_paper.RemovePaperViewModel;
-import use_case.remove_paper.RemovePaperInteractor;
-import view.FontScaleManager;
-
 import data_access.InMemoryPdfLibraryDataAccess;
-import view.PdfMenuView;
 import entity.PdfLibrary;
 import interface_adapter.open_pdf.OpenPdfController;
 import interface_adapter.open_pdf.OpenPdfPresenter;
 import interface_adapter.open_pdf.OpenPdfViewModel;
-import use_case.open_pdf.OpenPdfInteractor;
-
+import interface_adapter.organize_paper.OrganizePaperController;
+import interface_adapter.organize_paper.OrganizePaperPresenter;
+import interface_adapter.organize_paper.OrganizePaperViewModel;
+import interface_adapter.remove_paper.RemovePaperController;
+import interface_adapter.remove_paper.RemovePaperPresenter;
+import interface_adapter.remove_paper.RemovePaperViewModel;
+import interface_adapter.view_saved_papers.ViewSavedPapersController;
+import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import java.awt.event.HierarchyEvent;
 import java.nio.file.Path;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 import javax.swing.WindowConstants;
+import use_case.gene.GeneDataAccessInterface;
+import use_case.open_pdf.OpenPdfInteractor;
+import use_case.organize_paper.OrganizePaperInputBoundary;
+import use_case.organize_paper.OrganizePaperInputData;
+import use_case.organize_paper.OrganizePaperInteractor;
+import use_case.remove_paper.RemovePaperInteractor;
+import use_case.view_saved_papers.ViewSavedPapersInteractor;
+import view.FontScaleManager;
+import view.OrganizePaperView;
+import view.PdfMenuView;
+import view.ViewSavedPapersView;
 
-/** Assembles the views and use cases using one personal library. */
+/**
+ * Assembles the views and use cases using one personal library.
+ */
 public class AppBuilder {
     private final InMemoryPaperLibraryDataAccess dataAccess;
     private final InMemoryPdfLibraryDataAccess pdfDataAccess;
@@ -70,7 +69,9 @@ public class AppBuilder {
         this.currentGenes = currentGenes == null ? () -> geneWorkspace().getGeneDataAccess() : currentGenes;
     }
 
-    /** Adds PDF Management as one tab with its own dropdown (built by PdfManagementBuilder). */
+    /**
+     * Adds PDF Management as one tab with its own dropdown (built by PdfManagementBuilder).
+     */
     public AppBuilder addPdfManagementView() {
         final PdfMenuView pdfView = new PdfManagementBuilder(pdfDataAccess, userId).build();
         views.addTab(PdfMenuView.VIEW_NAME, pdfView);
@@ -78,13 +79,17 @@ public class AppBuilder {
         return this;
     }
 
-    /** Adds paper search (arXiv + PubMed) as a tab. */
+    /**
+     * Adds paper search (arXiv + PubMed) as a tab.
+     */
     public AppBuilder addSearchPaperView() {
         views.addTab("search paper", SearchPaperApp.createSearchPaperUseCaseView(dataAccess, userId));
         return this;
     }
 
-    /** Adds gene management ("Manage genes" + "Gene graph") as a tab. */
+    /**
+     * Adds gene management ("Manage genes" + "Gene graph") as a tab.
+     */
     public AppBuilder addGeneManagementView() {
         views.addTab("genes", geneWorkspace());
         return this;
@@ -190,7 +195,9 @@ public class AppBuilder {
         return geneWorkspace;
     }
 
-    /** Adds the PDF column and an Open PDF button to My Library, using the OpenPdf use case. */
+    /**
+     * Adds the PDF column and an Open PDF button to My Library, using the OpenPdf use case.
+     */
     public AppBuilder addLibraryOpenPdfUseCase() {
         final OpenPdfViewModel model = new OpenPdfViewModel();
         final OpenPdfController controller = new OpenPdfController(

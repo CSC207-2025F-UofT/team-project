@@ -4,14 +4,6 @@ import entity.PdfFile;
 import interface_adapter.open_pdf.OpenPdfController;
 import interface_adapter.open_pdf.OpenPdfViewModel;
 import interface_adapter.open_pdf.OpenPdfViewModelListener;
-
-import javax.swing.DefaultListModel;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Desktop;
 import java.awt.event.MouseAdapter;
@@ -19,10 +11,19 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
-import java.util.function.Supplier;
 import java.util.function.Function;
+import java.util.function.Supplier;
+import javax.swing.DefaultListModel;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 
-/** The View for opening an uploaded PDF. Double-click a PDF to open it. */
+/**
+ * The View for opening an uploaded PDF. Double-click a PDF to open it.
+ */
 public class OpenPdfView extends JPanel implements OpenPdfViewModelListener {
     private final DefaultListModel<PdfFile> pdfs = new DefaultListModel<>();
     private final JList<PdfFile> pdfList = new JList<>(pdfs);
@@ -76,7 +77,9 @@ public class OpenPdfView extends JPanel implements OpenPdfViewModelListener {
         }
     }
 
-    /** Shows each PDF's paper next to its name, e.g. "attention.pdf  →  https://arxiv.org/...". */
+    /**
+     * Shows each PDF's paper next to its name, e.g. "attention.pdf  →  https://arxiv.org/...".
+     */
     public void showAttachedPapers(Function<String, String> paperUrlForPdf) {
         pdfList.setCellRenderer(new PdfFileCellRenderer(paperUrlForPdf));
     }

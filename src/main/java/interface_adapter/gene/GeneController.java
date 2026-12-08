@@ -1,12 +1,11 @@
 package interface_adapter.gene;
 
-import use_case.gene.AddGeneInputData;
-import use_case.gene.EditGeneInputData;
-import use_case.gene.DeleteGeneInputData;
-import use_case.gene.SearchGeneInputData;
-import use_case.gene.GeneInputBoundary;
-
 import java.util.Set;
+import use_case.gene.AddGeneInputData;
+import use_case.gene.DeleteGeneInputData;
+import use_case.gene.EditGeneInputData;
+import use_case.gene.GeneInputBoundary;
+import use_case.gene.SearchGeneInputData;
 
 public class GeneController {
 

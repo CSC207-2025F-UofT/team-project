@@ -2,13 +2,12 @@ package data_access;
 
 import entity.PaperLibrary;
 import entity.PdfLibrary;
+import java.util.HashMap;
+import java.util.Map;
 import use_case.associate_pdf_to_paper.AssociatePdfToPaperDataAccessInterface;
 import use_case.delete_pdf.DeletePdfDataAccessInterface;
 import use_case.open_pdf.OpenPdfDataAccessInterface;
 import use_case.upload_pdf.UploadPdfDataAccessInterface;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Keeps each user's PDF library in memory. Files are not copied: it remembers where

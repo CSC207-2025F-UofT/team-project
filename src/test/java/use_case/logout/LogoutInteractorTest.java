@@ -2,7 +2,10 @@ package use_case.logout;
 
 import org.junit.jupiter.api.Test;
 import support.AccountTestData;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LogoutInteractorTest {
     @Test

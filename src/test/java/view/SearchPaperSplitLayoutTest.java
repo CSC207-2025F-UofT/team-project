@@ -2,15 +2,14 @@ package view;
 
 import interface_adapter.search_paper.SearchPaperState.PaperEntry;
 import interface_adapter.search_paper.SearchPaperViewModel;
-import org.junit.jupiter.api.Test;
-
-import javax.swing.JSplitPane;
-import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.List;
+import javax.swing.JSplitPane;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;

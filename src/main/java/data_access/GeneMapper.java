@@ -1,11 +1,10 @@
 package data_access;
 
 import entity.Gene;
-import org.json.JSONArray;
-import org.json.JSONObject;
-
 import java.util.HashSet;
 import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class GeneMapper {
 

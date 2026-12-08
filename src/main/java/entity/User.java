@@ -1,6 +1,8 @@
 package entity;
 
-/** A registered account. The credential is an encoded hash, never a raw password. */
+/**
+ * A registered account. The credential is an encoded hash, never a raw password.
+ */
 public final class User {
     private final String name;
     private final String passwordHash;
@@ -13,6 +15,11 @@ public final class User {
         this.passwordHash = passwordHash;
     }
 
-    public String getName() { return name; }
-    public String getPasswordHash() { return passwordHash; }
+    public String getName() {
+        return name;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
 }

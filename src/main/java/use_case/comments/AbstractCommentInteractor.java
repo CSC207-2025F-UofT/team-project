@@ -6,7 +6,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Shared authentication, paper scoping, visibility filtering, and error translation. */
+/**
+ * Shared authentication, paper scoping, visibility filtering, and error translation.
+ */
 abstract class AbstractCommentInteractor implements CommentInputBoundary {
     protected final CommentDataAccessInterface comments;
     private final CurrentUserProvider session;
@@ -39,11 +41,9 @@ abstract class AbstractCommentInteractor implements CommentInputBoundary {
                     .collect(Collectors.toList());
             presenter.prepareSuccessView(new CommentOutputData(viewer, input, visible,
                     result.selectedId, result.message));
-        }
-        catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException exception) {
             presenter.prepareFailView(exception.getMessage());
-        }
-        catch (CommentStorageException exception) {
+        } catch (CommentStorageException exception) {
             presenter.prepareFailView("Comments could not be loaded or saved. Please try again.");
         }
     }
@@ -77,6 +77,7 @@ abstract class AbstractCommentInteractor implements CommentInputBoundary {
         private final List<Comment> thread;
         private final String selectedId;
         private final String message;
+
         Result(List<Comment> thread, String selectedId, String message) {
             this.thread = thread;
             this.selectedId = selectedId;

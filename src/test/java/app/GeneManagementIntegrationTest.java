@@ -2,21 +2,25 @@ package app;
 
 import data_access.GeneDataAccessObject;
 import data_access.GeneInteractionDataAccessObject;
-
 import entity.Gene;
 import entity.GeneInteraction;
-
-import interface_adapter.gene.*;
-import use_case.gene.*;
-
+import interface_adapter.gene.GeneController;
+import interface_adapter.gene.GeneInteractionController;
+import interface_adapter.gene.GeneInteractionPresenter;
+import interface_adapter.gene.GeneInteractionViewModel;
+import interface_adapter.gene.GenePresenter;
+import interface_adapter.gene.GeneViewModel;
+import java.util.Set;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import use_case.gene.GeneFactory;
+import use_case.gene.GeneInteractionFactory;
+import use_case.gene.GeneInteractionInteractor;
+import use_case.gene.GeneInteractor;
 import view.GeneManagementView;
 
-import org.junit.jupiter.api.Test;
-
-import javax.swing.SwingUtilities;
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class GeneManagementIntegrationTest {
 

@@ -1,30 +1,30 @@
 package app;
 
-import interface_adapter.view_saved_papers.ViewSavedPapersController;
-import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
-import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
-import use_case.view_saved_papers.ViewSavedPapersInteractor;
-import view.ViewSavedPapersView;
-
-import data_access.InMemoryPaperLibraryDataAccess;
 import data_access.GeneDataAccessObject;
-import use_case.gene.GeneDataAccessInterface;
-import use_case.organize_paper.OrganizePaperInteractor;
+import data_access.InMemoryPaperLibraryDataAccess;
 import interface_adapter.organize_paper.OrganizePaperController;
 import interface_adapter.organize_paper.OrganizePaperPresenter;
 import interface_adapter.organize_paper.OrganizePaperViewModel;
-import view.OrganizePaperView;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperPresenter;
 import interface_adapter.remove_paper.RemovePaperViewModel;
-import use_case.remove_paper.RemovePaperInteractor;
-import view.FontScaleManager;
-
+import interface_adapter.view_saved_papers.ViewSavedPapersController;
+import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 import javax.swing.WindowConstants;
+import use_case.gene.GeneDataAccessInterface;
+import use_case.organize_paper.OrganizePaperInteractor;
+import use_case.remove_paper.RemovePaperInteractor;
+import use_case.view_saved_papers.ViewSavedPapersInteractor;
+import view.FontScaleManager;
+import view.OrganizePaperView;
+import view.ViewSavedPapersView;
 
-/** Assembles the views and use cases using one personal library. */
+/**
+ * Assembles the views and use cases using one personal library.
+ */
 public class PersonalLibraryAppBuilder {
     private final InMemoryPaperLibraryDataAccess dataAccess = new InMemoryPaperLibraryDataAccess();
     private final String userId;

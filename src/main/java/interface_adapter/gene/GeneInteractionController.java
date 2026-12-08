@@ -1,8 +1,8 @@
 package interface_adapter.gene;
 
 import use_case.gene.AddGeneInteractionInputData;
-import use_case.gene.EditGeneInteractionInputData;
 import use_case.gene.DeleteGeneInteractionInputData;
+import use_case.gene.EditGeneInteractionInputData;
 import use_case.gene.GeneInteractionInputBoundary;
 
 public class GeneInteractionController {

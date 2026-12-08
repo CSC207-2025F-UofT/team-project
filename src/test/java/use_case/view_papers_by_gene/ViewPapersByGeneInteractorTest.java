@@ -4,11 +4,16 @@ import data_access.GeneDataAccessObject;
 import data_access.InMemoryPaperLibraryDataAccess;
 import entity.Gene;
 import entity.PaperLibrary;
-import interface_adapter.view_papers_by_gene.*;
+import interface_adapter.view_papers_by_gene.ViewPapersByGenePresenter;
+import interface_adapter.view_papers_by_gene.ViewPapersByGeneViewModel;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ViewPapersByGeneInteractorTest {
     @Test
@@ -58,6 +63,7 @@ class ViewPapersByGeneInteractorTest {
                 .execute(new ViewPapersByGeneInputData("new"));
         assertEquals(List.of("paper"), model.getState().getSavedUrls());
     }
+
     @Test
     void orthologNamesResolveToTheSameTagsWithoutDuplicatesOrOtherUsersPapers() {
         GeneDataAccessObject genes = new GeneDataAccessObject();

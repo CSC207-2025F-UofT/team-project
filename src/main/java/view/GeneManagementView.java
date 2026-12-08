@@ -1,17 +1,11 @@
 package view;
 
 import interface_adapter.gene.GeneController;
-import interface_adapter.gene.GeneViewModel;
-import interface_adapter.gene.GeneState;
-
 import interface_adapter.gene.GeneInteractionController;
-import interface_adapter.gene.GeneInteractionViewModel;
 import interface_adapter.gene.GeneInteractionState;
-
-import use_case.gene.GeneOutputData.GeneInfo;
-import use_case.gene.GeneInteractionOutputData.InteractionInfo;
-
-import javax.swing.*;
+import interface_adapter.gene.GeneInteractionViewModel;
+import interface_adapter.gene.GeneState;
+import interface_adapter.gene.GeneViewModel;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
@@ -19,6 +13,20 @@ import java.beans.PropertyChangeListener;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import use_case.gene.GeneInteractionOutputData.InteractionInfo;
+import use_case.gene.GeneOutputData.GeneInfo;
 
 public class GeneManagementView extends JPanel
         implements PropertyChangeListener {

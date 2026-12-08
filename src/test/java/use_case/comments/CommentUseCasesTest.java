@@ -2,17 +2,25 @@ package use_case.comments;
 
 import entity.Comment;
 import entity.CommentVisibility;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.*;
-import java.util.stream.Collectors;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CommentUseCasesTest {
     private static final Instant CREATED = Instant.parse("2026-11-17T00:00:00Z");
@@ -22,23 +30,35 @@ class CommentUseCasesTest {
     private CommentOutputData output;
     private String error;
     private final CommentOutputBoundary presenter = new CommentOutputBoundary() {
-        public void prepareSuccessView(CommentOutputData value) { output = value; }
-        public void prepareFailView(String value) { error = value; }
+        public void prepareSuccessView(CommentOutputData value) {
+            output = value;
+        }
+
+        public void prepareFailView(String value) {
+            error = value;
+        }
     };
     private final Clock clock = Clock.fixed(EDITED, ZoneOffset.UTC);
+
     private enum Action { ADD, EDIT, DELETE, VIEW }
 
     private CommentInputBoundary action(Action action) {
         switch (action) {
-            case ADD: return new AddCommentInteractor(store, () -> user, presenter, clock);
-            case EDIT: return new EditCommentInteractor(store, () -> user, presenter, clock);
-            case DELETE: return new DeleteCommentInteractor(store, () -> user, presenter);
-            default: return new ViewCommentsInteractor(store, () -> user, presenter);
+            case ADD:
+                return new AddCommentInteractor(store, () -> user, presenter, clock);
+            case EDIT:
+                return new EditCommentInteractor(store, () -> user, presenter, clock);
+            case DELETE:
+                return new DeleteCommentInteractor(store, () -> user, presenter);
+            default:
+                return new ViewCommentsInteractor(store, () -> user, presenter);
         }
     }
+
     private CommentInputData request(String id, String text) {
         return new CommentInputData("paper-1", CommentVisibility.PRIVATE, id, text, "Original text");
     }
+
     private Comment comment(String id, String paper, String author, CommentVisibility visibility) {
         return new Comment(id, paper, author, "Original text", visibility, CREATED, CREATED);
     }
@@ -219,23 +239,34 @@ class CommentUseCasesTest {
         private final Map<String, Comment> values = new LinkedHashMap<>();
         private boolean fail;
         private int accesses;
+
         private void access() {
             accesses++;
-            if (fail) { throw new CommentStorageException("Test storage failure", null); }
+            if (fail) {
+                throw new CommentStorageException("Test storage failure", null);
+            }
         }
+
         public List<Comment> findByPaper(String paper) {
             access();
             return values.values().stream().filter(c -> c.getPaperId().equals(paper)).collect(Collectors.toList());
         }
-        public Comment findById(String id) { access(); return values.get(id); }
+
+        public Comment findById(String id) {
+            access();
+            return values.get(id);
+        }
+
         public List<Comment> add(Comment comment) {
             access();
             values.put(comment.getId(), comment);
             return findByPaper(comment.getPaperId());
         }
+
         public List<Comment> update(Comment original, String text, Instant editedAt) {
             return add(original.withText(text, editedAt));
         }
+
         public List<Comment> delete(Comment original) {
             access();
             values.remove(original.getId());

@@ -7,11 +7,9 @@ import data_access.Pbkdf2PasswordService;
 import entity.Gene;
 import entity.GeneInteraction;
 import entity.User;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import javax.swing.*;
-import javax.swing.border.TitledBorder;
-import java.awt.*;
+import java.awt.Component;
+import java.awt.GraphicsEnvironment;
+import java.awt.Window;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,11 +18,32 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTabbedPane;
+import javax.swing.JTextField;
+import javax.swing.ListModel;
+import javax.swing.SwingUtilities;
+import javax.swing.border.TitledBorder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
 import static app.SwingTestComponents.find;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AuthenticatedGraphFlowTest {
-    @TempDir Path root;
+    @TempDir
+    Path root;
     private JFrame frame;
     private JPanel screens;
     private JTabbedPane workspace;
@@ -34,7 +53,9 @@ class AuthenticatedGraphFlowTest {
     void caseDistinctAccountsSeeOnlyTheirOwnLiveAndCachedGraphs() throws Exception {
         FileUserDataAccessObject users = new FileUserDataAccessObject(root.resolve("accounts.properties"));
         String hash = new Pbkdf2PasswordService().hash(password);
-        for (String user : List.of("A", "a")) users.save(new User(user, hash));
+        for (String user : List.of("A", "a")) {
+            users.save(new User(user, hash));
+        }
         Path uppercaseProfile = root.resolve("profiles/41");
         Path lowercaseProfile = root.resolve("profiles/61");
         boolean headless = GraphicsEnvironment.isHeadless();
@@ -73,7 +94,9 @@ class AuthenticatedGraphFlowTest {
             visitAndLogout("a", "Gamma — Delta (lowercase only)", true);
             visitAndLogout(" A ", "Alpha → Beta (activates)", true);
         } finally {
-            if (frame != null) SwingUtilities.invokeAndWait(frame::dispose);
+            if (frame != null) {
+                SwingUtilities.invokeAndWait(frame::dispose);
+            }
         }
     }
 
@@ -88,7 +111,8 @@ class AuthenticatedGraphFlowTest {
 
     private void submitRelationshipDialog() {
         JDialog dialog = (JDialog) Arrays.stream(Window.getWindows()).filter(w -> w.isShowing()
-                && w instanceof JDialog && "Add Interaction".equals(((JDialog) w).getTitle())).findFirst().orElseThrow();
+                        && w instanceof JDialog && "Add Interaction".equals(((JDialog) w).getTitle())).findFirst()
+                .orElseThrow();
         JOptionPane option = find(dialog, JOptionPane.class, pane -> true);
         JPanel form = (JPanel) option.getMessage();
         try {
@@ -120,7 +144,9 @@ class AuthenticatedGraphFlowTest {
             ((JPasswordField) named("login.password")).setText(password);
             JButton button = (JButton) named("login.submit");
             button.addPropertyChangeListener("enabled", e -> {
-                if (Boolean.TRUE.equals(e.getNewValue())) complete.countDown();
+                if (Boolean.TRUE.equals(e.getNewValue())) {
+                    complete.countDown();
+                }
             });
             button.doClick(0);
         });
@@ -145,7 +171,9 @@ class AuthenticatedGraphFlowTest {
         workspace.setSelectedIndex(workspace.indexOfTab("Gene graph"));
         ListModel<?> rows = ((JList<?>) named("graph.relationships")).getModel();
         assertEquals(expected == null ? 0 : 1, rows.getSize());
-        if (expected != null) assertEquals(expected, rows.getElementAt(0));
+        if (expected != null) {
+            assertEquals(expected, rows.getElementAt(0));
+        }
         assertEquals(cached, ((JLabel) named("graph.status")).getText().contains("out of date"));
     }
 

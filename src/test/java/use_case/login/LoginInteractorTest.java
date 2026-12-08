@@ -4,19 +4,29 @@ import entity.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import support.AccountTestData;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class LoginInteractorTest {
     private final AccountTestData.Users users = new AccountTestData.Users();
     private String error;
     private String loggedIn;
     private final LoginInteractor interactor = new LoginInteractor(users, new LoginOutputBoundary() {
-        public void prepareSuccessView(LoginOutputData data) { loggedIn = data.getUsername(); }
-        public void prepareFailView(String message) { error = message; }
+        public void prepareSuccessView(LoginOutputData data) {
+            loggedIn = data.getUsername();
+        }
+
+        public void prepareFailView(String message) {
+            error = message;
+        }
     }, AccountTestData.PASSWORDS);
 
     @BeforeEach
-    void account() { users.save(new User("William", "test:example-pass")); }
+    void account() {
+        users.save(new User("William", "test:example-pass"));
+    }
 
     @Test
     void successfulLoginStartsSession() {

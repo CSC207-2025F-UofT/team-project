@@ -2,16 +2,6 @@ package view;
 
 import entity.GeneGraph;
 import interface_adapter.visualize_genes.VisualizeGenesPresenter;
-
-import javax.swing.BorderFactory;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.DefaultListModel;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -33,12 +23,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.DefaultListModel;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 
-/** A read-only diagram with a text row for every recorded relationship. */
+/**
+ * A read-only diagram with a text row for every recorded relationship.
+ */
 public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.View {
     private static final Color HIGHLIGHT = new Color(202, 74, 15);
     private static final String ALL_GENES = "All genes";
-    private final JComboBox<String> genes = new JComboBox<>(new String[]{ALL_GENES});
+    private final JComboBox<String> genes = new JComboBox<>(new String[] {ALL_GENES});
     private final JTextArea geneDetails = new JTextArea(3, 0);
     private final JScrollPane detailPane = new JScrollPane(geneDetails);
     private final JLabel status = new JLabel();
@@ -139,7 +140,7 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
     @Override
     public void showError(String message) {
         graph = null;
-        genes.setModel(new DefaultComboBoxModel<>(new String[]{ALL_GENES}));
+        genes.setModel(new DefaultComboBoxModel<>(new String[] {ALL_GENES}));
         genes.setEnabled(false);
         showGeneDetails();
         rows.clear();
@@ -320,7 +321,7 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
                 double dy = BAR_HALF_WIDTH * Math.cos(angle);
                 pen.draw(new Line2D.Double(x - dx, y - dy, x + dx, y + dy));
             } else if (marker == EndMarker.ARROW) {
-                for (double offset : new double[]{-Math.PI / 6, Math.PI / 6}) {
+                for (double offset : new double[] {-Math.PI / 6, Math.PI / 6}) {
                     pen.drawLine(x, y, x - (int) (9 * Math.cos(angle + offset)),
                             y - (int) (9 * Math.sin(angle + offset)));
                 }

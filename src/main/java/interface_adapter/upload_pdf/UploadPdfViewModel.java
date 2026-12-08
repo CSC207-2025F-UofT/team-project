@@ -3,7 +3,9 @@ package interface_adapter.upload_pdf;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The View Model for the UploadPdf View. */
+/**
+ * The View Model for the UploadPdf View.
+ */
 public class UploadPdfViewModel {
     public static final String VIEW_NAME = "upload pdf";
     private final List<UploadPdfViewModelListener> listeners = new ArrayList<>();

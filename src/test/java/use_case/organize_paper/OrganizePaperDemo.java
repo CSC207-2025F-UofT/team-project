@@ -1,10 +1,9 @@
 package use_case.organize_paper;
 
+import app.PersonalLibraryAppBuilder;
 import data_access.GeneDataAccessObject;
 import entity.Gene;
 import java.util.Set;
-
-import app.PersonalLibraryAppBuilder;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 

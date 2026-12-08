@@ -7,15 +7,22 @@ import entity.PaperLibrary;
 import interface_adapter.organize_paper.OrganizePaperController;
 import interface_adapter.organize_paper.OrganizePaperPresenter;
 import interface_adapter.organize_paper.OrganizePaperViewModel;
-import use_case.organize_paper.OrganizePaperInteractor;
-import org.junit.jupiter.api.Test;
-import javax.swing.*;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import use_case.organize_paper.OrganizePaperInteractor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrganizePaperViewTest {
     @Test

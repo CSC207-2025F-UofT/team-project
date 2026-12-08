@@ -4,6 +4,12 @@ import interface_adapter.organize_paper.OrganizePaperController;
 import interface_adapter.organize_paper.OrganizePaperState;
 import interface_adapter.organize_paper.OrganizePaperViewModel;
 import interface_adapter.organize_paper.OrganizePaperViewModelListener;
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
@@ -13,14 +19,10 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
-/** Select a saved paper, check existing genes, then explicitly add the tags. */
+/**
+ * Select a saved paper, check existing genes, then explicitly add the tags.
+ */
 public class OrganizePaperView extends JPanel implements OrganizePaperViewModelListener {
     private final OrganizePaperViewModel viewModel;
     private final DefaultListModel<String> papers = new DefaultListModel<>();

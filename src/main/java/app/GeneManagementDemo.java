@@ -1,10 +1,10 @@
 package app;
 
-import javax.swing.JFrame;
-import javax.swing.SwingUtilities;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Path;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 
 public class GeneManagementDemo {
 

@@ -1,12 +1,12 @@
 package app;
 
-import use_case.AccountStorageException;
-import view.FontScaleManager;
+import java.nio.file.Path;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
-import java.nio.file.Path;
+import use_case.AccountStorageException;
+import view.FontScaleManager;
 
 public class Main {
     public static void main(String[] args) {

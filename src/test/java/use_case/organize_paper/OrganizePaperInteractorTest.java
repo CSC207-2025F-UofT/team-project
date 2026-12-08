@@ -6,11 +6,15 @@ import entity.Gene;
 import entity.PaperLibrary;
 import interface_adapter.organize_paper.OrganizePaperPresenter;
 import interface_adapter.organize_paper.OrganizePaperViewModel;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Set;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrganizePaperInteractorTest {
     private final InMemoryPaperLibraryDataAccess libraries = new InMemoryPaperLibraryDataAccess();

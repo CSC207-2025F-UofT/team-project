@@ -2,10 +2,11 @@ package entity;
 
 import java.time.LocalDateTime;
 
-/** Entity: PdfFile
+/**
+ * Entity: PdfFile
  * Represents one PDF user has uploaded
  * Stores information about the file (name, size, owner, date)
- *
+ * <p>
  * Used by: UploadPdf, AssociatePdfToPaper, OpenPdf, DeletePdf
  */
 public class PdfFile {
@@ -39,18 +40,18 @@ public class PdfFile {
      * - isWithinSizeLimit() checks if file is within the 50MB size limit
      * - belongsTo() checks if PDF belongs to the user, which is 4.3
      * /**
-     *      * Business Rules:
-     *      * - isPdf() checks if file ends with .pdf and returns true if it does
-     *      * - isWithinSizeLimit() checks if file is within the 50MB size limit
-     *      * - belongsTo() checks if PDF belongs to the user, which is 4.3
-     *      *
-     *      * Getter methods:
-     *      * - getId()
-     *      * - getOwnerId()
-     *      * - getFileName()
-     *      * - getSizeBytes()
-     *      * - getUploadedAt()
-     *
+     * * Business Rules:
+     * * - isPdf() checks if file ends with .pdf and returns true if it does
+     * * - isWithinSizeLimit() checks if file is within the 50MB size limit
+     * * - belongsTo() checks if PDF belongs to the user, which is 4.3
+     * *
+     * * Getter methods:
+     * * - getId()
+     * * - getOwnerId()
+     * * - getFileName()
+     * * - getSizeBytes()
+     * * - getUploadedAt()
+     * <p>
      * Getter methods:
      * - getId()
      * - getOwnerId()
@@ -62,6 +63,7 @@ public class PdfFile {
     public static boolean isPdf(String fileName) {
         return fileName != null && fileName.toLowerCase().endsWith(".pdf");
     }
+
     // Check if PDF file is within size limit
     public static boolean isWithinSizeLimit(long sizeBytes) {
         return sizeBytes > 0 && sizeBytes <= MAX_SIZE_BYTES;
@@ -73,9 +75,23 @@ public class PdfFile {
     }
 
     // Getter methods
-    public String getId() { return id; }
-    public String getOwnerId() { return ownerId; }
-    public String getFileName() { return fileName; }
-    public long getSizeBytes() { return sizeBytes; }
-    public LocalDateTime getUploadedAt() { return uploadedAt; }
+    public String getId() {
+        return id;
+    }
+
+    public String getOwnerId() {
+        return ownerId;
+    }
+
+    public String getFileName() {
+        return fileName;
+    }
+
+    public long getSizeBytes() {
+        return sizeBytes;
+    }
+
+    public LocalDateTime getUploadedAt() {
+        return uploadedAt;
+    }
 }

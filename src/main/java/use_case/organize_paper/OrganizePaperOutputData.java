@@ -5,7 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Plain display data: saved URLs, their gene IDs, and the available gene names. */
+/**
+ * Plain display data: saved URLs, their gene IDs, and the available gene names.
+ */
 public class OrganizePaperOutputData {
     private final Map<String, List<String>> paperTags;
     private final Map<String, String> geneNames;

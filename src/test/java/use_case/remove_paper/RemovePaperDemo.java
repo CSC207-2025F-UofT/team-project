@@ -6,16 +6,15 @@ import interface_adapter.remove_paper.RemovePaperPresenter;
 import interface_adapter.remove_paper.RemovePaperViewModel;
 import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
-import use_case.save_paper.SavePaperInputData;
-import use_case.save_paper.SavePaperInteractor;
-import view.ViewSavedPapersView;
-import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import interface_adapter.view_saved_papers.ViewSavedPapersController;
 import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
-import use_case.view_saved_papers.ViewSavedPapersInteractor;
-
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import use_case.save_paper.SavePaperInputData;
+import use_case.save_paper.SavePaperInteractor;
+import use_case.view_saved_papers.ViewSavedPapersInteractor;
+import view.ViewSavedPapersView;
 
 public class RemovePaperDemo {
     public static void main(String[] args) {

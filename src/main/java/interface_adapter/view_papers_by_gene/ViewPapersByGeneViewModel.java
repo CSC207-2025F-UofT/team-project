@@ -7,7 +7,15 @@ public class ViewPapersByGeneViewModel {
     private final ViewPapersByGeneState state = new ViewPapersByGeneState();
     private final List<ViewPapersByGeneViewModelListener> listeners = new ArrayList<>();
 
-    public ViewPapersByGeneState getState() { return state; }
-    public void addListener(ViewPapersByGeneViewModelListener listener) { listeners.add(listener); }
-    public void notifyStateChanged() { listeners.forEach(ViewPapersByGeneViewModelListener::stateChanged); }
+    public ViewPapersByGeneState getState() {
+        return state;
+    }
+
+    public void addListener(ViewPapersByGeneViewModelListener listener) {
+        listeners.add(listener);
+    }
+
+    public void notifyStateChanged() {
+        listeners.forEach(ViewPapersByGeneViewModelListener::stateChanged);
+    }
 }

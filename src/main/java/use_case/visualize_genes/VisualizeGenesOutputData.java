@@ -16,8 +16,19 @@ public final class VisualizeGenesOutputData {
         this.cached = cached;
     }
 
-    public String getUsername() { return username; }
-    public GeneGraph getGraph() { return graph; }
-    public String getStatus() { return status; }
-    public boolean isCached() { return cached; }
+    public String getUsername() {
+        return username;
+    }
+
+    public GeneGraph getGraph() {
+        return graph;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public boolean isCached() {
+        return cached;
+    }
 }

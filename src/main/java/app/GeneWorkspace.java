@@ -1,13 +1,19 @@
 package app;
 
 import data_access.FileGeneDataAccessObject;
-import use_case.gene.GeneDataAccessInterface;
-import data_access.FileGeneInteractionDataAccessObject;
 import data_access.FileGeneGraphCache;
+import data_access.FileGeneInteractionDataAccessObject;
 import data_access.InMemoryGeneGraphCache;
 import data_access.TeamGeneGraphDataAccessObject;
 import interface_adapter.visualize_genes.VisualizeGenesPresenter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.Objects;
+import java.util.function.Function;
+import javax.swing.JButton;
+import javax.swing.JTabbedPane;
 import org.json.JSONException;
+import use_case.gene.GeneDataAccessInterface;
 import use_case.gene.GenePaperReferenceDataAccessInterface;
 import use_case.visualize_genes.GeneGraphStorageException;
 import use_case.visualize_genes.VisualizeGenesInputData;
@@ -15,14 +21,9 @@ import use_case.visualize_genes.VisualizeGenesInteractor;
 import view.GeneGraphView;
 import view.GeneManagementView;
 
-import javax.swing.JButton;
-import javax.swing.JTabbedPane;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.util.Objects;
-import java.util.function.Function;
-
-/** Account login and logout call sessionChanged on the Swing event thread. */
+/**
+ * Account login and logout call sessionChanged on the Swing event thread.
+ */
 final class GeneWorkspace extends JTabbedPane {
     private final Function<String, Path> profileDirectory;
     private final Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount;
@@ -30,7 +31,8 @@ final class GeneWorkspace extends JTabbedPane {
     private Runnable detach;
     private GeneDataAccessInterface geneDataAccess;
 
-    GeneWorkspace(Path dataDirectory, Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount) {
+    GeneWorkspace(Path dataDirectory,
+                  Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount) {
         this(user -> dataDirectory.resolve("profiles").resolve(profileKey(user)), paperReferencesForAccount);
     }
 

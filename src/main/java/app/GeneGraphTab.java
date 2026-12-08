@@ -3,19 +3,20 @@ package app;
 import interface_adapter.gene.GeneInteractionViewModel;
 import interface_adapter.gene.GeneViewModel;
 import interface_adapter.visualize_genes.VisualizeGenesPresenter;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.beans.PropertyChangeListener;
+import javax.swing.JButton;
+import javax.swing.JPanel;
 import use_case.visualize_genes.GeneGraphCacheInterface;
 import use_case.visualize_genes.GeneGraphDataAccessInterface;
 import use_case.visualize_genes.VisualizeGenesInputData;
 import use_case.visualize_genes.VisualizeGenesInteractor;
 import view.GeneGraphView;
 
-import javax.swing.JButton;
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.beans.PropertyChangeListener;
-
-/** Connects the graph tab to the saved changes reported by the management screen. */
+/**
+ * Connects the graph tab to the saved changes reported by the management screen.
+ */
 final class GeneGraphTab extends JPanel {
     private final GeneManagementBuilder management;
     private final PropertyChangeListener onChange;

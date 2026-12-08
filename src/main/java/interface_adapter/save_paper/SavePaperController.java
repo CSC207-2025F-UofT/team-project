@@ -6,11 +6,11 @@ import use_case.save_paper.SavePaperInputData;
 public class SavePaperController {
     private final SavePaperInputBoundary savePaperUseCaseInteractor;
 
-    public SavePaperController(SavePaperInputBoundary savePaperUseCaseInteractor){
+    public SavePaperController(SavePaperInputBoundary savePaperUseCaseInteractor) {
         this.savePaperUseCaseInteractor = savePaperUseCaseInteractor;
     }
 
-    public void execute(String url){
+    public void execute(String url) {
         final SavePaperInputData inputData = new SavePaperInputData(url);
         savePaperUseCaseInteractor.execute(inputData);
     }

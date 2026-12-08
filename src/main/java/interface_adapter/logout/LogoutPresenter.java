@@ -8,7 +8,9 @@ import interface_adapter.login.LoginViewModel;
 import use_case.logout.LogoutOutputBoundary;
 import use_case.logout.LogoutOutputData;
 
-/** Clears the signed-in screen and returns to login, remembering only the username. */
+/**
+ * Clears the signed-in screen and returns to login, remembering only the username.
+ */
 public class LogoutPresenter implements LogoutOutputBoundary {
     private final ViewManagerModel views;
     private final LoggedInViewModel loggedIn;

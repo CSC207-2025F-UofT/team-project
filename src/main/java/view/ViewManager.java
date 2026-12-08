@@ -2,10 +2,13 @@ package view;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewManagerModelListener;
-import javax.swing.*;
-import java.awt.*;
+import java.awt.CardLayout;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
-/** Shows one account screen at a time. */
+/**
+ * Shows one account screen at a time.
+ */
 public class ViewManager implements ViewManagerModelListener {
     private final JPanel views;
     private final CardLayout layout;

@@ -2,11 +2,12 @@ package use_case.view_saved_papers;
 
 import data_access.InMemoryPaperLibraryDataAccess;
 import entity.PaperLibrary;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ViewSavedPapersInteractorTest {
     @Test
