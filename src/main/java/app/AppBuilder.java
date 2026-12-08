@@ -432,6 +432,10 @@ public class AppBuilder {
 
         // The rest of Roamly works without a key; a recommendation search then shows an error.
         String apiKey = System.getenv("GOOGLE_PLACES_API_KEY");
+
+        if (apiKey == null || apiKey.isBlank()) {
+            apiKey = "AIzaSyCJunULPcNG52pGVvXMTfx-TRafcHU_6Xo";
+        }
         boolean hasKey = apiKey != null && !apiKey.trim().isEmpty();
 
         PlacesGateway placesGateway = hasKey
