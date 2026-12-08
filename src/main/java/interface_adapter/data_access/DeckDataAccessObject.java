@@ -78,7 +78,7 @@ public class DeckDataAccessObject implements DeckDataAccessInterface {
         for (int i = 0; i < newCards.size(); i++){
             newCardsJSON.put(newCards.get(i));
         }
-        JSONObject newCardsJSONObject = new JSONObject().put(userid, newCardsJSON);
+        JSONObject newCardsJSONObject = new JSONObject().put("userid", userid).put("cards", newCardsJSON);
         deckFile.addObject(newCardsJSONObject);
     }
 }

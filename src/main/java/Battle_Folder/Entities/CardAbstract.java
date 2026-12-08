@@ -3,7 +3,7 @@ package Battle_Folder.Entities;
 public abstract class CardAbstract {
     private final String name;
     private int hp;
-    private final int atk;
+    private int atk;
     private final int cost;
     private final boolean owner; // True for the blue team, false for the Red Team
     private final String image;

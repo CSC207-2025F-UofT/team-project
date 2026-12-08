@@ -6,6 +6,7 @@ import Battle_Folder.InterfaceAdapter.BattleController;
 import Battle_Folder.InterfaceAdapter.BattlePresenter;
 import Battle_Folder.InterfaceAdapter.BattleViewModel;
 import Battle_Folder.UseCase.BattleInteractor;
+import entity.CardInfoFactory;
 import entity.UserFactory;
 import frameworks_and_drivers.*;
 import frameworks_and_drivers.data_access.GitHubAPI;
@@ -25,6 +26,7 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.confirm_email.ConfirmEmailController;
 import interface_adapter.confirm_email.ConfirmEmailPresenter;
 import interface_adapter.confirm_email.ConfirmEmailViewModel;
+import interface_adapter.data_access.DeckDataAccessObject;
 import interface_adapter.data_access.FileAccessInterface;
 import interface_adapter.data_access.UserDataAccessObject;
 import interface_adapter.forgot_password.ForgotPasswordViewModel;
@@ -35,9 +37,11 @@ import interface_adapter.login.LoginViewModel;
 import interface_adapter.register.RegisterController;
 import interface_adapter.login.LoginPresenter;
 
+import org.json.JSONObject;
 import use_case.confirm_email.ConfirmEmailInputBoundary;
 import use_case.confirm_email.ConfirmEmailInteractor;
 import use_case.confirm_email.ConfirmEmailOutputBoundary;
+import use_case.data_access.DeckDataAccessInterface;
 import use_case.data_access.UserDataAccessInterface;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
@@ -50,8 +54,10 @@ import use_case.login.LoginOutputBoundary;
 import use_case.userid_hasher.UserIDHasher;
 import use_case.verification.VerificationService;
 
+import javax.smartcardio.Card;
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
 
 
 public class AppBuilder{
@@ -68,8 +74,10 @@ public class AppBuilder{
 
     private FileAccessInterface gitHubAPI = new GitHubAPI();
     private UserFactory userFactory = new UserFactory();
+    private CardInfoFactory cardInfoFactory = new CardInfoFactory();
 
     private UserDataAccessInterface userDataAccessObject = new UserDataAccessObject(gitHubAPI, userFactory);
+    private DeckDataAccessInterface deckDataAccessObject = new DeckDataAccessObject(gitHubAPI, cardInfoFactory);
 
 
     private LoginView loginView;
