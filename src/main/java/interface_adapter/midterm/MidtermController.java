@@ -1,10 +1,10 @@
 package interface_adapter.midterm;
 
-import use_case.midterm.MidtermInputBoundary;
-import use_case.midterm.SubmitMidtermInputData;
-
 import java.util.ArrayList;
 import java.util.List;
+
+import use_case.midterm.MidtermInputBoundary;
+import use_case.midterm.SubmitMidtermInputData;
 
 /**
  * Turns button presses on the game, location and midterm screens into

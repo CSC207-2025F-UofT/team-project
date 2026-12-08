@@ -1,17 +1,12 @@
 package view;
 
-import interface_adapter.end_day.EndDayController;
-import interface_adapter.hud.HudViewModel;
-import interface_adapter.persistence.PersistenceController;
-import interface_adapter.persistence.PersistenceViewModel;
-import interface_adapter.quit_game.QuitGameController;
-
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -19,6 +14,12 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+
+import interface_adapter.end_day.EndDayController;
+import interface_adapter.hud.HudViewModel;
+import interface_adapter.persistence.PersistenceController;
+import interface_adapter.persistence.PersistenceViewModel;
+import interface_adapter.quit_game.QuitGameController;
 
 /**
  * The main in-game screen. From top to bottom: the stats, a note from

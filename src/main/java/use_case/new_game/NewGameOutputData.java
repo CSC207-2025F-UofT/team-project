@@ -68,7 +68,7 @@ public class NewGameOutputData {
         return money;
     }
 
-    public int getRemainingTimeBlocks(){
+    public int getRemainingTimeBlocks() {
         return remainingTimeBlocks;
     }
 

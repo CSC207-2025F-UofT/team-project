@@ -1,8 +1,8 @@
 package interface_adapter.item;
 
-import interface_adapter.ViewModel;
-
 import java.util.List;
+
+import interface_adapter.ViewModel;
 
 /**
  * The view model behind the "Pick up" buttons: what can still be picked

@@ -36,13 +36,13 @@ public class GameState {
     /** The week's weather; day N uses entry N - 1. Empty for games saved before Story 9. */
     private final List<Weather> forecast = new ArrayList<Weather>();
     /** The day the player last sat a midterm, or 0 if they never have (Story 13). */
-    private int midtermSatOnDay = 0;
+    private int midtermSatOnDay;
 
     public GameState(int day, Player player, String currentLocationId) {
         this(UUID.randomUUID(), day, player, currentLocationId, GameStatus.IN_PROGRESS);
     }
 
-    public GameState(UUID runId, int day, Player player, String currentLocationId, GameStatus status){
+    public GameState(UUID runId, int day, Player player, String currentLocationId, GameStatus status) {
         this(runId, day, player, currentLocationId, status, TIME_BLOCK_PER_DAY);
     }
 
@@ -103,7 +103,7 @@ public class GameState {
             return status;
         }
         remainingTimeBlocks = Math.max(0, remainingTimeBlocks - outcome.getTimeBlocksUsed());
-        if(remainingTimeBlocks == 0){
+        if (remainingTimeBlocks == 0) {
             return startNextDay();
         }
         return status;
@@ -114,12 +114,12 @@ public class GameState {
      * Residence on the next day. After the last day the week is over, and
      * Academic Survival decides whether it was won or lost.
      */
-    public GameStatus startNextDay(){
-        if (status != GameStatus.IN_PROGRESS){
+    public GameStatus startNextDay() {
+        if (status != GameStatus.IN_PROGRESS) {
             return status;
         }
 
-        if (player.isOutOfStat()){
+        if (player.isOutOfStat()) {
             status = GameStatus.LOST;
             return status;
         }
@@ -129,10 +129,10 @@ public class GameState {
         eventLog.add(new EventRecord(day, "end_day", "You ended the day and recovered 20 Energy.",
                 new StatEffects(20, 0, 0, 0)));
 
-        if (day >= TOTAL_DAYS){
-            if (player.getAcademicSurvival() >= 60){
+        if (day >= TOTAL_DAYS) {
+            if (player.getAcademicSurvival() >= 60) {
                 status = GameStatus.WON;
-            }else{
+            }else {
                 status = GameStatus.LOST;
             }
             return status;
@@ -166,7 +166,7 @@ public class GameState {
         return status;
     }
 
-    public int getRemainingTimeBlocks(){return remainingTimeBlocks;}
+    public int getRemainingTimeBlocks() {return remainingTimeBlocks;}
 
     public Inventory getInventory() { return inventory; }
 

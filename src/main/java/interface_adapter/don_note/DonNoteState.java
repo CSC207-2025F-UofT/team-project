@@ -9,7 +9,7 @@ package interface_adapter.don_note;
 public class DonNoteState {
 
     private String text = "";
-    private boolean worried = false;
+    private boolean worried;
 
     /** The note; empty when there is nothing to say and the note is hidden. */
     public String getText() {

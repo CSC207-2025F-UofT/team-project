@@ -47,8 +47,8 @@ public final class ManageSavesInteractor implements ManageSavesInputBoundary {
                 message = saves.delete(username, runId) ? "Saved game deleted." : "That saved game is no longer available.";
             }
             presenter.prepareSavedGamesView(saves.list(username), message);
-        } catch (GamePersistenceException e) {
-            LOGGER.log(Level.WARNING, "Could not manage saved games", e);
+        } catch (GamePersistenceException ex) {
+            LOGGER.log(Level.WARNING, "Could not manage saved games", ex);
             presenter.prepareFailView(runId == null ? "Couldn't list your saved games. Please try again."
                     : "Couldn't refresh your saved games. Reopen Saved Games to check the result.");
         }

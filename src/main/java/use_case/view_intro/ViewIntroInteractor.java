@@ -1,10 +1,10 @@
 package use_case.view_intro;
 
-import entity.IntroPage;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+
+import entity.IntroPage;
 
 /**
  * Reading the intro (Story 15): the residence don explains what the week

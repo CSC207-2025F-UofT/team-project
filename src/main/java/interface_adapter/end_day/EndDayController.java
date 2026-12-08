@@ -6,11 +6,11 @@ public class EndDayController {
 
     private final EndDayInputBoundary endDayInteractor;
 
-    public EndDayController(EndDayInputBoundary endDayInteractor){
+    public EndDayController(EndDayInputBoundary endDayInteractor) {
         this.endDayInteractor = endDayInteractor;
     }
 
-    public void execute(){
+    public void execute() {
         endDayInteractor.execute();
     }
 }

@@ -1,9 +1,14 @@
 package view;
 
-import entity.GameState;
-import interface_adapter.persistence.PersistenceController;
-import interface_adapter.persistence.PersistenceViewModel;
-import use_case.SavedGameSummary;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -15,15 +20,11 @@ import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
+
+import entity.GameState;
+import interface_adapter.persistence.PersistenceController;
+import interface_adapter.persistence.PersistenceViewModel;
+import use_case.SavedGameSummary;
 
 public final class SavedGamesDialog {
     private static final String EMPTY = "No saved games yet. Start a new game and save your progress.";

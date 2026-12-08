@@ -1,19 +1,20 @@
 package view;
 
-import interface_adapter.intro.IntroState;
-import interface_adapter.intro.IntroViewModel;
-import interface_adapter.intro.ViewIntroController;
-import interface_adapter.new_game.NewGameController;
-
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+
+import interface_adapter.intro.IntroState;
+import interface_adapter.intro.IntroViewModel;
+import interface_adapter.intro.ViewIntroController;
+import interface_adapter.new_game.NewGameController;
 
 /**
  * The intro: Sam, the residence don, explains what the week is about,
@@ -43,7 +44,7 @@ public class IntroView extends JPanel implements PropertyChangeListener {
     private final JButton nextButton = Theme.primaryButton("Next");
 
     /** Which page is on screen; 0 is the first. */
-    private int page = 0;
+    private int page;
 
     public IntroView(IntroViewModel introViewModel) {
         this.introViewModel = introViewModel;

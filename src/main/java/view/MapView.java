@@ -1,11 +1,5 @@
 package view;
 
-import interface_adapter.hud.HudState;
-import interface_adapter.hud.HudViewModel;
-import interface_adapter.navigate.MapState;
-import interface_adapter.navigate.MapViewModel;
-import interface_adapter.navigate.NavigateController;
-
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.GridLayout;
@@ -13,9 +7,16 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+
+import interface_adapter.hud.HudState;
+import interface_adapter.hud.HudViewModel;
+import interface_adapter.navigate.MapState;
+import interface_adapter.navigate.MapViewModel;
+import interface_adapter.navigate.NavigateController;
 
 /**
  * The campus map, shown in the centre of the game screen. One tile per

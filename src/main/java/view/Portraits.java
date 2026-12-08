@@ -1,9 +1,9 @@
 package view;
 
+import java.awt.Color;
+
 import interface_adapter.hud.Mood;
 import view.PortraitLook.HairStyle;
-
-import java.awt.Color;
 
 /**
  * Who looks like what. The player, the don and the characters in

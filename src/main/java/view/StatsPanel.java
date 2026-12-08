@@ -1,8 +1,5 @@
 package view;
 
-import interface_adapter.hud.HudState;
-import interface_adapter.hud.HudViewModel;
-
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -10,9 +7,13 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+
+import interface_adapter.hud.HudState;
+import interface_adapter.hud.HudViewModel;
 
 /**
  * The strip along the top of every in-game screen: the player's face

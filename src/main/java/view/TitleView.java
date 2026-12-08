@@ -1,24 +1,25 @@
 package view;
 
-import interface_adapter.intro.ViewIntroController;
-import interface_adapter.login.LoginViewModel;
-import interface_adapter.logout.LogoutController;
-import interface_adapter.new_game.NewGameController;
-import interface_adapter.persistence.PersistenceController;
-import interface_adapter.persistence.PersistenceViewModel;
-
 import java.awt.Dimension;
 import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+
+import interface_adapter.intro.ViewIntroController;
+import interface_adapter.login.LoginViewModel;
+import interface_adapter.logout.LogoutController;
+import interface_adapter.new_game.NewGameController;
+import interface_adapter.persistence.PersistenceController;
+import interface_adapter.persistence.PersistenceViewModel;
 
 /**
  * The main menu, shown after logging in: start a new game, load a saved

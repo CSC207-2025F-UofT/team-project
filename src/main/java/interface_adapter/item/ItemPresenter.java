@@ -1,5 +1,8 @@
 package interface_adapter.item;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import entity.GameStatus;
 import entity.Inventory;
 import interface_adapter.ViewManagerModel;
@@ -10,9 +13,6 @@ import use_case.collect_item.CollectItemOutputBoundary;
 import use_case.collect_item.CollectItemOutputData;
 import use_case.use_item.UseItemOutputBoundary;
 import use_case.use_item.UseItemOutputData;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Shows what the two item use cases did: redraws the inventory and the

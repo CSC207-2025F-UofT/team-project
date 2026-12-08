@@ -1,9 +1,5 @@
 package view;
 
-import interface_adapter.talk_to_npc.NpcsHereState;
-import interface_adapter.talk_to_npc.NpcsHereViewModel;
-import interface_adapter.talk_to_npc.TalkToNpcController;
-
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
@@ -11,9 +7,14 @@ import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
+
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JPanel;
+
+import interface_adapter.talk_to_npc.NpcsHereState;
+import interface_adapter.talk_to_npc.NpcsHereViewModel;
+import interface_adapter.talk_to_npc.TalkToNpcController;
 
 /**
  * A row of Talk buttons, one for each character at the building the

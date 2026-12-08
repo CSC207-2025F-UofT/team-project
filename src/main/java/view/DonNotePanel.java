@@ -1,13 +1,14 @@
 package view;
 
-import interface_adapter.don_note.DonNoteState;
-import interface_adapter.don_note.DonNoteViewModel;
-import interface_adapter.hud.Mood;
-
 import java.awt.BorderLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.JPanel;
+
+import interface_adapter.don_note.DonNoteState;
+import interface_adapter.don_note.DonNoteViewModel;
+import interface_adapter.hud.Mood;
 
 /**
  * Sam, the residence don, with a short note for today in a speech

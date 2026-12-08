@@ -1,10 +1,5 @@
 package view;
 
-import interface_adapter.hud.HudViewModel;
-import interface_adapter.talk_to_npc.DialogueState;
-import interface_adapter.talk_to_npc.DialogueViewModel;
-import interface_adapter.talk_to_npc.TalkToNpcController;
-
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
@@ -13,11 +8,17 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingWorker;
+
+import interface_adapter.hud.HudViewModel;
+import interface_adapter.talk_to_npc.DialogueState;
+import interface_adapter.talk_to_npc.DialogueViewModel;
+import interface_adapter.talk_to_npc.TalkToNpcController;
 
 /**
  * The conversation screen: the stats on top, the character's face with
@@ -167,10 +168,10 @@ public class DialogueView extends JPanel implements PropertyChangeListener {
                 // not be left staring at "..." forever.
                 try {
                     get();
-                } catch (InterruptedException e) {
+                } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                     showProblem();
-                } catch (ExecutionException e) {
+                } catch (ExecutionException ex) {
                     showProblem();
                 }
             }

@@ -1,13 +1,5 @@
 package data_access;
 
-import entity.Weather;
-import entity.WeatherCondition;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import use_case.WeatherDataAccessInterface;
-import use_case.WeatherUnavailableException;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -16,6 +8,15 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import entity.Weather;
+import entity.WeatherCondition;
+import use_case.WeatherDataAccessInterface;
+import use_case.WeatherUnavailableException;
 
 /**
  * The real Toronto forecast, from Open-Meteo (free, no key needed).
@@ -60,11 +61,11 @@ public class OpenMeteoWeatherDataAccessObject implements WeatherDataAccessInterf
         HttpResponse<String> response;
         try {
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException e) {
-            throw new WeatherUnavailableException("the forecast could not be fetched: " + e, e);
-        } catch (InterruptedException e) {
+        } catch (IOException ex) {
+            throw new WeatherUnavailableException("the forecast could not be fetched: " + ex, ex);
+        } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new WeatherUnavailableException("the forecast request was interrupted", e);
+            throw new WeatherUnavailableException("the forecast request was interrupted", ex);
         }
 
         if (response.statusCode() != 200) {
@@ -104,8 +105,8 @@ public class OpenMeteoWeatherDataAccessObject implements WeatherDataAccessInterf
                 forecast.add(Weather.of(conditionFor(codes.getInt(i)), lows.getDouble(i), highs.getDouble(i)));
             }
             return forecast;
-        } catch (JSONException e) {
-            throw new WeatherUnavailableException("the forecast was not in the expected shape", e);
+        } catch (JSONException ex) {
+            throw new WeatherUnavailableException("the forecast was not in the expected shape", ex);
         }
     }
 

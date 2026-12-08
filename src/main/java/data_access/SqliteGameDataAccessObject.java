@@ -1,28 +1,29 @@
 package data_access;
 
-import entity.GameState;
-import entity.GameStatus;
-import entity.Player;
-import entity.Inventory;
-import entity.DaySummary;
-import entity.EventRecord;
-import entity.RunSummary;
-import use_case.GamePersistenceException;
-import use_case.SaveGameDataAccessInterface;
-import use_case.SavedGameSummary;
-import entity.Buff;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.HashSet;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import entity.Buff;
+import entity.DaySummary;
+import entity.EventRecord;
+import entity.GameState;
+import entity.GameStatus;
+import entity.Inventory;
+import entity.Player;
+import entity.RunSummary;
+import use_case.GamePersistenceException;
+import use_case.SaveGameDataAccessInterface;
+import use_case.SavedGameSummary;
 import use_case.TranscriptDataAccessInterface;
 
 public final class SqliteGameDataAccessObject implements SaveGameDataAccessInterface, TranscriptDataAccessInterface {
@@ -48,16 +49,16 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
                 replaceItems(connection, game);
                 replaceTranscript(connection, game);
                 connection.commit();
-            } catch (SQLException e) {
+            } catch (SQLException ex) {
                 try {
                     connection.rollback();
                 } catch (SQLException rollbackFailure) {
-                    e.addSuppressed(rollbackFailure);
+                    ex.addSuppressed(rollbackFailure);
                 }
-                throw e;
+                throw ex;
             }
-        } catch (SQLException e) {
-            throw new GamePersistenceException("Could not write the saved game", e);
+        } catch (SQLException ex) {
+            throw new GamePersistenceException("Could not write the saved game", ex);
         }
     }
 
@@ -266,8 +267,8 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
                 game.setMidtermSatOnDay(row.getInt("midterm_sat_on_day"));
                 return Optional.of(game);
             }
-        } catch (SQLException | IllegalArgumentException | org.json.JSONException e) {
-            throw new GamePersistenceException("Could not read the saved game", e);
+        } catch (SQLException | IllegalArgumentException | org.json.JSONException ex) {
+            throw new GamePersistenceException("Could not read the saved game", ex);
         }
     }
 
@@ -289,8 +290,8 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
                 }
                 return saves;
             }
-        } catch (SQLException | IllegalArgumentException e) {
-            throw new GamePersistenceException("Could not list saved games", e);
+        } catch (SQLException | IllegalArgumentException ex) {
+            throw new GamePersistenceException("Could not list saved games", ex);
         }
     }
 
@@ -304,8 +305,8 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
             statement.setString(1, runId.toString());
             statement.setString(2, username);
             return statement.executeUpdate() == 1;
-        } catch (SQLException e) {
-            throw new GamePersistenceException("Could not delete the saved game", e);
+        } catch (SQLException ex) {
+            throw new GamePersistenceException("Could not delete the saved game", ex);
         }
     }
 
@@ -355,8 +356,8 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
                 while (rows.next()) result.add(readRunSummary(rows));
                 return result;
             }
-        } catch (SQLException | IllegalArgumentException e) {
-            throw new GamePersistenceException("Could not list past runs", e);
+        } catch (SQLException | IllegalArgumentException ex) {
+            throw new GamePersistenceException("Could not list past runs", ex);
         }
     }
 
@@ -394,8 +395,8 @@ public final class SqliteGameDataAccessObject implements SaveGameDataAccessInter
                 }
             }
             return new TranscriptData(summary, days, events);
-        } catch (SQLException | IllegalArgumentException e) {
-            throw new GamePersistenceException("Could not read transcript", e);
+        } catch (SQLException | IllegalArgumentException ex) {
+            throw new GamePersistenceException("Could not read transcript", ex);
         }
     }
 

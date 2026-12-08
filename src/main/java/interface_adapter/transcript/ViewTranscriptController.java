@@ -1,8 +1,8 @@
 package interface_adapter.transcript;
 
-import use_case.view_transcript.ViewTranscriptInputBoundary;
-
 import java.util.UUID;
+
+import use_case.view_transcript.ViewTranscriptInputBoundary;
 
 public final class ViewTranscriptController {
     private final ViewTranscriptInputBoundary interactor;

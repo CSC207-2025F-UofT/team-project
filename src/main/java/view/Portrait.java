@@ -1,8 +1,5 @@
 package view;
 
-import interface_adapter.hud.Mood;
-import view.PortraitLook.HairStyle;
-
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -10,7 +7,11 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
+
 import javax.swing.JComponent;
+
+import interface_adapter.hud.Mood;
+import view.PortraitLook.HairStyle;
 
 /**
  * A character's face in a round frame, drawn in code so the game needs

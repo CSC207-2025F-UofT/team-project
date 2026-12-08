@@ -1,18 +1,19 @@
 package view;
 
-import interface_adapter.midterm.MidtermController;
-import interface_adapter.midterm.MidtermEntryState;
-import interface_adapter.midterm.MidtermEntryViewModel;
-
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JPanel;
+
+import interface_adapter.midterm.MidtermController;
+import interface_adapter.midterm.MidtermEntryState;
+import interface_adapter.midterm.MidtermEntryViewModel;
 
 /**
  * The "Sit the midterm" button. It only shows up while the player is at

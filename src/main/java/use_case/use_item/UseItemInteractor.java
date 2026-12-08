@@ -73,7 +73,7 @@ public final class UseItemInteractor implements UseItemInputBoundary {
             // Save the loss now, or loading the run would bring the game back.
             try {
                 autoSave.save(game);
-            } catch (GamePersistenceException e) {
+            } catch (GamePersistenceException ex) {
                 autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }

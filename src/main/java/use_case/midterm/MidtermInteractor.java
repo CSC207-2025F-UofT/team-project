@@ -1,5 +1,10 @@
 package use_case.midterm;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
 import entity.GameState;
 import entity.GameStatus;
 import entity.Midterm;
@@ -8,11 +13,6 @@ import entity.Player;
 import use_case.AutoSave;
 import use_case.GamePersistenceException;
 import use_case.GameStateDataAccessInterface;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Random;
 
 /**
  * The rules for sitting the Midterm from Hell (Story 13).
@@ -160,7 +160,7 @@ public class MidtermInteractor implements MidtermInputBoundary {
         if ((dayEnded || gameFinished) && autoSave != null) {
             try {
                 autoSave.save(gameState);
-            } catch (GamePersistenceException e) {
+            } catch (GamePersistenceException ex) {
                 autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }

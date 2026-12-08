@@ -1,21 +1,22 @@
 package view;
 
-import interface_adapter.hud.Mood;
-import interface_adapter.result.ResultState;
-import interface_adapter.result.ResultViewModel;
-
 import java.awt.Dimension;
 import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
+
+import interface_adapter.hud.Mood;
+import interface_adapter.result.ResultState;
+import interface_adapter.result.ResultViewModel;
 
 /**
  * The screen at the end of a game: whether the week was won or lost,

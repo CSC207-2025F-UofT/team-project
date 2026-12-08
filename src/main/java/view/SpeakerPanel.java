@@ -1,12 +1,13 @@
 package view;
 
-import interface_adapter.hud.Mood;
-
 import java.awt.BorderLayout;
 import java.awt.Font;
+
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+
+import interface_adapter.hud.Mood;
 
 /**
  * Somebody saying something: their face on the left and their words in

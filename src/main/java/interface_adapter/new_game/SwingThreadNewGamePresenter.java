@@ -1,9 +1,9 @@
 package interface_adapter.new_game;
 
+import javax.swing.SwingUtilities;
+
 import use_case.new_game.NewGameOutputBoundary;
 import use_case.new_game.NewGameOutputData;
-
-import javax.swing.SwingUtilities;
 
 /**
  * Makes sure the New Game presenter runs on Swing's own thread.

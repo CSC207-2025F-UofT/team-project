@@ -78,8 +78,8 @@ public final class Outcome {
         private final List<String> itemsGained = new ArrayList<>();
         private final List<String> itemsLost = new ArrayList<>();
         private final List<String> unlockedLocationIds = new ArrayList<>();
-        private int timeBlocksUsed = 0;
-        private String newLocationId = null;
+        private int timeBlocksUsed;
+        private String newLocationId;
         private String message = "";
         private String source = "gameplay";
 

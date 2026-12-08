@@ -6,6 +6,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+
 import javax.swing.JComponent;
 
 /**
@@ -26,7 +27,7 @@ public class StatBar extends JComponent {
     private static final int NUMBER_WIDTH = 34;
 
     private final Color color;
-    private int value = 0;
+    private int value;
 
     public StatBar(Color color) {
         this.color = color;

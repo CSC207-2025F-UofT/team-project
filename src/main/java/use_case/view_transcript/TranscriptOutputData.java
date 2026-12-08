@@ -1,10 +1,10 @@
 package use_case.view_transcript;
 
+import java.util.List;
+
 import entity.DaySummary;
 import entity.EventRecord;
 import entity.RunSummary;
-
-import java.util.List;
 
 public record TranscriptOutputData(RunSummary summary, List<DaySummary> daySummaries,
                                   List<EventRecord> events) {

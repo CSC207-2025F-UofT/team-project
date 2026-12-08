@@ -1,19 +1,20 @@
 package view;
 
-import interface_adapter.transcript.TranscriptState;
-import interface_adapter.transcript.TranscriptViewModel;
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+
+import interface_adapter.transcript.TranscriptState;
+import interface_adapter.transcript.TranscriptViewModel;
 
 /** Displays the day summaries and event history for one run. */
 public final class TranscriptView extends JPanel implements PropertyChangeListener {

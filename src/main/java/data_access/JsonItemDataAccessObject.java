@@ -1,17 +1,18 @@
 package data_access;
 
-import entity.Buff;
-import entity.Item;
-import entity.StatEffects;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import use_case.ItemDataAccessInterface;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import entity.Buff;
+import entity.Item;
+import entity.StatEffects;
+import use_case.ItemDataAccessInterface;
 
 /** Reads the data-driven item definitions from a classpath JSON resource. */
 public final class JsonItemDataAccessObject implements ItemDataAccessInterface {
@@ -36,8 +37,8 @@ public final class JsonItemDataAccessObject implements ItemDataAccessInterface {
                     throw new IllegalStateException("Duplicate item: " + id);
                 }
             }
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not read item file: " + fileName, e);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not read item file: " + fileName, ex);
         }
     }
 

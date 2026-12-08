@@ -1,8 +1,8 @@
 package use_case;
 
-import entity.Location;
-
 import java.util.List;
+
+import entity.Location;
 
 /** Where the campus buildings come from. Shared by every use case that needs locations. */
 public interface LocationDataAccessInterface {

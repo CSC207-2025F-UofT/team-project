@@ -1,5 +1,8 @@
 package use_case.navigate;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import entity.GameState;
 import entity.GameStatus;
 import entity.Location;
@@ -10,9 +13,6 @@ import use_case.AutoSave;
 import use_case.GamePersistenceException;
 import use_case.GameStateDataAccessInterface;
 import use_case.LocationDataAccessInterface;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Walking between campus buildings (Story 5).
@@ -90,7 +90,7 @@ public class NavigateInteractor implements NavigateInputBoundary {
             // Save the loss now, or loading the run would bring the game back.
             try {
                 autoSave.save(game);
-            } catch (GamePersistenceException e) {
+            } catch (GamePersistenceException ex) {
                 autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }

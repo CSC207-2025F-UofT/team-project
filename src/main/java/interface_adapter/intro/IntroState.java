@@ -17,7 +17,7 @@ public class IntroState {
     private String guideName = "";
     private List<String> pageTitles = new ArrayList<String>();
     private List<String> pageTexts = new ArrayList<String>();
-    private boolean beforeNewGame = false;
+    private boolean beforeNewGame;
 
     public String getGuideName() {
         return guideName;

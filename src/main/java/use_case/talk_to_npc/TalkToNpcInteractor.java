@@ -1,5 +1,8 @@
 package use_case.talk_to_npc;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import entity.DialogueNode;
 import entity.DialogueOption;
 import entity.GameState;
@@ -8,13 +11,10 @@ import entity.Location;
 import entity.NPC;
 import entity.Player;
 import entity.Weather;
-import use_case.GameStateDataAccessInterface;
 import use_case.AutoSave;
 import use_case.GamePersistenceException;
+import use_case.GameStateDataAccessInterface;
 import use_case.LocationDataAccessInterface;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The rules for talking to a character.
@@ -218,7 +218,7 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
         if ((dayEnded || gameFinished) && autoSave != null) {
             try {
                 autoSave.save(gameState);
-            } catch (GamePersistenceException e) {
+            } catch (GamePersistenceException ex) {
                 autoSaveError = AutoSave.FAILED_MESSAGE;
             }
         }
@@ -308,7 +308,7 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
                 scriptedLine);
         try {
             return dialogueGenerator.generate(request);
-        } catch (NpcDialogueException e) {
+        } catch (NpcDialogueException ex) {
             // A missing reply must never stop the game.
             return scriptedLine;
         }

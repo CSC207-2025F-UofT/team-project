@@ -1,5 +1,8 @@
 package use_case.collect_item;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import entity.GameState;
 import entity.GameStatus;
 import entity.Item;
@@ -9,9 +12,6 @@ import use_case.GameStateDataAccessInterface;
 import use_case.ItemDataAccessInterface;
 import use_case.ItemOutputData;
 import use_case.LocationDataAccessInterface;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Picking an item up at the building the player is in (Story 6). Each

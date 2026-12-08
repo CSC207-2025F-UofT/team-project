@@ -1,8 +1,8 @@
 package use_case.collect_item;
 
-import use_case.ItemOutputData;
-
 import java.util.List;
+
+import use_case.ItemOutputData;
 
 /**
  * @param message   what just happened, e.g. "You picked up Coffee."; empty

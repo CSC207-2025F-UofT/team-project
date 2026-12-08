@@ -1,16 +1,16 @@
 package use_case.new_game;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 import entity.GameState;
 import entity.Player;
 import entity.Weather;
 import use_case.GameStateDataAccessInterface;
 import use_case.WeatherDataAccessInterface;
 import use_case.WeatherUnavailableException;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
  * Starts a new game: creates it, gives it the week's weather, stores it as
@@ -95,8 +95,8 @@ public class NewGameInteractor implements NewGameInputBoundary {
                 return null;
             }
             return forecast.subList(0, GameState.TOTAL_DAYS);
-        } catch (WeatherUnavailableException e) {
-            LOGGER.log(Level.INFO, "Using fallback weather: {0}", e.getMessage());
+        } catch (WeatherUnavailableException ex) {
+            LOGGER.log(Level.INFO, "Using fallback weather: {0}", ex.getMessage());
             return null;
         }
     }

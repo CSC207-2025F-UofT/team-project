@@ -1,10 +1,5 @@
 package view;
 
-import interface_adapter.hud.HudViewModel;
-import interface_adapter.midterm.MidtermController;
-import interface_adapter.midterm.MidtermState;
-import interface_adapter.midterm.MidtermViewModel;
-
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
@@ -12,11 +7,17 @@ import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
+
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.Timer;
+
+import interface_adapter.hud.HudViewModel;
+import interface_adapter.midterm.MidtermController;
+import interface_adapter.midterm.MidtermState;
+import interface_adapter.midterm.MidtermViewModel;
 
 /**
  * The Midterm from Hell screen. It goes through three steps:
@@ -56,7 +57,7 @@ public class MidtermView extends JPanel implements PropertyChangeListener {
 
     /** Ticks once a second while the words are on screen. */
     private final Timer clock;
-    private int secondsLeft = 0;
+    private int secondsLeft;
 
     public MidtermView(MidtermViewModel midtermViewModel, HudViewModel hudViewModel) {
         this.midtermViewModel = midtermViewModel;

@@ -1,17 +1,18 @@
 package view;
 
-import interface_adapter.study_spot.StudySpotController;
-import interface_adapter.study_spot.StudySpotEntryViewModel;
-
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JPanel;
+
+import interface_adapter.study_spot.StudySpotController;
+import interface_adapter.study_spot.StudySpotEntryViewModel;
 
 /**
  * The "Race for a seat" button. It only shows up while the player is at

@@ -11,7 +11,7 @@ public class StudySpotState {
 
     private String result = "";
     private String message = "";
-    private long reactionTime = 0;
+    private long reactionTime;
     private String error = "";
 
     public String getResult() {

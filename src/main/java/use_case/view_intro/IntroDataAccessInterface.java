@@ -1,8 +1,8 @@
 package use_case.view_intro;
 
-import entity.IntroPage;
-
 import java.util.List;
+
+import entity.IntroPage;
 
 /** Where the intro's pages come from. */
 public interface IntroDataAccessInterface {

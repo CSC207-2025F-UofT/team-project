@@ -1,11 +1,11 @@
 package use_case;
 
+import java.util.List;
+import java.util.UUID;
+
 import entity.DaySummary;
 import entity.EventRecord;
 import entity.RunSummary;
-
-import java.util.List;
-import java.util.UUID;
 
 /** Reads completed-run metadata and transcript rows. */
 public interface TranscriptDataAccessInterface {

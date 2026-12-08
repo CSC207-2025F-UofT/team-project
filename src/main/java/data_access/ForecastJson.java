@@ -1,15 +1,16 @@
 package data_access;
 
-import entity.Weather;
-import entity.WeatherCondition;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import entity.Weather;
+import entity.WeatherCondition;
 
 /**
  * Turns a game's forecast into the text stored in game_saves.forecast_json
@@ -55,8 +56,8 @@ final class ForecastJson {
                         day.getDouble("low"), day.getDouble("high")));
             }
             return forecast;
-        } catch (JSONException | IllegalArgumentException e) {
-            LOGGER.log(Level.WARNING, "Ignoring a saved forecast that can't be read", e);
+        } catch (JSONException | IllegalArgumentException ex) {
+            LOGGER.log(Level.WARNING, "Ignoring a saved forecast that can't be read", ex);
             return new ArrayList<Weather>();
         }
     }
