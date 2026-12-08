@@ -1,24 +1,19 @@
 package UseCases.ViewUserData;
 
-import Entities.Organization;
 import Entities.User;
 import Entities.Department;
 import Entities.UserProfile;
 import DataAccess.UserDataAccessInterface;
 import UseCases.Core.UseCaseManager;
-import UseCases.Core.UserQuestionnaireData;
 
 import java.util.Optional;
 import java.util.HashMap;
 import java.util.Set;
-import java.util.Collection;
 import java.sql.SQLException;
 
 public class ViewUserDataInteractor implements ViewUserDataInputBoundary{
     private final String username;
-
     private final UserDataAccessInterface userDataAccessObject;
-
     private final ViewUserDataOutputBoundary presenter;
 
     public ViewUserDataInteractor(String username, UserDataAccessInterface userDataAccessObject, ViewUserDataOutputBoundary presenter) {

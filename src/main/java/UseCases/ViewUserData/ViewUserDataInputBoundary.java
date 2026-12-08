@@ -4,7 +4,7 @@ import Boundary.InputBoundary;
 
 public interface ViewUserDataInputBoundary extends InputBoundary{
     /**
-     * Executes the signup use case.
+     * Executes the view user data use case.
      */
     void execute();
 }
