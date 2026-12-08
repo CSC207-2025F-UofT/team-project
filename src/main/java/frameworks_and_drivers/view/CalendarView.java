@@ -1,17 +1,22 @@
 package frameworks_and_drivers.view;
 
-import javax.swing.*;
-import java.awt.*;
+import java.awt.GridLayout;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import javax.swing.JButton;
+import javax.swing.JPanel;
+
 import interface_adapters.calendar.CalendarViewModel;
 import interface_adapters.calendar.CalendarViewModelListener;
 import interface_adapters.calendar.EventDisplay;
 
-import static frameworks_and_drivers.view.CalendarCellFactory.*;
+import static frameworks_and_drivers.view.CalendarCellFactory.makeButton;
+import static frameworks_and_drivers.view.CalendarCellFactory.makeDate;
+import static frameworks_and_drivers.view.CalendarCellFactory.makeEmpty;
+import static frameworks_and_drivers.view.CalendarCellFactory.makeTitle;
 
 public class CalendarView implements CalendarViewModelListener {
     private final JPanel grid;
@@ -20,6 +25,7 @@ public class CalendarView implements CalendarViewModelListener {
     private Consumer<String> addAction;
     private Consumer<String> removeAction;
     private Runnable importAction = () -> { };
+    private Runnable searchAction = () -> { };
 
     public CalendarView() {
         this(new CalendarViewModel());
@@ -54,6 +60,11 @@ public class CalendarView implements CalendarViewModelListener {
         refresh();
     }
 
+    /** Connects the calendar navigation button to the workspace search field. */
+    public void setSearchAction(Runnable searchAction) {
+        this.searchAction = searchAction;
+    }
+
     /** Refreshes the month grid after the shared calendar state changes. */
     public void refreshEvents() {
         refresh();
@@ -83,8 +94,11 @@ public class CalendarView implements CalendarViewModelListener {
     }
 
     private void populateNavigationBar() {
-        grid.add(makeButton("View", () -> {}));
-        grid.add(makeButton("Search", () -> {}));
+        grid.add(makeButton("Today", () -> {
+            month = YearMonth.now();
+            refresh();
+        }));
+        grid.add(makeButton("Search", searchAction));
         grid.add(makeEmpty());
         grid.add(makeEmpty());
         grid.add(makeButton("Import", importAction));
