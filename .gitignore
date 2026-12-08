@@ -39,3 +39,5 @@ build/
 
 playlists.json
 audio_features_cache.json
+
+.idea/
