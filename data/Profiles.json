@@ -1,5 +1,5 @@
 {
-  "nextUserId": 4,
+  "nextUserId": 7,
   "profiles": [
     {
       "createdAt": "2026-12-03T17:54:15.206238500",
@@ -52,7 +52,7 @@
             }
           ],
           "createdAt": "2026-12-03T17:54:42.532358900",
-          "balance": "750.00",
+          "balance": "770.00",
           "name": "Main Chequing",
           "overdraftLimit": "0",
           "currency": "CAD",
@@ -100,13 +100,6 @@
               "description": "Textbooks and supplies",
               "currency": "CAD",
               "id": 9
-            },
-            {
-              "date": "2026-12-07",
-              "amount": 20,
-              "description": "Dinner",
-              "currency": "CAD",
-              "id": 60
             }
           ]
         },
@@ -669,7 +662,213 @@
         ]
       }],
       "passwordHash": "pbkdf2-sha256:600000:1GpGafmmDPiKdsCIm1kylg==:CwNxoXRm+QtUjKq5dY37K+swuba+EUPWVdBzo/fPbQg="
+    },
+    {
+      "createdAt": "2026-12-07T17:51:54.930132800",
+      "name": "user1",
+      "id": 4,
+      "accounts": [
+        {
+          "income": [
+            {
+              "date": "2026-10-14",
+              "amount": 2025.86,
+              "description": "Paystub",
+              "currency": "CAD",
+              "id": 63
+            },
+            {
+              "date": "2026-12-07",
+              "amount": 2400,
+              "description": "Biweekly employment pay",
+              "currency": "CAD",
+              "id": 64
+            }
+          ],
+          "createdAt": "2026-12-07T17:52:35.886262500",
+          "balance": "3079.75",
+          "name": "Chequing",
+          "overdraftLimit": "0",
+          "currency": "CAD",
+          "id": 18,
+          "type": "CHEQUING",
+          "expenses": [
+            {
+              "date": "2026-12-07",
+              "amount": 900,
+              "description": "December rent - Maple Grove Apartments",
+              "currency": "CAD",
+              "id": 65
+            },
+            {
+              "date": "2026-12-07",
+              "amount": 84.32,
+              "description": "FreshCo groceries",
+              "currency": "CAD",
+              "id": 66
+            },
+            {
+              "date": "2026-12-08",
+              "amount": 46.8,
+              "description": "The Copper Kettle Restaurant - dinner",
+              "currency": "CAD",
+              "id": 67
+            },
+            {
+              "date": "2026-12-08",
+              "amount": 14.99,
+              "description": "Spotify Premium subscription",
+              "currency": "CAD",
+              "id": 68
+            },
+            {
+              "date": "2026-12-08",
+              "amount": 300,
+              "description": "Transfer to Savings account",
+              "currency": "CAD",
+              "id": 69
+            }
+          ]
+        },
+        {
+          "income": [
+            {
+              "date": "2026-12-08",
+              "amount": 300,
+              "description": "Transfer from Chequing account",
+              "currency": "CAD",
+              "id": 70
+            },
+            {
+              "date": "2026-12-08",
+              "amount": 1.25,
+              "description": "Monthly savings interest",
+              "currency": "CAD",
+              "id": 71
+            }
+          ],
+          "createdAt": "2026-12-07T17:54:08.548057400",
+          "balance": "216.25",
+          "annualInterestRate": "0.015",
+          "name": "Savings",
+          "currency": "CAD",
+          "id": 19,
+          "type": "SAVINGS",
+          "expenses": [{
+            "date": "2026-12-08",
+            "amount": 85,
+            "description": "Winter tires savings withdrawal",
+            "currency": "CAD",
+            "id": 72
+          }]
+        },
+        {
+          "income": [
+            {
+              "date": "2026-10-07",
+              "amount": 250,
+              "description": "Birthday Cash",
+              "currency": "CAD",
+              "id": 60
+            },
+            {
+              "date": "2026-11-05",
+              "amount": 56.35,
+              "description": "Job Tips",
+              "currency": "CAD",
+              "id": 61
+            },
+            {
+              "date": "2026-12-07",
+              "amount": 42.75,
+              "description": "Restaurant shift tips",
+              "currency": "CAD",
+              "id": 73
+            }
+          ],
+          "createdAt": "2026-12-07T18:03:19.486412200",
+          "balance": "289.90",
+          "name": "Cash",
+          "storageLocation": "Wallet",
+          "currency": "CAD",
+          "id": 20,
+          "type": "CASH",
+          "expenses": [
+            {
+              "date": "2026-11-07",
+              "amount": 20.65,
+              "description": "Timmies",
+              "currency": "CAD",
+              "id": 62
+            },
+            {
+              "date": "2026-12-07",
+              "amount": 13.4,
+              "description": "Tim Hortons coffee and breakfast",
+              "currency": "CAD",
+              "id": 74
+            },
+            {
+              "date": "2026-12-08",
+              "amount": 3.35,
+              "description": "MiWay bus fare",
+              "currency": "CAD",
+              "id": 75
+            },
+            {
+              "date": "2026-12-08",
+              "amount": 21.8,
+              "description": "Convenience store snacks",
+              "currency": "CAD",
+              "id": 76
+            }
+          ]
+        }
+      ],
+      "passwordHash": "pbkdf2-sha256:600000:pQMEwJTY1Osyd57y87WkqQ==:VwiPo0BhUGqWbPUxIXmXRE9WfdeNjaWy4g3Wy8GaFYE="
+    },
+    {
+      "createdAt": "2026-12-08T08:26:12.324831",
+      "name": "user2",
+      "id": 5,
+      "accounts": [
+        {
+          "createdAt": "2026-12-08T08:26:45.711750700",
+          "balance": "0",
+          "name": "Cash",
+          "storageLocation": "Wallet",
+          "currency": "CAD",
+          "id": 21,
+          "type": "CASH"
+        },
+        {
+          "createdAt": "2026-12-08T08:26:58.806600100",
+          "balance": "0",
+          "annualInterestRate": "0.015",
+          "name": "saving",
+          "currency": "CAD",
+          "id": 22,
+          "type": "SAVINGS"
+        },
+        {
+          "createdAt": "2026-12-08T08:27:10.349095700",
+          "balance": "0",
+          "name": "chequings",
+          "overdraftLimit": "0",
+          "currency": "CAD",
+          "id": 23,
+          "type": "CHEQUING"
+        }
+      ],
+      "passwordHash": "pbkdf2-sha256:600000:lWxKA9cL/ql2v3G44nmr0w==:hbWplNCqBdNeWORxc4mLvqTCuKvZIFql2RsV36Aemi8="
+    },
+    {
+      "createdAt": "2026-12-08T08:48:58.005126",
+      "name": "pop",
+      "id": 6,
+      "accounts": [],
+      "passwordHash": "pbkdf2-sha256:600000:UlR3qpiaqSK/8VaL4dg63A==:bBe3+lvTzp6oPvbx1qtTUprfGMflikp61bAf7+wa6UQ="
     }
   ],
-  "nextAccountId": 18
+  "nextAccountId": 24
 }
