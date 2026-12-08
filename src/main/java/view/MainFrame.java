@@ -8,6 +8,9 @@ import interface_adapter.add_annotation.AddAnnotationViewModelState;
 import interface_adapter.delete_annotation.DeleteAnnotationController;
 import interface_adapter.delete_annotation.DeleteAnnotationViewModel;
 import interface_adapter.delete_annotation.DeleteAnnotationViewModelState;
+import interface_adapter.explain_note.ExplainNoteController;
+import interface_adapter.explain_note.ExplainNoteViewModel;
+import interface_adapter.explain_note.ExplainNoteViewModelState;
 import interface_adapter.import_pdf.ImportPdfController;
 import interface_adapter.import_pdf.ImportPdfViewModel;
 import interface_adapter.import_pdf.ImportPdfViewModelState;
@@ -21,6 +24,7 @@ import interface_adapter.navigate_page.NavigatePageViewModelState;
 import interface_adapter.select_text.SelectTextController;
 import interface_adapter.select_text.SelectTextViewModel;
 import interface_adapter.select_text.TextLayerViewModelState;
+import use_case.explain_note.ExplanationProvider;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -30,6 +34,7 @@ import java.awt.datatransfer.StringSelection;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.io.File;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -103,6 +108,8 @@ public final class MainFrame extends JFrame
   private final transient LoadAnnotationsController loadAnnotationsController;
   private final transient NavigatePageController navigateController;
   private final transient SelectTextController selectTextController;
+  /** Optional explanation controller, wired via configureExplanation. */
+  private transient ExplainNoteController explainNoteController;
   private final List<PdfDocument> savedDocuments;
 
   /** Single thread that does all PDF work. */
@@ -826,16 +833,63 @@ public final class MainFrame extends JFrame
     setStatus("Saved-documents dashboard");
   }
 
-  @Override
-  public void onDetectReferences() {
-    sidebarPanel.showLookupTab();
-    setStatus("[wireframe] Detect references will extract lemma/footnote/citation markers");
+  // ------------------------------------------------------------- explanation
+
+  /**
+   * Wires the LLM explanation feature. Called by the composition root so the existing
+   * constructors remain unchanged.
+   *
+   * @param controller the explanation controller
+   * @param viewModel the explanation view model
+   * @param availableProviders the strategies that are configured (for the selector)
+   */
+  public void configureExplanation(
+      final ExplainNoteController controller,
+      final ExplainNoteViewModel viewModel,
+      final Collection<ExplanationProvider> availableProviders) {
+    this.explainNoteController = controller;
+    sidebarPanel.configureExplanation(
+        this::requestExplanation,
+        this::onProviderChanged,
+        availableProviders,
+        ExplanationProvider.OFFLINE);
+    viewModel.addPropertyChangeListener(event -> onEdt(() -> onExplanationEvent(event)));
   }
 
-  @Override
-  public void onLookupReference() {
-    sidebarPanel.showLookupTab();
-    setStatus("[wireframe] Look up will call the external reference API");
+  private void onProviderChanged(final ExplanationProvider provider) {
+    if (explainNoteController != null) {
+      explainNoteController.setProvider(provider);
+      setStatus("Explanation provider: " + provider.getLabel());
+    }
+  }
+
+  private void requestExplanation(final String noteText) {
+    if (explainNoteController == null) {
+      setStatus("Explanation is not wired in this preview.");
+      return;
+    }
+    sidebarPanel.showExplainTab();
+    setStatus("Asking for an explanation...");
+    final String path = filePath;
+    final int page = currentPage;
+    pdfWorker.execute(() -> explainNoteController.explain(noteText, path, page));
+  }
+
+  private void onExplanationEvent(final PropertyChangeEvent event) {
+    switch (event.getPropertyName()) {
+      case ExplainNoteViewModel.RESULT_PROPERTY: {
+        final ExplainNoteViewModelState state =
+            (ExplainNoteViewModelState) event.getNewValue();
+        sidebarPanel.setExplanationResult(state.getExplanation());
+        setStatus("Explanation from " + state.getProvider().getLabel());
+        break;
+      }
+      case ExplainNoteViewModel.ERROR_PROPERTY:
+        setStatus((String) event.getNewValue());
+        break;
+      default:
+        break;
+    }
   }
 
   private void setStatus(final String message) {

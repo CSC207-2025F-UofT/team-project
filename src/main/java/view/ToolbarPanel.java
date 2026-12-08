@@ -55,12 +55,6 @@ public final class ToolbarPanel extends JPanel {
 
     /** Called when the user toggles annotation visibility. */
     default void onToggleAnnotations() {}
-
-    /** Called when the user asks to detect reference markers. */
-    default void onDetectReferences() {}
-
-    /** Called when the user asks to look up a reference. */
-    default void onLookupReference() {}
   }
 
   /** Width of the page number field in columns. */
@@ -162,15 +156,7 @@ public final class ToolbarPanel extends JPanel {
     final JButton toggle = new JButton("Show/Hide notes");
     UiStyle.styleButton(toggle);
     toggle.addActionListener(event -> actions.onToggleAnnotations());
-    final JButton detect = new JButton("Detect references");
-    UiStyle.styleButton(detect);
-    detect.addActionListener(event -> actions.onDetectReferences());
-    final JButton lookup = new JButton("Look up");
-    UiStyle.styleButton(lookup);
-    lookup.addActionListener(event -> actions.onLookupReference());
     group.add(toggle);
-    group.add(detect);
-    group.add(lookup);
     return group;
   }
 

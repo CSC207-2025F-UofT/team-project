@@ -38,3 +38,9 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Secrets / local environment ###
+.env
+.env.local
+*.env
+!.env.example

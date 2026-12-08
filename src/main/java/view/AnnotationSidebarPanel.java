@@ -2,21 +2,27 @@ package view;
 
 import interface_adapter.add_annotation.NoteDisplay;
 import interface_adapter.add_annotation.NoteDisplayFormatter;
+import use_case.explain_note.ExplanationProvider;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Insets;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.util.Collection;
 import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -97,6 +103,14 @@ public final class AnnotationSidebarPanel extends JPanel {
   private final AddRequestListener addRequestListener;
   private final Consumer<String> deleteRequestListener;
 
+  private final DefaultComboBoxModel<ExplanationProvider> providerModel =
+      new DefaultComboBoxModel<>();
+  private final JComboBox<ExplanationProvider> providerCombo = new JComboBox<>(providerModel);
+  private final JTextArea explanationResult = new JTextArea(EDITOR_ROWS, EDITOR_COLUMNS);
+  private Consumer<String> explainHandler;
+  private Consumer<ExplanationProvider> providerChangeHandler;
+  private boolean configuringProviders;
+
   /**
    * Builds the sidebar backed by a real annotation request listener.
    *
@@ -120,7 +134,7 @@ public final class AnnotationSidebarPanel extends JPanel {
     setBackground(UiStyle.PANEL_BACKGROUND);
     setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, UiStyle.BORDER));
     tabs.addTab("Annotations", buildAnnotationTab());
-    tabs.addTab("Reference lookup", buildLookupTab());
+    tabs.addTab("Explain note", buildExplainTab());
     add(tabs, BorderLayout.CENTER);
   }
 
@@ -302,34 +316,62 @@ public final class AnnotationSidebarPanel extends JPanel {
     };
   }
 
-  private JPanel buildLookupTab() {
+  private JPanel buildExplainTab() {
     final JPanel tab = new JPanel(new BorderLayout());
     tab.setBackground(UiStyle.PANEL_BACKGROUND);
-    final DefaultListModel<String> markers = new DefaultListModel<>();
-    markers.addElement("Lemma 3.2");
-    markers.addElement("Footnote 4");
-    markers.addElement("[12] citation");
-    final JList<String> markerList = new JList<>(markers);
-    tab.add(new JScrollPane(markerList), BorderLayout.NORTH);
 
-    final JTextArea result = new JTextArea(EDITOR_ROWS, EDITOR_COLUMNS);
-    result.setEditable(false);
-    result.setText("Select a marker and click Look up; the API explanation appears here.");
-    tab.add(new JScrollPane(result), BorderLayout.CENTER);
-
-    final JButton lookupButton = new JButton("Look up");
-    UiStyle.styleButton(lookupButton);
-    lookupButton.addActionListener(
+    final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    top.setBackground(UiStyle.PANEL_BACKGROUND);
+    top.add(new JLabel("Provider:"));
+    providerCombo.setRenderer(providerRenderer());
+    providerCombo.addActionListener(
         event -> {
-          final String selected = markerList.getSelectedValue();
-          if (selected == null) {
-            statusSink.accept("[wireframe] Select a reference marker first");
-          } else {
-            statusSink.accept("[wireframe] Looking up \"" + selected + "\" via the API");
+          if (!configuringProviders
+              && providerChangeHandler != null
+              && providerCombo.getSelectedItem() instanceof ExplanationProvider) {
+            providerChangeHandler.accept((ExplanationProvider) providerCombo.getSelectedItem());
           }
         });
-    tab.add(lookupButton, BorderLayout.SOUTH);
+    top.add(providerCombo);
+    tab.add(top, BorderLayout.NORTH);
+
+    explanationResult.setEditable(false);
+    explanationResult.setLineWrap(true);
+    explanationResult.setWrapStyleWord(true);
+    explanationResult.setText(
+        "Select one of your notes in the Annotations tab, then click Explain.");
+    tab.add(new JScrollPane(explanationResult), BorderLayout.CENTER);
+
+    final JButton explainButton = new JButton("Explain selected note");
+    UiStyle.styleButton(explainButton);
+    explainButton.addActionListener(event -> handleExplain());
+    tab.add(explainButton, BorderLayout.SOUTH);
     return tab;
+  }
+
+  private ListCellRenderer<? super ExplanationProvider> providerRenderer() {
+    final DefaultListCellRenderer base = new DefaultListCellRenderer();
+    return (list, value, index, isSelected, cellHasFocus) -> {
+      final Component rendered =
+          base.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+      if (value instanceof ExplanationProvider) {
+        base.setText(((ExplanationProvider) value).getLabel());
+      }
+      return rendered;
+    };
+  }
+
+  private void handleExplain() {
+    final AnnotationEntry selected = annotationList.getSelectedValue();
+    if (selected == null) {
+      statusSink.accept("Select a note in the Annotations tab first.");
+      return;
+    }
+    if (explainHandler != null) {
+      explainHandler.accept(selected.content);
+    } else {
+      statusSink.accept("Explanation is not wired in this preview.");
+    }
   }
 
   private void handleAdd() {
@@ -392,8 +434,40 @@ public final class AnnotationSidebarPanel extends JPanel {
     annotationEditor.requestFocusInWindow();
   }
 
-  /** Switches the sidebar to the reference-lookup tab. */
-  public void showLookupTab() {
+  /**
+   * Wires the explanation callbacks and the available strategies.
+   *
+   * @param explain callback run with the selected note's text
+   * @param providerChange callback run when the user picks a different strategy
+   * @param providers providers to offer in the selector
+   * @param defaultProvider the initially selected provider
+   */
+  public void configureExplanation(
+      final Consumer<String> explain,
+      final Consumer<ExplanationProvider> providerChange,
+      final Collection<ExplanationProvider> providers,
+      final ExplanationProvider defaultProvider) {
+    this.explainHandler = explain;
+    this.providerChangeHandler = providerChange;
+    configuringProviders = true;
+    providerModel.removeAllElements();
+    providers.forEach(providerModel::addElement);
+    providerModel.setSelectedItem(defaultProvider);
+    configuringProviders = false;
+  }
+
+  /**
+   * Shows an explanation returned by the selected strategy.
+   *
+   * @param text the explanation text
+   */
+  public void setExplanationResult(final String text) {
+    explanationResult.setText(text);
+    explanationResult.setCaretPosition(0);
+  }
+
+  /** Switches the sidebar to the explanation tab. */
+  public void showExplainTab() {
     tabs.setSelectedIndex(1);
   }
 
