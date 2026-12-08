@@ -1,4 +1,4 @@
-# Walking Route Planner
+# HikeID - Walking Route Planner
 
 A CSC207 team project: a desktop app for pedestrians, written in Java Swing on an OpenStreetMap map. Click the map to drop waypoints and drag them to adjust the route. The app draws the walking path between waypoints, estimates the walking time and names each stop. Routes can be saved to MongoDB, where similar routes, similar walkers and popular routes are worked out for recommendations. The code follows Clean Architecture.
 
