@@ -61,6 +61,16 @@ public class DoctorCalendarView extends JPanel implements CalendarViewModelListe
         this.add(calendarPanel, BorderLayout.CENTER);
 
         drawCalendar(calendarViewModel.getState());
+
+        this.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) {
+                final DoctorCalendarState state = calendarViewModel.getState();
+                if (viewDoctorCalendarController != null && state.getUsername() != null) {
+                    viewDoctorCalendarController.execute(state.getUsername(), state.getCurrentMonth());
+                }
+            }
+        });
     }
 
     public void stateChanged() {

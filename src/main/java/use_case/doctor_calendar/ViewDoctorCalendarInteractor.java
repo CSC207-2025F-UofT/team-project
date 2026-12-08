@@ -19,13 +19,15 @@ public class ViewDoctorCalendarInteractor implements ViewDoctorCalendarInputBoun
 
     @Override
     public void execute(ViewDoctorCalendarInputData viewDoctorCalendarInputData) {
-        if (!viewDoctorCalendarDataAccessObject.existsAppointment(viewDoctorCalendarInputData.getDoctorUsername())){
+        if (!viewDoctorCalendarDataAccessObject.existsAppointment(
+                viewDoctorCalendarInputData.getDoctorUsername())){
             viewDoctorCalendarPresenter.prepareFailView("No appointment yet");
         }
         else{
             String DoctorUsername = viewDoctorCalendarInputData.getDoctorUsername();
             YearMonth selectedMonth = viewDoctorCalendarInputData.getSelectedMonth();
-            HashMap<LocalDate, List<String[]>> appointments = viewDoctorCalendarDataAccessObject.getAppointmentMap(DoctorUsername, selectedMonth);
+            HashMap<LocalDate, List<String[]>> appointments = viewDoctorCalendarDataAccessObject
+                    .getAppointmentMap(DoctorUsername, selectedMonth);
             ViewDoctorCalendarOutputData outputData = new
                     ViewDoctorCalendarOutputData(appointments, selectedMonth);
             viewDoctorCalendarPresenter.prepareSuccessView(outputData);
