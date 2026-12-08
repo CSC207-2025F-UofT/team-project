@@ -1,7 +1,6 @@
 package use_case.meal_generator.generate_meal.recipe_search;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -280,55 +279,6 @@ class RecipeSearchHelperTest {
 
         assertTrue(failure.getMessage().contains("No recipes found"));
         assertTrue(failure.getMessage().contains("Unavailable provider search failed"));
-    }
-
-    @Test
-    void allSkippedWeightsKeepTheOriginalReferencesAndDoNotCreateAnEstimate() {
-        var original = new RecipeNutrition("Fixture", "Fish soup", "", 300, List.of(
-                new RecipeNutrition.Ingredient("Cod", "one fillet", null, RecipeNutrition.WeightSource.UNRESOLVED,
-                        null, Macros.UNKNOWN, false, 80.0, new Macros(15.0, 0.0, 1.0))));
-        var result = original.skipMissingWeights();
-        assertEquals(List.of("Cod"), result.nutrition.skippedIngredientNames());
-        assertEquals("one fillet", result.rows.get(0).originalMeasure);
-        assertNull(result.rows.get(0).grams);
-        assertNull(result.rows.get(0).calories);
-        assertNull(result.calories);
-        assertTrue(result.mainIngredients.rows.isEmpty());
-        assertTrue(result.scalingIssue.contains("Cod"));
-
-        var restored = result.nutrition.correct(0, 100.0, null, null, null, null);
-        assertFalse(restored.nutrition.isSkipped(0));
-        assertEquals(80.0, restored.nutrition.ingredients.get(0).caloriesPer100g);
-        assertEquals(300.0, restored.calories, 1e-9);
-    }
-
-    @Test
-    void skipsOnlyUnknownWeightsAndKeepsUnknownCaloriesDistinctFromZero() {
-        var original = new RecipeNutrition("Fixture", "Salad", "", 300, List.of(
-                new RecipeNutrition.Ingredient("Salmon", "100 g", 100.0, RecipeNutrition.WeightSource.DIRECT,
-                        200.0, new Macros(null, 0.0, 10.0), false, null, Macros.UNKNOWN),
-                new RecipeNutrition.Ingredient("Cucumber", "100 g", 100.0, RecipeNutrition.WeightSource.DIRECT,
-                        null, new Macros(0.0, 0.0, 0.0), false, null, Macros.UNKNOWN),
-                new RecipeNutrition.Ingredient("Mint", "to taste", null, RecipeNutrition.WeightSource.UNRESOLVED,
-                        null, Macros.UNKNOWN, false, null, Macros.UNKNOWN)));
-
-        var skipped = original.skipMissingWeights();
-        assertEquals(List.of("Mint"), skipped.nutrition.skippedIngredientNames());
-        assertFalse(skipped.nutrition.isSkipped(1));
-        assertNull(skipped.calories);
-        assertTrue(skipped.scalingIssue.contains("Cucumber"));
-        assertNull(skipped.rows.get(1).calories);
-
-        var corrected = skipped.nutrition.correct(1, 100.0, 0.0, 0.0, 0.0, 0.0);
-        assertEquals(300, corrected.calories, 1e-9);
-        assertEquals(0, corrected.rows.get(1).calories, 1e-9);
-        assertNull(corrected.mainIngredients.macros.protein);
-        assertEquals(0, corrected.mainIngredients.macros.carbs, 1e-9);
-        assertEquals(List.of("Mint"), corrected.nutrition.skippedIngredientNames());
-        var repeated = corrected.nutrition.skipMissingWeights();
-        assertEquals(corrected.calories, repeated.calories);
-        assertEquals(corrected.mainIngredients.grams, repeated.mainIngredients.grams);
-        assertEquals(corrected.nutrition.skippedIngredientNames(), repeated.nutrition.skippedIngredientNames());
     }
 
     private static RecipeSearchOutputData successfulSearch(

@@ -55,7 +55,6 @@ public final class GenerateMealOutputData {
         public final MainIngredients mainIngredients;
         public final MainIngredients original;
         public final RecipeNutrition nutrition;
-        public final String scalingIssue;
         public final GeneratedDish generatedDish;
         public final String saveUnavailableReason;
 
@@ -69,13 +68,13 @@ public final class GenerateMealOutputData {
                       List<Row> rows, Double calories, String instructions,
                       MainIngredients mainIngredients, GeneratedDish generatedDish, String saveUnavailableReason) {
             this(source, title, missingIngredientNames, rows, calories, instructions, mainIngredients,
-                    generatedDish, saveUnavailableReason, null, null, "");
+                    generatedDish, saveUnavailableReason, null, null);
         }
 
         Recipe(String source, String title, List<String> missingIngredientNames,
                List<Row> rows, Double calories, String instructions, MainIngredients mainIngredients,
                GeneratedDish generatedDish, String saveUnavailableReason,
-               MainIngredients original, RecipeNutrition nutrition, String scalingIssue) {
+               MainIngredients original, RecipeNutrition nutrition) {
             this.source = Objects.requireNonNull(source);
             this.title = Objects.requireNonNull(title);
             this.missingIngredientNames = List.copyOf(missingIngredientNames);
@@ -85,7 +84,6 @@ public final class GenerateMealOutputData {
             this.mainIngredients = Objects.requireNonNull(mainIngredients);
             this.original = original;
             this.nutrition = nutrition;
-            this.scalingIssue = scalingIssue;
             this.generatedDish = generatedDish;
             this.saveUnavailableReason = Objects.requireNonNull(saveUnavailableReason);
         }

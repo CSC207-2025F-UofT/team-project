@@ -31,7 +31,6 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
@@ -66,7 +65,6 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.JViewport;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
@@ -81,8 +79,6 @@ import use_case.meal_generator.generate_meal.GenerateMealInputData;
 import use_case.meal_generator.generate_meal.GenerateMealInteractor;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.IngredientChoices;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
-import use_case.meal_generator.generate_meal.recipe_search.RecipeNutrition;
-import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.Ingredient;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.IngredientNutrition;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface.Macros;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAccessInterface;
@@ -184,11 +180,6 @@ class GenerateMealIntegrationTest {
                         new Option("beans-3", "Black Beans", 132),
                         new Option("rice-1", "Rice (duplicate ID)", 130),
                         new Option("rice-2", "Rice", 150))));
-            }
-
-            @Override
-            public void skipMissingWeights(int recipeIndex, RecipeNutrition recipe) {
-                throw new AssertionError("No recipe is selected");
             }
 
             @Override
@@ -605,160 +596,6 @@ class GenerateMealIntegrationTest {
             assertTrue(dish.hasPartialWeight());
             assertFalse(dish.getNutrition().isKnown(NutritionTotals.MISSING_CALORIES));
             assertArrayEquals(originalFoods, Files.readAllBytes(foodFile));
-        } finally {
-            SwingUtilities.invokeAndWait(() -> frame[0].dispose());
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void skipsMissingWeightsAndSavesThePreviewedEstimate(boolean salad, @TempDir Path directory) throws Exception {
-        assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a desktop display");
-        Path foods = directory.resolve("foods.json");
-        Path plans = directory.resolve("plans.json");
-        var bank = new JsonFoodBankDataAccessObject(foods);
-        bank.addFood(salmon());
-        bank.addFood(new FoodItem("avocado", "Avocado", new NutritionTotals(160, 2, 8.8, 15)));
-        bank.addFood(new FoodItem("oil", "Olive Oil", new NutritionTotals(884, 0, 0, 100)));
-        bank.addFood(new FoodItem("cod", "Cod", new NutritionTotals(82, 18, 0, 0.7)));
-        bank.addFood(new FoodItem("mint", "Mint", new NutritionTotals(44, 3.3, 8.4, 0.7)));
-        bank.addFood(new FoodItem("lime", "Lime", new NutritionTotals(30, 0.7, 10.5, 0.2)));
-        byte[] originalFoods = Files.readAllBytes(foods);
-        LocalDate date = LocalDate.now();
-        var history = new JsonUserHistoryDataAccessObject(plans, bank);
-        PlannedMeal breakfast = new PlannedMeal("breakfast-meal", "breakfast", List.of(FoodPortion.from(salmon(), 50)));
-        double before = breakfast.getTotalNutrition().getCalories();
-        history.save(new DailyMealPlan("plan", date, List.of(breakfast)),
-                new MealSchedule(List.of(new MealSlot("breakfast", "Breakfast"))));
-
-        String title = salad ? "Salmon Avocado Salad" : "Fish soup";
-        List<RecipeSearchDataAccessInterface.Ingredient> ingredients = salad ? List.of(
-                new Ingredient("Salmon", "200 g", null), new Ingredient("Avocado", "100 g", null),
-                new Ingredient("Mint", "to taste", null), new Ingredient("Lime", "to taste", null),
-                new Ingredient("Honey", "to taste", null)) : List.of(
-                new Ingredient("Olive Oil", "27 g", null), new Ingredient("Cod", "one fillet", null),
-                new Ingredient("Salmon", "one fillet", null));
-        AtomicInteger searches = new AtomicInteger();
-        AtomicInteger lookups = new AtomicInteger();
-        RecipeSearchHelper search = new RecipeSearchHelper(List.of(gateway("Fixture", terms -> {
-            searches.incrementAndGet();
-            return List.of(new RecipeSearchDataAccessInterface.Match("1", title, 1, List.of(), ingredients),
-                    new RecipeSearchDataAccessInterface.Match("2", "Other recipe", 1, List.of(), ingredients));
-        })), null, name -> {
-            lookups.incrementAndGet();
-            return List.of(new IngredientNutrition("Honey", 300, new Macros(0.0, 80.0, 0.0)));
-        });
-
-        GenerateMealView[] view = new GenerateMealView[1];
-        JFrame[] frame = new JFrame[1];
-        SwingUtilities.invokeAndWait(() -> {
-            view[0] = new AppBuilder(bank, history).buildGenerateMealView(search);
-            frame[0] = new JFrame();
-            frame[0].setContentPane(view[0]);
-            frame[0].pack();
-            frame[0].setVisible(true);
-            prepareSearch(view[0]);
-            field(view[0], "Target calories (kcal)").setText("300");
-        });
-        try {
-            clickAndWait(view[0], "Generate meal");
-            AtomicReference<Throwable> dialogFailure = new AtomicReference<>();
-            SwingUtilities.invokeAndWait(() -> {
-                JTabbedPane tabs = find(view[0], JTabbedPane.class, ignored -> true);
-                int selectedRecipe = tabs.indexOfTab(title);
-                tabs.setSelectedIndex(selectedRecipe);
-                JTable table = find(view[0], JTable.class, ignored -> true);
-                JButton skip = find(view[0], JButton.class, button -> "Skip missing weights".equals(button.getText()));
-                int firstSkipped = salad ? 2 : 1;
-                assertEquals("—", table.getValueAt(firstSkipped, 2));
-
-                // A rejected edit is not treated as permission to skip rows based on the old state.
-                assertTrue(table.editCellAt(0, 1));
-                ((JTextField) table.getEditorComponent()).setText("-1");
-                skip.doClick(0);
-                assertLabel(view[0],
-                        "Enter a positive weight and nonnegative nutrition values, or leave unknown fields blank.");
-                assertEquals("—", table.getValueAt(firstSkipped, 2));
-
-                table.setRowHeight(100);
-                frame[0].validate();
-                table.changeSelection(0, 1, false, false);
-                assertTrue(table.editCellAt(0, 1));
-                ((JTextField) table.getEditorComponent()).setText(salad ? "100" : "27");
-                JViewport viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, table);
-                Point scroll = new Point(0, 20);
-                viewport.setViewPosition(scroll);
-                skip.doClick(0);
-                assertEquals(scroll, viewport.getViewPosition());
-                String serving = table.getValueAt(0, 2).toString();
-                skip.doClick(0);
-                assertEquals(serving, table.getValueAt(0, 2));
-                assertEquals(0, table.getSelectedRow());
-                assertEquals(1, table.getSelectedColumn());
-                assertEquals(selectedRecipe, tabs.getSelectedIndex());
-                assertEquals("", table.getValueAt(firstSkipped, 1));
-                assertEquals("Skipped", table.getValueAt(firstSkipped, 2));
-                assertEquals("Skipped", table.getValueAt(table.getRowCount() - 1, 2));
-                if (salad) {
-                    assertEquals("100.0", table.getValueAt(0, 1));
-                    assertEquals("83.33 g", table.getValueAt(0, 2));
-                } else {
-                    assertEquals("—", table.getValueAt(0, 2));
-                    assertLabel(view[0], "Calorie target not applied · Enter an original weight for a main ingredient "
-                            + "such as Cod or Salmon.");
-                }
-
-                tabs.setSelectedIndex(tabs.indexOfTab("Other recipe"));
-                assertEquals("—", table.getValueAt(firstSkipped, 2));
-                assertTrue(skip.isEnabled());
-                tabs.setSelectedIndex(selectedRecipe);
-                assertEquals("Skipped", table.getValueAt(firstSkipped, 2));
-
-                SwingUtilities.invokeLater(() -> {
-                    try {
-                        JDialog dialog = findOwnedSaveDialog(frame[0]);
-                        JTextArea preview = find(dialog, JTextArea.class, ignored -> true);
-                        JButton save = find(dialog, JButton.class, button -> "Save Dish".equals(button.getText()));
-                        assertTrue(preview.getText().contains(salad ? "Adjusted serving (partial) · 300 kcal"
-                                : "Partial estimate · 238.68 kcal"));
-                        assertTrue(preview.getText().contains(salad ? "Skipped · Mint, Lime, Honey" : "Skipped · Cod, Salmon"));
-                        assertTrue(preview.getText().contains(salad ? "Salmon — 83.33 g" : "Olive Oil — 27 g"));
-                        assertFalse(save.isEnabled());
-                        find(dialog, JCheckBox.class, ignored -> true).doClick(0);
-                        assertTrue(save.isEnabled());
-                        save.doClick(0);
-                        assertFalse(dialog.isShowing());
-                    } catch (Throwable failure) {
-                        dialogFailure.set(failure);
-                        for (Window window : frame[0].getOwnedWindows()) {
-                            window.dispose();
-                        }
-                    }
-                });
-                click(view[0], "Add Dish to Meal Plan");
-
-                int restoredRow = salad ? 4 : 1;
-                editCell(table, restoredRow, 1, salad ? "10" : "100");
-                assertFalse("Skipped".equals(table.getValueAt(restoredRow, 2)));
-                assertEquals(salad ? "7.69 g" : "93.55 g", table.getValueAt(restoredRow, 2));
-                assertEquals("Skipped", table.getValueAt(2, 2));
-            });
-            assertNull(dialogFailure.get());
-            var reopened = new JsonUserHistoryDataAccessObject(plans, bank);
-            PlannedMeal saved = reopened.findPlanByDate(date).getMealBySlotId("breakfast");
-            assertEquals(2, saved.getPortions().size());
-            FoodPortion dish = saved.getPortions().get(1);
-            assertEquals(salad ? 300 : 238.68, saved.getTotalNutrition().getCalories() - before, 1e-9);
-            assertEquals(salad ? 200 * (300.0 / 360) : 27, dish.getQuantityGrams(), 1e-9);
-            assertEquals(salad ? 22 * (300.0 / 360) : 0, dish.getNutrition().getProtein(), 1e-9);
-            assertEquals(salad ? 8.8 * (300.0 / 360) : 0, dish.getNutrition().getCarbs(), 1e-9);
-            assertEquals(salad ? 25 * (300.0 / 360) : 27, dish.getNutrition().getFat(), 1e-9);
-            assertTrue(dish.hasPartialWeight());
-            assertFalse(dish.getNutrition().isComplete());
-            assertFalse(saved.getTotalNutrition().isComplete());
-            assertArrayEquals(originalFoods, Files.readAllBytes(foods));
-            assertEquals(1, searches.get());
-            assertEquals(salad ? 1 : 0, lookups.get());
         } finally {
             SwingUtilities.invokeAndWait(() -> frame[0].dispose());
         }
