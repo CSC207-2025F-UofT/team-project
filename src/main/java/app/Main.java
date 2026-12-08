@@ -1,5 +1,9 @@
 package app;
 
+import data_access.EnvLoader;
+import data_access.GeminiExplanationStrategy;
+import data_access.GroqExplanationStrategy;
+import data_access.OfflineExplanationStrategy;
 import data_access.PdfBoxDocumentSource;
 import data_access.SqliteAnnotationDAO;
 import data_access.SqliteDocumentDAO;
@@ -10,6 +14,9 @@ import interface_adapter.add_annotation.AddAnnotationViewModel;
 import interface_adapter.delete_annotation.DeleteAnnotationController;
 import interface_adapter.delete_annotation.DeleteAnnotationPresenter;
 import interface_adapter.delete_annotation.DeleteAnnotationViewModel;
+import interface_adapter.explain_note.ExplainNoteController;
+import interface_adapter.explain_note.ExplainNotePresenter;
+import interface_adapter.explain_note.ExplainNoteViewModel;
 import interface_adapter.import_pdf.ImportPdfController;
 import interface_adapter.import_pdf.ImportPdfPresenter;
 import interface_adapter.import_pdf.ImportPdfViewModel;
@@ -29,12 +36,18 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import use_case.add_annotation.AddAnnotationInteractor;
 import use_case.delete_annotation.DeleteAnnotationInteractor;
+import use_case.explain_note.ExplainNoteInteractor;
+import use_case.explain_note.ExplanationProvider;
+import use_case.explain_note.ExplanationStrategy;
 import use_case.import_pdf.ImportPdfInteractor;
 import use_case.load_annotations.LoadAnnotationsInteractor;
 import use_case.navigate_page.NavigatePageInteractor;
 import use_case.select_text.SelectTextInteractor;
 import view.MainFrame;
 import view.UiStyle;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 /** Composition root: all concrete dependencies are wired here. */
 public final class Main {
@@ -103,7 +116,28 @@ public final class Main {
                     new SelectTextInteractor(
                         pdfSource, new SelectTextPresenter(selectTextViewModel)));
 
-            new MainFrame(
+            // Strategy pattern: the offline strategy is always available; an LLM strategy is
+            // registered only when its API key is present (env var or local, git-ignored .env).
+            final Map<ExplanationProvider, ExplanationStrategy> strategies =
+                new EnumMap<>(ExplanationProvider.class);
+            strategies.put(ExplanationProvider.OFFLINE, new OfflineExplanationStrategy());
+            if (EnvLoader.has(GroqExplanationStrategy.API_KEY_VARIABLE)) {
+              strategies.put(ExplanationProvider.GROQ, new GroqExplanationStrategy());
+            }
+            if (EnvLoader.has(GeminiExplanationStrategy.API_KEY_VARIABLE)) {
+              strategies.put(ExplanationProvider.GEMINI, new GeminiExplanationStrategy());
+            }
+            final ExplainNoteViewModel explainViewModel = new ExplainNoteViewModel();
+            final ExplainNoteController explainController =
+                new ExplainNoteController(
+                    new ExplainNoteInteractor(
+                        strategies,
+                        ExplanationProvider.OFFLINE,
+                        pdfSource,
+                        new ExplainNotePresenter(explainViewModel)));
+
+            final MainFrame frame =
+                new MainFrame(
                     annotationController,
                     annotationViewModel,
                     importController,
@@ -116,8 +150,10 @@ public final class Main {
                     loadAnnotationsController,
                     loadAnnotationsViewModel,
                     deleteAnnotationController,
-                    deleteAnnotationViewModel)
-                .setVisible(true);
+                    deleteAnnotationViewModel);
+            frame.configureExplanation(
+                explainController, explainViewModel, strategies.keySet());
+            frame.setVisible(true);
           } catch (Exception exception) {
             JOptionPane.showMessageDialog(
                 null,
