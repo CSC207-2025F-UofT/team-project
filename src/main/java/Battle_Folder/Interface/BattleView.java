@@ -49,6 +49,8 @@ public class BattleView extends JPanel implements BattleObserver {
         setLayout(new GridLayout(rows, cols, 10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         setBackground(new Color(30, 30, 40));
+        JButton endTurn = new JButton("End Turn");
+        endTurn.addActionListener(e -> controller.endTurn());
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
@@ -62,6 +64,9 @@ public class BattleView extends JPanel implements BattleObserver {
                 } else if (tile == 'R') {
                     redMana.setForeground(Color.WHITE);
                     add(redMana);
+
+                } else if (tile == 'E') {
+                    this.add(endTurn);
                 } else {
                     JPanel gap = new JPanel();
                     gap.setOpaque(false);
@@ -72,6 +77,8 @@ public class BattleView extends JPanel implements BattleObserver {
         }
 
         viewModel.addObserver(this);
+
+
         render();
     }
 

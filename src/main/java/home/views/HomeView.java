@@ -1,5 +1,6 @@
 package home.views;
 
+import home.interface_adapter.editDecks.EnterDeckController;
 import home.interface_adapter.queue.EnterQueueController;
 import home.socket.Client;
 
@@ -26,4 +27,6 @@ public class HomeView extends JPanel {
             controller.execute();
         });
     }
+
+    public void addEnterDeckUseCase(EnterDeckController controller){}
 }

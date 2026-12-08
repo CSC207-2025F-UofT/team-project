@@ -34,11 +34,8 @@ public class UITest {
             frame.add(new JScrollPane(panel));
             frame.setSize(600, 900);
             frame.setLocationRelativeTo(null);
-            JButton endTurn = new JButton("End Turn");
-            endTurn.addActionListener(e -> controller.endTurn());
-            frame.add(endTurn, BorderLayout.SOUTH);
-            frame.setVisible(true);
 
+            frame.setVisible(true);
         });
     }
 }
