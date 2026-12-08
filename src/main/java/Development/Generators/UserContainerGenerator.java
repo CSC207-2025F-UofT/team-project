@@ -11,7 +11,7 @@ public class UserContainerGenerator {
         User user = UserGenerator.generate();
         UserQuestionnaireData userQuestionnaireData = UserQuestionnaireGenerator.generate(user.getUsername());
         UserMatchingData userMatchingData = UserMatchingGenerator.generate(user.getUsername());
-        MusicProfile musicProfile = MusicProfileGenerator.generate();
+        MusicProfile musicProfile = MusicProfileGenerator.generate(user.getUserProfile().getSpotifyUserId());
         return new UserContainer(user, userQuestionnaireData, userMatchingData, musicProfile);
     }
 }

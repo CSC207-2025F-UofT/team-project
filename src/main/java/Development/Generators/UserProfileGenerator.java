@@ -20,6 +20,6 @@ public class UserProfileGenerator {
         String contactUrl = CONTACT_BASE[rand.nextInt(CONTACT_BASE.length)] + firstName;
         String pfpUrl = PFP_URL[rand.nextInt(PFP_URL.length)];
         return UserProfile.UserProfileFactory(username, firstName, lastName, age, gender,
-                occupation, biography, contactUrl, pfpUrl, "");
+                occupation, biography, contactUrl, pfpUrl, MusicProfileGenerator.generateDemoSpotifyUserId());
     }
 }

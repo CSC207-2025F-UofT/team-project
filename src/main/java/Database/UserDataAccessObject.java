@@ -8,7 +8,14 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Optional;
+import java.util.Properties;
 
 
 public class UserDataAccessObject implements JoinOrganizationUserDataAccessInterface {
@@ -91,16 +98,35 @@ public class UserDataAccessObject implements JoinOrganizationUserDataAccessInter
     }
 
     static Connection openConnection() throws SQLException {
-        String url = requiredEnvironmentVariable("DATABASE_URL");
-        String username = requiredEnvironmentVariable("DATABASE_USER");
-        String password = requiredEnvironmentVariable("DATABASE_PASSWORD");
+        Properties localConfig = loadLocalDatabaseConfig();
+        String url = configuredValue("DATABASE_URL", localConfig);
+        String username = configuredValue("DATABASE_USER", localConfig);
+        String password = configuredValue("DATABASE_PASSWORD", localConfig);
         return DriverManager.getConnection(url, username, password);
     }
 
-    private static String requiredEnvironmentVariable(String name) throws SQLException {
+    private static Properties loadLocalDatabaseConfig() throws SQLException {
+        Path configPath = Paths.get("database.properties");
+        Properties config = new Properties();
+        if (!Files.exists(configPath)) {
+            return config;
+        }
+
+        try (Reader reader = Files.newBufferedReader(configPath, StandardCharsets.UTF_8)) {
+            config.load(reader);
+            return config;
+        } catch (IOException e) {
+            throw new SQLException("Could not read database.properties.", e);
+        }
+    }
+
+    private static String configuredValue(String name, Properties localConfig) throws SQLException {
         String value = System.getenv(name);
         if (value == null || value.trim().isEmpty()) {
-            throw new SQLException(name + " must be configured to connect to the database.");
+            value = localConfig.getProperty(name);
+        }
+        if (value == null || value.trim().isEmpty()) {
+            throw new SQLException(name + " must be set in the environment or database.properties.");
         }
         return value;
     }

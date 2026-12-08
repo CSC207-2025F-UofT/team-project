@@ -52,18 +52,29 @@ public class SpotifyAuthTokenDataAccessObject implements SpotifyAuthTokenDataAcc
             throw new IllegalArgumentException("Spotify authorization timestamp is required.");
         }
 
-        String sql = "INSERT INTO public.spotify_auth_tokens "
-                + "(username, refresh_token, scopes, authorized_at) VALUES (?, ?, ?, ?) "
-                + "ON CONFLICT (username) DO UPDATE SET refresh_token = EXCLUDED.refresh_token, "
-                + "scopes = EXCLUDED.scopes, authorized_at = EXCLUDED.authorized_at";
+        String updateSql = "UPDATE public.spotify_auth_tokens SET refresh_token = ?, scopes = ?, authorized_at = ? "
+                + "WHERE username = ?";
+        String insertSql = "INSERT INTO public.spotify_auth_tokens "
+                + "(username, refresh_token, scopes, authorized_at) VALUES (?, ?, ?, ?)";
         try (Connection connection = UserDataAccessObject.openConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, tokens.getUsername());
-            statement.setString(2, tokens.getRefreshToken());
-            statement.setString(3, tokens.getScopes());
-            statement.setTimestamp(4, Timestamp.from(authorizedAt));
-            if (statement.executeUpdate() != 1) {
-                throw new SQLException("Saving Spotify tokens did not affect exactly one row.");
+                PreparedStatement update = connection.prepareStatement(updateSql)) {
+            update.setString(1, tokens.getRefreshToken());
+            update.setString(2, tokens.getScopes());
+            update.setTimestamp(3, Timestamp.from(authorizedAt));
+            update.setString(4, tokens.getUsername());
+            if (update.executeUpdate() > 0) {
+                return;
+            }
+        }
+
+        try (Connection connection = UserDataAccessObject.openConnection();
+                PreparedStatement insert = connection.prepareStatement(insertSql)) {
+            insert.setString(1, tokens.getUsername());
+            insert.setString(2, tokens.getRefreshToken());
+            insert.setString(3, tokens.getScopes());
+            insert.setTimestamp(4, Timestamp.from(authorizedAt));
+            if (insert.executeUpdate() != 1) {
+                throw new SQLException("Saving Spotify tokens did not insert exactly one row.");
             }
         }
     }

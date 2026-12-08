@@ -14,3 +14,9 @@ CREATE TABLE IF NOT EXISTS public.spotify_music_profiles (
     top_genre TEXT,
     fetched_at TIMESTAMPTZ NOT NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS spotify_auth_tokens_pkey
+    ON public.spotify_auth_tokens(username);
+
+CREATE UNIQUE INDEX IF NOT EXISTS spotify_music_profiles_pkey
+    ON public.spotify_music_profiles(username);

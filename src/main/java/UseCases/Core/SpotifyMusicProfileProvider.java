@@ -14,6 +14,7 @@ import java.util.Optional;
 
 public class SpotifyMusicProfileProvider {
     private static final Duration CACHE_LIFETIME = Duration.ofHours(24);
+    private static final String DEMO_SPOTIFY_USER_ID_PREFIX = "demo-";
 
     private final SpotifyDataAccessInterface spotifyGateway;
     private final SpotifyAuthTokenDataAccessInterface tokenDataAccess;
@@ -45,8 +46,11 @@ public class SpotifyMusicProfileProvider {
 
         Instant now = clock.instant();
         Optional<CachedMusicProfile> cachedProfile = profileDataAccess.findByUsername(username);
-        if (cachedProfile.isPresent() && isFresh(cachedProfile.get().getFetchedAt(), now)) {
-            return cachedProfile.get().getMusicProfile();
+        if (cachedProfile.isPresent()) {
+            MusicProfile musicProfile = cachedProfile.get().getMusicProfile();
+            if (isDemoProfile(musicProfile) || isFresh(cachedProfile.get().getFetchedAt(), now)) {
+                return musicProfile;
+            }
         }
 
         Optional<SpotifyAuthTokens> storedTokens = tokenDataAccess.findByUsername(username);
@@ -76,5 +80,9 @@ public class SpotifyMusicProfileProvider {
         return fetchedAt != null
                 && !fetchedAt.isAfter(now)
                 && fetchedAt.isAfter(now.minus(CACHE_LIFETIME));
+    }
+
+    private static boolean isDemoProfile(MusicProfile profile) {
+        return profile.getUserId() != null && profile.getUserId().startsWith(DEMO_SPOTIFY_USER_ID_PREFIX);
     }
 }

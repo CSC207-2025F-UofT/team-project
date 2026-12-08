@@ -52,24 +52,36 @@ public class SpotifyMusicProfileDataAccessObject implements SpotifyMusicProfileD
             throw new IllegalArgumentException("Spotify profile fetch timestamp is required.");
         }
 
-        String sql = "INSERT INTO public.spotify_music_profiles "
+        String updateSql = "UPDATE public.spotify_music_profiles SET spotify_user_id = ?, top_track = ?, "
+                + "top_artist = ?, top_track_artist = ?, top_genre = ?, fetched_at = ? WHERE username = ?";
+        String insertSql = "INSERT INTO public.spotify_music_profiles "
                 + "(username, spotify_user_id, top_track, top_artist, top_track_artist, top_genre, fetched_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?) "
-                + "ON CONFLICT (username) DO UPDATE SET spotify_user_id = EXCLUDED.spotify_user_id, "
-                + "top_track = EXCLUDED.top_track, top_artist = EXCLUDED.top_artist, "
-                + "top_track_artist = EXCLUDED.top_track_artist, top_genre = EXCLUDED.top_genre, "
-                + "fetched_at = EXCLUDED.fetched_at";
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = UserDataAccessObject.openConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, username);
-            statement.setString(2, profile.getUserId());
-            statement.setString(3, profile.getTopTrack());
-            statement.setString(4, profile.getTopArtist());
-            statement.setString(5, profile.getTopTrackArtist());
-            statement.setString(6, profile.getTopGenre());
-            statement.setTimestamp(7, Timestamp.from(fetchedAt));
-            if (statement.executeUpdate() != 1) {
-                throw new SQLException("Saving Spotify music profile did not affect exactly one row.");
+                PreparedStatement update = connection.prepareStatement(updateSql)) {
+            update.setString(1, profile.getUserId());
+            update.setString(2, profile.getTopTrack());
+            update.setString(3, profile.getTopArtist());
+            update.setString(4, profile.getTopTrackArtist());
+            update.setString(5, profile.getTopGenre());
+            update.setTimestamp(6, Timestamp.from(fetchedAt));
+            update.setString(7, username);
+            if (update.executeUpdate() > 0) {
+                return;
+            }
+        }
+
+        try (Connection connection = UserDataAccessObject.openConnection();
+                PreparedStatement insert = connection.prepareStatement(insertSql)) {
+            insert.setString(1, username);
+            insert.setString(2, profile.getUserId());
+            insert.setString(3, profile.getTopTrack());
+            insert.setString(4, profile.getTopArtist());
+            insert.setString(5, profile.getTopTrackArtist());
+            insert.setString(6, profile.getTopGenre());
+            insert.setTimestamp(7, Timestamp.from(fetchedAt));
+            if (insert.executeUpdate() != 1) {
+                throw new SQLException("Saving Spotify music profile did not insert exactly one row.");
             }
         }
     }

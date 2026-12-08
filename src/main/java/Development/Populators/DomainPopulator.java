@@ -6,6 +6,7 @@ import Entities.Organization;
 import UseCases.Core.UserContainer;
 
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.HashMap;
 
 public class DomainPopulator {
@@ -28,6 +29,8 @@ public class DomainPopulator {
                         userContainer.getUserQuestionnaireData());
                 PopulatorManager.getInstance().getUserMatchingDAO().create(
                         userContainer.getUserMatchingData());
+                PopulatorManager.getInstance().getSpotifyMusicProfileDAO().save(
+                        userContainer.getUsername(), userContainer.getMusicProfile(), Instant.now());
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);

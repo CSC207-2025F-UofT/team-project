@@ -35,6 +35,22 @@ public class SpotifyMusicProfileProviderTest {
     }
 
     @Test
+    public void returnsExpiredDemoCacheWithoutRequiringSpotifyAuthorization() throws SQLException {
+        MusicProfile demoMusic = new MusicProfile("demo-user-id", "Track", "Artist", "Track Artist", "Genre");
+        FakeProfileAccess profiles = new FakeProfileAccess(
+                new CachedMusicProfile(demoMusic, NOW.minusSeconds(7 * 86400)));
+        FakeTokenAccess tokens = new FakeTokenAccess();
+        tokens.tokens = Optional.empty();
+        FakeSpotifyGateway spotify = new FakeSpotifyGateway();
+
+        MusicProfile result = provider(spotify, tokens, profiles).getProfile("user");
+
+        assertSame(demoMusic, result);
+        assertEquals(0, spotify.refreshCalls);
+        assertEquals(0, profiles.saveCalls);
+    }
+
+    @Test
     public void staleCacheRefreshesTokenAndReplacesProfile() throws SQLException {
         FakeProfileAccess profiles = new FakeProfileAccess(
                 new CachedMusicProfile(new MusicProfile("old-id", null, null, null, null), NOW.minusSeconds(86400)));
