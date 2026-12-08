@@ -6,7 +6,7 @@
 - [Project Description](#project-description)
 - [User Stories](#user-stories)
 - [Use Cases](#use-cases)
-  - [Use Case 1: LogIn, SetUsername, SetProfilePicture, CheckLevel](#use-case-1-login-setusername-setprofilepicture-checklevel)
+  - [Use Case 1: Profile](#use-case-1-profile)
   - [Use Case 2: Progress](#use-case-2-progress)
   - [Use Case 3: Create a Journal Entry](#use-case-3-create-a-journal-entry)
   - [Use Case 4: Find a Nearby Side Quest on the Map](#use-case-4-find-a-nearby-side-quest-on-the-map)
