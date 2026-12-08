@@ -46,9 +46,16 @@ public class Event {
     public Optional<GradeInfo> getGrade() { return Optional.ofNullable(grade); }
 
     // Setters
-    public void setGradeWeight(double newWeight) { this.grade.setWeight(newWeight); }
-    public void setGradeTotal(double newTotal) { this.grade.setTotal(newTotal); }
+    public void setGradeWeight(double newWeight) {
+        requireGraded();
+        this.grade.setWeight(newWeight);
+    }
+    public void setGradeTotal(double newTotal) {
+        requireGraded();
+        this.grade.setTotal(newTotal);
+    }
     public void setGradeEarned(Double newEarned) {
+        requireGraded();
         this.grade.setEarned(newEarned);
         // Adding a valid mark (should be valid if got to this point) marks event as completed
         if (newEarned != null) {
@@ -58,6 +65,12 @@ public class Event {
 
 
     // Methods
+    private void requireGraded() {
+        if (this.grade == null) {
+            throw new IllegalStateException("Event is not graded");
+        }
+    }
+
     /*
     Toggle completion of this Event object.
     TODO: Decide if event with mark can be "uncompleted"
