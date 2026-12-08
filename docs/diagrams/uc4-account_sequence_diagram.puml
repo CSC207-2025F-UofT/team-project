@@ -1,0 +1,153 @@
+' Three sequence diagrams in one file: sign up, log in, log out.
+' Each block below renders as its own image.
+
+@startuml CUBLE_Signup_Sequence
+title CUBLE - Sign up
+
+actor User
+participant SignupView
+participant SignupController
+participant SignupInteractor
+participant "userDataAccess\n:MongoUserDataAccessObject" as DAO
+participant SignupPresenter
+participant SignupViewModel
+participant LoginViewModel
+participant ViewManagerModel
+participant ViewManager
+
+User -> SignupView : enters username, password,\nrepeat password; clicks "Sign up"
+SignupView -> SignupController : execute(username, password, repeatPassword)
+SignupController -> SignupInteractor : execute(SignupInputData)
+activate SignupInteractor
+
+alt username is empty
+    SignupInteractor -> SignupPresenter : prepareFailView("Username cannot be empty.")
+else password is empty
+    SignupInteractor -> SignupPresenter : prepareFailView("Password cannot be empty.")
+else passwords don't match
+    SignupInteractor -> SignupPresenter : prepareFailView("Passwords don't match.")
+else username already exists
+    SignupInteractor -> DAO : existsByName(username)
+    DAO --> SignupInteractor : true
+    SignupInteractor -> SignupPresenter : prepareFailView("Username already taken.")
+else valid
+    SignupInteractor -> DAO : existsByName(username)
+    DAO --> SignupInteractor : false
+    SignupInteractor -> DAO : save(new Cuber(username, password))
+    SignupInteractor -> SignupPresenter : prepareSuccessView(SignupOutputData)
+end
+deactivate SignupInteractor
+
+group on failure
+    SignupPresenter -> SignupViewModel : set error, clear passwords;\nfireStateChanged()
+    SignupViewModel -> SignupView : signupStateChanged(state)
+    SignupView -> User : shows error message
+end
+
+group on success
+    SignupPresenter -> LoginViewModel : pre-fill username;\nfireStateChanged()
+    SignupPresenter -> SignupViewModel : setState(new SignupState());\nfireStateChanged()
+    SignupPresenter -> ViewManagerModel : setActiveView("log in")
+    ViewManagerModel -> ViewManager : propertyChange(activeView)
+    ViewManager -> User : shows Log in view
+end
+
+== Back to log in ==
+User -> SignupView : clicks "Back to log in"
+SignupView -> SignupController : switchToLoginView()
+SignupController -> SignupInteractor : switchToLoginView()
+SignupInteractor -> SignupPresenter : switchToLoginView()
+SignupPresenter -> ViewManagerModel : setActiveView("log in")
+ViewManagerModel -> ViewManager : propertyChange(activeView)
+@enduml
+
+
+@startuml CUBLE_Login_Sequence
+title CUBLE - Log in
+
+actor User
+participant LoginView
+participant LoginController
+participant LoginInteractor
+participant "userDataAccess\n:MongoUserDataAccessObject" as DAO
+participant LoginPresenter
+participant LoginViewModel
+participant LoggedInViewModel
+participant ViewManagerModel
+participant ViewManager
+
+User -> LoginView : enters username and password;\nclicks "Log in"
+LoginView -> LoginController : execute(username, password)
+LoginController -> LoginInteractor : execute(LoginInputData)
+activate LoginInteractor
+LoginInteractor -> DAO : existsByName(username)
+DAO --> LoginInteractor : exists
+
+alt user does not exist
+    LoginInteractor -> LoginPresenter : prepareFailView("Invalid username or password.")
+else user exists
+    LoginInteractor -> DAO : get(username)
+    DAO --> LoginInteractor : Cuber
+    alt password does not match
+        LoginInteractor -> LoginPresenter : prepareFailView("Invalid username or password.")
+    else password matches
+        LoginInteractor -> DAO : setCurrentUsername(cuber.getName())
+        LoginInteractor -> LoginPresenter : prepareSuccessView(LoginOutputData)
+    end
+end
+deactivate LoginInteractor
+
+group on failure
+    LoginPresenter -> LoginViewModel : set error, clear password;\nfireStateChanged()
+    LoginViewModel -> LoginView : loginStateChanged(state)
+    LoginView -> User : shows error message
+end
+
+group on success
+    LoginPresenter -> LoggedInViewModel : setState(LoggedInState with username);\nfireStateChanged()
+    LoginPresenter -> LoginViewModel : setState(new LoginState());\nfireStateChanged()
+    LoginPresenter -> ViewManagerModel : setActiveView("logged in")
+    ViewManagerModel -> ViewManager : propertyChange(activeView)
+    ViewManager -> User : shows Logged in view
+end
+
+== Create account ==
+User -> LoginView : clicks "Create account"
+LoginView -> LoginController : switchToSignupView()
+LoginController -> LoginInteractor : switchToSignupView()
+LoginInteractor -> LoginPresenter : switchToSignupView()
+LoginPresenter -> ViewManagerModel : setActiveView("sign up")
+ViewManagerModel -> ViewManager : propertyChange(activeView)
+@enduml
+
+
+@startuml CUBLE_Logout_Sequence
+title CUBLE - Log out
+
+actor User
+participant LoggedInView
+participant LogoutController
+participant LogoutInteractor
+participant "userDataAccess\n:MongoUserDataAccessObject" as DAO
+participant LogoutPresenter
+participant LoggedInViewModel
+participant LoginViewModel
+participant ViewManagerModel
+participant ViewManager
+
+User -> LoggedInView : clicks "Log out"
+LoggedInView -> LogoutController : execute()
+LogoutController -> LogoutInteractor : execute()
+activate LogoutInteractor
+LogoutInteractor -> DAO : getCurrentUsername()
+DAO --> LogoutInteractor : username
+LogoutInteractor -> DAO : setCurrentUsername(null)
+LogoutInteractor -> LogoutPresenter : prepareSuccessView(LogoutOutputData)
+deactivate LogoutInteractor
+
+LogoutPresenter -> LoggedInViewModel : setState(new LoggedInState());\nfireStateChanged()
+LogoutPresenter -> LoginViewModel : setState(new LoginState());\nfireStateChanged()
+LogoutPresenter -> ViewManagerModel : setActiveView("log in")
+ViewManagerModel -> ViewManager : propertyChange(activeView)
+ViewManager -> User : shows blank Log in view
+@enduml
