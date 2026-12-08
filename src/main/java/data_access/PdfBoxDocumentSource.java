@@ -15,6 +15,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import use_case.explain_note.ExplainNoteDataAccessInterface;
 import use_case.highlight_text.HighlightTextFileDataAccessInterface;
 import use_case.import_pdf.ImportPdfFileDataAccessInterface;
 import use_case.navigate_page.NavigatePageDataAccessInterface;
@@ -36,6 +37,7 @@ public final class PdfBoxDocumentSource
         NavigatePageDataAccessInterface,
         SelectTextDataAccessInterface,
         HighlightTextFileDataAccessInterface,
+        ExplainNoteDataAccessInterface,
         AutoCloseable {
   /** Rotation, in degrees, at which a page's width and height swap. */
   private static final int QUARTER_TURN = 90;
