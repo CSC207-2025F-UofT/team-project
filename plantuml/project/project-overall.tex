@@ -1,0 +1,85 @@
+% Whole project: Clean Architecture layers as rows (entities on top), the three features as columns.
+% Route planning, accounts and social, and recommendations with the Routes screen, as wired in app.AppBuilder.
+\documentclass[tikz,border=4pt]{standalone}
+\input{../drawmap/cave-style}
+
+\tikzset{
+  feature title/.style={font=\small\bfseries, align=center},
+  margin label/.style={font=\footnotesize\bfseries, anchor=west, align=left, text width=1.9cm, inner sep=0pt}
+}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Layers, innermost on top, each titled in the left margin.
+  \begin{scope}[on background layer]
+    \filldraw[enterprise layer] (-10.90,3.65) rectangle (10.30,5.20);
+    \filldraw[application layer] (-10.90,1.45) rectangle (10.30,3.45);
+    \filldraw[adapters layer] (-10.90,-0.55) rectangle (10.30,1.25);
+    \filldraw[drivers layer] (-10.90,-3.95) rectangle (10.30,-0.75);
+  \end{scope}
+  \node[margin label, text=CaveYellow!45!black] at (-10.75,4.43) {Enterprise\\Rules};
+  \node[margin label, text=CavePink!65!black] at (-10.75,2.45) {Application\\Business Rules};
+  \node[margin label, text=CaveGreen!55!black] at (-10.75,0.35) {Interface\\Adapters};
+  \node[margin label, text=CaveBlue!65!black] at (-10.75,-2.35) {Frameworks\\\& Drivers};
+
+  \node[feature title] at (-5.20,5.55) {Route planning (Atilla)};
+  \node[feature title] at (1.20,5.55) {Accounts and social (James)};
+  \node[feature title] at (7.10,5.55) {Recommendations (Daniel)};
+
+  % Route planning: full Clean Architecture slice with controllers, presenters and a view model.
+  \node[cave entity, text width=5.0cm] (aent) at (-5.20,4.43) {Entities\\Route, Geolocation, GeolocationPoint};
+  \node[cave usecase, text width=5.2cm] (auc) at (-5.20,2.45)
+    {Use cases\\add\_waypoint, move\_waypoint,\\find\_path, look\_up\_place\_name,\\save\_route};
+  \node[cave adapter, text width=2.7cm] (aia) at (-6.95,0.35) {Controllers\\+ presenters\\+ view model};
+  \node[cave framework, text width=2.7cm] (aview) at (-6.95,-1.75) {Swing views\\MapView, RouteMap,\\WaypointListPanel};
+  \node[cave framework, text width=2.2cm] (adao) at (-3.70,-1.75) {DAOs\\BRouter,\\Nominatim,\\MongoDB: Routes};
+
+  % Accounts and social: views call the interactors directly for now.
+  \node[cave entity, text width=1.6cm] (jent) at (1.20,4.43) {Entities\\User};
+  \node[cave usecase, text width=5.2cm] (juc) at (1.20,2.45)
+    {Use cases\\signup, login, search\_users,\\add\_friend, list\_friends,\\view\_stats};
+  \node[cave framework, text width=2.2cm] (jview) at (-0.30,-1.75) {Swing views\\Login, Landing,\\Stats, Friends};
+  \node[cave framework, text width=2.4cm] (jdao) at (2.70,-1.75) {DAO\\MongoDB: Users,\\reads Routes};
+
+  % Recommendations: the Routes screen goes through a controller, presenter and view model;
+  % the SeedData console tool still drives the algorithms directly.
+  \node[cave entity, text width=3.6cm] (dent) at (7.10,4.43) {Entities\\Walker, WalkRoute, GeoPoint};
+  \node[cave usecase, text width=5.2cm] (duc) at (7.10,2.45)
+    {Use cases\\recommend\_routes, which runs\\recommendation: Recommendation-\\Interactor + similarity strategies};
+  \node[cave adapter, text width=2.7cm] (dia) at (5.60,0.35) {Controller\\+ presenter\\+ view model};
+  \node[cave framework, text width=2.2cm] (dview) at (5.60,-1.75) {Swing view\\Routes: 3 tabs\\on a RouteMap};
+  \node[cave framework, text width=2.2cm] (ddao) at (8.90,-1.75) {DAO\\MongoDB: Users,\\Routes};
+  \node[cave framework, text width=2.0cm] (seed) at (7.55,-3.25) {SeedData\\console tool};
+
+  \node[cave framework, text width=10.2cm] at (-1.20,-3.25)
+    {Composition root: Main reads MONGO\_URI and builds the DAOs;\\AppBuilder injects them and switches screens:\\Login $\rightarrow$ Landing $\rightarrow$ Map / Routes / Stats / Friends};
+
+  % Route planning arrows.
+  \draw[cave arrow] (aview.north) -- (aia.south);
+  \draw[cave arrow] (aia.north -| -7.85,0) -- (auc.south -| -7.85,0) node[arrow label, pos=0.3, right] {input\\boundary};
+  \draw[cave implements] (aia.north -| -6.15,0) -- (auc.south -| -6.15,0)
+    node[arrow label, pos=0.3, right] {output\\boundary};
+  \draw[cave implements] (adao.north) -- (adao.north |- auc.south)
+    node[arrow label, pos=0.8, right] {data access\\interfaces};
+  \draw[cave arrow] (auc.north) -- (aent.south);
+
+  % Accounts and social arrows; view_stats also reads the planner's Route entity.
+  \draw[cave arrow] (jview.north) -- (jview.north |- juc.south);
+  \draw[cave implements] (jdao.north) -- (jdao.north |- juc.south)
+    node[arrow label, pos=0.8, right] {data access\\interfaces};
+  \draw[cave arrow] (juc.north) -- (jent.south);
+  \draw[cave arrow] (juc.north -| -1.20,0) |- (aent.east) node[arrow label, pos=0.75, above] {view\_stats\\reads Route};
+
+  % Recommendations arrows.
+  \draw[cave arrow] (dview.north) -- (dia.south);
+  \draw[cave arrow] (dia.north -| 4.85,0) -- (duc.south -| 4.85,0) node[arrow label, pos=0.3, right] {input\\boundary};
+  \draw[cave implements] (dia.north -| 6.35,0) -- (duc.south -| 6.35,0)
+    node[arrow label, pos=0.3, right] {output\\boundary};
+  \draw[cave arrow] (seed.north) -- (seed.north |- duc.south);
+  \draw[cave implements] (ddao.north) -- (ddao.north |- duc.south)
+    node[arrow label, pos=0.8, right] {data access\\interface};
+  \draw[cave arrow] (duc.north) -- (dent.south);
+
+  \cavelegend{-10.80,-4.40}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,65 @@
+@startuml add_waypoint_sequence
+!include style.iuml
+title Add Waypoint: the user clicks the map (Swing event thread)
+
+actor User
+box "Frameworks & Drivers" $DRIVERS
+  participant RouteMap
+  participant MapView
+end box
+box "Interface Adapters" $ADAPTERS
+  participant AddWaypointController as AWC
+  participant RoutePlannerPresenter as RPP
+  participant RoutePlannerViewModel as VM
+  participant RoutePlannerState as RS
+end box
+box "Application Business Rules" $APPLICATION
+  participant AddWaypointInteractor as AWI
+end box
+box "Enterprise Business Rules" $ENTERPRISE
+  participant Route
+end box
+
+User -> RouteMap : click on the map
+activate RouteMap
+RouteMap -> MapView : addWaypoint(latitude, longitude)
+activate MapView
+MapView -> AWC : execute(latitude, longitude)
+activate AWC
+AWC -> AWI : execute(AddWaypointInputData)
+activate AWI
+
+alt Geolocation.isValid(latitude, longitude)
+  AWI -> Route : addMainWaypoint(new Geolocation(...))
+  AWI -> Route : getMainWaypoints()
+  Route --> AWI : List<Geolocation>
+  AWI -> RPP : prepareSuccessView(AddWaypointOutputData)
+  activate RPP
+  RPP -> VM : getState()
+  VM --> RPP : RoutePlannerState
+  RPP -> RS : setWaypoints(Start / Stop n / End items)
+  RPP -> VM : notifyStateChanged()
+  activate VM
+  VM -> MapView : stateChanged()
+  MapView -> VM : getState()
+  VM --> MapView : RoutePlannerState
+  MapView -> MapView : redraw(): pins and list
+  note right of MapView : redraw() also queues a place-name\nlookup for each new waypoint
+  VM --> RPP
+  deactivate VM
+  RPP --> AWI
+  deactivate RPP
+else outside the map
+  AWI -> RPP : prepareFailView("That point is outside the map.")
+end
+
+AWI --> AWC
+deactivate AWI
+AWC --> MapView
+deactivate AWC
+MapView -> MapView : findPathInBackground()
+note right of MapView : continues in\nfind_path_sequence
+MapView --> RouteMap
+deactivate MapView
+deactivate RouteMap
+@enduml

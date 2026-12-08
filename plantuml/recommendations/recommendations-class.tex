@@ -1,0 +1,86 @@
+% Routes screen and recommendations: class diagram with every class named, grouped by role.
+% Dependency inversion: the controller calls an input boundary that the interactor implements; the
+% interactors call an output boundary, a data access interface and a similarity strategy, all implemented
+% outside them.
+\documentclass[tikz,border=4pt]{standalone}
+\input{../drawmap/cave-style}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \begin{scope}[on background layer]
+    \filldraw[adapters layer] (-8.70,-2.20) rectangle (-4.20,5.10);
+    \filldraw[application layer] (-4.00,-2.20) rectangle (8.45,5.10);
+    \filldraw[enterprise layer] (8.65,-2.20) rectangle (11.50,5.10);
+    \filldraw[drivers layer] (-8.70,-4.60) rectangle (11.50,-2.40);
+  \end{scope}
+  \node[layer label, text=CaveGreen!55!black] at (-8.50,4.93) {Interface Adapters};
+  \node[layer label, text=CavePink!65!black] at (-3.80,4.93) {Application Business Rules};
+  \node[layer label, text=CaveYellow!45!black] at (8.80,4.93) {Enterprise Rules};
+  \node[layer label, text=CaveBlue!65!black] at (-3.85,-2.57) {Frameworks \& Drivers};
+
+  % Interface adapters.
+  \node[uml green, text width=3.6cm] (controllers) at (-6.30,3.55)
+    {\textbf{Controller}\nodepart{second}RecommendationsController};
+  \node[uml green, text width=3.6cm] (presenters) at (-6.30,1.55)
+    {\textbf{Presenter}\nodepart{second}RecommendationsPresenter (turns scores into labels like
+      ``Similar: Lakeshore loop (87\% match)'')};
+  \node[uml green, text width=3.6cm] (viewmodel) at (-6.30,-1.00)
+    {\textbf{View model}\nodepart{second}RecommendationsViewModel with its nested RouteItem record;
+      MapPoint (shared with the planner)};
+
+  % Use cases: recommend_routes, and the recommendation algorithms it runs.
+  \node[uml pink, text width=3.85cm] (input) at (-1.80,3.55)
+    {\textit{\guillemotleft interface\guillemotright}\\\textbf{Input boundary}\nodepart{second}
+      RecommendRoutesInputBoundary};
+  \node[uml pink, text width=3.85cm] (output) at (-1.80,1.55)
+    {\textit{\guillemotleft interface\guillemotright}\\\textbf{Output boundary / data}\nodepart{second}
+      RecommendRoutesOutputBoundary; RecommendRoutesOutputData};
+  \node[uml pink, text width=3.4cm] (interactors) at (2.55,2.55)
+    {\textbf{Interactors}\nodepart{second}RecommendRoutesInteractor (recommend\_routes);
+      RecommendationInteractor (recommendation)};
+  \node[uml pink, text width=3.9cm] (access) at (2.55,-0.90)
+    {\textit{\guillemotleft interface\guillemotright}\\\textbf{Data access interface}\nodepart{second}
+      RecommendationDataAccessInterface};
+  \node[uml pink, text width=3.1cm] (strategy) at (6.60,2.55)
+    {\textit{\guillemotleft interface\guillemotright}\\\textbf{Strategy}\nodepart{second}
+      RouteSimilarityStrategy};
+  \node[uml pink, text width=3.1cm] (algorithms) at (6.60,0.55)
+    {\textbf{Algorithms}\nodepart{second}FrechetRouteSimilarity; WalkerSimilarity; GeoMath};
+  \node[uml pink, text width=3.1cm] (results) at (6.60,-1.15)
+    {\textbf{Results}\nodepart{second}Catalog; ScoredRoute; ScoredWalker};
+
+  % Entities.
+  \node[uml yellow, text width=2.2cm] (entities) at (9.97,2.55)
+    {\textbf{Entities}\nodepart{second}Walker; WalkRoute; GeoPoint};
+
+  % Frameworks and drivers.
+  \node[uml blue, text width=3.6cm] (views) at (-6.30,-3.55)
+    {\textbf{View}\nodepart{second}RecommendationsView; RouteMap (Swing + JMapViewer)};
+  \node[uml blue, text width=3.9cm] (daos) at (2.55,-3.55)
+    {\textbf{Data access object}\nodepart{second}MongoRecommendationDataAccess (reads Users and Routes,
+      writes Recommendations)};
+  \node[uml blue, text width=3.1cm] (seed) at (6.60,-3.55)
+    {\textbf{Console tool}\nodepart{second}SeedData (fills the database and runs the algorithms)};
+  \node[uml blue, text width=2.2cm] (root) at (9.97,-3.55)
+    {\textbf{Composition root}\nodepart{second}Main; AppBuilder};
+
+  % Request: the view calls the controller, which calls the input boundary the interactor implements.
+  \draw[cave arrow] (views.west) -- (-8.52,-3.55) |- (controllers.west);
+  \draw[cave arrow] (controllers.east) -- (input.west |- controllers.east);
+  \draw[cave implements] (interactors.west |- 0,3.10) -- (input.east |- 0,3.10);
+  % Work: entities, the data access interface (implemented by the DAO) and the similarity strategy.
+  \draw[cave arrow] (interactors.north) |- (entities.north |- 0,4.55) -- (entities.north);
+  \draw[cave arrow] (interactors.south) -- (access.north);
+  \draw[cave implements] (daos.north) -- (access.south);
+  \draw[cave arrow] (interactors.east |- strategy.west) -- (strategy.west);
+  \draw[cave implements] (algorithms.north) -- (strategy.south);
+  \draw[cave arrow] (seed.north) -- (results.south) node[arrow label, pos=0.3, right] {prints};
+  % Response: the interactor calls the output boundary; the presenter implements it and updates the view model.
+  \draw[cave arrow] (interactors.west |- 0,2.00) -- (output.east |- 0,2.00);
+  \draw[cave implements] (presenters.east) -- (output.west |- presenters.east);
+  \draw[cave arrow] (presenters.south) -- (viewmodel.north);
+  \draw[cave arrow] (views.north) -- (viewmodel.south);
+
+  \cavelegend{-8.60,-5.05}
+\end{tikzpicture}
+\end{document}

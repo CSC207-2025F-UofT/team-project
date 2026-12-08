@@ -1,0 +1,78 @@
+% Route planner: class diagram with every class named, grouped by role.
+% Dependency inversion: controllers call input boundaries that interactors implement; interactors call
+% output boundaries and data access interfaces that presenters and data access objects implement.
+\documentclass[tikz,border=4pt]{standalone}
+\input{cave-style}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \begin{scope}[on background layer]
+    \filldraw[adapters layer] (-8.70,-2.20) rectangle (-4.20,5.60);
+    \filldraw[application layer] (-4.00,-2.20) rectangle (4.95,5.60);
+    \filldraw[enterprise layer] (5.15,-2.20) rectangle (8.70,5.60);
+    \filldraw[drivers layer] (-8.70,-4.50) rectangle (8.70,-2.40);
+  \end{scope}
+  \node[layer label, text=CaveGreen!55!black] at (-8.50,5.43) {Interface Adapters};
+  \node[layer label, text=CavePink!65!black] at (-3.80,5.43) {Application Business Rules};
+  \node[layer label, text=CaveYellow!45!black] at (5.30,5.43) {Enterprise Rules};
+  \node[layer label, text=CaveBlue!65!black] at (-3.85,-2.57) {Frameworks \& Drivers};
+
+  % Interface adapters.
+  \node[uml green, text width=3.6cm] (controllers) at (-6.30,4.15)
+    {\textbf{Controllers}\nodepart{second}AddWaypointController; MoveWaypointController;
+      FindPathController; LookUpPlaceNameController; SaveRouteController};
+  \node[uml green, text width=3.6cm] (presenters) at (-6.30,0.90)
+    {\textbf{Presenters}\nodepart{second}RoutePlannerPresenter; RoutePathPresenter; SaveRoutePresenter};
+  \node[uml green, text width=3.6cm] (viewmodel) at (-6.30,-1.15)
+    {\textbf{View model}\nodepart{second}RoutePlannerViewModel; RoutePlannerViewModelListener;
+      RoutePlannerState; WaypointItem; MapPoint};
+
+  % Use cases: the interactors and the interfaces they own.
+  \node[uml pink, text width=3.85cm] (input) at (-1.90,3.60)
+    {\textit{\guillemotleft interface\guillemotright}\\\textbf{Input boundaries / data}\nodepart{second}
+      AddWaypointInputBoundary; MoveWaypointInputBoundary; FindPathInputBoundary;
+      LookUpPlaceNameInputBoundary; SaveRouteInputBoundary; AddWaypointInputData; MoveWaypointInputData;
+      LookUpPlaceNameInputData; SaveRouteInputData};
+  \node[uml pink, text width=3.85cm] (output) at (-1.90,0.40)
+    {\textit{\guillemotleft interface\guillemotright}\\\textbf{Output boundaries / data}\nodepart{second}
+      AddWaypointOutputBoundary; MoveWaypointOutputBoundary; FindPathOutputBoundary;
+      LookUpPlaceNameOutputBoundary; SaveRouteOutputBoundary; AddWaypointOutputData;
+      MoveWaypointOutputData; FindPathOutputData; LookUpPlaceNameOutputData; SaveRouteOutputData};
+  \node[uml pink, text width=3.6cm] (interactors) at (2.75,2.10)
+    {\textbf{Interactors}\nodepart{second}AddWaypointInteractor; MoveWaypointInteractor;
+      FindPathInteractor; LookUpPlaceNameInteractor; SaveRouteInteractor};
+  \node[uml pink, text width=3.6cm] (access) at (2.75,-0.90)
+    {\textit{\guillemotleft interface\guillemotright}\\\textbf{Data access interfaces}\nodepart{second}
+      RoutingDataAccessInterface; PlaceNameDataAccessInterface; SaveRouteDataAccessInterface};
+
+  % Entities.
+  \node[uml yellow, text width=2.6cm] (entities) at (6.90,2.10)
+    {\textbf{Entities}\nodepart{second}Route; Geolocation; GeolocationPoint};
+
+  % Frameworks and drivers.
+  \node[uml blue, text width=3.6cm] (views) at (-6.30,-3.50)
+    {\textbf{Views}\nodepart{second}MapView; RouteMap; WaypointListPanel; PinMarker; PathLine
+      (Swing + JMapViewer)};
+  \node[uml blue, text width=5.0cm] (daos) at (2.75,-3.50)
+    {\textbf{Data access objects}\nodepart{second}BRouterRoutingDataAccessObject;
+      NominatimPlaceNameDataAccessObject; MongoRouteDataAccessObject};
+  \node[uml blue, text width=2.6cm] (root) at (6.90,-3.50)
+    {\textbf{Composition root}\nodepart{second}Main; AppBuilder (wires every layer)};
+
+  % Request: views call controllers, which call input boundaries that the interactors implement.
+  \draw[cave arrow] (views.west) -- (-8.52,-3.50) |- (controllers.west);
+  \draw[cave arrow] (controllers.east) -- (input.west |- controllers.east);
+  \draw[cave implements] (interactors.west |- 0,2.70) -- (input.east |- 0,2.70);
+  % Work: interactors use entities and their data access interfaces, which the data access objects implement.
+  \draw[cave arrow] (interactors.east) -- (entities.west);
+  \draw[cave arrow] (interactors.south) -- (access.north);
+  \draw[cave implements] (daos.north) -- (access.south);
+  % Response: interactors call output boundaries, which presenters implement; presenters update the view model.
+  \draw[cave arrow] (interactors.west |- 0,1.50) -- (output.east |- 0,1.50);
+  \draw[cave implements] (presenters.east) -- (output.west |- presenters.east);
+  \draw[cave arrow] (presenters.south) -- (viewmodel.north);
+  \draw[cave arrow] (views.north) -- (viewmodel.south);
+
+  \cavelegend{-8.60,-4.95}
+\end{tikzpicture}
+\end{document}

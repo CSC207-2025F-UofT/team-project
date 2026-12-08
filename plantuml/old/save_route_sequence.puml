@@ -1,0 +1,78 @@
+@startuml save_route_sequence
+!include style.iuml
+title Save Route: the user presses "Save route"
+
+actor User
+box "Frameworks & Drivers" $DRIVERS
+  participant WaypointListPanel as WLP
+  participant MapView
+  participant "routeTasks\n: ExecutorService" as RT
+end box
+box "Interface Adapters" $ADAPTERS
+  participant SaveRouteController as SRC
+  participant SaveRoutePresenter as SRP
+  participant RoutePlannerViewModel as VM
+end box
+box "Application Business Rules" $APPLICATION
+  participant SaveRouteInteractor as SRI
+end box
+box "Enterprise Business Rules" $ENTERPRISE
+  participant Route
+end box
+box "Frameworks & Drivers" $DRIVERS
+  participant MongoRouteDataAccessObject as DAO
+  database "MongoDB Atlas" as DB
+end box
+
+User -> WLP : press "Save route"
+WLP -> MapView : saveRoute()
+activate MapView
+MapView -> User : JOptionPane "Route name:" (last saved name filled in)
+User --> MapView : name (Cancel does nothing)
+MapView -> VM : getState().getUsername()
+note right of VM : the logged-in user, put\nthere by AppBuilder after log in
+MapView -> RT : submit(() -> saveRouteController.execute(name, username))
+deactivate MapView
+note right of RT : same thread as path finding, so the\nsave includes the newest path
+
+activate RT
+RT -> SRC : execute(name, username)
+activate SRC
+SRC -> SRI : execute(SaveRouteInputData)
+activate SRI
+
+alt blank name
+  SRI -> SRP : prepareFailView("Give the route a name to save it.")
+else no path planned yet
+  SRI -> SRP : prepareFailView("Plan a route with a start and an end before saving.")
+else name given and a path planned
+  SRI -> Route : setName(name)
+  SRI -> DAO : save(route, username)
+  activate DAO
+  DAO -> Route : getId(), getName(), getMainWaypoints(),\ngetGeolocationPoints(), getAverageGeolocation()
+  DAO -> DB : Users.find(username) -> owner _id
+  DAO -> DB : Routes.updateOne(_id, $set fields,\n$setOnInsert ownerId + counters, upsert)
+  DAO -> DB : Users.updateOne(owner, addToSet savedRoutes)
+  DB --> DAO
+  DAO --> SRI : route id
+  deactivate DAO
+  SRI -> Route : setId(route id)
+  SRI -> SRP : prepareSuccessView(SaveRouteOutputData)
+  note right of SRI : if the database cannot be reached or the user is missing,\nthe DAO throws IOException and the interactor calls prepareFailView
+end
+
+SRP -> VM : getState().setRouteName / setSaveStatus / setError
+SRP -> VM : notifyStateChanged()
+activate VM
+VM -> MapView : stateChanged()
+MapView -> MapView : SwingUtilities.invokeLater(redraw)
+note right of MapView : shows Saved "name" or the\nerror in red under the list
+VM --> SRP
+deactivate VM
+SRP --> SRI
+SRI --> SRC
+deactivate SRI
+SRC --> RT
+deactivate SRC
+deactivate RT
+@enduml

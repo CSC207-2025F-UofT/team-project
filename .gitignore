@@ -36,3 +36,21 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Personal Windows Setup ###
+mvn.bat
+
+### Other ###
+.claude
+
+
+### Diagrams ###
+#plantuml/
+### Node.js (not used by this project) ###
+node_modules/
+package.json
+package-lock.json
+
+### Secrets: IntelliJ stores run configs (with MONGO_URI) here ###
+.idea/workspace.xml
+.env

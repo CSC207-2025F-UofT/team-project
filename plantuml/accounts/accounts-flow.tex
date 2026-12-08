@@ -1,0 +1,45 @@
+% Accounts and social: request-to-response flow across the Clean Architecture layers.
+% The views call the interactors directly and use their return values; the interactors own their
+% data access interfaces, which the user data access objects implement.
+\documentclass[tikz,border=4pt]{standalone}
+\input{../drawmap/cave-style}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \begin{scope}[on background layer]
+    \filldraw[application layer] (-3.25,-1.55) rectangle (4.65,2.65);
+    \filldraw[enterprise layer] (4.85,-1.55) rectangle (8.05,2.65);
+    \filldraw[drivers layer] (-3.25,-3.45) rectangle (8.05,-1.75);
+  \end{scope}
+  \node[layer label, text=CavePink!65!black] at (-3.05,2.48) {Application Business Rules};
+  \node[layer label, text=CaveYellow!45!black] at (5.00,2.48) {Enterprise Rules};
+  \node[layer label, text=CaveBlue!65!black] at (4.70,-1.92) {Frameworks \& Drivers};
+
+  % Use cases: the interactors, what they hand back, and the interface each one owns.
+  \node[cave usecase, text width=2.3cm] (results) at (-1.80,1.25)
+    {Return values\\User, names,\\a message or\\ViewStatsResult};
+  \node[cave usecase, text width=3.5cm, minimum height=1.8cm] (interactor) at (2.55,1.02)
+    {Interactors\\Signup, Login,\\SearchUsers, AddFriend,\\ListFriends, ViewStats};
+  \node[cave usecase, text width=3.5cm] (access) at (2.55,-0.80)
+    {\guillemotleft interface\guillemotright\ Data access\\one per use case};
+  \node[cave entity, text width=2.65cm] (entities) at (6.45,1.02) {User\\Route (for stats)};
+
+  % Frameworks and drivers.
+  \node[cave framework, text width=2.3cm] (views) at (-1.80,-2.75) {Swing views\\Login, Stats,\\Friends};
+  \node[cave framework, text width=4.6cm] (daos) at (2.55,-2.75)
+    {MongoUserDataAccessObject\\InMemoryUserDataAccessObject};
+
+  % Request: a view calls an interactor's execute(...) directly.
+  \draw[cave arrow] (views.north -| -1.10,0) |- (interactor.west |- 0,0.20)
+    node[arrow label, pos=0.75, above] {execute(...)};
+  % Work: the interactor uses entities and its data access interface; the data access objects implement it.
+  \draw[cave arrow] (interactor.east) -- (entities.west);
+  \draw[cave arrow] (interactor.south) -- (access.north);
+  \draw[cave implements] (daos.north) -- (access.south);
+  % Response: the interactor returns a value (or throws on bad input), which the view shows.
+  \draw[cave arrow] (interactor.west |- results.east) -- (results.east) node[arrow label, midway, above] {returns};
+  \draw[cave arrow] (views.north -| -2.40,0) -- (results.south -| -2.40,0) node[arrow label, midway, left] {shows};
+
+  \cavelegend{-3.20,-3.90}
+\end{tikzpicture}
+\end{document}

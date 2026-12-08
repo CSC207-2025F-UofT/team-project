@@ -1,0 +1,144 @@
+@startuml save_route
+!include style.iuml
+allowmixing
+title Save Route use case (store the planned route in MongoDB)
+left to right direction
+
+package "Frameworks & Drivers" $DRIVERS {
+  class MapView {
+    -viewModel : RoutePlannerViewModel
+    -saveRouteController : SaveRouteController
+    -routeTasks : ExecutorService
+    +setSaveRouteController(SaveRouteController) : void
+    +stateChanged() : void
+    -saveRoute() : void
+  }
+  class MongoRouteDataAccessObject {
+    -database : MongoDatabase
+    +save(Route, String) : String
+    -{static} geoJson(Geolocation) : Document
+  }
+  database "MongoDB Atlas\nStravaClone.Routes" as RoutesCollection
+  database "MongoDB Atlas\nStravaClone.Users" as UsersCollection
+}
+
+package "Interface Adapters" $ADAPTERS {
+  class SaveRouteController {
+    -saveRouteInteractor : SaveRouteInputBoundary
+    +execute(String, String) : void
+  }
+  class SaveRoutePresenter {
+    -viewModel : RoutePlannerViewModel
+    +prepareSuccessView(SaveRouteOutputData) : void
+    +prepareFailView(String) : void
+  }
+  class RoutePlannerViewModel {
+    -listeners : List<RoutePlannerViewModelListener>
+    -state : RoutePlannerState
+    +getState() : RoutePlannerState
+    +addListener(RoutePlannerViewModelListener) : void
+    +notifyStateChanged() : void
+  }
+  interface RoutePlannerViewModelListener {
+    +stateChanged() : void
+  }
+  class RoutePlannerState <<DS>> {
+    -username : String
+    -routeName : String
+    -saveStatus : String
+    -error : String
+    +getUsername() : String
+    +setUsername(String) : void
+    +getRouteName() : String
+    +setRouteName(String) : void
+    +setSaveStatus(String) : void
+    +setError(String) : void
+  }
+}
+
+package "Application Business Rules" $APPLICATION {
+  class SaveRouteInputData <<DS>> {
+    -name : String
+    -username : String
+    ~getName() : String
+    ~getUsername() : String
+  }
+  interface SaveRouteInputBoundary {
+    +execute(SaveRouteInputData) : void
+  }
+  class SaveRouteInteractor {
+    -route : Route
+    -routeDataAccess : SaveRouteDataAccessInterface
+    -presenter : SaveRouteOutputBoundary
+    +execute(SaveRouteInputData) : void
+  }
+  interface SaveRouteOutputBoundary {
+    +prepareSuccessView(SaveRouteOutputData) : void
+    +prepareFailView(String) : void
+  }
+  class SaveRouteOutputData <<DS>> {
+    -routeId : String
+    -name : String
+    +getRouteId() : String
+    +getName() : String
+  }
+  interface SaveRouteDataAccessInterface {
+    +save(Route, String) : String
+  }
+}
+
+package "Enterprise Business Rules" $ENTERPRISE {
+  class Route {
+    -id : String
+    -name : String
+    -mainWaypoints : List<Geolocation>
+    -geolocationPoints : List<GeolocationPoint>
+    -runDuration : long
+    -completionCount : int
+    +getId() : String
+    +setId(String) : void
+    +setName(String) : void
+    +getGeolocationPoints() : List<GeolocationPoint>
+    +getAverageGeolocation() : Optional<Geolocation>
+  }
+  class GeolocationPoint {
+    -location : Geolocation
+    -timestamp : Instant
+  }
+  class Geolocation {
+    -latitude : double
+    -longitude : double
+  }
+}
+
+note bottom of SaveRouteInteractor
+  Saving again updates the same document:
+  the id from the first save is kept in the Route.
+  The owner is the logged-in user, put in
+  RoutePlannerState by AppBuilder after log in.
+end note
+
+MapView ..|> RoutePlannerViewModelListener
+MapView --> "1" SaveRouteController : saveRouteController
+MapView --> "1" RoutePlannerViewModel : viewModel
+SaveRouteController --> "1" SaveRouteInputBoundary : saveRouteInteractor
+SaveRouteController ..> SaveRouteInputData : <<create>>
+SaveRouteInputBoundary ..> SaveRouteInputData
+SaveRouteInteractor ..|> SaveRouteInputBoundary
+SaveRouteInteractor --> "1" SaveRouteOutputBoundary : presenter
+SaveRouteInteractor --> "1" SaveRouteDataAccessInterface : routeDataAccess
+SaveRouteInteractor --> "1" Route : route
+SaveRouteInteractor ..> SaveRouteOutputData : <<create>>
+SaveRouteOutputBoundary ..> SaveRouteOutputData
+SaveRouteDataAccessInterface ..> Route
+MongoRouteDataAccessObject ..|> SaveRouteDataAccessInterface
+MongoRouteDataAccessObject --> RoutesCollection : upsert
+MongoRouteDataAccessObject --> UsersCollection : find owner,\naddToSet savedRoutes
+SaveRoutePresenter ..|> SaveRouteOutputBoundary
+SaveRoutePresenter --> "1" RoutePlannerViewModel : viewModel
+RoutePlannerViewModel --> "1" RoutePlannerState : state
+RoutePlannerViewModel --> "*" RoutePlannerViewModelListener : listeners
+Route --> "*" Geolocation : mainWaypoints
+Route --> "*" GeolocationPoint : geolocationPoints
+GeolocationPoint --> "1" Geolocation : location
+@enduml

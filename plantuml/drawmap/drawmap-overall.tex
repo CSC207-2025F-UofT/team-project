@@ -1,0 +1,37 @@
+% Route planner: overall Clean Architecture.
+% Dependency inversion: the use cases own their boundaries and data access interfaces, so presenters and
+% data access objects implement them and every dependency points inwards.
+\documentclass[tikz,border=4pt]{standalone}
+\input{cave-style}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm, every node/.append style={font=\footnotesize\bfseries, minimum height=1.0cm}]
+  % Policy at the centre.
+  \node[cave entity, text width=3.8cm] (entities) at (0,2.30) {Entities\\Route, Geolocation, GeolocationPoint};
+  \node[cave usecase, text width=5.2cm] (usecases) at (0,0.20)
+    {Use cases\\interactors, plus the input/output boundaries\\and data access interfaces they own};
+
+  % Interface adapters and the Swing views.
+  \node[cave adapter, text width=3.6cm] (controllers) at (-6.80,0.85) {Controllers};
+  \node[cave adapter, text width=3.6cm] (presenters) at (-6.80,-0.45) {Presenters\\+ view model};
+  \node[cave framework, text width=3.6cm] (views) at (-6.80,-2.40) {Swing views\\MapView, RouteMap,\\WaypointListPanel};
+
+  % Data access objects and the composition root.
+  \node[cave framework, text width=3.6cm] (daos) at (6.80,0.20) {Data access objects\\BRouter, Nominatim,\\MongoDB};
+  \node[cave framework, text width=3.6cm] (root) at (6.80,-2.40) {Composition root\\Main + AppBuilder};
+
+  \draw[cave arrow] (usecases.north) -- (entities.south);
+  \draw[cave arrow] (controllers.east) -- (usecases.west |- controllers.east)
+    node[arrow label, midway, above] {calls\\input boundary};
+  \draw[cave implements] (presenters.east) -- (usecases.west |- presenters.east)
+    node[arrow label, midway, below] {implements\\output boundary};
+  \draw[cave implements] (daos.west) -- (usecases.east)
+    node[arrow label, midway, above=2pt] {implements\\data access\\interface};
+  \draw[cave arrow] (views.north) -- (presenters.south) node[arrow label, midway, right] {observes\\view model};
+  \draw[cave arrow] (views.west) -- ++(-0.35,0) |- (controllers.west);
+  \draw[cave arrow] (root.north) -- (daos.south) node[arrow label, midway, right] {creates};
+  \draw[cave arrow] (root.west) -- (views.east) node[arrow label, midway, above] {creates and wires every layer};
+
+  \cavelegend{-8.30,-3.60}
+\end{tikzpicture}
+\end{document}
