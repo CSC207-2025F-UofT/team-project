@@ -19,6 +19,7 @@ public class Main {
                 .addSongCollectionView()
                 .addLibraryView()
                 .addGeneratePlaylistView()
+                .addAnalyzeTracksView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()
@@ -26,6 +27,7 @@ public class Main {
                 .addSearchTracksUseCase()
                 .addLibraryUseCase(likedSongsDao)
                 .addGeneratePlaylistUseCase(likedSongsDao)
+                .addAnalyzeTracksUseCase()
                 .build();
 
         application.pack();

@@ -12,6 +12,9 @@ import entity.Song;
 import entity.SpotifyConnection;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.analyze_tracks.AnalyzeTracksController;
+import interface_adapter.analyze_tracks.AnalyzeTracksPresenter;
+import interface_adapter.analyze_tracks.AnalyzeTracksViewModel;
 import interface_adapter.connect_spotify.ConnectSpotifyController;
 import interface_adapter.connect_spotify.ConnectSpotifyPresenter;
 import interface_adapter.disconnect_spotify.DisconnectSpotifyController;
@@ -38,6 +41,9 @@ import java.util.function.Supplier;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
+import use_case.analyze_tracks.AnalyzeTracksInputBoundary;
+import use_case.analyze_tracks.AnalyzeTracksInteractor;
+import use_case.analyze_tracks.AnalyzeTracksOutputBoundary;
 import use_case.common.CurrentUserDataAccessInterface;
 import use_case.connect_spotify.ConnectSpotifyInputBoundary;
 import use_case.connect_spotify.ConnectSpotifyInteractor;
@@ -68,6 +74,7 @@ import use_case.search_tracks.SearchTracksOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import view.AnalyzeTracksView;
 import view.GeneratePlaylistView;
 import view.LoggedInView;
 import view.LoginView;
@@ -134,6 +141,8 @@ public class AppBuilder {
 
     private GeneratePlaylistViewModel generatePlaylistViewModel;
     private GeneratePlaylistView generatePlaylistView;
+    private AnalyzeTracksViewModel analyzeTracksViewModel;
+    private AnalyzeTracksView analyzeTracksView;
     private LibraryViewModel libraryViewModel;
     private LibraryView libraryView;
     private LibraryController libraryController;
@@ -384,6 +393,57 @@ public class AppBuilder {
                         });
 
         generatePlaylistView.setGeneratePlaylistController(controller);
+        return this;
+    }
+
+    /**
+     * Adds the Analyze Tracks view, with a Back button that returns to the Logged In View.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAnalyzeTracksView() {
+        analyzeTracksViewModel = new AnalyzeTracksViewModel();
+        analyzeTracksView = new AnalyzeTracksView(analyzeTracksViewModel);
+        analyzeTracksView.setBackAction(new Runnable() {
+            @Override
+            public void run() {
+                viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+            }
+        });
+        cardPanel.add(analyzeTracksView, AnalyzeTracksViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the Analyze Tracks Use Case: the "Analyze Tracks" button charts the tracks
+     * currently shown in the Song Collection View (after any filter is applied).
+     * Must be called after {@link #addLoggedInView()}, {@link #addSongCollectionView()}
+     * and {@link #addAnalyzeTracksView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAnalyzeTracksUseCase() {
+        final AnalyzeTracksOutputBoundary presenter =
+                new AnalyzeTracksPresenter(analyzeTracksViewModel, viewManagerModel);
+
+        final AnalyzeTracksInputBoundary interactor = new AnalyzeTracksInteractor(presenter);
+
+        final AnalyzeTracksController controller = new AnalyzeTracksController(
+                interactor,
+                new Supplier<List<Song>>() {
+                    @Override
+                    public List<Song> get() {
+                        return getVisibleSongsFromCollectionView();
+                    }
+                });
+
+        loggedInView.setAnalyzeTracksAction(new Runnable() {
+            @Override
+            public void run() {
+                controller.execute();
+            }
+        });
         return this;
     }
 
