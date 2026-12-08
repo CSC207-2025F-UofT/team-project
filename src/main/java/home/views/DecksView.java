@@ -12,9 +12,11 @@ import java.awt.event.MouseEvent;
 public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
 
     private static final Color BACKGROUND = new Color(30, 30, 40);
-    private static final Color MONSTER_COLOR = new Color(65, 90, 125);
-    private static final Color SPELL_COLOR = new Color(110, 75, 125);
+    private static final Color SLOT_COLOR = new Color(45, 45, 60);
+    private static final Color SLOT_BORDER = new Color(70, 70, 90);
+    private static final Color CARD_COLOR = new Color(235, 225, 200);
     private static final Color SELECTED = new Color(240, 200, 0);
+    private static final Color IDLE = new Color(90, 90, 90);
 
     private final EnterDeckViewModel viewModel;
     private final EnterDeckController controller;
@@ -24,6 +26,8 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
     private JPanel spellList;
     private JLabel messageLabel;
     private JLabel selectionLabel;
+    private JButton saveButton;
+
     private String userID;
     private String selectedQuickName;
     private boolean selectedSpell;
@@ -34,7 +38,7 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
         this.viewModel = viewModel;
         this.controller = controller;
         this.userID = userID;
-        // Load the current deck before building the board.
+
         controller.execute(userID);
 
         EnterDeckViewModel.State state = viewModel.getState();
@@ -45,9 +49,9 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
             );
         }
 
-        setLayout(new BorderLayout(15, 15));
+        setLayout(new BorderLayout(10, 10));
         setBackground(BACKGROUND);
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         buildBoard(state.layout);
         buildSidePanel();
@@ -57,6 +61,9 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
         render();
     }
 
+    /**
+     * Builds the deck board using the layout from the view model.
+     */
     private void buildBoard(String[] layout) {
         int rows = layout.length;
         int cols = layout[0].length();
@@ -77,6 +84,7 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
                 } else {
                     JPanel gap = new JPanel();
                     gap.setOpaque(false);
+                    gap.setName("gap");
                     board.add(gap);
                 }
             }
@@ -85,44 +93,96 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
         add(board, BorderLayout.CENTER);
     }
 
+    /**
+     * Builds the monster panel, spell panel and bottom controls.
+     */
     private void buildSidePanel() {
-        JPanel sidePanel = new JPanel();
-        sidePanel.setLayout(new BoxLayout(sidePanel, BoxLayout.Y_AXIS));
-        sidePanel.setBackground(BACKGROUND);
-        sidePanel.setPreferredSize(new Dimension(240, 0));
-
-        selectionLabel = new JLabel("No card selected");
-        selectionLabel.setForeground(Color.WHITE);
-
-        messageLabel = new JLabel(" ");
-        messageLabel.setForeground(Color.YELLOW);
 
         monsterList = new JPanel();
-        monsterList.setLayout(new BoxLayout(monsterList, BoxLayout.Y_AXIS));
+        monsterList.setLayout(
+                new BoxLayout(monsterList, BoxLayout.Y_AXIS)
+        );
         monsterList.setBackground(BACKGROUND);
 
         spellList = new JPanel();
-        spellList.setLayout(new BoxLayout(spellList, BoxLayout.Y_AXIS));
+        spellList.setLayout(
+                new BoxLayout(spellList, BoxLayout.Y_AXIS)
+        );
         spellList.setBackground(BACKGROUND);
 
-        sidePanel.add(selectionLabel);
-        sidePanel.add(Box.createVerticalStrut(10));
-        sidePanel.add(new JLabel("Monsters"));
-        sidePanel.add(monsterList);
-        sidePanel.add(Box.createVerticalStrut(15));
-        sidePanel.add(new JLabel("Spells"));
-        sidePanel.add(spellList);
-        sidePanel.add(Box.createVerticalStrut(15));
-        sidePanel.add(messageLabel);
+        // Monsters on the left.
+        add(createLibraryPanel("Monsters", monsterList),
+                BorderLayout.WEST);
 
-        // Make the section headings readable.
-        for (Component component : sidePanel.getComponents()) {
-            if (component instanceof JLabel) {
-                ((JLabel) component).setForeground(Color.WHITE);
+        // Spells on the right.
+        add(createLibraryPanel("Spells", spellList),
+                BorderLayout.EAST);
+
+        // Selection, feedback and save button.
+        JPanel feedbackPanel = new JPanel(new GridLayout(3, 1, 5, 5));
+        feedbackPanel.setBackground(BACKGROUND);
+
+        selectionLabel = new JLabel(
+                "No card selected", SwingConstants.CENTER
+        );
+        selectionLabel.setForeground(SELECTED);
+
+        messageLabel = new JLabel(" ", SwingConstants.CENTER);
+        messageLabel.setForeground(Color.WHITE);
+
+        saveButton = new JButton("Save Deck");
+        saveButton.setBackground(CARD_COLOR);
+        saveButton.setForeground(Color.BLACK);
+        saveButton.setFocusPainted(false);
+        saveButton.setOpaque(true);
+        saveButton.setContentAreaFilled(false);
+        saveButton.setEnabled(false);
+        saveButton.setPreferredSize(new Dimension(200, 40));
+
+        saveButton.addActionListener(e -> {
+            if (isDeckFull()) {
+                controller.saveDeck(userID);
             }
-        }
+        });
 
-        add(new JScrollPane(sidePanel), BorderLayout.EAST);
+        JPanel savePanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        savePanel.setBackground(BACKGROUND);
+        savePanel.add(saveButton);
+
+        feedbackPanel.add(selectionLabel);
+        feedbackPanel.add(messageLabel);
+        feedbackPanel.add(savePanel);
+
+        add(feedbackPanel, BorderLayout.SOUTH);
+    }
+
+    /**
+     * Creates a scrollable library of available cards.
+     */
+    private JPanel createLibraryPanel(String title, JPanel cardList) {
+
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBackground(BACKGROUND);
+        panel.setPreferredSize(new Dimension(220, 0));
+
+        JLabel heading = new JLabel(title, SwingConstants.CENTER);
+        heading.setForeground(Color.WHITE);
+        heading.setFont(new Font("SansSerif", Font.BOLD, 16));
+
+        JScrollPane scroll = new JScrollPane(cardList);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(BACKGROUND);
+
+        scroll.setHorizontalScrollBarPolicy(
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+
+        panel.add(heading, BorderLayout.NORTH);
+        panel.add(scroll, BorderLayout.CENTER);
+
+        return panel;
     }
 
     @Override
@@ -134,6 +194,49 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
         }
     }
 
+    /**
+     * Checks whether a card is already placed in the deck.
+     */
+    private boolean isInDeck(String quickName) {
+        EnterDeckViewModel.State state = viewModel.getState();
+
+        for (EnterDeckViewModel.CardState[] row : state.slots) {
+            for (EnterDeckViewModel.CardState card : row) {
+                if (card != null && card.quickName.equals(quickName)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Checks whether every monster and spell slot is occupied.
+     * Gaps in the board are ignored.
+     */
+    private boolean isDeckFull() {
+        EnterDeckViewModel.State state = viewModel.getState();
+
+        for (int r = 0; r < state.layout.length; r++) {
+            for (int c = 0; c < state.layout[r].length(); c++) {
+
+                char tile = state.layout[r].charAt(c);
+
+                if (tile == 'M' || tile == 'S') {
+                    if (state.slots[r][c] == null) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Redraws everything from the view model.
+     */
     private void render() {
         EnterDeckViewModel.State state = viewModel.getState();
 
@@ -154,8 +257,9 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
         monsterList.removeAll();
 
         for (EnterDeckViewModel.CardState card : state.monsters) {
-            if (card != null) {
+            if (card != null && !isInDeck(card.quickName)) {
                 monsterList.add(createCardButton(card, false));
+                monsterList.add(Box.createVerticalStrut(5));
             }
         }
 
@@ -163,8 +267,9 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
         spellList.removeAll();
 
         for (EnterDeckViewModel.CardState card : state.spells) {
-            if (card != null) {
+            if (card != null && !isInDeck(card.quickName)) {
                 spellList.add(createCardButton(card, true));
+                spellList.add(Box.createVerticalStrut(5));
             }
         }
 
@@ -180,30 +285,70 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
                         : state.message
         );
 
+        // Only allow saving when the deck is full.
+        boolean full = isDeckFull();
+
+        saveButton.setEnabled(full);
+
+        if (full) {
+            saveButton.setBackground(CARD_COLOR);
+            saveButton.setBorder(
+                    BorderFactory.createLineBorder(SELECTED, 3)
+            );
+            saveButton.setToolTipText("Save deck and return home");
+        } else {
+            saveButton.setBackground(SLOT_COLOR);
+            saveButton.setBorder(
+                    BorderFactory.createLineBorder(SLOT_BORDER, 3)
+            );
+            saveButton.setToolTipText("Fill every slot before saving");
+        }
+
+        monsterList.revalidate();
+        spellList.revalidate();
+
         revalidate();
         repaint();
     }
 
+    /**
+     * Creates a selectable card in either card library.
+     */
     private JButton createCardButton(
             EnterDeckViewModel.CardState card,
             boolean isSpell) {
 
         JButton button = new JButton(
-                "<html><b>" + card.name + "</b><br>"
+                "<html><center>" + card.name + "<br>"
                         + card.stats + "<br>"
-                        + card.cost + "</html>"
+                        + card.cost + "</center></html>"
         );
 
-        button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 65));
+        button.setBackground(CARD_COLOR);
+        button.setForeground(Color.BLACK);
+        button.setContentAreaFilled(false);
+        button.setOpaque(true);
+        button.setFocusPainted(false);
+
+        button.setHorizontalAlignment(SwingConstants.CENTER);
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        button.setPreferredSize(new Dimension(200, 85));
+        button.setMinimumSize(new Dimension(0, 85));
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 85));
+
+        button.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
+
+        button.setToolTipText(card.description);
 
         boolean isSelected =
                 card.quickName.equals(selectedQuickName)
                         && isSpell == selectedSpell;
 
         button.setBorder(BorderFactory.createLineBorder(
-                isSelected ? SELECTED : Color.GRAY,
-                isSelected ? 3 : 1
+                isSelected ? SELECTED : IDLE, 4
         ));
 
         button.addActionListener(e -> {
@@ -215,9 +360,12 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
         return button;
     }
 
+    /**
+     * Places a selected card or removes an existing card.
+     */
     private void handleClick(Slot clicked) {
         if (selectedQuickName != null) {
-            // Try to place the selected card in this slot.
+
             controller.addCard(
                     clicked.row,
                     clicked.col,
@@ -225,8 +373,9 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
             );
 
             selectedQuickName = null;
+
         } else {
-            // Clicking an occupied slot with no selection removes it.
+
             EnterDeckViewModel.CardState card =
                     viewModel.getState().slots[clicked.row][clicked.col];
 
@@ -238,10 +387,21 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
         render();
     }
 
+    /**
+     * Visual representation of a slot on the deck board.
+     */
     private class Slot extends JPanel {
+
         private final int row;
         private final int col;
         private final char tile;
+
+        private final MouseAdapter clickListener = new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                handleClick(Slot.this);
+            }
+        };
 
         Slot(int row, int col, char tile) {
             this.row = row;
@@ -249,28 +409,40 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
             this.tile = tile;
 
             setLayout(new BorderLayout());
-            setBackground(tile == 'M' ? MONSTER_COLOR : SPELL_COLOR);
-            setBorder(BorderFactory.createLineBorder(Color.GRAY, 2));
+            setBackground(SLOT_COLOR);
+            setBorder(BorderFactory.createLineBorder(SLOT_BORDER));
 
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    handleClick(Slot.this);
-                }
-            });
+            setCursor(
+                    Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+            );
+
+            addMouseListener(clickListener);
         }
 
         void show(EnterDeckViewModel.CardState card) {
             removeAll();
 
             if (card != null) {
-                add(new CardView(card), BorderLayout.CENTER);
+
+                CardView cardView = new CardView(card);
+                cardView.addMouseListener(clickListener);
+
+                for (Component component : cardView.getComponents()) {
+                    component.addMouseListener(clickListener);
+                }
+
+                add(cardView, BorderLayout.CENTER);
+
             } else {
+
                 JLabel label = new JLabel(
                         tile == 'M' ? "Monster" : "Spell",
                         SwingConstants.CENTER
                 );
-                label.setForeground(Color.WHITE);
+
+                label.setForeground(new Color(150, 150, 165));
+                label.addMouseListener(clickListener);
+
                 add(label, BorderLayout.CENTER);
             }
 
@@ -279,16 +451,28 @@ public class DecksView extends JPanel implements EnterDeckViewModel.Observer {
         }
     }
 
+    /**
+     * Visual representation of a card placed on the board.
+     */
     private static class CardView extends JPanel {
+
         CardView(EnterDeckViewModel.CardState card) {
             setLayout(new GridLayout(4, 1));
-            setBackground(new Color(235, 225, 200));
-            setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY, 2));
+            setBackground(CARD_COLOR);
+            setBorder(BorderFactory.createLineBorder(IDLE, 4));
 
-            add(new JLabel(card.name, SwingConstants.CENTER));
-            add(new JLabel(card.stats, SwingConstants.CENTER));
-            add(new JLabel(card.cost, SwingConstants.CENTER));
-            add(new JLabel(card.description, SwingConstants.CENTER));
+            add(createLabel(card.name));
+            add(createLabel(card.stats));
+            add(createLabel(card.cost));
+            add(createLabel(card.description));
+
+            setToolTipText(card.description);
+        }
+
+        private JLabel createLabel(String text) {
+            JLabel label = new JLabel(text, SwingConstants.CENTER);
+            label.setForeground(Color.BLACK);
+            return label;
         }
     }
 }

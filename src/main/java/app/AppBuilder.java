@@ -172,7 +172,7 @@ public class AppBuilder{
         if (userSession.getCurrentUser() == null){return this;}
         enterDeckViewModel = new EnterDeckViewModel();
         editDeckInteractor = new EditDeckInteractor(new DisplayBoard(),
-                new DeckDataAccessObject(gitHubAPI, cardInfoFactory), new EnterDeckPresenter(enterDeckViewModel));
+                new DeckDataAccessObject(gitHubAPI, cardInfoFactory), new EnterDeckPresenter(enterDeckViewModel, viewManagerModel));
         enterDeckController = new EnterDeckController(editDeckInteractor);
         enterDeckView = new DecksView(enterDeckViewModel,
                 enterDeckController, userSession.getCurrentUser().getUsername());

@@ -16,4 +16,6 @@ public interface EditDeckInputBoundary {
 
     /** Empties a slot. */
     void removeCard(int row, int col);
+
+    void saveDeck(String userID);
 }

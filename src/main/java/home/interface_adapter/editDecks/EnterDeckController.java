@@ -25,4 +25,8 @@ public class EnterDeckController {
     public void removeCard(int row, int col) {
         interactor.removeCard(row, col);
     }
+
+    public void saveDeck(String userID) {
+        interactor.saveDeck(userID);
+    }
 }
