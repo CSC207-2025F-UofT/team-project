@@ -69,17 +69,72 @@ Side Quest App focused on Productivity & Entertainment
 
 **Lead:** Lucy
 
+Accounts are saved in src/main/resources/database/users.csv with username, password, Exp, profilePicturePath, so a user's name, Exp, and profle picture survive even when the app is closed or restarted. Level is calculated based on the user's Exp (300 Exp per level).
+
 #### 1.1 Sign Up
 
+<details>
+<summary>Main flow and alternative flows</summary>
+
+**Main flow:**
+1. User opens the app, which starts on the setup page. Click on the bottom link to go to the Sign up page.
+2. For the first time, User should enter a username and a password in the Sign up page.
+3. System checks that neither the username is blank or taken nor the password is empty.
+4. System creates the account with 40 EXP and null profle picture, and saves it to users.csv.
+5. System switches to the Login page with the username already flled in and shows an account created message.
+
+**Alternative flows:**
+1. Username is blank: "Please input a valid username."
+2. Username already exsits: "Username already exists! Please Login."
+3. Password is blank: "Please input a valid password."
 
 #### 1.2 Log In
 
+<details>
+<summary>Main flow and alternative flows</summary>
+
+**Main flow:**
+1. User enters their username and password on the Login page and clicks the Log In button.
+2. System checks that both the username and password are valid, also ensures this account exists and the password matches.
+3. System remembers the user as the current user and directs to the Homepage.
+4. The profile card at the top of Home loads the user's profle.
+
+**Alternative flows:**
+1. Username is blank: "Please input a valid username."
+2. Password is blank: "Please input a valid password.
+3. No matching username: "Username does notexists! Please Sign up."
+4. Password is incorrect: "Incorrect password. Please tryagain.
 
 #### 1.3 View Profile Page
 
+<details>
+<summary>Main flow and alternative flows</summary>
+
+**Main flow:**
+1. User logs in successfully, and the app switches to the logged-in view.
+2. System loads the current user's username, profle picture, Exp, and level.
+3. The profile card at the top of Homepage replaces its placeholders with the actual data (user's username, level, EXP bar, and their profle picture).
+
+**Alternative flows:**
+1. No user is logged in: "Please log in frst."
+2. The user has no profle picture yet, or the saved picture file isn't jpg. or png.: shows the default picture.
 
 #### 1.4 Set Profile Picture
 
+<details>
+<summary>Main flow and alternative flows</summary>
+
+**Main flow:**
+1. User clicks the camera icon on the profle card in the Homepage.
+2. System opens a file chooser that asks for png. and jpg. images.
+3. User picks an image and clicks the Open button.
+4. System saves the image's file path to the user's account in users.csv
+5. The new picture appears on the profle card right away, and will remain the same when the user logs in next time .
+
+**Alternative flows:**
+1. User clicks Cancel in the file chooser: keep the old profile picture.
+2. No user is logged in: "Please log in!"
+3. No picture was chosen: "Please choose a picture."
 
 ### Use Case 2: Progress
 
