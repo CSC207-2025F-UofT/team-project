@@ -11,6 +11,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -18,6 +19,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.JTabbedPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -31,6 +33,10 @@ import interface_adapters.calendar.CalendarViewModelListener;
 import interface_adapters.calendar.CourseDisplay;
 import interface_adapters.calendar.EventDisplay;
 import use_cases.common.EventFields;
+import use_cases.import_syllabus.ConfirmSyllabusImportInputData;
+import use_cases.import_syllabus.SyllabusItem;
+import use_cases.import_syllabus.SyllabusPreview;
+import use_cases.import_syllabus.SyllabusSourceRequest;
 
 /** Swing workspace showing the month grid and event table from the same calendar state. */
 public final class CalendarWorkspaceView extends JPanel implements CalendarViewModelListener {
@@ -62,6 +68,12 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
      * @param controller event use-case controller
      */
     public CalendarWorkspaceView(CalendarViewModel viewModel, CalendarController controller) {
+        this(viewModel, controller, null);
+    }
+
+    /** Creates the workspace with the existing grade calculator view. */
+    public CalendarWorkspaceView(CalendarViewModel viewModel, CalendarController controller,
+                                  JPanel gradeView) {
         this.viewModel = viewModel;
         this.controller = controller;
         this.calendarView = new CalendarView(viewModel);
@@ -75,7 +87,14 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
         final JSplitPane content = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
                 new JScrollPane(calendarView.getGrid()), new JScrollPane(eventTable));
         content.setResizeWeight(0.52);
-        add(content, BorderLayout.CENTER);
+        if (gradeView == null) {
+            add(content, BorderLayout.CENTER);
+        } else {
+            final JTabbedPane tabs = new JTabbedPane();
+            tabs.addTab("Calendar", content);
+            tabs.addTab("Grades", gradeView);
+            add(tabs, BorderLayout.CENTER);
+        }
         add(status, BorderLayout.SOUTH);
         categoryFilter.addActionListener(event -> applyFilter());
         searchField.getDocument().addDocumentListener(new DocumentListener() {
@@ -87,6 +106,7 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
             selectedDate = date;
             showEventDialog(null);
         }, this::deleteFirstEventOnDate);
+        calendarView.setImportAction(this::showSyllabusImport);
         viewModel.addListener(this);
         controller.load();
     }
@@ -279,6 +299,81 @@ public final class CalendarWorkspaceView extends JPanel implements CalendarViewM
         } else {
             controller.edit(existing.id(), fields);
         }
+    }
+
+    private void showSyllabusImport() {
+        final List<CourseDisplay> courses = viewModel.getState().getCourses();
+        if (courses.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Add or sync a course before importing a syllabus.",
+                    "Syllabus import", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        final JComboBox<CourseDisplay> courseChoice = new JComboBox<>(courses.toArray(CourseDisplay[]::new));
+        final JComboBox<SyllabusSourceRequest.Kind> sourceChoice = new JComboBox<>(
+                SyllabusSourceRequest.Kind.values());
+        final JPanel choices = new JPanel(new GridLayout(0, 2, 6, 6));
+        choices.add(new JLabel("Course")); choices.add(courseChoice);
+        choices.add(new JLabel("Source")); choices.add(sourceChoice);
+        if (JOptionPane.showConfirmDialog(this, choices, "Import syllabus", JOptionPane.OK_CANCEL_OPTION)
+                != JOptionPane.OK_OPTION) {
+            return;
+        }
+        final CourseDisplay course = (CourseDisplay) courseChoice.getSelectedItem();
+        final SyllabusSourceRequest.Kind kind = (SyllabusSourceRequest.Kind) sourceChoice.getSelectedItem();
+        String location = null;
+        if (kind == SyllabusSourceRequest.Kind.FILE) {
+            final JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle("Choose a syllabus text or CSV file");
+            if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+            location = chooser.getSelectedFile().getAbsolutePath();
+        }
+        final SyllabusPreview preview = controller.previewSyllabus(
+                new SyllabusSourceRequest(kind, course.id(), location));
+        if (preview.items().isEmpty()) {
+            return;
+        }
+        final DefaultTableModel previewModel = new DefaultTableModel(
+                new Object[]{"Import", "Assignment", "Due date", "Weight (%)"}, 0) {
+            @Override public Class<?> getColumnClass(int column) { return column == 0 ? Boolean.class : String.class; }
+            @Override public boolean isCellEditable(int row, int column) { return true; }
+        };
+        for (SyllabusItem item : preview.items()) {
+            previewModel.addRow(new Object[]{true, item.name(), item.date(),
+                    item.weight() == null ? "" : item.weight().toString()});
+        }
+        final JTable previewTable = new JTable(previewModel);
+        previewTable.setRowHeight(24);
+        final JPanel previewPanel = new JPanel(new BorderLayout(4, 4));
+        previewPanel.add(new JLabel("Review and edit rows. " + preview.skippedLines()
+                + " source line(s) could not be parsed."), BorderLayout.NORTH);
+        previewPanel.add(new JScrollPane(previewTable), BorderLayout.CENTER);
+        previewPanel.setPreferredSize(new java.awt.Dimension(680, 300));
+        if (JOptionPane.showConfirmDialog(this, previewPanel, "Preview syllabus deadlines",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        final List<SyllabusItem> selectedRows = new java.util.ArrayList<>();
+        try {
+            for (int row = 0; row < previewModel.getRowCount(); row++) {
+                if (Boolean.TRUE.equals(previewModel.getValueAt(row, 0))) {
+                    final String name = String.valueOf(previewModel.getValueAt(row, 1));
+                    final String date = String.valueOf(previewModel.getValueAt(row, 2));
+                    final String rawWeight = String.valueOf(previewModel.getValueAt(row, 3)).trim();
+                    selectedRows.add(new SyllabusItem(name, date,
+                            rawWeight.isEmpty() ? null : Double.valueOf(rawWeight)));
+                }
+            }
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, "Fix the selected row values: " + ex.getMessage(),
+                    "Invalid syllabus row", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        final var result = controller.confirmSyllabusImport(
+                new ConfirmSyllabusImportInputData(course.id(), selectedRows));
+        status.setText("Import finished: " + result.added() + " added, " + result.duplicatesSkipped()
+                + " duplicate(s) skipped, " + result.failed() + " failed.");
     }
 
     private static void selectCourse(JComboBox<CourseChoice> courses, String courseId) {

@@ -137,6 +137,10 @@ public class GradeCalculatorView extends JPanel implements TableModelListener, G
 
     public void setGradeTableController(GradeTableController gradeTableController) {
         this.gradeTableController = gradeTableController;
+        Course selected = (Course) courseDropdown.getSelectedItem();
+        if (selected != null) {
+            this.gradeTableController.display(selected);
+        }
     }
 
     public void setGradeCalculatorController(GradeCalculatorController gradeCalculatorController) {

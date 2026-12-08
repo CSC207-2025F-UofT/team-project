@@ -19,6 +19,7 @@ public class CalendarView implements CalendarViewModelListener {
     private YearMonth month = YearMonth.now();
     private Consumer<String> addAction;
     private Consumer<String> removeAction;
+    private Runnable importAction = () -> { };
 
     public CalendarView() {
         this(new CalendarViewModel());
@@ -45,6 +46,12 @@ public class CalendarView implements CalendarViewModelListener {
     public void setDateActions(Consumer<String> addAction, Consumer<String> removeAction) {
         this.addAction = addAction;
         this.removeAction = removeAction;
+    }
+
+    /** Connects the syllabus import navigation button to its use case. */
+    public void setImportAction(Runnable importAction) {
+        this.importAction = importAction;
+        refresh();
     }
 
     /** Refreshes the month grid after the shared calendar state changes. */
@@ -80,7 +87,7 @@ public class CalendarView implements CalendarViewModelListener {
         grid.add(makeButton("Search", () -> {}));
         grid.add(makeEmpty());
         grid.add(makeEmpty());
-        grid.add(makeButton("Import", () -> {}));
+        grid.add(makeButton("Import", importAction));
         grid.add(makeButton("<", () -> shiftMonth(-1)));
         grid.add(makeButton(">", () -> shiftMonth(1)));
     }

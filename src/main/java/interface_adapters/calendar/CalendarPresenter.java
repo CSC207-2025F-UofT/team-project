@@ -19,10 +19,13 @@ import use_cases.filter_events.FilterEventsOutputBoundary;
 import use_cases.filter_events.FilterEventsOutputData;
 import use_cases.load_calendar.LoadCalendarOutputBoundary;
 import use_cases.load_calendar.LoadCalendarOutputData;
+import use_cases.import_syllabus.ImportSyllabusOutputBoundary;
+import use_cases.import_syllabus.ImportSyllabusOutputData;
 
 /** Presents calendar use-case results as view-friendly state. */
 public final class CalendarPresenter implements AddEventOutputBoundary, EditEventOutputBoundary,
-        DeleteEventOutputBoundary, LoadCalendarOutputBoundary, FilterEventsOutputBoundary {
+        DeleteEventOutputBoundary, LoadCalendarOutputBoundary, FilterEventsOutputBoundary,
+        ImportSyllabusOutputBoundary {
 
     private final CalendarViewModel viewModel;
     private Runnable reloadAction = () -> { };
@@ -82,6 +85,13 @@ public final class CalendarPresenter implements AddEventOutputBoundary, EditEven
         viewModel.getState().setEvents(toEventDisplays(outputData.events(), courses));
         viewModel.getState().setTotalEventCount(outputData.totalCount());
         viewModel.notifyChanged();
+    }
+
+    @Override
+    public void prepareSuccessView(ImportSyllabusOutputData outputData) {
+        viewModel.getState().setMessage("Imported " + outputData.importedNames().size()
+                + " syllabus event(s); skipped " + outputData.skippedLines() + " unrecognized line(s).");
+        reloadAction.run();
     }
 
     @Override
