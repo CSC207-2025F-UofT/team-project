@@ -370,6 +370,7 @@ public final class MainFrame extends JFrame
     annotationOverlay.setMode(AnnotationOverlayPanel.Mode.SELECT_TEXT);
     toolbarPanel.setSelectTextMode(true);
     viewerPanel.bindTextShortcuts(this::copySelection, this::selectAllText);
+    viewerPanel.bindHighlightShortcut(this::highlightSelection);
     refitTimer.setRepeats(false);
     viewerPanel.addViewportResizeListener(refitTimer::restart);
 
@@ -636,7 +637,8 @@ public final class MainFrame extends JFrame
   @Override
   public void onSelectTextMode() {
     viewerPanel.getOverlay().setMode(AnnotationOverlayPanel.Mode.SELECT_TEXT);
-    setStatus("Select text: drag across text, then press Ctrl+C or right-click > Copy.");
+    setStatus("Select text: drag across text, then press Ctrl+C to copy or Ctrl+Shift+H to"
+        + " highlight (again to remove), or right-click.");
   }
 
   @Override
@@ -670,7 +672,8 @@ public final class MainFrame extends JFrame
   public void selectionFinished() {
     final TextSelectionLayer layer = viewerPanel.getTextLayer();
     if (layer.hasSelection()) {
-      setStatus(layer.selectedBoxCount() + " characters selected. Press Ctrl+C to copy.");
+      setStatus(layer.selectedBoxCount() + " characters selected. Press Ctrl+C to copy"
+          + " or Ctrl+Shift+H to highlight.");
     } else {
       layer.clearSelection();
     }
@@ -684,6 +687,8 @@ public final class MainFrame extends JFrame
     copy.setEnabled(layer.hasSelection());
     copy.addActionListener(action -> copySelection());
     final JMenuItem highlight = new JMenuItem("Highlight");
+    highlight.setAccelerator(ViewerPanel.highlightShortcut());
+    highlight.setToolTipText("Highlight the selection; on highlighted text, remove the highlight");
     highlight.setEnabled(
         layer.hasSelection() && documentId != null && highlightTextController != null);
     highlight.addActionListener(action -> highlightSelection());
