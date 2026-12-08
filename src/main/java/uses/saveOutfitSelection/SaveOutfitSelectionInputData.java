@@ -7,8 +7,8 @@ import java.util.Map;
  * collections and takes it out of the others.
  */
 public class SaveOutfitSelectionInputData {
-  private Map<String, Boolean> outfitSelection;
-  private String productID;
+  private final Map<String, Boolean> outfitSelection;
+  private final String productID;
 
   public SaveOutfitSelectionInputData(Map<String, Boolean> outfitSelection, String productID) {
     this.outfitSelection = outfitSelection;
