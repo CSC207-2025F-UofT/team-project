@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.add_annotation.NoteDisplay;
+import interface_adapter.add_annotation.NotePart;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -294,7 +295,7 @@ public final class NoteView extends JComponent {
     if (note.getParts().isEmpty() && placeholder != null) {
       addWords(built, placeholder, metrics, PLACEHOLDER_COLOR);
     }
-    for (NoteDisplay.Part part : note.getParts()) {
+    for (NotePart part : note.getParts()) {
       switch (part.getKind()) {
         case INLINE_MATH:
           built.add(mathToken(part.getText(), false, metrics));

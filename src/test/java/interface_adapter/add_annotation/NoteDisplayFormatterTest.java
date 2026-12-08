@@ -18,10 +18,10 @@ class NoteDisplayFormatterTest {
     assertNull(display.getProblem());
     assertEquals(
         List.of(
-            new NoteDisplay.Part(NoteDisplay.PartKind.TEXT, "Let "),
-            new NoteDisplay.Part(NoteDisplay.PartKind.INLINE_MATH, "x > 0"),
-            new NoteDisplay.Part(NoteDisplay.PartKind.TEXT, "."),
-            new NoteDisplay.Part(NoteDisplay.PartKind.DISPLAY_MATH, "x^2")),
+            new NotePart(NotePart.Kind.TEXT, "Let "),
+            new NotePart(NotePart.Kind.INLINE_MATH, "x > 0"),
+            new NotePart(NotePart.Kind.TEXT, "."),
+            new NotePart(NotePart.Kind.DISPLAY_MATH, "x^2")),
         display.getParts());
   }
 
@@ -33,7 +33,7 @@ class NoteDisplayFormatterTest {
     assertEquals("Math started with \\( is never closed. Add \\) after it.",
         display.getProblem());
     assertEquals(
-        List.of(new NoteDisplay.Part(NoteDisplay.PartKind.TEXT, "Let \\(x")),
+        List.of(new NotePart(NotePart.Kind.TEXT, "Let \\(x")),
         display.getParts());
   }
 

@@ -24,26 +24,26 @@ public final class NoteDisplayFormatter {
   public static NoteDisplay format(final String content) {
     final String note = content == null ? "" : content;
     try {
-      final List<NoteDisplay.Part> parts = new ArrayList<>();
+      final List<NotePart> parts = new ArrayList<>();
       for (NoteSegment segment : NoteContentParser.parse(note)) {
-        parts.add(new NoteDisplay.Part(kindOf(segment.getKind()), segment.getText()));
+        parts.add(new NotePart(kindOf(segment.getKind()), segment.getText()));
       }
       return new NoteDisplay(parts, null);
     } catch (IllegalArgumentException exception) {
       return new NoteDisplay(
-          List.of(new NoteDisplay.Part(NoteDisplay.PartKind.TEXT, note)),
+          List.of(new NotePart(NotePart.Kind.TEXT, note)),
           exception.getMessage());
     }
   }
 
-  private static NoteDisplay.PartKind kindOf(final NoteSegment.Kind kind) {
+  private static NotePart.Kind kindOf(final NoteSegment.Kind kind) {
     switch (kind) {
       case INLINE_MATH:
-        return NoteDisplay.PartKind.INLINE_MATH;
+        return NotePart.Kind.INLINE_MATH;
       case DISPLAY_MATH:
-        return NoteDisplay.PartKind.DISPLAY_MATH;
+        return NotePart.Kind.DISPLAY_MATH;
       default:
-        return NoteDisplay.PartKind.TEXT;
+        return NotePart.Kind.TEXT;
     }
   }
 }
