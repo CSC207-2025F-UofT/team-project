@@ -208,6 +208,10 @@ so all users solve the same scramble.
 #### Use Case 2: View past solve times
 ![Use Case 2 class diagram](docs/diagrams/uc2-class-diagram.png)
 
+### Use Case 3: Display Leaderboard
+![Use Case 3 class diagram](docs/diagrams/classdiagram_leaderboard.png)
+
+
 ### Sequence Diagrams
 
 #### Use Case 1a: Load today's scramble
