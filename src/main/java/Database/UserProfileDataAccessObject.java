@@ -14,7 +14,7 @@ public class UserProfileDataAccessObject implements UserProfileDataAccessInterfa
         validate(username, profile);
         String sql = "INSERT INTO public.user_profiles "
                 + "(username, first_name, last_name, age, gender, occupation, biography, contacturl, "
-                + "profilepictureurl) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "profilepictureurl, spotifyuserid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = UserDataAccessObject.openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bindProfile(statement, username, profile);
@@ -28,12 +28,13 @@ public class UserProfileDataAccessObject implements UserProfileDataAccessInterfa
     public void update(String username, UserProfile profile) throws SQLException {
         validate(username, profile);
         String sql = "UPDATE public.user_profiles SET first_name = ?, last_name = ?, age = ?, "
-                + "gender = ?, occupation = ?, biography = ?, contacturl = ?, profilepictureurl = ? "
+                + "gender = ?, occupation = ?, biography = ?, contacturl = ?, profilepictureurl = ?, "
+                + "spotifyuserid = ? "
                 + "WHERE username = ?";
         try (Connection connection = UserDataAccessObject.openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bindProfileFields(statement, profile, 1);
-            statement.setString(9, username);
+            statement.setString(10, username);
             if (statement.executeUpdate() != 1) {
                 throw new SQLException("Updating the user profile did not update exactly one row.");
             }
@@ -43,8 +44,8 @@ public class UserProfileDataAccessObject implements UserProfileDataAccessInterfa
     @Override
     public Optional<UserProfile> findByUsername(String username) throws SQLException {
         validateUsername(username);
-        String sql = "SELECT first_name, last_name, age, gender, occupation, biography, "
-                + "contacturl, profilepictureurl FROM public.user_profiles WHERE username = ?";
+        String sql = "SELECT username, first_name, last_name, age, gender, occupation, biography, "
+                + "contacturl, profilepictureurl, spotifyuserid FROM public.user_profiles WHERE username = ?";
         try (Connection connection = UserDataAccessObject.openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, username);
@@ -65,7 +66,8 @@ public class UserProfileDataAccessObject implements UserProfileDataAccessInterfa
                         results.getString("occupation"),
                         results.getString("biography"),
                         results.getString("contacturl"),
-                        results.getString("profilepictureurl")));
+                        results.getString("profilepictureurl"),
+                        results.getString("spotifyuserid")));
             }
         }
     }
@@ -97,6 +99,7 @@ public class UserProfileDataAccessObject implements UserProfileDataAccessInterfa
         statement.setString(firstFieldIndex + 5, profile.getBiography());
         statement.setString(firstFieldIndex + 6, profile.getContactUrl());
         statement.setString(firstFieldIndex + 7, profile.getProfilePictureUrl());
+        statement.setString(firstFieldIndex + 8, profile.getSpotifyUserId());
     }
 
     private static void validate(String username, UserProfile profile) {

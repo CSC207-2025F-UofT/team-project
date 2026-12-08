@@ -58,6 +58,7 @@ public class EditUserProfileInteractor implements EditUserProfileInputBoundary {
 
         final EditUserProfileOutputData profileOutputData = new EditUserProfileOutputData(profile.getFirstName(), 
             profile.getLastName(), profile.getAge(), profile.getGender(), profile.getOccupation(), profile.getBiography(),
-            profile.getContactUrl(), profile.getProfilePictureUrl());
+            profile.getContactUrl(), profile.getProfilePictureUrl(), profile.getSpotifyUserId());
+        profilePresenter.prepareSuccessView();
     }
 }
