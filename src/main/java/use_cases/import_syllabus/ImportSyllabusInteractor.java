@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.UUID;
 
 import entities.Event;
-import entities.GradeInfo;
 import use_cases.common.DataAccessException;
 import use_cases.common.EventFields;
 import use_cases.common.EventValidator;
