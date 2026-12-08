@@ -8,9 +8,12 @@ public class Main {
     /**
      * Opens the SQLite-backed calendar workspace on the Swing event thread.
      *
-     * @param args command-line arguments (currently unused)
+     * @param args pass {@code --demo} to launch with isolated presentation data
      */
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(QuercusProApplication::start);
+        final boolean demoMode = args != null && java.util.Arrays.asList(args).contains("--demo");
+        SwingUtilities.invokeLater(demoMode
+                ? QuercusProApplication::startDemo
+                : QuercusProApplication::start);
     }
 }
