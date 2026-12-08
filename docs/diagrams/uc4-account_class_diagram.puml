@@ -1,0 +1,309 @@
+@startuml CUBLE_Auth_Class_Diagram
+title CUBLE - Signup / Login / Logout
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+hide empty members
+
+' ===================== VIEW =====================
+package "view" {
+    class SignupView {
+        - usernameField : JTextField
+        - passwordField : JPasswordField
+        - repeatField : JPasswordField
+        - errorLabel : JLabel
+        + signupStateChanged(state : SignupState)
+    }
+    class LoginView {
+        - usernameField : JTextField
+        - passwordField : JPasswordField
+        - errorLabel : JLabel
+        + loginStateChanged(state : LoginState)
+    }
+    class LoggedInView {
+        - dailyScrambleButton : JButton
+        - leaderboardButton : JButton
+        - friendsButton : JButton
+        - logoutButton : JButton
+        + loggedInStateChanged(state : LoggedInState)
+    }
+    class ViewManager {
+        - cardLayout : CardLayout
+        - views : JPanel
+        + propertyChange(evt : PropertyChangeEvent)
+    }
+}
+
+' ===================== INTERFACE ADAPTER =====================
+package "interface_adapter" {
+    class ViewManagerModel {
+        + {static} ACTIVE_VIEW : String
+        - activeView : String
+        + getActiveView() : String
+        + setActiveView(activeView : String)
+        + addPropertyChangeListener(l : PropertyChangeListener)
+    }
+
+    package "signup" as ia_signup {
+        class SignupController {
+            + execute(username, password, repeatPassword)
+            + switchToLoginView()
+        }
+        class SignupPresenter {
+            + prepareSuccessView(outputData : SignupOutputData)
+            + prepareFailView(errorMessage : String)
+            + switchToLoginView()
+        }
+        class SignupViewModel {
+            + {static} VIEW_NAME : String
+            + getState() : SignupState
+            + setState(state : SignupState)
+            + addListener(l : SignupViewModelListener)
+            + fireStateChanged()
+        }
+        class SignupState {
+            - username : String
+            - password : String
+            - repeatPassword : String
+            - signupError : String
+        }
+        interface SignupViewModelListener {
+            + signupStateChanged(state : SignupState)
+        }
+    }
+
+    package "login" as ia_login {
+        class LoginController {
+            + execute(username, password)
+            + switchToSignupView()
+        }
+        class LoginPresenter {
+            + prepareSuccessView(outputData : LoginOutputData)
+            + prepareFailView(errorMessage : String)
+            + switchToSignupView()
+        }
+        class LoginViewModel {
+            + {static} VIEW_NAME : String
+            + getState() : LoginState
+            + setState(state : LoginState)
+            + addListener(l : LoginViewModelListener)
+            + fireStateChanged()
+        }
+        class LoginState {
+            - username : String
+            - password : String
+            - loginError : String
+        }
+        interface LoginViewModelListener {
+            + loginStateChanged(state : LoginState)
+        }
+    }
+
+    package "logged_in" as ia_loggedin {
+        class LoggedInViewModel {
+            + {static} VIEW_NAME : String
+            + getState() : LoggedInState
+            + setState(state : LoggedInState)
+            + addListener(l : LoggedInViewModelListener)
+            + fireStateChanged()
+        }
+        class LoggedInState {
+            - username : String
+        }
+        interface LoggedInViewModelListener {
+            + loggedInStateChanged(state : LoggedInState)
+        }
+    }
+
+    package "logout" as ia_logout {
+        class LogoutController {
+            + execute()
+        }
+        class LogoutPresenter {
+            + prepareSuccessView(outputData : LogoutOutputData)
+        }
+    }
+}
+
+' ===================== USE CASE =====================
+package "use_case" {
+    package "signup" as uc_signup {
+        interface SignupInputBoundary {
+            + execute(inputData : SignupInputData)
+            + switchToLoginView()
+        }
+        interface SignupOutputBoundary {
+            + prepareSuccessView(outputData : SignupOutputData)
+            + prepareFailView(errorMessage : String)
+            + switchToLoginView()
+        }
+        interface SignupUserDataAccessInterface {
+            + existsByName(username : String) : boolean
+            + save(cuber : Cuber)
+        }
+        class SignupInteractor {
+            + execute(inputData : SignupInputData)
+            + switchToLoginView()
+        }
+        class SignupInputData {
+            - username : String
+            - password : String
+            - repeatPassword : String
+        }
+        class SignupOutputData {
+            - username : String
+        }
+    }
+
+    package "login" as uc_login {
+        interface LoginInputBoundary {
+            + execute(inputData : LoginInputData)
+            + switchToSignupView()
+        }
+        interface LoginOutputBoundary {
+            + prepareSuccessView(outputData : LoginOutputData)
+            + prepareFailView(errorMessage : String)
+            + switchToSignupView()
+        }
+        interface LoginUserDataAccessInterface {
+            + existsByName(username : String) : boolean
+            + get(username : String) : Cuber
+            + setCurrentUsername(username : String)
+        }
+        class LoginInteractor {
+            + execute(inputData : LoginInputData)
+            + switchToSignupView()
+        }
+        class LoginInputData {
+            - username : String
+            - password : String
+        }
+        class LoginOutputData {
+            - username : String
+        }
+    }
+
+    package "logout" as uc_logout {
+        interface LogoutInputBoundary {
+            + execute()
+        }
+        interface LogoutOutputBoundary {
+            + prepareSuccessView(outputData : LogoutOutputData)
+        }
+        interface LogoutUserDataAccessInterface {
+            + getCurrentUsername() : String
+            + setCurrentUsername(username : String)
+        }
+        class LogoutInteractor {
+            + execute()
+        }
+        class LogoutOutputData {
+            - username : String
+        }
+    }
+}
+
+' ===================== DATA ACCESS =====================
+package "data_access" {
+    class MongoUserDataAccessObject {
+        - users : MongoCollection<Document>
+        - currentUsername : String
+        + existsByName(username : String) : boolean
+        + get(username : String) : Cuber
+        + save(cuber : Cuber)
+        + setCurrentUsername(username : String)
+        + getCurrentUsername() : String
+    }
+    class InMemoryUserDataAccessObject {
+        - cubers : Map<String, Cuber>
+        - currentUsername : String
+        + existsByName(username : String) : boolean
+        + get(username : String) : Cuber
+        + save(cuber : Cuber)
+        + setCurrentUsername(username : String)
+        + getCurrentUsername() : String
+    }
+}
+
+' ===================== ENTITY =====================
+package "entity" {
+    class Cuber {
+        - name : String
+        - password : String
+        + getName() : String
+        + getPassword() : String
+    }
+}
+
+' ===================== VIEW RELATIONSHIPS =====================
+SignupView ..|> SignupViewModelListener
+SignupView --> SignupController
+SignupView --> SignupViewModel
+
+LoginView ..|> LoginViewModelListener
+LoginView --> LoginController
+LoginView --> LoginViewModel
+
+LoggedInView ..|> LoggedInViewModelListener
+LoggedInView --> LogoutController
+LoggedInView --> LoggedInViewModel
+
+ViewManager --> ViewManagerModel : observes
+
+' ===================== VIEW MODELS =====================
+SignupViewModel *-- SignupState
+SignupViewModel o-- SignupViewModelListener
+LoginViewModel *-- LoginState
+LoginViewModel o-- LoginViewModelListener
+LoggedInViewModel *-- LoggedInState
+LoggedInViewModel o-- LoggedInViewModelListener
+
+' ===================== SIGNUP FLOW =====================
+SignupController --> SignupInputBoundary
+SignupInteractor ..|> SignupInputBoundary
+SignupInteractor --> SignupOutputBoundary
+SignupInteractor --> SignupUserDataAccessInterface
+SignupInteractor ..> SignupInputData
+SignupInteractor ..> SignupOutputData
+SignupInteractor ..> Cuber : creates
+SignupPresenter ..|> SignupOutputBoundary
+SignupPresenter --> SignupViewModel
+SignupPresenter --> LoginViewModel
+SignupPresenter --> ViewManagerModel
+
+' ===================== LOGIN FLOW =====================
+LoginController --> LoginInputBoundary
+LoginInteractor ..|> LoginInputBoundary
+LoginInteractor --> LoginOutputBoundary
+LoginInteractor --> LoginUserDataAccessInterface
+LoginInteractor ..> LoginInputData
+LoginInteractor ..> LoginOutputData
+LoginInteractor ..> Cuber : checks password
+LoginPresenter ..|> LoginOutputBoundary
+LoginPresenter --> LoginViewModel
+LoginPresenter --> LoggedInViewModel
+LoginPresenter --> ViewManagerModel
+
+' ===================== LOGOUT FLOW =====================
+LogoutController --> LogoutInputBoundary
+LogoutInteractor ..|> LogoutInputBoundary
+LogoutInteractor --> LogoutOutputBoundary
+LogoutInteractor --> LogoutUserDataAccessInterface
+LogoutInteractor ..> LogoutOutputData
+LogoutPresenter ..|> LogoutOutputBoundary
+LogoutPresenter --> LoggedInViewModel
+LogoutPresenter --> LoginViewModel
+LogoutPresenter --> ViewManagerModel
+
+' ===================== DATA ACCESS IMPLEMENTATIONS =====================
+MongoUserDataAccessObject ..|> SignupUserDataAccessInterface
+MongoUserDataAccessObject ..|> LoginUserDataAccessInterface
+MongoUserDataAccessObject ..|> LogoutUserDataAccessInterface
+InMemoryUserDataAccessObject ..|> SignupUserDataAccessInterface
+InMemoryUserDataAccessObject ..|> LoginUserDataAccessInterface
+InMemoryUserDataAccessObject ..|> LogoutUserDataAccessInterface
+MongoUserDataAccessObject ..> Cuber
+InMemoryUserDataAccessObject o-- Cuber
+
+@enduml

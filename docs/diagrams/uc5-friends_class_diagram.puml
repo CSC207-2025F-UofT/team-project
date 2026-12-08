@@ -1,0 +1,257 @@
+@startuml CUBLE_Friends_Class_Diagram
+title CUBLE - Friends View and Use Cases
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+hide empty members
+
+' ===================== VIEW =====================
+package "view" {
+    class LoggedInView {
+        - friendsButton : JButton
+    }
+    class FriendsView {
+        - puzzleSelector : JComboBox<PuzzleType>
+        - leaderboardModel : DefaultTableModel
+        - searchField : JTextField
+        - pendingModel : DefaultListModel<String>
+        - incomingModel : DefaultListModel<String>
+        - acceptButton : JButton
+        - declineButton : JButton
+        + friendsStateChanged(state : FriendsState)
+    }
+}
+
+' ===================== INTERFACE ADAPTER =====================
+package "interface_adapter.friends" {
+    class FriendsController {
+        + load(puzzleType : PuzzleType)
+        + sendRequest(username : String, puzzleType : PuzzleType)
+        + respondToRequest(requester : String, accept : boolean, puzzleType : PuzzleType)
+    }
+    class FriendsPresenter {
+        + prepareSuccessView(outputData : LoadFriendsOutputData)
+        + prepareSuccessView(outputData : SendFriendRequestOutputData)
+        + prepareSuccessView(outputData : RespondFriendRequestOutputData)
+        + prepareFailView(errorMessage : String)
+    }
+    class FriendsViewModel {
+        + {static} VIEW_NAME : String
+        + getState() : FriendsState
+        + setState(state : FriendsState)
+        + addListener(l : FriendsViewModelListener)
+        + fireStateChanged()
+    }
+    class FriendsState {
+        - currentUsername : String
+        - puzzleType : PuzzleType
+        - date : LocalDate
+        - rankedSolves : List<Solve>
+        - usersWithoutSolve : List<String>
+        - incomingRequests : List<String>
+        - outgoingRequests : List<String>
+        - message : String
+        - messageIsError : boolean
+    }
+    interface FriendsViewModelListener {
+        + friendsStateChanged(state : FriendsState)
+    }
+}
+
+package "interface_adapter" {
+    class ViewManagerModel {
+        + setActiveView(activeView : String)
+    }
+}
+
+' ===================== USE CASE: LOAD FRIENDS =====================
+package "use_case.load_friends" {
+    interface LoadFriendsInputBoundary {
+        + execute(inputData : LoadFriendsInputData)
+    }
+    interface LoadFriendsOutputBoundary {
+        + prepareSuccessView(outputData : LoadFriendsOutputData)
+        + prepareFailView(errorMessage : String)
+    }
+    interface LoadFriendsDataAccessInterface {
+        + getCurrentUsername() : String
+        + getFriends(username : String) : List<String>
+        + getIncomingRequests(username : String) : List<String>
+        + getOutgoingRequests(username : String) : List<String>
+        + getSolves(usernames : Collection<String>, puzzleType : PuzzleType, date : LocalDate) : List<Solve>
+    }
+    class LoadFriendsInteractor {
+        - clock : Clock
+        + execute(inputData : LoadFriendsInputData)
+    }
+    class LoadFriendsInputData {
+        - puzzleType : PuzzleType
+    }
+    class LoadFriendsOutputData {
+        - currentUsername : String
+        - puzzleType : PuzzleType
+        - date : LocalDate
+        - rankedSolves : List<Solve>
+        - usersWithoutSolve : List<String>
+        - incomingRequests : List<String>
+        - outgoingRequests : List<String>
+    }
+}
+
+' ===================== USE CASE: SEND REQUEST =====================
+package "use_case.send_friend_request" {
+    interface SendFriendRequestInputBoundary {
+        + execute(inputData : SendFriendRequestInputData)
+    }
+    interface SendFriendRequestOutputBoundary {
+        + prepareSuccessView(outputData : SendFriendRequestOutputData)
+        + prepareFailView(errorMessage : String)
+    }
+    interface SendFriendRequestDataAccessInterface {
+        + getCurrentUsername() : String
+        + findUsername(username : String) : String
+        + areFriends(userA : String, userB : String) : boolean
+        + hasPendingRequest(from : String, to : String) : boolean
+        + saveRequest(from : String, to : String)
+    }
+    class SendFriendRequestInteractor {
+        + execute(inputData : SendFriendRequestInputData)
+    }
+    class SendFriendRequestInputData {
+        - username : String
+    }
+    class SendFriendRequestOutputData {
+        - requestedUsername : String
+    }
+}
+
+' ===================== USE CASE: RESPOND TO REQUEST =====================
+package "use_case.respond_friend_request" {
+    interface RespondFriendRequestInputBoundary {
+        + execute(inputData : RespondFriendRequestInputData)
+    }
+    interface RespondFriendRequestOutputBoundary {
+        + prepareSuccessView(outputData : RespondFriendRequestOutputData)
+        + prepareFailView(errorMessage : String)
+    }
+    interface RespondFriendRequestDataAccessInterface {
+        + getCurrentUsername() : String
+        + hasPendingRequest(from : String, to : String) : boolean
+        + acceptRequest(from : String, to : String)
+        + deleteRequest(from : String, to : String)
+    }
+    class RespondFriendRequestInteractor {
+        + execute(inputData : RespondFriendRequestInputData)
+    }
+    class RespondFriendRequestInputData {
+        - requesterUsername : String
+        - accept : boolean
+    }
+    class RespondFriendRequestOutputData {
+        - requesterUsername : String
+        - accepted : boolean
+    }
+}
+
+' ===================== DATA ACCESS =====================
+package "data_access" {
+    class MongoFriendsDataAccessObject {
+        - requests : MongoCollection<Document>
+        - users : MongoCollection<Document>
+        - solves : MongoCollection<Document>
+        - currentUsername : Supplier<String>
+    }
+    class InMemoryFriendsDataAccessObject {
+        - requests : Map<String, Boolean>
+        - users : List<String>
+        - solves : List<Solve>
+        - currentUsername : String
+    }
+}
+
+' ===================== ENTITY =====================
+package "entity" {
+    class Solve {
+        - username : String
+        - solveTime : long
+        + getUsername() : String
+        + getScramble() : Scramble
+        + getSolveTime() : long
+    }
+    class Scramble {
+        - puzzleType : PuzzleType
+        - date : LocalDate
+        - moves : String
+    }
+    enum PuzzleType {
+        TWO
+        THREE
+        FOUR
+        FIVE
+        SIX
+        SEVEN
+        SKEWB
+        MEGAMINX
+        PYRAMINX
+        SQUARE_1
+    }
+}
+
+' ===================== VIEW RELATIONSHIPS =====================
+LoggedInView ..> FriendsView : "Friends" button\nopens (via ViewManagerModel)
+LoggedInView ..> ViewManagerModel
+FriendsView ..|> FriendsViewModelListener
+FriendsView --> FriendsController
+FriendsView --> FriendsViewModel
+FriendsView ..> PuzzleType
+
+FriendsViewModel *-- FriendsState
+FriendsViewModel o-- FriendsViewModelListener
+
+' ===================== CONTROLLER -> USE CASES =====================
+FriendsController --> LoadFriendsInputBoundary
+FriendsController --> SendFriendRequestInputBoundary
+FriendsController --> RespondFriendRequestInputBoundary
+
+' ===================== INTERACTORS =====================
+LoadFriendsInteractor ..|> LoadFriendsInputBoundary
+LoadFriendsInteractor --> LoadFriendsOutputBoundary
+LoadFriendsInteractor --> LoadFriendsDataAccessInterface
+LoadFriendsInteractor ..> LoadFriendsInputData
+LoadFriendsInteractor ..> LoadFriendsOutputData
+
+SendFriendRequestInteractor ..|> SendFriendRequestInputBoundary
+SendFriendRequestInteractor --> SendFriendRequestOutputBoundary
+SendFriendRequestInteractor --> SendFriendRequestDataAccessInterface
+SendFriendRequestInteractor ..> SendFriendRequestInputData
+SendFriendRequestInteractor ..> SendFriendRequestOutputData
+
+RespondFriendRequestInteractor ..|> RespondFriendRequestInputBoundary
+RespondFriendRequestInteractor --> RespondFriendRequestOutputBoundary
+RespondFriendRequestInteractor --> RespondFriendRequestDataAccessInterface
+RespondFriendRequestInteractor ..> RespondFriendRequestInputData
+RespondFriendRequestInteractor ..> RespondFriendRequestOutputData
+
+' ===================== PRESENTER (one presenter, three output boundaries) =====================
+FriendsPresenter ..|> LoadFriendsOutputBoundary
+FriendsPresenter ..|> SendFriendRequestOutputBoundary
+FriendsPresenter ..|> RespondFriendRequestOutputBoundary
+FriendsPresenter --> FriendsViewModel
+
+' ===================== DATA ACCESS IMPLEMENTATIONS =====================
+MongoFriendsDataAccessObject ..|> LoadFriendsDataAccessInterface
+MongoFriendsDataAccessObject ..|> SendFriendRequestDataAccessInterface
+MongoFriendsDataAccessObject ..|> RespondFriendRequestDataAccessInterface
+InMemoryFriendsDataAccessObject ..|> LoadFriendsDataAccessInterface
+InMemoryFriendsDataAccessObject ..|> SendFriendRequestDataAccessInterface
+InMemoryFriendsDataAccessObject ..|> RespondFriendRequestDataAccessInterface
+
+' ===================== ENTITY RELATIONSHIPS =====================
+Solve --> Scramble
+Scramble --> PuzzleType
+FriendsState o-- Solve
+LoadFriendsOutputData o-- Solve
+LoadFriendsDataAccessInterface ..> Solve
+
+@enduml

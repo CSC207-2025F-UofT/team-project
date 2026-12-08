@@ -1,0 +1,119 @@
+@startuml CUBLE_Friends_Sequence
+title CUBLE - Friends: load, send request, respond to request
+
+actor User
+participant LoggedInView
+participant ViewManagerModel
+participant ViewManager
+participant FriendsView
+participant FriendsController
+participant LoadFriendsInteractor
+participant SendFriendRequestInteractor
+participant RespondFriendRequestInteractor
+participant "friendsDataAccess\n:MongoFriendsDataAccessObject" as DAO
+participant FriendsPresenter
+participant FriendsViewModel
+
+== Open the Friends screen ==
+User -> LoggedInView : clicks "Friends"
+LoggedInView -> ViewManagerModel : setActiveView("friends")
+ViewManagerModel -> ViewManager : propertyChange(activeView)
+ViewManager -> FriendsView : cardLayout.show("friends")
+note right of FriendsView : the view detects it is now showing\nand reloads itself
+FriendsView -> FriendsController : load(selected PuzzleType)
+
+== Load friends (also runs when the event dropdown changes) ==
+FriendsController -> LoadFriendsInteractor : execute(LoadFriendsInputData)
+activate LoadFriendsInteractor
+LoadFriendsInteractor -> DAO : getCurrentUsername()
+DAO --> LoadFriendsInteractor : me
+
+alt nobody logged in
+    LoadFriendsInteractor -> FriendsPresenter : prepareFailView("You must be logged in...")
+else logged in
+    LoadFriendsInteractor -> DAO : getFriends(me)
+    DAO --> LoadFriendsInteractor : friend usernames
+    note right of LoadFriendsInteractor : participants = me + friends
+    LoadFriendsInteractor -> DAO : getSolves(participants, puzzleType, today)
+    DAO --> LoadFriendsInteractor : List<Solve>
+    note right of LoadFriendsInteractor : sort by time; collect people\nwith no solve today
+    LoadFriendsInteractor -> DAO : getIncomingRequests(me)
+    DAO --> LoadFriendsInteractor : usernames
+    LoadFriendsInteractor -> DAO : getOutgoingRequests(me)
+    DAO --> LoadFriendsInteractor : usernames
+    LoadFriendsInteractor -> FriendsPresenter : prepareSuccessView(LoadFriendsOutputData)
+    FriendsPresenter -> FriendsViewModel : update FriendsState;\nfireStateChanged()
+    FriendsViewModel -> FriendsView : friendsStateChanged(state)
+    FriendsView -> User : shows leaderboard, pending box, incoming box
+end
+deactivate LoadFriendsInteractor
+
+== Send a friend request ==
+User -> FriendsView : types username; clicks "Add"
+FriendsView -> FriendsController : sendRequest(username, puzzleType)
+FriendsController -> SendFriendRequestInteractor : execute(SendFriendRequestInputData)
+activate SendFriendRequestInteractor
+SendFriendRequestInteractor -> DAO : getCurrentUsername()
+DAO --> SendFriendRequestInteractor : me
+
+alt nobody logged in / username blank
+    SendFriendRequestInteractor -> FriendsPresenter : prepareFailView(error)
+else
+    SendFriendRequestInteractor -> DAO : findUsername(typed)
+    DAO --> SendFriendRequestInteractor : stored username or null
+    alt user not found
+        SendFriendRequestInteractor -> FriendsPresenter : prepareFailView("No user named ... was found.")
+    else target is yourself
+        SendFriendRequestInteractor -> FriendsPresenter : prepareFailView("You can't add yourself...")
+    else
+        SendFriendRequestInteractor -> DAO : areFriends(me, target)
+        SendFriendRequestInteractor -> DAO : hasPendingRequest(me, target)
+        SendFriendRequestInteractor -> DAO : hasPendingRequest(target, me)
+        alt already friends / already sent / they already requested you
+            SendFriendRequestInteractor -> FriendsPresenter : prepareFailView(error)
+        else
+            SendFriendRequestInteractor -> DAO : saveRequest(me, target)
+            SendFriendRequestInteractor -> FriendsPresenter : prepareSuccessView(SendFriendRequestOutputData)
+        end
+    end
+end
+deactivate SendFriendRequestInteractor
+
+FriendsPresenter -> FriendsViewModel : set message (success or error);\nfireStateChanged()
+FriendsViewModel -> FriendsView : friendsStateChanged(state)
+FriendsView -> User : shows message under the Add field
+FriendsController -> LoadFriendsInteractor : execute(LoadFriendsInputData)
+note right : controller refreshes the screen afterwards\n(same steps as "Load friends");\nthe sent request now appears in Pending
+
+== Accept or decline an incoming request ==
+User -> FriendsView : selects a name in Incoming requests;\nclicks "Accept" or "Decline"
+FriendsView -> FriendsController : respondToRequest(requester, accept, puzzleType)
+FriendsController -> RespondFriendRequestInteractor : execute(RespondFriendRequestInputData)
+activate RespondFriendRequestInteractor
+RespondFriendRequestInteractor -> DAO : getCurrentUsername()
+DAO --> RespondFriendRequestInteractor : me
+
+alt nobody logged in
+    RespondFriendRequestInteractor -> FriendsPresenter : prepareFailView(error)
+else logged in
+    RespondFriendRequestInteractor -> DAO : hasPendingRequest(requester, me)
+    DAO --> RespondFriendRequestInteractor : exists
+    alt request no longer exists
+        RespondFriendRequestInteractor -> FriendsPresenter : prepareFailView("That friend request no longer exists.")
+    else accept
+        RespondFriendRequestInteractor -> DAO : acceptRequest(requester, me)
+        RespondFriendRequestInteractor -> FriendsPresenter : prepareSuccessView(RespondFriendRequestOutputData)
+    else decline
+        RespondFriendRequestInteractor -> DAO : deleteRequest(requester, me)
+        RespondFriendRequestInteractor -> FriendsPresenter : prepareSuccessView(RespondFriendRequestOutputData)
+    end
+end
+deactivate RespondFriendRequestInteractor
+
+FriendsPresenter -> FriendsViewModel : set message;\nfireStateChanged()
+FriendsViewModel -> FriendsView : friendsStateChanged(state)
+FriendsView -> User : shows message
+FriendsController -> LoadFriendsInteractor : execute(LoadFriendsInputData)
+note right : controller refreshes the screen afterwards;\nan accepted friend now appears on the leaderboard
+
+@enduml

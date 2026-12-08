@@ -19,13 +19,17 @@ public class Main {
                     .addLogoutUseCase()
                     .addDailyScrambleUseCase()
                     .addLeaderboardUseCase()
+                    .addFriendsUseCase()
                     .addPastTimesUseCase()
+                    .addFriendsUseCase()
                     .addLoginView()
                     .addSignupView()
                     .addLoggedInView()
                     .addDailyScrambleView()
                     .addLeaderboardView()
+                    .addFriendsView()
                     .addPastTimesView()
+                    .addFriendsView()
                     .build();
             frame.setVisible(true);
         });
