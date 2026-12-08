@@ -126,21 +126,27 @@ Use Cases 1–6 make up the **MVP** and are implemented. Use Cases 7–9 are pla
 **Trigger:** The user starts a new workout from the **Workout** tab.  
 **Main Success Scenario:**
 1. The system creates a workout draft timestamped with the current date and time, and opens the **Workout Editor**.
-2. The user clicks **+ Add Exercise**, searches for an exercise (Use Case 3) and enters:
-   - the number of sets;
-   - reps, or distance (km or miles);
-   - weight (kg or lbs), or time.
-3. For a run, the system shows the estimated pace.
-4. The system adds the exercise to the draft and updates the editor.
-5. The user clicks **Complete Workout**.
-6. The system saves the workout to the workout history, clears the draft, and shows a **Workout Complete!** summary.
+2. The user can add exercises to the workout draft in either of two ways:
+  - The user clicks **+ Add Exercise**, searches for an exercise (Use Case 3) and enters:
+    - the number of sets;
+    - reps, or distance (km or miles);
+    - weight (kg or lbs), or time.
+  - The user clicks **+ Add Routine**, which opens the **My Routines** page. The user selects a routine and clicks **Start Workout / Add to Workout**.
+3. When adding a routine, the system asks whether the user wants to use the routine's name as the workout's name or keep the current workout name (the default is the workout's creation time).
+4. The system adds the exercise(s) to the existing workout draft and updates the editor. For exercises added through a routine, the user can select each exercise to modify its number of sets, reps or distance, and weight or time. These values are initially set to 0.
+5. For a run, the system shows the estimated pace.
+6. The user clicks **Complete Workout**.
+7. The system saves the workout to the workout history, clears the draft, and shows a **Workout Complete!** summary.
 
 **Extensions:**
 - 1a. An unfinished draft already exists → the system reopens it instead of creating a new one.
 - 2a. The exercise name is empty → the system shows "Exercise name cannot be empty."
 - 2b. The user opens an exercise in the draft and deletes it → the system removes it from the draft.
-- 5a. The draft has no exercises, or the workout cannot be saved → the system shows "Unable to complete workout. Please try again." and keeps the draft.
-- 5b. The user clicks **← Discard Workout** → the draft is deleted and the workout history is unchanged → the use case ends.
+- 2c. The user clicks **+ Add Routine** → the system opens the **My Routines** page, where the user can select a routine and add its exercises to the existing workout draft.
+- 2d. The user chooses to use the routine's name → the system updates the workout name to match the selected routine.
+- 2e. The user chooses to keep the current workout name → the system retains the existing workout name.
+- 6a. The draft has no exercises, or the workout cannot be saved → the system shows "Unable to complete workout. Please try again." and keeps the draft.
+- 6b. The user clicks **← Discard Workout** → the draft is deleted and the workout history is unchanged → the use case ends.
 
 **Success Outcome:** The workout history contains the newly logged workout.
 
@@ -229,7 +235,7 @@ Each lead wrote most of the use case's interactor and interfaces, its controller
 |-------------|--------------|
 | Randal Baumer | Use Case 1: Manage Routines; Use Case 2: Set and Track Goals; Use Case 3: Search Exercises (ExerciseDB API) |
 | Gordon Wei | Use Case 5: Start a Workout from a Routine; app front end (navigation and screens) |
-| Michael Li | Use Case 4: Log a Workout |
+| Michael Li | Use Case 4: Log a Workout; Use a Routine: integrating routines into the workout draft |
 | Nicholas Zhang | Use Case 6: View Workout History |
 
 **Later, if time permits**
