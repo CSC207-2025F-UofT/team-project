@@ -2,7 +2,7 @@ package view;
 
 import interface_adapter.resume.CompletedResumeState;
 import interface_adapter.resume.CompletedResumeViewModel;
-import interface_adapter.resume.CompletedResumeViewModelListener;
+import interface_adapter.resume.ResumeStateListener;
 import interface_adapter.resume.create_resume.CreateResumeController;
 import interface_adapter.resume.import_resume.ImportResumeController;
 import java.awt.BorderLayout;
@@ -27,7 +27,7 @@ import javax.swing.JTextField;
  * here: the student names it and clicks Save Resume to store it, or Back to keep editing.
  */
 public class CompletedResumeView extends JPanel
-    implements ActionListener, CompletedResumeViewModelListener {
+    implements ActionListener, ResumeStateListener {
 
   private static final Color HINT_COLOR = new Color(110, 110, 110);
 

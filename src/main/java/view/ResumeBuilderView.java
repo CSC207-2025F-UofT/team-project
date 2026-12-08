@@ -6,8 +6,8 @@ import interface_adapter.resume.EducationEntry;
 import interface_adapter.resume.ExperienceEntry;
 import interface_adapter.resume.ResumeBuilderState;
 import interface_adapter.resume.ResumeBuilderViewModel;
-import interface_adapter.resume.ResumeBuilderViewModelListener;
 import interface_adapter.resume.ResumeDraft;
+import interface_adapter.resume.ResumeStateListener;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -48,7 +48,7 @@ import javax.swing.text.JTextComponent;
  * print. Generate Resume moves to the review screen without saving anything.
  */
 public class ResumeBuilderView extends JPanel
-    implements ActionListener, ResumeBuilderViewModelListener {
+    implements ActionListener, ResumeStateListener {
 
   static final String EMAIL_LABEL = "Email";
   static final String PHONE_LABEL = "Phone";

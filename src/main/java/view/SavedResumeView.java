@@ -1,9 +1,9 @@
 package view;
 
+import interface_adapter.resume.ResumeStateListener;
 import interface_adapter.resume.SavedResumeRow;
 import interface_adapter.resume.SavedResumeState;
 import interface_adapter.resume.SavedResumeViewModel;
-import interface_adapter.resume.SavedResumeViewModelListener;
 import interface_adapter.resume.delete_resume.DeleteResumeController;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -36,7 +36,7 @@ import javax.swing.SwingConstants;
  * (thumbnail, name, date) with a "Resume Builder" button in the top-right.
  */
 public class SavedResumeView extends JPanel
-    implements ActionListener, SavedResumeViewModelListener {
+    implements ActionListener, ResumeStateListener {
 
   private static final int CARD_WIDTH = 140;
   private static final int CARD_HEIGHT = 190;
