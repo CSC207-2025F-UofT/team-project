@@ -38,30 +38,39 @@ public class SignUpInteractor implements SignUpInputBoundary {
 
         if ("".equals(signUpInputData.getUsername())) {
             userPresenter.prepareFailView("Username is required");
+            return;
         }
 
         if (!signUpInputData.getPassword().equals(signUpInputData.getPasswordConfirm())) {
             userPresenter.prepareFailView("Passwords don't match.");
+            return;
         }
+
         if ("".equals(signUpInputData.getPassword())) {
             userPresenter.prepareFailView("Password is required.");
+            return;
         }
         if ("".equals(signUpInputData.getFirstName())) {
             userPresenter.prepareFailView("First name is required.");
+            return;
         }
         if ("".equals(signUpInputData.getLastName())) {
             userPresenter.prepareFailView("Last name is required.");
+            return;
         }
 
         if (signUpInputData.getAge() == null) {
             userPresenter.prepareFailView("Age is required.");
+            return;
         }
         else if (!(signUpInputData.getAge() instanceof Integer) || signUpInputData.getAge() < 0) {
             userPresenter.prepareFailView("Enter a valid age.");
+            return;
         }
 
         if ("".equals(signUpInputData.getOccupation())) {
             userPresenter.prepareFailView("Occupation is required.");
+            return;
         }
 
         final UserProfile profile = UserProfile.UserProfileFactory(

@@ -1,3 +1,12 @@
+
+import Database.UserDataAccessObject;
+import Database.UserProfileDataAccessObject;
+import InterfaceAdapter.SignUp.SignUpController;
+import InterfaceAdapter.SignUp.SignUpPresenter;
+import InterfaceAdapter.SignUp.SignUpViewModel;
+import UseCases.SignUp.SignUpInputBoundary;
+import UseCases.SignUp.SignUpInteractor;
+
 import View.MainPage.MainPage;
 
 import javax.swing.*;
@@ -10,6 +19,7 @@ import java.net.URL;
 public class Landingpage {
 
     public static void main(String[] args) {
+
         //giant frame
         JFrame page = new JFrame();
         page.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -50,17 +60,24 @@ public class Landingpage {
         login.add(buttons);
         frame.add(login);
         signup.addActionListener(e ->{
-                Signup signupPage= new Signup();
-                frame.dispose();
-            });
-        loginButton.addActionListener(a ->{
-            MainPage mainPage = new MainPage();
+            openSignup();
             frame.dispose();
         });
 
-
-
         frame.setVisible(true);
+    }
+
+    private static void openSignup() {
+        SignUpViewModel viewModel = new SignUpViewModel();
+        SignUpPresenter presenter = new SignUpPresenter(viewModel);
+        SignUpInputBoundary interactor = new SignUpInteractor(
+                new UserDataAccessObject(),
+                new UserProfileDataAccessObject(),
+                presenter
+        );
+        SignUpController controller = new SignUpController(interactor);
+
+        Signup signupPage = new Signup(controller, viewModel); // Build the view model, presenter, interactor, and controller.
     }
 
 }
