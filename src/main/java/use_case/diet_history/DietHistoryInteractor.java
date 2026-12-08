@@ -27,6 +27,12 @@ public final class DietHistoryInteractor
     private final DietHistoryOutputBoundary presenter;
     private final Clock clock;
 
+    /**
+     * Creates a new diet history interactor instance.
+     *
+     * @param dataAccess the repository used to retrieve data
+     * @param presenter the output boundary for the use case
+     */
     public DietHistoryInteractor(
             DietHistoryDataAccessInterface dataAccess,
             DietHistoryOutputBoundary presenter) {
@@ -47,6 +53,11 @@ public final class DietHistoryInteractor
         this.clock = Objects.requireNonNull(clock);
     }
 
+    /**
+     * Executes the requested use case.
+     *
+     * @param inputData the use case request
+     */
     @Override
     public void execute(DietHistoryInputData inputData) {
 

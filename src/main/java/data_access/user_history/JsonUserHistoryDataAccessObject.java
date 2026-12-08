@@ -76,11 +76,23 @@ public final class JsonUserHistoryDataAccessObject
 
     // ==================== Read Operations ====================
 
+    /**
+     * Checks whether a meal plan exists for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return whether the condition is satisfied
+     */
     @Override
     public synchronized boolean existsByDate(LocalDate date) {
         return state.existsByDate(date);
     }
 
+    /**
+     * Retrieves the meal plan for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily meal plan
+     */
     @Override
     public synchronized DailyMealPlan findPlanByDate(
             LocalDate date) {
@@ -88,6 +100,12 @@ public final class JsonUserHistoryDataAccessObject
         return state.findPlanByDate(date);
     }
 
+    /**
+     * Retrieves the schedule associated with a meal plan.
+     *
+     * @param planId the meal plan identifier
+     * @return the resulting meal schedule
+     */
     @Override
     public synchronized MealSchedule findScheduleByPlanId(
             String planId) {
@@ -95,6 +113,12 @@ public final class JsonUserHistoryDataAccessObject
         return state.findScheduleByPlanId(planId);
     }
 
+    /**
+     * Retrieves the actual food log for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily food log
+     */
     @Override
     public synchronized DailyFoodLog findLogByDate(
             LocalDate date) {
@@ -104,6 +128,12 @@ public final class JsonUserHistoryDataAccessObject
 
     // ==================== Food Bank Lookup ====================
 
+    /**
+     * Retrieves the available foods from the Food Bank.
+     *
+     * @return the list of available food items
+     * @throws PlannedMealDataAccessException if the operation cannot be completed
+     */
     @Override
     public List<FoodItem> findAllFoods()
             throws PlannedMealDataAccessException {
@@ -119,6 +149,13 @@ public final class JsonUserHistoryDataAccessObject
         }
     }
 
+    /**
+     * Retrieves a food item by its identifier.
+     *
+     * @param foodId the food identifier
+     * @return the resulting food item
+     * @throws PlannedMealDataAccessException if the operation cannot be completed
+     */
     @Override
     public FoodItem findFoodById(String foodId)
             throws PlannedMealDataAccessException {
@@ -158,6 +195,12 @@ public final class JsonUserHistoryDataAccessObject
 
     // ==================== Plan Editing ====================
 
+    /**
+     * Persists an updated daily meal plan.
+     *
+     * @param plan the daily meal plan
+     * @throws PlannedMealDataAccessException if the operation cannot be completed
+     */
     @Override
     public synchronized void saveUpdatedPlan(
             DailyMealPlan plan)
@@ -178,6 +221,13 @@ public final class JsonUserHistoryDataAccessObject
         }
     }
 
+    /**
+     * Persists an updated meal plan and its schedule together.
+     *
+     * @param plan the daily meal plan
+     * @param schedule the meal schedule
+     * @throws PlannedMealDataAccessException if the operation cannot be completed
+     */
     @Override
     public synchronized void saveUpdatedPlanAndSchedule(
             DailyMealPlan plan,

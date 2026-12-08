@@ -10,7 +10,19 @@ import java.time.LocalDate;
  */
 public interface DietHistoryDataAccessInterface {
 
+    /**
+     * Retrieves the meal plan for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily meal plan
+     */
     DailyMealPlan findPlanByDate(LocalDate date);
 
+    /**
+     * Retrieves the actual food log for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily food log
+     */
     DailyFoodLog findLogByDate(LocalDate date);
 }

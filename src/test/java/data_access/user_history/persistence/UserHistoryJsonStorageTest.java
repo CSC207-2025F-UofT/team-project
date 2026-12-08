@@ -16,10 +16,20 @@ class UserHistoryJsonStorageTest {
     @TempDir
     Path tempDir;
 
+    /**
+     * Verifies that get file path.
+     *
+     * @return the file path
+     */
     private Path getFilePath() {
         return tempDir.resolve("user_history.json");
     }
 
+    /**
+     * Verifies that create sample data.
+     *
+     * @return the resulting user history json data
+     */
     private UserHistoryJsonData createSampleData() {
         UserHistoryJsonData data =
                 UserHistoryJsonStorage.createEmptyData();
@@ -34,6 +44,11 @@ class UserHistoryJsonStorageTest {
         return data;
     }
 
+    /**
+     * Verifies missing file returns empty history.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testMissingFileReturnsEmptyHistory() throws IOException {
         UserHistoryJsonStorage storage =
@@ -46,6 +61,11 @@ class UserHistoryJsonStorageTest {
         assertFalse(Files.exists(getFilePath()));
     }
 
+    /**
+     * Verifies save creates json file.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testSaveCreatesJsonFile() throws IOException {
         UserHistoryJsonStorage storage =
@@ -57,6 +77,11 @@ class UserHistoryJsonStorageTest {
         assertTrue(Files.size(getFilePath()) > 0);
     }
 
+    /**
+     * Verifies data survives reload.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testDataSurvivesReload() throws IOException {
         UserHistoryJsonStorage firstStorage =
@@ -74,6 +99,11 @@ class UserHistoryJsonStorageTest {
         assertEquals("2026-11-27", restored.days.get(0).date);
     }
 
+    /**
+     * Verifies save creates parent directories.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testSaveCreatesParentDirectories() throws IOException {
         Path nestedPath = tempDir.resolve(
@@ -87,6 +117,11 @@ class UserHistoryJsonStorageTest {
         assertTrue(Files.exists(nestedPath));
     }
 
+    /**
+     * Verifies save replaces previous data.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testSaveReplacesPreviousData() throws IOException {
         UserHistoryJsonStorage storage =
@@ -105,6 +140,11 @@ class UserHistoryJsonStorageTest {
         assertEquals("2026-11-28", restored.days.get(0).date);
     }
 
+    /**
+     * Verifies malformed json is rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testMalformedJsonIsRejected() throws IOException {
         String malformed = "{ invalid json";
@@ -119,6 +159,11 @@ class UserHistoryJsonStorageTest {
         assertEquals(malformed, Files.readString(getFilePath()));
     }
 
+    /**
+     * Verifies missing schema version is rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testMissingSchemaVersionIsRejected() throws IOException {
         Files.writeString(getFilePath(),
@@ -130,6 +175,11 @@ class UserHistoryJsonStorageTest {
         assertThrows(IOException.class, storage::load);
     }
 
+    /**
+     * Verifies unsupported schema version is rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testUnsupportedSchemaVersionIsRejected() throws IOException {
         Files.writeString(getFilePath(),
@@ -141,6 +191,11 @@ class UserHistoryJsonStorageTest {
         assertThrows(IOException.class, storage::load);
     }
 
+    /**
+     * Verifies missing day list is rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testMissingDayListIsRejected() throws IOException {
         Files.writeString(getFilePath(),
@@ -152,6 +207,11 @@ class UserHistoryJsonStorageTest {
         assertThrows(IOException.class, storage::load);
     }
 
+    /**
+     * Verifies null day is rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testNullDayIsRejected() throws IOException {
         Files.writeString(getFilePath(),
@@ -163,6 +223,11 @@ class UserHistoryJsonStorageTest {
         assertThrows(IOException.class, storage::load);
     }
 
+    /**
+     * Verifies invalid save preserves existing file.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testInvalidSavePreservesExistingFile() throws IOException {
         UserHistoryJsonStorage storage =
@@ -183,6 +248,11 @@ class UserHistoryJsonStorageTest {
                 Files.readString(getFilePath()));
     }
 
+    /**
+     * Verifies write failure is reported.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testWriteFailureIsReported() throws IOException {
         Path blockedParent = tempDir.resolve("blocked");
@@ -202,6 +272,11 @@ class UserHistoryJsonStorageTest {
                 Files.readString(blockedParent));
     }
 
+    /**
+     * Verifies temporary file is removed after saving.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testTemporaryFileIsRemovedAfterSaving() throws IOException {
         UserHistoryJsonStorage storage =

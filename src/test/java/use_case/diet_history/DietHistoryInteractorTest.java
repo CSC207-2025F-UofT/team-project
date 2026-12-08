@@ -40,6 +40,9 @@ class DietHistoryInteractorTest {
     private TestPresenter presenter;
     private DietHistoryInteractor interactor;
 
+    /**
+     * Initializes the test dependencies and fixtures.
+     */
     @BeforeEach
     void setUp() {
         repository = new FakeRepository();
@@ -53,6 +56,9 @@ class DietHistoryInteractorTest {
                 repository, presenter, clock);
     }
 
+    /**
+     * Verifies empty week.
+     */
     @Test
     void testEmptyWeek() {
         execute(LAST_WEEK);
@@ -72,6 +78,9 @@ class DietHistoryInteractorTest {
         }
     }
 
+    /**
+     * Verifies sunday to saturday order.
+     */
     @Test
     void testSundayToSaturdayOrder() {
         execute(LAST_WEEK);
@@ -87,6 +96,9 @@ class DietHistoryInteractorTest {
         }
     }
 
+    /**
+     * Verifies that excludes partial calories and displays only known chart nutrients.
+     */
     @Test
     void includesKnownNutritionSubtotalsWhenNutrientsAreMissing() {
         NutritionTotals partial = NutritionTotals.fromKnown(null, 0.0, null, 10.0)
@@ -112,6 +124,9 @@ class DietHistoryInteractorTest {
         assertEquals(11.0, day.getPlannedValue(Nutrient.FAT), DELTA);
     }
 
+    /**
+     * Verifies current week excludes future dates.
+     */
     @Test
     void testCurrentWeekExcludesFutureDates() {
         addPlan(TODAY, 2000);
@@ -140,6 +155,9 @@ class DietHistoryInteractorTest {
         assertEquals(1, repository.logReads);
     }
 
+    /**
+     * Verifies weekly averages.
+     */
     @Test
     void testWeeklyAverages() {
         addPlan(LAST_WEEK, 2000);
@@ -158,6 +176,9 @@ class DietHistoryInteractorTest {
                 presenter.result.getCalorieIntakePercentage(), DELTA);
     }
 
+    /**
+     * Verifies missing records excluded from averages.
+     */
     @Test
     void testMissingRecordsExcludedFromAverages() {
         addPlan(LAST_WEEK, 2000);
@@ -178,6 +199,9 @@ class DietHistoryInteractorTest {
                 presenter.result.getCalorieIntakePercentage(), DELTA);
     }
 
+    /**
+     * Verifies no comparable dates.
+     */
     @Test
     void testNoComparableDates() {
         addPlan(LAST_WEEK, 2000);
@@ -192,6 +216,9 @@ class DietHistoryInteractorTest {
         assertNull(presenter.result.getCalorieIntakePercentage());
     }
 
+    /**
+     * Verifies percentage can exceed one hundred.
+     */
     @Test
     void testPercentageCanExceedOneHundred() {
         addPlan(LAST_WEEK, 2000);
@@ -203,6 +230,9 @@ class DietHistoryInteractorTest {
                 presenter.result.getCalorieIntakePercentage(), DELTA);
     }
 
+    /**
+     * Verifies zero planned calories.
+     */
     @Test
     void testZeroPlannedCalories() {
         addPlan(LAST_WEEK, 0);
@@ -217,6 +247,9 @@ class DietHistoryInteractorTest {
         assertNull(presenter.result.getCalorieIntakePercentage());
     }
 
+    /**
+     * Verifies empty meals do not count as nutrition records.
+     */
     @Test
     void testEmptyMealsDoNotCountAsNutritionRecords() {
         DailyMealPlan plan = new DailyMealPlan("plan", LAST_WEEK);
@@ -239,6 +272,9 @@ class DietHistoryInteractorTest {
         assertNull(presenter.result.getAverageActualCalories());
     }
 
+    /**
+     * Verifies all four nutrients are preserved.
+     */
     @Test
     void testAllFourNutrientsArePreserved() {
         addPlan(LAST_WEEK, 2000);
@@ -263,6 +299,9 @@ class DietHistoryInteractorTest {
         assertEquals(60, actual.getFat(), DELTA);
     }
 
+    /**
+     * Verifies invalid week selection.
+     */
     @Test
     void testInvalidWeekSelection() {
         interactor.execute(null);
@@ -280,6 +319,9 @@ class DietHistoryInteractorTest {
         assertEquals(0, repository.logReads);
     }
 
+    /**
+     * Verifies future week rejected.
+     */
     @Test
     void testFutureWeekRejected() {
         execute(TODAY.plusWeeks(1));
@@ -290,6 +332,11 @@ class DietHistoryInteractorTest {
         assertEquals(0, repository.logReads);
     }
 
+    /**
+     * Verifies that execute.
+     *
+     * @param weekStart the Sunday of the selected week
+     */
     private void execute(LocalDate weekStart) {
         presenter.result = null;
         presenter.error = null;
@@ -298,6 +345,12 @@ class DietHistoryInteractorTest {
                 new DietHistoryInputData(weekStart));
     }
 
+    /**
+     * Verifies that add plan.
+     *
+     * @param date the selected calendar date
+     * @param calories the calorie value in kilocalories
+     */
     private void addPlan(LocalDate date, double calories) {
         PlannedMeal meal = new PlannedMeal(
                 "planned-" + date,
@@ -312,6 +365,12 @@ class DietHistoryInteractorTest {
         repository.plans.put(date, plan);
     }
 
+    /**
+     * Verifies that add log.
+     *
+     * @param date the selected calendar date
+     * @param calories the calorie value in kilocalories
+     */
     private void addLog(LocalDate date, double calories) {
         RecordedMeal meal = new RecordedMeal(
                 "recorded-" + date,
@@ -327,6 +386,12 @@ class DietHistoryInteractorTest {
         repository.logs.put(date, log);
     }
 
+    /**
+     * Verifies that create portion.
+     *
+     * @param calories the calorie value in kilocalories
+     * @return the resulting food portion
+     */
     private FoodPortion createPortion(double calories) {
         return new FoodPortion(
                 "food-id",
@@ -347,12 +412,24 @@ class DietHistoryInteractorTest {
         private int planReads;
         private int logReads;
 
+        /**
+         * Retrieves the meal plan for the specified date.
+         *
+         * @param date the selected calendar date
+         * @return the resulting daily meal plan
+         */
         @Override
         public DailyMealPlan findPlanByDate(LocalDate date) {
             planReads++;
             return plans.get(date);
         }
 
+        /**
+         * Retrieves the actual food log for the specified date.
+         *
+         * @param date the selected calendar date
+         * @return the resulting daily food log
+         */
         @Override
         public DailyFoodLog findLogByDate(LocalDate date) {
             logReads++;
@@ -366,12 +443,22 @@ class DietHistoryInteractorTest {
         private DietHistoryOutputData result;
         private String error;
 
+        /**
+         * Publishes the successful use case result.
+         *
+         * @param outputData the use case result
+         */
         @Override
         public void prepareSuccessView(
                 DietHistoryOutputData outputData) {
             result = outputData;
         }
 
+        /**
+         * Publishes an error message for an unsuccessful request.
+         *
+         * @param errorMessage the error message to display
+         */
         @Override
         public void prepareFailView(String errorMessage) {
             error = errorMessage;

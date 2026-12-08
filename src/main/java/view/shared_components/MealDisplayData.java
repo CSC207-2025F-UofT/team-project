@@ -39,18 +39,38 @@ public class MealDisplayData {
         this.total = Objects.requireNonNull(total);
     }
 
+    /**
+     * Returns the slot id.
+     *
+     * @return the slot id
+     */
     public String getSlotId() {
         return slotId;
     }
 
+    /**
+     * Returns the meal name.
+     *
+     * @return the meal name
+     */
     public String getMealName() {
         return mealName;
     }
 
+    /**
+     * Returns the portions.
+     *
+     * @return the portions
+     */
     public List<FoodPortion> getPortions() {
         return portions;
     }
 
+    /**
+     * Returns the total.
+     *
+     * @return the total
+     */
     public NutritionTotals getTotal() {
         return total;
     }

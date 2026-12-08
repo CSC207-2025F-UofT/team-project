@@ -25,6 +25,12 @@ public class DailySummaryInteractor
     private final DailySummaryDataAccessInterface dataAccess;
     private final DailySummaryOutputBoundary presenter;
 
+    /**
+     * Creates a new daily summary interactor instance.
+     *
+     * @param dataAccess the repository used to retrieve data
+     * @param presenter the output boundary for the use case
+     */
     public DailySummaryInteractor(
             DailySummaryDataAccessInterface dataAccess,
             DailySummaryOutputBoundary presenter) {
@@ -33,6 +39,11 @@ public class DailySummaryInteractor
         this.presenter = Objects.requireNonNull(presenter);
     }
 
+    /**
+     * Executes the requested use case.
+     *
+     * @param inputData the use case request
+     */
     @Override
     public void execute(DailySummaryInputData inputData) {
 
@@ -83,6 +94,13 @@ public class DailySummaryInteractor
         presenter.prepareSuccessView(outputData);
     }
 
+    /**
+     * Builds nutritional summaries for planned meal slots.
+     *
+     * @param plan the daily meal plan
+     * @param schedule the meal schedule
+     * @return the resulting list of meal summaries
+     */
     private List<MealSummaryData> buildPlannedMeals(
             DailyMealPlan plan,
             MealSchedule schedule) {
@@ -117,6 +135,12 @@ public class DailySummaryInteractor
         return summaries;
     }
 
+    /**
+     * Builds nutritional summaries for recorded meal slots.
+     *
+     * @param log the daily food log
+     * @return the resulting list of meal summaries
+     */
     private List<MealSummaryData> buildActualMeals(DailyFoodLog log) {
         Map<String, String> slots = new LinkedHashMap<>();
 
@@ -136,6 +160,14 @@ public class DailySummaryInteractor
         return summaries;
     }
 
+    /**
+     * Creates the planned nutrition summary for one meal slot.
+     *
+     * @param slotId the meal slot identifier
+     * @param slotName the meal slot display name
+     * @param plan the daily meal plan
+     * @return the resulting meal summary data
+     */
     private MealSummaryData buildPlannedMealSummary(
             String slotId,
             String slotName,
@@ -160,6 +192,14 @@ public class DailySummaryInteractor
         );
     }
 
+    /**
+     * Aggregates recorded portions and nutrition for one meal slot.
+     *
+     * @param slotId the meal slot identifier
+     * @param slotName the meal slot display name
+     * @param log the daily food log
+     * @return the resulting meal summary data
+     */
     private MealSummaryData buildActualMealSummary(
             String slotId, String slotName, DailyFoodLog log) {
         List<FoodPortion> actualPortions = new ArrayList<>();

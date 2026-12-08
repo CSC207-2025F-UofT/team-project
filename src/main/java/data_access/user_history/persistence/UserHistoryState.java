@@ -155,10 +155,22 @@ public final class UserHistoryState {
         return fromJsonData(toJsonData());
     }
 
+    /**
+     * Checks whether a meal plan exists for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return whether the condition is satisfied
+     */
     public boolean existsByDate(LocalDate date) {
         return plansByDate.containsKey(date);
     }
 
+    /**
+     * Retrieves the meal plan for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily meal plan
+     */
     public DailyMealPlan findPlanByDate(LocalDate date) {
 
         DailyMealPlan plan = plansByDate.get(date);
@@ -166,6 +178,12 @@ public final class UserHistoryState {
         return plan == null ? null : copyPlan(plan);
     }
 
+    /**
+     * Retrieves the schedule associated with a meal plan.
+     *
+     * @param planId the meal plan identifier
+     * @return the resulting meal schedule
+     */
     public MealSchedule findScheduleByPlanId(String planId) {
 
         MealSchedule schedule = schedulesByPlanId.get(planId);
@@ -173,6 +191,12 @@ public final class UserHistoryState {
         return schedule == null ? null : copySchedule(schedule);
     }
 
+    /**
+     * Retrieves the actual food log for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily food log
+     */
     public DailyFoodLog findLogByDate(LocalDate date) {
 
         DailyFoodLog log = logsByDate.get(date);
@@ -258,6 +282,11 @@ public final class UserHistoryState {
                 log.getDate(), copyLog(log));
     }
 
+    /**
+     * Validates that the supplied plan matches an existing plan.
+     *
+     * @param plan the daily meal plan
+     */
     private void requireExistingPlan(DailyMealPlan plan) {
 
         if (plan == null) {
@@ -276,6 +305,12 @@ public final class UserHistoryState {
         }
     }
 
+    /**
+     * Validates the relationship between a plan and its meal schedule.
+     *
+     * @param plan the daily meal plan
+     * @param schedule the meal schedule
+     */
     private static void validatePlanAndSchedule(
             DailyMealPlan plan,
             MealSchedule schedule) {
@@ -296,6 +331,12 @@ public final class UserHistoryState {
         }
     }
 
+    /**
+     * Creates an independent copy of a daily meal plan.
+     *
+     * @param plan the daily meal plan
+     * @return the resulting daily meal plan
+     */
     private static DailyMealPlan copyPlan(
             DailyMealPlan plan) {
 
@@ -304,6 +345,12 @@ public final class UserHistoryState {
                 UserHistoryJsonMapper.toPlanData(plan));
     }
 
+    /**
+     * Creates an independent copy of a meal schedule.
+     *
+     * @param schedule the meal schedule
+     * @return the resulting meal schedule
+     */
     private static MealSchedule copySchedule(
             MealSchedule schedule) {
 
@@ -311,6 +358,12 @@ public final class UserHistoryState {
                 UserHistoryJsonMapper.toScheduleData(schedule));
     }
 
+    /**
+     * Creates an independent copy of a daily food log.
+     *
+     * @param log the daily food log
+     * @return the resulting daily food log
+     */
     private static DailyFoodLog copyLog(
             DailyFoodLog log) {
 

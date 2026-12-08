@@ -16,11 +16,20 @@ import java.util.Set;
  */
 public final class UserHistoryJsonMapper {
 
+    /**
+     * Creates a new user history json mapper instance.
+     */
     private UserHistoryJsonMapper() {
     }
 
     // ==================== Nutrition ====================
 
+    /**
+     * Converts the supplied value to nutrition data.
+     *
+     * @param nutrition the nutritional values
+     * @return the resulting nutrition data
+     */
     public static NutritionData toNutritionData(
             NutritionTotals nutrition) {
 
@@ -35,6 +44,12 @@ public final class UserHistoryJsonMapper {
         return data;
     }
 
+    /**
+     * Converts the supplied value to nutrition totals.
+     *
+     * @param data the data to convert or validate
+     * @return the resulting nutrition totals
+     */
     public static NutritionTotals toNutritionTotals(
             NutritionData data) {
 
@@ -51,6 +66,12 @@ public final class UserHistoryJsonMapper {
 
     // ==================== Food Portion ====================
 
+    /**
+     * Converts the supplied value to portion data.
+     *
+     * @param portion the portion
+     * @return the resulting portion data
+     */
     public static PortionData toPortionData(
             FoodPortion portion) {
 
@@ -66,6 +87,12 @@ public final class UserHistoryJsonMapper {
         return data;
     }
 
+    /**
+     * Converts the supplied value to food portion.
+     *
+     * @param data the data to convert or validate
+     * @return the resulting food portion
+     */
     public static FoodPortion toFoodPortion(
             PortionData data) {
 
@@ -82,6 +109,12 @@ public final class UserHistoryJsonMapper {
 
     // ==================== Portion Lists ====================
 
+    /**
+     * Converts the supplied value to portion data list.
+     *
+     * @param portions the portions
+     * @return the resulting list of portion data objects
+     */
     private static List<PortionData> toPortionDataList(
             List<FoodPortion> portions) {
 
@@ -94,6 +127,12 @@ public final class UserHistoryJsonMapper {
         return result;
     }
 
+    /**
+     * Converts the supplied value to food portion list.
+     *
+     * @param portions the portions
+     * @return the resulting list of food portions
+     */
     private static List<FoodPortion> toFoodPortionList(
             List<PortionData> portions) {
 
@@ -110,6 +149,12 @@ public final class UserHistoryJsonMapper {
 
     // ==================== Meal Slot ====================
 
+    /**
+     * Converts the supplied value to slot data.
+     *
+     * @param slot the slot
+     * @return the resulting slot data
+     */
     public static SlotData toSlotData(MealSlot slot) {
 
         SlotData data = new SlotData();
@@ -120,6 +165,12 @@ public final class UserHistoryJsonMapper {
         return data;
     }
 
+    /**
+     * Converts the supplied value to meal slot.
+     *
+     * @param data the data to convert or validate
+     * @return the resulting meal slot
+     */
     public static MealSlot toMealSlot(SlotData data) {
 
         require(data, "Meal slot data");
@@ -129,6 +180,12 @@ public final class UserHistoryJsonMapper {
 
     // ==================== Meal Schedule ====================
 
+    /**
+     * Converts the supplied value to schedule data.
+     *
+     * @param schedule the meal schedule
+     * @return the resulting schedule data
+     */
     public static ScheduleData toScheduleData(
             MealSchedule schedule) {
 
@@ -143,6 +200,12 @@ public final class UserHistoryJsonMapper {
         return data;
     }
 
+    /**
+     * Converts the supplied value to meal schedule.
+     *
+     * @param data the data to convert or validate
+     * @return the resulting meal schedule
+     */
     public static MealSchedule toMealSchedule(
             ScheduleData data) {
 
@@ -160,6 +223,12 @@ public final class UserHistoryJsonMapper {
 
     // ==================== Planned Meal ====================
 
+    /**
+     * Converts the supplied value to planned meal data.
+     *
+     * @param meal the meal
+     * @return the resulting planned meal data
+     */
     public static PlannedMealData toPlannedMealData(
             PlannedMeal meal) {
 
@@ -173,6 +242,12 @@ public final class UserHistoryJsonMapper {
         return data;
     }
 
+    /**
+     * Converts the supplied value to planned meal.
+     *
+     * @param data the data to convert or validate
+     * @return the resulting planned meal
+     */
     public static PlannedMeal toPlannedMeal(
             PlannedMealData data) {
 
@@ -187,6 +262,12 @@ public final class UserHistoryJsonMapper {
 
     // ==================== Recorded Meal ====================
 
+    /**
+     * Converts the supplied value to recorded meal data.
+     *
+     * @param meal the meal
+     * @return the resulting recorded meal data
+     */
     public static RecordedMealData toRecordedMealData(
             RecordedMeal meal) {
 
@@ -201,6 +282,12 @@ public final class UserHistoryJsonMapper {
         return data;
     }
 
+    /**
+     * Converts the supplied value to recorded meal.
+     *
+     * @param data the data to convert or validate
+     * @return the resulting recorded meal
+     */
     public static RecordedMeal toRecordedMeal(
             RecordedMealData data) {
 
@@ -218,6 +305,12 @@ public final class UserHistoryJsonMapper {
 
     // ==================== Daily Meal Plan ====================
 
+    /**
+     * Converts the supplied value to plan data.
+     *
+     * @param plan the daily meal plan
+     * @return the resulting plan data
+     */
     public static PlanData toPlanData(
             DailyMealPlan plan) {
 
@@ -234,6 +327,13 @@ public final class UserHistoryJsonMapper {
         return data;
     }
 
+    /**
+     * Converts the supplied value to daily meal plan.
+     *
+     * @param date the selected calendar date
+     * @param data the data to convert or validate
+     * @return the resulting daily meal plan
+     */
     public static DailyMealPlan toDailyMealPlan(
             LocalDate date,
             PlanData data) {
@@ -253,6 +353,12 @@ public final class UserHistoryJsonMapper {
 
     // ==================== Daily Food Log ====================
 
+    /**
+     * Converts the supplied value to food log data.
+     *
+     * @param log the daily food log
+     * @return the resulting food log data
+     */
     public static FoodLogData toFoodLogData(
             DailyFoodLog log) {
 
@@ -274,6 +380,13 @@ public final class UserHistoryJsonMapper {
         return data;
     }
 
+    /**
+     * Converts the supplied value to daily food log.
+     *
+     * @param date the selected calendar date
+     * @param data the data to convert or validate
+     * @return the resulting daily food log
+     */
     public static DailyFoodLog toDailyFoodLog(
             LocalDate date,
             FoodLogData data) {
@@ -341,6 +454,14 @@ public final class UserHistoryJsonMapper {
 
     // ==================== Validation ====================
 
+    /**
+     * Validates that a required persistence value is present.
+     *
+     * @param <T> the value type
+     * @param value the value
+     * @param fieldName the name of the required field
+     * @return the resulting t
+     */
     private static <T> T require(
             T value, String fieldName) {
 

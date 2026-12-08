@@ -38,6 +38,11 @@ class JsonUserHistoryDataAccessObjectTest {
     private InMemoryFoodBankDataAccessObject foodBank;
     private JsonUserHistoryDataAccessObject dao;
 
+    /**
+     * Initializes the test dependencies and fixtures.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @BeforeEach
     void setUp() throws IOException {
 
@@ -49,6 +54,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 historyFile, foodBank);
     }
 
+    /**
+     * Verifies that create portion.
+     *
+     * @return the resulting food portion
+     */
     private FoodPortion createPortion() {
 
         return new FoodPortion(
@@ -58,6 +68,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 new NutritionTotals(330, 62, 0, 7.2));
     }
 
+    /**
+     * Verifies that create schedule.
+     *
+     * @return the resulting meal schedule
+     */
     private MealSchedule createSchedule() {
 
         return new MealSchedule(List.of(
@@ -66,6 +81,12 @@ class JsonUserHistoryDataAccessObjectTest {
                 new MealSlot("slot-003", "Dinner")));
     }
 
+    /**
+     * Verifies that create plan.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily meal plan
+     */
     private DailyMealPlan createPlan(LocalDate date) {
 
         PlannedMeal meal = new PlannedMeal(
@@ -79,6 +100,12 @@ class JsonUserHistoryDataAccessObjectTest {
                 List.of(meal));
     }
 
+    /**
+     * Verifies that create log.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily food log
+     */
     private DailyFoodLog createLog(LocalDate date) {
 
         RecordedMeal meal = new RecordedMeal(
@@ -93,13 +120,29 @@ class JsonUserHistoryDataAccessObjectTest {
                 List.of(meal));
     }
 
+    /**
+     * Verifies that reload.
+     *
+     * @return the resulting json user history data access object
+     * @throws IOException if the operation cannot be completed
+     */
     private JsonUserHistoryDataAccessObject reload()
             throws IOException {
 
+        /**
+         * Verifies that json user history data access object.
+         *
+         * @param historyFile the history file
+         * @param foodBank the food bank
+         * @return the resulting return new
+         */
         return new JsonUserHistoryDataAccessObject(
                 historyFile, foodBank);
     }
 
+    /**
+     * Verifies missing file starts with empty history.
+     */
     @Test
     void testMissingFileStartsWithEmptyHistory() {
 
@@ -110,6 +153,11 @@ class JsonUserHistoryDataAccessObjectTest {
         assertFalse(Files.exists(historyFile));
     }
 
+    /**
+     * Verifies save plan and schedule.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testSavePlanAndSchedule() throws Exception {
 
@@ -128,6 +176,11 @@ class JsonUserHistoryDataAccessObjectTest {
                         .getSlots().size());
     }
 
+    /**
+     * Verifies plan survives repository restart.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testPlanSurvivesRepositoryRestart()
             throws Exception {
@@ -147,6 +200,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 0.001);
     }
 
+    /**
+     * Verifies schedule survives repository restart.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testScheduleSurvivesRepositoryRestart()
             throws Exception {
@@ -171,6 +229,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 restored.getSlots().get(2).getName());
     }
 
+    /**
+     * Verifies update plan persists changes.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testUpdatePlanPersistsChanges()
             throws Exception {
@@ -196,6 +259,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 0.001);
     }
 
+    /**
+     * Verifies update plan and schedule persists both.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testUpdatePlanAndSchedulePersistsBoth()
             throws Exception {
@@ -227,6 +295,11 @@ class JsonUserHistoryDataAccessObjectTest {
                         .getPlannedMeals().size());
     }
 
+    /**
+     * Verifies save actual log without plan.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testSaveActualLogWithoutPlan()
             throws Exception {
@@ -246,6 +319,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 0.001);
     }
 
+    /**
+     * Verifies plan and actual log coexist.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testPlanAndActualLogCoexist()
             throws Exception {
@@ -269,6 +347,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 0.001);
     }
 
+    /**
+     * Verifies replacing actual log preserves plan.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testReplacingActualLogPreservesPlan()
             throws Exception {
@@ -289,6 +372,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 .getRecordedMeals().isEmpty());
     }
 
+    /**
+     * Verifies multiple historical dates.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testMultipleHistoricalDates()
             throws Exception {
@@ -315,6 +403,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 DATE.minusDays(1)));
     }
 
+    /**
+     * Verifies duplicate plan is rejected.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testDuplicatePlanIsRejected()
             throws Exception {
@@ -331,6 +424,9 @@ class JsonUserHistoryDataAccessObjectTest {
                 Files.readString(historyFile));
     }
 
+    /**
+     * Verifies unknown plan update is rejected.
+     */
     @Test
     void testUnknownPlanUpdateIsRejected() {
 
@@ -340,6 +436,11 @@ class JsonUserHistoryDataAccessObjectTest {
         assertFalse(Files.exists(historyFile));
     }
 
+    /**
+     * Verifies plan with missing slot is rejected.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testPlanWithMissingSlotIsRejected()
             throws Exception {
@@ -358,6 +459,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 Files.readString(historyFile));
     }
 
+    /**
+     * Verifies saved plan is defensively copied.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testSavedPlanIsDefensivelyCopied()
             throws Exception {
@@ -375,6 +481,11 @@ class JsonUserHistoryDataAccessObjectTest {
                         .getPortions().size());
     }
 
+    /**
+     * Verifies retrieved plan is defensively copied.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testRetrievedPlanIsDefensivelyCopied()
             throws Exception {
@@ -392,6 +503,11 @@ class JsonUserHistoryDataAccessObjectTest {
                         .getPortions().size());
     }
 
+    /**
+     * Verifies retrieved log is defensively copied.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testRetrievedLogIsDefensivelyCopied()
             throws Exception {
@@ -409,6 +525,11 @@ class JsonUserHistoryDataAccessObjectTest {
                         .getPortions().size());
     }
 
+    /**
+     * Verifies food bank lookup delegation.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testFoodBankLookupDelegation()
             throws Exception {
@@ -428,6 +549,11 @@ class JsonUserHistoryDataAccessObjectTest {
         assertNull(dao.findFoodById("unknown"));
     }
 
+    /**
+     * Verifies deleting food preserves historical snapshots.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testDeletingFoodPreservesHistoricalSnapshots()
             throws Exception {
@@ -457,6 +583,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 0.001);
     }
 
+    /**
+     * Verifies failed save does not publish candidate state.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testFailedSaveDoesNotPublishCandidateState()
             throws Exception {
@@ -494,6 +625,11 @@ class JsonUserHistoryDataAccessObjectTest {
                 0.001);
     }
 
+    /**
+     * Verifies malformed json is not overwritten.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testMalformedJsonIsNotOverwritten()
             throws IOException {

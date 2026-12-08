@@ -37,6 +37,9 @@ public final class NutritionBarChartPanel extends JPanel {
     private List<DailyChartData> records = List.of();
     private Nutrient nutrient = Nutrient.CALORIES;
 
+    /**
+     * Creates a new nutrition bar chart panel instance.
+     */
     public NutritionBarChartPanel() {
         setBackground(Color.WHITE);
         setPreferredSize(new Dimension(800, 380));
@@ -59,6 +62,11 @@ public final class NutritionBarChartPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Renders the weekly nutritional comparison chart.
+     *
+     * @param graphics the graphics context used for rendering
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
@@ -156,6 +164,16 @@ public final class NutritionBarChartPanel extends JPanel {
                 * step * GRID_INTERVALS;
     }
 
+    /**
+     * Draws the chart axes, grid lines, and scale labels.
+     *
+     * @param g the graphics context
+     * @param left the left
+     * @param right the right
+     * @param top the top
+     * @param bottom the bottom
+     * @param maximum the maximum
+     */
     private void drawGrid(
             Graphics2D g,
             int left,
@@ -195,6 +213,16 @@ public final class NutritionBarChartPanel extends JPanel {
         g.drawLine(left, bottom, right, bottom);
     }
 
+    /**
+     * Draws the planned and actual nutritional bars for each date.
+     *
+     * @param g the graphics context
+     * @param left the left
+     * @param bottom the bottom
+     * @param chartWidth the chart width
+     * @param chartHeight the chart height
+     * @param maximum the maximum
+     */
     private void drawDailyBars(
             Graphics2D g,
             int left,
@@ -246,6 +274,18 @@ public final class NutritionBarChartPanel extends JPanel {
         }
     }
 
+    /**
+     * Draws a nutritional bar using the selected chart scale.
+     *
+     * @param g the graphics context
+     * @param value the value
+     * @param x the x
+     * @param bottom the bottom
+     * @param width the width
+     * @param chartHeight the chart height
+     * @param maximum the maximum
+     * @param color the color
+     */
     private void drawBar(
             Graphics2D g,
             Double value,
@@ -271,6 +311,11 @@ public final class NutritionBarChartPanel extends JPanel {
         g.fillRect(x, bottom - height, width, height);
     }
 
+    /**
+     * Checks whether the chart contains any available daily records.
+     *
+     * @return whether the condition is satisfied
+     */
     private boolean hasNutritionData() {
 
         for (DailyChartData record : records) {
@@ -282,6 +327,13 @@ public final class NutritionBarChartPanel extends JPanel {
         return false;
     }
 
+    /**
+     * Draws the legend identifying planned and actual nutritional values.
+     *
+     * @param g the graphics context
+     * @param center the center
+     * @param y the y
+     */
     private void drawLegend(Graphics2D g, int center, int y) {
 
         int plannedX = center - 95;
@@ -300,6 +352,14 @@ public final class NutritionBarChartPanel extends JPanel {
         g.drawString("Actual", actualX + 20, y + 1);
     }
 
+    /**
+     * Draws text horizontally centered at the specified position.
+     *
+     * @param g the graphics context
+     * @param text the text
+     * @param center the center
+     * @param y the y
+     */
     private void drawCentered(
             Graphics2D g,
             String text,

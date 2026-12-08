@@ -17,6 +17,9 @@ public final class UserHistoryJsonValidator {
 
     private static final int SCHEMA_VERSION = 1;
 
+    /**
+     * Creates a new user history json validator instance.
+     */
     private UserHistoryJsonValidator() {
     }
 
@@ -47,6 +50,12 @@ public final class UserHistoryJsonValidator {
         }
     }
 
+    /**
+     * Validates the day structure.
+     *
+     * @param day the day
+     * @throws IOException if the operation cannot be completed
+     */
     private static void validateDay(JsonObject day)
             throws IOException {
 
@@ -77,6 +86,12 @@ public final class UserHistoryJsonValidator {
         }
     }
 
+    /**
+     * Validates the schedule structure.
+     *
+     * @param schedule the meal schedule
+     * @throws IOException if the operation cannot be completed
+     */
     private static void validateSchedule(JsonObject schedule)
             throws IOException {
 
@@ -90,6 +105,12 @@ public final class UserHistoryJsonValidator {
         }
     }
 
+    /**
+     * Validates the plan structure.
+     *
+     * @param plan the daily meal plan
+     * @throws IOException if the operation cannot be completed
+     */
     private static void validatePlan(JsonObject plan)
             throws IOException {
 
@@ -104,6 +125,12 @@ public final class UserHistoryJsonValidator {
         }
     }
 
+    /**
+     * Validates the food log structure.
+     *
+     * @param foodLog the food log
+     * @throws IOException if the operation cannot be completed
+     */
     private static void validateFoodLog(JsonObject foodLog)
             throws IOException {
 
@@ -131,6 +158,13 @@ public final class UserHistoryJsonValidator {
         }
     }
 
+    /**
+     * Validates the meal structure.
+     *
+     * @param meal the meal
+     * @param recorded the recorded
+     * @throws IOException if the operation cannot be completed
+     */
     private static void validateMeal(
             JsonObject meal, boolean recorded)
             throws IOException {
@@ -150,6 +184,12 @@ public final class UserHistoryJsonValidator {
         }
     }
 
+    /**
+     * Validates the portion structure.
+     *
+     * @param portion the portion
+     * @throws IOException if the operation cannot be completed
+     */
     private static void validatePortion(JsonObject portion)
             throws IOException {
 
@@ -238,6 +278,12 @@ public final class UserHistoryJsonValidator {
         }
     }
 
+    /**
+     * Checks whether a JSON element represents a number.
+     *
+     * @param element the element
+     * @return whether the condition is satisfied
+     */
     private static boolean isNumber(JsonElement element) {
 
         return element != null
@@ -245,6 +291,12 @@ public final class UserHistoryJsonValidator {
                 && element.getAsJsonPrimitive().isNumber();
     }
 
+    /**
+     * Checks whether a JSON element exists and is not null.
+     *
+     * @param element the element
+     * @return whether the condition is satisfied
+     */
     private static boolean isPresent(JsonElement element) {
 
         return element != null && !element.isJsonNull();

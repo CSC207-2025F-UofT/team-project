@@ -18,12 +18,22 @@ public final class DietHistoryPresenter
 
     private final DietHistoryViewModel viewModel;
 
+    /**
+     * Creates a new diet history presenter instance.
+     *
+     * @param viewModel the view model containing display state
+     */
     public DietHistoryPresenter(
             DietHistoryViewModel viewModel) {
 
         this.viewModel = Objects.requireNonNull(viewModel);
     }
 
+    /**
+     * Publishes the successful use case result.
+     *
+     * @param outputData the use case result
+     */
     @Override
     public void prepareSuccessView(
             DietHistoryOutputData outputData) {
@@ -54,12 +64,23 @@ public final class DietHistoryPresenter
                 chartData);
     }
 
+    /**
+     * Publishes an error message for an unsuccessful request.
+     *
+     * @param errorMessage the error message to display
+     */
     @Override
     public void prepareFailView(String errorMessage) {
 
         viewModel.setErrorState(errorMessage);
     }
 
+    /**
+     * Converts nutritional totals into chart-compatible values.
+     *
+     * @param nutrition the nutritional values
+     * @return the resulting diet history view model.chart nutrition
+     */
     private DietHistoryViewModel.ChartNutrition
             toChartNutrition(NutritionTotals nutrition) {
 
@@ -74,6 +95,12 @@ public final class DietHistoryPresenter
                 nutrition.isKnown(NutritionTotals.MISSING_FAT) ? nutrition.getFat() : null);
     }
 
+    /**
+     * Formats a calorie value for display.
+     *
+     * @param calories the calorie value in kilocalories
+     * @return the resulting string
+     */
     private String formatCalories(Double calories) {
 
         if (calories == null || !Double.isFinite(calories)) {
@@ -84,6 +111,12 @@ public final class DietHistoryPresenter
                 Locale.US, "%,.0f", calories);
     }
 
+    /**
+     * Formats a percentage for display.
+     *
+     * @param percentage the percentage
+     * @return the resulting string
+     */
     private String formatPercentage(Double percentage) {
 
         if (percentage == null || !Double.isFinite(percentage)) {
