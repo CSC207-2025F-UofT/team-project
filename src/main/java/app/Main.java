@@ -15,11 +15,13 @@ public class Main {
                     .addLogoutUseCase()
                     .addDailyScrambleUseCase()
                     .addLeaderboardUseCase()
+                    .addPastTimesUseCase()
                     .addLoginView()
                     .addSignupView()
                     .addLoggedInView()
                     .addDailyScrambleView()
                     .addLeaderboardView()
+                    .addPastTimesView()
                     .build();
             frame.setVisible(true);
         });

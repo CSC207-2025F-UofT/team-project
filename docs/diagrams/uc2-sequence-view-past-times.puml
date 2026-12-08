@@ -1,0 +1,62 @@
+@startuml
+title Use Case 2: View past solve times
+actor User
+participant LoggedInView as LIV
+participant PastTimesView as View
+participant PastTimesController as Ctrl
+participant ViewPastTimesInteractor as VPTI
+participant MongoPastTimesDataAccessObject as DAO
+participant PastTimes as PT
+participant PastTimesPresenter as Pres
+participant PastTimesViewModel as VM
+participant ViewManagerModel as VMM
+
+== Open the Past Times view ==
+User -> LIV : click "View Past Times"
+LIV -> Ctrl : switchToPastTimesView()
+Ctrl -> VPTI : switchToPastTimesView()
+VPTI -> Pres : switchToPastTimesView()
+Pres -> VM : setState(new PastTimesState())
+Pres -> VM : firePropertyChanged()
+VM -> View : onStateChanged(state)
+Pres -> VMM : setActiveView("past times")
+VPTI -> VPTI : execute(THREE, ALL_TIME)
+
+== Load past times (also used for every filter change) ==
+VPTI -> DAO : getCurrentUsername()
+DAO --> VPTI : username
+alt no user logged in
+  VPTI -> Pres : prepareFailView(message)
+else logged in
+  VPTI -> DAO : getSolvesByUser(username)
+  DAO --> VPTI : solves
+  VPTI -> PT ** : new PastTimes(solves)
+  VPTI -> PT : filter(puzzleType, dateRange.getStartDate(today))
+  PT --> VPTI : matching solves, oldest first
+  VPTI -> Pres : prepareSuccessView(outputData)
+  Pres -> Pres : TimeFormatter.format(solveTime) for each entry
+end
+Pres -> VM : setState(state)
+Pres -> VM : firePropertyChanged()
+VM -> View : onStateChanged(state)
+View --> User : histogram (and list) of solve times, or a message
+
+== Change filters ==
+loop each time the user picks a solve type or date range
+  User -> View : select in dropdown
+  View -> Ctrl : execute(puzzleType, dateRange)
+  Ctrl -> VPTI : execute(inputData)
+  ref over VPTI, VM : Load past times (above)
+end
+note over User, View
+  "View Histogram" / "View List" only switch cards
+  inside PastTimesView; no use case is called.
+end note
+
+== Go back ==
+User -> View : click "Back"
+View -> Ctrl : switchToLoggedInView()
+Ctrl -> VPTI : switchToLoggedInView()
+VPTI -> Pres : switchToLoggedInView()
+Pres -> VMM : setActiveView("logged in")
+@enduml
