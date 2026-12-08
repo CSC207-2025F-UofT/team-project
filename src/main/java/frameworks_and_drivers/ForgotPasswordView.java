@@ -3,14 +3,15 @@ package frameworks_and_drivers;
 import interface_adapter.forgot_password.ForgotPasswordController;
 import interface_adapter.forgot_password.ForgotPasswordViewModel;
 import interface_adapter.forgot_password.ForgotPasswordViewModelListener;
+import interface_adapter.login.LoginState;
 import use_case.forgot_password.ForgotPasswordInputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
 
 public class ForgotPasswordView extends JPanel implements ForgotPasswordViewModelListener {
-    private final ForgotPasswordViewModel forgotpasswordViewModel;
-    private ForgotPasswordInputBoundary forgotPasswordController = null;
+    private final ForgotPasswordViewModel forgotPasswordViewModel;
+    private ForgotPasswordController forgotPasswordController = null;
 
     private final JButton cancelButton = new JButton("Cancel");
     private final JButton continueButton = new JButton("Continue");
@@ -18,7 +19,7 @@ public class ForgotPasswordView extends JPanel implements ForgotPasswordViewMode
     private final JTextField usernameOrEmailField = new JTextField();
 
     public ForgotPasswordView(ForgotPasswordViewModel forgotpasswordViewModel) {
-        this.forgotpasswordViewModel = forgotpasswordViewModel;
+        this.forgotPasswordViewModel = forgotpasswordViewModel;
         forgotpasswordViewModel.addListener(this);
 
         final JLabel title = new JLabel("Forgot Password");
@@ -57,13 +58,25 @@ public class ForgotPasswordView extends JPanel implements ForgotPasswordViewMode
         initializeListeners();
     }
 
-    public void setController(ForgotPasswordInputBoundary forgotPasswordController){
+    public void setForgotPasswordController(ForgotPasswordController forgotPasswordController){
         this.forgotPasswordController = forgotPasswordController;
     }
 
     @Override
     public void stateChanged() {
+        ForgotPasswordViewModel.ForgotPasswordViewActions action = forgotPasswordViewModel.getAction();
+        forgotPasswordViewModel.setAction(ForgotPasswordViewModel.ForgotPasswordViewActions.NONE);
 
+        switch (action){
+            case CLEAR_FIELDS:
+                clearFields();
+                break;
+            case MESSAGE:
+                JOptionPane.showMessageDialog(this, forgotPasswordViewModel.getErrorMessage());
+                break;
+            case NONE:
+                break;
+        }
     }
 
     private void clearFields(){
@@ -71,6 +84,10 @@ public class ForgotPasswordView extends JPanel implements ForgotPasswordViewMode
     }
 
     private void initializeListeners(){
+        continueButton.addActionListener(e -> {
+            forgotPasswordController.execute(usernameOrEmailField.getText());
+        });
+
         cancelButton.addActionListener(e -> {
             forgotPasswordController.switchToLoginView();
         });

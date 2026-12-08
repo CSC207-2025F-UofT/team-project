@@ -26,6 +26,9 @@ public class RegisterPresenter implements RegisterOutputBoundary {
     public void prepareSuccessView() {
         viewManagerModel.setState(ConfirmEmailViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
+
+        viewManagerModel.setState("home");
+        viewManagerModel.notifyViewChanged();
     }
 
     public void switchToLoginView(){

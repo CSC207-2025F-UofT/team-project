@@ -35,6 +35,7 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         this.add(new LabelTextPanel(new JLabel("Username/Email: "), this.usernameOrEmailField));
         this.add(new LabelTextPanel(new JLabel("Password: "), this.passwordField));
 
+        this.add(Box.createVerticalStrut(70));
         JPanel buttons = new JPanel();
         buttons.add(loginButton);
         buttons.add(forgotPasswordButton);

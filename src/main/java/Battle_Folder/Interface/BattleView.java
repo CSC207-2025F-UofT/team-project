@@ -20,6 +20,10 @@ public class BattleView extends JPanel implements BattleObserver {
 
     private final BattleViewModel viewModel;
     private BattleController controller;
+    private String[] creaturesB;
+    private String[] creaturesR;
+    private String[] spellsB;
+    private String[] spellsR;
     private final JLabel blueMana = new JLabel("", SwingConstants.CENTER);
     private final JLabel redMana = new JLabel("", SwingConstants.CENTER);
 
@@ -27,10 +31,15 @@ public class BattleView extends JPanel implements BattleObserver {
     private Slot[][] slots;
     private Slot selected;
 
-    public BattleView(BattleViewModel viewModel, BattleController controller) {
+    public BattleView(BattleViewModel viewModel, BattleController controller,
+                      String[] creaturesB, String[] creaturesR, String[] spellsB, String[] spellsR) {
         this.viewModel = viewModel;
         this.controller = controller;
-        controller.start();
+        this.creaturesB = creaturesB;
+        this.creaturesR = creaturesR;
+        this.spellsB = spellsB;
+        this.spellsR = spellsR;
+        controller.start(creaturesB, spellsB, creaturesR, spellsR);
 
         String[] layout = viewModel.getState().layout;
         int rows = layout.length;
@@ -40,6 +49,8 @@ public class BattleView extends JPanel implements BattleObserver {
         setLayout(new GridLayout(rows, cols, 10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         setBackground(new Color(30, 30, 40));
+        JButton endTurn = new JButton("End Turn");
+        endTurn.addActionListener(e -> controller.endTurn());
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
@@ -53,6 +64,9 @@ public class BattleView extends JPanel implements BattleObserver {
                 } else if (tile == 'R') {
                     redMana.setForeground(Color.WHITE);
                     add(redMana);
+
+                } else if (tile == 'E') {
+                    this.add(endTurn);
                 } else {
                     JPanel gap = new JPanel();
                     gap.setOpaque(false);
@@ -63,6 +77,8 @@ public class BattleView extends JPanel implements BattleObserver {
         }
 
         viewModel.addObserver(this);
+
+
         render();
     }
 
