@@ -60,4 +60,21 @@ public class Trip {
     public LocalDate getEndDate() {
         return endDate;
     }
+
+    /**
+     * Returns whether the given date falls on or between the trip's start and end dates.
+     */
+    public boolean isWithinTripDates(LocalDate date) {
+        return date != null
+                && !date.isBefore(startDate)
+                && !date.isAfter(endDate);
+    }
+
+    /**
+     * Returns the given date if it falls during the trip, otherwise the trip's first day.
+     * Screens use this to pick a sensible default date for a new journal entry or activity.
+     */
+    public LocalDate dateDuringTrip(LocalDate date) {
+        return isWithinTripDates(date) ? date : startDate;
+    }
 }

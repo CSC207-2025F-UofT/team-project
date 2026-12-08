@@ -1,6 +1,7 @@
 package view;
 
 import entity.Activity;
+import entity.Trip;
 import interface_adapter.activity_scheduling.*;
 
 import javax.swing.*;
@@ -29,6 +30,7 @@ public class ActivitySchedulingView extends JPanel
     private final Supplier<String> userIdSupplier;
 
     private String tripId;
+    private Trip trip;
     private Runnable openRecommendations = () -> {};
 
     private final JPanel activitiesPanel = new JPanel();
@@ -212,7 +214,19 @@ public class ActivitySchedulingView extends JPanel
                         openRecommendations);
     }
 
+    /**
+     * Shows the itinerary for the given trip, or clears the screen when trip is null.
+     * Knowing the whole trip lets new activities default to a date during it.
+     */
+    public void setTrip(Trip trip) {
+        this.trip = trip;
+        setTripId(trip == null ? null : trip.getTripId());
+    }
+
     public void setTripId(String tripId) {
+        if (trip != null && !trip.getTripId().equals(tripId)) {
+            trip = null;
+        }
         this.tripId = tripId;
 
         viewModel.setActivities(
@@ -262,14 +276,77 @@ public class ActivitySchedulingView extends JPanel
         return true;
     }
 
+    /**
+     * Lets the user add a recommended place to this trip's itinerary. Opens the activity form
+     * filled in with the place's details, over the given parent component.
+     *
+     * @return true if the activity was saved
+     */
+    public boolean addRecommendedActivity(
+            Component parent,
+            String name,
+            String location,
+            String description) {
+
+        String userId = userIdSupplier.get();
+        if (userId == null || userId.trim().isEmpty()
+                || tripId == null || tripId.trim().isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    parent, "Please select a trip first.");
+            return false;
+        }
+
+        ActivityForm form = new ActivityForm(defaultDate());
+        form.prefill(name, location, description);
+
+        if (!form.showDialog(parent,
+                "Add Recommended Activity",
+                "Add this place to your trip itinerary.",
+                "Add Activity")) {
+            return false;
+        }
+
+        // Clear any earlier message so this call's result is the one we read.
+        viewModel.setError("");
+        viewModel.setSuccessMessage("");
+
+        createController.execute(
+                userId,
+                tripId,
+                form.getName(),
+                form.getDate(),
+                form.getStartTime(),
+                form.getEndTime(),
+                form.getLocation(),
+                form.getDescription());
+
+        if (!viewModel.getError().isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    parent, viewModel.getError(),
+                    "Unable to Add Activity",
+                    JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+
+        refreshActivities();
+        return true;
+    }
+
+    private LocalDate defaultDate() {
+        LocalDate today = LocalDate.now();
+        return trip == null ? today : trip.dateDuringTrip(today);
+    }
+
     private void addActivity() {
         if (!hasValidContext()) {
             return;
         }
 
-        ActivityForm form = new ActivityForm(null);
+        ActivityForm form = new ActivityForm(defaultDate());
 
-        if (!form.showDialog(this, "Add Activity")) {
+        if (!form.showDialog(this, "Add Activity",
+                "Add a new experience to your trip itinerary.",
+                "Add Activity")) {
             return;
         }
 
@@ -300,7 +377,9 @@ public class ActivitySchedulingView extends JPanel
 
         ActivityForm form = new ActivityForm(activity);
 
-        if (!form.showDialog(this, "Edit Activity")) {
+        if (!form.showDialog(this, "Edit Activity",
+                "Update your scheduled activity.",
+                "Save Changes")) {
             return;
         }
 
@@ -516,36 +595,43 @@ public class ActivitySchedulingView extends JPanel
         private final JTextField description =
                 new JTextField(20);
 
-        ActivityForm(Activity activity) {
-            if (activity != null) {
-                name.setText(activity.getName());
-                date.setText(
-                        activity.getDate().toString());
-                start.setText(
-                        activity.getStartTime().toString());
-                end.setText(
-                        activity.getEndTime().toString());
-                location.setText(activity.getLocation());
-                description.setText(
-                        activity.getDescription());
-            } else {
-                date.setText(LocalDate.now().toString());
-                start.setText("09:00");
-                end.setText("10:00");
-            }
+        // A blank form for a new activity on the given date.
+        ActivityForm(LocalDate defaultDate) {
+            date.setText(defaultDate.toString());
+            start.setText("09:00");
+            end.setText("10:00");
         }
 
-        boolean showDialog(Component parent, String title) {
+        // A form filled in with an existing activity, for editing.
+        ActivityForm(Activity activity) {
+            name.setText(activity.getName());
+            date.setText(
+                    activity.getDate().toString());
+            start.setText(
+                    activity.getStartTime().toString());
+            end.setText(
+                    activity.getEndTime().toString());
+            location.setText(activity.getLocation());
+            description.setText(
+                    activity.getDescription());
+        }
 
-            boolean isAdd = "Add Activity".equals(title);
+        void prefill(String nameText, String locationText,
+                     String descriptionText) {
+            name.setText(nameText == null ? "" : nameText);
+            location.setText(locationText == null ? "" : locationText);
+            description.setText(
+                    descriptionText == null ? "" : descriptionText);
+        }
+
+        boolean showDialog(Component parent, String title,
+                           String subtitle, String submitText) {
 
             return RoamlyFormDialog.show(
                     parent,
                     title,
-                    isAdd
-                            ? "Add a new experience to your trip itinerary."
-                            : "Update your scheduled activity.",
-                    isAdd ? "Add Activity" : "Save Changes",
+                    subtitle,
+                    submitText,
                     new String[] {
                             "Activity Name",
                             "Date (YYYY-MM-DD)",
