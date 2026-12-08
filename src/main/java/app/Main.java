@@ -7,7 +7,7 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 /**
- * Main entry point for Music Explorer.
+ * Main entry point for Music Explorer.DA
  */
 public class Main {
 

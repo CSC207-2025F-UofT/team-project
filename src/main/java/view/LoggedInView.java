@@ -38,6 +38,8 @@ public class LoggedInView extends JPanel
     private String displayedUsername;
 
     private final JButton generatePlaylistButton;
+    private final JButton spotifyLibraryButton;
+
     private Runnable generatePlaylistAction;
     private Runnable spotifyLibraryAction;
 
@@ -63,6 +65,13 @@ public class LoggedInView extends JPanel
         connectSpotify = new JButton("Connect Spotify");
         disconnectSpotify = new JButton("Disconnect Spotify");
         generatePlaylistButton  = new JButton("Get Recommendations");
+        spotifyLibraryButton = new JButton("Spotify Library");
+
+        spotifyLibraryButton.addActionListener(event -> {
+            if (spotifyLibraryAction != null) {
+                spotifyLibraryAction.run();
+            }
+        });
 
         generatePlaylistButton.addActionListener(new ActionListener() {
             @Override
@@ -93,6 +102,7 @@ public class LoggedInView extends JPanel
 
         searchActions.add(search);
         searchActions.add(generatePlaylistButton);
+        searchActions.add(spotifyLibraryButton);
         searchActions.add(connectSpotify);
         searchActions.add(disconnectSpotify);
         searchActions.add(logOut);
