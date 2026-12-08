@@ -34,19 +34,12 @@ public class LoggedInView extends JPanel
 
     private final JPanel content;
     private SongCollectionView songCollectionView;
+    private LibraryView libraryView;
 
     private String displayedUsername;
 
     private final JButton generatePlaylistButton;
-    private final JButton spotifyLibraryButton;
-
     private Runnable generatePlaylistAction;
-    private Runnable spotifyLibraryAction;
-
-
-    private LibraryView libraryView;
-    private Runnable onUserLoggedInAction;
-    private Runnable onUserLoggedOutAction;
 
     public LoggedInView(LoggedInViewModel loggedInViewModel) {
 
@@ -69,13 +62,6 @@ public class LoggedInView extends JPanel
         connectSpotify = new JButton("Connect Spotify");
         disconnectSpotify = new JButton("Disconnect Spotify");
         generatePlaylistButton  = new JButton("Get Recommendations");
-        spotifyLibraryButton = new JButton("Spotify Library");
-
-        spotifyLibraryButton.addActionListener(event -> {
-            if (spotifyLibraryAction != null) {
-                spotifyLibraryAction.run();
-            }
-        });
 
         generatePlaylistButton.addActionListener(new ActionListener() {
             @Override
@@ -106,7 +92,6 @@ public class LoggedInView extends JPanel
 
         searchActions.add(search);
         searchActions.add(generatePlaylistButton);
-        searchActions.add(spotifyLibraryButton);
         searchActions.add(connectSpotify);
         searchActions.add(disconnectSpotify);
         searchActions.add(logOut);
@@ -199,6 +184,19 @@ public class LoggedInView extends JPanel
         content.repaint();
     }
 
+    /** Places the saved-playlist library beside the shared song table. */
+    public void setLibraryView(LibraryView view) {
+        if (libraryView != null) {
+            content.remove(libraryView);
+        }
+        libraryView = view;
+        if (libraryView != null) {
+            content.add(libraryView, BorderLayout.WEST);
+        }
+        content.revalidate();
+        content.repaint();
+    }
+
     @Override
     public void stateChanged() {
 
@@ -208,12 +206,8 @@ public class LoggedInView extends JPanel
             // A different user is now shown, so drop the previous user's query.
             displayedUsername = state.getUsername();
             searchField.setText("");
-            if (displayedUsername.isEmpty()) {
-                if (onUserLoggedOutAction != null) {
-                    onUserLoggedOutAction.run();
-                }
-            } else if (onUserLoggedInAction != null) {
-                onUserLoggedInAction.run();
+            if (libraryView != null) {
+                libraryView.refreshLibrary();
             }
         }
 
@@ -249,32 +243,5 @@ public class LoggedInView extends JPanel
 
     public void setGeneratePlaylistAction(Runnable generatePlaylistAction) {
         this.generatePlaylistAction = generatePlaylistAction;
-    }
-
-    /**
-     * Places the Library sidebar to the left of the Song Collection View.
-     *
-     * @param view the library sidebar view
-     */
-    public void setLibraryView(LibraryView view) {
-        if (libraryView != null) {
-            content.remove(libraryView);
-        }
-        libraryView = view;
-        content.add(view, BorderLayout.WEST);
-        content.revalidate();
-        content.repaint();
-    }
-
-    public void setOnUserLoggedInAction(Runnable onUserLoggedInAction) {
-        this.onUserLoggedInAction = onUserLoggedInAction;
-    }
-
-    public void setOnUserLoggedOutAction(Runnable onUserLoggedOutAction) {
-        this.onUserLoggedOutAction = onUserLoggedOutAction;
-    }
-
-    public void setSpotifyLibraryAction(Runnable action) {
-        this.spotifyLibraryAction = action;
     }
 }

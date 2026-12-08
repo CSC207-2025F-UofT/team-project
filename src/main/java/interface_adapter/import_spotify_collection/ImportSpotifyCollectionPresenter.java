@@ -15,11 +15,18 @@ public class ImportSpotifyCollectionPresenter
         implements ImportSpotifyCollectionOutputBoundary {
 
     private final SpotifyLibraryViewModel viewModel;
+    private final Runnable libraryRefreshAction;
 
     public ImportSpotifyCollectionPresenter(
             SpotifyLibraryViewModel viewModel) {
+        this(viewModel, null);
+    }
 
+    public ImportSpotifyCollectionPresenter(
+            SpotifyLibraryViewModel viewModel,
+            Runnable libraryRefreshAction) {
         this.viewModel = viewModel;
+        this.libraryRefreshAction = libraryRefreshAction;
     }
 
     @Override
@@ -36,6 +43,9 @@ public class ImportSpotifyCollectionPresenter
                             + " tracks).");
 
             viewModel.setBusy(false);
+            if (libraryRefreshAction != null) {
+                libraryRefreshAction.run();
+            }
         });
     }
 
