@@ -12,7 +12,7 @@ public class UserContainerTest {
         User user = User.UserFactory("alice", "password", null);
         UserQuestionnaireData questionnaire = new UserQuestionnaireData("alice");
         UserMatchingData matching = new UserMatchingData("alice");
-        UserContainer container = new UserContainer(user, questionnaire, matching);
+        UserContainer container = new UserContainer(user, questionnaire, matching, null);
 
         assertSame(user, container.getUser());
         assertEquals("alice", container.getUsername());

@@ -11,6 +11,7 @@ public class PopulatorManager {
     private UserInfoDataAccessInterface userInfoDAO;
     private UserProfileDataAccessInterface userProfileDAO;
     private UserMatchingDataAccessInterface userMatchingDAO;
+    private SpotifyMusicProfileDataAccessInterface spotifyMusicProfileDAO;
 
     public PopulatorManager() {
         this.organizationDAO = new OrganizationDataAccessObject();
@@ -19,6 +20,7 @@ public class PopulatorManager {
         this.userInfoDAO = new UserInfoDataAccessObject();
         this.userProfileDAO = new UserProfileDataAccessObject();
         this.userMatchingDAO = new UserMatchingDataAccessObject();
+        this.spotifyMusicProfileDAO = new SpotifyMusicProfileDataAccessObject();
     }
 
     public static PopulatorManager getInstance() {
@@ -74,5 +76,13 @@ public class PopulatorManager {
 
     public void setUserMatchingDAO(UserMatchingDataAccessInterface userMatchingDAO) {
         this.userMatchingDAO = userMatchingDAO;
+    }
+
+    public SpotifyMusicProfileDataAccessInterface getSpotifyMusicProfileDAO() {
+        return spotifyMusicProfileDAO;
+    }
+
+    public void setSpotifyMusicProfileDAO(SpotifyMusicProfileDataAccessInterface spotifyMusicProfileDAO) {
+        this.spotifyMusicProfileDAO = spotifyMusicProfileDAO;
     }
 }
