@@ -33,30 +33,65 @@ public class DailySummaryViewModel {
     private String errorMessage = "";
     private boolean planExists;
 
+    /**
+     * Checks whether plan exists.
+     *
+     * @return whether the condition is satisfied
+     */
     public boolean isPlanExists() {
         return planExists;
     }
 
+    /**
+     * Returns the date.
+     *
+     * @return the date
+     */
     public LocalDate getDate() {
         return date;
     }
 
+    /**
+     * Returns the planned meals.
+     *
+     * @return the planned meals
+     */
     public List<MealSummaryData> getPlannedMeals() {
         return plannedMeals;
     }
 
+    /**
+     * Returns the actual meals.
+     *
+     * @return the actual meals
+     */
     public List<MealSummaryData> getActualMeals() {
         return actualMeals;
     }
 
+    /**
+     * Returns the planned total.
+     *
+     * @return the planned total
+     */
     public NutritionTotals getPlannedTotal() {
         return plannedTotal;
     }
 
+    /**
+     * Returns the actual total.
+     *
+     * @return the actual total
+     */
     public NutritionTotals getActualTotal() {
         return actualTotal;
     }
 
+    /**
+     * Returns the error message.
+     *
+     * @return the error message
+     */
     public String getErrorMessage() {
         return errorMessage;
     }

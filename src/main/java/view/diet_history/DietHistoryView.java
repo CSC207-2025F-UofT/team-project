@@ -83,6 +83,12 @@ public final class DietHistoryView extends JPanel
     private final JSpinner.DefaultEditor weekEditor =
             new JSpinner.DefaultEditor(weekSpinner);
 
+    /**
+     * Creates a new diet history view instance.
+     *
+     * @param controller the controller handling user requests
+     * @param viewModel the view model containing display state
+     */
     public DietHistoryView(
             DietHistoryController controller,
             DietHistoryViewModel viewModel) {
@@ -102,6 +108,9 @@ public final class DietHistoryView extends JPanel
         refreshHistory();
     }
 
+    /**
+     * Constructs and arranges the diet history interface.
+     */
     private void buildInterface() {
 
         JPanel upperPanel = new JPanel();
@@ -132,6 +141,11 @@ public final class DietHistoryView extends JPanel
         add(statusMessage, BorderLayout.SOUTH);
     }
 
+    /**
+     * Creates the controls for navigating calendar weeks.
+     *
+     * @return the resulting jpanel
+     */
     private JPanel createWeekNavigation() {
 
         JPanel panel = new JPanel(
@@ -179,6 +193,11 @@ public final class DietHistoryView extends JPanel
         return panel;
     }
 
+    /**
+     * Creates the panel displaying weekly record information.
+     *
+     * @return the resulting jpanel
+     */
     private JPanel createWeekInformation() {
 
         JPanel panel = new JPanel(new BorderLayout());
@@ -194,6 +213,11 @@ public final class DietHistoryView extends JPanel
         return panel;
     }
 
+    /**
+     * Creates the weekly nutrition statistics panel.
+     *
+     * @return the resulting jpanel
+     */
     private JPanel createStatisticsPanel() {
 
         JPanel panel = new JPanel(
@@ -228,6 +252,14 @@ public final class DietHistoryView extends JPanel
         return panel;
     }
 
+    /**
+     * Creates a reusable card for displaying a nutritional statistic.
+     *
+     * @param title the title
+     * @param value the value
+     * @param description the description
+     * @return the resulting jpanel
+     */
     private JPanel createStatisticCard(
             String title,
             JLabel value,
@@ -264,6 +296,11 @@ public final class DietHistoryView extends JPanel
         return card;
     }
 
+    /**
+     * Creates the nutritional comparison chart section.
+     *
+     * @return the resulting jpanel
+     */
     private JPanel createChartSection() {
 
         JPanel panel = new JPanel(
@@ -295,6 +332,11 @@ public final class DietHistoryView extends JPanel
         return panel;
     }
 
+    /**
+     * Creates controls for selecting the displayed nutrient.
+     *
+     * @return the resulting jpanel
+     */
     private JPanel createNutrientSelector() {
 
         JPanel panel = new JPanel(
@@ -345,6 +387,11 @@ public final class DietHistoryView extends JPanel
         controller.execute(selectedWeek);
     }
 
+    /**
+     * Handles view model updates on the Swing event dispatch thread.
+     *
+     * @param event the property change event
+     */
     @Override
     public void propertyChange(PropertyChangeEvent event) {
 
@@ -360,6 +407,9 @@ public final class DietHistoryView extends JPanel
         }
     }
 
+    /**
+     * Refreshes the displayed statistics and chart from the view model.
+     */
     private void renderState() {
 
         plannedValue.setText(
@@ -412,6 +462,9 @@ public final class DietHistoryView extends JPanel
         }
     }
 
+    /**
+     * Updates the displayed date range for the selected week.
+     */
     private void updateWeekLabel() {
 
         LocalDate start =
@@ -434,6 +487,11 @@ public final class DietHistoryView extends JPanel
         weekEditor.getTextField().setText(label);
     }
 
+    /**
+     * Determines the Sunday of the current calendar week.
+     *
+     * @return the current week start
+     */
     private static LocalDate getCurrentWeekStart() {
 
         return LocalDate.now().with(
@@ -449,6 +507,11 @@ public final class DietHistoryView extends JPanel
 
         private LocalDate weekStart = getCurrentWeekStart();
 
+        /**
+         * Returns the selected value.
+         *
+         * @return the value
+         */
         @Override
         public Object getValue() {
             return weekStart;
@@ -474,6 +537,11 @@ public final class DietHistoryView extends JPanel
             }
         }
 
+        /**
+         * Returns the next selectable week, if available.
+         *
+         * @return the next value
+         */
         @Override
         public Object getNextValue() {
 
@@ -483,6 +551,11 @@ public final class DietHistoryView extends JPanel
                     ? null : next;
         }
 
+        /**
+         * Returns the previous selectable week.
+         *
+         * @return the previous value
+         */
         @Override
         public Object getPreviousValue() {
             return weekStart.minusWeeks(1);

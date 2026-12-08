@@ -17,6 +17,15 @@ public final class DietHistoryOutputData {
     private final Double averageActualCalories;
     private final Double calorieIntakePercentage;
 
+    /**
+     * Creates a new diet history output data instance.
+     *
+     * @param weekStart the Sunday of the selected week
+     * @param dailyRecords the chronological daily nutrition records
+     * @param averagePlannedCalories the average planned daily calories
+     * @param averageActualCalories the average actual daily calories
+     * @param calorieIntakePercentage the actual-to-planned calorie percentage
+     */
     public DietHistoryOutputData(
             LocalDate weekStart,
             List<DailyNutritionHistoryData> dailyRecords,
@@ -31,26 +40,56 @@ public final class DietHistoryOutputData {
         this.calorieIntakePercentage = calorieIntakePercentage;
     }
 
+    /**
+     * Returns the week start.
+     *
+     * @return the week start
+     */
     public LocalDate getWeekStart() {
         return weekStart;
     }
 
+    /**
+     * Returns the week end.
+     *
+     * @return the week end
+     */
     public LocalDate getWeekEnd() {
         return weekStart.plusDays(6);
     }
 
+    /**
+     * Returns the daily records.
+     *
+     * @return the daily records
+     */
     public List<DailyNutritionHistoryData> getDailyRecords() {
         return dailyRecords;
     }
 
+    /**
+     * Returns the average planned calories.
+     *
+     * @return the average planned calories
+     */
     public Double getAveragePlannedCalories() {
         return averagePlannedCalories;
     }
 
+    /**
+     * Returns the average actual calories.
+     *
+     * @return the average actual calories
+     */
     public Double getAverageActualCalories() {
         return averageActualCalories;
     }
 
+    /**
+     * Returns the calorie intake percentage.
+     *
+     * @return the calorie intake percentage
+     */
     public Double getCalorieIntakePercentage() {
         return calorieIntakePercentage;
     }

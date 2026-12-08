@@ -13,6 +13,11 @@ public final class DietHistoryController {
 
     private final DietHistoryInputBoundary interactor;
 
+    /**
+     * Creates a new diet history controller instance.
+     *
+     * @param interactor the input boundary for the use case
+     */
     public DietHistoryController(
             DietHistoryInputBoundary interactor) {
 

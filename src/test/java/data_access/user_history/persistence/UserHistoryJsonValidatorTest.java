@@ -48,6 +48,12 @@ class UserHistoryJsonValidatorTest {
                     + "}]"
                     + "}";
 
+    /**
+     * Verifies that validate.
+     *
+     * @param json the json
+     * @throws IOException if the operation cannot be completed
+     */
     private void validate(String json) throws IOException {
 
         JsonElement document = JsonParser.parseString(json);
@@ -55,6 +61,9 @@ class UserHistoryJsonValidatorTest {
         UserHistoryJsonValidator.validate(document);
     }
 
+    /**
+     * Verifies valid empty history is accepted.
+     */
     @Test
     void testValidEmptyHistoryIsAccepted() {
 
@@ -62,12 +71,18 @@ class UserHistoryJsonValidatorTest {
                 validate("{\"schemaVersion\":1,\"days\":[]}"));
     }
 
+    /**
+     * Verifies valid complete history is accepted.
+     */
     @Test
     void testValidCompleteHistoryIsAccepted() {
 
         assertDoesNotThrow(() -> validate(VALID_JSON));
     }
 
+    /**
+     * Verifies string schema version is rejected.
+     */
     @Test
     void testStringSchemaVersionIsRejected() {
 
@@ -77,6 +92,9 @@ class UserHistoryJsonValidatorTest {
                         "\"schemaVersion\":\"1\"")));
     }
 
+    /**
+     * Verifies fractional schema version is rejected.
+     */
     @Test
     void testFractionalSchemaVersionIsRejected() {
 
@@ -86,6 +104,9 @@ class UserHistoryJsonValidatorTest {
                         "\"schemaVersion\":1.5")));
     }
 
+    /**
+     * Verifies root array is rejected.
+     */
     @Test
     void testRootArrayIsRejected() {
 
@@ -93,6 +114,9 @@ class UserHistoryJsonValidatorTest {
                 validate("[]"));
     }
 
+    /**
+     * Verifies non array days is rejected.
+     */
     @Test
     void testNonArrayDaysIsRejected() {
 
@@ -100,6 +124,9 @@ class UserHistoryJsonValidatorTest {
                 validate("{\"schemaVersion\":1,\"days\":{}}"));
     }
 
+    /**
+     * Verifies numeric date is rejected.
+     */
     @Test
     void testNumericDateIsRejected() {
 
@@ -109,6 +136,9 @@ class UserHistoryJsonValidatorTest {
                         "\"date\":20261127")));
     }
 
+    /**
+     * Verifies numeric slot id is rejected.
+     */
     @Test
     void testNumericSlotIdIsRejected() {
 
@@ -118,6 +148,9 @@ class UserHistoryJsonValidatorTest {
                         "\"id\":123")));
     }
 
+    /**
+     * Verifies boolean slot name is rejected.
+     */
     @Test
     void testBooleanSlotNameIsRejected() {
 
@@ -127,6 +160,9 @@ class UserHistoryJsonValidatorTest {
                         "\"name\":true")));
     }
 
+    /**
+     * Verifies string quantity is rejected.
+     */
     @Test
     void testStringQuantityIsRejected() {
 
@@ -136,6 +172,9 @@ class UserHistoryJsonValidatorTest {
                         "\"quantityGrams\":\"200\"")));
     }
 
+    /**
+     * Verifies string calories are rejected.
+     */
     @Test
     void testStringCaloriesAreRejected() {
 
@@ -145,6 +184,9 @@ class UserHistoryJsonValidatorTest {
                         "\"calories\":\"330\"")));
     }
 
+    /**
+     * Verifies boolean nutrition value is rejected.
+     */
     @Test
     void testBooleanNutritionValueIsRejected() {
 
@@ -154,6 +196,9 @@ class UserHistoryJsonValidatorTest {
                         "\"protein\":true")));
     }
 
+    /**
+     * Verifies missing nutrition field is rejected.
+     */
     @Test
     void testMissingNutritionFieldIsRejected() {
 
@@ -162,6 +207,9 @@ class UserHistoryJsonValidatorTest {
                         ",\"fat\":7.2", "")));
     }
 
+    /**
+     * Verifies non finite nutrition value is rejected.
+     */
     @Test
     void testNonFiniteNutritionValueIsRejected() {
 
@@ -171,6 +219,9 @@ class UserHistoryJsonValidatorTest {
                         "\"calories\":1e400")));
     }
 
+    /**
+     * Verifies plan without schedule is rejected.
+     */
     @Test
     void testPlanWithoutScheduleIsRejected() {
 
@@ -189,6 +240,9 @@ class UserHistoryJsonValidatorTest {
                 validate(json));
     }
 
+    /**
+     * Verifies actual only log is accepted.
+     */
     @Test
     void testActualOnlyLogIsAccepted() {
 
@@ -208,6 +262,11 @@ class UserHistoryJsonValidatorTest {
         assertDoesNotThrow(() -> validate(json));
     }
 
+    /**
+     * Verifies storage rejects incorrect field types.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testStorageRejectsIncorrectFieldTypes()
             throws IOException {

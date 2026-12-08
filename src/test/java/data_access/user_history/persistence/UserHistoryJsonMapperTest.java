@@ -16,6 +16,11 @@ class UserHistoryJsonMapperTest {
     private static final LocalDate DATE =
             LocalDate.of(2026, 12, 4);
 
+    /**
+     * Verifies that create portion.
+     *
+     * @return the resulting food portion
+     */
     private FoodPortion createPortion() {
         return new FoodPortion(
                 "food-001",
@@ -25,6 +30,9 @@ class UserHistoryJsonMapperTest {
         );
     }
 
+    /**
+     * Verifies nutrition round trip.
+     */
     @Test
     void testNutritionRoundTrip() {
         NutritionTotals original =
@@ -40,6 +48,9 @@ class UserHistoryJsonMapperTest {
         assertEquals(7.2, restored.getFat(), 0.0001);
     }
 
+    /**
+     * Verifies food portion round trip.
+     */
     @Test
     void testFoodPortionRoundTrip() {
         FoodPortion restored =
@@ -60,6 +71,9 @@ class UserHistoryJsonMapperTest {
                 restored.getNutrition().getFat(), 0.0001);
     }
 
+    /**
+     * Verifies schedule preserves order and duplicate names.
+     */
     @Test
     void testSchedulePreservesOrderAndDuplicateNames() {
         MealSchedule original = new MealSchedule(List.of(
@@ -81,6 +95,9 @@ class UserHistoryJsonMapperTest {
         assertEquals("Breakfast", restored.getSlots().get(1).getName());
     }
 
+    /**
+     * Verifies daily meal plan round trip.
+     */
     @Test
     void testDailyMealPlanRoundTrip() {
         PlannedMeal meal = new PlannedMeal(
@@ -111,6 +128,9 @@ class UserHistoryJsonMapperTest {
                 restored.getTotalNutrition().getCalories(), 0.0001);
     }
 
+    /**
+     * Verifies daily food log preserves multiple meals in same slot.
+     */
     @Test
     void testDailyFoodLogPreservesMultipleMealsInSameSlot() {
         LocalDateTime firstTime = DATE.atTime(8, 30);
@@ -161,6 +181,9 @@ class UserHistoryJsonMapperTest {
                 restored.getTotalNutrition().getCalories(), 0.0001);
     }
 
+    /**
+     * Verifies empty plan and schedule round trip.
+     */
     @Test
     void testEmptyPlanAndScheduleRoundTrip() {
         DailyMealPlan plan = new DailyMealPlan("plan-001", DATE);
@@ -180,6 +203,9 @@ class UserHistoryJsonMapperTest {
         assertTrue(restoredSchedule.getSlots().isEmpty());
     }
 
+    /**
+     * Verifies missing nutrition value is rejected.
+     */
     @Test
     void testMissingNutritionValueIsRejected() {
         UserHistoryJsonData.NutritionData data =
@@ -192,6 +218,9 @@ class UserHistoryJsonMapperTest {
                 () -> UserHistoryJsonMapper.toNutritionTotals(data));
     }
 
+    /**
+     * Verifies negative nutrition is rejected.
+     */
     @Test
     void testNegativeNutritionIsRejected() {
         UserHistoryJsonData.NutritionData data =
@@ -204,6 +233,9 @@ class UserHistoryJsonMapperTest {
                 () -> UserHistoryJsonMapper.toNutritionTotals(data));
     }
 
+    /**
+     * Verifies invalid quantity is rejected.
+     */
     @Test
     void testInvalidQuantityIsRejected() {
         UserHistoryJsonData.PortionData data =
@@ -215,6 +247,9 @@ class UserHistoryJsonMapperTest {
                 () -> UserHistoryJsonMapper.toFoodPortion(data));
     }
 
+    /**
+     * Verifies duplicate slot ids are rejected.
+     */
     @Test
     void testDuplicateSlotIdsAreRejected() {
         MealSchedule schedule = new MealSchedule(List.of(
@@ -230,6 +265,9 @@ class UserHistoryJsonMapperTest {
                 () -> UserHistoryJsonMapper.toMealSchedule(data));
     }
 
+    /**
+     * Verifies recorded meal with incorrect date is rejected.
+     */
     @Test
     void testRecordedMealWithIncorrectDateIsRejected() {
         RecordedMeal meal = new RecordedMeal(
@@ -250,6 +288,9 @@ class UserHistoryJsonMapperTest {
                         DATE.plusDays(1), data));
     }
 
+    /**
+     * Verifies restored plan is independent of original.
+     */
     @Test
     void testRestoredPlanIsIndependentOfOriginal() {
         PlannedMeal meal = new PlannedMeal(

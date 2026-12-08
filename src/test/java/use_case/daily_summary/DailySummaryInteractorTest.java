@@ -33,6 +33,9 @@ class DailySummaryInteractorTest {
 
     private FoodItem chicken;
 
+    /**
+     * Initializes the test dependencies and fixtures.
+     */
     @BeforeEach
     void setUp() {
         dataAccess = new FakeDataAccess();
@@ -48,6 +51,9 @@ class DailySummaryInteractorTest {
         );
     }
 
+    /**
+     * Verifies planned and actual meals.
+     */
     @Test
     void testPlannedAndActualMeals() {
         createPlan();
@@ -86,6 +92,9 @@ class DailySummaryInteractorTest {
                 actualMeal.getActualTotal().getCalories(), DELTA);
     }
 
+    /**
+     * Verifies planned meals only.
+     */
     @Test
     void testPlannedMealsOnly() {
         createPlan();
@@ -107,6 +116,9 @@ class DailySummaryInteractorTest {
         assertTrue(presenter.outputData.getActualMeals().isEmpty());
     }
 
+    /**
+     * Verifies actual meals only.
+     */
     @Test
     void testActualMealsOnly() {
         createLog(250);
@@ -134,6 +146,9 @@ class DailySummaryInteractorTest {
         assertTrue(meal.getPlannedPortions().isEmpty());
     }
 
+    /**
+     * Verifies no records.
+     */
     @Test
     void testNoRecords() {
         interactor.execute(new DailySummaryInputData(DATE));
@@ -154,6 +169,9 @@ class DailySummaryInteractorTest {
                 0, 0, 0, 0);
     }
 
+    /**
+     * Verifies multiple recorded meals in same slot.
+     */
     @Test
     void testMultipleRecordedMealsInSameSlot() {
         createPlan();
@@ -186,6 +204,9 @@ class DailySummaryInteractorTest {
                 412.5, 77.5, 0, 9);
     }
 
+    /**
+     * Verifies planned and actual slots have independent names and membership.
+     */
     @Test
     void testPlannedAndActualSlotsHaveIndependentNamesAndMembership() {
         createPlan();
@@ -210,6 +231,9 @@ class DailySummaryInteractorTest {
         assertTrue(output.getActualMeals().get(1).getActualPortions().isEmpty());
     }
 
+    /**
+     * Verifies invalid date.
+     */
     @Test
     void testInvalidDate() {
         interactor.execute(new DailySummaryInputData(null));
@@ -218,6 +242,9 @@ class DailySummaryInteractorTest {
         assertNotNull(presenter.errorMessage);
     }
 
+    /**
+     * Verifies null input.
+     */
     @Test
     void testNullInput() {
         interactor.execute(null);
@@ -226,6 +253,9 @@ class DailySummaryInteractorTest {
         assertNotNull(presenter.errorMessage);
     }
 
+    /**
+     * Verifies read only requirement.
+     */
     @Test
     void testReadOnlyRequirement() {
         createPlan();
@@ -271,6 +301,9 @@ class DailySummaryInteractorTest {
         );
     }
 
+    /**
+     * Verifies data access failure.
+     */
     @Test
     void testDataAccessFailure() {
         dataAccess.shouldFail = true;
@@ -343,6 +376,12 @@ class DailySummaryInteractorTest {
         private MealSchedule schedule;
         private boolean shouldFail;
 
+        /**
+         * Retrieves the meal plan for the specified date.
+         *
+         * @param date the selected calendar date
+         * @return the resulting daily meal plan
+         */
         @Override
         public DailyMealPlan findPlanByDate(LocalDate date) {
             if (shouldFail) {
@@ -357,6 +396,12 @@ class DailySummaryInteractorTest {
             return null;
         }
 
+        /**
+         * Retrieves the actual food log for the specified date.
+         *
+         * @param date the selected calendar date
+         * @return the resulting daily food log
+         */
         @Override
         public DailyFoodLog findLogByDate(LocalDate date) {
             if (log != null && log.getDate().equals(date)) {
@@ -366,6 +411,12 @@ class DailySummaryInteractorTest {
             return null;
         }
 
+        /**
+         * Retrieves the schedule associated with a meal plan.
+         *
+         * @param planId the meal plan identifier
+         * @return the resulting meal schedule
+         */
         @Override
         public MealSchedule findScheduleByPlanId(String planId) {
             if (plan != null && plan.getId().equals(planId)) {
@@ -385,6 +436,11 @@ class DailySummaryInteractorTest {
         private DailySummaryOutputData outputData;
         private String errorMessage;
 
+        /**
+         * Publishes the successful use case result.
+         *
+         * @param outputData the use case result
+         */
         @Override
         public void prepareSuccessView(
                 DailySummaryOutputData outputData) {
@@ -392,6 +448,11 @@ class DailySummaryInteractorTest {
             this.outputData = outputData;
         }
 
+        /**
+         * Publishes an error message for an unsuccessful request.
+         *
+         * @param errorMessage the error message to display
+         */
         @Override
         public void prepareFailView(String errorMessage) {
             this.errorMessage = errorMessage;

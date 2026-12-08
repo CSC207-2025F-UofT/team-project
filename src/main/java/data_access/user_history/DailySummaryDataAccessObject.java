@@ -42,16 +42,34 @@ public class DailySummaryDataAccessObject
                 Objects.requireNonNull(actualMealDataAccess);
     }
 
+    /**
+     * Retrieves the meal plan for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily meal plan
+     */
     @Override
     public DailyMealPlan findPlanByDate(LocalDate date) {
         return mealPlanDataAccess.findPlanByDate(date);
     }
 
+    /**
+     * Retrieves the schedule associated with a meal plan.
+     *
+     * @param planId the meal plan identifier
+     * @return the resulting meal schedule
+     */
     @Override
     public MealSchedule findScheduleByPlanId(String planId) {
         return mealPlanDataAccess.findScheduleByPlanId(planId);
     }
 
+    /**
+     * Retrieves the actual food log for the specified date.
+     *
+     * @param date the selected calendar date
+     * @return the resulting daily food log
+     */
     @Override
     public DailyFoodLog findLogByDate(LocalDate date) {
         if (actualMealDataAccess == null) {

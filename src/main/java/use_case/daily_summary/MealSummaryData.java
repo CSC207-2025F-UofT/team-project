@@ -48,26 +48,56 @@ public class MealSummaryData {
         this.actualTotal = actualTotal;
     }
 
+    /**
+     * Returns the slot id.
+     *
+     * @return the slot id
+     */
     public String getSlotId() {
         return slotId;
     }
 
+    /**
+     * Returns the slot name.
+     *
+     * @return the slot name
+     */
     public String getSlotName() {
         return slotName;
     }
 
+    /**
+     * Returns the planned portions.
+     *
+     * @return the planned portions
+     */
     public List<FoodPortion> getPlannedPortions() {
         return plannedPortions;
     }
 
+    /**
+     * Returns the actual portions.
+     *
+     * @return the actual portions
+     */
     public List<FoodPortion> getActualPortions() {
         return actualPortions;
     }
 
+    /**
+     * Returns the planned total.
+     *
+     * @return the planned total
+     */
     public NutritionTotals getPlannedTotal() {
         return plannedTotal;
     }
 
+    /**
+     * Returns the actual total.
+     *
+     * @return the actual total
+     */
     public NutritionTotals getActualTotal() {
         return actualTotal;
     }

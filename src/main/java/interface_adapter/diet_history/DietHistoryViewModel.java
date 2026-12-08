@@ -25,30 +25,65 @@ public final class DietHistoryViewModel {
 
     private List<DailyChartData> dailyChartData = List.of();
 
+    /**
+     * Returns the week start.
+     *
+     * @return the week start
+     */
     public LocalDate getWeekStart() {
         return weekStart;
     }
 
+    /**
+     * Returns the average planned calories.
+     *
+     * @return the average planned calories
+     */
     public String getAveragePlannedCalories() {
         return averagePlannedCalories;
     }
 
+    /**
+     * Returns the average actual calories.
+     *
+     * @return the average actual calories
+     */
     public String getAverageActualCalories() {
         return averageActualCalories;
     }
 
+    /**
+     * Returns the calorie intake percentage.
+     *
+     * @return the calorie intake percentage
+     */
     public String getCalorieIntakePercentage() {
         return calorieIntakePercentage;
     }
 
+    /**
+     * Returns the error message.
+     *
+     * @return the error message
+     */
     public String getErrorMessage() {
         return errorMessage;
     }
 
+    /**
+     * Returns the daily chart data.
+     *
+     * @return the daily chart data
+     */
     public List<DailyChartData> getDailyChartData() {
         return dailyChartData;
     }
 
+    /**
+     * Checks whether error is available.
+     *
+     * @return whether the condition is satisfied
+     */
     public boolean hasError() {
         return !errorMessage.isEmpty();
     }
@@ -91,18 +126,31 @@ public final class DietHistoryViewModel {
         firePropertyChanged();
     }
 
+    /**
+     * Registers a listener for display state changes.
+     *
+     * @param listener the property change listener
+     */
     public void addPropertyChangeListener(
             PropertyChangeListener listener) {
 
         support.addPropertyChangeListener(listener);
     }
 
+    /**
+     * Removes a registered display state listener.
+     *
+     * @param listener the property change listener
+     */
     public void removePropertyChangeListener(
             PropertyChangeListener listener) {
 
         support.removePropertyChangeListener(listener);
     }
 
+    /**
+     * Notifies listeners that the display state has changed.
+     */
     private void firePropertyChanged() {
 
         support.firePropertyChange(
@@ -127,10 +175,20 @@ public final class DietHistoryViewModel {
             this.unit = unit;
         }
 
+        /**
+         * Returns the label.
+         *
+         * @return the label
+         */
         public String getLabel() {
             return label;
         }
 
+        /**
+         * Returns the unit.
+         *
+         * @return the unit
+         */
         public String getUnit() {
             return unit;
         }
@@ -163,10 +221,21 @@ public final class DietHistoryViewModel {
             this.fat = fat;
         }
 
+        /**
+         * Checks whether any nutritional value is unavailable.
+         *
+         * @return whether the condition is satisfied
+         */
         boolean isPartial() {
             return calories == null || protein == null || carbs == null || fat == null;
         }
 
+        /**
+         * Returns the selected value.
+         *
+         * @param nutrient the selected nutritional measurement
+         * @return the value
+         */
         public Double getValue(Nutrient nutrient) {
 
             switch (nutrient) {
@@ -206,10 +275,21 @@ public final class DietHistoryViewModel {
             this.actual = actual;
         }
 
+        /**
+         * Returns the date.
+         *
+         * @return the date
+         */
         public LocalDate getDate() {
             return date;
         }
 
+        /**
+         * Returns the planned value.
+         *
+         * @param nutrient the selected nutritional measurement
+         * @return the planned value
+         */
         public Double getPlannedValue(Nutrient nutrient) {
 
             return planned == null
@@ -217,6 +297,12 @@ public final class DietHistoryViewModel {
                     : planned.getValue(nutrient);
         }
 
+        /**
+         * Returns the actual value.
+         *
+         * @param nutrient the selected nutritional measurement
+         * @return the actual value
+         */
         public Double getActualValue(Nutrient nutrient) {
 
             return actual == null
@@ -224,14 +310,29 @@ public final class DietHistoryViewModel {
                     : actual.getValue(nutrient);
         }
 
+        /**
+         * Checks whether either nutritional record contains incomplete values.
+         *
+         * @return whether the condition is satisfied
+         */
         public boolean hasPartialNutrition() {
             return (planned != null && planned.isPartial()) || (actual != null && actual.isPartial());
         }
 
+        /**
+         * Checks whether planned data is available.
+         *
+         * @return whether the condition is satisfied
+         */
         public boolean hasPlannedData() {
             return planned != null;
         }
 
+        /**
+         * Checks whether actual data is available.
+         *
+         * @return whether the condition is satisfied
+         */
         public boolean hasActualData() {
             return actual != null;
         }

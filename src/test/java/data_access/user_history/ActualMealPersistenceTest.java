@@ -27,10 +27,21 @@ class ActualMealPersistenceTest {
     private static final LocalDate DATE =
             LocalDate.of(2026, 11, 27);
 
+    /**
+     * Verifies that history file.
+     *
+     * @return the resulting path
+     */
     private Path historyFile() {
         return tempDir.resolve("user_history.json");
     }
 
+    /**
+     * Verifies that create dao.
+     *
+     * @return the resulting json user history data access object
+     * @throws IOException if the operation cannot be completed
+     */
     private JsonUserHistoryDataAccessObject createDao()
             throws IOException {
 
@@ -39,6 +50,11 @@ class ActualMealPersistenceTest {
                 new InMemoryFoodBankDataAccessObject());
     }
 
+    /**
+     * Verifies that create meal.
+     *
+     * @return the resulting recorded meal
+     */
     private RecordedMeal createMeal() {
 
         return new RecordedMeal(
@@ -47,6 +63,11 @@ class ActualMealPersistenceTest {
                 DATE.atTime(9, 30));
     }
 
+    /**
+     * Verifies that create log.
+     *
+     * @return the resulting daily food log
+     */
     private DailyFoodLog createLog() {
 
         return new DailyFoodLog(
@@ -58,6 +79,12 @@ class ActualMealPersistenceTest {
                 List.of(createMeal()));
     }
 
+    /**
+     * Verifies that create plan.
+     *
+     * @param dao the dao
+     * @throws Exception if the operation cannot be completed
+     */
     private void createPlan(
             JsonUserHistoryDataAccessObject dao)
             throws Exception {
@@ -72,6 +99,13 @@ class ActualMealPersistenceTest {
         dao.save(plan, schedule);
     }
 
+    /**
+     * Verifies that legacy json.
+     *
+     * @param includePlan the include plan
+     * @param actualSlotsField the actual slots field
+     * @return the resulting string
+     */
     private String legacyJson(
             boolean includePlan,
             String actualSlotsField) {
@@ -105,6 +139,11 @@ class ActualMealPersistenceTest {
 
     // ==================== Actual Slot Persistence ====================
 
+    /**
+     * Verifies actual slot names survive restart.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testActualSlotNamesSurviveRestart()
             throws Exception {
@@ -131,6 +170,11 @@ class ActualMealPersistenceTest {
         assertEquals(1, restored.getRecordedMeals().size());
     }
 
+    /**
+     * Verifies empty actual slot survives restart.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testEmptyActualSlotSurvivesRestart()
             throws Exception {
@@ -152,6 +196,11 @@ class ActualMealPersistenceTest {
                                         .equals("slot-002")));
     }
 
+    /**
+     * Verifies actual slot display order is preserved.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testActualSlotDisplayOrderIsPreserved()
             throws Exception {
@@ -170,6 +219,11 @@ class ActualMealPersistenceTest {
                 restored.getActualSlots().get(1).getId());
     }
 
+    /**
+     * Verifies actual slot deletion survives restart.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testActualSlotDeletionSurvivesRestart()
             throws Exception {
@@ -196,6 +250,11 @@ class ActualMealPersistenceTest {
         assertTrue(restored.getRecordedMeals().isEmpty());
     }
 
+    /**
+     * Verifies actual slot deletion does not modify plan.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testActualSlotDeletionDoesNotModifyPlan()
             throws Exception {
@@ -227,6 +286,11 @@ class ActualMealPersistenceTest {
                         .getActualSlotById("slot-001"));
     }
 
+    /**
+     * Verifies planned slot rename does not modify actual name.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testPlannedSlotRenameDoesNotModifyActualName()
             throws Exception {
@@ -259,6 +323,11 @@ class ActualMealPersistenceTest {
                         .getName());
     }
 
+    /**
+     * Verifies actual slots are defensively copied.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testActualSlotsAreDefensivelyCopied()
             throws Exception {
@@ -286,6 +355,11 @@ class ActualMealPersistenceTest {
 
     // ==================== Legacy Compatibility ====================
 
+    /**
+     * Verifies legacy log restores name from planned schedule.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testLegacyLogRestoresNameFromPlannedSchedule()
             throws Exception {
@@ -303,6 +377,11 @@ class ActualMealPersistenceTest {
                         .getName());
     }
 
+    /**
+     * Verifies legacy log falls back to slot id.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testLegacyLogFallsBackToSlotId()
             throws Exception {
@@ -320,6 +399,11 @@ class ActualMealPersistenceTest {
                         .getName());
     }
 
+    /**
+     * Verifies saving legacy log writes actual slot catalog.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testSavingLegacyLogWritesActualSlotCatalog()
             throws Exception {
@@ -347,6 +431,11 @@ class ActualMealPersistenceTest {
 
     // ==================== Invalid JSON ====================
 
+    /**
+     * Verifies explicit null actual slots is rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testExplicitNullActualSlotsIsRejected()
             throws IOException {
@@ -358,6 +447,11 @@ class ActualMealPersistenceTest {
         assertThrows(IOException.class, this::createDao);
     }
 
+    /**
+     * Verifies invalid actual slots type is rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testInvalidActualSlotsTypeIsRejected()
             throws IOException {
@@ -370,6 +464,11 @@ class ActualMealPersistenceTest {
         assertThrows(IOException.class, this::createDao);
     }
 
+    /**
+     * Verifies duplicate actual slot ids are rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testDuplicateActualSlotIdsAreRejected()
             throws IOException {
@@ -386,6 +485,11 @@ class ActualMealPersistenceTest {
         assertThrows(IOException.class, this::createDao);
     }
 
+    /**
+     * Verifies orphan recorded meal is rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testOrphanRecordedMealIsRejected()
             throws IOException {
@@ -397,6 +501,11 @@ class ActualMealPersistenceTest {
         assertThrows(IOException.class, this::createDao);
     }
 
+    /**
+     * Verifies invalid actual slot name is rejected.
+     *
+     * @throws IOException if the operation cannot be completed
+     */
     @Test
     void testInvalidActualSlotNameIsRejected()
             throws IOException {
@@ -414,6 +523,11 @@ class ActualMealPersistenceTest {
 
     // ==================== Data Access Contract ====================
 
+    /**
+     * Verifies actual meal data access interface.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testActualMealDataAccessInterface()
             throws Exception {
@@ -425,6 +539,11 @@ class ActualMealPersistenceTest {
         assertNotNull(dao.findLogByDate(DATE));
     }
 
+    /**
+     * Verifies failed actual save preserves committed state.
+     *
+     * @throws Exception if the operation cannot be completed
+     */
     @Test
     void testFailedActualSavePreservesCommittedState()
             throws Exception {
