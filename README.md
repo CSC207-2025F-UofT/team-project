@@ -70,6 +70,12 @@ flowchart LR
 
 If Energy, Sanity or Academic Survival ever reaches **0**, the week ends on the spot.
 
+#### Watch a full week
+
+<a href="docs/demo/UofTears-demo.mp4"><img src="docs/images/demo-video.png" alt="The demo video: a four-minute playthrough of one week" width="640"></a>
+
+**[Play the four-minute demo](docs/demo/UofTears-demo.mp4).** One game from login to the win screen, then a week that was lost. The label at the top says whose feature is on screen.
+
 #### A look at the game
 
 | | |
