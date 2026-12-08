@@ -6,5 +6,5 @@ public interface ViewUserDataInputBoundary extends InputBoundary{
     /**
      * Executes the view user data use case.
      */
-    void execute(String username);
+    void execute(ViewUserDataInputData inputData);
 }

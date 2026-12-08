@@ -1,68 +1,87 @@
 package UseCases.ViewUserData;
 
-import Entities.User;
-import Entities.Department;
-import Entities.UserProfile;
 import DataAccess.UserDataAccessInterface;
+import Entities.User;
+import Entities.UserProfile;
 import UseCases.Core.UseCaseManager;
+import UseCases.Core.UserContainer;
 
-import java.util.Optional;
-import java.util.HashMap;
-import java.util.Set;
 import java.sql.SQLException;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 
-public class ViewUserDataInteractor implements ViewUserDataInputBoundary{
+public class ViewUserDataInteractor implements ViewUserDataInputBoundary {
     private final UserDataAccessInterface userDataAccessObject;
     private final ViewUserDataOutputBoundary presenter;
 
-    public ViewUserDataInteractor(UserDataAccessInterface userDataAccessObject, ViewUserDataOutputBoundary presenter) {
+    public ViewUserDataInteractor(
+            UserDataAccessInterface userDataAccessObject,
+            ViewUserDataOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
         this.presenter = presenter;
     }
 
-    @Override 
-    public void execute(String username) {
-        Optional<User> optUser;
+    @Override
+    public void execute(ViewUserDataInputData inputData) {
+        final String username = inputData.getUsername();
         try {
-            optUser = userDataAccessObject.findByUsername(username);
-        } catch (SQLException e) {
-            optUser = Optional.empty();
-        }
-
-        if (optUser.isEmpty()) {
-            presenter.prepareFailView(username + ": Account does not exist.");
-        } else {
-            final User user = optUser.orElseThrow();
-
-            final String organizationName = user.getOrganization().getName();
-            
-            final HashMap<String, Department> departments = user.getDepartments();
-            final Set<String> departmentNames = departments.keySet();
-            
-            final HashMap<String, Object> questionnaireDataMap = UseCaseManager.getInstance().getUserContainer(username).
-                getUserQuestionnaireData().getData();
-            final Object workHabit = questionnaireDataMap.get("workHabit"); 
-            final Object favDrink = questionnaireDataMap.get("favDrink"); 
-            final Object eveningHabit = questionnaireDataMap.get("eveningHabit"); 
-            final Object favConvo = questionnaireDataMap.get("favConvo"); 
-            final Object favDestination = questionnaireDataMap.get("favDestination"); 
-            final Object sleepHabit = questionnaireDataMap.get("sleepHabit"); 
-            final Object milkCereal = questionnaireDataMap.get("milkCereal"); 
-
-            final UserProfile profile = user.getUserProfile();
-        
-            final boolean editable;
-            if (username == UseCaseManager.getInstance().getCurrentUser().getUsername()) {  // profile belongs to current user
-                editable = true;
+            Optional<User> optUser = userDataAccessObject.findByUsername(username);
+            if (optUser.isEmpty()) {
+                presenter.prepareFailView(username + ": Account does not exist.");
             } else {
-                editable = false;
+                prepareUserData(username, optUser.get());
             }
+        } catch (SQLException e) {
+            presenter.prepareFailView("Unable to load user data.");
+        }
+    }
 
-            final ViewUserDataOutputData outputData = new ViewUserDataOutputData(profile.getFirstName(), profile.getLastName(), 
-                profile.getAge(), profile.getGender(), profile.getOccupation(), profile.getBiography(), profile.getContactUrl(), 
-                profile.getProfilePictureUrl(), editable, organizationName, departmentNames, workHabit, favDrink, eveningHabit, favConvo,
-                favDestination, sleepHabit, milkCereal);
-            presenter.prepareSuccessView(outputData);
+    private void prepareUserData(String username, User user) {
+        final UserProfile profile = user.getUserProfile();
+        if (profile == null) {
+            presenter.prepareFailView(username + ": Profile data is unavailable.");
+        } else {
+            final UserContainer userContainer = UseCaseManager.getInstance().getUserContainer(username);
+            if (userContainer == null || userContainer.getUserQuestionnaireData() == null) {
+                presenter.prepareFailView(username + ": Questionnaire data is unavailable.");
+            } else {
+                final String organizationName = user.getOrganization() == null
+                        ? null
+                        : user.getOrganization().getName();
+                final Set<String> departmentNames = user.getOrganization() == null
+                        ? Collections.emptySet()
+                        : new HashSet<>(user.getDepartments().keySet());
+                final Map<String, Object> questionnaireDataMap =
+                        userContainer.getUserQuestionnaireData().getData();
+                final User currentUser = UseCaseManager.getInstance().getCurrentUser();
+                final boolean editable = currentUser != null
+                        && Objects.equals(username, currentUser.getUsername());
+
+                final ViewUserDataOutputData outputData = new ViewUserDataOutputData(
+                        profile.getFirstName(),
+                        profile.getLastName(),
+                        profile.getAge(),
+                        profile.getGender(),
+                        profile.getOccupation(),
+                        profile.getBiography(),
+                        profile.getContactUrl(),
+                        profile.getProfilePictureUrl(),
+                        editable,
+                        organizationName,
+                        departmentNames,
+                        questionnaireDataMap.get("workHabit"),
+                        questionnaireDataMap.get("favDrink"),
+                        questionnaireDataMap.get("eveningHabit"),
+                        questionnaireDataMap.get("favConvo"),
+                        questionnaireDataMap.get("favDestination"),
+                        questionnaireDataMap.get("sleepHabit"),
+                        questionnaireDataMap.get("milkCereal"));
+                presenter.prepareSuccessView(outputData);
+            }
         }
     }
 }
