@@ -12,18 +12,16 @@ import java.util.Set;
 import java.sql.SQLException;
 
 public class ViewUserDataInteractor implements ViewUserDataInputBoundary{
-    private final String username;
     private final UserDataAccessInterface userDataAccessObject;
     private final ViewUserDataOutputBoundary presenter;
 
-    public ViewUserDataInteractor(String username, UserDataAccessInterface userDataAccessObject, ViewUserDataOutputBoundary presenter) {
-        this.username = username;
+    public ViewUserDataInteractor(UserDataAccessInterface userDataAccessObject, ViewUserDataOutputBoundary presenter) {
         this.userDataAccessObject = userDataAccessObject;
         this.presenter = presenter;
     }
 
     @Override 
-    public void execute() {
+    public void execute(String username) {
         Optional<User> optUser;
         try {
             optUser = userDataAccessObject.findByUsername(username);
