@@ -211,6 +211,11 @@ so all users solve the same scramble.
 ### Use Case 3: Display Leaderboard
 ![Use Case 3 class diagram](docs/diagrams/classdiagram_leaderboard.png)
 
+### Use Case 4: Signup and Login
+![Use Case 4 class diagram](docs/diagrams/uc4-account_class_diagram.png)
+
+### Use Case 5: Friends System
+![Use Case 3 class diagram](docs/diagrams/uc5-friends_class_diagram.png)
 
 ### Sequence Diagrams
 
@@ -228,6 +233,18 @@ so all users solve the same scramble.
 
 #### Use Case 3b : Display Leaderboard
 ![Display_leaderboard sequence diagram](docs/diagrams/sequencediagram_displayleaderboard.png)
+
+#### Use Case 4a : Signup
+![Display_leaderboard sequence diagram](docs/diagrams/uc4-account_sequence_diagram_signup.png)
+
+#### Use Case 4b : Login
+![Display_leaderboard sequence diagram](docs/diagrams/uc4-account_sequence_diagram_login.png)
+
+#### Use Case 4c : Logout
+![Display_leaderboard sequence diagram](docs/diagrams/uc4-account_sequence_diagram_logout.png)
+
+#### Use Case 5 : Friends System
+![Display_leaderboard sequence diagram](docs/diagrams/uc5-friends_sequence_diagram.png)
 
 ---
 ## How to Run
