@@ -1,0 +1,23 @@
+@startuml
+actor Student
+participant LeaveReviewPanel
+participant LeaveReviewController
+participant LeaveReviewInteractor
+participant InMemoryReviewDataAccessObject as DAO
+participant LeaveReviewPresenter
+participant LeaveReviewViewModel
+
+Student -> LeaveReviewPanel : click Save
+LeaveReviewPanel -> LeaveReviewController : execute(reviewer, tutor, rating, contents)
+LeaveReviewController -> LeaveReviewInteractor : execute(inputData)
+LeaveReviewInteractor -> DAO : getUser / getTutor / existsReview
+alt invalid (null, rating outside 1-5, existing review)
+  LeaveReviewInteractor -> LeaveReviewPresenter : prepareFailView(message)
+else valid
+  LeaveReviewInteractor -> LeaveReviewInteractor : new Review, tutor.addReview, average
+  LeaveReviewInteractor -> DAO : saveTutor(tutor)
+  LeaveReviewInteractor -> LeaveReviewPresenter : prepareSuccessView(outputData)
+end
+LeaveReviewPresenter -> LeaveReviewViewModel : setState + notifyStateChanged
+LeaveReviewViewModel -> LeaveReviewPanel : stateChanged()
+@enduml
