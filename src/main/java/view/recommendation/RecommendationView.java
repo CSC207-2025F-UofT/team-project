@@ -44,7 +44,6 @@ public final class RecommendationView extends JPanel {
   private final JPanel cardsPanel = new JPanel();
   private final JScrollPane scrollPane = new JScrollPane(cardsPanel);
   private final Consumer<QuestSummary> onViewQuest;
-  private final BiConsumer<QuestSummary, Boolean> onFavoriteChange;
   private double pendingScrollPixels;
 
   /**
@@ -54,15 +53,11 @@ public final class RecommendationView extends JPanel {
    * @param onBack             called when the back arrow is pressed (e.g. return to home)
    * @param onRetakeQuestionnaire called when "Retake questionnaire" is pressed
    * @param onViewQuest        called with the quest whose "View Quest" button was pressed
-   * @param onFavoriteChange   called with the quest and its new starred state when a heart
-   *                           is toggled
    */
   public RecommendationView(RecommendViewModel viewModel, Runnable onBack,
       Runnable onRetakeQuestionnaire,
-      Consumer<QuestSummary> onViewQuest,
-      BiConsumer<QuestSummary, Boolean> onFavoriteChange) {
+                              Consumer<QuestSummary> onViewQuest) {
     this.onViewQuest = onViewQuest;
-    this.onFavoriteChange = onFavoriteChange;
     setLayout(null);
     setBackground(HomePageStyle.PAPER);
     setPreferredSize(new Dimension(HomePageStyle.WIDTH,
@@ -182,29 +177,6 @@ public final class RecommendationView extends JPanel {
     detailsLabel.setForeground(HomePageStyle.PROFILE_MUTED);
     detailsLabel.setBounds(12, 46, CARD_SIZE.width - 24, 22);
     card.add(detailsLabel);
-
-    JToggleButton favoriteButton = new JToggleButton() {
-      @Override
-      protected void paintComponent(Graphics graphics) {
-        Graphics2D heartGraphics = (Graphics2D) graphics.create();
-        heartGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-            RenderingHints.VALUE_ANTIALIAS_ON);
-        HomePageStyle.paintHeart(heartGraphics, getWidth(), getHeight(), isSelected());
-        heartGraphics.dispose();
-      }
-    };
-    favoriteButton.getAccessibleContext().setAccessibleName("Favourite");
-    favoriteButton.setToolTipText("Favourite");
-    favoriteButton.setOpaque(false);
-    favoriteButton.setBorderPainted(false);
-    favoriteButton.setContentAreaFilled(false);
-    favoriteButton.setFocusPainted(false);
-    favoriteButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    favoriteButton.setSelected(quest.isStarred());
-    favoriteButton.addActionListener(event ->
-        onFavoriteChange.accept(quest, favoriteButton.isSelected()));
-    favoriteButton.setBounds(CARD_SIZE.width - 36, 10, 22, 22);
-    card.add(favoriteButton);
 
     JButton viewQuestButton = HomePageStyle.roundedButton("Start Quest", Color.WHITE,
         () -> onViewQuest.accept(quest));

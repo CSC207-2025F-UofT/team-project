@@ -39,7 +39,6 @@ public final class HomePageStyle {
   public static final Color RECOMMENDED_CARD = new Color(0xfcfdd6);
   public static final Color RECOMMENDED_TEXT = new Color(0x9a9d82);
   public static final Color ARROW_GRAY = new Color(0x8a8a8a);
-  public static final Color HEART_OUTLINE = new Color(0x8a8d72);
   public static final Color HEART_FILLED = new Color(0xe0555f);
   public static final Color INK = new Color(0x202624);
   public static final Font UI_FONT = loadFont("DM-Sans");
@@ -170,27 +169,6 @@ public final class HomePageStyle {
     graphics.drawLine((int) (width * .28), height / 2, (int) (width * .72), height / 2);
     graphics.drawLine((int) (width * .54), (int) (height * .30), (int) (width * .72), height / 2);
     graphics.drawLine((int) (width * .54), (int) (height * .70), (int) (width * .72), height / 2);
-  }
-
-  /** Draws a heart, filled when the quest is starred and outlined when it is not. */
-  public static void paintHeart(Graphics2D graphics, int width, int height, boolean filled) {
-    float heartWidth = width - 2;
-    float heartHeight = height - 2;
-    graphics.translate(1, 1);
-    Path2D heartShape = new Path2D.Float();
-    heartShape.moveTo(heartWidth * .5, heartHeight * .88);
-    heartShape.curveTo(-heartWidth * .08, heartHeight * .45, heartWidth * .12, heartHeight * .02,
-        heartWidth * .5, heartHeight * .3);
-    heartShape.curveTo(heartWidth * .88, heartHeight * .02, heartWidth * 1.08, heartHeight * .45,
-        heartWidth * .5, heartHeight * .88);
-    if (filled) {
-      graphics.setColor(HEART_FILLED);
-      graphics.fill(heartShape);
-    } else {
-      graphics.setColor(HEART_OUTLINE);
-      graphics.setStroke(new BasicStroke(1.4f));
-      graphics.draw(heartShape);
-    }
   }
 
   /** Fills a rounded rectangle the size of the component. */

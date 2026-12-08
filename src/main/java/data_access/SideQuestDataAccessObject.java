@@ -257,8 +257,8 @@ public class SideQuestDataAccessObject implements AddSideQuestDataAccessInterfac
         : location.getLatitude() + SEPARATOR + location.getLongitude();
 
     row[INTERESTS] = String.join(SEPARATOR, sideQuest.getInterests());
-    row[IS_STARRED] = String.valueOf(sideQuest.isStarred());
     row[QUEST_TYPE] = sideQuest.getQuestType();
+        row[IS_STARRED] = "false";
     return row;
   }
 

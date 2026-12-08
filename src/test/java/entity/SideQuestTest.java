@@ -44,13 +44,7 @@ class SideQuestTest {
         assertEquals("in progress", quest.getProgressLevel());
         assertSame(UOFT, quest.getLocation());
         assertEquals(List.of("museum", "history"), quest.getInterests());
-        assertTrue(quest.isStarred());
         assertEquals("custom quest", quest.getQuestType());
-    }
-
-    @Test
-    void storesUnstarredQuest() {
-        assertFalse(questWithInterests(List.of("reading")).isStarred());
     }
 
     @Test

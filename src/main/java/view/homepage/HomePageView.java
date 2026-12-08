@@ -2,9 +2,9 @@ package view.homepage;
 
 
 import java.awt.Color;
-import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -16,9 +16,9 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.font.TextAttribute;
 import java.awt.geom.Ellipse2D;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -30,7 +30,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextPane;
-import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.plaf.basic.BasicScrollBarUI;
@@ -63,14 +62,11 @@ public final class HomePageView extends JPanel {
   public static final class RecommendedQuest {
     private final String questName;
     private final Runnable onStartQuest;
-    private final Consumer<Boolean> onFavoriteChange;
 
-    /** Creates a card; onFavoriteChange may be null when starring is not available. */
-    public RecommendedQuest(String questName, Runnable onStartQuest,
-        Consumer<Boolean> onFavoriteChange) {
+    /** Creates a card. */
+    public RecommendedQuest(String questName, Runnable onStartQuest) {
       this.questName = questName;
       this.onStartQuest = onStartQuest;
-      this.onFavoriteChange = onFavoriteChange;
     }
   }
 
@@ -363,6 +359,66 @@ public final class HomePageView extends JPanel {
     };
   }
 
+  /** Cuts the text to the longest prefix that fits in maxWidth and adds "..." when it was shortened. */
+  private static String ellipsize(String text, Font font, int maxWidth) {
+    FontMetrics metrics = new JLabel().getFontMetrics(font);
+    if (metrics.stringWidth(text) <= maxWidth) {
+      return text;
+    }
+    String dots = "...";
+    int end = text.length();
+    while (end > 0
+            && metrics.stringWidth(text.substring(0, end).stripTrailing() + dots) > maxWidth) {
+      end--;
+    }
+    return text.substring(0, end).stripTrailing() + dots;
+  }
+
+  /** Centered text of at most maxLines lines. The last line ends in "..." if the text did not fit. */
+  private static JComponent ellipsizedText(String text, String tooltip, Font font, Color color,
+                                           int x, int y, int width, int height, int maxLines) {
+    FontMetrics metrics = new JLabel().getFontMetrics(font);
+    List<String> lines = new ArrayList<>();
+    String remaining = text.trim();
+    while (!remaining.isEmpty() && lines.size() < maxLines) {
+      boolean lastLine = lines.size() == maxLines - 1;
+      if (lastLine || metrics.stringWidth(remaining) <= width) {
+        lines.add(ellipsize(remaining, font, width));
+        break;
+      }
+      int end = remaining.length();
+      while (end > 1 && metrics.stringWidth(remaining.substring(0, end)) > width) {
+        end--;
+      }
+      int space = remaining.lastIndexOf(' ', end);
+      int cut = space > 0 ? space : end;
+      lines.add(remaining.substring(0, cut).trim());
+      remaining = remaining.substring(cut).trim();
+    }
+
+    JComponent textComponent = new JComponent() {
+      @Override
+      protected void paintComponent(Graphics graphics) {
+        Graphics2D textGraphics = (Graphics2D) graphics.create();
+        textGraphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        textGraphics.setFont(font);
+        textGraphics.setColor(color);
+        FontMetrics lineMetrics = textGraphics.getFontMetrics();
+        int lineHeight = lineMetrics.getHeight();
+        int baseline = (getHeight() - lines.size() * lineHeight) / 2 + lineMetrics.getAscent();
+        for (String line : lines) {
+          textGraphics.drawString(line, (getWidth() - lineMetrics.stringWidth(line)) / 2, baseline);
+          baseline += lineHeight;
+        }
+        textGraphics.dispose();
+      }
+    };
+    textComponent.setToolTipText(tooltip);
+    textComponent.setBounds(x, y, width, height);
+    return textComponent;
+  }
+
   private JPanel createQuestCard(QuestRow quest) {
     JPanel questCard = new JPanel(null) {
       @Override
@@ -377,8 +433,8 @@ public final class HomePageView extends JPanel {
     questCard.setPreferredSize(cardSize);
     questCard.setMaximumSize(cardSize);
 
-    JLabel questNameLabel =
-        HomePageStyle.label(quest.questName, HomePageStyle.UI_FONT.deriveFont(14f));
+    JLabel questNameLabel = HomePageStyle.label("", HomePageStyle.UI_FONT.deriveFont(14f));
+    questNameLabel.setText(ellipsize(quest.questName, questNameLabel.getFont(), 354 - 4));
     questNameLabel.setToolTipText(quest.questName);
     questNameLabel.setBounds(12, 12, 354, 39);
     questCard.add(questNameLabel);
@@ -527,48 +583,12 @@ public final class HomePageView extends JPanel {
     recommendedCard.addMouseListener(recommendedDragScroller);
     recommendedCard.addMouseMotionListener(recommendedDragScroller);
 
-    JTextPane questNamePane = new JTextPane();
-    questNamePane.setText(quest.questName.toUpperCase());
-    StyledDocument questNameDocument = questNamePane.getStyledDocument();
-    SimpleAttributeSet centeredText = new SimpleAttributeSet();
-    StyleConstants.setAlignment(centeredText, StyleConstants.ALIGN_CENTER);
-    questNameDocument.setParagraphAttributes(0, questNameDocument.getLength(), centeredText, false);
-    questNamePane.setFont(HomePageStyle.UI_FONT.deriveFont(12f));
-    questNamePane.setForeground(HomePageStyle.RECOMMENDED_TEXT);
-    questNamePane.setEditable(false);
-    questNamePane.setFocusable(false);
-    questNamePane.setOpaque(false);
-    questNamePane.setBorder(null);
-    questNamePane.setToolTipText(quest.questName);
-    questNamePane.setBounds(10, 24, RECOMMENDED_CARD_WIDTH - 20, 42);
-    questNamePane.addMouseListener(recommendedDragScroller);
-    questNamePane.addMouseMotionListener(recommendedDragScroller);
-    recommendedCard.add(questNamePane);
-
-    JToggleButton favoriteButton = new JToggleButton() {
-      @Override
-      protected void paintComponent(Graphics graphics) {
-        Graphics2D heartGraphics = (Graphics2D) graphics.create();
-        heartGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-            RenderingHints.VALUE_ANTIALIAS_ON);
-        HomePageStyle.paintHeart(heartGraphics, getWidth(), getHeight(), isSelected());
-        heartGraphics.dispose();
-      }
-    };
-    favoriteButton.getAccessibleContext().setAccessibleName("Favourite");
-    favoriteButton.setToolTipText("Favourite");
-    favoriteButton.setOpaque(false);
-    favoriteButton.setBorderPainted(false);
-    favoriteButton.setContentAreaFilled(false);
-    favoriteButton.setFocusPainted(false);
-    favoriteButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    favoriteButton.addActionListener(favoriteToggle -> {
-      if (quest.onFavoriteChange != null) {
-        quest.onFavoriteChange.accept(favoriteButton.isSelected());
-      }
-    });
-    favoriteButton.setBounds(RECOMMENDED_CARD_WIDTH - 28, 6, 20, 20);
-    recommendedCard.add(favoriteButton);
+    JComponent questNameText = ellipsizedText(quest.questName.toUpperCase(), quest.questName,
+        HomePageStyle.UI_FONT.deriveFont(12f), HomePageStyle.RECOMMENDED_TEXT,
+        10, 24, RECOMMENDED_CARD_WIDTH - 20, 42, 2);
+    questNameText.addMouseListener(recommendedDragScroller);
+    questNameText.addMouseMotionListener(recommendedDragScroller);
+    recommendedCard.add(questNameText);
 
     JButton startQuestButton = HomePageStyle.roundedButton("Start Quest", Color.WHITE,
         quest.onStartQuest == null ? () -> {} : quest.onStartQuest);

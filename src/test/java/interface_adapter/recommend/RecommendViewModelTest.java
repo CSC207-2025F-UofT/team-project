@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RecommendViewModelTest {
 
     private QuestSummary summary(String name) {
-        return new QuestSummary("id-" + name, name, "Under 10 min", "Free", 20, false);
+        return new QuestSummary("id-" + name, name, "Under 10 min", "Free", 20);
     }
 
     @Test

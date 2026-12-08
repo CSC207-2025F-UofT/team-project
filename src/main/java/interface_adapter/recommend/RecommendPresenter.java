@@ -54,8 +54,7 @@ public class RecommendPresenter implements RecommendOutputBoundary {
           quest.getName(),
           OptionLabels.label(quest.getExpectedTime()),
           OptionLabels.label(quest.getBudget()),
-          quest.getExp(),
-          quest.isStarred()));
+                    quest.getExp()));
     }
     return summaries;
   }
