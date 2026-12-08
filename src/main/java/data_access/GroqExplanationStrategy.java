@@ -12,8 +12,8 @@ public final class GroqExplanationStrategy extends LlmExplanationStrategy
     implements ExplanationStrategy {
   /** Chat-completions endpoint. */
   private static final String ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-  /** Free-tier model used for explanations. */
-  private static final String MODEL = "llama-3.3-70b-versatile";
+  /** Free-tier chat model used for explanations. */
+  private static final String MODEL = "openai/gpt-oss-120b";
   /** Environment variable holding the API key. */
   public static final String API_KEY_VARIABLE = "GROQ_API_KEY";
 
