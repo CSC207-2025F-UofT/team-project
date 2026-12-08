@@ -814,10 +814,16 @@ public final class MainFrame extends JFrame
       return;
     }
     final TextSelectionLayer layer = viewerPanel.getTextLayer();
-    layer.addHighlight(
-        state.getAnnotationId(), state.getPage(), state.getStartIndex(), state.getEndIndex());
     layer.clearSelection();
-    sidebarPanel.addSavedHighlight(state.getAnnotationId(), state.getText());
+    for (String removedId : state.getRemovedAnnotationIds()) {
+      layer.removeHighlight(removedId);
+      sidebarPanel.removeSavedEntry(removedId);
+    }
+    if (state.getAnnotationId() != null) {
+      layer.addHighlight(
+          state.getAnnotationId(), state.getPage(), state.getStartIndex(), state.getEndIndex());
+      sidebarPanel.addSavedHighlight(state.getAnnotationId(), state.getText());
+    }
   }
 
   // ----------------------------------------------------------- annotations

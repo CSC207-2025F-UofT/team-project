@@ -1,6 +1,7 @@
 package use_case.highlight_text;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -121,25 +122,91 @@ class HighlightTextInteractorTest {
 
   @Test
   void reportsSaveFailure() {
-    new HighlightTextInteractor(
-            annotation -> {
-              throw new IllegalStateException("disk full");
-            },
-            (path, page) -> PAGE,
-            output)
-        .highlight(new HighlightTextInputData("doc-1", "/a.pdf", 1, 1, 2));
+    store.failure = new IllegalStateException("disk full");
+
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-1", "/a.pdf", 1, 1, 2));
 
     assertEquals("disk full", output.failure);
     assertNull(output.success);
   }
 
-  /** Records saved annotations. */
+  @Test
+  void highlightingTheSameTextAgainRemovesTheHighlight() {
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-1", "/a.pdf", 1, 1, 5));
+    final String id = output.success.getAnnotationId();
+
+    // The second selection includes the spaces around the text; trimming makes it equal.
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-1", "/a.pdf", 1, 0, 7));
+
+    assertTrue(output.success.isRemoval());
+    assertEquals(List.of(id), output.success.getRemovedAnnotationIds());
+    assertNull(output.success.getAnnotationId());
+    assertTrue(store.saved.isEmpty());
+  }
+
+  @Test
+  void selectingPartOfAHighlightRemovesTheWholeHighlight() {
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-1", "/a.pdf", 1, 1, 5));
+
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-1", "/a.pdf", 1, 4, 4));
+
+    assertTrue(output.success.isRemoval());
+    assertTrue(store.saved.isEmpty());
+  }
+
+  @Test
+  void partlyOverlappingSelectionAddsAnotherHighlight() {
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-1", "/a.pdf", 1, 1, 2));
+
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-1", "/a.pdf", 1, 2, 5));
+
+    assertFalse(output.success.isRemoval());
+    assertEquals(2, store.saved.size());
+  }
+
+  @Test
+  void highlightsOnOtherPagesOrDocumentsAreNotRemoved() {
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-1", "/a.pdf", 1, 1, 5));
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-1", "/a.pdf", 2, 1, 5));
+    interactor(PAGE).highlight(new HighlightTextInputData("doc-2", "/b.pdf", 1, 1, 5));
+
+    assertEquals(3, store.saved.size());
+    assertFalse(output.success.isRemoval());
+  }
+
+  /** Keeps saved annotations in memory, optionally failing every call. */
   private static final class RecordingStore implements HighlightTextDataAccessInterface {
     private final List<Annotation> saved = new ArrayList<>();
+    private RuntimeException failure;
 
     @Override
     public void save(final Annotation annotation) {
+      failIfAsked();
       saved.add(annotation);
+    }
+
+    @Override
+    public List<Annotation> findByDocumentAndPage(final String documentId, final int page) {
+      failIfAsked();
+      final List<Annotation> found = new ArrayList<>();
+      for (Annotation annotation : saved) {
+        if (annotation.getDocumentId().equals(documentId) && annotation.getPage() == page) {
+          found.add(annotation);
+        }
+      }
+      return found;
+    }
+
+    @Override
+    public void deleteById(final String annotationId) {
+      failIfAsked();
+      saved.removeIf(annotation -> annotation.getId().equals(annotationId));
+    }
+
+    private void failIfAsked() {
+      if (failure != null) {
+        throw failure;
+      }
     }
   }
 

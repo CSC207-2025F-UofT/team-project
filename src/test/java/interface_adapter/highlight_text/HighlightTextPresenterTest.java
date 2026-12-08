@@ -22,7 +22,7 @@ class HighlightTextPresenterTest {
 
   @Test
   void publishesSavedHighlight() {
-    presenter.prepareSuccessView(new HighlightTextOutputData("h-1", 4, 10, 14, "group"));
+    presenter.prepareSuccessView(HighlightTextOutputData.added("h-1", 4, 10, 14, "group"));
 
     final HighlightTextViewModelState state = viewModel.getState();
     assertEquals(1, fired.size());
@@ -34,6 +34,23 @@ class HighlightTextPresenterTest {
     assertEquals(10, state.getStartIndex());
     assertEquals(14, state.getEndIndex());
     assertEquals("group", state.getText());
+    assertTrue(state.getRemovedAnnotationIds().isEmpty());
+  }
+
+  @Test
+  void publishesRemovedHighlights() {
+    presenter.prepareSuccessView(
+        HighlightTextOutputData.removed(List.of("h-1"), 4, 10, 14, "group"));
+
+    final HighlightTextViewModelState state = viewModel.getState();
+    assertTrue(state.isSuccess());
+    assertEquals("Removed the highlight.", state.getMessage());
+    assertNull(state.getAnnotationId());
+    assertEquals(List.of("h-1"), state.getRemovedAnnotationIds());
+
+    presenter.prepareSuccessView(
+        HighlightTextOutputData.removed(List.of("h-1", "h-2"), 4, 10, 14, "group"));
+    assertEquals("Removed 2 highlights.", viewModel.getState().getMessage());
   }
 
   @Test

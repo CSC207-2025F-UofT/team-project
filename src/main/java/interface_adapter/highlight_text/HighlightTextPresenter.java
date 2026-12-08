@@ -1,5 +1,6 @@
 package interface_adapter.highlight_text;
 
+import java.util.Collections;
 import use_case.highlight_text.HighlightTextOutputBoundary;
 import use_case.highlight_text.HighlightTextOutputData;
 
@@ -19,11 +20,20 @@ public final class HighlightTextPresenter implements HighlightTextOutputBoundary
 
   @Override
   public void prepareSuccessView(final HighlightTextOutputData outputData) {
+    final String message;
+    if (!outputData.isRemoval()) {
+      message = "Highlighted " + outputData.getText().length() + " characters.";
+    } else if (outputData.getRemovedAnnotationIds().size() == 1) {
+      message = "Removed the highlight.";
+    } else {
+      message = "Removed " + outputData.getRemovedAnnotationIds().size() + " highlights.";
+    }
     viewModel.setState(
         new HighlightTextViewModelState(
             true,
-            "Highlighted " + outputData.getText().length() + " characters.",
+            message,
             outputData.getAnnotationId(),
+            outputData.getRemovedAnnotationIds(),
             outputData.getPage(),
             outputData.getStartIndex(),
             outputData.getEndIndex(),
@@ -34,6 +44,13 @@ public final class HighlightTextPresenter implements HighlightTextOutputBoundary
   public void prepareFailView(final String error) {
     viewModel.setState(
         new HighlightTextViewModelState(
-            false, error == null ? "Could not highlight the text." : error, null, 0, 0, 0, ""));
+            false,
+            error == null ? "Could not highlight the text." : error,
+            null,
+            Collections.emptyList(),
+            0,
+            0,
+            0,
+            ""));
   }
 }

@@ -1,8 +1,10 @@
 package entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -31,5 +33,15 @@ class TextRangeTest {
     assertEquals(new TextRange(1, 2), new TextRange(1, 2));
     assertEquals(new TextRange(1, 2).hashCode(), new TextRange(1, 2).hashCode());
     assertNotEquals(new TextRange(1, 2), new TextRange(1, 3));
+  }
+
+  @Test
+  void containsRangesInsideItsBounds() {
+    final TextRange range = new TextRange(3, 7);
+
+    assertTrue(range.contains(new TextRange(3, 7)));
+    assertTrue(range.contains(new TextRange(4, 5)));
+    assertFalse(range.contains(new TextRange(2, 5)));
+    assertFalse(range.contains(new TextRange(5, 8)));
   }
 }

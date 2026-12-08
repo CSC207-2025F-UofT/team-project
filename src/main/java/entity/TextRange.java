@@ -39,6 +39,16 @@ public final class TextRange {
     return end;
   }
 
+  /**
+   * Returns whether every glyph of another range is also in this range.
+   *
+   * @param other the other range
+   * @return true if this range starts at or before and ends at or after the other
+   */
+  public boolean contains(final TextRange other) {
+    return start <= other.start && end >= other.end;
+  }
+
   @Override
   public boolean equals(final Object other) {
     if (!(other instanceof TextRange)) {

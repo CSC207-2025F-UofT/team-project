@@ -6,15 +6,20 @@ import entity.SelectedTextFormatter;
 import entity.TextGlyph;
 import entity.TextRange;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Highlights the copyable text in a selected range of glyphs and saves the highlight.
+ * Toggles a highlight over the copyable text in a selected range of glyphs.
  *
  * <p>Only text that would be copied is highlighted: the range is trimmed so it starts
  * and ends on a glyph that produces text when copied, and a selection without such a
  * glyph is refused. A highlight therefore never covers only whitespace, breaks or
  * pieces of large math symbols.
+ *
+ * <p>Highlighting text that is already highlighted removes the highlight: if saved
+ * highlights on the page contain the whole trimmed range, they are deleted instead of
+ * a new one being saved. A selection that only partly overlaps a highlight adds a new one.
  */
 public final class HighlightTextInteractor implements HighlightTextInputBoundary {
   /** Persistence for highlights. */
@@ -85,17 +90,42 @@ public final class HighlightTextInteractor implements HighlightTextInputBoundary
     final List<TextGlyph> highlighted = glyphs.subList(from, to + 1);
     final String text = formatter.format(highlighted);
     try {
+      final List<String> removedIds =
+          removeHighlightsContaining(documentId, page, new TextRange(from, to));
+      if (!removedIds.isEmpty()) {
+        output.prepareSuccessView(
+            HighlightTextOutputData.removed(removedIds, page, from, to, text));
+        return;
+      }
       final Annotation annotation =
           Annotation.highlight(
               documentId, page, boundsOf(highlighted), text, new TextRange(from, to));
       annotationDataAccess.save(annotation);
       output.prepareSuccessView(
-          new HighlightTextOutputData(annotation.getId(), page, from, to, text));
+          HighlightTextOutputData.added(annotation.getId(), page, from, to, text));
     } catch (RuntimeException exception) {
       final String message = exception.getMessage();
       output.prepareFailView(
           message == null || message.isEmpty() ? "Could not save the highlight." : message);
     }
+  }
+
+  /**
+   * Deletes the saved highlights on a page that contain a glyph range.
+   *
+   * @return the identifiers of the deleted highlights, empty if none contained the range
+   */
+  private List<String> removeHighlightsContaining(
+      final String documentId, final int page, final TextRange selected) {
+    final List<String> removedIds = new ArrayList<>();
+    for (Annotation annotation : annotationDataAccess.findByDocumentAndPage(documentId, page)) {
+      final TextRange range = annotation.getTextRange();
+      if (range != null && range.contains(selected)) {
+        annotationDataAccess.deleteById(annotation.getId());
+        removedIds.add(annotation.getId());
+      }
+    }
+    return removedIds;
   }
 
   /**

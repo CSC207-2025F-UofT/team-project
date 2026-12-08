@@ -108,13 +108,7 @@ public final class SqliteAnnotationDAO
     }
   }
 
-  /**
-   * Finds annotations for a document on a specific page.
-   *
-   * @param documentId the document identifier
-   * @param page the page number
-   * @return the matching annotations
-   */
+  @Override
   public List<Annotation> findByDocumentAndPage(
       final String documentId, final int page) {
     return findAnnotations(
