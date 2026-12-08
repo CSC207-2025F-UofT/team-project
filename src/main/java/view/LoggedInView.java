@@ -12,11 +12,13 @@ import java.awt.*;
 public class LoggedInView extends JPanel implements LoggedInViewModelListener {
     private final JButton dailyScrambleButton = new JButton("Solve Daily Scramble");
     private final JButton leaderboardButton = new JButton("Leaderboard");
+    private final JButton friendsButton = new JButton("Friends");
     private final JButton logoutButton = new JButton("Log out");
 
     public LoggedInView(LoggedInViewModel viewModel, LogoutController logoutController,
                         DailyScrambleController dailyScrambleController,
-                        Runnable openLeaderboard) {
+                        Runnable openLeaderboard,
+                        Runnable openFriends) {
         viewModel.addListener(this);
 
         setLayout(new GridBagLayout());
@@ -30,10 +32,14 @@ public class LoggedInView extends JPanel implements LoggedInViewModelListener {
         add(leaderboardButton, c);
 
         c.gridy = 2;
+        add(friendsButton, c);
+
+        c.gridy = 2;
         add(logoutButton, c);
 
         dailyScrambleButton.addActionListener(e -> dailyScrambleController.switchToDailyScrambleView());
         leaderboardButton.addActionListener(e -> openLeaderboard.run());
+        friendsButton.addActionListener(e -> openFriends.run());
         logoutButton.addActionListener(e -> logoutController.execute());
     }
 

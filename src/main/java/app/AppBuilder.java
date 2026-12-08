@@ -2,6 +2,9 @@ package app;
 
 import data_access.MongoUserDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.friends.FriendsController;
+import interface_adapter.friends.FriendsPresenter;
+import interface_adapter.friends.FriendsViewModel;
 import interface_adapter.leaderboard.LeaderboardController;
 import interface_adapter.leaderboard.LeaderboardPresenter;
 import interface_adapter.leaderboard.LeaderboardState;
@@ -14,6 +17,12 @@ import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import use_case.load_friends.LoadFriendsInputBoundary;
+import use_case.load_friends.LoadFriendsInteractor;
+import use_case.respond_friend_request.RespondFriendRequestInputBoundary;
+import use_case.respond_friend_request.RespondFriendRequestInteractor;
+import use_case.send_friend_request.SendFriendRequestInputBoundary;
+import use_case.send_friend_request.SendFriendRequestInteractor;
 import use_case.leaderboard.LeaderboardInputBoundary;
 import use_case.leaderboard.LeaderboardInteractor;
 import use_case.leaderboard.LeaderboardOutputBoundary;
@@ -26,6 +35,7 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import view.FriendsView;
 import view.LeaderboardView;
 import view.LoggedInView;
 import view.LoginView;
@@ -35,6 +45,7 @@ import data_access.TNoodleScrambleProvider;
 import data_access.MongoDailyScrambleProvider;
 import data_access.MongoSolveDataAccessObject;
 import data_access.MongoLeaderboardDataAccessObject;
+import data_access.MongoFriendsDataAccessObject;
 import interface_adapter.daily_scramble.DailyScrambleController;
 import interface_adapter.daily_scramble.DailyScramblePresenter;
 import interface_adapter.daily_scramble.DailyScrambleViewModel;
@@ -59,6 +70,7 @@ public class AppBuilder {
     private final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
     private final DailyScrambleViewModel dailyScrambleViewModel = new DailyScrambleViewModel();
     private final LeaderboardState leaderboardState = new LeaderboardState();
+    private final FriendsViewModel friendsViewModel = new FriendsViewModel();
 
     private final MongoUserDataAccessObject userDataAccess = new MongoUserDataAccessObject();
 
@@ -67,6 +79,7 @@ public class AppBuilder {
     private SignupController signupController;
     private LogoutController logoutController;
     private DailyScrambleController dailyScrambleController;
+    private FriendsController friendsController;
 
     public AppBuilder() {
         // Must exist before any view is shown. It listens to viewManagerModel.
@@ -127,7 +140,8 @@ public class AppBuilder {
 
     public AppBuilder addLoggedInView() {
         views.add(new LoggedInView(loggedInViewModel, logoutController, dailyScrambleController,
-                        () -> viewManagerModel.setActiveView(LeaderboardView.VIEW_NAME)),
+                        () -> viewManagerModel.setActiveView(LeaderboardView.VIEW_NAME),
+                        () -> viewManagerModel.setActiveView(FriendsViewModel.VIEW_NAME)),
                 LoggedInViewModel.VIEW_NAME);
         return this;
     }
@@ -151,6 +165,29 @@ public class AppBuilder {
                         userDataAccess::getCurrentUsername,
                         () -> viewManagerModel.setActiveView(LoggedInViewModel.VIEW_NAME)),
                 LeaderboardView.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addFriendsUseCase() {
+        MongoFriendsDataAccessObject friendsDataAccess =
+                new MongoFriendsDataAccessObject(userDataAccess::getCurrentUsername);
+        FriendsPresenter presenter = new FriendsPresenter(friendsViewModel);
+        Clock clock = Clock.systemDefaultZone();
+
+        LoadFriendsInputBoundary loadInteractor =
+                new LoadFriendsInteractor(friendsDataAccess, presenter, clock);
+        SendFriendRequestInputBoundary sendInteractor =
+                new SendFriendRequestInteractor(friendsDataAccess, presenter);
+        RespondFriendRequestInputBoundary respondInteractor =
+                new RespondFriendRequestInteractor(friendsDataAccess, presenter);
+        friendsController = new FriendsController(loadInteractor, sendInteractor, respondInteractor);
+        return this;
+    }
+
+    public AppBuilder addFriendsView() {
+        views.add(new FriendsView(friendsViewModel, friendsController,
+                        () -> viewManagerModel.setActiveView(LoggedInViewModel.VIEW_NAME)),
+                FriendsViewModel.VIEW_NAME);
         return this;
     }
 
