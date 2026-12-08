@@ -19,7 +19,7 @@ public class Board {
             ".....",
             ".LLLR",
             ".....",
-            "O.L.Y",
+            "O.E.Y",
             ".....",
             "BLLL.",
             ".....",
