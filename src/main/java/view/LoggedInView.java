@@ -34,7 +34,7 @@ public class LoggedInView extends JPanel implements LoggedInViewModelListener {
         c.gridy = 2;
         add(friendsButton, c);
 
-        c.gridy = 2;
+        c.gridy = 3;
         add(logoutButton, c);
 
         dailyScrambleButton.addActionListener(e -> dailyScrambleController.switchToDailyScrambleView());
