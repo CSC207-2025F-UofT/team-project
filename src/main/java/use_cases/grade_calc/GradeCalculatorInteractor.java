@@ -17,31 +17,36 @@ public class GradeCalculatorInteractor implements GradeCalculatorInputBoundary {
             gradeCalculatorOutputBoundary.prepareFailView("No data entered");
             return;
         }
-        assessmentsLoop:
-        for (int row = 0; row < rows.length; row++) {
-            Assessment newAssessment = new Assessment(null, 0.1, 0.0, 0.0);
-            for (int i = 0; i < rows[row].length; i++) {
-                // ignore the assessment if total, earned or weight is empty (null)
-                if (rows[row][i] == null && i != 0) {
-                    assessments[row] = new Assessment(null, 0.1, 0.0, 0.0);
-                    continue assessmentsLoop;
+        try {
+            assessmentsLoop:
+            for (int row = 0; row < rows.length; row++) {
+                Assessment newAssessment = new Assessment(null, 0.1, 0.0, 0.0);
+                for (int i = 0; i < rows[row].length; i++) {
+                    // ignore the assessment if total, earned or weight is empty (null)
+                    if (rows[row][i] == null && i != 0) {
+                        assessments[row] = new Assessment(null, 0.1, 0.0, 0.0);
+                        continue assessmentsLoop;
+                    }
+                    switch(i) {
+                        case 0:
+                            newAssessment.setName((String) rows[row][i]);
+                            break;
+                        case 1:
+                            newAssessment.setTotal((double) rows[row][i]);
+                            break;
+                        case 2:
+                            newAssessment.setEarned((double) rows[row][i]);
+                            break;
+                        case 3:
+                            newAssessment.setWeight((double) rows[row][i]);
+                            break;
+                    }
                 }
-                switch(i) {
-                    case 0:
-                        newAssessment.setName((String) rows[row][i]);
-                        break;
-                    case 1:
-                        newAssessment.setTotal((double) rows[row][i]);
-                        break;
-                    case 2:
-                        newAssessment.setEarned((double) rows[row][i]);
-                        break;
-                    case 3:
-                        newAssessment.setWeight((double) rows[row][i]);
-                        break;
-                }
+                assessments[row] = newAssessment;
             }
-            assessments[row] = newAssessment;
+        } catch (IllegalArgumentException e) {
+            gradeCalculatorOutputBoundary.prepareFailView(e.getMessage());
+            return;
         }
         double predicted = calculatePredicted(assessments);
         double average = calculateAverage(assessments);
@@ -63,6 +68,9 @@ public class GradeCalculatorInteractor implements GradeCalculatorInputBoundary {
                 totalWeight += assessment.getWeight();
                 numAssignments += 1;
             }
+        }
+        if (numAssignments == 0) {
+            return 0;
         }
         if (assessments.length > 0) {
             average = totalPercent / numAssignments;
