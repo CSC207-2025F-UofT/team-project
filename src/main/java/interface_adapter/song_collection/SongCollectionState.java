@@ -1,5 +1,6 @@
 package interface_adapter.song_collection;
 
+import entity.Song;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.List;
 public class SongCollectionState {
 
   private List<SongRow> songs = Collections.emptyList();
+  private List<Song> sourceSongs = Collections.emptyList();
   private String message = "";
 
   /**
@@ -19,6 +21,7 @@ public class SongCollectionState {
    */
   public SongCollectionState(SongCollectionState copy) {
     songs = copy.songs;
+    sourceSongs = copy.sourceSongs;
     message = copy.message;
   }
 
@@ -39,6 +42,21 @@ public class SongCollectionState {
 
   public void setSongs(List<SongRow> songs) {
     this.songs = Collections.unmodifiableList(new ArrayList<>(songs));
+  }
+
+  /**
+   * Returns the underlying Song entities corresponding to the displayed rows.
+   *
+   * @return an unmodifiable list of Song entities
+   */
+  public List<Song> getSourceSongs() {
+    return sourceSongs;
+  }
+
+  public void setSourceSongs(List<Song> sourceSongs) {
+    this.sourceSongs = sourceSongs == null
+            ? Collections.<Song>emptyList()
+            : Collections.unmodifiableList(new ArrayList<>(sourceSongs));
   }
 
   /**

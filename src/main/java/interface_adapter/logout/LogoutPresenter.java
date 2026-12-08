@@ -1,6 +1,7 @@
 package interface_adapter.logout;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.generate_playlist.GeneratePlaylistViewModel;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginState;
@@ -19,14 +20,26 @@ public class LogoutPresenter implements LogoutOutputBoundary {
     private LoginViewModel loginViewModel;
     private SongCollectionViewModel songCollectionViewModel;
 
+    private final GeneratePlaylistViewModel generatePlaylistViewModel;
+
     public LogoutPresenter(ViewManagerModel viewManagerModel,
-                          LoggedInViewModel loggedInViewModel,
+                           LoggedInViewModel loggedInViewModel,
                            LoginViewModel loginViewModel,
                            SongCollectionViewModel songCollectionViewModel) {
+        this(viewManagerModel, loggedInViewModel, loginViewModel,
+                songCollectionViewModel, null);
+    }
+
+    public LogoutPresenter(ViewManagerModel viewManagerModel,
+                           LoggedInViewModel loggedInViewModel,
+                           LoginViewModel loginViewModel,
+                           SongCollectionViewModel songCollectionViewModel,
+                           GeneratePlaylistViewModel generatePlaylistViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.loggedInViewModel = loggedInViewModel;
         this.loginViewModel = loginViewModel;
         this.songCollectionViewModel = songCollectionViewModel;
+        this.generatePlaylistViewModel = generatePlaylistViewModel;
     }
 
     @Override
