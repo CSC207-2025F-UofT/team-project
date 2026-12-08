@@ -1,3 +1,4 @@
+
 package app;
 
 import data_access.CachingAudioFeatureDAO;
@@ -11,6 +12,7 @@ import data_access.spotify.SpotifyLibraryDataAccessObject;
 import data_access.spotify.SpotifyCandidateSongDAO;
 import data_access.spotify.SpotifyOAuthService;
 import data_access.spotify.SpotifyTrackSearchDataAccessObject;
+import entity.Playlist;
 import entity.Song;
 import entity.SpotifyConnection;
 import entity.UserFactory;
@@ -21,6 +23,7 @@ import interface_adapter.disconnect_spotify.DisconnectSpotifyController;
 import interface_adapter.disconnect_spotify.DisconnectSpotifyPresenter;
 import interface_adapter.generate_playlist.GeneratePlaylistController;
 import interface_adapter.generate_playlist.GeneratePlaylistPresenter;
+import interface_adapter.generate_playlist.GeneratePlaylistSourceOption;
 import interface_adapter.generate_playlist.GeneratePlaylistViewModel;
 import interface_adapter.import_spotify_collection.ImportSpotifyCollectionController;
 import interface_adapter.import_spotify_collection.ImportSpotifyCollectionPresenter;
@@ -43,6 +46,7 @@ import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
 import interface_adapter.song_collection.SongCollectionViewModel;
 import java.awt.CardLayout;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
@@ -384,6 +388,7 @@ public class AppBuilder {
             loggedInView.setGeneratePlaylistAction(new Runnable() {
                 @Override
                 public void run() {
+                    refreshGeneratePlaylistSourceOptions();
                     viewManagerModel.setState(GeneratePlaylistViewModel.VIEW_NAME);
                     viewManagerModel.notifyViewChanged();
                 }
@@ -442,18 +447,134 @@ public class AppBuilder {
                         presenter);
 
         final GeneratePlaylistController controller =
-                new GeneratePlaylistController(interactor, new Supplier<List<Song>>() {
-                    @Override
-                    public List<Song> get() {
-                        if (songCollectionViewModel == null) {
-                            return Collections.emptyList();
-                        }
-                        return songCollectionViewModel.getState().getSourceSongs();
-                    }
-                });
+                new GeneratePlaylistController(
+                        interactor,
+                        new Supplier<List<Song>>() {
+                            @Override
+                            public List<Song> get() {
+                                if (songCollectionViewModel == null) {
+                                    return Collections.emptyList();
+                                }
+                                return songCollectionViewModel.getState().getSourceSongs();
+                            }
+                        },
+                        sourceId -> resolveGeneratePlaylistSource(
+                                sourceId, likedSongsDataAccess));
 
         generatePlaylistView.setGeneratePlaylistController(controller);
         return this;
+    }
+
+    /**
+     * Refreshes the seed-source dropdown whenever the user opens the generator.
+     * The app's saved playlists are the source of truth for imported and generated
+     * playlists; Spotify's library browser remains a separate import workflow.
+     */
+    private void refreshGeneratePlaylistSourceOptions() {
+        if (generatePlaylistView == null) {
+            return;
+        }
+
+        final List<GeneratePlaylistSourceOption> options = new ArrayList<>();
+        options.add(new GeneratePlaylistSourceOption(
+                GeneratePlaylistSourceOption.LIKED_SONGS_SOURCE_ID,
+                "Liked Songs"));
+
+        if (songCollectionViewModel != null && songCollectionView != null) {
+            final List<Song> currentSongs =
+                    songCollectionViewModel.getState().getSourceSongs();
+            if (currentSongs != null && !currentSongs.isEmpty()) {
+                final String activePlaylistId =
+                        songCollectionViewModel.getState().getActivePlaylistId();
+                if (activePlaylistId == null || activePlaylistId.isEmpty()) {
+                    options.add(new GeneratePlaylistSourceOption(
+                            GeneratePlaylistSourceOption.CURRENT_VIEW_SOURCE_ID,
+                            "Current Song Collection (" + currentSongs.size() + " tracks)"));
+                }
+
+                final int[] selectedRows =
+                        songCollectionView.getSelectedModelRowIndices();
+                if (selectedRows != null && selectedRows.length > 0) {
+                    options.add(new GeneratePlaylistSourceOption(
+                            GeneratePlaylistSourceOption.SELECTED_SOURCE_ID,
+                            "Selected Songs (" + selectedRows.length + " tracks)"));
+                }
+            }
+        }
+
+        final String userId = userDataAccessObject.getCurrentUserId();
+        if (userId != null && !userId.trim().isEmpty()) {
+            for (Playlist playlist : playlistDataAccessObject.getPlaylists(userId)) {
+                if (playlist == null || playlist.getSongs().isEmpty()) {
+                    continue;
+                }
+                // Liked Songs already has its own stable dropdown entry above.
+                if (playlist.getId().startsWith("spotify:")
+                        && playlist.getId().endsWith(":liked-songs")) {
+                    continue;
+                }
+                options.add(new GeneratePlaylistSourceOption(
+                        playlist.getId(),
+                        playlist.getName() + " (" + playlist.size() + " tracks)"));
+            }
+        }
+
+        generatePlaylistView.setSourceOptions(
+                options, GeneratePlaylistSourceOption.LIKED_SONGS_SOURCE_ID);
+    }
+
+    /**
+     * Resolves a dropdown selection into the songs used to build the taste profile.
+     */
+    private List<Song> resolveGeneratePlaylistSource(
+            String sourceId,
+            LikedSongsDataAccessInterface likedSongsDataAccess) {
+
+        if (sourceId == null || sourceId.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        final String userId = userDataAccessObject.getCurrentUserId();
+        if (userId == null || userId.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        if (GeneratePlaylistSourceOption.LIKED_SONGS_SOURCE_ID.equals(sourceId)) {
+            final List<Song> likedSongs = likedSongsDataAccess.getLikedSongs(userId);
+            return likedSongs == null ? Collections.<Song>emptyList() : likedSongs;
+        }
+
+        if (GeneratePlaylistSourceOption.CURRENT_VIEW_SOURCE_ID.equals(sourceId)) {
+            if (songCollectionViewModel == null) {
+                return Collections.emptyList();
+            }
+            final List<Song> currentSongs =
+                    songCollectionViewModel.getState().getSourceSongs();
+            return currentSongs == null ? Collections.<Song>emptyList() : currentSongs;
+        }
+
+        if (GeneratePlaylistSourceOption.SELECTED_SOURCE_ID.equals(sourceId)) {
+            if (songCollectionViewModel == null || songCollectionView == null) {
+                return Collections.emptyList();
+            }
+            final List<Song> currentSongs =
+                    songCollectionViewModel.getState().getSourceSongs();
+            final List<Song> selectedSongs = new ArrayList<>();
+            for (int row : songCollectionView.getSelectedModelRowIndices()) {
+                if (row >= 0 && row < currentSongs.size()) {
+                    selectedSongs.add(currentSongs.get(row));
+                }
+            }
+            return selectedSongs;
+        }
+
+        for (Playlist playlist : playlistDataAccessObject.getPlaylists(userId)) {
+            if (playlist != null && sourceId.equals(playlist.getId())) {
+                return playlist.getSongs();
+            }
+        }
+
+        return Collections.emptyList();
     }
 
     public JFrame build() {
