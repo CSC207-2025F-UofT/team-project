@@ -201,6 +201,13 @@ public class FileDataAccessObject
         System.err.println("Saved schedule could not be restored: " + e.getMessage());
       }
     }
+    if (data.settings != null) {
+      try {
+        this.settings = data.settings.toSettings();
+      } catch (RuntimeException e) {
+        System.err.println("Saved settings could not be restored: " + e.getMessage());
+      }
+    }
   }
 
   /**
