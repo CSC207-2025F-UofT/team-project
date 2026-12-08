@@ -38,6 +38,23 @@ public class Main {
                                     appBuilder.getPlaylistDataAccessObject()))
 
                     .build();
+        AppBuilder appBuilder = new AppBuilder();
+        final LikedSongsDataAccessInterface likedSongsDao = createTempLikedSongsDao();
+        final JFrame application = appBuilder
+                .addLoginView()
+                .addSignupView()
+                .addLoggedInView()
+                .addSongCollectionView()
+                .addLibraryView()
+                .addGeneratePlaylistView()
+                .addSignupUseCase()
+                .addLoginUseCase()
+                .addLogoutUseCase()
+                .addSpotifyUseCases()
+                .addSearchTracksUseCase()
+                .addLibraryUseCase(likedSongsDao)
+                .addGeneratePlaylistUseCase(likedSongsDao)
+                .build();
 
             application.pack();
 

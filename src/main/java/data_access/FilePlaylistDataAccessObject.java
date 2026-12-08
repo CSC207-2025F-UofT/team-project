@@ -23,11 +23,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import use_case.generate_playlist.PlaylistDataAccessInterface;
+import use_case.library.LibraryPlaylistDataAccessInterface;
 
 /**
  * JSON file-backed DAO for saving and loading user playlists across sessions.
  */
-public class FilePlaylistDataAccessObject implements PlaylistDataAccessInterface {
+public class FilePlaylistDataAccessObject implements PlaylistDataAccessInterface, LibraryPlaylistDataAccessInterface {
 
     private final File jsonFile;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
@@ -53,8 +54,55 @@ public class FilePlaylistDataAccessObject implements PlaylistDataAccessInterface
             list = new ArrayList<>();
             userPlaylists.put(userId, list);
         }
-        list.add(playlist);
+        int existingIndex = -1;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).getId().equals(playlist.getId())) {
+                existingIndex = i;
+                break;
+            }
+        }
+        if (existingIndex >= 0) {
+            list.set(existingIndex, playlist);
+        } else {
+            list.add(playlist);
+        }
         saveToFile();
+    }
+
+    @Override
+    public Playlist getPlaylistById(String userId, String playlistId) {
+        if (userId == null || playlistId == null) {
+            return null;
+        }
+        final List<Playlist> list = userPlaylists.get(userId);
+        if (list == null) {
+            return null;
+        }
+        for (Playlist playlist : list) {
+            if (playlist.getId().equals(playlistId)) {
+                return playlist;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public boolean deletePlaylist(String userId, String playlistId) {
+        if (userId == null || playlistId == null) {
+            return false;
+        }
+        final List<Playlist> list = userPlaylists.get(userId);
+        if (list == null) {
+            return false;
+        }
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).getId().equals(playlistId)) {
+                list.remove(i);
+                saveToFile();
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
