@@ -20,12 +20,14 @@ public class Main {
                     .addDailyScrambleUseCase()
                     .addLeaderboardUseCase()
                     .addPastTimesUseCase()
+                    .addFriendsUseCase()
                     .addLoginView()
                     .addSignupView()
                     .addLoggedInView()
                     .addDailyScrambleView()
                     .addLeaderboardView()
                     .addPastTimesView()
+                    .addFriendsView()
                     .build();
             frame.setVisible(true);
         });
