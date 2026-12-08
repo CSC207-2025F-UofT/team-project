@@ -69,7 +69,7 @@ Side Quest App focused on Productivity & Entertainment
 
 **Lead:** Lucy
 
-Accounts are saved in src/main/resources/database/users.csv with username, password, Exp, profilePicturePath, so a user's name, Exp, and profle picture survive even when the app is closed or restarted. Level is calculated based on the user's Exp (300 Exp per level).
+Accounts are saved in `src/main/resources/database/users.csv` with username, password, Exp, profilePicturePath, so a user's name, Exp, and profle picture survive even when the app is closed or restarted. Level is calculated based on the user's Exp (300 Exp per level).
 
 #### 1.1 Sign Up
 
