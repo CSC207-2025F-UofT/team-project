@@ -47,6 +47,33 @@ A CSC207 team project: a desktop app for pedestrians, written in Java Swing on a
    mvn compile exec:java -Dexec.mainClass=data_access.SeedData
    ```
 
+## Building a runnable JAR
+
+The Maven Shade plugin in `pom.xml` bundles the app and all its dependencies into one JAR with `Main-Class: app.Main`.
+
+1. Build it (JDK 17+ and Maven 3.9+):
+
+   ```bash
+   mvn clean package              # runs the tests first
+   mvn clean package -DskipTests  # skips the tests
+   ```
+
+   This writes `target/HikeID.jar`.
+
+2. Run it. This needs only JDK 17+ (no Maven) and `MONGO_URI` set as in step 3 above:
+
+   ```bash
+   java -jar target/HikeID.jar
+   ```
+
+3. Optional: run the seed tool from the same JAR:
+
+   ```bash
+   java -cp target/HikeID.jar data_access.SeedData
+   ```
+
+The connection string is never put in the JAR; it is always read from `MONGO_URI` when the app starts.
+
 ## Tests and style
 
 ```bash
