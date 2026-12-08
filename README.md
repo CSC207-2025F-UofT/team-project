@@ -385,11 +385,23 @@ By separating these responsibilities, the application is easier to maintain, tes
 
 ## API Usage
 
-**API Name:**
+**API Name: OpenAI API**
 
-**Documentation:** [Link]
+**Documentation:** [https://developers.openai.com/api/reference/overview]
 
 **How it is used in the program:**
+
+The OpenAI API is used to power the document-scanning feature. When a user uploads a receipt or paystub, the application sends the image to an OpenAI model, which extracts relevant financial information, including the merchant or employer, transaction amount, date, and currency. The extracted information is then used to automatically populate the transaction form, which the user can review and confirm before saving.
+
+**API Name: Bank of Canada Valet API** 
+
+**Documentation:** [https://www.bankofcanada.ca/valet/docs?utm_source=chatgpt.com]
+
+**How it is used in the program:**
+
+The Bank of Canada Valet API is used to retrieve foreign exchange rates for currency conversion. This allows users to create accounts and record transactions in different currencies while viewing converted values in their account's preferred currency. If exchange-rate data cannot be retrieved from the API, the application can use locally stored CSV exchange-rate data as a fallback.
+
+
 
 ---
 
@@ -525,7 +537,7 @@ The transaction workflow is illustrated in the following sequence diagram:
    cd FinanceTracker
    ```
 
-3. Configure the OpenAI API key if receipt scanning is required.
+3. Configure the OpenAI API key if receipt scanning is required. (A valid key will be emailed to the CSC207 email repository for testing.)
 
    Windows PowerShell:
 
