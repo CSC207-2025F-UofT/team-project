@@ -1,6 +1,6 @@
 package integration;
 
-import data_access.InMemoryFoodDataAccessObject;
+import data_access.food_bank.InMemoryFoodBankDataAccessObject;
 
 import entity.FoodItem;
 import entity.NutritionTotals;
@@ -47,7 +47,7 @@ class DeleteFoodIntegrationTest {
     private static final String CHICKEN_ID = "food-1";
     private static final String RICE_ID = "food-2";
 
-    private InMemoryFoodDataAccessObject foodDataAccess;
+    private InMemoryFoodBankDataAccessObject foodDataAccess;
 
     private DeleteFoodController deleteController;
     private DeleteFoodViewModel deleteViewModel;
@@ -65,7 +65,7 @@ class DeleteFoodIntegrationTest {
     @BeforeEach
     void setUp() {
         foodDataAccess =
-                new InMemoryFoodDataAccessObject();
+                new InMemoryFoodBankDataAccessObject();
 
         foodDataAccess.addFood(new FoodItem(
                 CHICKEN_ID,

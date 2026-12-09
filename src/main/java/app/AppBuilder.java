@@ -1,46 +1,46 @@
 package app;
 
-import data_access.DailySummaryDataAccessObject;
-import data_access.GenerateMealDataAccessAdapter;
-import data_access.InMemoryFoodDataAccessObject;
-import data_access.InMemoryMealPlanDataAccessObject;
-import data_access.JsonFoodDataAccessObject;
-import data_access.JsonUserHistoryDataAccessObject;
-import data_access.SaveGeneratedDishDataAccessAdapter;
-import data_access.external.SpoonacularRecipeClient;
-import data_access.external.TheMealDbClient;
+import data_access.user_history.DailySummaryDataAccessObject;
+import data_access.meal_generator.GenerateMealDataAccessObject;
+import data_access.food_bank.InMemoryFoodBankDataAccessObject;
+import data_access.user_history.InMemoryMealPlanDataAccessObject;
+import data_access.food_bank.JsonFoodBankDataAccessObject;
+import data_access.user_history.JsonUserHistoryDataAccessObject;
+import data_access.meal_generator.SaveGeneratedDishDataAccessObject;
+import data_access.external.SpoonacularRecipeDataAccessObject;
+import data_access.external.TheMealDBRecipeDataAccessObject;
 import data_access.external.USDAFoodDataAccessObject;
-import interface_adapter.actual_meal.AddActualFoodController;
-import interface_adapter.actual_meal.AddActualFoodPresenter;
-import interface_adapter.actual_meal.AddActualFoodViewModel;
-import interface_adapter.actual_meal.AddActualMealSlotController;
-import interface_adapter.actual_meal.AddActualMealSlotPresenter;
-import interface_adapter.actual_meal.AddActualMealSlotViewModel;
-import interface_adapter.actual_meal.ChangeActualFoodController;
-import interface_adapter.actual_meal.ChangeActualFoodPresenter;
-import interface_adapter.actual_meal.ChangeActualFoodViewModel;
-import interface_adapter.actual_meal.RemoveActualFoodController;
-import interface_adapter.actual_meal.RemoveActualFoodPresenter;
-import interface_adapter.actual_meal.RemoveActualFoodViewModel;
-import interface_adapter.actual_meal.RemoveActualMealSlotController;
-import interface_adapter.actual_meal.RemoveActualMealSlotPresenter;
-import interface_adapter.actual_meal.RemoveActualMealSlotViewModel;
-import interface_adapter.browse_diet_history.BrowseDietHistoryController;
-import interface_adapter.browse_diet_history.BrowseDietHistoryPresenter;
-import interface_adapter.browse_diet_history.BrowseDietHistoryViewModel;
+import interface_adapter.actual_meal.actual_portion.add_actual_portion.AddActualPortionController;
+import interface_adapter.actual_meal.actual_portion.add_actual_portion.AddActualPortionPresenter;
+import interface_adapter.actual_meal.actual_portion.add_actual_portion.AddActualPortionViewModel;
+import interface_adapter.actual_meal.actual_meal_slot.add_actual_meal_slot.AddActualMealSlotController;
+import interface_adapter.actual_meal.actual_meal_slot.add_actual_meal_slot.AddActualMealSlotPresenter;
+import interface_adapter.actual_meal.actual_meal_slot.add_actual_meal_slot.AddActualMealSlotViewModel;
+import interface_adapter.actual_meal.actual_portion.change_actual_portion.ChangeActualPortionController;
+import interface_adapter.actual_meal.actual_portion.change_actual_portion.ChangeActualPortionPresenter;
+import interface_adapter.actual_meal.actual_portion.change_actual_portion.ChangeActualPortionViewModel;
+import interface_adapter.actual_meal.actual_portion.remove_actual_portion.RemoveActualPortionController;
+import interface_adapter.actual_meal.actual_portion.remove_actual_portion.RemoveActualPortionPresenter;
+import interface_adapter.actual_meal.actual_portion.remove_actual_portion.RemoveActualPortionViewModel;
+import interface_adapter.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotController;
+import interface_adapter.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotPresenter;
+import interface_adapter.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotViewModel;
+import interface_adapter.diet_history.DietHistoryController;
+import interface_adapter.diet_history.DietHistoryPresenter;
+import interface_adapter.diet_history.DietHistoryViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryPresenter;
 import interface_adapter.daily_summary.DailySummaryViewModel;
-import interface_adapter.edit_meal_slot.AddMealSlotController;
-import interface_adapter.edit_meal_slot.MealSlotEditPresenter;
-import interface_adapter.edit_meal_slot.MealSlotEditViewModel;
-import interface_adapter.edit_meal_slot.RemoveMealSlotController;
-import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
-import interface_adapter.edit_planned_meal.ChangePlannedPortionPresenter;
-import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
-import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
-import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
-import interface_adapter.edit_planned_meal.SwapPlannedMealsPresenter;
+import interface_adapter.planned_meal.planned_meal_slot.add_planned_meal_slot.AddPlannedMealSlotController;
+import interface_adapter.planned_meal.planned_meal_slot.PlannedMealSlotPresenter;
+import interface_adapter.planned_meal.planned_meal_slot.PlannedMealSlotViewModel;
+import interface_adapter.planned_meal.planned_meal_slot.remove_planned_meal_slot.RemovePlannedMealSlotController;
+import interface_adapter.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionController;
+import interface_adapter.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionPresenter;
+import interface_adapter.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionController;
+import interface_adapter.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionPresenter;
+import interface_adapter.planned_meal.swap_planned_meals.SwapPlannedMealsController;
+import interface_adapter.planned_meal.swap_planned_meals.SwapPlannedMealsPresenter;
 import interface_adapter.food_bank.add_food.AddFoodController;
 import interface_adapter.food_bank.add_food.AddFoodPresenter;
 import interface_adapter.food_bank.add_food.AddFoodViewModel;
@@ -59,54 +59,54 @@ import interface_adapter.food_bank.search_food.SearchFoodViewModel;
 import interface_adapter.food_bank.view_food_bank.ViewFoodBankController;
 import interface_adapter.food_bank.view_food_bank.ViewFoodBankPresenter;
 import interface_adapter.food_bank.view_food_bank.ViewFoodBankViewModel;
-import interface_adapter.generate_meal.GenerateMealController;
-import interface_adapter.generate_meal.GenerateMealPresenter;
-import interface_adapter.generate_meal.GenerateMealViewModel;
-import interface_adapter.meal_planning.AddPlannedMealController;
-import interface_adapter.meal_planning.AddPlannedMealPresenter;
-import interface_adapter.meal_planning.AddPlannedMealViewModel;
-import interface_adapter.meal_planning.CreatePlanController;
-import interface_adapter.meal_planning.CreatePlanPresenter;
-import interface_adapter.meal_planning.CreatePlanViewModel;
+import interface_adapter.meal_generator.GenerateMealController;
+import interface_adapter.meal_generator.GenerateMealPresenter;
+import interface_adapter.meal_generator.GenerateMealViewModel;
+import interface_adapter.planned_meal.planned_portion.add_planned_portion.AddPlannedPortionController;
+import interface_adapter.planned_meal.planned_portion.add_planned_portion.AddPlannedPortionPresenter;
+import interface_adapter.planned_meal.planned_portion.add_planned_portion.AddPlannedPortionViewModel;
+import interface_adapter.planned_meal.create_plan.CreatePlanController;
+import interface_adapter.planned_meal.create_plan.CreatePlanPresenter;
+import interface_adapter.planned_meal.create_plan.CreatePlanViewModel;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 import javax.swing.SwingUtilities;
 import use_case.actual_meal.ActualMealDataAccessInterface;
-import use_case.actual_meal.food.AddActualFoodInteractor;
-import use_case.actual_meal.food.ChangeActualFoodInteractor;
-import use_case.actual_meal.food.RemoveActualFoodInteractor;
-import use_case.actual_meal.slot.AddActualMealSlotInteractor;
-import use_case.actual_meal.slot.RemoveActualMealSlotInteractor;
-import use_case.browse_diet_history.BrowseDietHistoryDataAccessInterface;
-import use_case.browse_diet_history.BrowseDietHistoryInputBoundary;
-import use_case.browse_diet_history.BrowseDietHistoryInteractor;
-import use_case.browse_diet_history.BrowseDietHistoryOutputBoundary;
-import use_case.create_plan.CreatePlanDataAccessInterface;
-import use_case.create_plan.CreatePlanInputBoundary;
-import use_case.create_plan.CreatePlanInteractor;
-import use_case.create_plan.CreatePlanOutputBoundary;
+import use_case.actual_meal.actual_portion.add_actual_portion.AddActualPortionInteractor;
+import use_case.actual_meal.actual_portion.change_actual_portion.ChangeActualPortionInteractor;
+import use_case.actual_meal.actual_portion.remove_actual_portion.RemoveActualPortionInteractor;
+import use_case.actual_meal.actual_meal_slot.add_actual_meal_slot.AddActualMealSlotInteractor;
+import use_case.actual_meal.actual_meal_slot.remove_actual_meal_slot.RemoveActualMealSlotInteractor;
+import use_case.diet_history.DietHistoryDataAccessInterface;
+import use_case.diet_history.DietHistoryInputBoundary;
+import use_case.diet_history.DietHistoryInteractor;
+import use_case.diet_history.DietHistoryOutputBoundary;
+import use_case.planned_meal.create_plan.CreatePlanDataAccessInterface;
+import use_case.planned_meal.create_plan.CreatePlanInputBoundary;
+import use_case.planned_meal.create_plan.CreatePlanInteractor;
+import use_case.planned_meal.create_plan.CreatePlanOutputBoundary;
 import use_case.daily_summary.DailySummaryDataAccessInterface;
 import use_case.daily_summary.DailySummaryInputBoundary;
 import use_case.daily_summary.DailySummaryInteractor;
 import use_case.daily_summary.DailySummaryOutputBoundary;
-import use_case.edit_meal.PlannedMealDataAccessInterface;
-import use_case.edit_meal.add.AddPlannedMealInputBoundary;
-import use_case.edit_meal.add.AddPlannedMealInteractor;
-import use_case.edit_meal.add.AddPlannedMealOutputBoundary;
-import use_case.edit_meal.change.ChangePlannedPortionInputBoundary;
-import use_case.edit_meal.change.ChangePlannedPortionInteractor;
-import use_case.edit_meal.change.ChangePlannedPortionOutputBoundary;
-import use_case.edit_meal.remove.RemovePlannedPortionInputBoundary;
-import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
-import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
-import use_case.edit_meal.slot.AddMealSlotInteractor;
-import use_case.edit_meal.slot.MealSlotDataAccessInterface;
-import use_case.edit_meal.slot.RemoveMealSlotInteractor;
-import use_case.edit_meal.swap.SwapPlannedMealsInputBoundary;
-import use_case.edit_meal.swap.SwapPlannedMealsInteractor;
-import use_case.food_bank.FoodBankLookup;
+import use_case.planned_meal.PlannedMealDataAccessInterface;
+import use_case.planned_meal.planned_portion.add_planned_portion.AddPlannedPortionInputBoundary;
+import use_case.planned_meal.planned_portion.add_planned_portion.AddPlannedPortionInteractor;
+import use_case.planned_meal.planned_portion.add_planned_portion.AddPlannedPortionOutputBoundary;
+import use_case.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionInputBoundary;
+import use_case.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionInteractor;
+import use_case.planned_meal.planned_portion.change_planned_portion.ChangePlannedPortionOutputBoundary;
+import use_case.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionInputBoundary;
+import use_case.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionInteractor;
+import use_case.planned_meal.planned_portion.remove_planned_portion.RemovePlannedPortionOutputBoundary;
+import use_case.planned_meal.planned_meal_slot.add_planned_meal_slot.AddMealSlotInteractor;
+import use_case.planned_meal.planned_meal_slot.MealSlotDataAccessInterface;
+import use_case.planned_meal.planned_meal_slot.remove_planned_meal_slot.RemoveMealSlotInteractor;
+import use_case.planned_meal.swap_planned_meals.SwapPlannedMealsInputBoundary;
+import use_case.planned_meal.swap_planned_meals.SwapPlannedMealsInteractor;
+import use_case.food_bank.FoodBankLookupDataAccessInterface;
 import use_case.food_bank.add_food.AddFoodDataAccessInterface;
 import use_case.food_bank.add_food.AddFoodInputBoundary;
 import use_case.food_bank.add_food.AddFoodInteractor;
@@ -137,11 +137,11 @@ import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchDataAcces
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchHelper;
 import use_case.meal_generator.generate_meal.recipe_search.RecipeSearchInterface;
 import use_case.meal_generator.save_generated_dish.SaveGeneratedDishInteractor;
-import view.AddPlannedMealView;
-import view.CreatePlanView;
-import view.DailySummaryView;
-import view.DietHistoryView;
-import view.GenerateMealView;
+import view.daily_summary.planned_meal.AddPlannedPortionView;
+import view.daily_summary.planned_meal.CreatePlanView;
+import view.daily_summary.DailySummaryView;
+import view.diet_history.DietHistoryView;
+import view.meal_generator.GenerateMealView;
 import view.food_bank.FoodBankView;
 import view.food_bank.ImportFoodDialog;
 
@@ -167,14 +167,14 @@ public class AppBuilder {
     private final SearchFoodDataAccessInterface searchFoodDataAccess;
     private final EditFoodDataAccessInterface editFoodDataAccess;
     private final DeleteFoodDataAccessInterface deleteFoodDataAccess;
-    private final FoodBankLookup foodBankLookup;
+    private final FoodBankLookupDataAccessInterface foodBankLookup;
 
     /** Meal-planning ports, backed by the same shared history instance. */
     private final CreatePlanDataAccessInterface createPlanDataAccess;
     private final PlannedMealDataAccessInterface plannedMealDataAccess;
     private final MealSlotDataAccessInterface mealSlotDataAccess;
     private final DailySummaryDataAccessInterface dailySummaryDataAccess;
-    private final BrowseDietHistoryDataAccessInterface dietHistoryDataAccess;
+    private final DietHistoryDataAccessInterface dietHistoryDataAccess;
 
     /** Shared by Actual slot edits and Daily Summary reads in production. */
     private final ActualMealDataAccessInterface actualMealDataAccess;
@@ -184,28 +184,28 @@ public class AppBuilder {
      * The running application will switch to the JSON constructor from Main.
      */
     public AppBuilder() {
-        this(new InMemoryFoodDataAccessObject());
+        this(new InMemoryFoodBankDataAccessObject());
     }
 
     /** Retains the existing constructor used by in-memory tests. */
-    public AppBuilder(InMemoryFoodDataAccessObject foodDataAccess) {
+    public AppBuilder(InMemoryFoodBankDataAccessObject foodDataAccess) {
         this(foodDataAccess, new InMemoryMealPlanDataAccessObject(foodDataAccess));
     }
 
     /** Allows in-memory planning tests to supply their own Actual repository. */
-    public AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
+    public AppBuilder(InMemoryFoodBankDataAccessObject foodDataAccess,
                       ActualMealDataAccessInterface actualMealDataAccess) {
         this(foodDataAccess, new InMemoryMealPlanDataAccessObject(foodDataAccess),
                 actualMealDataAccess);
     }
 
-    private AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
+    private AppBuilder(InMemoryFoodBankDataAccessObject foodDataAccess,
                        InMemoryMealPlanDataAccessObject mealPlanDataAccess) {
         this(foodDataAccess, mealPlanDataAccess,
                 new DailySummaryDataAccessObject(mealPlanDataAccess), null);
     }
 
-    private AppBuilder(InMemoryFoodDataAccessObject foodDataAccess,
+    private AppBuilder(InMemoryFoodBankDataAccessObject foodDataAccess,
                        InMemoryMealPlanDataAccessObject mealPlanDataAccess,
                        ActualMealDataAccessInterface actualMealDataAccess) {
         this(foodDataAccess, mealPlanDataAccess,
@@ -218,7 +218,7 @@ public class AppBuilder {
      * All food-management operations use foodDataAccess, and all
      * meal-history operations use userHistoryDataAccess.
      */
-    public AppBuilder(JsonFoodDataAccessObject foodDataAccess,
+    public AppBuilder(JsonFoodBankDataAccessObject foodDataAccess,
                       JsonUserHistoryDataAccessObject userHistoryDataAccess) {
         this(foodDataAccess, userHistoryDataAccess,
                 userHistoryDataAccess, userHistoryDataAccess);
@@ -228,7 +228,7 @@ public class AppBuilder {
      * Assigns each use-case dependency to its interface, without requiring
      * the interactors to know which concrete repository implements it.
      */
-    private <F extends FoodBankLookup & AddFoodDataAccessInterface
+    private <F extends FoodBankLookupDataAccessInterface & AddFoodDataAccessInterface
             & ViewFoodBankDataAccessInterface & SearchFoodDataAccessInterface
             & EditFoodDataAccessInterface & DeleteFoodDataAccessInterface,
             M extends CreatePlanDataAccessInterface & PlannedMealDataAccessInterface
@@ -248,7 +248,7 @@ public class AppBuilder {
         this.dailySummaryDataAccess = summaryRepository;
 
         // Reuse the same history repository for weekly read operations.
-        this.dietHistoryDataAccess = new BrowseDietHistoryDataAccessInterface() {
+        this.dietHistoryDataAccess = new DietHistoryDataAccessInterface() {
             @Override
             public entity.DailyMealPlan findPlanByDate(java.time.LocalDate date) {
                 return summaryRepository.findPlanByDate(date);
@@ -399,14 +399,14 @@ public class AppBuilder {
     /** Builds Meal Generator with recipe providers and FoodData Central nutrition lookup. */
     public GenerateMealView buildGenerateMealView() {
         String spoonacularKey = System.getenv("SPOONACULAR_API_KEY");
-        SpoonacularRecipeClient spoonacular = spoonacularKey == null || spoonacularKey.isBlank()
-                ? null : new SpoonacularRecipeClient(spoonacularKey);
+        SpoonacularRecipeDataAccessObject spoonacular = spoonacularKey == null || spoonacularKey.isBlank()
+                ? null : new SpoonacularRecipeDataAccessObject(spoonacularKey);
         List<RecipeSearchDataAccessInterface> gateways = new ArrayList<>();
         try {
-            gateways.add(new TheMealDbClient(System.getenv("THEMEALDB_API_KEY")));
+            gateways.add(new TheMealDBRecipeDataAccessObject(System.getenv("THEMEALDB_API_KEY")));
         } catch (IllegalArgumentException exception) {
             System.err.println("Invalid TheMealDB key format. Using the development key.");
-            gateways.add(new TheMealDbClient(null));
+            gateways.add(new TheMealDBRecipeDataAccessObject(null));
         }
         if (spoonacular != null) {
             gateways.add(spoonacular);
@@ -429,9 +429,9 @@ public class AppBuilder {
         };
         GenerateMealPresenter presenter = new GenerateMealPresenter(viewModel, uiExecutor);
         GenerateMealInputBoundary interactor = new GenerateMealInteractor(
-                new GenerateMealDataAccessAdapter(foodBankLookup), presenter, recipeSearch);
+                new GenerateMealDataAccessObject(foodBankLookup), presenter, recipeSearch);
         SaveGeneratedDishInteractor saveGeneratedDish = new SaveGeneratedDishInteractor(
-                new SaveGeneratedDishDataAccessAdapter(plannedMealDataAccess), presenter);
+                new SaveGeneratedDishDataAccessObject(plannedMealDataAccess), presenter);
         GenerateMealController controller = new GenerateMealController(interactor, saveGeneratedDish);
         return new GenerateMealView(controller, viewModel);
     }
@@ -464,20 +464,20 @@ public class AppBuilder {
      *
      * @return configured Add Planned Meal view
      */
-    public AddPlannedMealView buildAddPlannedMealView() {
-        AddPlannedMealViewModel viewModel =
-                new AddPlannedMealViewModel();
+    public AddPlannedPortionView buildAddPlannedMealView() {
+        AddPlannedPortionViewModel viewModel =
+                new AddPlannedPortionViewModel();
 
-        AddPlannedMealOutputBoundary presenter =
-                new AddPlannedMealPresenter(viewModel);
+        AddPlannedPortionOutputBoundary presenter =
+                new AddPlannedPortionPresenter(viewModel);
 
-        AddPlannedMealInputBoundary interactor =
-                new AddPlannedMealInteractor(
+        AddPlannedPortionInputBoundary interactor =
+                new AddPlannedPortionInteractor(
                         plannedMealDataAccess,
                         presenter);
 
-        AddPlannedMealController controller =
-                new AddPlannedMealController(interactor);
+        AddPlannedPortionController controller =
+                new AddPlannedPortionController(interactor);
 
         ChangePlannedPortionOutputBoundary changePresenter =
                 new ChangePlannedPortionPresenter(viewModel);
@@ -509,7 +509,7 @@ public class AppBuilder {
         SwapPlannedMealsController swapController =
                 new SwapPlannedMealsController(swapInteractor);
 
-        return new AddPlannedMealView(
+        return new AddPlannedPortionView(
                 controller, changeController, removeController,
                 swapController, viewModel);
     }
@@ -540,20 +540,20 @@ public class AppBuilder {
                 new CreatePlanInteractor(createPlanDataAccess,
                         new CreatePlanPresenter(createViewModel)));
 
-        MealSlotEditViewModel slotViewModel = new MealSlotEditViewModel();
-        MealSlotEditPresenter slotPresenter = new MealSlotEditPresenter(slotViewModel);
-        AddMealSlotController addSlotController = new AddMealSlotController(
+        PlannedMealSlotViewModel slotViewModel = new PlannedMealSlotViewModel();
+        PlannedMealSlotPresenter slotPresenter = new PlannedMealSlotPresenter(slotViewModel);
+        AddPlannedMealSlotController addSlotController = new AddPlannedMealSlotController(
                 new AddMealSlotInteractor(mealSlotDataAccess, slotPresenter));
-        RemoveMealSlotController removeSlotController = new RemoveMealSlotController(
+        RemovePlannedMealSlotController removeSlotController = new RemovePlannedMealSlotController(
                 new RemoveMealSlotInteractor(mealSlotDataAccess, slotPresenter));
 
         summaryView.configurePlannedMealSlots(createController, createViewModel,
                 addSlotController, removeSlotController, slotViewModel);
 
-        AddPlannedMealViewModel addFoodViewModel = new AddPlannedMealViewModel();
-        AddPlannedMealController addFoodController = new AddPlannedMealController(
-                new AddPlannedMealInteractor(plannedMealDataAccess,
-                        new AddPlannedMealPresenter(addFoodViewModel)));
+        AddPlannedPortionViewModel addFoodViewModel = new AddPlannedPortionViewModel();
+        AddPlannedPortionController addFoodController = new AddPlannedPortionController(
+                new AddPlannedPortionInteractor(plannedMealDataAccess,
+                        new AddPlannedPortionPresenter(addFoodViewModel)));
         summaryView.configurePlannedFoodAdding(addFoodController, addFoodViewModel);
 
         RemovePlannedPortionController removeFoodController = new RemovePlannedPortionController(
@@ -587,22 +587,22 @@ public class AppBuilder {
             summaryView.configureActualMealSlots(addActualController, addActualViewModel,
                     removeActualController, removeActualViewModel);
 
-            AddActualFoodViewModel addFoodModel = new AddActualFoodViewModel();
-            AddActualFoodController addFoodControllerActual = new AddActualFoodController(
-                    new AddActualFoodInteractor(actualMealDataAccess, foodBankLookup,
-                            new AddActualFoodPresenter(addFoodModel)));
+            AddActualPortionViewModel addFoodModel = new AddActualPortionViewModel();
+            AddActualPortionController addFoodControllerActual = new AddActualPortionController(
+                    new AddActualPortionInteractor(actualMealDataAccess, foodBankLookup,
+                            new AddActualPortionPresenter(addFoodModel)));
             summaryView.configureActualFoodAdding(addFoodControllerActual, addFoodModel);
 
-            RemoveActualFoodViewModel removeFoodModel = new RemoveActualFoodViewModel();
-            RemoveActualFoodController removeFoodControllerActual = new RemoveActualFoodController(
-                    new RemoveActualFoodInteractor(actualMealDataAccess,
-                            new RemoveActualFoodPresenter(removeFoodModel)));
+            RemoveActualPortionViewModel removeFoodModel = new RemoveActualPortionViewModel();
+            RemoveActualPortionController removeFoodControllerActual = new RemoveActualPortionController(
+                    new RemoveActualPortionInteractor(actualMealDataAccess,
+                            new RemoveActualPortionPresenter(removeFoodModel)));
             summaryView.configureActualFoodRemoval(removeFoodControllerActual, removeFoodModel);
 
-            ChangeActualFoodViewModel changeFoodModel = new ChangeActualFoodViewModel();
-            ChangeActualFoodController changeFoodControllerActual = new ChangeActualFoodController(
-                    new ChangeActualFoodInteractor(actualMealDataAccess,
-                            new ChangeActualFoodPresenter(changeFoodModel)));
+            ChangeActualPortionViewModel changeFoodModel = new ChangeActualPortionViewModel();
+            ChangeActualPortionController changeFoodControllerActual = new ChangeActualPortionController(
+                    new ChangeActualPortionInteractor(actualMealDataAccess,
+                            new ChangeActualPortionPresenter(changeFoodModel)));
             summaryView.configureActualFoodChanging(changeFoodControllerActual, changeFoodModel);
         }
         return summaryView;
@@ -615,18 +615,18 @@ public class AppBuilder {
      */
     public DietHistoryView buildDietHistoryView() {
 
-        BrowseDietHistoryViewModel viewModel =
-                new BrowseDietHistoryViewModel();
+        DietHistoryViewModel viewModel =
+                new DietHistoryViewModel();
 
-        BrowseDietHistoryOutputBoundary presenter =
-                new BrowseDietHistoryPresenter(viewModel);
+        DietHistoryOutputBoundary presenter =
+                new DietHistoryPresenter(viewModel);
 
-        BrowseDietHistoryInputBoundary interactor =
-                new BrowseDietHistoryInteractor(
+        DietHistoryInputBoundary interactor =
+                new DietHistoryInteractor(
                         dietHistoryDataAccess, presenter);
 
-        BrowseDietHistoryController controller =
-                new BrowseDietHistoryController(interactor);
+        DietHistoryController controller =
+                new DietHistoryController(interactor);
 
         return new DietHistoryView(controller, viewModel);
     }

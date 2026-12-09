@@ -1,6 +1,6 @@
 package integration;
 
-import data_access.InMemoryFoodDataAccessObject;
+import data_access.food_bank.InMemoryFoodBankDataAccessObject;
 import entity.FoodItem;
 import interface_adapter.food_bank.add_food.AddFoodController;
 import interface_adapter.food_bank.add_food.AddFoodPresenter;
@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class AddFoodIntegrationTest {
 
-    private InMemoryFoodDataAccessObject foodDataAccess;
+    private InMemoryFoodBankDataAccessObject foodDataAccess;
     private AddFoodViewModel viewModel;
     private AddFoodController controller;
 
@@ -36,7 +36,7 @@ public class AddFoodIntegrationTest {
     @BeforeEach
     void setUp() {
 
-        foodDataAccess = new InMemoryFoodDataAccessObject();
+        foodDataAccess = new InMemoryFoodBankDataAccessObject();
 
         viewModel = new AddFoodViewModel();
 
