@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+/** Tests swaps between occupied and empty Planned slots on one date. */
 class SwapPlannedMealsInteractorTest {
     private static final LocalDate DATE = LocalDate.of(2026, 11, 30);
 

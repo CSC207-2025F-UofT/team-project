@@ -2,6 +2,7 @@ package use_case.planned_meal.planned_portion.remove_planned_portion;
 
 import java.time.LocalDate;
 
+/** Identifies one food portion in a scheduled Planned meal. */
 public class RemovePlannedPortionInputData {
     private final LocalDate date;
     private final String mealSlotId;

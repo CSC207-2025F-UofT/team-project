@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Tests resizing recorded portions from their saved nutrition snapshots. */
 class ChangeActualPortionInteractorTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 5);
     private FakeHistory history;

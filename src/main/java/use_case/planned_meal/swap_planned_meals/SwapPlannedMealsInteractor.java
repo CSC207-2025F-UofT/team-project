@@ -13,6 +13,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Exchanges the portions in two scheduled Planned meal slots.
+ * An occupied slot can move into an empty one; two empty slots are a no-op.
+ * Slot IDs, names, order, and the daily nutrition total stay unchanged.
+ */
 public class SwapPlannedMealsInteractor implements SwapPlannedMealsInputBoundary {
     private final PlannedMealDataAccessInterface dataAccess;
     private final SwapPlannedMealsOutputBoundary presenter;
@@ -101,6 +106,7 @@ public class SwapPlannedMealsInteractor implements SwapPlannedMealsInputBoundary
         }
     }
 
+    /** Generates an unused meal ID when portions move into an empty slot. */
     private static String newMealId(DailyMealPlan plan) {
         String id;
         do {

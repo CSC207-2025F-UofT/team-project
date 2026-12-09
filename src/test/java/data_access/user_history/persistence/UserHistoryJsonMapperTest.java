@@ -11,6 +11,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests conversion between user history data objects and domain entities. */
 class UserHistoryJsonMapperTest {
 
     private static final LocalDate DATE =

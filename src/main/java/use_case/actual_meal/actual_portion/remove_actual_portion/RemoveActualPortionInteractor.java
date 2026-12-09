@@ -13,7 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Removes exactly one consumed portion without changing Planned meals. */
+/**
+ * Removes exactly one consumed portion without changing Planned meals.
+ * Its recorded meal is also removed when no portions remain in it.
+ */
 public final class RemoveActualPortionInteractor implements RemoveActualPortionInputBoundary {
     private final ActualMealDataAccessInterface dataAccess;
     private final RemoveActualPortionOutputBoundary presenter;
@@ -89,6 +92,7 @@ public final class RemoveActualPortionInteractor implements RemoveActualPortionI
         }
     }
 
+    /** Copies the log before removing a portion from a recorded meal. */
     private static DailyFoodLog copyLog(DailyFoodLog original) {
         List<RecordedMeal> meals = new ArrayList<>();
         for (RecordedMeal meal : original.getRecordedMeals()) {

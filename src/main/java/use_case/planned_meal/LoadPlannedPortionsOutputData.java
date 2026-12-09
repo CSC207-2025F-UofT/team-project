@@ -4,6 +4,7 @@ package use_case.planned_meal;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Portions currently assigned to one Planned meal slot on a date. */
 public class LoadPlannedPortionsOutputData {
 
     private final LocalDate date;

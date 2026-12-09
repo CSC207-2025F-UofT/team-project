@@ -12,6 +12,7 @@ import java.util.List;
 import use_case.planned_meal.planned_portion.add_planned_portion.AddPlannedPortionOption;
 import use_case.planned_meal.planned_portion.add_planned_portion.AddPlannedPortionOptionsOutputData;
 
+/** Converts Planned portion options and results into display state. */
 public class AddPlannedPortionPresenter
         implements AddPlannedPortionOutputBoundary {
 

@@ -2,6 +2,7 @@ package use_case.planned_meal.planned_portion.change_planned_portion;
 
 import java.time.LocalDate;
 
+/** Identity and nutrition of the Planned meal after resizing a portion. */
 public class ChangePlannedPortionOutputData {
 
     private final LocalDate date;

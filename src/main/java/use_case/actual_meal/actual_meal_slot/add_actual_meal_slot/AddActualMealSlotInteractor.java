@@ -12,7 +12,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Adds a named Actual meal slot without requiring a meal plan. */
+/**
+ * Adds a named Actual meal slot without requiring a Planned meal plan.
+ * The slot is stored in the date's food log, creating that log if needed.
+ */
 public final class AddActualMealSlotInteractor
         implements AddActualMealSlotInputBoundary {
 
@@ -61,6 +64,7 @@ public final class AddActualMealSlotInteractor
         }
     }
 
+    /** Copies the log so a failed save cannot mutate the loaded record. */
     private static DailyFoodLog copyLog(DailyFoodLog original) {
         List<RecordedMeal> copiedMeals = new ArrayList<>();
 

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/** Removes one Planned portion without changing the slot or Actual meals. */
 public class RemovePlannedPortionInteractor
         implements RemovePlannedPortionInputBoundary {
 
@@ -95,6 +96,7 @@ public class RemovePlannedPortionInteractor
         }
     }
 
+    /** Copies meals before removal so a failed save leaves the loaded plan intact. */
     private DailyMealPlan copyPlan(DailyMealPlan original) {
         List<PlannedMeal> copiedMeals = new ArrayList<>();
 

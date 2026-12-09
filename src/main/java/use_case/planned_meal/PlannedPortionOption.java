@@ -1,6 +1,7 @@
 package use_case.planned_meal;
 
 
+/** Identifies one Planned portion by its position and display values. */
 public class PlannedPortionOption {
 
     private final int index;

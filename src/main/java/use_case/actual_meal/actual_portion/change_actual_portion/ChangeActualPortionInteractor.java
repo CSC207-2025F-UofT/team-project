@@ -13,7 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Resizes a consumed portion using its saved nutrition snapshot. */
+/**
+ * Resizes a consumed portion using its saved nutrition snapshot.
+ * Later Food Bank edits therefore do not change the recorded meal.
+ */
 public final class ChangeActualPortionInteractor implements ChangeActualPortionInputBoundary {
     private final ActualMealDataAccessInterface dataAccess;
     private final ChangeActualPortionOutputBoundary presenter;
@@ -105,6 +108,7 @@ public final class ChangeActualPortionInteractor implements ChangeActualPortionI
         }
     }
 
+    /** Copies recorded meals before changing a portion in the loaded log. */
     private static DailyFoodLog copyLog(DailyFoodLog original) {
         List<RecordedMeal> meals = new ArrayList<>();
         for (RecordedMeal meal : original.getRecordedMeals()) {

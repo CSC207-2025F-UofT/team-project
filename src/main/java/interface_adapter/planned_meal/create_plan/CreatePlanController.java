@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
+/** Converts a date and slot names into a Create Plan request. */
 public class CreatePlanController {
 
     private final CreatePlanInputBoundary interactor;

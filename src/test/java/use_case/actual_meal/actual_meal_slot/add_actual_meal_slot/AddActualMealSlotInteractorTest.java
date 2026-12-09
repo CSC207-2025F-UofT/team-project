@@ -11,6 +11,7 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests creating an Actual slot without requiring a Planned meal plan. */
 class AddActualMealSlotInteractorTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 4);
 

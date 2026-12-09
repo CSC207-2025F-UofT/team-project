@@ -6,6 +6,7 @@ import use_case.planned_meal.planned_portion.remove_planned_portion.RemovePlanne
 import java.time.LocalDate;
 import java.util.Objects;
 
+/** Identifies a Planned portion to remove and forwards the request. */
 public class RemovePlannedPortionController {
     private final RemovePlannedPortionInputBoundary interactor;
 

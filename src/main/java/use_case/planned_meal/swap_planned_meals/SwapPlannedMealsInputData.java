@@ -2,6 +2,7 @@ package use_case.planned_meal.swap_planned_meals;
 
 import java.time.LocalDate;
 
+/** Identifies two Planned meal slots on one date whose contents will be swapped. */
 public class SwapPlannedMealsInputData {
     private final LocalDate date;
     private final String firstSlotId;

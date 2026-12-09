@@ -2,6 +2,7 @@ package use_case.actual_meal.actual_meal_slot.add_actual_meal_slot;
 
 import java.time.LocalDate;
 
+/** Details of an Actual meal slot after it has been saved. */
 public final class AddActualMealSlotOutputData {
     private final LocalDate date;
     private final String slotId;

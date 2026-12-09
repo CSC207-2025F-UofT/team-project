@@ -1,6 +1,7 @@
 package use_case.planned_meal.planned_portion.add_planned_portion;
 import java.time.LocalDate;
 
+/** Identity and nutrition of the Planned meal after adding a portion. */
 public class AddPlannedPortionOutputData {
     private final LocalDate date;
     private final String mealId;
