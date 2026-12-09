@@ -345,14 +345,50 @@ Stars are per user, like progress, rather than stored on the shared quest: a sta
 
 </details>
 
-### Use Case 5: <Recommendations Quests>
-**1. Take the Questionnaire** <br>
-The user answers a list of questions about interests, activity type, allocated budget, etc. and the system saves the user’s preferences. <br>
-User can retake the questionnaire later to update their preferences if their interests or budget changes. <br>
-**2. Recommend Sidequests** <br>
-The system recommends a list of sidequests based on the user’s preference from the questionnaire. <br>
-The system displays the sidequest that ‘fits’ the user’s preference the most by assessing how close the sidequest is to user’s preference. <br>
-User can view the activity type, budget, and location of the sidequest and decide to accept or decline. <br>
+### Use Case 5: Recommend Quests
+ 
+**Lead:** Joon P. <br>
+**Primary actor:** App user <br>
+**Goal:** Get a ranked list of side quests that fit the user's interests, preferred activity type, available time, and budget, and start one of them.
+ 
+<details>
+<summary>Full use case</summary>
+ 
+**Preconditions:**
+ 
+1. The user is logged in.
+2. The quest catalogue has loaded from `add-side-quest.csv`.
+ 
+**Trigger:** The user clicks the grey arrow at the bottom of the Home page.
+ 
+**Main success scenario:**
+ 
+1. The system checks whether the user already has recommendations. It has none yet, so it opens the Questionnaire page.
+2. The user chooses indoor, outdoor or either, how much time they have (under 10 minutes up to over 60 minutes), a budget (free up to over $50), and up to 10 interests from the tags used by the quests in the catalogue.
+3. The user clicks "Get Recommendations".
+4. The system keeps the quests whose time and cost are no bigger than the user's limits. It scores each one: up to 5 points for the share of the user's interests the quest matches, plus 2 points if the activity type matches. It sorts the quests from best to worst.
+5. The system opens the Recommended page, which lists each quest's name, time, budget, and EXP. The Home page's "Recommended for you" row shows the first 6 quests.
+6. The user clicks "Start Quest" on a quest.
+7. The system starts the quest as in [Use Case 2.1](#21-accept-quest). The quest's card disappears from both lists and the quest appears under Current Quests on the Home page.
+ 
+**Alternative flows and exceptions:**
+ 
+* 1a. The user already has recommendations: The grey arrow opens the Recommended page instead. The user can click "Retake questionnaire" to go back to step 2 and get a new list.
+* 3a. The user has not chosen an activity type, a time, and a budget: The system shows "Please answer all questions." and the user stays on the Questionnaire page.
+* 3b. The user chooses more than 10 interests: The questionnaire stops accepting more interests at 10, and the system rejects a longer list with "Please choose at most 10 interests."
+* 3c. The user chooses no interests: The system still ranks the quests that fit, using the activity type only.
+* 4a. No quest fits the user's time and budget: The system shows "No quests match. Try a bigger budget or more time." and the user stays on the Questionnaire page.
+* 5a. The user clicks the grey back arrow: The system returns to the Home page. Until the questionnaire has produced a list, the Home row shows "Click the grey arrow to start a Questionnaire!" instead of quest cards.
+* 7a. The quest cannot be started (for example, it no longer exists): The system shows the message from Use Case 2.1 and the list does not change.
+* 7b. The user later cancels the quest ([Use Case 2.3](#23-cancel-quest)): The quest returns to both lists in its original position.
+ 
+Quests the user has in progress or has completed are never recommended, so they cannot be started twice. Cancelled quests can be recommended again.
+ 
+**Success postcondition:** The ranked list is shown, and the chosen quest is saved as In Progress. Recommending itself saves nothing. <br>
+**Failure postcondition:** The user stays on the Questionnaire page and no data is changed.
+ 
+</details>
+
 
 
 ### Use Case 6: Defaults/Adding Quests
@@ -404,7 +440,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 |-------------|--------------|
 | Pauline | [Create a Text Journal Entry](#pauline) |
 | Lucy | [Set Profile Picture](#lucy) |
-| Joon | **Recommend Quest** <br> **Precondition** <br> The user has completed the questionnaire, and their preference has been logged into the system. <br> **Trigger** <br> The user opens up the quest recommendation page. <br> **Main Scenario** <br> 1. The user opens up the system, and navigates to the quest recommendation page. <br> 2. The system displays a list of sidequests based on the user’s preference, from the sidequest that is closest to a certain limit. <br> 3. The user accepts certain sidequests, and the system logs the quest into the current quests. <br> **Alternate Scenario** <br> The user declines certain sidequests, and the recommendation engine removes the sidequest from the list and the UI. |
+| Joon | [Recommend Quests](#joon) |
 | Serena | [Find a Nearby Side Quest on the Map](#serena) |
 | Isaac | [Create Side Quests](#isaac) |
 | Daniel | [Use Case 2.1: Accept Quest, Use Case 2.2: Complete Quest, Use Case 2.3: Cancel Quest, Use Case 2.4: View Progress, Use Case 2.5: Star Quest](#daniel) |
@@ -499,6 +535,53 @@ The user click the camera icon under the profile picture.
 - `ProfileCardBinder` is an adapter that listens to ViewProfile and SetProfilePicture, calls the setAvatar() method in HomePageView, so replaces all placerholder data with real ones.
 - AppBuilder.connectProfileCard() creates and wires these classes.
 
+</details>
+
+### Joon
+ 
+<details>
+<summary><strong>Recommend Quests</strong></summary>
+ 
+**Lead** — Joon P.  
+**Primary actor** — App user  
+**Goal** — Answer a short questionnaire and get a ranked list of side quests to start. See [Use Case 5](#use-case-5-recommend-quests) for the full use case.
+ 
+**MVP limits**
+ 
+1. The answers and the resulting list are kept only while the app is open. After restarting, the user fills in the questionnaire again.
+2. An interest matches a quest only if it is exactly the same tag, and the list of tags is read from the quest catalogue when the app starts.
+3. Quests are ranked by interests and activity type only. The quest's location and the user's distance are not used.
+4. Quests with the same score appear in random order.
+ 
+**Preconditions**
+ 
+- The user is logged in.
+- The quest catalogue has loaded from `add-side-quest.csv`.
+ 
+**Trigger**
+ 
+The user clicks the grey arrow at the bottom of the Home page.
+ 
+**Main success scenario**
+ 
+1. The system opens the Questionnaire page, because the user has no recommendations yet.
+2. The user chooses indoor, outdoor or either, the time they have, a budget, and up to 10 interests, then clicks **Get Recommendations**.
+3. The system keeps the quests that fit the chosen time and budget, scores them against the answers, and sorts them from best to worst.
+4. The system opens the Recommended page and fills the Home page's "Recommended for you" row with the first 6 quests.
+5. The user clicks **Start Quest** on a quest.
+6. The system starts the quest (Use Case 2.1) and removes its card from both lists.
+ 
+**Alternative flows and exceptions**
+ 
+- **1a. The user already has recommendations.** The grey arrow opens the Recommended page, where **Retake questionnaire** goes back to the questionnaire.
+- **2a. A question is unanswered.** The system shows "Please answer all questions." and stays on the Questionnaire page.
+- **3a. No quest fits.** The system shows "No quests match. Try a bigger budget or more time." and stays on the Questionnaire page.
+- **6a. The user later cancels the quest.** The quest returns to the lists in its original position.
+ 
+**Success postcondition** — The ranked list is shown, and the quest the user started is In Progress. Recommending saves nothing.
+ 
+**Failure postcondition** — The user stays on the Questionnaire page and no data is changed.
+ 
 </details>
 
 ### Serena
@@ -891,6 +974,28 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 - `getEntry()` returns the reflection.
 - `getPhoto()` returns a copy of the photo bytes, or `null` if there is no photo.
 
+</details>
+
+### Entity 7: UserPreferences
+<details>
+<summary>Entity details</summary>
+ 
+**UserPreferences** (Joon): the answers a user gave in the questionnaire, used to rank recommended quests.
+ 
+**Instance variables:** interests: List<String>, activityType: String, availableTime: String, budget: String
+ 
+**Methods:** getActivityType(), getAvailableTime(), getBudget(), getInterests(), setActivityType(String), setAvailableTime(String), setBudget(String), setInterests(List<String>). setInterests throws IllegalArgumentException if more than MAX_INTERESTS interests are given.
+
+**Business rules:**
+ 
+* A user can choose at most 10 interests. The entity stores its own copy of the list, and getInterests() returns a copy that cannot be changed.
+* activityType is indoor, outdoor or either, like SideQuest's isIndoor. A preference of either, or a quest that is either, always matches.
+* availableTime and budget use exactly the same codes as SideQuest's expectedTime and budget, so a quest's value and the user's limit can be compared directly.
+* TIME_OPTIONS and BUDGET_OPTIONS are ordered from smallest to largest. RecommendationEngine compares positions in these lists, so a quest fits when its time and budget are at or below the user's limits.
+* A new UserPreferences is built from the questionnaire answers each time the use case runs. It is not saved to a file.
+ 
+**Reason to change:** the questions the questionnaire asks, or the options offered for time and budget.
+ 
 </details>
 
 [Back to top](#linked-out)
