@@ -10,7 +10,7 @@
   - [Use Case 2: Progress](#use-case-2-progress)
   - [Use Case 3: Create a Journal Entry](#use-case-3-create-a-journal-entry)
   - [Use Case 4: Find a Nearby Side Quest on the Map](#use-case-4-find-a-nearby-side-quest-on-the-map)
-  - [Use Case 5: Recommendations Quests](#use-case-5-recommendations-quests)
+  - [Use Case 5: Recommend Quests](#use-case-5-recommend-quests)
   - [Use Case 6: Defaults/Adding Quests](#use-case-6-defaultsadding-quests)
 - [Minimal Viable Product (MVP)](#minimal-viable-product-mvp)
 - [Entities](#entities)
