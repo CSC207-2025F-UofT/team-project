@@ -1,0 +1,78 @@
+@startuml entities
+skinparam classAttributeIconSize 0
+hide empty members
+
+package entities {
+
+  class User {
+    - username : String {readOnly}
+    - password : String
+    - saved_tutors : ArrayList<Tutor>
+    + User(name : String, password : String)
+    + getUsername() : String
+    + getPassword() : String
+    + addSavedTutor(tutor : Tutor) : void
+  }
+
+  class Tutor {
+    + name : String
+    + programs : List<String>
+    + year : int
+    + rate : float
+    + rating : float = 0
+    + courses : List<String>
+    + description : String
+    + contact : String
+    - reviews : List<Review> {readOnly}
+    + Tutor(name : String, password : String)
+    + setDescription(description : String) : void
+    + setName(name : String) : void
+    + setRate(rate : float) : void
+    + setRating(rating : float) : void
+    + setYear(year : int) : void
+    + setPrograms(programs : List<String>) : void
+    + setCourses(courses : List<String>) : void
+    + setContact(contact : String) : void
+    + getTutorName() : String
+    + getCourses() : List<String>
+    + getPrograms() : List<String>
+    + getRating() : float
+    + getYear() : int
+    + getRate() : float
+    + getDescription() : String
+    + getContact() : String
+    + getReviews() : List<Review>
+    + addReview(review : Review) : void
+  }
+
+  class Review {
+    - reviewer : User {readOnly}
+    - tutor : Tutor {readOnly}
+    - rating : int
+    - contents : String
+    - date : LocalDate {readOnly}
+    - edited : boolean
+    + Review(reviewer : User, tutor : Tutor, rating : int, contents : String, date : LocalDate)
+    + getRating() : int
+    + setRating(rating : int) : void
+    + getContents() : String
+    + setContents(contents : String) : void
+    + getReviewer() : User
+    + getTutor() : Tutor
+    + getDate() : LocalDate
+    + isEdited() : boolean
+  }
+
+  class UserFactory {
+    + {static} create(name : String, password : String) : User
+    + {static} createTutor(username : String, password : String, name : String, bio : String, programs : ArrayList<String>, year : int, subjects : ArrayList<String>, rate : float, contact : String) : Tutor
+  }
+
+  User <|-- Tutor
+  Tutor "1" o-- "*" Review : reviews
+  Review "*" --> "1" User : reviewer
+  User "*" --> "*" Tutor : saved_tutors
+  UserFactory ..> User : <<create>>
+  UserFactory ..> Tutor : <<create>>
+}
+@enduml
