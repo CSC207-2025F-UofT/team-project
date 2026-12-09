@@ -3,6 +3,7 @@ package use_case.planned_meal.planned_portion.add_planned_portion;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Scheduled slot and Food Bank choices for adding a Planned portion. */
 public class AddPlannedPortionOptionsOutputData {
 
     private final LocalDate date;

@@ -1,5 +1,6 @@
 package use_case.planned_meal.planned_portion.add_planned_portion;
 
+/** An ID and display name for either a meal slot or a Food Bank item. */
 public class AddPlannedPortionOption {
 
     private final String id;

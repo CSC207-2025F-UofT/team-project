@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Tests removing one recorded portion without changing other meals. */
 class RemoveActualPortionInteractorTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 5);
     private FakeHistory history;

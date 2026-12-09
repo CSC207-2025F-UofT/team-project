@@ -4,6 +4,7 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.time.LocalDate;
 
+/** Holds the result of creating a plan and notifies its Swing listeners. */
 public class CreatePlanViewModel {
 
     private String planId;
@@ -25,6 +26,7 @@ public class CreatePlanViewModel {
         return errorMessage;
     }
 
+    /** Replaces the current result and announces it to registered listeners. */
     public void update(String planId, LocalDate date, String errorMessage) {
         this.planId = planId;
         this.date = date;

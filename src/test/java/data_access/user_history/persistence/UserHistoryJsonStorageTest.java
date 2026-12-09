@@ -11,6 +11,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests reading and writing the user history file on disk. */
 class UserHistoryJsonStorageTest {
 
     @TempDir

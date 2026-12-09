@@ -26,6 +26,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests JSON-backed plan and food-log persistence across repository reloads. */
 class JsonUserHistoryDataAccessObjectTest {
 
     private static final LocalDate DATE =

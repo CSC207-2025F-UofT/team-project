@@ -7,6 +7,7 @@ import use_case.planned_meal.planned_portion.change_planned_portion.ChangePlanne
 import java.time.LocalDate;
 import java.util.Objects;
 
+/** Identifies the Planned portion whose quantity the user wants to change. */
 public class ChangePlannedPortionController {
 
     private final ChangePlannedPortionInputBoundary interactor;

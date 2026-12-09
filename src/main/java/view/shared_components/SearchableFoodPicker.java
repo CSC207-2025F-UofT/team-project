@@ -13,6 +13,12 @@ import java.awt.Dimension;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Displays a searchable list of food choices for single selection.
+ * Matching uses each item's display text without changing the source list.
+ *
+ * @param <T> type of food choice shown in the list
+ */
 public final class SearchableFoodPicker<T> extends JPanel {
     private final List<T> foods;
     private final JTextField search = new JTextField();
@@ -39,6 +45,7 @@ public final class SearchableFoodPicker<T> extends JPanel {
         filter();
     }
 
+    /** Returns the selected choice, or null when no match is selected. */
     public T getSelectedFood() {
         return results.getSelectedValue();
     }

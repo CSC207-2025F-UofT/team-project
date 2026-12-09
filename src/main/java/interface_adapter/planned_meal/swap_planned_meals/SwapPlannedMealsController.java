@@ -6,6 +6,7 @@ import use_case.planned_meal.swap_planned_meals.SwapPlannedMealsInputData;
 import java.time.LocalDate;
 import java.util.Objects;
 
+/** Forwards a same-date, two-slot Planned meal swap request. */
 public class SwapPlannedMealsController {
     private final SwapPlannedMealsInputBoundary swapInteractor;
 

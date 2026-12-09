@@ -5,6 +5,7 @@ import use_case.planned_meal.create_plan.CreatePlanOutputData;
 
 import java.util.Objects;
 
+/** Publishes Create Plan results and errors through the view model. */
 public class CreatePlanPresenter implements CreatePlanOutputBoundary {
 
     private final CreatePlanViewModel viewModel;

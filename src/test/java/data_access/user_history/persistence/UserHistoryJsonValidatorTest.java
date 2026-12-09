@@ -13,6 +13,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests validation of required fields and types in user history JSON. */
 class UserHistoryJsonValidatorTest {
 
     @TempDir

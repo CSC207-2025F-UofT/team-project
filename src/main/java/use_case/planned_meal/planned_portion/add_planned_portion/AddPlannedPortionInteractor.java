@@ -19,6 +19,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Adds a Food Bank portion to a scheduled meal in an existing daily plan.
+ * Creates the Planned meal when the chosen slot does not yet contain one.
+ */
 public class AddPlannedPortionInteractor implements AddPlannedPortionInputBoundary {
 
     private final PlannedMealDataAccessInterface dataAccess;
@@ -236,6 +240,7 @@ public class AddPlannedPortionInteractor implements AddPlannedPortionInputBounda
         }
     }
 
+    /** Copies meals before editing so a failed save leaves the loaded plan intact. */
     private DailyMealPlan copyPlan(DailyMealPlan original) {
         List<PlannedMeal> copiedMeals = new ArrayList<>();
 

@@ -1,5 +1,6 @@
 package use_case.planned_meal.swap_planned_meals;
 
+/** Calories in both slots and the daily plan after swapping their portions. */
 public class SwapPlannedMealsOutputData {
     private final double firstMealCalories;
     private final double secondMealCalories;

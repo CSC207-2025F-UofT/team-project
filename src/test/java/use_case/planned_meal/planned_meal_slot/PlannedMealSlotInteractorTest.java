@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Tests adding and removing slots while keeping plans and schedules consistent. */
 class PlannedMealSlotInteractorTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 1);
 

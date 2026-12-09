@@ -15,6 +15,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Collects a date and comma-separated slot names for the Create Plan use case.
+ * Displays the result published through the Create Plan view model.
+ */
 public class CreatePlanView extends JPanel {
 
     private final CreatePlanController controller;
