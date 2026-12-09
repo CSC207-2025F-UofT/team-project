@@ -3,6 +3,8 @@ package use_case.leave_review;
 import entities.Tutor;
 import entities.User;
 
+import java.util.Collection;
+
 /**
  * Allows LeaveReviewInteractor to retrieve and save data.
  */
@@ -38,6 +40,5 @@ public interface LeaveReviewDataAccessInterface {
      * @param tutor the tutor to save
      */
     void saveTutor(Tutor tutor);
-    
 
 }

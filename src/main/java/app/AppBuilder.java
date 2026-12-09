@@ -1,10 +1,14 @@
 package app;
 
 import java.awt.CardLayout;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import javax.swing.*;
 
-import database.InMemoryReviewDataAccessObject;
-import database.InMemoryUserDataAccessObject;
+import data_access.InMemoryReviewDataAccessObject;
+import data_access.InMemoryUserDataAccessObject;
+import entities.Tutor;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.edit_review.EditReviewController;
@@ -85,10 +89,38 @@ public class AppBuilder {
     private LoggedInView loggedInView;
     private LoggedInViewModel loggedInViewModel;
 
+    private StudentLoggedInView studentLoggedInView;
+    private TutorLoggedInView tutorLoggedInView;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
+
+        // Pre-populate mock tutors inside the constructor so they register properly
+        try {
+            // Tutor 1: John Doe
+            Tutor tutor1 = new Tutor("john_math", "password");
+            tutor1.setName("Chris P. Bacon");
+            tutor1.setPrograms(new ArrayList<>(Arrays.asList("Computer Science", "Mathematics")));
+            tutor1.setYear(3);
+            tutor1.setRate(35);
+            tutor1.setCourses(new ArrayList<>(Arrays.asList("CSC108", "MAT137")));
+            tutor1.setDescription("Patient upper-year math and programming tutor specializing in algorithms and discrete math.");
+            tutor1.setContact("baconator@mail.utoronto.ca");
+
+            // Tutor 2: Sarah Jenkins
+            Tutor tutor2 = new Tutor("sarah_chem", "password");
+            tutor2.setName("Alex Lubczenko");
+            tutor2.setPrograms(new ArrayList<>(Arrays.asList("Bioinformatics Specialist", "Ecology Minor")));
+            tutor2.setYear(2);
+            tutor2.setRate(40);
+            tutor2.setCourses(new ArrayList<>(Arrays.asList("CHM135", "BIO120")));
+            tutor2.setDescription("I suffered through lifesci so you dont have to!");
+            tutor2.setContact("example@mail.utoronto.ca");
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
     }
 
     public AppBuilder addSignupView() {
@@ -145,15 +177,12 @@ public class AppBuilder {
         return this;
     }
 
-    private StudentLoggedInView studentLoggedInView;
-
     public AppBuilder addStudentLoggedInView() {
-        studentLoggedInView = new StudentLoggedInView(studentLoggedInViewModel);
+        // Pass both the view model and the review data access object here
+        studentLoggedInView = new StudentLoggedInView(studentLoggedInViewModel, reviewDataAccessObject);
         cardPanel.add(studentLoggedInView, studentLoggedInView.getViewName());
         return this;
     }
-
-    private TutorLoggedInView tutorLoggedInView;
 
     public AppBuilder addTutorLoggedInView() {
         tutorLoggedInView = new TutorLoggedInView(tutorLoggedInViewModel);

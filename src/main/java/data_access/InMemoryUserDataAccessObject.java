@@ -1,4 +1,4 @@
-package database;
+package data_access;
 
 import entities.Tutor;
 import entities.User;
@@ -10,7 +10,6 @@ import java.util.Map;
 /**
  * In-memory implementation of the DAO for storing user data. This implementation does
  * NOT persist data between runs of the program.
- * this is not done yet btw lmaoo !!!!
  */
 public class InMemoryUserDataAccessObject implements ProfileUserDataAccessInterface {
 
@@ -19,6 +18,10 @@ public class InMemoryUserDataAccessObject implements ProfileUserDataAccessInterf
 
     private String currentUsername;
     private String password;
+
+    public java.util.Collection<Tutor> getAllTutors() {
+        return tutors.values();
+    }
 
     @Override
     public boolean existsByName(String identifier) {

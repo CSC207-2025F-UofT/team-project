@@ -1,5 +1,4 @@
 package interface_adapter.edit_review;
-
 import interface_adapter.leave_review.LeaveReviewState;
 import interface_adapter.leave_review.LeaveReviewViewModel;
 import use_case.edit_review.EditReviewOutputBoundary;

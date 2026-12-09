@@ -1,6 +1,5 @@
 package use_case.profile_creation;
 
-import database.InMemoryUserDataAccessObject;
 import entities.Tutor;
 import entities.UserFactory;
 
@@ -8,11 +7,11 @@ import entities.UserFactory;
  * The Signup Interactor.
  */
 public class ProfileCreationInteractor implements ProfileInputBoundary {
-    private final InMemoryUserDataAccessObject profileDataAccessObject;
+    private final ProfileUserDataAccessInterface profileDataAccessObject;
     private final ProfileOutputBoundary userPresenter;
     private final UserFactory userFactory;
 
-    public ProfileCreationInteractor(InMemoryUserDataAccessObject profileDataAccessInterface,
+    public ProfileCreationInteractor(ProfileUserDataAccessInterface profileDataAccessInterface,
                                      ProfileOutputBoundary profileOutputBoundary,
                                      UserFactory userFactory) {
         this.profileDataAccessObject = profileDataAccessInterface;

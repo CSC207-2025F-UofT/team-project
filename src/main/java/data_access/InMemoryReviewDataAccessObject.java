@@ -1,4 +1,4 @@
-package database;
+package data_access;
 
 import entities.Review;
 import entities.Tutor;
@@ -18,7 +18,7 @@ public class InMemoryReviewDataAccessObject implements LeaveReviewDataAccessInte
         EditReviewDataAccessInterface {
     private final Map<String, User> users = new HashMap<>();
     private final Map<String, Tutor> tutors = new HashMap<>();
-    
+
     @Override
     public User getUser(String usernameUser) {
         return users.get(usernameUser);
@@ -56,5 +56,9 @@ public class InMemoryReviewDataAccessObject implements LeaveReviewDataAccessInte
      */
     public void saveUser(User user) {
         users.put(user.getUsername(), user);
+    }
+
+    public Map<String, Tutor> getTutors() {
+        return tutors;
     }
 }

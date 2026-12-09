@@ -1,0 +1,39 @@
+@startuml
+'https://plantuml.com/use-case-diagram
+@startuml
+skinparam classAttributeIconSize 0
+
+package "interface_adapter.profile_creation" {
+    class ProfileCreationController
+    class ProfileCreationPresenter
+    class ProfileCreationState
+    class ProfileCreationViewModel
+    interface ProfileCreationViewModelListener
+}
+
+package "use_case.profile_creation" {
+    class ProfileCreationInteractor
+    interface ProfileInputBoundary
+    class ProfileInputData
+    interface ProfileOutputBoundary
+    class ProfileOutputData
+    interface ProfileUserDataAccessInterface
+}
+
+package "view" {
+    class MakeProfileView
+    class ViewManager
+}
+
+' Relationships & Dependencies
+ProfileCreationController --> ProfileInputBoundary : executes >
+ProfileCreationInteractor ..up|> ProfileInputBoundary : implements
+ProfileCreationInteractor --> ProfileUserDataAccessInterface : uses >
+ProfileCreationInteractor --> ProfileOutputBoundary : calls >
+ProfileCreationPresenter ..up|> ProfileOutputBoundary : implements
+ProfileCreationPresenter --> ProfileCreationViewModel : updates >
+ProfileCreationViewModel *-- ProfileCreationState : holds >
+MakeProfileView --> ProfileCreationController : triggers >
+MakeProfileView ..up|> ProfileCreationViewModelListener
+
+@enduml
