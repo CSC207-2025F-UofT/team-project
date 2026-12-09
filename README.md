@@ -173,9 +173,11 @@ Actual meal editing is available for the current day. Actual meal slots and reco
 
 ## Application Demos
 
-The following four recordings demonstrate NutriTrack's main workflows using sample presentation data. Each timestamp refers to the corresponding video. The recordings are hosted on Google Drive rather than stored in the repository.
+The following four recordings demonstrate NutriTrack's main workflows using sample presentation data. Each timestamp refers to the corresponding video. Animated previews play directly in this README. Full-quality recordings are hosted on Google Drive; the timestamp tables refer to those recordings.
 
 ### User Story 1 — Food Bank Management (1:02)
+
+![Food Bank Management demo](docs/demos/food-bank.gif)
 
 [Watch the Food Bank Management demo](https://drive.google.com/file/d/1aSY2AQCyvv5txZZbYwgw3Jl7Mg3bJVVi/view?usp=drivesdk)
 
@@ -190,6 +192,8 @@ The following four recordings demonstrate NutriTrack's main workflows using samp
 | 00:55–01:02 | UC03 — Search and verify the imported food |
 
 ### User Story 2 — Meal Planning and Recording (1:54)
+
+![Meal Planning and Recording demo](docs/demos/meal-planning.gif)
 
 [Watch the Meal Planning and Recording demo](https://drive.google.com/file/d/1rQA48NSwKov9qfMn9Y4swyV_iM0YPVwb/view?usp=drivesdk)
 
@@ -211,6 +215,8 @@ Actual meal management supports analogous operations to those demonstrated on th
 
 ### User Story 3 — Recipe Generation (0:54)
 
+![Recipe Generation demo](docs/demos/recipe-generation.gif)
+
 [Watch the Recipe Generation demo](https://drive.google.com/file/d/14kzIOxN7VKv31P-U_j9riqJ1zD_fKzzD/view?usp=drivesdk)
 
 | Timestamp | Use case / functionality |
@@ -224,6 +230,8 @@ Actual meal management supports analogous operations to those demonstrated on th
 Cooking instructions and manual ingredient corrections are available in the application but are not demonstrated in this recording.
 
 ### User Story 4 — Nutritional Summary and Diet History (0:44)
+
+![Diet History demo](docs/demos/diet-history.gif)
 
 [Watch the Diet History demo](https://drive.google.com/file/d/1UpJS9cLNdizPlz40IhsA1dxK5AlDOan6/view?usp=drivesdk)
 
