@@ -1,4 +1,3 @@
-
 # NutriTrack — Calorie Tracker & Meal Planner
 
 ## Team Information
@@ -169,6 +168,83 @@ Actual meal editing is available for the current day. Actual meal slots and reco
 **Alternative Flow:** Indicate unavailable or incomplete information rather than presenting unsupported comparisons as complete.
 
 **Postcondition:** Historical meal records remain unchanged.
+
+---
+
+## Application Demos
+
+The following four recordings demonstrate NutriTrack's main workflows using sample presentation data. Each timestamp refers to the corresponding video. Animated previews play directly in this README. Full-quality recordings are hosted on Google Drive; the timestamp tables refer to those recordings.
+
+### User Story 1 — Food Bank Management (1:02)
+
+![Food Bank Management demo](docs/demos/food-bank.gif)
+
+[Watch the Food Bank Management demo](https://drive.google.com/file/d/1aSY2AQCyvv5txZZbYwgw3Jl7Mg3bJVVi/view?usp=drivesdk)
+
+| Timestamp | Use case |
+|---|---|
+| 00:00–00:02 | UC02 — View Food Bank |
+| 00:02–00:15 | UC01 — Add Food |
+| 00:15–00:21 | UC03 — Search Food |
+| 00:21–00:29 | UC04 — Edit Food |
+| 00:29–00:36 | UC05 — Delete Food |
+| 00:36–00:55 | UC06 — Import Food from USDA FoodData Central |
+| 00:55–01:02 | UC03 — Search and verify the imported food |
+
+### User Story 2 — Meal Planning and Recording (1:54)
+
+![Meal Planning and Recording demo](docs/demos/meal-planning.gif)
+
+[Watch the Meal Planning and Recording demo](https://drive.google.com/file/d/1rQA48NSwKov9qfMn9Y4swyV_iM0YPVwb/view?usp=drivesdk)
+
+| Timestamp | Use case |
+|---|---|
+| 00:00–00:05 | UC07 — Create Plan |
+| 00:05–00:24 | UC10 — Add Planned Portion |
+| 00:24–00:33 | UC11 — Change Planned Portion |
+| 00:33–00:41 | UC12 — Remove Planned Portion |
+| 00:43–00:56 | UC08 — Add Planned Meal Slot |
+| 00:56–01:11 | UC10 — Add Planned Portion to a custom slot |
+| 01:12–01:21 | UC13 — Swap Planned Meals |
+| 01:23–01:30 | UC09 — Remove Planned Meal Slot |
+| 01:30–01:40 | UC14 — Add Actual Meal Slot |
+| 01:40–01:51 | UC16 — Add Actual Portion |
+| 01:51–01:54 | UC21 — Compare planned and actual nutrition |
+
+Actual meal management supports analogous operations to those demonstrated on the planned side: Remove Actual Meal Slot (UC15), Change Actual Portion (UC17), and Remove Actual Portion (UC18). These interactions are not repeated in the recording for brevity.
+
+### User Story 3 — Recipe Generation (0:54)
+
+![Recipe Generation demo](docs/demos/recipe-generation.gif)
+
+[Watch the Recipe Generation demo](https://drive.google.com/file/d/14kzIOxN7VKv31P-U_j9riqJ1zD_fKzzD/view?usp=drivesdk)
+
+| Timestamp | Use case / functionality |
+|---|---|
+| 00:04–00:19 | UC19 — Select ingredients and specify a meal calorie target |
+| 00:19–00:32 | UC19 — Retrieve and select matching recipes |
+| 00:32–00:39 | UC19 — Review nutrition and automatically scaled ingredient quantities |
+| 00:39–00:49 | UC20 — Save Generated Dish to the selected meal slot |
+| 00:49–00:54 | UC21 — Verify the saved dish in Daily Summary |
+
+Cooking instructions and manual ingredient corrections are available in the application but are not demonstrated in this recording.
+
+### User Story 4 — Nutritional Summary and Diet History (0:44)
+
+![Diet History demo](docs/demos/diet-history.gif)
+
+[Watch the Diet History demo](https://drive.google.com/file/d/1UpJS9cLNdizPlz40IhsA1dxK5AlDOan6/view?usp=drivesdk)
+
+| Timestamp | Use case / functionality |
+|---|---|
+| 00:00–00:07 | UC21 — Select a historical date |
+| 00:07–00:23 | UC21 — Inspect planned and actual historical meals |
+| 00:23–00:26 | UC21 — Navigate between dates |
+| 00:26–00:30 | UC22 — Display weekly nutritional summaries |
+| 00:30–00:35 | UC22 — Switch between nutrient charts |
+| 00:35–00:44 | UC22 — Browse and compare historical weeks |
+
+The videos demonstrate 19 of the 22 use cases directly; the three analogous actual-meal operations are described above. Persistence across application restarts is not shown in these recordings; see the persistence and testing notes below.
 
 ---
 
@@ -601,6 +677,8 @@ The application opens with four tabs:
 
 ### 4. Run Automated Tests
 
+NutriTrack uses JUnit 5 and Maven to support automated unit, integration, and regression testing.
+
 Run the standard automated test suite:
 
 ```bash
@@ -610,7 +688,7 @@ mvn clean test
 To include tests that require a graphical desktop environment, run:
 
 ```bash
-mvn clean test -Djava.awt.headless=false
+mvn clean test "-Djava.awt.headless=false"
 ```
 
 To run Maven verification and the configured Checkstyle checks:
@@ -629,7 +707,55 @@ The automated tests cover:
 - Integrated application workflows.
 - Selected Swing view behavior.
 
-The default headless configuration may skip tests that require Swing windows. Checkstyle is configured to report violations without failing the build.
+The default headless configuration may skip tests that require Swing windows.
+
+### 5. Code Quality and Checkstyle
+
+NutriTrack integrates Checkstyle through the Maven Checkstyle Plugin using Google's predefined Java coding standards (`google_checks.xml`).
+
+Checkstyle analyzes both production and test source code to identify coding standard inconsistencies, including:
+
+- Class, method, variable, and package naming conventions.
+- Indentation, whitespace, and brace placement.
+- Import ordering and wildcard imports.
+- Line length and documentation formatting.
+- Variable declaration and code organization conventions.
+
+To run Checkstyle independently:
+
+```bash
+mvn checkstyle:check
+```
+
+To generate an HTML Checkstyle report:
+
+```bash
+mvn checkstyle:checkstyle
+```
+
+The generated report can be found at:
+
+```text
+target/site/checkstyle.html
+```
+
+To run automated tests and Checkstyle together:
+
+```bash
+mvn clean verify
+```
+
+To include graphical Swing tests during verification:
+
+```bash
+mvn clean verify "-Djava.awt.headless=false"
+```
+
+Checkstyle is configured to report coding standard findings without failing the Maven build. Developers should review the reported warnings and violations rather than relying solely on the build status.
+
+The project currently follows four-space indentation in much of its source code, while the predefined Google configuration expects two-space indentation. Consequently, formatting-related warnings may be reported even when the application compiles and its automated tests pass.
+
+Checkstyle complements automated testing and code reviews by providing reproducible static analysis of coding conventions. Its results support ongoing improvements to readability, consistency, and maintainability.
 
 ---
 
